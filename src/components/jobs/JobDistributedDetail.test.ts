@@ -319,7 +319,6 @@ function panelModules(
     '@/lib/crateImport': { downloadCrateJson: () => undefined },
     '@/lib/deviceApi': { getLocalRunCrate: async () => null, requireDevice: () => ({}) },
     '@/components/assistant/AskAiButton.vue': moduleDefault(PassThroughStub),
-    '@/components/compute/TaskStateBadge.vue': moduleDefault(JobStateBadgeStub),
     '@/components/compute/TesPlacementTags.vue': moduleDefault(PassThroughStub),
     '@/components/onboarding/ClaimWatchStep.vue': moduleDefault(StagesStub),
     '@/composables/useTes': {
