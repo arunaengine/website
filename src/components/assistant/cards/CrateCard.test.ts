@@ -100,7 +100,7 @@ describe('CrateCard', () => {
     }
     const markup = await render({ title: 'Bakta', crate: record, documentId: 'doc-1' })
 
-    expect(markup).toContain('Succeeded')
+    expect(markup).toContain('Completed')
     expect(markup).toContain('Finished')
     expect(markup).toContain('4m 12s')
     expect(markup).toContain('Ran on')

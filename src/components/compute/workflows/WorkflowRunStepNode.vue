@@ -6,6 +6,7 @@ import { Handle, Position } from '@vue-flow/core'
 import Button from '@/components/ui/Button.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { formatCount } from '@/lib/formatCount'
+import { STATE_WORDS } from '@/lib/terms'
 import { RUN_IN, RUN_OUT, type RunNodeState, type RunStepNodeData } from './nodeData'
 
 const props = defineProps<{ data: RunStepNodeData }>()
@@ -15,7 +16,7 @@ const emit = defineEmits<{ (e: 'open', data: RunStepNodeData): void; (e: 'expand
 const LOOK: Record<RunNodeState, { label: string; frame: string; text: string }> = {
   queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground' },
   running: { label: 'Running', frame: 'border-status-running/70', text: 'text-status-running' },
-  succeeded: { label: 'Succeeded', frame: 'border-status-ok/70', text: 'text-status-ok' },
+  succeeded: { label: STATE_WORDS.completed, frame: 'border-status-ok/70', text: 'text-status-ok' },
   cached: { label: 'From cache', frame: 'border-aruna-aqua/70', text: 'text-aruna-navy dark:text-aruna-aqua' },
   failed: { label: 'Failed', frame: 'border-status-failed/80', text: 'text-status-failed' },
   cancelled: { label: 'Cancelled', frame: 'border-dashed border-border', text: 'text-muted-foreground' },

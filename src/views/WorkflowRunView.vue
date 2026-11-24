@@ -122,7 +122,7 @@ const STATES = [
   { value: '', label: 'All' },
   { value: 'running', label: 'Running' },
   { value: 'queued', label: 'Queued' },
-  { value: 'succeeded', label: 'Succeeded' },
+  { value: 'succeeded', label: runStateLabel('succeeded') },
   { value: 'failed', label: 'Failed' },
   { value: 'cancelled', label: 'Cancelled' },
 ]

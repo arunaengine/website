@@ -8,6 +8,7 @@ import * as JobLive from '@/lib/assistant/jobLive'
 import { clearLiveJobs, noteJob, setWatchedJobs } from '@/lib/assistant/jobLive'
 import type { JobView } from '@/lib/assistant/types'
 import * as StateBadge from '@/lib/stateBadge'
+import * as Terms from '@/lib/terms'
 import * as Utils from '@/lib/utils'
 import * as UseNow from '@/composables/useNow'
 import { compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
@@ -74,6 +75,7 @@ const ClientCard = compileClientComponent(new URL('./JobCard.vue', import.meta.u
   '@/lib/assistant/jobLive': JobLive,
   '@/lib/jobs': jobs,
   '@/lib/stateBadge': StateBadge,
+  '@/lib/terms': Terms,
   '@/lib/utils': Utils,
 })
 
@@ -88,7 +90,7 @@ describe('JobCard', () => {
     const markup = await render(succeeded)
 
     expect(markup).toContain('gc analysis')
-    expect(markup).toContain('Succeeded')
+    expect(markup).toContain('Completed')
     expect(markup).toContain('Finished')
     expect(markup).not.toContain('Submitted')
     expect(markup).toContain('href="/app/buckets/lorem?prefix=results&amp;object=results%2Fgc_analysis_rerun.json"')
@@ -149,7 +151,7 @@ describe('JobCard', () => {
     setWatchedJobs([])
     const markup = await render({ ...succeeded, state: 'running' })
 
-    expect(markup).toContain('Succeeded')
+    expect(markup).toContain('Completed')
     expect(markup).not.toContain('updates on its own')
   })
 
@@ -160,7 +162,7 @@ describe('JobCard', () => {
 
     expect(jobs.getJob).toHaveBeenCalledTimes(1)
     expect(jobs.getJob).toHaveBeenCalledWith(succeeded.jobId, { baseUrl: 'https://node.test', token: 'token' })
-    expect(text).toContain('Succeeded')
+    expect(text).toContain('Completed')
     expect(text).not.toContain('Running')
   })
 
