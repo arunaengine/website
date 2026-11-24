@@ -445,4 +445,18 @@ describe('workflow runs in the run list', () => {
     realmNodes.value = []
     mounted.app.unmount()
   })
+
+  it('says that only the newest workflow runs of a node with more are shown', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) =>
+      (client.baseUrl.includes('node-2') ? { items: [workflowRun('W2', 'Align far reads', 'running')], next_cursor: 'c2' } : { items: [] }))
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Only the newest 50 workflow runs of node-2 are shown.')
+    expect(content(mounted.root)).not.toContain('workflow runs of this node')
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
 })

@@ -204,6 +204,7 @@ const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
 }
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<string[]>([])
+const workflowTruncated = ref<string[]>([])
 const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => place.value === 'all' || Boolean(run.local_only) === (place.value === 'local')))
 const visibleWorkflowRuns = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
@@ -214,22 +215,24 @@ const visibleWorkflowRuns = computed(() => {
     && (!text || [run.workflow_name, run.run_id, run.workflow_id].some((value) => value?.toLowerCase().includes(text))))
 })
 
-async function fetchWorkflowRuns(): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[] } | null> {
+async function fetchWorkflowRuns(): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[]; truncated: string[] } | null> {
   if (!props.workflows) return null
   const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
   const asked = [{ nodeId: null as string | null, name: null as string | null }, ...others.map((node) => ({ nodeId: node.nodeId, name: node.name ?? node.nodeId }))]
   const answers = await Promise.all(asked.map(async (entry) => {
     try {
       const page = await listWorkflowRuns({ limit: 50 }, await nodeClientReady(entry.nodeId))
-      return { entry, runs: page.items.map((run) => ({ ...run, holder: entry.nodeId ?? run.node_id ?? null })) }
+      const full = Boolean(page.next_cursor) || page.items.length >= 50
+      return { entry, full, runs: page.items.map((run) => ({ ...run, holder: entry.nodeId ?? run.node_id ?? null })) }
     } catch {
-      return { entry, runs: null }
+      return { entry, full: false, runs: null }
     }
   }))
   const seen = new Set<string>()
   return {
     runs: answers.flatMap((answer) => answer.runs ?? []).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
     failed: answers.filter((answer) => !answer.runs).map((answer) => answer.entry.name ?? 'this node'),
+    truncated: answers.filter((answer) => answer.full).map((answer) => answer.entry.name ?? 'this node'),
   }
 }
 
@@ -406,6 +409,7 @@ function clearNoUser() {
   tasks.value = []
   workflowRuns.value = []
   workflowFailed.value = []
+  workflowTruncated.value = []
   nextPageToken.value = undefined
   localLastCreated.value = undefined
   pagesLoaded.value = 0
@@ -440,6 +444,7 @@ async function fetchList({ more = false, silent = false } = {}) {
     if (flows) {
       workflowRuns.value = flows.runs
       workflowFailed.value = flows.failed
+      workflowTruncated.value = flows.truncated
     }
     if (others) {
       otherNodes.value = {
@@ -599,6 +604,7 @@ onUnmounted(() => {
     </Notice>
     <Notice v-if="workflowFailed.length" tone="error">Workflow runs on {{ workflowFailed.join(', ') }} could not be read.</Notice>
     <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">Only the newest 50 runs of {{ otherNodes.truncated.join(', ') }} are shown.</p>
+    <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
 
     <section v-if="painted && shellState === 'ready'">
     <SectionHeading title="Overview" :icon="Gauge" />
