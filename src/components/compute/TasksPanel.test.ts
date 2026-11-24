@@ -25,10 +25,10 @@ const Plain = defineComponent((_, { slots }) => () => h('span', slots.default?.(
 const Empty = defineComponent(() => () => null)
 // Like ListShell: the empty state shows only its title and actions, no tools.
 const ShellStub = defineComponent({
-  props: { state: String, emptyTitle: String },
+  props: { state: String, emptyTitle: String, emptyDescription: String },
   setup: (props, { slots }) => () =>
     props.state === 'empty'
-      ? h('div', [props.emptyTitle, slots['empty-actions']?.()])
+      ? h('div', [props.emptyTitle, ' ', props.emptyDescription, slots['empty-actions']?.()])
       : h('div', [slots.filters?.(), slots.tools?.(), slots.default?.(), slots.footer?.()]),
 })
 const InputStub = defineComponent({
@@ -455,6 +455,22 @@ describe('workflow runs in the run list', () => {
 
     expect(content(mounted.root)).toContain('Workflow runs on node-2 could not be read.')
     realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('says no "No runs yet" while the workflow runs could not be read, and offers a retry', async () => {
+    desktopMode.value = false
+    listTasks.mockResolvedValue({ tasks: [] })
+    listWorkflowRuns.mockRejectedValue(new Error('down'))
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Workflow runs on this node could not be read.')
+    expect(content(mounted.root)).not.toContain('No runs yet')
+    expect(content(mounted.root)).not.toContain('Start your first run')
+    listWorkflowRuns.mockClear()
+    await click(element(mounted.root, (node) => content(node) === 'Retry' && typeof node.props.onClick === 'function'))
+    expect(listWorkflowRuns).toHaveBeenCalled()
     mounted.app.unmount()
   })
 

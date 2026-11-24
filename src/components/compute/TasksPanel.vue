@@ -532,11 +532,11 @@ const painted = useFirstPaint(() =>
 const emptyTitle = computed(() => {
   if (listState.value === 'unsupported') return 'Runs cannot be listed until this node accepts them.'
   if (listState.value === 'signed-out') return 'Sign in to see the runs you started.'
-  if (otherNodes.value.failed.length) return 'No runs on the nodes that answered'
+  if (otherNodes.value.failed.length || workflowFailed.value.length) return 'No runs on the nodes that answered'
   return olderHidden.value ? 'No runs in the last 48 hours' : 'No runs yet'
 })
 const emptyDescription = computed(() => {
-  if (listState.value !== 'ready') return undefined
+  if (listState.value !== 'ready' || otherNodes.value.failed.length || workflowFailed.value.length) return undefined
   return olderHidden.value
     ? 'Older finished runs are not listed. Start a new run with a quick script or a custom run.'
     : 'Start your first run with a quick script or a custom run.'
@@ -605,7 +605,10 @@ onUnmounted(() => {
       <span class="flex-1">Runs on {{ otherNodes.failed.join(', ') }} could not be read.</span>
       <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
     </Notice>
-    <Notice v-if="workflowFailed.length" tone="error">Workflow runs on {{ workflowFailed.join(', ') }} could not be read.</Notice>
+    <Notice v-if="workflowFailed.length" tone="error" class="flex items-center gap-2">
+      <span class="flex-1">Workflow runs on {{ workflowFailed.join(', ') }} could not be read.</span>
+      <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
+    </Notice>
     <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">Only the newest 50 runs of {{ otherNodes.truncated.join(', ') }} are shown.</p>
     <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
 
