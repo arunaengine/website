@@ -92,9 +92,24 @@ describe('web routes', () => {
       ['notebooks', 'notebooks'],
       ['notebooks/:bucketId/:key(.*)', 'notebook'],
       ['compute/:taskId', 'task'],
+      ['compute/workflows/:workflowId', 'workflow-detail'],
+      ['compute/workflows/:workflowId/run', 'workflow-launch'],
+      ['compute/workflow-runs/:runId', 'workflow-run'],
     ]
 
     for (const [path, name] of expected) expect(child(routes, path)?.name).toBe(name)
+  })
+
+  it('opens a workflow, its launch and its runs before a run id can take the path', async () => {
+    const routes = await build()
+    const paths = appChildren(routes).map((route) => route.path)
+    const task = paths.indexOf('compute/:taskId')
+
+    for (const path of ['compute/workflows/:workflowId', 'compute/workflows/:workflowId/run', 'compute/workflow-runs/:runId']) {
+      expect(paths.indexOf(path)).toBeGreaterThan(-1)
+      expect(paths.indexOf(path)).toBeLessThan(task)
+      expect(typeof child(routes, path)?.component).toBe('function')
+    }
   })
 
   it('redirects legacy dataset and job paths to their canonical routes', async () => {

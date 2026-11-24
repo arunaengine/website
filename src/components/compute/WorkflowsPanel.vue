@@ -126,7 +126,7 @@ async function confirmDelete() {
             <tr v-for="workflow in catalog.items.value" :key="workflow.workflow_id">
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="GitBranch" tone="aqua" label="Workflow" /></td>
               <td class="w-full max-w-0 pl-5">
-                <RouterLink :to="{ name: 'workflow-edit', params: { workflowId: workflow.workflow_id } }" class="block truncate font-medium text-foreground hover:underline" :title="workflow.name">{{ workflow.name }}</RouterLink>
+                <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: workflow.workflow_id } }" class="block truncate font-medium text-foreground hover:underline" :title="workflow.name">{{ workflow.name }}</RouterLink>
                 <p v-if="workflow.description" class="mt-1 truncate text-xs text-muted-foreground" :title="workflow.description">{{ workflow.description }}</p>
               </td>
               <td class="whitespace-nowrap text-[13px]"><Badge variant="outline" size="sm">{{ languageLabel(workflow.language) }}</Badge></td>
@@ -141,7 +141,13 @@ async function confirmDelete() {
               <td class="whitespace-nowrap pr-4 text-right">
                 <div class="inline-flex items-center gap-1.5">
                   <Button variant="outline" size="sm" as-child>
-                    <RouterLink :to="{ name: 'workflow-edit', params: { workflowId: workflow.workflow_id } }">{{ canWrite(workflow) && workflow.language === 'uwe' ? 'Edit' : 'View' }}</RouterLink>
+                    <RouterLink :to="{ name: 'workflow-launch', params: { workflowId: workflow.workflow_id } }">Run</RouterLink>
+                  </Button>
+                  <Button v-if="canWrite(workflow) && workflow.language === 'uwe'" variant="outline" size="sm" as-child>
+                    <RouterLink :to="{ name: 'workflow-edit', params: { workflowId: workflow.workflow_id } }">Edit</RouterLink>
+                  </Button>
+                  <Button v-else variant="outline" size="sm" as-child>
+                    <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: workflow.workflow_id } }">View</RouterLink>
                   </Button>
                   <Button v-if="canWrite(workflow)" variant="ghost" size="sm" @click="deleting = workflow">Delete</Button>
                 </div>

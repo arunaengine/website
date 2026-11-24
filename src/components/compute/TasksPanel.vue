@@ -30,6 +30,9 @@ import { follow, onWake } from '@/lib/poll'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { sessionRuntimeById } from '@/lib/notebook/runtimes'
 import { isDesktop } from '@/lib/desktop'
+import { nodeClientReady } from '@/composables/aruna/state'
+import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
+import { isActiveRun, runStateLabel } from '@/lib/workflows/runState'
 import {
   TES_GROUP_TAG,
   isActiveTesState,
@@ -41,7 +44,7 @@ import {
   type TesState,
   type TesTask,
 } from '@/lib/tes'
-import { Activity, ChevronRight, CircleCheck, FileText, Gauge, Hourglass, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Users, Workflow } from '@lucide/vue'
+import { Activity, ChevronRight, CircleCheck, FileText, Gauge, GitBranch, Hourglass, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Users, Workflow } from '@lucide/vue'
 
 // Run list section of the unified Compute view. ComputeView gates the feature
 // flag and sign-in, but the panel tracks the session itself so a late or lost
@@ -92,6 +95,10 @@ let initRequestId = 0
 /** Returns the request id it ran under, so a caller can drop a stale sequence. */
 async function loadServiceInfo(): Promise<number> {
   const requestId = ++initRequestId
+  if (!props.tes) {
+    serviceState.value = 'ready'
+    return requestId
+  }
   serviceState.value = 'loading'
   serviceError.value = null
   try {
@@ -129,12 +136,15 @@ const GROUP_LABELS: Record<StateFilterGroup, string> = {
 }
 const stateGroups = ref<string[]>([])
 
-// A notebook session is a kernel behind a notebook; every other run is a tool run.
-type RunKind = 'tool' | 'notebook'
+// A notebook session is a kernel behind a notebook, a workflow run comes from the workflow
+// runs list; every other run is a tool run.
+type RunKind = 'tool' | 'workflow' | 'notebook'
 const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: 'royal' | 'aqua' }> = {
   tool: { label: 'Tool run', icon: Workflow, tone: 'royal' },
+  workflow: { label: 'Workflow run', icon: GitBranch, tone: 'royal' },
   notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'aqua' },
 }
+const KIND_FILTER_LABEL: Record<RunKind, string> = { tool: 'Tool runs', workflow: 'Workflows', notebook: 'Notebook sessions' }
 const kindOf = (task: TesTask): RunKind => (sessionRuntime(task.tags) !== null ? 'notebook' : 'tool')
 const kinds = ref<string[]>([])
 
@@ -173,13 +183,75 @@ const visibleTasks = computed(() => {
 const stateOptions = computed(() => (Object.keys(GROUP_LABELS) as StateFilterGroup[]).map((group) => ({
   value: group,
   label: GROUP_LABELS[group],
-  count: placedTasks.value.filter((task) => inGroup(task, group)).length,
+  count: placedTasks.value.filter((task) => inGroup(task, group)).length
+    + placedWorkflowRuns.value.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length,
 })))
-const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[]).map((kind) => ({
-  value: kind,
-  label: kind === 'tool' ? 'Tool runs' : 'Notebook sessions',
-  count: placedTasks.value.filter((task) => kindOf(task) === kind).length,
-})))
+const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
+  .filter((kind) => (kind === 'workflow' ? props.workflows : props.tes))
+  .map((kind) => ({
+    value: kind,
+    label: KIND_FILTER_LABEL[kind],
+    count: kind === 'workflow' ? placedWorkflowRuns.value.length : placedTasks.value.filter((task) => kindOf(task) === kind).length,
+  })))
+
+// ── Workflow runs ────────────────────────────────────────────────────────────
+// Each node lists the workflow runs it holds; a row opens the run page on that node.
+const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
+  active: ['queued', 'planning', 'running', 'cancelling'],
+  done: ['succeeded'],
+  failed: ['failed', 'unknown'],
+  canceled: ['cancelled'],
+}
+const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
+const workflowFailed = ref<string[]>([])
+const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => place.value === 'all' || Boolean(run.local_only) === (place.value === 'local')))
+const visibleWorkflowRuns = computed(() => {
+  const groups = stateGroups.value as StateFilterGroup[]
+  const text = query.value.trim().toLowerCase()
+  return placedWorkflowRuns.value.filter((run) =>
+    (!groups.length || groups.some((group) => WORKFLOW_GROUP_STATES[group].includes(run.state)))
+    && (!kinds.value.length || kinds.value.includes('workflow'))
+    && (!text || [run.workflow_name, run.run_id, run.workflow_id].some((value) => value?.toLowerCase().includes(text))))
+})
+
+async function fetchWorkflowRuns(): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[] } | null> {
+  if (!props.workflows) return null
+  const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
+  const asked = [{ nodeId: null as string | null, name: null as string | null }, ...others.map((node) => ({ nodeId: node.nodeId, name: node.name ?? node.nodeId }))]
+  const answers = await Promise.all(asked.map(async (entry) => {
+    try {
+      const page = await listWorkflowRuns({ limit: 50 }, await nodeClientReady(entry.nodeId))
+      return { entry, runs: page.items.map((run) => ({ ...run, holder: entry.nodeId ?? run.node_id ?? null })) }
+    } catch {
+      return { entry, runs: null }
+    }
+  }))
+  const seen = new Set<string>()
+  return {
+    runs: answers.flatMap((answer) => answer.runs ?? []).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
+    failed: answers.filter((answer) => !answer.runs).map((answer) => answer.entry.name ?? 'this node'),
+  }
+}
+
+function openWorkflowRun(run: WorkflowRun & { holder: string | null }) {
+  void router.push({
+    name: 'workflow-run',
+    params: { runId: run.run_id },
+    query: { ...(run.holder ? { node: run.holder } : {}), ...(run.local_only ? { place: 'local' } : {}) },
+  })
+}
+function workflowDuration(run: WorkflowRun): string {
+  const start = run.created_at ? Date.parse(run.created_at) : NaN
+  const end = run.finished_at ? Date.parse(run.finished_at) : isActiveRun(run.state) ? Date.now() : NaN
+  const label = Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
+  return label && !run.finished_at ? `${label} so far` : label
+}
+
+// TES runs and workflow runs in one list, newest first.
+const rows = computed(() => [
+  ...visibleTasks.value.map((task) => ({ key: `tes:${task.id || task.name}`, created: task.creation_time ?? '', tes: [task], workflow: [] as Array<WorkflowRun & { holder: string | null }> })),
+  ...visibleWorkflowRuns.value.map((run) => ({ key: `workflow:${run.run_id}`, created: run.created_at ?? '', tes: [] as TesTask[], workflow: [run] })),
+].sort((a, b) => b.created.localeCompare(a.created)))
 function clearFilters() {
   query.value = ''
   kinds.value = []
@@ -287,20 +359,30 @@ function taskDuration(task: TesTask): string {
 // Figures over the loaded runs only; older pages and nodes that did not answer are not in them.
 const stats = computed(() => {
   const list = shownTasks.value
-  const times = list.map(runMs).filter((ms): ms is number => ms !== null)
+  const flows = placedWorkflowRuns.value
+  const flowMs = (run: WorkflowRun): number | null => {
+    const start = run.created_at ? Date.parse(run.created_at) : NaN
+    const end = run.finished_at ? Date.parse(run.finished_at) : isActiveRun(run.state) ? now.value : NaN
+    return Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null
+  }
+  const times = [...list.map(runMs), ...flows.map(flowMs)].filter((ms): ms is number => ms !== null)
   const started = list.filter((task) => taskLog(task)?.start_time || !NOT_STARTED.includes(task.state)).length
+    + flows.filter((run) => Boolean(run.created_at) && run.state !== 'queued' && run.state !== 'planning').length
   // A started run without timing makes the sum a lower bound; none timed leaves it unknown.
   const sum = formatDuration(times.reduce((total, ms) => total + ms, 0)) || '0s'
-  const nodes = [...new Set(list.map(nodeOf).filter((id): id is string => Boolean(id)))]
+  const nodes = [...new Set([
+    ...list.map(nodeOf),
+    ...flows.map((run) => run.holder ?? run.node_id ?? localNodeId.value),
+  ].filter((id): id is string => Boolean(id)))]
   return {
-    total: list.length,
-    completed: list.filter((task) => task.state === 'COMPLETE').length,
-    active: list.filter((task) => isActiveTesState(task.state)).length,
-    waiting: list.filter((task) => task.state === 'QUEUED' || task.state === 'INITIALIZING').length,
+    total: list.length + flows.length,
+    completed: list.filter((task) => task.state === 'COMPLETE').length + flows.filter((run) => run.state === 'succeeded').length,
+    active: list.filter((task) => isActiveTesState(task.state)).length + flows.filter((run) => isActiveRun(run.state)).length,
+    waiting: list.filter((task) => task.state === 'QUEUED' || task.state === 'INITIALIZING').length + flows.filter((run) => run.state === 'queued' || run.state === 'planning').length,
     time: !started ? '0s' : !times.length ? 'Unknown' : times.length < started ? `at least ${sum}` : sum,
     started,
     nodes,
-    local: list.filter((task) => isLocalRun(task.tags)).length,
+    local: list.filter((task) => isLocalRun(task.tags)).length + flows.filter((run) => Boolean(run.local_only)).length,
   }
 })
 const statsNote = computed(() =>
@@ -322,6 +404,8 @@ function clearNoUser() {
   listRequestId++
   initRequestId++
   tasks.value = []
+  workflowRuns.value = []
+  workflowFailed.value = []
   nextPageToken.value = undefined
   localLastCreated.value = undefined
   pagesLoaded.value = 0
@@ -341,15 +425,22 @@ async function fetchList({ more = false, silent = false } = {}) {
   if (!silent) refreshing.value = true
   if (!more && !silent && !tasks.value.length) listState.value = 'loading'
   try {
-    const [res, others] = await Promise.all([
-      listTasks({
-        view: 'BASIC',
-        page_size: 50,
-        page_token: more ? nextPageToken.value : undefined,
-      }),
-      more ? null : otherNodeTasks(),
+    const [res, others, flows] = await Promise.all([
+      props.tes
+        ? listTasks({
+          view: 'BASIC',
+          page_size: 50,
+          page_token: more ? nextPageToken.value : undefined,
+        })
+        : Promise.resolve({ tasks: [] as TesTask[], next_page_token: undefined }),
+      more || !props.tes ? null : otherNodeTasks(),
+      more ? null : fetchWorkflowRuns(),
     ])
     if (requestId !== listRequestId) return
+    if (flows) {
+      workflowRuns.value = flows.runs
+      workflowFailed.value = flows.failed
+    }
     if (others) {
       otherNodes.value = {
         failed: others.filter((entry) => !entry.page).map((entry) => entry.node.name ?? entry.node.nodeId),
@@ -399,12 +490,12 @@ function reload() {
 
 const { busy: reloadBusy, refresh: onReload } = useRefresh(reload)
 // The page header's refresh reads the runs again.
-const props = defineProps<{ refreshRevision?: number }>()
+const props = withDefaults(defineProps<{ refreshRevision?: number; tes?: boolean; workflows?: boolean }>(), { tes: true })
 watch(() => props.refreshRevision, () => void onReload())
 const spinning = computed(() => reloadBusy.value || refreshing.value)
 
 // No listed run brings the run-mode chooser back.
-const listEmpty = computed(() => !shownTasks.value.length)
+const listEmpty = computed(() => !shownTasks.value.length && !workflowRuns.value.length)
 // Pages run newest first, so a page reaching past the window ends the list.
 const moreListed = computed(() => {
   const last = localLastCreated.value
@@ -473,7 +564,7 @@ function pollIdle(): boolean {
   return !currentUser.value || refreshing.value || pagesLoaded.value !== 1
 }
 function pollDelay(): number {
-  return tasks.value.some((t) => isActiveTesState(t.state)) ? 10_000 : 30_000
+  return tasks.value.some((t) => isActiveTesState(t.state)) || workflowRuns.value.some((run) => isActiveRun(run.state)) ? 10_000 : 30_000
 }
 async function pollList() {
   if (pollIdle()) return
@@ -506,6 +597,7 @@ onUnmounted(() => {
       <span class="flex-1">Runs on {{ otherNodes.failed.join(', ') }} could not be read.</span>
       <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
     </Notice>
+    <Notice v-if="workflowFailed.length" tone="error">Workflow runs on {{ workflowFailed.join(', ') }} could not be read.</Notice>
     <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">Only the newest 50 runs of {{ otherNodes.truncated.join(', ') }} are shown.</p>
 
     <section v-if="painted && shellState === 'ready'">
@@ -573,7 +665,7 @@ onUnmounted(() => {
       </template>
 
       <EmptyState
-        v-if="!visibleTasks.length"
+        v-if="!rows.length"
         compact
         class="rounded-none border-0 shadow-none"
         :title="query.trim() ? 'No run matches this name.' : 'No runs match these filters.'"
@@ -598,8 +690,9 @@ onUnmounted(() => {
             </tr>
           </thead>
           <tbody>
+            <template v-for="row in rows" :key="row.key">
             <tr
-              v-for="task in visibleTasks"
+              v-for="task in row.tes"
               :key="task.id || task.name"
               :class="task.id ? 'cursor-pointer' : ''"
               @click="task.id && openTask(task.id)"
@@ -667,13 +760,35 @@ onUnmounted(() => {
                 </span>
               </td>
             </tr>
+            <tr v-for="run in row.workflow" :key="run.run_id" class="cursor-pointer" data-workflow-run @click="openWorkflowRun(run)">
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
+                <KindTile :icon="KIND_META.workflow.icon" :tone="KIND_META.workflow.tone" :label="KIND_META.workflow.label" />
+              </td>
+              <td class="w-full max-w-0 pl-5">
+                <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
+                <span class="mt-1 block truncate text-xs text-muted-foreground">{{ KIND_META.workflow.label }}, {{ run.workflow_id }}@{{ run.version }}</span>
+              </td>
+              <td class="whitespace-nowrap"><StatusPill :state="runStateLabel(run.state)" /></td>
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
+              <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td class="hidden text-xs text-muted-foreground lg:table-cell">-</td>
+              <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="run.created_at ? formatDateTime(run.created_at) : undefined">
+                {{ run.created_at ? relativeTime(run.created_at) : '-' }}
+              </td>
+              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ workflowDuration(run) || '-' }}</td>
+              <td class="w-10 pr-4 sm:w-28">
+                <span class="flex items-center justify-end"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+              </td>
+            </tr>
+            </template>
           </tbody>
         </table>
       </div>
 
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          <span>{{ visibleTasks.length }} of {{ placedTasks.length }} {{ placedTasks.length === 1 ? 'run' : 'runs' }}</span>
+          <span>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length }} {{ placedTasks.length + placedWorkflowRuns.length === 1 ? 'run' : 'runs' }}</span>
           <Button v-if="moreListed" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>

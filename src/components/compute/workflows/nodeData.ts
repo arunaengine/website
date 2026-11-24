@@ -1,7 +1,7 @@
 // The nodes and edges the workflow canvas draws: from the studio's model with its live check,
 // or from the node's graph preview of imported code. Handles are named `in:<port>` and
 // `out:<port>`, so a drawn wire names the ports it joins.
-import type { WorkflowGraph } from '@/lib/api/workflows'
+import type { WorkflowGraph, WorkflowRunState, WorkflowStepSummary } from '@/lib/api/workflows'
 import {
   isInputNode,
   type ComposedModel,
@@ -53,12 +53,34 @@ export interface OutputNodeData {
   editable: boolean
 }
 
-export type CanvasNodeData = StepNodeData | InputNodeData | OutputNodeData
+/** The live state of a step or task on the run graph; `cached` succeeded from the cache. */
+export type RunNodeState = 'queued' | 'running' | 'succeeded' | 'cached' | 'failed' | 'cancelled' | 'unknown'
+
+export interface RunStepNodeData {
+  kind: 'run-step'
+  id: string
+  step: string
+  title: string
+  tool: string
+  state: RunNodeState
+  scatter: boolean
+  /** A wide scatter drawn as one card; its tasks open in the Tasks view. */
+  folded: boolean
+  /** Tasks of the step; null while a scatter's width is unknown. */
+  total: number | null
+  counts: Partial<Record<WorkflowRunState | 'cached', number>>
+  /** The one task this card stands for, when it is one. */
+  taskId: string | null
+  index: number | null
+  nodeId: string | null
+}
+
+export type CanvasNodeData = StepNodeData | InputNodeData | OutputNodeData | RunStepNodeData
 
 export interface CanvasNode {
   id: string
   /** Own names, so Vue Flow's built-in `input` and `output` nodes never take over. */
-  type: 'wf-input' | 'wf-step' | 'wf-subworkflow' | 'wf-output'
+  type: 'wf-input' | 'wf-step' | 'wf-subworkflow' | 'wf-output' | 'wf-run-step'
   position: { x: number; y: number }
   data: CanvasNodeData
 }
@@ -241,5 +263,122 @@ export function previewGraph(graph: WorkflowGraph, positions: Record<string, { x
       data: { wire: null, output: null, flow, fit },
     }
   })
+  return { nodes, edges }
+}
+
+/** A scatter with more tasks than this is drawn as one card, so the canvas stays light. */
+export const FOLD_LIMIT = 5
+
+export const RUN_IN = handleIn('run')
+export const RUN_OUT = handleOut('run')
+
+export function runNodeState(state: WorkflowRunState | undefined, cached = false): RunNodeState {
+  switch (state) {
+    case 'succeeded':
+      return cached ? 'cached' : 'succeeded'
+    case 'running':
+    case 'cancelling':
+    case 'planning':
+      return 'running'
+    case 'queued':
+    case 'failed':
+    case 'cancelled':
+      return state
+    default:
+      return 'unknown'
+  }
+}
+
+/**
+ * The graph of a run: one card per step, a card per task for a small scatter whose tasks are
+ * known, and one folded card for a scatter wider than FOLD_LIMIT. `place` lays out the ids.
+ */
+export function runGraph(
+  graph: WorkflowGraph,
+  steps: readonly WorkflowStepSummary[],
+  place: (ids: string[], wires: Array<{ from: string; to: string }>) => Record<string, { x: number; y: number }>,
+): { nodes: CanvasNode[]; edges: CanvasEdge[] } {
+  const summaries = new Map(steps.map((summary) => [summary.step, summary]))
+  // The canvas ids each graph node becomes: a step of a small scatter becomes its tasks.
+  const ids = new Map<string, string[]>()
+  const nodes: CanvasNode[] = []
+  const origin = { x: 0, y: 0 }
+  for (const node of graph.nodes) {
+    if (node.kind === 'input' || node.kind === 'output') {
+      const drawn = previewGraph({ nodes: [node], edges: [], complete: true }, {}).nodes[0]
+      nodes.push(drawn)
+      ids.set(node.id, [node.id])
+      continue
+    }
+    const summary = summaries.get(node.id)
+    const total = summary?.total ?? summary?.tasks?.length ?? null
+    const scatter = node.scatter === true || (total !== null && total > 1)
+    const folded = scatter && (total === null || total > FOLD_LIMIT || !summary?.tasks?.length)
+    const base = {
+      kind: 'run-step' as const,
+      step: node.id,
+      title: node.label,
+      tool: node.tool ?? node.label,
+      scatter,
+      total,
+      counts: summary?.counts ?? {},
+      nodeId: summary?.node_id ?? null,
+    }
+    const tasks = summary?.tasks ?? []
+    if (!folded && tasks.length > 1) {
+      const taskIds = tasks.map((task, position) => `${node.id}#${task.index ?? position}`)
+      ids.set(node.id, taskIds)
+      tasks.forEach((task, position) => nodes.push({
+        id: taskIds[position],
+        type: 'wf-run-step',
+        position: origin,
+        data: { ...base, id: taskIds[position], state: runNodeState(task.state, task.cached), folded: false, taskId: task.task_id, index: task.index ?? position },
+      }))
+      continue
+    }
+    const cachedAll = summary?.state === 'succeeded' && total !== null && total > 0 && summary.counts.cached === total
+    ids.set(node.id, [node.id])
+    nodes.push({
+      id: node.id,
+      type: 'wf-run-step',
+      position: origin,
+      data: {
+        ...base,
+        id: node.id,
+        state: runNodeState(summary?.state, cachedAll || (tasks.length === 1 && tasks[0].cached === true)),
+        folded,
+        taskId: !folded && tasks.length === 1 ? tasks[0].task_id : null,
+        index: null,
+      },
+    })
+  }
+  const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]))
+  const edges: CanvasEdge[] = []
+  const seen = new Set<string>()
+  for (const edge of graph.edges) {
+    const fromStep = kinds.get(edge.from.node) !== 'input'
+    const toStep = kinds.get(edge.to.node) !== 'output'
+    const target = graph.nodes.find((node) => node.id === edge.to.node)
+    for (const source of ids.get(edge.from.node) ?? []) {
+      for (const sink of ids.get(edge.to.node) ?? []) {
+        // Several ports between the same cards draw one wire.
+        const id = `${source}->${sink}`
+        if (seen.has(id)) continue
+        seen.add(id)
+        const flow: Flow = edge.scatter ? 'scatter' : 'plain'
+        edges.push({
+          id,
+          source,
+          target: sink,
+          sourceHandle: fromStep ? RUN_OUT : handleOut(edge.from.node),
+          targetHandle: toStep ? RUN_IN : handleIn(target?.label ?? edge.to.port),
+          class: edgeClass(flow, 'fits'),
+          data: { wire: null, output: null, flow, fit: 'fits' },
+        })
+      }
+    }
+  }
+  const positions = place(nodes.map((node) => node.id), edges.map((edge) => ({ from: edge.source, to: edge.target })))
+  for (const node of nodes) node.position = positions[node.id] ?? origin
   return { nodes, edges }
 }

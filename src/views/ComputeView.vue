@@ -57,8 +57,10 @@ const anyEnabled = computed(() => tesEnabled.value || jobsEnabled.value || workf
 // Runs, Notebooks, Workflows, Run templates and System jobs are tabs in ?tab=; job routes select System jobs.
 const TABS = ['runs', 'notebooks', 'workflows', 'templates', 'jobs'] as const
 const notebooksShown = computed(() => tesEnabled.value && shown('notebooks'))
+const runsShown = computed(() => tesEnabled.value || workflowsShown.value)
 const available = computed(() => TABS.filter((entry) => {
-  if (entry === 'runs' || entry === 'templates') return tesEnabled.value
+  if (entry === 'runs') return runsShown.value
+  if (entry === 'templates') return tesEnabled.value
   if (entry === 'notebooks') return notebooksShown.value
   if (entry === 'workflows') return workflowsShown.value
   return jobsEnabled.value
@@ -117,13 +119,13 @@ function setTab(next: string) {
         <LocalCompute v-if="desktop" class="mb-5" />
         <Tabs v-if="tabbed" :model-value="tab" @update:model-value="setTab">
           <TabsList>
-            <TabsTrigger v-if="tesEnabled" value="runs"><Workflow class="size-4" aria-hidden="true" />Runs</TabsTrigger>
+            <TabsTrigger v-if="runsShown" value="runs"><Workflow class="size-4" aria-hidden="true" />Runs</TabsTrigger>
             <TabsTrigger v-if="notebooksShown" value="notebooks"><NotebookPen class="size-4" aria-hidden="true" />Notebooks</TabsTrigger>
             <TabsTrigger v-if="workflowsShown" value="workflows"><GitBranch class="size-4" aria-hidden="true" />Workflows</TabsTrigger>
             <TabsTrigger v-if="tesEnabled" value="templates"><Star class="size-4" aria-hidden="true" />Run templates</TabsTrigger>
             <TabsTrigger v-if="jobsEnabled" value="jobs"><Settings class="size-4" aria-hidden="true" />System jobs</TabsTrigger>
           </TabsList>
-          <TabsContent v-if="tesEnabled" value="runs" class="mt-6"><TasksPanel :refresh-revision="revision" /></TabsContent>
+          <TabsContent v-if="runsShown" value="runs" class="mt-6"><TasksPanel :refresh-revision="revision" :tes="tesEnabled" :workflows="workflowsShown" /></TabsContent>
           <TabsContent v-if="notebooksShown" value="notebooks" class="mt-6">
             <NotebooksPanel :refresh-revision="revision" :start-new="startNew" @started="newStarted" />
           </TabsContent>

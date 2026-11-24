@@ -10,9 +10,10 @@ import { MiniMap } from '@vue-flow/minimap'
 import Button from '@/components/ui/Button.vue'
 import WorkflowInputNode from './WorkflowInputNode.vue'
 import WorkflowOutputNode from './WorkflowOutputNode.vue'
+import WorkflowRunStepNode from './WorkflowRunStepNode.vue'
 import WorkflowStepNode from './WorkflowStepNode.vue'
 import WorkflowSubworkflowNode from './WorkflowSubworkflowNode.vue'
-import { portOf, type CanvasEdge, type CanvasNode } from './nodeData'
+import { portOf, type CanvasEdge, type CanvasNode, type RunStepNodeData } from './nodeData'
 import type { End } from '@/lib/workflows/composedModel'
 import { LayoutGrid } from '@lucide/vue'
 
@@ -21,12 +22,14 @@ const props = withDefaults(
     nodes: CanvasNode[]
     edges: CanvasEdge[]
     editable: boolean
+    /** `run` hides editor-only wire fit legends and switches Auto layout to Fit view. */
+    mode?: 'studio' | 'run'
     /** A quick check while dragging: false refuses a wire before it is drawn. */
     accepts?: (from: End, to: End) => boolean
     height?: string
     focus?: string | null
   }>(),
-  { accepts: undefined, height: '100%', focus: null },
+  { mode: 'studio', accepts: undefined, height: '100%', focus: null },
 )
 const emit = defineEmits<{
   (e: 'connect', from: End, to: End): void
@@ -34,6 +37,10 @@ const emit = defineEmits<{
   (e: 'inspect', edge: CanvasEdge): void
   (e: 'move', id: string, position: { x: number; y: number }): void
   (e: 'layout'): void
+  /** A step or task card of a run was clicked. */
+  (e: 'open', data: RunStepNodeData): void
+  /** A folded scatter asks for its tasks. */
+  (e: 'expand', step: string): void
 }>()
 
 const MINIMAP_LIMIT = 20
@@ -106,17 +113,23 @@ function relayout() {
         <template #node-wf-output="{ data }">
           <WorkflowOutputNode :data="data" @configure="(id: string) => emit('configure', id)" />
         </template>
+        <template #node-wf-run-step="{ data }">
+          <WorkflowRunStepNode :data="data" @open="(step: RunStepNodeData) => emit('open', step)" @expand="(step: string) => emit('expand', step)" />
+        </template>
       </VueFlow>
     </div>
     <Controls :show-interactive="false" />
     <div class="absolute right-3 top-3 z-10 flex gap-2">
-      <Button variant="outline" size="sm" class="h-7 bg-card/90 text-xs" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
+      <Button v-if="mode === 'studio'" variant="outline" size="sm" class="h-7 bg-card/90 text-xs" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
+      <Button v-else variant="outline" size="sm" class="h-7 bg-card/90 text-xs" @click="fitView(FIT)"><LayoutGrid class="size-3.5" /> Fit view</Button>
     </div>
     <ul class="absolute bottom-3 right-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-md border border-border/70 bg-card/90 px-2.5 py-1.5 text-[11px] text-muted-foreground" aria-label="Kinds of wire">
       <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-plain" /></svg>One run</li>
       <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-scatter" /></svg>Scatter</li>
-      <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-unknown" /></svg>Unchecked</li>
-      <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-bad" /></svg>Does not fit</li>
+      <template v-if="mode === 'studio'">
+        <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-unknown" /></svg>Unchecked</li>
+        <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-bad" /></svg>Does not fit</li>
+      </template>
     </ul>
   </div>
 </template>
