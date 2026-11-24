@@ -272,14 +272,15 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
-  it('offers Repeat and Delete only for a run that ended in a known state', async () => {
+  it('offers Repeat, Delete and Publish only for a run that ended in a known state', async () => {
     const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
     for (const [state, offered] of [['unknown', false], ['failed', true], ['running', false]] as const) {
-      fake.snapshot.value = { ...snapshot, state }
+      fake.snapshot.value = { ...snapshot, state, local_only: true }
       const mounted = await mountApp(view)
       await flush()
       expect(buttons(mounted.root).includes('Repeat')).toBe(offered)
       expect(buttons(mounted.root).includes('Delete')).toBe(offered)
+      expect(buttons(mounted.root).includes('Publish results to group')).toBe(offered)
       mounted.app.unmount()
     }
     fake.snapshot.value = snapshot

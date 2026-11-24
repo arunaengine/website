@@ -254,7 +254,7 @@ async function publish() {
 
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
           <span class="flex-1">This run and its results are only on this computer.</span>
-          <Button v-if="!active" variant="outline" size="sm" @click="publishing = true">Publish results to group</Button>
+          <Button v-if="finished" variant="outline" size="sm" @click="publishing = true">Publish results to group</Button>
         </Notice>
 
         <Tabs :model-value="view" @update:model-value="setView">
