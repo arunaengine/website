@@ -125,7 +125,7 @@ const constraintSummary = computed(() =>
 )
 
 // Preview honesty: the form preview is built from the ROUND-TRIPPED parse,
-// the emitted crate (buildProfileCrate) parsed back the way the dataset dialog
+// the emitted crate (buildProfileCrate) parsed back the way the dataset editor
 // will parse it, not from the in-memory rules. The round-trip is lossy by
 // design in documented spots (e.g. a text rule with multiple values flattens to
 // a keyword list); the preview showing that loss is the point.
@@ -259,7 +259,7 @@ function violationsFor(property: string) {
         The dataset entity has no property rules yet, so no inputs are generated.
       </div>
       <div v-else class="mt-3 grid gap-3 sm:grid-cols-2">
-        <!-- Entity references are filled with a sub-form in the dataset dialog;
+        <!-- Entity references are linked entities in the dataset editor;
              the review preview just names the referenced types. -->
         <div
           v-for="control in controls.filter((c) => c.control === 'entity')"
