@@ -46,7 +46,6 @@ const children = [
   'data/PublicAccessDialog',
   'data/ShareLinkDialog',
   'ui/EmptyState',
-  'data/manager/MockSidebar',
   'data/DatabaseHeader',
   'data/manager/DistributionBanner',
   'data/manager/ObjectBrowser',
@@ -86,8 +85,6 @@ const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', 
   '@/composables/useS3': { useS3: () => ({ connectedEndpoint: endpoint }), s3ErrorMessage: String },
   '@/lib/bucketName': BucketName,
   '@/lib/desktop': { isDesktop: () => true },
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { mockBucket: () => undefined },
   '@/lib/bucketPlace': BucketPlace,
 })
 

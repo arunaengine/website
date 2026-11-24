@@ -22,8 +22,6 @@ import { useSearchSettings } from '@/composables/useSearchSettings'
 import { OBJECT_SEARCH_MODE_LABELS, useUnifiedSearch } from '@/composables/useUnifiedSearch'
 import { isLeafFile } from '@/lib/dataEntities'
 import { targetKey, type DatabaseRow } from '@/lib/databases'
-import { mockEnabled } from '@/lib/distributedMock'
-import { searchFiles } from '@/lib/distributedMockData'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { ArrowRight, Search, Settings2, X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
@@ -143,16 +141,6 @@ const items = computed<QuickItem[]>(() => [
     routeParams: { bucketId: row.bucket },
     routeQuery: { group: row.ownerGroup },
     database: row,
-  })),
-  // Files of the example buckets (node mock).
-  ...(mockEnabled() ? searchFiles(q.value) : []).map((file): QuickItem => ({
-    key: `m:${file.key}`,
-    section: 'files',
-    title: file.title,
-    subtitle: file.subtitle,
-    routeName: 'bucket',
-    routeParams: { bucketId: file.bucket },
-    routeQuery: { object: file.title },
   })),
   ...quickGroups.value.map((group): QuickItem => ({
     key: `g:${group.group_id}`,

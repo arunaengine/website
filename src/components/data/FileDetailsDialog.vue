@@ -16,8 +16,6 @@ import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
-import MockFileGeneral from '@/components/data/MockFileGeneral.vue'
-import MockFileStorage from '@/components/data/MockFileStorage.vue'
 import FileOrigin from '@/components/data/FileOrigin.vue'
 import ObjectMetadata from '@/components/data/ObjectMetadata.vue'
 import FilePartOf from '@/components/data/FilePartOf.vue'
@@ -47,8 +45,6 @@ import { publicUrl, type PublicTarget } from '@/lib/publicAccess'
 import { arnLocationLabel, parseArunaArn } from '@/lib/sync'
 import type { DeleteRequest } from '@/lib/deletion/request'
 import { featureEnabled } from '@/lib/config'
-import { mockEnabled } from '@/lib/distributedMock'
-import { mockFile } from '@/lib/distributedMockData'
 import { isNotebookKey } from '@/lib/notebook/document'
 import { stateVariant } from '@/lib/stateBadge'
 import { formatBytes, relativeTime } from '@/lib/utils'
@@ -108,14 +104,12 @@ const pinnedVersion = ref<string | null>(null)
 let headSeq = 0
 
 const remote = computed(() => Boolean(props.nodeId))
-// A file of an example bucket stored on several nodes (node mock).
-const mock = computed(() => (mockEnabled() ? mockFile(props.bucket, props.objectKey) : undefined))
-const shownSize = computed(() => props.size ?? mock.value?.size)
-const shownModified = computed(() => props.lastModified ?? (mock.value ? new Date(mock.value.modified) : undefined))
-const currentVersion = computed(() => pinnedVersion.value ?? head.value?.versionId ?? mock.value?.versionId ?? null)
+const shownSize = computed(() => props.size)
+const shownModified = computed(() => props.lastModified)
+const currentVersion = computed(() => pinnedVersion.value ?? head.value?.versionId ?? null)
 // Preview is a mode of this dialog, not a tab: it fills the frame under the
 // same header, and the tabs are one click away.
-const previewMode = computed(() => props.tab === 'preview' && !props.folder && !mock.value)
+const previewMode = computed(() => props.tab === 'preview' && !props.folder)
 const detailsTab = computed(() => (previewMode.value ? 'general' : props.tab))
 const notebookLink = computed(() => !remote.value && !pinnedVersion.value && props.groupId &&
   isNotebookKey(props.objectKey) && featureEnabled('tes') && shown('notebooks')
@@ -127,7 +121,7 @@ async function loadHead() {
   const seq = ++headSeq
   headError.value = null
   headBusy.value = false
-  if (!props.objectKey || remote.value || mock.value) return
+  if (!props.objectKey || remote.value) return
   // A folder may have a marker object that carries metadata, such as a folder row of a list import.
   if (props.folder) {
     const marker = props.objectKey.endsWith('/') ? props.objectKey : `${props.objectKey}/`
@@ -162,7 +156,7 @@ async function loadChecksums() {
   const version = currentVersion.value
   const nodeId = props.nodeId ?? localNodeId()
   // A referenced file stays at its source, so the node holds no checksum record for it.
-  if (!props.open || props.folder || mock.value || props.referencedFrom || !version || !nodeId) return
+  if (!props.open || props.folder || props.referencedFrom || !version || !nodeId) return
   // A link opened on a fresh load names another node before the realm does.
   const baseUrl = await nodeApiBaseReady(nodeId)
   const realmId = nodeInfo.value?.node.realm_id
@@ -256,7 +250,7 @@ async function loadReferences() {
   const apiBase = props.nodeId ? await nodeApiBaseReady(props.nodeId) : apiBaseUrl.value
   if (seq !== referenceSeq) return
   referencesResolving.value = false
-  if (!currentUser.value || !apiBase || props.folder || mock.value) {
+  if (!currentUser.value || !apiBase || props.folder) {
     resetReferences()
     return
   }
@@ -334,7 +328,7 @@ const generalItems = computed<Detail[]>(() => [
   ...details.value.filter((detail) => detail.value),
   ...identifierRows.value.map((row) => ({ key: row.key, label: row.label, value: '' })),
   ...(!props.folder && (headBusy.value || currentVersion.value) ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
-  ...(props.groupId && !mock.value ? [{ key: 'access', label: 'Public access', value: '' }] : []),
+  ...(props.groupId ? [{ key: 'access', label: 'Public access', value: '' }] : []),
 ])
 </script>
 
@@ -361,7 +355,7 @@ const generalItems = computed<Detail[]>(() => [
         <RouterLink :to="notebookLink" @click="leave"><NotebookPen class="h-4 w-4" /> Open notebook</RouterLink>
       </Button>
       <Button
-        v-if="!props.folder && !mock"
+        v-if="!props.folder"
         variant="outline"
         size="sm"
         @click="emit('update:tab', previewMode ? 'general' : 'preview')"
@@ -409,69 +403,66 @@ const generalItems = computed<Detail[]>(() => [
       </TabsList>
 
       <TabsContent value="general" class="surface p-4">
-        <MockFileGeneral v-if="mock" :object="mock" />
-        <template v-else>
-          <DetailList :items="generalItems">
-            <template #version>
-              <span class="flex min-w-0 items-center gap-1">
-                <Spinner v-if="headBusy" label="Loading the file details" />
-                <template v-else-if="currentVersion">
-                  <span class="hash flex min-w-0" :title="currentVersion">
-                    <span class="truncate">{{ currentVersion.slice(0, -8) }}</span>
-                    <span class="shrink-0">{{ currentVersion.slice(-8) }}</span>
-                  </span>
-                  <CopyButton :value="currentVersion" label="Copy version id" />
-                  <Badge v-if="pinnedVersion" :variant="stateVariant('older')" size="sm">Pinned</Badge>
+        <DetailList :items="generalItems">
+          <template #version>
+            <span class="flex min-w-0 items-center gap-1">
+              <Spinner v-if="headBusy" label="Loading the file details" />
+              <template v-else-if="currentVersion">
+                <span class="hash flex min-w-0" :title="currentVersion">
+                  <span class="truncate">{{ currentVersion.slice(0, -8) }}</span>
+                  <span class="shrink-0">{{ currentVersion.slice(-8) }}</span>
+                </span>
+                <CopyButton :value="currentVersion" label="Copy version id" />
+                <Badge v-if="pinnedVersion" :variant="stateVariant('older')" size="sm">Pinned</Badge>
+              </template>
+            </span>
+          </template>
+          <template v-for="row in identifierRows" :key="row.key" #[row.key]>
+            <span class="flex flex-col gap-1">
+              <span v-for="item in row.entries" :key="`${item.name}:${item.value}`" class="flex min-w-0 items-center gap-1.5">
+                <span class="shrink-0 text-muted-foreground">{{ item.name }}</span>
+                <ExternalLink v-if="item.url" :href="item.url" :label="item.value" class="min-w-0 break-all font-mono text-xs" />
+                <template v-else>
+                  <span class="min-w-0 break-all font-mono text-xs">{{ item.value }}</span>
+                  <CopyButton :value="item.value" :label="`Copy the ${item.name}`" />
                 </template>
               </span>
-            </template>
-            <template v-for="row in identifierRows" :key="row.key" #[row.key]>
-              <span class="flex flex-col gap-1">
-                <span v-for="item in row.entries" :key="`${item.name}:${item.value}`" class="flex min-w-0 items-center gap-1.5">
-                  <span class="shrink-0 text-muted-foreground">{{ item.name }}</span>
-                  <ExternalLink v-if="item.url" :href="item.url" :label="item.value" class="min-w-0 break-all font-mono text-xs" />
-                  <template v-else>
-                    <span class="min-w-0 break-all font-mono text-xs">{{ item.value }}</span>
-                    <CopyButton :value="item.value" :label="`Copy the ${item.name}`" />
-                  </template>
-                </span>
-                <RouterLink v-if="row.dataset" :to="{ name: 'dataset', params: { id: row.dataset } }" class="text-primary hover:underline">Open the dataset</RouterLink>
+              <RouterLink v-if="row.dataset" :to="{ name: 'dataset', params: { id: row.dataset } }" class="text-primary hover:underline">Open the dataset</RouterLink>
+            </span>
+          </template>
+          <template #access>
+            <span class="flex flex-wrap items-center gap-2">
+              <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
+              <span v-else-if="!accessKnown">Unknown</span>
+              <span v-else class="inline-flex items-center gap-1.5">
+                {{ filePublic ? 'Public' : 'Private' }}
               </span>
-            </template>
-            <template #access>
-              <span class="flex flex-wrap items-center gap-2">
-                <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
-                <span v-else-if="!accessKnown">Unknown</span>
-                <span v-else class="inline-flex items-center gap-1.5">
-                  {{ filePublic ? 'Public' : 'Private' }}
+              <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Access…</Button>
+            </span>
+            <span v-if="fileUrl" class="mt-1 flex min-w-0 items-center gap-1">
+              <a :href="fileUrl" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="fileUrl">{{ fileUrl }}</a>
+              <CopyButton :value="fileUrl" label="Copy the public link" />
+            </span>
+          </template>
+        </DetailList>
+        <div v-if="checksums.length" class="mt-4 text-xs">
+          <p class="type-label">Checksums</p>
+          <div class="mt-1 space-y-1">
+            <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
+              <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
+              <span class="flex min-w-0 items-center gap-1">
+                <span class="hash flex min-w-0" :title="checksum.value">
+                  <span v-if="checksum.value.length > 8" class="truncate">{{ checksum.value.slice(0, -8) }}</span>
+                  <span class="shrink-0">{{ checksum.value.slice(-8) }}</span>
                 </span>
-                <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Access…</Button>
+                <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
               </span>
-              <span v-if="fileUrl" class="mt-1 flex min-w-0 items-center gap-1">
-                <a :href="fileUrl" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="fileUrl">{{ fileUrl }}</a>
-                <CopyButton :value="fileUrl" label="Copy the public link" />
-              </span>
-            </template>
-          </DetailList>
-          <div v-if="checksums.length" class="mt-4 text-xs">
-            <p class="type-label">Checksums</p>
-            <div class="mt-1 space-y-1">
-              <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
-                <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
-                <span class="flex min-w-0 items-center gap-1">
-                  <span class="hash flex min-w-0" :title="checksum.value">
-                    <span v-if="checksum.value.length > 8" class="truncate">{{ checksum.value.slice(0, -8) }}</span>
-                    <span class="shrink-0">{{ checksum.value.slice(-8) }}</span>
-                  </span>
-                  <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
-                </span>
-              </div>
-              <button v-if="checksums.length > 1" type="button" class="text-primary hover:underline" @click="allChecksums = !allChecksums">
-                {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
-              </button>
             </div>
+            <button v-if="checksums.length > 1" type="button" class="text-primary hover:underline" @click="allChecksums = !allChecksums">
+              {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
+            </button>
           </div>
-        </template>
+        </div>
         <div v-if="syncRows.length" class="mt-4 border-t border-border pt-3 text-xs">
           <div class="flex items-center gap-2">
             <ArrowLeftRight class="h-4 w-4 text-primary" aria-hidden="true" />
@@ -489,18 +480,18 @@ const generalItems = computed<Detail[]>(() => [
         </div>
         <ObjectMetadata v-if="head?.metadata" class="mt-4" :metadata="head.metadata" />
         <FileOrigin
-          v-if="props.open && !mock && !props.folder"
+          v-if="props.open && !props.folder"
           class="mt-4"
           :target="{ bucket: props.bucket, key: props.objectKey, versionId: pinnedVersion, node: props.nodeId ?? null }"
           @origin="(value) => (origin = value)"
         />
         <FilePartOf
-          v-if="props.open && !mock && !props.folder"
+          v-if="props.open && !props.folder"
           class="mt-4"
           :target="{ bucket: props.bucket, key: props.objectKey, node: props.nodeId ?? null }"
         />
         <LinkedDatasets
-          v-if="props.open && !mock && !remote && props.folder"
+          v-if="props.open && !remote && props.folder"
           class="mt-4"
           quiet-empty
           heading="Linked by datasets"
@@ -516,7 +507,7 @@ const generalItems = computed<Detail[]>(() => [
           A public folder rule covers every file below it, including files added later.
         </p>
         <ReferencedBy
-          v-if="currentUser && !props.folder && !mock"
+          v-if="currentUser && !props.folder"
           class="mt-4 border-t border-border pt-3"
           quiet-empty
           :preflight="fileReferences"
@@ -527,9 +518,7 @@ const generalItems = computed<Detail[]>(() => [
       </TabsContent>
 
       <TabsContent value="versions" class="surface p-4">
-        <p v-if="mock" class="text-xs text-muted-foreground">The mock has no version history.</p>
         <ObjectVersionsPanel
-          v-else
           :active="props.open && props.tab === 'versions'"
           :bucket="props.bucket"
           :object-key="props.objectKey"
@@ -542,8 +531,7 @@ const generalItems = computed<Detail[]>(() => [
       </TabsContent>
 
       <TabsContent value="storage">
-        <MockFileStorage v-if="mock" :object="mock" />
-        <div v-else class="grid gap-4 lg:grid-cols-2">
+        <div class="grid gap-4 lg:grid-cols-2">
           <div class="surface space-y-3 p-4">
             <PolicyColumn
               :key="props.revision"

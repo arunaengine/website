@@ -32,7 +32,6 @@ import FileDetailsDialog from '@/components/data/FileDetailsDialog.vue'
 import PublicAccessDialog from '@/components/data/PublicAccessDialog.vue'
 import ShareLinkDialog from '@/components/data/ShareLinkDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import MockSidebar from '@/components/data/manager/MockSidebar.vue'
 import DistributionBanner from '@/components/data/manager/DistributionBanner.vue'
 import ObjectBrowser from '@/components/data/manager/ObjectBrowser.vue'
 import UploadPanel from '@/components/data/manager/UploadPanel.vue'
@@ -47,8 +46,6 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useS3, s3ErrorMessage } from '@/composables/useS3'
 import { folderNameProblem } from '@/lib/bucketName'
 import { isDesktop } from '@/lib/desktop'
-import { mockEnabled } from '@/lib/distributedMock'
-import { mockBucket } from '@/lib/distributedMockData'
 import type { BindSource } from '@/lib/bindSource'
 import { placeName, placeTitle } from '@/lib/bucketPlace'
 import type { PublicTarget } from '@/lib/publicAccess'
@@ -317,32 +314,20 @@ function onSyncChanged() {
 }
 
 const addDataOpen = ref(false)
-// An example bucket of the node mock replaces the object browser.
-const exampleBucket = computed(() => (mockEnabled() ? mockBucket(bucket.value) : undefined))
 // A bucket of this node that is stored on more nodes shows its state above the files.
 // The realm bucket list names a bucket stored on one node; its node is then not asked.
 const knownOrdinary = computed(() => manager.allBuckets.hits.value.some((hit) =>
   hit.bucket === bucket.value && !hit.set_id
   && (remoteNodeId.value ? hit.node_id === remoteNodeId.value : realmNodes.isLocalNode(hit.node_id))))
 const distribution = useBucketDistribution(bucket, remoteNodeId, knownOrdinary)
-const storedBucket = computed(() => exampleBucket.value ?? distribution.view.value ?? undefined)
+const storedBucket = computed(() => distribution.view.value ?? undefined)
 const spreadNodes = computed(() => storedBucket.value?.members.map((member) => member.nodeId) ?? [])
 // The nodes named next to the bucket name: every node of a spread bucket, else its one node.
 const headerNodes = computed(() => (spreadNodes.value.length > 1 ? spreadNodes.value : requiredNodeId.value ? [requiredNodeId.value] : []))
 const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border-subtle px-2 py-0.5 font-sans text-xs font-normal tracking-normal text-muted-foreground hover:border-primary/40 hover:text-foreground'
 const bucketSetId = computed(() => distribution.view.value?.live?.setId ?? (distribution.state.value === 'ordinary' ? null : undefined))
-// Without a session the example buckets still show, from static data.
-const mockOnly = computed(
-  () =>
-    mockEnabled() &&
-    bootstrapped.value &&
-    (!currentUser.value ||
-      !s3.connectedEndpoint.value ||
-      Boolean(contextError.value && !contextReady.value) ||
-      (!groupsLoading.value && !hasGroups.value)),
-)
 // The picker stands in for the list wherever the list itself would show.
-const listReachable = computed(() => Boolean(currentUser.value && s3.connectedEndpoint.value) && !mockOnly.value)
+const listReachable = computed(() => Boolean(currentUser.value && s3.connectedEndpoint.value))
 const newNotebookOpen = ref(false)
 // The notebooks entry is this same view with notebooks highlighted.
 const notebooksView = computed(() => route.name === 'notebooks' || route.query.notebooks === '1')
@@ -396,10 +381,6 @@ function openNewFolder() {
 
 async function createFolder() {
   if (newFolderInvalid.value || newFolderBusy.value) return
-  if (exampleBucket.value) {
-    newFolderOpen.value = false
-    return
-  }
   newFolderBusy.value = true
   newFolderError.value = null
   const targetBucket = bucket.value
@@ -480,23 +461,6 @@ async function createFolder() {
 
     <div class="w-full px-4 sm:px-6 space-y-6 py-8">
       <DataViewSkeleton v-if="!bootstrapped" />
-
-      <section v-else-if="mockOnly" class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <MockSidebar :active="bucket" @open="(name: string) => manager.openBucket(name)" />
-        <div v-if="exampleBucket" class="min-w-0 space-y-4">
-          <DistributionBanner :bucket="exampleBucket" />
-          <ObjectBrowser
-            :manager="manager"
-            :notebooks="notebooksView"
-            @add-data="addDataOpen = true"
-            @new-folder="openNewFolder"
-            @new-notebook="newNotebookOpen = true"
-            @sync-to-computer="openBindDialog"
-            @public-access="openPublicAccess"
-          />
-        </div>
-        <EmptyState v-else title="Pick an example bucket" description="The buckets on the left show example data. Nothing here talks to a node." />
-      </section>
 
       <VisitorData v-else-if="!currentUser">
         <template #header>
@@ -585,7 +549,7 @@ async function createFolder() {
         <ObjectBrowser
           v-else-if="bucket"
           :manager="manager"
-          :set-id="exampleBucket ? null : bucketSetId"
+          :set-id="bucketSetId"
           :notebooks="notebooksView"
           :workflows="shown('workflows')"
           @add-data="addDataOpen = true"

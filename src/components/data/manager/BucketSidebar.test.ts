@@ -178,7 +178,6 @@ const sidebarModules = {
   '@/composables/useBucketOrder': RealOrder,
   '@/lib/bucketOrder': RealOrderLib,
   '@/composables/useBucketJobs': { useBucketJobs: () => stepJobs },
-  '@/components/data/manager/MockBucketRows.vue': moduleDefault(Empty),
   '@/components/data/manager/DatabaseRows.vue': moduleDefault(Empty),
   '@/components/data/BucketStorageDialog.vue': moduleDefault(Empty),
   '@/components/data/BucketCreateResults.vue': moduleDefault(Empty),
@@ -190,8 +189,6 @@ const sidebarModules = {
   '@/components/ui/DropdownMenuLabel.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
-  '@/lib/distributedMockData': { exampleBuckets: () => [] },
-  '@/lib/distributedMock': { mockEnabled: () => false, defaultPlacement: () => ({}), placementLabel: () => '' },
   '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: (entries: unknown[]) => usageAsked.push(entries), partsOf: (name: string) => listedParts.get(name) ?? null, referencedOf: (name: string) => referencedBuckets.get(name) ?? null, answered: (name: string) => referencedBuckets.has(name) }) },
   '@/composables/useBucketSearch': {
     useBucketSearch: () => ({ hits: otherSearch, error: otherError, searched: ref(true), nodesFailed: otherFailed }),

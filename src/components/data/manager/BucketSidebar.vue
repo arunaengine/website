@@ -17,7 +17,6 @@ import BucketRow from '@/components/data/BucketRow.vue'
 import BucketOrderHandle from '@/components/data/manager/BucketOrderHandle.vue'
 import { useBucketJobs } from '@/composables/useBucketJobs'
 import DatabaseRows from '@/components/data/manager/DatabaseRows.vue'
-import MockBucketRows from '@/components/data/manager/MockBucketRows.vue'
 import { useBucketOrder } from '@/composables/useBucketOrder'
 import { useBucketSearch } from '@/composables/useBucketSearch'
 import { useListedUsage } from '@/composables/useBucketUsage'
@@ -30,8 +29,6 @@ import type { ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
-import { mockEnabled } from '@/lib/distributedMock'
-import { exampleBuckets } from '@/lib/distributedMockData'
 import { folderName } from '@/lib/deviceApi'
 import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
@@ -124,8 +121,6 @@ function clearFilters() {
 const filterLabel = computed(() => (activeFilters.value.length ? `Filter buckets, ${activeFilters.value.length} on` : 'Filter buckets'))
 const databaseMode = computed(() => kindFilter.value === 'databases')
 const hideDatabases = computed(() => kindFilter.value === 'hide')
-// The example rows show even when the group has no bucket of its own.
-const examples = computed(() => (mockEnabled() ? exampleBuckets(bucketNameFilter.value) : []))
 
 const allNodes = computed(() => bucketNodeChoice.value === null)
 // An older node cannot list without a name; the open node's list stands in.
@@ -564,7 +559,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
       <template v-else-if="searchList">
         <Spinner v-if="all.loading.value && !all.hits.value.length" show-label label="Loading buckets…" class="px-3 py-4" />
         <p v-else-if="all.error.value" class="px-3 py-3 text-xs text-destructive">{{ all.error.value }}</p>
-        <ul v-else-if="pageRows.length || examples.length" :id="`${listId}-group`" role="listbox" :class="listClass">
+        <ul v-else-if="pageRows.length" :id="`${listId}-group`" role="listbox" :class="listClass">
           <template v-for="section in allSections" :key="section.label">
             <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
             <li v-else-if="allSections.length > 1" role="presentation" class="mx-3.5 my-2 border-t border-border-subtle" />
@@ -637,7 +632,6 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
               </BucketRow>
             </li>
           </template>
-          <MockBucketRows :filter="bucketNameFilter" :active="bucket" @open="openBucket" />
         </ul>
         <p v-else-if="!all.loading.value && !checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">
           {{ !activeFilters.length ? 'No buckets found.' : inPlaceOn && hasNextPage ? 'No bucket on this page matches.' : 'No bucket matches.' }}
@@ -670,7 +664,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
         <template v-else>
           <!-- A failed revalidation keeps the last good list and reports itself above it. -->
           <p v-if="bucketsError" class="border-b border-border/70 px-3 py-2 text-xs text-destructive">{{ bucketsError }}</p>
-          <ul v-if="shownEntries.length || examples.length" :id="`${listId}-group`" role="listbox" :class="listClass">
+          <ul v-if="shownEntries.length" :id="`${listId}-group`" role="listbox" :class="listClass">
             <template v-for="section in nodeSections" :key="section.label">
               <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
               <li v-else-if="nodeSections.length > 1" role="presentation" class="mx-3.5 my-2 border-t border-border-subtle" />
@@ -733,7 +727,6 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                 </BucketRow>
               </li>
             </template>
-            <MockBucketRows :filter="bucketNameFilter" :active="bucket" @open="openBucket" />
           </ul>
           <p v-else-if="!checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">{{ activeFilters.length ? 'No bucket matches.' : 'No buckets in this group yet.' }}</p>
           <div v-if="recentBuckets.length" class="border-t border-border/70 py-1">

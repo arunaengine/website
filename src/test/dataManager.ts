@@ -270,8 +270,6 @@ export function objectBrowser(): Component {
       '@/components/storage/KeyedReadNotice.vue': moduleDefault(Slotted('aside')),
       '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
       '@/lib/desktop': { isDesktop: () => desktopMode.on, realmWebsite: () => desktopMode.website },
-      '@/lib/distributedMock': { mockEnabled: () => false },
-      '@/lib/distributedMockData': { exampleMark: () => null },
       '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false) }) },
       '@/composables/useBrokenFiles': {
         useBrokenFiles: () => ({ reasonOf: (key: string) => brokenFiles.reasons[key] ?? null }),
