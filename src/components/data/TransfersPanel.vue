@@ -24,7 +24,10 @@ const activeCount = computed(
 const overallProgress = computed(() => {
   const active = queue.items.value.filter((item) => item.state === 'queued' || item.state === 'uploading')
   if (!active.length) return null
-  return Math.round(active.reduce((sum, item) => sum + item.progress, 0) / active.length)
+  // Weighted by size, so a large file counts for its bytes; empty files fall back to the average.
+  const bytes = active.reduce((sum, item) => sum + item.size, 0)
+  if (!bytes) return Math.round(active.reduce((sum, item) => sum + item.progress, 0) / active.length)
+  return Math.round(active.reduce((sum, item) => sum + item.size * item.progress, 0) / bytes)
 })
 
 // Auto-clear: a row that reaches 'done' disappears a few seconds later.
