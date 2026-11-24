@@ -22,6 +22,10 @@ export type JobState =
   | 'succeeded'
   | 'failed'
   | 'cancelled'
+  | 'not_run'
+
+/** Why a holder cancelled a job that expired without an outcome; it is not a failure. */
+export type JobExpiryReason = 'retention' | 'stale_spec' | 'budget_used'
 
 export interface JobProgressResponse {
   current: number
@@ -132,11 +136,13 @@ export interface JobStatusResponse {
   job_id: string // ULID
   // JobKind::name(): probe | execution | write_run_crate | terminal_cleanup |
   // staging | import_rocrate | export_rocrate | harvest | mint_persistent_id |
-  // storage_purge. Kept open for new kinds.
+  // storage_purge | copy_object | register_identifiers | backend_import |
+  // webhook_delivery | email_delivery | plugin_work. Kept open for new kinds.
   kind: string
   state: JobState
   attempts: number
   cancel_requested: boolean
+  expiry_reason?: JobExpiryReason
   created_at: string // RFC3339
   updated_at: string
   finished_at?: string
@@ -712,10 +718,11 @@ export const JOB_STATE_ORDER: JobState[] = [
   'succeeded',
   'failed',
   'cancelled',
+  'not_run',
 ]
 
 // JobState::is_terminal().
-const JOB_TERMINAL_STATES: ReadonlySet<JobState> = new Set<JobState>(['succeeded', 'failed', 'cancelled'])
+const JOB_TERMINAL_STATES: ReadonlySet<JobState> = new Set<JobState>(['succeeded', 'failed', 'cancelled', 'not_run'])
 
 export function isTerminalJobState(state: JobState): boolean {
   return JOB_TERMINAL_STATES.has(state)
@@ -733,6 +740,7 @@ const JOB_STATE_LABEL: Record<JobState, string> = {
   succeeded: STATE_WORDS.completed,
   failed: STATE_WORDS.failed,
   cancelled: STATE_WORDS.cancelled,
+  not_run: 'Not run',
 }
 
 // Colours come from the shared state vocabulary.
@@ -754,6 +762,12 @@ const JOB_KIND_LABEL: Record<string, string> = {
   harvest: 'Harvest',
   mint_persistent_id: 'Mint persistent id',
   storage_purge: 'Permanent deletion',
+  copy_object: 'Copy data',
+  register_identifiers: 'Register identifiers',
+  backend_import: 'Import storage files',
+  webhook_delivery: 'Webhook delivery',
+  email_delivery: 'Email delivery',
+  plugin_work: 'Plugin work',
 }
 
 /** What a job list calls the row: a notebook session by name, else its kind. */

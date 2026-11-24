@@ -75,7 +75,7 @@ type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled' | 'unknown'
 const GROUP_STATES: Record<Exclude<StateGroup, 'all'>, JobState[]> = {
   active: ['queued', 'awaiting_key', 'claimed', 'preparing', 'ready', 'running', 'cancelling'],
   done: ['succeeded'],
-  failed: ['failed'],
+  failed: ['failed', 'not_run'],
   cancelled: ['cancelled'],
   unknown: ['indeterminate'],
 }

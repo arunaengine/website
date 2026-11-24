@@ -69,6 +69,7 @@ const STATE_TONE: Record<string, StateTone> = {
   succeeded: 'done',
   failed: 'failed',
   cancelled: 'idle',
+  not_run: 'failed',
   // Dataset and folder sync states.
   synced: 'done',
   pending: 'progress',

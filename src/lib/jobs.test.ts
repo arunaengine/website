@@ -5,12 +5,16 @@ import {
   getJobAudit,
   getJobReport,
   headJobArtifact,
+  isTerminalJobState,
+  JOB_STATE_META,
+  JOB_STATE_ORDER,
   isNativeSubmitUnsupported,
   isReportAbsent,
   isReportCursorConflict,
   isSubmitRetryable,
   deleteErrorMessage,
   deleteJob,
+  jobKindLabel,
   jobLabel,
   placementVerdict,
   reportPendingState,
@@ -395,6 +399,28 @@ describe('job label', () => {
   it('names a notebook session and falls back to the kind', () => {
     expect(jobLabel({ kind: 'execution', session_runtime: 'python-notebook' })).toBe('Notebook session')
     expect(jobLabel({ kind: 'execution' })).toBe('Tool run')
-    expect(jobLabel({ kind: 'copy_object' })).toBe('Copy object')
+    expect(jobLabel({ kind: 'copy_object' })).toBe('Copy data')
+  })
+
+  it('labels every kind the node names in plain words', () => {
+    expect(jobKindLabel('register_identifiers')).toBe('Register identifiers')
+    expect(jobKindLabel('backend_import')).toBe('Import storage files')
+    expect(jobKindLabel('webhook_delivery')).toBe('Webhook delivery')
+    expect(jobKindLabel('email_delivery')).toBe('Email delivery')
+    expect(jobKindLabel('plugin_work')).toBe('Plugin work')
+    expect(jobKindLabel('future_kind')).toBe('Future kind')
+  })
+})
+
+describe('job states', () => {
+  it('reads not run as a failed end', () => {
+    expect(isTerminalJobState('not_run')).toBe(true)
+    expect(JOB_STATE_META.not_run).toEqual({ label: 'Not run', variant: JOB_STATE_META.failed.variant })
+    expect(JOB_STATE_ORDER).toContain('not_run')
+  })
+
+  it('keeps indeterminate and waiting jobs open', () => {
+    expect(isTerminalJobState('indeterminate')).toBe(false)
+    expect(isTerminalJobState('awaiting_key')).toBe(false)
   })
 })
