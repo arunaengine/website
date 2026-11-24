@@ -312,7 +312,7 @@ watch(sessionEpoch, () => {
     <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
       <template v-if="!activeJobId">
         <p class="text-xs text-muted-foreground">
-          Name a published record by its DOI, link or id, or search for it, and register it as a new dataset.
+          Name a published record by its DOI, link or id, or search for it, and import it as a new dataset.
           Its DOIs stay with the dataset.
         </p>
         <div class="grid gap-3 sm:grid-cols-2">

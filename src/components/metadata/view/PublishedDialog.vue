@@ -72,7 +72,7 @@ function host(endpoint: string): string {
           </template>
           <dt class="text-muted-foreground">Last push</dt>
           <dd>
-            {{ link.last_push ? `${relativeTime(link.last_push.pushed_at)}, succeeded` : 'None yet' }}
+            {{ link.last_push ? `${relativeTime(link.last_push.pushed_at)}, completed` : 'None yet' }}
             <span v-if="link.status === 'failed'" class="block text-xs text-destructive">{{ failureText(link.reason) }}</span>
           </dd>
           <dt class="text-muted-foreground">Updates</dt>

@@ -38,7 +38,7 @@ export type SearchKind = 'all' | 'datasets' | 'objects' | 'buckets' | 'groups' |
 export const KIND_OPTIONS: Array<{ id: SearchKind; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'datasets', label: 'Datasets' },
-  { id: 'objects', label: 'Data objects' },
+  { id: 'objects', label: 'Files' },
   { id: 'buckets', label: 'Buckets' },
   { id: 'groups', label: 'Groups' },
   { id: 'people', label: 'Users' },

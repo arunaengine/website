@@ -16,7 +16,7 @@ describe('object discovery and dataset-scoped SPARQL presentation', () => {
     const results = objects.indexOf('v-for="hit in objectResults"')
     expect(coverage).toBeGreaterThanOrEqual(0)
     expect(results).toBeGreaterThan(coverage)
-    expect(objects).toContain('Partial object inventory. Coverage is incomplete')
+    expect(objects).toContain('Partial file search. Coverage is incomplete')
     expect(objects).toContain('Strict mode did not fall back to best-effort')
     expect(objects).toContain('OBJECT_SEARCH_MODE_LABELS[hit.mode]')
     expect(objects).toContain(':to="objectHitRoute(hit)"')

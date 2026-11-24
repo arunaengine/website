@@ -572,7 +572,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <DialogHeader>
           <DialogTitle>Delete metadata profile</DialogTitle>
           <DialogDescription>
-            Deletes <span class="font-medium text-foreground">{{ selected?.name }}</span> and its graph from the catalog. Published S3 artifacts are not touched.
+            Deletes <span class="font-medium text-foreground">{{ selected?.name }}</span> and its RO-Crate from the catalog. Published files are not touched.
           </DialogDescription>
         </DialogHeader>
         <Notice v-if="deleteError" tone="error">{{ deleteError }}</Notice>

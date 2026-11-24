@@ -73,12 +73,12 @@ function pickBucket(value: string) {
       />
     </div>
     <div>
-      <label class="text-xs font-medium text-muted-foreground">Prefix</label>
+      <label class="text-xs font-medium text-muted-foreground">Folder</label>
       <Input
         class="mt-1 font-mono text-xs"
         :model-value="modelValue.prefix"
         :placeholder="prefixPlaceholder"
-        aria-label="Storage prefix"
+        aria-label="Storage folder"
         @update:model-value="(value: string | number) => emit('update:modelValue', { bucket: shownBucket, prefix: String(value) })"
       />
     </div>

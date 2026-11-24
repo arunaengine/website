@@ -536,12 +536,12 @@ async function submit() {
             />
           </div>
           <div>
-            <label class="text-xs font-medium text-muted-foreground">Prefix</label>
+            <label class="text-xs font-medium text-muted-foreground">Folder</label>
             <Input
               class="mt-1"
               :model-value="destPrefix"
               placeholder="profiles/slug"
-              aria-label="Publish destination prefix"
+              aria-label="Publish destination folder"
               @update:model-value="(value: string | number) => onDestPrefixInput(String(value))"
             />
           </div>

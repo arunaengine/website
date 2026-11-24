@@ -146,7 +146,7 @@ watch(() => props.documentId, reset)
 
       <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
         <p v-if="!activeJobId" class="text-xs text-muted-foreground">
-          Data entities that cannot be resolved (external URLs, denied, missing or unreachable objects) are listed in the
+          Data entities that cannot be resolved (external URLs, denied, missing or unreachable files) are listed in the
           report instead of being packed.
         </p>
         <Notice

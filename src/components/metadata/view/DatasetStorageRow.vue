@@ -104,7 +104,7 @@ async function save() {
         <DialogHeader>
           <DialogTitle>Change the storage location</DialogTitle>
           <DialogDescription>
-            Files pushed with Git go to this bucket and prefix. Existing files stay where they are.
+            Files pushed with Git go to this bucket and folder. Existing files stay where they are.
             <template v-if="datasetDefault">
               Default: {{ datasetDefault.bucket }}/{{ datasetDefault.prefix }}, a folder named after the dataset id
               in the group's dataset location.

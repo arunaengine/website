@@ -47,8 +47,8 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
         @click="emit('open')"
       >
         <span class="truncate">{{ version.message || 'No message' }}</span>
-        <Tooltip v-if="version.metadata_event_id" label="Saved as a metadata graph edit">
-          <span class="shrink-0 text-muted-foreground" aria-label="Saved as a metadata graph edit"><Waypoints class="h-3.5 w-3.5" /></span>
+        <Tooltip v-if="version.metadata_event_id" label="Saved as a metadata edit">
+          <span class="shrink-0 text-muted-foreground" aria-label="Saved as a metadata edit"><Waypoints class="h-3.5 w-3.5" /></span>
         </Tooltip>
       </button>
       <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

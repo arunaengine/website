@@ -43,13 +43,13 @@ describe('dataset search results', () => {
   it('offers no result types a visitor cannot search', async () => {
     currentUser.value = null
     const html = await render()
-    for (const label of ['Data objects', 'Buckets', 'Groups', 'Users']) expect(html).not.toContain(label)
+    for (const label of ['Files', 'Buckets', 'Groups', 'Users']) expect(html).not.toContain(label)
   })
 
   it('offers every result type with a session', async () => {
     currentUser.value = { id: 'u1' }
     const html = await render()
-    for (const label of ['Datasets', 'Data objects', 'Buckets', 'Groups', 'Users']) expect(html).toContain(label)
+    for (const label of ['Datasets', 'Files', 'Buckets', 'Groups', 'Users']) expect(html).toContain(label)
   })
 
   it('reports a failed user search instead of no matches', async () => {

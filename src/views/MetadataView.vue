@@ -552,7 +552,7 @@ function jumpTo(entityId: string) {
           <DialogDescription>
             <span class="font-medium text-foreground">What is this?</span>
             Deletes <span class="font-medium text-foreground">{{ current?.title }}</span>
-            (<span class="font-mono text-xs">{{ currentPath }}</span>) and its RO-Crate graph from datasets. Referenced S3 objects are not touched.
+            (<span class="font-mono text-xs">{{ currentPath }}</span>) and its RO-Crate from datasets. Referenced files are not touched.
             <RouterLink
               :to="{ name: 'docs', params: { topic: 'data-and-deletion' } }"
               class="font-medium text-primary hover:underline"

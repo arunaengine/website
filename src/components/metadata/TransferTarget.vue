@@ -184,7 +184,7 @@ watch([bucket, bucketPlaces], ([name]) => {
   </div>
   <div>
     <div class="flex items-center justify-between gap-2">
-      <label :for="`${uid}-prefix`" class="text-xs font-medium text-foreground">Key prefix</label>
+      <label :for="`${uid}-prefix`" class="text-xs font-medium text-foreground">Folder</label>
       <Button
         v-if="canBrowse && !authRejected && bucket"
         variant="ghost"
@@ -195,7 +195,7 @@ watch([bucket, bucketPlaces], ([name]) => {
         <FolderTree class="size-3" /> {{ browserOpen ? 'Hide folders' : 'Browse folders' }}
       </Button>
     </div>
-    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="optional/prefix" class="mt-1" />
+    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="optional/folder" class="mt-1" />
   </div>
 
   <div v-if="browserOpen && canBrowse && bucket" class="space-y-2 rounded-md border border-border p-2 sm:col-span-2">
@@ -211,7 +211,7 @@ watch([bucket, bucketPlaces], ([name]) => {
       <Button variant="outline" size="sm" :disabled="segmentInvalid" @click="addSegment">
         <FolderPlus class="size-3.5" /> Add subfolder
       </Button>
-      <span class="text-xs text-muted-foreground">The prefix does not have to exist, the import creates it.</span>
+      <span class="text-xs text-muted-foreground">The folder does not have to exist, the import creates it.</span>
     </div>
   </div>
 

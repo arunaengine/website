@@ -72,7 +72,7 @@ describe('PublishedDialog', () => {
     expect(text).toContain('DOI10.5281/zenodo.42')
     expect(text).toContain('All versions10.5281/zenodo.41')
     expect(text).toContain('Open in the repository')
-    expect(text).toContain('succeeded')
+    expect(text).toContain('completed')
     expect(text).toContain('Published automatically on change')
     mounted.app.unmount()
   })

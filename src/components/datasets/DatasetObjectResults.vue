@@ -65,7 +65,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
   <section :aria-busy="objectsSearching || objectLoadingSection === 'objects'">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <Boxes class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Data objects</h2>
+      <h2 class="font-display text-sm font-semibold text-aruna-navy">Files</h2>
       <Spinner v-if="objectsSearching" show-label label="Searching…" />
       <CoverageIcon
         v-if="objectCoverageShown"
@@ -76,7 +76,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
         <Select
           v-model="objectSearchMode"
           :options="objectModeOptions"
-          aria-label="Object inventory search mode"
+          aria-label="File search mode"
           class="h-8 w-auto text-xs"
         />
         <Button v-if="objectResults.length && objectCoverage" variant="outline" size="sm" @click="downloadObjectResults">
@@ -93,7 +93,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
       class="mb-3 flex flex-wrap items-center gap-2 px-4 py-3"
     >
       <div class="min-w-0 flex-1 space-y-1.5">
-        <p v-if="objectInventoryPartial" class="font-medium">Partial object inventory. Coverage is incomplete, so missing objects cannot be treated as absent.</p>
+        <p v-if="objectInventoryPartial" class="font-medium">Partial file search. Coverage is incomplete, so missing files cannot be treated as absent.</p>
         <template v-if="!objectCoverage">
           <p v-if="objectSearchMode === 'distributed_strict'">Distributed strict was unavailable. Strict mode did not fall back to best-effort.</p>
           <p>{{ objectError }}</p>
@@ -117,7 +117,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
         class="surface flex min-w-0 flex-col gap-3 p-4 transition-shadow hover:shadow-md"
       >
         <div class="flex flex-wrap items-center gap-1.5">
-          <Badge variant="secondary" size="sm">Object</Badge>
+          <Badge variant="secondary" size="sm">File</Badge>
           <Badge variant="outline" size="sm">{{ OBJECT_SEARCH_MODE_LABELS[hit.mode] }}</Badge>
         </div>
         <p class="break-all font-mono text-xs font-medium text-foreground">{{ hit.key }}</p>
@@ -144,21 +144,21 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
 
     <div v-if="objectCursor" class="mt-3 flex justify-center">
       <Button variant="outline" size="sm" :disabled="objectLoadingSection === 'objects'" :aria-busy="objectLoadingSection === 'objects'" @click="loadMoreUnifiedSection('objects')">
-        <Spinner v-if="objectLoadingSection === 'objects'" label="Loading more objects" class="text-current" />
-        {{ objectLoadingSection === 'objects' ? 'Loading…' : 'Load more objects' }}
+        <Spinner v-if="objectLoadingSection === 'objects'" label="Loading more files" class="text-current" />
+        {{ objectLoadingSection === 'objects' ? 'Loading…' : 'Load more files' }}
       </Button>
     </div>
     <EmptyState
       v-else-if="currentUser && objectSearched && !objectsSearching && !objectResults.length && !objectError"
-      title="No matching data objects"
+      title="No matching files"
       :description="objectInventoryPartial
-        ? 'No permission-visible live object was returned. Coverage is incomplete.'
-        : 'No permission-visible live object matched this query.'"
+        ? 'No permission-visible live file was returned. Coverage is incomplete.'
+        : 'No permission-visible live file matched this query.'"
     />
     <EmptyState
       v-else-if="!currentUser"
-      title="Sign in to search data objects"
-      description="Realm object inventory search requires an authenticated session."
+      title="Sign in to search files"
+      description="Realm file search requires an authenticated session."
     />
   </section>
 </template>
