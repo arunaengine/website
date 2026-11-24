@@ -1076,7 +1076,7 @@ describe('distributed job detail components', () => {
 
     expect(lookup).toHaveBeenCalledWith('runs/run')
     expect(content(mounted.root)).toContain('Open the run record')
-    expect(content(mounted.root)).toContain('Export as crate')
+    expect(content(mounted.root)).toContain('Export as RO-Crate')
     mounted.app.unmount()
     wake.mockRestore()
     followSpy.mockRestore()
@@ -1097,7 +1097,7 @@ describe('distributed job detail components', () => {
     const mounted = await mount(taskPanel(vi.fn(async () => base), getJob), { taskId: 'run', open: true })
     await flushPanel()
 
-    const exportButton = findAll(mounted.root, (node) => node.tag === 'button' && content(node).includes('Export as crate'))[0]
+    const exportButton = findAll(mounted.root, (node) => node.tag === 'button' && content(node).includes('Export as RO-Crate'))[0]
     void (exportButton.props.onClick as () => Promise<void>)()
     ;(mounted.app._instance!.props as { taskId: string }).taskId = 'other'
     await flushPanel()

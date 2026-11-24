@@ -5,7 +5,6 @@ export type RuleName = 'words' | 'menus' | 'paging'
 export const BASELINE: Record<RuleName, Record<string, number>> = {
   words: {
     'src/components/assistant/cards/ObjectCard.vue': 1,
-    'src/components/compute/TaskDetailPanel.vue': 1,
     'src/components/compute/TesDataRefDialog.vue': 1,
     'src/components/compute/run/ScriptPickerDialog.vue': 1,
     'src/components/compute/workflows/OutputTargetCard.vue': 3,

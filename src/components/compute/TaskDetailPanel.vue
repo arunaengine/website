@@ -1299,7 +1299,7 @@ async function confirmDelete() {
             </DetailList>
             <div v-if="runCrate || localRecordJob" class="flex flex-wrap items-center gap-2 text-xs">
               <Button v-if="runCrate" variant="outline" size="sm" :disabled="exporting" @click="exportCrate">
-                <Download class="h-3.5 w-3.5" /> {{ exporting ? 'Exporting…' : 'Export as crate' }}
+                <Download class="h-3.5 w-3.5" /> {{ exporting ? 'Exporting…' : 'Export as RO-Crate' }}
               </Button>
               <Button v-else variant="outline" size="sm" @click="downloadRunRecord"><Download class="h-3.5 w-3.5" /> Download the run record</Button>
               <span v-if="exportError || recordError" class="text-destructive">{{ exportError || recordError }}</span>

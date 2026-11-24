@@ -1102,7 +1102,7 @@ async function copyTo(destination: CopyDestination) {
             <Plus class="size-3.5 text-muted-foreground" /> Add files from buckets
           </DropdownMenuItem>
           <DropdownMenuItem v-if="inData(menuRow.path)" class="text-xs" @select="openImport(menuRow.path)">
-            <CloudDownload class="size-3.5 text-muted-foreground" /> Import from connector
+            <CloudDownload class="size-3.5 text-muted-foreground" /> Import from a data source
           </DropdownMenuItem>
         </template>
         <template v-else>

@@ -446,7 +446,7 @@ describe('kernel file tree', () => {
     expect(content(root)).not.toContain('are now in')
     expect(listScratch.mock.calls.map((call) => call[1])).toEqual(expect.arrayContaining(['', 'data', 'data/sub']))
     expect(() => menuButton(root, 'tmp')).toThrow()
-    await click(await rowItem(root, 'sub', 'Import from connector'))
+    await click(await rowItem(root, 'sub', 'Import from a data source'))
     expect(content(root)).toContain('Import into data/sub/')
     app.unmount()
   })

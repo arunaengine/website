@@ -47,13 +47,13 @@ export function folderNameProblem(name: string): string | null {
 
 /** The rule an object key breaks, or null when it is a usable key. */
 export function objectKeyProblem(key: string): string | null {
-  if (!key) return 'An object key needs at least one character.'
-  if (key.startsWith('/')) return 'An object key cannot start with a slash.'
+  if (!key) return 'A file pathneeds at least one character.'
+  if (key.startsWith('/')) return 'A file pathcannot start with a slash.'
   if (key.split('/').some((segment) => !segment))
-    return 'An object key cannot contain an empty path segment.'
+    return 'A file pathcannot contain an empty path segment.'
   if (key.split('/').some((segment) => segment === '.' || segment === '..'))
-    return 'An object key cannot contain a "." or ".." segment.'
+    return 'A file pathcannot contain a "." or ".." segment.'
   if (utf8Bytes(key) > OBJECT_KEY_MAX_BYTES)
-    return `An object key may be at most ${OBJECT_KEY_MAX_BYTES} bytes.`
+    return `A file pathmay be at most ${OBJECT_KEY_MAX_BYTES} bytes.`
   return null
 }
