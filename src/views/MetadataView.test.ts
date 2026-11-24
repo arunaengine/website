@@ -96,6 +96,12 @@ describe('MetadataView', () => {
     expect(source).toContain('@publish="showPublish = true"')
   })
 
+  it('names a publisher in the citation only when the dataset records one', () => {
+    const citation = source.slice(source.indexOf('const citation = computed'), source.indexOf('const infoEntityId'))
+    expect(citation).toContain("publisher: publisher ?? '',")
+    expect(citation).not.toContain('realm')
+  })
+
   it('tells a visitor that a hidden dataset may be private and offers sign-in', () => {
     const missing = source.slice(source.indexOf("docState === 'not-found'"), source.indexOf("docState === 'forbidden'"))
     expect(missing).toContain("'This dataset is not public, or it does not exist.'")

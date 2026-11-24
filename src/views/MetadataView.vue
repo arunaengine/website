@@ -71,7 +71,7 @@ import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, Layout
 const router = useRouter()
 const route = useRoute()
 const { requestSignIn } = useAuth()
-const { currentUser, saving, deleteMetadataDocument, fullCrates, sessionEpoch, realm } = useAruna()
+const { currentUser, saving, deleteMetadataDocument, fullCrates, sessionEpoch } = useAruna()
 const { shown } = usePortalFeatures()
 
 const state = useDatasetView()
@@ -287,7 +287,7 @@ const citation = computed(() => {
     authors: bylineOf(currentCrate.value).map((entry) => entry.name),
     year: (stringProp(root?.datePublished) ?? '').slice(0, 4),
     title: pageTitle.value,
-    publisher: publisher ?? realm.value.shortName,
+    publisher: publisher ?? '',
     link: facts.value.doi ?? new URL(router.resolve({ name: 'dataset', params: { id: detailId.value } }).href, window.location.origin).href,
   })
 })
