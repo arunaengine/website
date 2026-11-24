@@ -148,6 +148,12 @@ const WatchButton = compileClientComponent(new URL('./WatchButton.vue', import.m
     }),
   },
   '@/composables/useWatches': { useWatches: () => watches },
+  '@/composables/useRealmNodes': {
+    useRealmNodes: () => ({
+      isLocalNode: (id: string) => id === 'n1',
+      nodeById: (id: string) => (id === 'n2' ? { apiBase: 'https://n2/api/v1' } : id === 'n3' ? { apiBase: null } : null),
+    }),
+  },
   '@/lib/api': Api,
   '@/lib/watches': Watches,
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
@@ -223,17 +229,31 @@ describe('watch dialog on a bucket folder', () => {
 
     const { root } = await mountApp(WatchButton, { props: bucketProps() })
 
-    expect(listSyncRelationships).toHaveBeenCalledWith({ bucket: 'reef', direction: 'out' })
+    expect(listSyncRelationships).toHaveBeenCalledWith({ bucket: 'reef', direction: 'out' }, {})
     expect(content(root)).not.toContain('This folder is not the source of a sync')
     expect(input(root, 'value', 'sync_completed').props.disabled).toBe(false)
   })
 
-  it('treats a failed relationship lookup as no sync', async () => {
+  it('keeps a failed relationship lookup apart from no sync', async () => {
     listSyncRelationships.mockRejectedValueOnce(new Error('unreachable'))
 
     const { root } = await mountApp(WatchButton, { props: bucketProps() })
 
-    expect(content(root)).toContain('This folder is not the source of a sync')
+    expect(content(root)).toContain('Could not check for a sync')
+    expect(content(root)).not.toContain('This folder is not the source of a sync')
+    expect(input(root, 'value', 'sync_completed').props.disabled).toBe(true)
+  })
+
+  it('asks the node that holds the bucket, and cannot check one without an API URL', async () => {
+    outgoing.value = [{ id: 'rel-1' }]
+    const remote = await mountApp(WatchButton, { props: bucketProps({ pathPrefix: 's3/g1/n2/reef/raw/' }) })
+    expect(listSyncRelationships).toHaveBeenCalledWith({ bucket: 'reef', direction: 'out' }, { baseUrl: 'https://n2/api/v1' })
+    expect(input(remote.root, 'value', 'sync_completed').props.disabled).toBe(false)
+
+    listSyncRelationships.mockClear()
+    const silent = await mountApp(WatchButton, { props: bucketProps({ pathPrefix: 's3/g1/n3/reef/raw/' }) })
+    expect(listSyncRelationships).not.toHaveBeenCalled()
+    expect(content(silent.root)).toContain('Could not check for a sync')
   })
 })
 
