@@ -33,6 +33,7 @@ const {
   pageFiltering,
   hasNextPage,
   pageCount,
+  catalogEstimate,
   hits,
   favBusy,
 } = props.state
@@ -82,9 +83,12 @@ const VIEWS = [
       :aria-busy="browseBusy"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Only the node's estimate is a total; rows on this page are not. -->
         <p class="text-sm text-muted-foreground">
-          <span class="tabular-nums text-foreground">{{ formatCount(hits.length) }}</span>
-          {{ filtering ? (hits.length === 1 ? 'matching dataset' : 'matching datasets') : hits.length === 1 ? 'dataset' : 'datasets' }}
+          <template v-if="catalogEstimate !== null && !pageFiltering">
+            About <span class="tabular-nums text-foreground">{{ formatCount(catalogEstimate) }}</span>
+            {{ filtering ? (catalogEstimate === 1 ? 'matching dataset' : 'matching datasets') : catalogEstimate === 1 ? 'dataset' : 'datasets' }}
+          </template>
         </p>
         <OptionToggle :model-value="view" :options="VIEWS" aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
       </div>

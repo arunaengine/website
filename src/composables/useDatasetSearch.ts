@@ -387,6 +387,13 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     return Math.max(0, browseEstimateRaw.value)
   })
 
+  // The node's approximate total for the catalog header, never below the rows already
+  // served; null for favourites and without an estimate.
+  const catalogEstimate = computed<number | null>(() => {
+    if (favouritesOnly.value || browseEstimateRaw.value === null) return null
+    return Math.max(browseEstimateRaw.value, (browsePage.value - 1) * BROWSE_PAGE_SIZE + browseDocs.value.length)
+  })
+
   // Approximate page count; null without an estimate, which degrades the pager to
   // Previous/Next. A proven short page outranks an over-counting estimate, and a
   // proven next page outranks an under-counting one.
@@ -698,6 +705,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     favouritesOnly,
     hasNextPage,
     pageCount,
+    catalogEstimate,
     hits,
     catalogSplit,
     goToPage,
