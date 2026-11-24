@@ -33,7 +33,6 @@ const component = compileClientComponent(new URL('./TransferDialog.vue', import.
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id }) },
   '@/composables/useSetChanges': { useSetChanges: () => ({ busy: ref(false), failure, transfer }) },
-  '@/lib/distributedMock': { stamp: (value: string) => value },
   '@/lib/distribution': Distribution,
 })
 

@@ -2,7 +2,7 @@
 // Where a file version came from, in one sentence with a link to the source when there is one.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { stamp } from '@/lib/distributedMock'
+import { stamp } from '@/lib/distribution'
 import { uploadVia, type Origin } from '@/lib/fileOrigin'
 
 const props = defineProps<{ origin: Origin; short?: boolean }>()

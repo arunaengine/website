@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The seven starting points. A preset only fills the fields below; each can change.
-import { PRESETS, type PresetId } from '@/lib/distributedMock'
+import { PRESETS, type PresetId } from '@/lib/distribution'
 import { cn } from '@/lib/utils'
 
 defineProps<{ modelValue: PresetId }>()

@@ -3,8 +3,7 @@
 import Badge from '@/components/ui/Badge.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { MEMBER_TONE, stamp } from '@/lib/distributedMock'
-import type { DistributedBucket } from '@/lib/distribution'
+import { MEMBER_TONE, stamp, type DistributedBucket } from '@/lib/distribution'
 import { toneVariant } from '@/lib/stateBadge'
 
 const props = defineProps<{ bucket: DistributedBucket }>()

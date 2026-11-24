@@ -13,8 +13,7 @@ import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import StatCard from '@/components/ui/StatCard.vue'
-import { presetById, stamp } from '@/lib/distributedMock'
-import { degradedRanges, isDeleting, openTransfers, type DistributedBucket } from '@/lib/distribution'
+import { degradedRanges, isDeleting, openTransfers, presetById, stamp, type DistributedBucket } from '@/lib/distribution'
 
 const props = defineProps<{ bucket: DistributedBucket; admin?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ (e: 'reload'): void }>()

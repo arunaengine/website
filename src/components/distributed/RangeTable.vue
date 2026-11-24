@@ -4,8 +4,7 @@ import { computed, ref } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
-import { stamp } from '@/lib/distributedMock'
-import { isDegraded, type DistributedRange } from '@/lib/distribution'
+import { isDegraded, stamp, type DistributedRange } from '@/lib/distribution'
 import { formatBytes, formatNumber } from '@/lib/utils'
 
 const props = defineProps<{ ranges: DistributedRange[] }>()

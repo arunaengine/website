@@ -3,8 +3,7 @@
 import { computed } from 'vue'
 import Notice from '@/components/ui/Notice.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { stamp } from '@/lib/distributedMock'
-import type { DistributedRange } from '@/lib/distribution'
+import { stamp, type DistributedRange } from '@/lib/distribution'
 
 const props = defineProps<{ ranges: DistributedRange[] }>()
 const { displayName } = useRealmNodes()

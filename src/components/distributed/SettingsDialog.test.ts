@@ -1,7 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import * as Mock from '@/lib/distributedMock'
 import * as Distribution from '@/lib/distribution'
 import { compileClientComponent, content, mountApp, moduleDefault, nodes } from '@/test/clientRender'
 
@@ -25,7 +24,6 @@ const component = compileClientComponent(new URL('./SettingsDialog.vue', import.
   '@/components/ui/Select.vue': moduleDefault(Plain),
   '@/components/ui/Switch.vue': moduleDefault(Toggle),
   '@/composables/useSetChanges': { useSetChanges: () => ({ busy: ref(false), failure: ref(null), settings: vi.fn() }) },
-  '@/lib/distributedMock': Mock,
   '@/lib/distribution': Distribution,
 })
 

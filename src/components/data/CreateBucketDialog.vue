@@ -24,7 +24,7 @@ import type { BindSource } from '@/lib/bindSource'
 import { BUCKET_NAME_REQUIREMENT, bucketNameProblem } from '@/lib/bucketName'
 import { fillTemplate } from '@/lib/bucketNaming'
 import { readFreeSpace } from '@/lib/bucketPlace'
-import { defaultPlacement, type Placement } from '@/lib/distributedMock'
+import { defaultPlacement, type Placement } from '@/lib/distribution'
 import { formatBytes } from '@/lib/utils'
 import { FolderPlus, Link, Network, Server } from '@lucide/vue'
 

@@ -1,7 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import * as Mock from '@/lib/distributedMock'
 import * as Distribution from '@/lib/distribution'
 import { button, compileClientComponent, element, flush, mountApp, moduleDefault } from '@/test/clientRender'
 
@@ -34,7 +33,6 @@ const component = compileClientComponent(new URL('./JoinDialog.vue', import.meta
     useRealmNodes: () => ({ nodes: ref([{ nodeId: 'n3', kind: 'server', location: 'Giessen', reachable: true }]) }),
   },
   '@/composables/useSetChanges': { useSetChanges: () => ({ busy: ref(false), failure: ref(null), join }) },
-  '@/lib/distributedMock': Mock,
   '@/lib/distribution': Distribution,
 })
 

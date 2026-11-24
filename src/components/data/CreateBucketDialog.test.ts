@@ -3,7 +3,7 @@ import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as BucketName from '@/lib/bucketName'
 import * as BucketNaming from '@/lib/bucketNaming'
-import * as DistributedMock from '@/lib/distributedMock'
+import * as Distribution from '@/lib/distribution'
 import * as Utils from '@/lib/utils'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
 
@@ -61,7 +61,7 @@ const Dialog = compileClientComponent(new URL('./CreateBucketDialog.vue', import
   '@/lib/bucketName': BucketName,
   '@/lib/bucketNaming': BucketNaming,
   '@/lib/bucketPlace': { readFreeSpace: async (base: string) => free.get(base) ?? null },
-  '@/lib/distributedMock': DistributedMock,
+  '@/lib/distribution': Distribution,
   '@/lib/utils': Utils,
 })
 

@@ -2,8 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type AdmissionResponse } from '@/lib/api'
-import { defaultPlacement } from '@/lib/distributedMock'
-import { createRequest } from '@/lib/distribution'
+import { createRequest, defaultPlacement } from '@/lib/distribution'
 import { button, compileClientComponent, content, mountApp, moduleDefault } from '@/test/clientRender'
 
 const aruna = vi.hoisted(() => ({

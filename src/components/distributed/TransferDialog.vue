@@ -15,8 +15,7 @@ import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Select from '@/components/ui/Select.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useSetChanges } from '@/composables/useSetChanges'
-import { stamp } from '@/lib/distributedMock'
-import { openTransfers, transferChoice, type DistributedBucket } from '@/lib/distribution'
+import { openTransfers, stamp, transferChoice, type DistributedBucket } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; bucket: DistributedBucket }>()
 const emit = defineEmits<{

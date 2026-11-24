@@ -2,7 +2,6 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
 import * as Distribution from '@/lib/distribution'
-import * as DistributedMock from '@/lib/distributedMock'
 import * as FormatCount from '@/lib/formatCount'
 import * as Utils from '@/lib/utils'
 import type { DistributedBucket } from '@/lib/distribution'
@@ -24,7 +23,6 @@ const Overview = compileClientComponent(new URL('./DistributionOverview.vue', im
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
   '@/components/distributed/RowList.vue': moduleDefault(RowList),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => names[id] ?? id }) },
-  '@/lib/distributedMock': DistributedMock,
   '@/lib/distribution': Distribution,
   '@/lib/formatCount': FormatCount,
   '@/lib/utils': Utils,

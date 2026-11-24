@@ -16,7 +16,7 @@ import {
   type CreateSettings,
   type PresetId,
   type RangeMode,
-} from '@/lib/distributedMock'
+} from '@/lib/distribution'
 import { formatNumber } from '@/lib/utils'
 
 const props = defineProps<{ modelValue: CreateSettings; preset: PresetId; nodeIds: string[] }>()

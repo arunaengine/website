@@ -10,8 +10,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage, type AdmissionResponse } from '@/lib/api'
-import type { Placement } from '@/lib/distributedMock'
-import { createRequest } from '@/lib/distribution'
+import { createRequest, type Placement } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; name: string; groupId: string; placement: Placement }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'created', outcome: AdmissionResponse): void }>()

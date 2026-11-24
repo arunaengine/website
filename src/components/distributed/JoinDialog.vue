@@ -13,8 +13,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useSetChanges } from '@/composables/useSetChanges'
-import { COVERAGES, RANGE_MODES, STRATEGIES, type Coverage, type DataStrategy } from '@/lib/distributedMock'
-import { BEHAVIOURS, type DistributedBucket } from '@/lib/distribution'
+import { BEHAVIOURS, COVERAGES, RANGE_MODES, STRATEGIES, type Coverage, type DataStrategy, type DistributedBucket } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; bucket: DistributedBucket }>()
 const emit = defineEmits<{

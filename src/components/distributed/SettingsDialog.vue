@@ -15,8 +15,7 @@ import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { useSetChanges } from '@/composables/useSetChanges'
-import { RANGE_MODES, REFRESH_OPTIONS, type RangeMode } from '@/lib/distributedMock'
-import { defaultDraft, draftProblem, settingsBody, type DistributedBucket, type SettingsDraft } from '@/lib/distribution'
+import { defaultDraft, draftProblem, RANGE_MODES, REFRESH_OPTIONS, settingsBody, type DistributedBucket, type RangeMode, type SettingsDraft } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; bucket: DistributedBucket }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'changed'): void }>()
