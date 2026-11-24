@@ -62,7 +62,7 @@ let disposed = false
 const REFERENCE_OPTIONS = [
   { value: 'materialize', label: 'Fetch the data and send it' },
   { value: 'preserve', label: 'Send the pointer unchanged' },
-  { value: 'skip', label: 'Leave those objects out' },
+  { value: 'skip', label: 'Leave those files out' },
 ]
 
 const listState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
@@ -325,7 +325,7 @@ function remove(row: SyncRow) {
                   :model-value="row.relationship.reference_handling"
                   :options="REFERENCE_OPTIONS"
                   class="h-7 w-56 text-xs"
-                  aria-label="What to do when a source object points at data elsewhere"
+                  aria-label="What to do when a source file points at data elsewhere"
                   :disabled="busyId !== null"
                   @update:model-value="(value: string) => setReferenceHandling(row, value)"
                 />

@@ -140,7 +140,7 @@ const MODE_OPTIONS: ModeOption[] = [
 const REFERENCE_HANDLING_OPTIONS: Array<{ value: SyncReferenceHandling; label: string; description: string }> = [
   { value: 'materialize', label: 'Fetch the data and send it', description: 'The sender downloads that data first.' },
   { value: 'preserve', label: 'Send the pointer unchanged', description: 'The target points at the original data.' },
-  { value: 'skip', label: 'Leave those objects out', description: 'Only objects holding their own data are synced.' },
+  { value: 'skip', label: 'Leave those files out', description: 'Only files holding their own data are synced.' },
 ]
 
 // One selectable card per option, in the shape of the placement editor's controls.
@@ -323,17 +323,17 @@ function describeError(err: unknown): string {
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label for="sync-source-prefix" class="text-xs font-medium text-foreground">Source prefix</label>
+            <label for="sync-source-prefix" class="text-xs font-medium text-foreground">Source folder</label>
             <Input id="sync-source-prefix" v-model="sourcePrefix" placeholder="whole bucket" class="mt-1 h-8 font-mono text-xs" />
             <p class="mt-1 text-xs text-muted-foreground">
-              Only keys under it are synced; empty means the whole bucket.
+              Only files under it are synced; empty means the whole bucket.
             </p>
           </div>
           <div>
-            <label for="sync-target-prefix" class="text-xs font-medium text-foreground">Target prefix</label>
+            <label for="sync-target-prefix" class="text-xs font-medium text-foreground">Target folder</label>
             <Input id="sync-target-prefix" v-model="targetPrefix" placeholder="bucket root" class="mt-1 h-8 font-mono text-xs" />
             <p class="mt-1 text-xs text-muted-foreground">
-              Synced keys land under it at the target; empty means the root.
+              Synced files land under it at the target; empty means the root.
             </p>
           </div>
         </div>
@@ -357,14 +357,14 @@ function describeError(err: unknown): string {
 
         <div v-if="mode !== 'reference'">
           <p class="text-xs font-medium text-foreground">
-            When a source object points at data elsewhere
+            When a source file points at data elsewhere
             <DocsLink icon topic="where-data-lives" section="Syncs" class="ml-0.5" />
             <StorageFeatureLink icon question="sync" class="ml-0.5" />
           </p>
           <div
             class="mt-1 grid gap-2 sm:grid-cols-3"
             role="group"
-            aria-label="When a source object points at data elsewhere"
+            aria-label="When a source file points at data elsewhere"
           >
             <button
               v-for="option in REFERENCE_HANDLING_OPTIONS"
@@ -384,7 +384,7 @@ function describeError(err: unknown): string {
           <span>
             <span class="font-medium text-foreground">Replicate deletions</span>
             <span class="block text-xs text-muted-foreground">
-              Deleting a source object also writes a delete marker at the target.
+              Deleting a source file also writes a delete marker at the target.
             </span>
           </span>
           <Switch :checked="replicateDeletes" @update:checked="(v: boolean) => (replicateDeletes = v)" />
@@ -430,7 +430,7 @@ function describeError(err: unknown): string {
         </Notice>
 
         <Notice v-if="sameEndpoint" tone="warning">
-          Source and target are the same bucket and prefix; pick a different node, bucket or prefix.
+          Source and target are the same bucket and folder; pick a different node, bucket or folder.
         </Notice>
         <Notice v-if="sourceUnreachable" tone="warning">
           {{ sourceNodeLabel }} does not publish an API URL, so the sync cannot be created from here.

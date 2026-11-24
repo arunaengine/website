@@ -185,7 +185,7 @@ function pdfLocked(url: string) {
             v-if="props.referencedFrom.connectorId && props.referencedFrom.groupId"
             :to="{ name: 'group', params: { id: props.referencedFrom.groupId }, query: { tab: 'sources', connector: props.referencedFrom.connectorId } }"
             class="text-primary hover:underline"
-            title="Open the connector in its group"
+            title="Open the data source in its group"
           >
             {{ props.referencedFrom.label }}
           </RouterLink>
@@ -226,9 +226,9 @@ function pdfLocked(url: string) {
       class="flex flex-col items-center gap-3 px-5 py-10 text-center"
     >
       <ShieldAlert class="h-5 w-5" aria-hidden="true" />
-      <p class="text-sm font-medium">This object could not be fetched for preview.</p>
+      <p class="text-sm font-medium">This file could not be fetched for preview.</p>
       <p class="max-w-md">
-        The bucket does not allow this portal's origin to read objects in the browser (CORS). Downloading the
+        The bucket does not allow this portal's origin to read files in the browser (CORS). Downloading the
         file still works.
       </p>
       <Button variant="outline" size="sm" @click="download"><Download class="h-4 w-4" /> Download</Button>
@@ -257,7 +257,7 @@ function pdfLocked(url: string) {
 
     <ErrorPanel
       v-else-if="preview.status.value === 'error'"
-      :message="preview.errorMessage.value ?? 'This object could not be previewed.'"
+      :message="preview.errorMessage.value ?? 'This file could not be previewed.'"
       @retry="reload"
     />
 

@@ -141,12 +141,12 @@ describe('sync bucket dialog', () => {
 
   it('sends preserve for a reference sync and hides the reference choice', async () => {
     const root = await render()
-    expect(content(root)).toContain('When a source object points at data elsewhere')
+    expect(content(root)).toContain('When a source file points at data elsewhere')
 
     await click(button(root, 'Node B'))
     await click(button(root, 'Reference'))
     expect(button(root, 'Reference').props['aria-pressed']).toBe(true)
-    expect(content(root)).not.toContain('When a source object points at data elsewhere')
+    expect(content(root)).not.toContain('When a source file points at data elsewhere')
 
     await click(button(root, 'Create sync'))
 
@@ -158,10 +158,10 @@ describe('sync bucket dialog', () => {
 
     await click(button(root, 'Node B'))
     await click(button(root, 'Keep in sync'))
-    await click(button(root, 'Leave those objects out'))
+    await click(button(root, 'Leave those files out'))
     await click(button(root, 'Create sync'))
 
-    expect(button(root, 'Leave those objects out').props['aria-pressed']).toBe(true)
+    expect(button(root, 'Leave those files out').props['aria-pressed']).toBe(true)
     expect(createSyncRelationship.mock.calls[0][0]).toMatchObject({ mode: 'continuous', reference_handling: 'skip' })
   })
 
@@ -212,7 +212,7 @@ describe('sync bucket dialog', () => {
     await click(button(root, 'Node A'))
 
     expect(button(root, 'Sync now').props.disabled).toBe(true)
-    expect(content(root)).toContain('Source and target are the same bucket and prefix')
+    expect(content(root)).toContain('Source and target are the same bucket and folder')
   })
 
   it('offers an unencrypted copy only for an encrypted source', async () => {
