@@ -317,7 +317,7 @@ const title = computed(() => {
             <Switch :checked="settings.network === true" aria-label="Network access" @update:checked="(value: boolean) => (settings = { ...settings, network: value ? true : undefined })" />
             <div class="text-xs">
               <p class="font-medium text-foreground">Network access</p>
-              <p class="text-muted-foreground">Off by default so the step stays deterministic and its results are reused when inputs repeat.</p>
+              <p class="text-muted-foreground">Off by default. Without network access, the results are reused when the inputs repeat.</p>
             </div>
           </div>
         </TabsContent>
