@@ -345,9 +345,9 @@ async function publish() {
                 <table class="data-table">
                   <thead><tr><th class="pl-5">Output</th><th>Object</th><th class="num">Size</th><th class="pr-5">Node</th></tr></thead>
                   <tbody>
-                    <tr v-for="file in pagedOutputs" :key="`${file.bucket}/${file.key}/${file.version_id ?? ''}`">
+                    <tr v-for="file in pagedOutputs" :key="`${file.name}/${file.bucket}/${file.key}/${file.version_id ?? ''}`">
                       <td class="pl-5 font-mono text-xs">{{ file.name }}</td>
-                      <td class="max-w-0 truncate font-mono text-xs" :title="`s3://${file.bucket}/${file.key}`">s3://{{ file.bucket }}/{{ file.key }}</td>
+                      <td class="max-w-0 truncate font-mono text-xs" :title="file.bucket && file.key ? `s3://${file.bucket}/${file.key}` : undefined">{{ file.bucket && file.key ? `s3://${file.bucket}/${file.key}` : 'Unknown' }}</td>
                       <td class="num whitespace-nowrap text-xs">{{ bytesText(file.size) }}</td>
                       <td class="pr-5"><NodeLabel v-if="file.node_id" :node-id="file.node_id" /></td>
                     </tr>

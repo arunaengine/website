@@ -166,6 +166,16 @@ export interface JobStatusResponse {
   family?: JobFamilyResponse
   /** API URL of the node that owns an owner-routed job; absent when not known. */
   owner_node_url?: string
+  // The fields below come from api/src/jobs.rs; an older node leaves them out.
+  /** The group an execution job runs for; absent for other jobs. */
+  group_id?: string
+  /** The node that holds the job, or for a distributed job the node of its latest execution. */
+  node_id?: string
+  started_at?: string
+  /** `bucket_key` while the job is `awaiting_key`. */
+  waiting_for?: string
+  /** Whether the caller may cancel and delete the job. */
+  writable?: boolean
 }
 
 /** A locked bucket a job needs; an unlock of it lets the job go on. */
@@ -186,6 +196,8 @@ export interface ListJobsParams {
   limit?: number
   cursor?: string
   state?: JobState
+  /** Lists only the child tasks of this workflow run, which are left out otherwise. */
+  workflow_run?: string
 }
 
 export type JobAuditScope = 'family' | 'submission'
@@ -286,7 +298,7 @@ export interface GetJobAuditParams {
 export function listJobs(params: ListJobsParams, client: ApiClientOptions): Promise<JobListResponse> {
   return apiRequest<JobListResponse>(
     '/compute/jobs',
-    { query: { limit: params.limit, cursor: params.cursor, state: params.state } },
+    { query: { limit: params.limit, cursor: params.cursor, state: params.state, workflow_run: params.workflow_run } },
     client,
   )
 }

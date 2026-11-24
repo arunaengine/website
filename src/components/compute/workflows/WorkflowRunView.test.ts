@@ -301,6 +301,27 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
+  it('shows an output whose place the node does not know as unknown', async () => {
+    fake.snapshot.value = {
+      ...snapshot,
+      outputs: [
+        { name: 'table', bucket: 'results', key: 'rna/table.tsv', size: 10 },
+        { name: 'log', bucket: null, key: null, size: null },
+      ],
+    }
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cells = (name: string) => {
+      const row = nodes(mounted.root).find((node) => node.tag === 'tr' && content(node).trim().startsWith(name))!
+      return nodes(row).filter((node) => node.tag === 'td').map((cell) => content(cell).trim())
+    }
+    expect(cells('table')[1]).toBe('s3://results/rna/table.tsv')
+    expect(cells('log')[1]).toBe('Unknown')
+    expect(content(mounted.root)).not.toContain('null')
+    mounted.app.unmount()
+  })
+
   it('saves the report as a file and never shows its HTML in the page', async () => {
     const mounted = await mountApp(view)
     await flush()

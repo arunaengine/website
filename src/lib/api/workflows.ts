@@ -442,13 +442,22 @@ export interface WorkflowRun {
   state: WorkflowRunState
   node_id?: string | null
   created_at?: string | null
+  /** When the run first turned running (run_wire.rs `WorkflowRunBody`). */
+  started_at?: string | null
   finished_at?: string | null
   created_by?: string | null
+  /** Why the run failed; only a real failure. */
   error?: string | null
+  /** A note of the answering node, such as another node coordinating the run; never a failure. */
+  notice?: string | null
   lineage?: string | null
   workflow_name?: string | null
   /** Only on this computer; nothing about it reached the realm yet. */
   local_only?: boolean
+  /** An input or the output bucket encrypts; an older node leaves it out. */
+  protected?: boolean
+  /** The caller may cancel, delete, resume or repeat the run; an older node leaves it out. */
+  writable?: boolean
 }
 
 /** The states of the tasks of one step, as the node counts them. */
@@ -460,14 +469,19 @@ export interface WorkflowStepSummary {
   counts: Partial<Record<WorkflowRunState | 'cached', number>>
   node_id?: string | null
   mode?: PlacementMode | (string & {}) | null
+  /** The earliest start of a task of the step (run_wire.rs `StepSummaryBody`). */
+  started_at?: string | null
+  /** The latest end of a task, sent only once the step has ended. */
+  finished_at?: string | null
   /** The tasks of a step that has only a few; a wide scatter leaves them out. */
   tasks?: Array<{ task_id: string; state: WorkflowRunState; index?: number | null; cached?: boolean }>
 }
 
 export interface WorkflowRunFile {
   name: string
-  bucket: string
-  key: string
+  /** Null while the node does not know where the file is (run_wire.rs `RunFileBody`). */
+  bucket: string | null
+  key: string | null
   version_id?: string | null
   node_id?: string | null
   size?: number | null

@@ -173,12 +173,18 @@ export const TES_LOGICAL_STATE_TAG = 'aruna-engine.org/logical-state'
 export const TES_EXECUTOR_KIND_TAG = 'aruna-engine.org/executor-kind'
 /** Planner transfer estimate, a decimal string, only once placed. */
 export const TES_TRANSFER_BYTES_TAG = 'aruna-engine.org/estimated-transfer-bytes'
+/** The node that runs the task, or that holds it while no placement names one. */
+export const TES_NODE_TAG = 'aruna-engine.org/node-id'
+/** What a `PAUSED` task waits for: `bucket_key`. */
+export const TES_WAITING_TAG = 'aruna-engine.org/waiting-for'
 
 export const TES_READONLY_TAGS: readonly string[] = [
   TES_JOB_ID_TAG,
   TES_LOGICAL_STATE_TAG,
   TES_EXECUTOR_KIND_TAG,
   TES_TRANSFER_BYTES_TAG,
+  TES_NODE_TAG,
+  TES_WAITING_TAG,
 ]
 
 export interface TesPlacementTags {

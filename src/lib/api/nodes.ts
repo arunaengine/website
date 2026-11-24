@@ -199,7 +199,8 @@ export interface RealmNodeInfo {
   rest_url?: string | null
 }
 
-// GET /system/jobs on the node that runs the jobs. A visitor gets only `kind` per job.
+// GET /system/jobs on the node that runs the jobs. A visitor gets only `kind`, `session` and
+// `state` per job (running_jobs.rs).
 export interface NodeJobsResponse {
   jobs: NodeJob[]
   /** Jobs the caller may not see in detail. */
@@ -207,13 +208,21 @@ export interface NodeJobsResponse {
 }
 
 export interface NodeJob {
+  /** Present only where the caller sees the job in detail. */
+  job_id?: string
   kind: string
+  /** A notebook session, whose `kind` is `execution`; an older node leaves it out. */
+  session?: boolean
+  /** `running`, or `cancelling` once a cancel was asked for; an older node leaves it out. */
+  state?: string
   target?: { bucket: string; path?: string } | { dataset_id: string }
   /** Absent while the job counts nothing; `total` is absent when only a count exists. */
   progress?: { current: number; total?: number; unit: string }
   started_at?: string
 }
 
-export function getNodeJobs(client: ApiClientOptions, signal?: AbortSignal): Promise<NodeJobsResponse> {
-  return apiRequest<NodeJobsResponse>('/system/jobs', { signal }, client)
+/** `kinds` keeps only those job kinds; `session` names notebook sessions, an unknown kind is a 400. */
+export function getNodeJobs(client: ApiClientOptions, signal?: AbortSignal, kinds?: readonly string[]): Promise<NodeJobsResponse> {
+  const query = kinds?.length ? { kind: kinds.join(',') } : undefined
+  return apiRequest<NodeJobsResponse>('/system/jobs', { signal, query }, client)
 }

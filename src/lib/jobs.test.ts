@@ -16,6 +16,7 @@ import {
   deleteJob,
   jobKindLabel,
   jobLabel,
+  listJobs,
   placementVerdict,
   reportPendingState,
   submitErrorMessage,
@@ -101,6 +102,20 @@ describe('distributed job API', () => {
     expect(job.family?.placement?.estimated_transfer_bytes).toBe(4194304)
     expect(job.family?.outputs[0]?.version_id).toBe('01JJRSVERSION0123456789ABC')
     expect(urls).toEqual([`https://node.test/api/v1/compute/jobs/${familyFixture.job_id}`])
+  })
+
+  it('asks for the child tasks of one workflow run only when named', async () => {
+    const urls: string[] = []
+    stubResponse({ jobs: [] }, urls)
+    const client = { baseUrl: 'https://node.test/api/v1', token: 'token' }
+
+    await listJobs({ limit: 20, workflow_run: '01K8W2A0000000000000000000' }, client)
+    await listJobs({ limit: 20 }, client)
+
+    expect(urls).toEqual([
+      'https://node.test/api/v1/compute/jobs?limit=20&workflow_run=01K8W2A0000000000000000000',
+      'https://node.test/api/v1/compute/jobs?limit=20',
+    ])
   })
 
   it('passes audit scope, cursor, and limit verbatim', async () => {
