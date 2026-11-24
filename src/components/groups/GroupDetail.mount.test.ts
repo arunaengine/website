@@ -287,7 +287,7 @@ describe('Group tab counts', () => {
     getGroupUsage.mockResolvedValueOnce({ quota: null, buckets: 0, objects: 0, referenced_bytes: 0, realm: { buckets: 7, objects: 44438129, logical_bytes: 0, referenced_bytes: 0 } })
     const { root } = await mount('/app/groups/g1')
 
-    expect(content(element(root, (node) => node.props['data-cell'] === 'Objects'))).toContain('44438129')
+    expect(content(element(root, (node) => node.props['data-cell'] === 'Files'))).toContain('44438129')
   })
 
   it('tells the storage tab which bucket the dataset location uses', async () => {

@@ -246,7 +246,7 @@ async function submit() {
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
           <Cable class="h-4 w-4 text-primary" />
-          {{ isEdit ? 'Edit source connector' : 'Register source connector' }}
+          {{ isEdit ? 'Edit data source' : 'Add data source' }}
         </DialogTitle>
         <DialogDescription>
           The node pulls data from this source when you ingest it into a bucket.
@@ -322,13 +322,13 @@ async function submit() {
             <Notice v-if="secretsWillBeRemoved" tone="warning" class="flex items-start gap-2">
               <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span v-if="toggleActive">
-                This connector has stored credentials that cannot be shown. Saving it as a public
+                This data source has stored credentials that cannot be shown. Saving it as a public
                 bucket removes them.
               </span>
               <span v-else>
-                This connector has stored credentials that cannot be shown. Saving replaces the whole
+                This data source has stored credentials that cannot be shown. Saving replaces the whole
                 secret configuration, leave the fields blank to remove them, or re-enter values to keep
-                credentials on the connector.
+                credentials on the data source.
               </span>
             </Notice>
           </fieldset>
@@ -351,7 +351,7 @@ async function submit() {
           </p>
 
           <Notice v-if="submitError" tone="error">{{ submitError }}</Notice>
-          <Notice v-if="writesDisabled" tone="warning">This computer has no connection, saving a connector needs connectivity.</Notice>
+          <Notice v-if="writesDisabled" tone="warning">This computer has no connection, saving a data source needs connectivity.</Notice>
         </div>
 
         <DialogFooter class="sm:justify-between">
@@ -371,7 +371,7 @@ async function submit() {
           <div class="flex items-center gap-2">
             <DialogClose as-child><Button type="button" variant="outline">Cancel</Button></DialogClose>
             <Button type="submit" :disabled="submitDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined">
-              {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Register connector' }}
+              {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add data source' }}
             </Button>
           </div>
         </DialogFooter>

@@ -169,14 +169,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="px-5 py-3">
     <div v-if="hidden" class="text-xs text-muted-foreground">
-      Source connectors are only visible with read access to the group's data.
+      Data sources are only visible with read access to the group's data.
     </div>
     <Skeleton v-else-if="loading && !connectors" class="h-16" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
     <EmptyState
       v-else-if="connectors && !connectors.length"
-      title="No source connectors"
-      description="Connectors let this group ingest data from external sources like HTTP, S3, WebDAV, or FTP."
+      title="No data sources"
+      description="Data sources let this group ingest data from outside places like HTTP, S3, WebDAV, or FTP."
     >
       <Button
         v-if="canWrite"
@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
         @click="openCreate"
       >
-        <Plus class="h-3.5 w-3.5" /> Register connector
+        <Plus class="h-3.5 w-3.5" /> Add data source
       </Button>
     </EmptyState>
     <template v-else-if="connectors">
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
             variant="ghost"
             size="sm"
             class="h-6 px-2 text-xs text-muted-foreground"
-            :aria-label="`Test connector ${connector.name}`"
+            :aria-label="`Test data source ${connector.name}`"
             :disabled="checkingId !== null"
             @click="testConnector(connector)"
           >
@@ -240,14 +240,14 @@ onBeforeUnmount(() => {
             variant="ghost"
             size="sm"
             class="h-6 px-2 text-xs text-muted-foreground"
-            :aria-label="`Browse connector ${connector.name}`"
+            :aria-label="`Browse data source ${connector.name}`"
             @click="browseTarget = connector"
           >
             <FolderSearch class="h-3 w-3" /> Browse
           </Button>
           <template v-if="canWrite">
             <template v-if="confirmingId === connector.connector_id">
-              <span class="text-xs text-foreground">Delete this connector?</span>
+              <span class="text-xs text-foreground">Delete this data source?</span>
               <Button
                 variant="destructive"
                 size="sm"
@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
                 :aria-busy="deletingId === connector.connector_id"
                 @click="confirmDelete(connector)"
               >
-                <Spinner v-if="deletingId === connector.connector_id" label="Deleting the connector" class="text-current" /> Delete
+                <Spinner v-if="deletingId === connector.connector_id" label="Deleting the data source" class="text-current" /> Delete
               </Button>
               <Button variant="ghost" size="sm" :disabled="saving" @click="confirmingId = null">Cancel</Button>
             </template>
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
                 variant="ghost"
                 size="icon-sm"
                 class="text-muted-foreground"
-                :aria-label="`Edit connector ${connector.name}`"
+                :aria-label="`Edit data source ${connector.name}`"
                 :disabled="writesDisabled"
                 :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
                 @click="openEdit(connector)"
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
                 variant="ghost"
                 size="icon-sm"
                 class="text-muted-foreground"
-                :aria-label="`Delete connector ${connector.name}`"
+                :aria-label="`Delete data source ${connector.name}`"
                 :disabled="writesDisabled"
                 :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
                 @click="((confirmingId = connector.connector_id), (deleteError = null))"
@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
         @click="openCreate"
       >
-        <Plus class="h-3.5 w-3.5" /> Register connector
+        <Plus class="h-3.5 w-3.5" /> Add data source
       </Button>
     </template>
 
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
             <FolderSearch class="h-4 w-4 text-primary" /> Browse {{ browseTarget?.name }}
           </DialogTitle>
           <DialogDescription>
-            Lists what the node sees through this connector; ingest entries from a bucket's Add data dialog.
+            Lists what the node sees through this data source; ingest entries from a bucket's Add data dialog.
           </DialogDescription>
         </DialogHeader>
         <ConnectorEntriesBrowser

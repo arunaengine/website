@@ -21,8 +21,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/datasets/DatasetObjectResults.vue': 12,
     'src/components/desktop/BindFolderDialog.vue': 1,
     'src/components/distributed/RangeTable.vue': 1,
-    'src/components/groups/GroupDetail.vue': 1,
-    'src/components/groups/GroupLocationSection.vue': 2,
     'src/components/landing/PortalBucket.vue': 1,
     'src/components/landing/PortalSearch.vue': 1,
     'src/components/landing/ProblemSection.vue': 1,

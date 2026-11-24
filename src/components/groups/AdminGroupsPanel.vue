@@ -23,7 +23,7 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'buckets', label: 'Buckets', numeric: true },
   { key: 'logical_bytes', label: 'Stored', numeric: true },
   { key: 'referenced_bytes', label: 'Referenced', numeric: true },
-  { key: 'objects', label: 'Objects', numeric: true },
+  { key: 'objects', label: 'Files', numeric: true },
   { key: 'quota', label: 'Quota use', numeric: true },
   { key: 'jobs', label: 'Jobs', numeric: true },
 ]
