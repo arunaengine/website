@@ -39,7 +39,7 @@ function facts(node: RealmNodeInfo): string {
   const role = node.kind === 'management' ? 'Management node' : null
   const utilization = node.info?.utilization
   if (!utilization) return [role, 'No report yet'].filter(Boolean).join(', ')
-  const parts = [role, `${formatBytes(utilization.storage_bytes_used)} stored`].filter((part): part is string => Boolean(part))
+  const parts = [role, `${formatBytes(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
   if (utilization.load_permille !== undefined) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
   if (node.placement?.full) parts.push('full')
   if (node.placement?.draining) parts.push('draining')

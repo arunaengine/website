@@ -50,7 +50,7 @@ function counts(entry: GroupUsageEntry) {
   const word = (value: number | null | undefined, one: string, many: string) => (value === 1 ? one : many)
   const buckets = bucketCount(entry)
   return [
-    { key: 'objects', icon: Files, value: known(entry.objects), label: word(entry.objects, 'object', 'objects') },
+    { key: 'objects', icon: Files, value: known(entry.objects), label: word(entry.objects, 'file', 'files') },
     { key: 'buckets', icon: Package, value: buckets.text, label: word(buckets.count, 'bucket', 'buckets') },
     { key: 'datasets', icon: FileJson2, value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets') },
     { key: 'runs', icon: Workflow, value: known(entry.processRunCount), label: word(entry.processRunCount, 'run', 'runs') },
@@ -162,7 +162,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <tr>
               <th class="px-5">Group</th>
               <th class="px-4">Storage</th>
-              <th class="num px-4">Objects</th>
+              <th class="num px-4">Files</th>
               <th class="num px-4">Buckets</th>
               <th class="num px-4">Datasets</th>
               <th class="num px-4">Runs</th>

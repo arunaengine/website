@@ -82,7 +82,7 @@ describe('the realm node table', () => {
     mounted.app.unmount()
   })
 
-  it('states each fact once per row: type, location, stored, CPU, activity and the state', async () => {
+  it('states each fact once per row: type, location, bytes on disk, CPU, activity and the state', async () => {
     const mounted = await mountApp(NodeTable, { props: { nodes: many(5) } })
     const text = (name: string) => content(row(mounted.root, name)).replace(/\s+/g, '')
 
@@ -114,7 +114,7 @@ describe('the realm node table', () => {
     const mounted = await mountApp(NodeTable, { props: { nodes: [realmNode(1, { place: 'Giessen', placement: giessen }), realmNode(2, { place: 'Giessen', placement: giessen })] } })
     const headers = nodes(mounted.root).filter((node) => node.tag === 'th').map((node) => content(node).trim())
 
-    expect(headers).toEqual(['Node', 'Type', 'Stored', 'CPU', 'Activity', 'State'])
+    expect(headers).toEqual(['Node', 'Type', 'On disk', 'CPU', 'Activity', 'State'])
     expect(content(row(mounted.root, 'Giessen storage 1'))).not.toContain('Giessen,')
     const table = element(mounted.root, (node) => node.tag === 'table')
     expect(String(table.props.class)).toBe('data-table data-table-tall')

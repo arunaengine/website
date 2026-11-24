@@ -152,7 +152,7 @@ function roleOf(id: string) {
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
-            The portal scopes every view (data, groups, metadata, query) to the selected realm.
+            The portal scopes every view (data, groups, datasets, query) to the selected realm.
           </DropdownMenuLabel>
         </DropdownMenuSubContent>
       </DropdownMenuSub>
