@@ -165,7 +165,7 @@ function startPolling() {
 async function poll() {
   const requestId = nativeRequestId
   try {
-    const [next] = await Promise.all([getTask(props.taskId, 'FULL'), loadNativeJob(props.taskId, requestId)])
+    const [next] = await Promise.all([getTask(props.taskId, 'FULL', props.apiBase), loadNativeJob(props.taskId, requestId)])
     if (requestId !== nativeRequestId) return
     task.value = next
     now.value = Date.now()
@@ -184,7 +184,7 @@ async function initialLoad() {
   loadError.value = null
   lastPollError.value = null
   try {
-    const next = await getTask(props.taskId, 'FULL')
+    const next = await getTask(props.taskId, 'FULL', props.apiBase)
     // A task opened meanwhile owns the panel; this answer belongs to the previous one.
     if (requestId !== nativeRequestId) return
     task.value = next
@@ -202,7 +202,8 @@ async function initialLoad() {
 }
 
 watch(
-  () => [props.open, props.taskId] as const,
+  // The owning node may become known after the panel opened; the run is then read there.
+  () => [props.open, props.taskId, props.apiBase] as const,
   ([open, id]) => {
     const requestId = ++nativeRequestId
     stopPolling()
@@ -902,7 +903,7 @@ async function confirmCancel() {
   cancelError.value = null
   try {
     await cancelTask(props.taskId, props.apiBase)
-    task.value = await getTask(props.taskId, 'FULL')
+    task.value = await getTask(props.taskId, 'FULL', props.apiBase)
     emit('canceled')
   } catch (err) {
     cancelError.value = errorMessage(err)
