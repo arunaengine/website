@@ -87,7 +87,6 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/ui/TabsList.vue': moduleDefault(Slotted('div')),
   '@/components/ui/TabsTrigger.vue': moduleDefault(TabsTriggerStub),
   '@/components/storage/BucketAccessTab.vue': moduleDefault(Marker('public rules')),
-  '@/components/distributed/AccessTab.vue': moduleDefault(Marker('grants on nodes')),
   '@/components/storage/DistributionOverview.vue': moduleDefault(Marker('stored on')),
   '@/components/storage/BucketSources.vue': moduleDefault(Marker('sources of files')),
   '@/components/storage/SetDeleteSection.vue': moduleDefault(Marker('deleting a bucket on more nodes')),
@@ -95,10 +94,6 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/data/LinkedDatasets.vue': moduleDefault(Marker('datasets that link this bucket')),
   '@/components/distributed/GrantGuide.vue': moduleDefault(Marker('grant on every node')),
   '@/components/storage/BucketNodesTab.vue': moduleDefault(Marker('nodes of the bucket')),
-  '@/components/storage/FileSources.vue': moduleDefault(Marker('file sources')),
-  '@/components/storage/CopiesOfBucket.vue': moduleDefault(Marker('copies of this bucket')),
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { mockBucket: () => undefined },
   '@/composables/useBucketDistribution': {
     useBucketDistribution: () => ({ view: setView, state: setState, error: setError, reload: () => undefined }),
   },

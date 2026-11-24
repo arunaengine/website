@@ -16,7 +16,6 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useSetChanges } from '@/composables/useSetChanges'
 import { coverageNotes, excludedNotes, useSetPreflight } from '@/composables/useSetPreflight'
-import { DELETE_PREVIEWS } from '@/lib/distributedMockData'
 import { degradedRanges, type DistributedBucket } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; bucket: DistributedBucket }>()
@@ -32,7 +31,6 @@ const changes = useSetChanges(computed(() => props.bucket.live))
 const typed = ref('')
 const understood = ref(false)
 
-const preview = computed(() => DELETE_PREVIEWS[props.bucket.name] ?? { datasets: [], reasons: [] })
 // A real bucket asks the node, which names the datasets and says if every node answered.
 // The connected node answers when it holds part of the bucket, else a member does.
 const member = computed(() => (props.bucket.members.some((entry) => isLocalNode(entry.nodeId)) ? null : props.bucket.members[0]?.nodeId ?? null))
@@ -47,7 +45,7 @@ const left = computed(() => {
   const coverage = lookup.preflight.value?.reference_coverage
   return coverage ? excludedNotes(coverage) : []
 })
-const complete = computed(() => (props.bucket.live ? !lookup.loading.value && Boolean(lookup.preflight.value) && !notes.value.length : preview.value.reasons.length === 0))
+const complete = computed(() => !lookup.loading.value && Boolean(lookup.preflight.value) && !notes.value.length)
 const unreachable = computed(() => [...new Set(degradedRanges(props.bucket).map((range) => displayName(range.coordinator)))])
 const ready = computed(() => typed.value === props.bucket.name && !lookup.loading.value && (complete.value || understood.value))
 
@@ -93,21 +91,6 @@ async function remove() {
           <Notice v-if="left.length" tone="info" title="Not in this list" :lines="left" />
           <button v-if="lookup.error.value" type="button" class="text-xs text-primary hover:underline" @click="lookup.reload()">Try again</button>
         </template>
-        <p class="text-xs text-muted-foreground">Datasets keep their entries. The files they point to are gone.</p>
-      </div>
-      <div v-else class="space-y-2">
-        <div class="flex items-center gap-2">
-          <h3 class="text-sm font-medium text-foreground">Datasets that refer to this bucket</h3>
-          <Badge :variant="complete ? 'success' : 'warn'" size="sm">{{ complete ? 'Complete' : 'Incomplete' }}</Badge>
-        </div>
-        <ul v-if="preview.datasets.length" class="divide-y divide-border rounded-md border border-border text-xs">
-          <li v-for="dataset in preview.datasets" :key="dataset.title" class="flex flex-wrap justify-between gap-2 px-3 py-2">
-            <span class="font-medium text-foreground">{{ dataset.title }} <span class="font-normal text-muted-foreground">in {{ dataset.group }}</span></span>
-            <span class="text-muted-foreground">{{ dataset.refers }}</span>
-          </li>
-        </ul>
-        <p v-else class="text-xs text-muted-foreground">No dataset refers to this bucket.</p>
-        <Notice v-if="!complete" tone="warning" title="The list may miss datasets" :lines="preview.reasons" />
         <p class="text-xs text-muted-foreground">Datasets keep their entries. The files they point to are gone.</p>
       </div>
 

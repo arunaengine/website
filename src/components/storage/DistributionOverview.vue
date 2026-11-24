@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Where a bucket is stored. An example bucket also shows its counts, from static data.
+// Where a bucket is stored.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import MockNotice from '@/components/distributed/MockNotice.vue'
 import RowList from '@/components/distributed/RowList.vue'
 import { presetById, stamp, storedLabel } from '@/lib/distributedMock'
 import { degradedRanges, isDeleting, isMulti, type DistributedBucket } from '@/lib/distribution'
@@ -40,7 +39,6 @@ const rows = computed(() => {
     <header class="flex items-center gap-2 border-b border-border px-5 py-4">
       <HardDrive class="size-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ bucket.live ? 'Stored on' : 'Storage' }}</h2>
-      <MockNotice v-if="!bucket.live" class="ml-auto" />
     </header>
     <div class="px-5 py-4">
       <RowList :rows="rows">

@@ -16,14 +16,11 @@ const Section = compileClientComponent(new URL('./BucketDeleteSection.vue', impo
   'vue-router': { useRouter: () => ({ push: vi.fn() }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/data/DeleteDialog.vue': moduleDefault(DeleteDialogStub),
-  '@/components/distributed/SetDeleteDialog.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/composables/useBuckets': { useBuckets: () => ({ refresh }) },
   '@/composables/useAllBuckets': { forgetBucket },
   '@/composables/useBucketShortcuts': { useBucketShortcuts: () => ({ remove: vi.fn(), recent: ref([]), pinned: ref([]) }) },
   '@/composables/useS3': { useS3: () => ({ canDeletePrefix }) },
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { mockBucket: () => undefined },
   '@/lib/distribution': { isMulti: () => false },
 })
 
