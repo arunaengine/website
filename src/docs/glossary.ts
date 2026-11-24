@@ -372,7 +372,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'Run',
       icon: 'Play',
       paragraphs: [
-        'Work a person starts: a container with a command, inputs, and outputs, run under a [group](concept:glossary#group) with recorded provenance. Inside a workflow run each part is a step. A finished run is written up as a Process run dataset.',
+        'Work a person starts: a container with a command, inputs, and outputs, run under a [group](concept:glossary#group) with recorded provenance. Inside a workflow run each part is a step. A finished run is written up as a Process run dataset, its run record.',
       ],
     },
     {

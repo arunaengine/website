@@ -1398,7 +1398,7 @@ export const docsTopics: DocsTopic[] = [
         bullets: [
           'Dataset is the default type: data described and bundled as above.',
           'Workflow run: a dataset conforming to the Workflow Run Crate profile. It records a workflow and what it ran.',
-          'Process run: a dataset conforming to the Process Run Crate profile. It records a single computation, such as a compute run.',
+          'Process run: a dataset conforming to the Process Run Crate profile. It records a single computation, such as a run.',
           'Profile: a dataset whose root declares the Profile type. It defines requirements for other datasets.',
           'The type changes presentation only; none of the four is a separate storage system.',
         ],
@@ -1420,7 +1420,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Description and data are separate',
         icon: 'Split',
         paragraphs: [
-          'The dataset record is the graph. The file bytes live in [buckets](concept:data-and-deletion) or external locations, and editing or deleting the record never silently touches them.',
+          'The dataset holds the description. The file bytes live in [buckets](concept:data-and-deletion) or external locations, and editing or deleting the dataset never silently touches them.',
           'Files pushed with Git go to the dataset\'s storage location, shown under Details on the dataset page. See [Work with a dataset in Git](concept:dataset-git).',
         ],
       },
@@ -1428,8 +1428,8 @@ export const docsTopics: DocsTopic[] = [
         title: 'Create or import',
         icon: 'CirclePlus',
         bullets: [
-          'Create dataset starts a new portal-authored RO-Crate and lets you choose its owning [group](concept:realm-nodes-groups) and an optional Profile.',
-          'Import accepts an existing RO-Crate archive or a repository record and registers it as a new dataset.',
+          'New dataset starts a new portal-authored RO-Crate and lets you choose its owning [group](concept:realm-nodes-groups) and an optional Profile.',
+          'Import accepts an existing RO-Crate archive or a repository record and creates a new dataset from it.',
           'These are separate intents. Import does not overwrite an existing dataset unless an explicit replacement workflow says so.',
         ],
       },
@@ -1454,7 +1454,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Groups own your work',
         icon: 'Users',
         paragraphs: [
-          'Everything you create belongs to a group: every [dataset](concept:datasets), bucket, and compute run. A group carries ownership, [roles](concept:glossary#role), [quota](concept:glossary#quota), and configured storage behavior; the [Groups](page:groups) view manages all of it.',
+          'Everything you create belongs to a group: every [dataset](concept:datasets), bucket, and run. A group carries ownership, [roles](concept:glossary#role), [quota](concept:glossary#quota), and configured storage behavior; the [Groups](page:groups) view manages all of it.',
           '[Membership](concept:glossary#membership) connects you to roles inside a group, and the node evaluates the resulting permissions on every protected action. Your role, not your account, decides what you may do.',
         ],
       },
@@ -1508,10 +1508,10 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Trash2',
         bullets: [
           'Delete writes a [delete marker](concept:glossary#delete-marker): the file leaves the listing and every earlier version stays.',
-          'Include deleted in the filter menu of the object browser lists the files whose newest version is a delete marker.',
+          'Include deleted in the filter menu of a bucket\'s file list lists the files whose newest version is a delete marker.',
           'Restore removes that marker, so the newest earlier version is the current one again.',
           'A delete marker frees no storage: the data keeps using your quota until it is deleted permanently.',
-          'Deleting a dataset removes its description, never the stored objects it references.',
+          'Deleting a dataset removes its description, never the stored files it references.',
         ],
       },
       {
@@ -1580,7 +1580,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'ShieldCheck',
         bullets: [
           'The editor preview checks drafts early; it advises and never blocks the form.',
-          'The [node](concept:realm-nodes-groups) validates the exact saved crate against the exact Profile revision it declares before accepting a tagged write.',
+          'The [node](concept:realm-nodes-groups) validates the exact saved dataset against the exact Profile revision it declares before accepting a tagged write.',
           'An unavailable or still-preparing Profile fails closed for tagged writes: retry, or save unprofiled.',
           'External Profile references, and group-only Profiles of another group, stay readable but cannot be enforced as write tags; see [Visibility and registration](concept:build-a-profile#visibility-and-registration).',
         ],
@@ -1612,7 +1612,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'External identifiers are metadata',
         icon: 'Link2',
         paragraphs: [
-          'A DOI, accession, or local code you already have is ordinary metadata in the dataset graph; entering it requests nothing from any registry. Extra PID providers appear only when one is configured.',
+          'A DOI, accession, or local code you already have is ordinary metadata in the dataset; entering it requests nothing from any registry. Extra PID providers appear only when one is configured.',
         ],
       },
       {
@@ -1775,7 +1775,7 @@ export const docsTopics: DocsTopic[] = [
           columns: ['Feature', 'What it does', 'Why it exists', 'When to use it'],
           rows: [
             ['Reference (external source or another bucket)', 'A file points to data elsewhere. Nothing is copied. The bytes are fetched when someone reads.', 'Build a bucket from data that already lives elsewhere without paying twice.', 'Large public data, files of another bucket that are only used.'],
-            ['Copy in (import a snapshot, copy an object)', 'The bytes are copied into the bucket as a version of its own.', 'Independence from the source.', 'Inputs that must stay reproducible, archiving.'],
+            ['Copy in (import a snapshot, copy a file)', 'The bytes are copied into the bucket as a version of its own.', 'Independence from the source.', 'Inputs that must stay reproducible, archiving.'],
             ['Import storage in place (linked storage backend)', 'Registers files that are already in a storage backend of the group, without copying.', 'Bring existing storage into Aruna without moving it.', 'Existing S3 storage or folders with lab data.'],
             ['Offered folder (desktop)', 'A local folder on a device becomes a read-only bucket of references.', 'Share data from your own computer without uploading.', 'Device data that should stay on the device.'],
             ['Sync between buckets', 'Bucket B follows bucket A: once, continuously or as references, and optionally deletions.', 'Two separate buckets with their own owner, name, rights or settings.', 'A curated public bucket fed from a private one, another group, other storage or encryption.'],
