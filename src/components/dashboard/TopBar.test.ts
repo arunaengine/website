@@ -189,6 +189,15 @@ describe('portal chrome', () => {
     mounted.app.unmount()
   })
 
+  it('opens the Access tab of the settings from the account menu', async () => {
+    const mounted = await mountApp(TopBar)
+
+    await click(button(mounted.root, 'Access'))
+
+    expect(push).toHaveBeenCalledWith({ name: 'settings', query: { tab: 'access' } })
+    mounted.app.unmount()
+  })
+
   it('sends a sign-out back to the landing page', async () => {
     const mounted = await mountApp(TopBar)
 
