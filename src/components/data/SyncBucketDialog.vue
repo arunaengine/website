@@ -210,11 +210,11 @@ async function submit() {
   const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
   const key = JSON.stringify([forward, forwardOptions])
   try {
-    const relationship =
-      created.value?.key === key
-        ? created.value.relationship
-        : await createSyncRelationship(forward, forwardOptions)
+    const previous = created.value?.key === key ? created.value.relationship : null
+    const relationship = previous ?? (await createSyncRelationship(forward, forwardOptions))
     created.value = { key, relationship }
+    // The list shows the forward sync at once, also when the sync back fails below.
+    if (!previous) emit('created', relationship)
     if (bothDirections.value) {
       let reverse: SyncRelationship
       try {
@@ -228,7 +228,6 @@ async function submit() {
       }
       emit('created', reverse)
     }
-    emit('created', relationship)
     emit('update:open', false)
   } catch (err) {
     error.value = describeError(err)

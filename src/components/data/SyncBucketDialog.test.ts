@@ -101,13 +101,16 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
 })
 
 // The dialog resets its fields when `open` flips to true, as the page does.
+const onCreated = vi.fn()
+
 async function render(encrypted: boolean | null = null) {
   sourceEncrypted.value = encrypted
   createSyncRelationship.mockReset()
   createSyncRelationship.mockResolvedValue({ id: 's-1' })
+  onCreated.mockReset()
   const open = ref(false)
   const host = defineComponent({
-    setup: () => () => h(dialog, { open: open.value, sourceBucket: 'reef-survey', sourcePrefix: '', sourceNodeId: null }),
+    setup: () => () => h(dialog, { open: open.value, sourceBucket: 'reef-survey', sourcePrefix: '', sourceNodeId: null, onCreated }),
   })
   const { root } = await mountApp(host)
   open.value = true
@@ -192,6 +195,7 @@ describe('sync bucket dialog', () => {
 
     expect(content(root)).toContain('The sync to Node B was created, but the sync back failed: boom')
     expect(button(root, 'Sync now').props.disabled).toBe(false)
+    expect(onCreated.mock.calls).toEqual([[{ id: 's-1' }]])
 
     createSyncRelationship.mockResolvedValueOnce({ id: 's-2' })
     await click(button(root, 'Sync now'))
@@ -199,6 +203,7 @@ describe('sync bucket dialog', () => {
     expect(createSyncRelationship).toHaveBeenCalledTimes(3)
     expect(createSyncRelationship.mock.calls[2][0]).toMatchObject({ target: { node_id: 'node-a' } })
     expect(content(root)).not.toContain('sync back failed')
+    expect(onCreated.mock.calls).toEqual([[{ id: 's-1' }], [{ id: 's-2' }]])
   })
 
   it('blocks the same bucket on the same node', async () => {
