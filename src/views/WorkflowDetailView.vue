@@ -116,7 +116,7 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
 
 <template>
   <div>
-    <PageHeader :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: workflow?.name ?? 'Workflow' }]">
+    <PageHeader :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: workflow?.name ?? 'Workflow' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="workflow" #actions>
         <Button v-if="editable" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }">Edit</RouterLink>

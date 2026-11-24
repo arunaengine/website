@@ -250,7 +250,7 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
 
 <template>
   <div class="flex min-h-full flex-col">
-    <PageHeader :title="title" :crumbs="crumbs">
+    <PageHeader :title="title" :crumbs="crumbs" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
       <template #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />

@@ -88,6 +88,7 @@ async function run() {
     <PageHeader
       :title="`Run ${name}`"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: name, to: { name: 'workflow-detail', params: { workflowId } } }, { label: 'Run' }]"
+      :docs="{ topic: 'compute-run', section: 'One page, six sections' }"
     />
 
     <div class="w-full px-4 py-6 sm:px-6">

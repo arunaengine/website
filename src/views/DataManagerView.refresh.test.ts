@@ -53,6 +53,7 @@ const children = [
   'data/manager/UploadPanel',
   'data/VisitorData',
   'notebook/NewNotebookDialog',
+  'compute/workflows/WorkflowPickerDialog',
 ]
 
 let manager: Record<string, unknown> = {}
@@ -72,7 +73,10 @@ const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', 
   '@/components/ui/SheetContent.vue': slotted('SheetContent'),
   '@vueuse/core': { useElementSize: () => ({ width: viewWidth, height: ref(0) }) },
   '@/composables/useAruna': {
-    useAruna: () => ({ bootstrapped: booted, currentUser: user, myGroups: ref([]) }),
+    useAruna: () => ({ bootstrapped: booted, currentUser: user, myGroups: ref([]), sessionEpoch: ref(0) }),
+  },
+  '@/composables/usePortalFeatures': {
+    usePortalFeatures: () => ({ shown: () => true }),
   },
   '@/composables/useDataManager': { useDataManager: () => manager },
   '@/composables/useBucketDistribution': {

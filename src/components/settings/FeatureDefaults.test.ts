@@ -60,8 +60,8 @@ describe('realm feature defaults', () => {
 
     expect(setPortalFeatures).toHaveBeenCalledTimes(1)
     const [features] = setPortalFeatures.mock.calls[0]!
-    expect(features).toMatchObject({ compute: false, watches: false, profiles: true })
-    expect(Object.keys(features)).toHaveLength(8)
+    expect(features).toMatchObject({ compute: false, watches: false, profiles: true, workflows: true })
+    expect(Object.keys(features)).toHaveLength(9)
     await vi.waitFor(() => expect(content(root)).toContain('Defaults saved.'))
   })
 })

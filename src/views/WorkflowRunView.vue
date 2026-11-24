@@ -189,7 +189,7 @@ async function publish() {
 
 <template>
   <div>
-    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute' } }, { label: title }]">
+    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="active" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="run.cancel">Cancel</Button>
