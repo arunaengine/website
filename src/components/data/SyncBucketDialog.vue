@@ -84,6 +84,8 @@ const bothDirections = ref(false)
 const plaintext = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
+// The forward sync of an attempt whose sync back failed; a resubmit of the same request reuses it.
+const created = ref<{ key: string; relationship: SyncRelationship } | null>(null)
 
 watch(
   () => props.open,
@@ -100,6 +102,7 @@ watch(
     plaintext.value = false
     busy.value = false
     error.value = null
+    created.value = null
   },
 )
 
@@ -203,11 +206,15 @@ async function submit() {
     replicate_deletes: replicateDeletes.value,
   }
   const unencrypted = offerPlaintext.value && plaintext.value
+  const forward = unencrypted ? { ...request, plaintext: true } : request
+  const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
+  const key = JSON.stringify([forward, forwardOptions])
   try {
-    const relationship = await createSyncRelationship(
-      unencrypted ? { ...request, plaintext: true } : request,
-      pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {},
-    )
+    const relationship =
+      created.value?.key === key
+        ? created.value.relationship
+        : await createSyncRelationship(forward, forwardOptions)
+    created.value = { key, relationship }
     if (bothDirections.value) {
       let reverse: SyncRelationship
       try {

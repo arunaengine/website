@@ -192,6 +192,13 @@ describe('sync bucket dialog', () => {
 
     expect(content(root)).toContain('The sync to Node B was created, but the sync back failed: boom')
     expect(button(root, 'Sync now').props.disabled).toBe(false)
+
+    createSyncRelationship.mockResolvedValueOnce({ id: 's-2' })
+    await click(button(root, 'Sync now'))
+
+    expect(createSyncRelationship).toHaveBeenCalledTimes(3)
+    expect(createSyncRelationship.mock.calls[2][0]).toMatchObject({ target: { node_id: 'node-a' } })
+    expect(content(root)).not.toContain('sync back failed')
   })
 
   it('blocks the same bucket on the same node', async () => {
