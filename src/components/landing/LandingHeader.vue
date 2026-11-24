@@ -65,7 +65,7 @@ async function onSignIn() {
           <Sun v-if="isDark" class="lc" />
           <Moon v-else class="lc" />
         </button>
-        <RouterLink v-if="hasSession" class="btn sec sm" to="/app">Sign in</RouterLink>
+        <RouterLink v-if="hasSession" class="btn sec sm" to="/app">Open portal</RouterLink>
         <button v-else class="btn sec sm" type="button" @click="onSignIn">Sign in</button>
         <button
           :aria-expanded="menuOpen"
