@@ -69,6 +69,8 @@ const hasActiveKey = ref(true)
 const currentUser = ref<{ id: string } | null>({ id: 'u-1' })
 const loadReferences = vi.fn()
 const filePublic = ref(false)
+const accessDetail = ref<object | null>({ group_id: 'g-1' })
+const accessLoading = ref(false)
 const resetReferences = vi.fn()
 // Another node's address is known once the realm read with the token names the node.
 let addressKnown: Promise<void> = Promise.resolve()
@@ -137,7 +139,7 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: () => 'this node' }) },
   '@/composables/usePublicAccess': {
-    usePublicAccess: () => ({ isPublic: () => filePublic.value, groupName: ref('Reef lab') }),
+    usePublicAccess: () => ({ isPublic: () => filePublic.value, groupName: ref('Reef lab'), detail: accessDetail, loading: accessLoading }),
   },
   '@/composables/useBacklinks': {
     useBacklinks: () => ({
@@ -479,6 +481,24 @@ describe('file details public access', () => {
     }
   })
 
+  it('shows neither public nor private before the roles are known', async () => {
+    accessDetail.value = null
+    accessLoading.value = true
+    try {
+      const { root } = await mount('general')
+      expect(element(root, (node) => node.props.label === 'Checking public access')).toBeTruthy()
+      expect(content(root)).not.toContain('Private')
+
+      accessLoading.value = false
+      const failed = content((await mount('general')).root)
+      expect(failed).toContain('Unknown')
+      expect(failed).not.toContain('Private')
+    } finally {
+      accessDetail.value = { group_id: 'g-1' }
+      accessLoading.value = false
+    }
+  })
+
   it('has no public access row without a group', async () => {
     const { root } = await mount('general', { groupId: null })
     expect(content(root)).not.toContain('Public access')
@@ -511,7 +531,7 @@ describe('folder details', () => {
 describe('file details shared state and syncs', () => {
   it('uses the view state it is given, so the list badges follow a change', async () => {
     filePublic.value = false
-    const shared = { isPublic: () => true, groupName: ref('Reef lab') }
+    const shared = { isPublic: () => true, groupName: ref('Reef lab'), detail: ref({}), loading: ref(false) }
     const { root } = await mount('general', { access: shared })
 
     expect(content(root)).toContain('Public')

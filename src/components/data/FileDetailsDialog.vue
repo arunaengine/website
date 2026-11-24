@@ -202,6 +202,8 @@ const sourceLink = computed(() => {
   return from?.originNodeId ? { name: 'status', query: { node: from.originNodeId } } : null
 })
 const filePublic = computed(() => access.isPublic(props.nodeId ?? null, fileTarget.value))
+// Without the group's roles the state is unknown, never private.
+const accessKnown = computed(() => Boolean(access.detail.value))
 const publicOpen = ref(false)
 const fileUrl = computed(() => {
   const endpoint = filePublic.value ? endpointForNode(props.nodeId ?? null) : null
@@ -438,7 +440,9 @@ const generalItems = computed<Detail[]>(() => [
             </template>
             <template #access>
               <span class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5">
+                <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
+                <span v-else-if="!accessKnown">Unknown</span>
+                <span v-else class="inline-flex items-center gap-1.5">
                   <Globe v-if="filePublic" class="size-3.5" aria-hidden="true" /><Lock v-else class="size-3.5" aria-hidden="true" />
                   {{ filePublic ? 'Public' : 'Private' }}
                 </span>

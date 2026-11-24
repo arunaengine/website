@@ -59,7 +59,9 @@ const rows = computed(() =>
   }),
 )
 
-const anyPrivate = computed(() => rows.value.some((row) => !row.isPublic))
+// Without the group's roles every row is unknown, never private.
+const known = computed(() => Boolean(props.access.detail.value))
+const anyPrivate = computed(() => known.value && rows.value.some((row) => !row.isPublic))
 // Removal only drops the targets' own rules, so a folder rule keeps the rest public.
 const anyRemovable = computed(() => rows.value.some((row) => row.isPublic && !row.inherited.length))
 const keptPublic = computed(() => rows.value.filter((row) => row.inherited.length).length)
@@ -119,7 +121,10 @@ async function apply(action: 'grant' | 'revoke') {
           <li v-for="row in rows" :key="row.label" class="min-w-0 space-y-1 px-3 py-2">
             <div class="flex items-center justify-between gap-3">
               <span class="min-w-0 break-all">{{ row.label }}</span>
-              <Badge :variant="row.isPublic ? 'success' : 'secondary'" size="sm" class="shrink-0">
+              <Badge v-if="!known" variant="secondary" size="sm" class="shrink-0">
+                {{ access.loading.value ? 'checking' : 'unknown' }}
+              </Badge>
+              <Badge v-else :variant="row.isPublic ? 'success' : 'secondary'" size="sm" class="shrink-0">
                 <Globe v-if="row.isPublic" class="mr-0.5 size-3" aria-hidden="true" />
                 <Lock v-else class="mr-0.5 size-3" aria-hidden="true" />
                 {{ row.isPublic ? 'public' : 'private' }}

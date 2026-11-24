@@ -126,6 +126,17 @@ describe('public access dialog', () => {
     expect(access.revoke).toHaveBeenCalledWith(null, [FILE, NOTES])
   })
 
+  it('shows the state as unknown when the roles could not be loaded', async () => {
+    const access = fakeAccess([])
+    access.detail.value = null as unknown as { group_id: string }
+    access.error.value = 'node unreachable'
+    const { root } = await render(access, [FILE])
+
+    expect(content(root)).toContain('unknown')
+    expect(content(root)).not.toContain('private')
+    expect(button(root, 'Make public').props.disabled).toBe(true)
+  })
+
   it('keeps a non-admin from changing anything', async () => {
     const access = fakeAccess([], false)
     const { root } = await render(access, [FILE])
