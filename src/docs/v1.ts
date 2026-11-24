@@ -291,7 +291,7 @@ export const docsTopics: DocsTopic[] = [
         ],
         steps: [
           'Choose Share on the bucket toolbar, in the menu of a file or folder row, or under More on a dataset page.',
-          'Pick the access. Read only: visitors browse and download. Read and write: visitors download and upload new files. Upload only: a file drop, visitors upload new files and see nothing stored. Files and datasets are always read only.',
+          'Pick the access. Read only: visitors browse and download. Download and upload: visitors download and upload new files. Upload only: a file drop, visitors upload new files and see nothing stored. Files and datasets are always read only.',
           'Pick when the link expires, and optionally a password and a label only you see. Choose Create link and copy it.',
           'The dialog lists the links for this item. [Settings](page:settings), Shared links lists all your links with their downloads, uploads and last use, and revokes them.',
         ],

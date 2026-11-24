@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
         </div>
         <p class="d-sub">Anyone with the link can open the dataset and its files without an account. It never grants more than your own access.</p>
         <label>Access</label>
-        <div class="opts"><b>Read only</b><span>Read and write</span><span>Upload only</span></div>
+        <div class="opts"><b>Read only</b><span>Download and upload</span><span>Upload only</span></div>
         <label>Policy</label>
         <div class="field pol"><ShieldCheck /><span>Only files in</span><span class="chips"><code>heidelberg-imaging/</code></span></div>
         <label>Link</label>
