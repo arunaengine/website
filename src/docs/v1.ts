@@ -121,7 +121,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Search',
         bullets: [
           'Context switcher: the active [realm](concept:realm-nodes-groups#nodes-and-the-realm) and [group](concept:realm-nodes-groups#groups-own-your-work) everything you create belongs to.',
-          'Search: [datasets](concept:datasets), data [objects](concept:glossary#object), groups, and users in one field; Ctrl+K or Cmd+K focuses it anywhere.',
+          'Search: [datasets](concept:datasets), [files](concept:glossary#file), groups, and users in one field; Ctrl+K or Cmd+K focuses it anywhere.',
           'Add: upload files, or create a bucket, run, [dataset](page:dataset-new) or group.',
           'Assistant, notifications, theme toggle, and the account menu with profile, access tokens and sign-out.',
         ],
@@ -180,7 +180,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Groups own your work',
         icon: 'Users',
         paragraphs: [
-          'Every [dataset](concept:datasets), [bucket](concept:data-and-deletion#buckets-hold-the-bytes), and [compute run](concept:glossary#compute-run) belongs to a [group](concept:realm-nodes-groups#groups-own-your-work), and your [role](concept:glossary#role) in the group decides what you may do with everything it owns. Without a group you can look around but store nothing.',
+          'Every [dataset](concept:datasets), [bucket](concept:data-and-deletion#buckets-hold-the-bytes), and [run](concept:glossary#run) belongs to a [group](concept:realm-nodes-groups#groups-own-your-work), and your [role](concept:glossary#role) in the group decides what you may do with everything it owns. Without a group you can look around but store nothing.',
         ],
       },
       {
@@ -325,7 +325,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Buckets',
         icon: 'Boxes',
         paragraphs: [
-          'The S3 name of an [object](concept:glossary#object), its bucket and key on one node, is served by that node alone. The same bucket name on another node is a different bucket with its own contents and its own permissions.',
+          'The S3 name of a [file](concept:glossary#file), its bucket and key on one node, is served by that node alone. The same bucket name on another node is a different bucket with its own contents and its own permissions.',
           'The data underneath is content addressed, so other [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes can hold verified copies of it. Losing a node loses its names, not the data, as long as a copy exists somewhere else.',
           'A bucket belongs to a group, and the group decides who may read and write it. Everything on this page is configured per bucket or per group, never per file, except the rules a single file can carry.',
         ],
@@ -475,7 +475,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Files',
         steps: [
           'Choose Add files in the left panel, or Add files on the Has part row of any dataset or folder.',
-          'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [objects](concept:glossary#object).',
+          'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [files](concept:glossary#file).',
           'Add the selection; the files become entities of the dataset [graph](concept:glossary#graph) and appear on the Has part row.',
           'The other sources upload new objects, read from a database, link another dataset, reuse something already here, or record an external URL.',
           'Has part is an ordinary row: its menu unlinks an entry, and unlinking the last link to a file offers to remove the file as well. A file the dataset cannot reach is flagged, because the node refuses it.',
@@ -1498,7 +1498,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Buckets hold the bytes',
         icon: 'Database',
         paragraphs: [
-          'Files live as [objects](concept:glossary#object) in buckets, served over S3 by a [node](concept:realm-nodes-groups) and browsed in the [Data](page:buckets) view.',
+          '[Files](concept:glossary#file) live in buckets, served over S3 by a [node](concept:realm-nodes-groups) and browsed in the [Data](page:buckets) view.',
           'A [dataset](concept:datasets) references file identities or locations; it never owns the stored bytes, and one content identity can have several replicas.',
           'Deletion checks warn about visible references and about removing the last resolvable location. Warnings inform; storage permissions decide.',
         ],

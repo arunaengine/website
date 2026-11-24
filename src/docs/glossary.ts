@@ -13,7 +13,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'Dataset',
       icon: 'Package',
       paragraphs: [
-        'A collection of data and its metadata, bundled and stored as one unit. The full story lives in [Data, metadata, and datasets](concept:datasets).',
+        'An [RO-Crate](concept:glossary#ro-crate) with its files: a collection of data and its metadata, bundled and stored as one unit. The full story lives in [Data, metadata, and datasets](concept:datasets).',
       ],
     },
     {
@@ -34,7 +34,14 @@ export const glossaryTopic: DocsTopic = {
       title: 'RO-Crate',
       icon: 'Box',
       paragraphs: [
-        'The open standard Aruna uses to [bundle a dataset](concept:datasets#the-bundle-is-an-ro-crate). The editor writes the format for you, and standard crates import and export cleanly.',
+        'The open standard Aruna uses to [bundle a dataset](concept:datasets#the-bundle-is-an-ro-crate). The editor writes the format for you, and standard RO-Crates import and export cleanly.',
+      ],
+    },
+    {
+      title: 'JSON-LD',
+      icon: 'Braces',
+      paragraphs: [
+        'The linked data format an RO-Crate keeps its metadata in, as the file ro-crate-metadata.json. The JSON-LD tab of a dataset page shows it as stored.',
       ],
     },
     {
@@ -132,7 +139,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'Group',
       icon: 'Users',
       paragraphs: [
-        'The owner of every dataset, bucket, and compute run. A group carries [roles](concept:glossary#role), [quota](concept:glossary#quota), and storage configuration; see [Groups, nodes, and the realm](concept:realm-nodes-groups#groups-own-your-work).',
+        'The owner of every dataset, bucket, and run. A group carries [roles](concept:glossary#role), [quota](concept:glossary#quota), and storage configuration; see [Groups, nodes, and the realm](concept:realm-nodes-groups#groups-own-your-work).',
       ],
     },
     {
@@ -153,21 +160,49 @@ export const glossaryTopic: DocsTopic = {
       title: 'Quota',
       icon: 'Gauge',
       paragraphs: [
-        'A storage limit for a group, set by realm administrators as a realm-wide default plus per-group overrides. An unset quota means unlimited.',
+        'A storage limit for a group, set by realm administrators as a realm-wide default plus per-group overrides. Only [stored](concept:glossary#stored) data counts against it. An unset quota means unlimited.',
+      ],
+    },
+    {
+      title: 'Stored',
+      icon: 'HardDrive',
+      paragraphs: [
+        'Data held in the realm that counts against the group [quota](concept:glossary#quota). Earlier versions of a file count as well, until they are deleted permanently.',
+      ],
+    },
+    {
+      title: 'Referenced',
+      icon: 'Link2',
+      paragraphs: [
+        'Data a file points at that stays at its source, for example on a [data source](concept:glossary#data-source) or in another bucket. Nothing is copied; the bytes are fetched when someone reads the file.',
+      ],
+    },
+    {
+      title: 'On disk',
+      icon: 'Server',
+      paragraphs: [
+        'The physical bytes a [node](concept:glossary#node) holds on its storage. This can differ from the stored size, which is the logical size that counts against quotas.',
       ],
     },
     {
       title: 'Bucket',
       icon: 'Database',
       paragraphs: [
-        'An S3 container for stored objects, served by a node and browsed in the [Data](page:buckets) view; see [Data, buckets, and deletion](concept:data-and-deletion#buckets-hold-the-bytes).',
+        'An S3 container for stored files, served by a node and browsed in the [Data](page:buckets) view; see [Data, buckets, and deletion](concept:data-and-deletion#buckets-hold-the-bytes).',
       ],
     },
     {
-      title: 'Object',
+      title: 'File',
       icon: 'File',
       paragraphs: [
-        'One stored file in a bucket, addressed by its key. Versioning keeps its history, so one key can carry several versions.',
+        'One stored item in a [bucket](concept:glossary#bucket). Versioning keeps its history, so one file can carry several versions. S3 tools call a file an object and address it by its key.',
+      ],
+    },
+    {
+      title: 'Folder',
+      icon: 'Files',
+      paragraphs: [
+        'The shared start of file names in a bucket: raw/reads.fastq sits in the folder raw. S3 tools call it a prefix.',
       ],
     },
     {
@@ -188,14 +223,14 @@ export const glossaryTopic: DocsTopic = {
       title: 'Placement policy',
       icon: 'ShieldCheck',
       paragraphs: [
-        'A published, immutable rule listing where copies of governed data may be stored: a node, a location, a node label, an executor kind. It allows or refuses a copy and never creates, moves or removes one. Attaching it to a bucket governs the objects written afterwards; see [Where your data lives](concept:where-data-lives#placement-policies).',
+        'A published, immutable rule listing where copies of governed data may be stored: a node, a location, a node label, an executor kind. It allows or refuses a copy and never creates, moves or removes one. Attaching it to a bucket governs the files written afterwards; see [Where your data lives](concept:where-data-lives#placement-policies).',
       ],
     },
     {
       title: 'Copy',
       icon: 'Copy',
       paragraphs: [
-        'One stored piece of an object version that a node can serve. Copies come from an upload, a [bucket sync](concept:glossary#bucket-sync), an explicit copy request, or staging a compute input.',
+        'One stored piece of a file version that a node can serve. Copies come from an upload, a [bucket sync](concept:glossary#bucket-sync), an explicit copy request, or staging a compute input.',
       ],
     },
     {
@@ -221,6 +256,13 @@ export const glossaryTopic: DocsTopic = {
       ],
     },
     {
+      title: 'Data source',
+      icon: 'Plug',
+      paragraphs: [
+        'An outside place a group takes data from, such as an HTTP, S3, WebDAV or FTP server. A group adds its data sources on the Data sources tab of its group page, and a bucket\'s Add data dialog brings their files in.',
+      ],
+    },
+    {
       title: 'Delete marker',
       icon: 'Trash2',
       paragraphs: [
@@ -231,7 +273,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'Include deleted',
       icon: 'Eye',
       paragraphs: [
-        'The object browser filter that lists the files whose newest version is a [delete marker](concept:glossary#delete-marker), each with a Restore action.',
+        'The filter of a bucket\'s file list that lists the files whose newest version is a [delete marker](concept:glossary#delete-marker), each with a Restore action.',
       ],
     },
     {
@@ -277,6 +319,20 @@ export const glossaryTopic: DocsTopic = {
       ],
     },
     {
+      title: 'Sign in',
+      icon: 'KeyRound',
+      paragraphs: [
+        'Starting a portal session with your account; Sign out in the account menu ends it. One account can have several linked sign-ins.',
+      ],
+    },
+    {
+      title: 'Account',
+      icon: 'IdCard',
+      paragraphs: [
+        'Your own page under [Settings](page:settings), Account: your name and which of your fields other signed-in users in the realm can see and search. A [Profile](concept:glossary#profile) is something else: the rule set for datasets.',
+      ],
+    },
+    {
       title: 'Access key',
       icon: 'KeyRound',
       paragraphs: [
@@ -299,6 +355,13 @@ export const glossaryTopic: DocsTopic = {
       ],
     },
     {
+      title: 'Completed',
+      icon: 'CircleCheck',
+      paragraphs: [
+        'The good end state every [run](concept:glossary#run) and [system job](concept:glossary#system-job) shares: the work finished without an error.',
+      ],
+    },
+    {
       title: 'Retry',
       icon: 'RefreshCw',
       paragraphs: [
@@ -306,17 +369,17 @@ export const glossaryTopic: DocsTopic = {
       ],
     },
     {
-      title: 'Compute run',
+      title: 'Run',
       icon: 'Play',
       paragraphs: [
-        'One requested execution: a container with a command, inputs, and outputs, run under a [group](concept:glossary#group) with recorded provenance. A finished run is written up as a Process Run dataset.',
+        'Work a person starts: a container with a command, inputs, and outputs, run under a [group](concept:glossary#group) with recorded provenance. Inside a workflow run each part is a step. A finished run is written up as a Process run dataset.',
       ],
     },
     {
-      title: 'Compute job',
+      title: 'System job',
       icon: 'Wrench',
       paragraphs: [
-        'Background work a node runs for your account, such as staging, provenance, and maintenance. Jobs appear under System jobs in the [Compute](page:compute) view; you can follow or cancel one, never start one.',
+        'Background work a node runs for your account, such as staging, provenance, and maintenance. System jobs appear under System jobs in the [Compute](page:compute) view; you can follow or cancel one, never start one.',
       ],
     },
     {
