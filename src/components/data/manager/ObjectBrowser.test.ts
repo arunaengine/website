@@ -824,11 +824,10 @@ describe('object browser selection', () => {
   it('marks the filter button and offers the reset once a filter is set', async () => {
     const resetFilters = vi.fn()
     const plain = await render({ resetFilters })
-    expect(button(plain, 'Reset filters').props.disabled).toBe(true)
+    expect(content(plain)).not.toContain('Reset filters')
 
     const filtered = await render({ resetFilters, showDeleted: ref(true) })
     const reset = button(filtered, 'Reset filters')
-    expect(reset.props.disabled).toBe(false)
     await click(reset)
     expect(resetFilters).toHaveBeenCalled()
   })
