@@ -285,13 +285,12 @@ function created(next: CrateDraft, entityId: string) {
             <DropdownMenuItem @select="clearOrUnlink(index)">
               {{ value.kind === 'reference' ? 'Unlink' : 'Clear' }}
             </DropdownMenuItem>
-            <DropdownMenuSub>
+            <DropdownMenuSub v-if="kinds.some((kind) => kind !== value.kind)">
               <DropdownMenuSubTrigger>Change type</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem
-                  v-for="kind in kinds"
+                  v-for="kind in kinds.filter((kind) => kind !== value.kind)"
                   :key="kind"
-                  :disabled="value.kind === kind"
                   @select="retype(index, kind)"
                 >
                   {{ VALUE_KIND_LABELS[kind] }}

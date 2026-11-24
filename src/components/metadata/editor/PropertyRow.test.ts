@@ -426,7 +426,8 @@ describe('PropertyRow', () => {
       kind: 'reference',
       value: '#someone',
     }))
-    expect(labels(narrow.root)).toContain('Reference')
+    // Reference is the only kind, so there is no other type to change to.
+    expect(content(narrow.root)).not.toContain('Change type')
     expect(labels(narrow.root)).not.toContain('Text')
     narrow.app.unmount()
 
@@ -434,12 +435,14 @@ describe('PropertyRow', () => {
       kind: 'text',
       value: 'anything',
     }))
-    expect(labels(open.root)).toEqual(expect.arrayContaining(['Text', 'Reference']))
+    // The current kind is left out of the change-type submenu.
+    expect(labels(open.root)).toContain('Reference')
+    expect(labels(open.root)).not.toContain('Text')
     open.app.unmount()
   })
 
   it('puts the kind the profile asks for first in the type menus', async () => {
-    const draft = Editor.setProperty(seeded(), './', 'license', [{ kind: 'url', value: 'https://example.org/l' }])
+    const draft = Editor.setProperty(seeded(), './', 'license', [{ kind: 'text', value: 'CC-BY-4.0' }])
     const kindsOf = (root: HostNode) => labels(root).filter((label) => label === 'URL' || label === 'Reference')
     const plain = await mount('license', [], draft)
     expect(kindsOf(plain.root)).toEqual(['Reference', 'URL'])
