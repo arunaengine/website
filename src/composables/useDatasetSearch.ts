@@ -231,6 +231,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   // The active search query switches the whole branch, so the browse "filtering"
   // state only tracks the client-side filters.
   const filtering = computed(() => Boolean(profileFilter.value || groupFilter.value || typeFilter.value || favouritesOnly.value))
+  // Browse narrows each served page by profile and type, so these speak for one page only.
+  const pageFiltering = computed(() => Boolean(profileFilter.value || typeFilter.value))
   const favouriteIds = computed(() => currentUser.value?.favouriteMetadataIds ?? [])
 
   const browseDocs = ref<MetadataDoc[]>([])
@@ -677,6 +679,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     groupFilter,
     expertMode,
     filtering,
+    pageFiltering,
     filterModel,
     groupNames,
     groupOptions,

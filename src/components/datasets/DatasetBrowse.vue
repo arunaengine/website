@@ -30,6 +30,7 @@ const {
   browseSummary,
   favouritesOnly,
   filtering,
+  pageFiltering,
   hasNextPage,
   pageCount,
   hits,
@@ -135,7 +136,9 @@ const VIEWS = [
       title="No matches on this page"
       :description="hasNextPage
         ? 'No dataset on this page matches the active filters. Try the next page, or search by name.'
-        : `Nothing in ${realm.shortName} matches the active filters.`"
+        : pageFiltering
+          ? 'No dataset on this page matches the active filters.'
+          : `Nothing in ${realm.shortName} matches the active filters.`"
     >
       <Button variant="outline" @click="clearFilters">Clear filters</Button>
     </EmptyState>
