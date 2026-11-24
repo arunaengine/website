@@ -10,6 +10,7 @@ import ComputeGates from '@/components/compute/ComputeGates.vue'
 import ComputeNewMenu from '@/components/compute/ComputeNewMenu.vue'
 import RunTemplatesPanel from '@/components/compute/RunTemplatesPanel.vue'
 import NotebooksPanel from '@/components/notebook/NotebooksPanel.vue'
+import WorkflowsPanel from '@/components/compute/WorkflowsPanel.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import TasksPanel from '@/components/compute/TasksPanel.vue'
@@ -18,11 +19,13 @@ import { useTes } from '@/composables/useTes'
 import { useJobs } from '@/composables/useJobs'
 import { useAruna } from '@/composables/useAruna'
 import { useRefresh } from '@/composables/useRefresh'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { providePageContext } from '@/composables/usePageContext'
 import type { PageContext } from '@/lib/assistant/prompt'
 import { asyncChunkError } from '@/lib/chunk-recovery'
+import { featureEnabled } from '@/lib/config'
 import { isDesktop } from '@/lib/desktop'
-import { NotebookPen, Settings, Star, Workflow } from '@lucide/vue'
+import { GitBranch, NotebookPen, Settings, Star, Workflow } from '@lucide/vue'
 
 // The desktop shows whether this computer runs jobs; the web never loads it.
 const LocalCompute = defineAsyncComponent({
@@ -45,19 +48,28 @@ const { busy: refreshBusy, refresh: onRefresh } = useRefresh(async () => {
   revision.value++
 })
 
-const anyEnabled = computed(() => tesEnabled.value || jobsEnabled.value)
-
-// Runs, Notebooks, Run templates and System jobs are tabs in ?tab=; job routes select System jobs.
-const TABS = ['runs', 'notebooks', 'templates', 'jobs'] as const
 const { shown } = usePortalFeatures()
+const workflowsShown = computed(() => featureEnabled('workflows') && shown('workflows'))
+const workflowGroups = useWorkflowGroups()
+const workflowsWritable = computed(() => workflowsShown.value && workflowGroups.writable.value.length > 0)
+const anyEnabled = computed(() => tesEnabled.value || jobsEnabled.value || workflowsShown.value)
+
+// Runs, Notebooks, Workflows, Run templates and System jobs are tabs in ?tab=; job routes select System jobs.
+const TABS = ['runs', 'notebooks', 'workflows', 'templates', 'jobs'] as const
 const notebooksShown = computed(() => tesEnabled.value && shown('notebooks'))
+const available = computed(() => TABS.filter((entry) => {
+  if (entry === 'runs' || entry === 'templates') return tesEnabled.value
+  if (entry === 'notebooks') return notebooksShown.value
+  if (entry === 'workflows') return workflowsShown.value
+  return jobsEnabled.value
+}))
+const tabbed = computed(() => tesEnabled.value || workflowsShown.value)
 const tab = computed(() => {
-  if (!tesEnabled.value) return 'jobs'
-  if (route.name === 'job') return jobsEnabled.value ? 'jobs' : 'runs'
-  if (route.name === 'task') return 'runs'
+  const first = available.value[0] ?? 'jobs'
+  if (route.name === 'job') return jobsEnabled.value ? 'jobs' : first
+  if (route.name === 'task') return tesEnabled.value ? 'runs' : first
   const asked = TABS.find((entry) => entry === route.query.tab)
-  if ((asked === 'jobs' && !jobsEnabled.value) || (asked === 'notebooks' && !notebooksShown.value)) return 'runs'
-  return asked ?? 'runs'
+  return asked && available.value.includes(asked) ? asked : first
 })
 const pageTitle = computed(() => {
   if (route.name === 'job') return `System job ${String(route.params.jobId ?? '')}`
@@ -75,7 +87,7 @@ function newStarted() {
   void router.replace({ name: 'compute', query: { tab: 'notebooks' } })
 }
 function setTab(next: string) {
-  void router.replace({ name: 'compute', query: next === 'runs' ? {} : { tab: next } })
+  void router.replace({ name: 'compute', query: next === available.value[0] ? {} : { tab: next } })
 }
 </script>
 
@@ -85,31 +97,38 @@ function setTab(next: string) {
       <!-- One New menu: a run, a run template or a notebook. -->
       <template v-if="currentUser && anyEnabled" #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
-        <ComputeNewMenu v-if="tesEnabled" :notebooks="notebooksShown" />
+        <ComputeNewMenu
+          v-if="tesEnabled || workflowsWritable"
+          :runs="tesEnabled"
+          :notebooks="notebooksShown"
+          :workflows="workflowsWritable"
+        />
       </template>
     </PageHeader>
 
     <ComputeGates
       :enabled="anyEnabled"
-      disabled-description="Enable features.tes or features.jobs in portal-config.json to activate this surface."
+      disabled-description="Enable features.tes, features.jobs or features.workflows in portal-config.json to activate this surface."
       sign-in-title="Sign in to use compute"
       sign-in-description="Runs and system jobs are scoped to your account."
       :redirect-to="route.fullPath"
     >
       <div class="w-full px-4 py-6 sm:px-6">
         <LocalCompute v-if="desktop" class="mb-5" />
-        <Tabs v-if="tesEnabled" :model-value="tab" @update:model-value="setTab">
+        <Tabs v-if="tabbed" :model-value="tab" @update:model-value="setTab">
           <TabsList>
-            <TabsTrigger value="runs"><Workflow class="size-4" aria-hidden="true" />Runs</TabsTrigger>
+            <TabsTrigger v-if="tesEnabled" value="runs"><Workflow class="size-4" aria-hidden="true" />Runs</TabsTrigger>
             <TabsTrigger v-if="notebooksShown" value="notebooks"><NotebookPen class="size-4" aria-hidden="true" />Notebooks</TabsTrigger>
-            <TabsTrigger value="templates"><Star class="size-4" aria-hidden="true" />Run templates</TabsTrigger>
+            <TabsTrigger v-if="workflowsShown" value="workflows"><GitBranch class="size-4" aria-hidden="true" />Workflows</TabsTrigger>
+            <TabsTrigger v-if="tesEnabled" value="templates"><Star class="size-4" aria-hidden="true" />Run templates</TabsTrigger>
             <TabsTrigger v-if="jobsEnabled" value="jobs"><Settings class="size-4" aria-hidden="true" />System jobs</TabsTrigger>
           </TabsList>
-          <TabsContent value="runs" class="mt-6"><TasksPanel :refresh-revision="revision" /></TabsContent>
+          <TabsContent v-if="tesEnabled" value="runs" class="mt-6"><TasksPanel :refresh-revision="revision" /></TabsContent>
           <TabsContent v-if="notebooksShown" value="notebooks" class="mt-6">
             <NotebooksPanel :refresh-revision="revision" :start-new="startNew" @started="newStarted" />
           </TabsContent>
-          <TabsContent value="templates" class="mt-6"><RunTemplatesPanel /></TabsContent>
+          <TabsContent v-if="workflowsShown" value="workflows" class="mt-6"><WorkflowsPanel :refresh-revision="revision" /></TabsContent>
+          <TabsContent v-if="tesEnabled" value="templates" class="mt-6"><RunTemplatesPanel /></TabsContent>
           <TabsContent v-if="jobsEnabled" value="jobs" class="mt-6"><JobsPanel :refresh-revision="revision" /></TabsContent>
         </Tabs>
         <JobsPanel v-else :refresh-revision="revision" />

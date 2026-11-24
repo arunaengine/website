@@ -10,6 +10,7 @@ export type PortalFeature =
   | 'repositories'
   | 'compute'
   | 'notebooks'
+  | 'workflows'
   | 'watches'
 
 export interface FeatureInfo {
@@ -41,6 +42,7 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
     features: [
       { key: 'compute', label: 'Compute', description: 'Run jobs and workflows', flags: ['tes', 'jobs'] },
       { key: 'notebooks', label: 'Notebooks', description: 'Interactive notebooks', flags: ['tes'] },
+      { key: 'workflows', label: 'Workflows', description: 'Build and import workflows', flags: ['workflows'] },
     ],
   },
   {
