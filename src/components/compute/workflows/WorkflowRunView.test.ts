@@ -78,6 +78,12 @@ const Canvas = defineComponent({
   },
 })
 
+const Confirm = defineComponent({
+  props: { open: Boolean, title: String, confirmLabel: String },
+  emits: ['confirm'],
+  setup: (props, { emit }) => () => (props.open ? h('section', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, props.confirmLabel)]) : null),
+})
+
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
 const TaskDialog = compileClientComponent(new URL('./WorkflowTaskDialog.vue', import.meta.url), {
@@ -153,7 +159,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   ...Object.fromEntries([
     ui('Badge', Plain('b')),
     ui('Button', Plain('button')),
-    ui('ConfirmDialog', Empty),
+    ui('ConfirmDialog', Confirm),
     ui('DetailDialog', DetailDialog),
     ui('DropdownMenu'),
     ui('DropdownMenuContent'),
@@ -202,6 +208,23 @@ beforeEach(() => {
 })
 
 describe('the live run page', () => {
+  it('asks before it cancels a run and cancels only on confirm', async () => {
+    fake.cancel.mockReset().mockResolvedValue(true)
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cancel = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Cancel')!
+    await (cancel.props.onClick as () => void)()
+    await flush()
+    expect(fake.cancel).not.toHaveBeenCalled()
+    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel this run')!
+    await (nodes(dialog).find((node) => node.tag === 'button')!.props.onClick as () => Promise<void>)()
+    await flush()
+    expect(fake.cancel).toHaveBeenCalledOnce()
+    expect(nodes(mounted.root).some((node) => node.props['data-confirm'] === 'Cancel this run')).toBe(false)
+    mounted.app.unmount()
+  })
+
   it('reads the run on the node the link names and folds the wide scatter on the canvas', async () => {
     const mounted = await mountApp(view)
     await flush()

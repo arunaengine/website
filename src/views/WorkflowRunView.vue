@@ -157,6 +157,10 @@ const pinRows = computed(() => Object.entries(snapshot.value?.inputs ?? {}).flat
 // ── Actions ──────────────────────────────────────────────────────────────────
 
 const deleting = ref(false)
+const cancelOpen = ref(false)
+async function confirmCancel() {
+  if (await run.cancel()) cancelOpen.value = false
+}
 const comparing = ref(false)
 async function again(action: 'resume' | 'repeat') {
   const next = await run.again(action)
@@ -192,7 +196,7 @@ async function publish() {
     <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
-          <Button v-if="active" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="run.cancel">Cancel</Button>
+          <Button v-if="active" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
           <Button v-if="state === 'failed' || state === 'cancelled'" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('resume')">Resume</Button>
           <Button v-if="!active" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('repeat')">Repeat</Button>
           <Button v-if="!local" variant="outline" size="sm" @click="comparing = true">Compare</Button>
@@ -386,6 +390,16 @@ async function publish() {
       @save="saveBlob"
     />
     <RunComparePicker v-if="snapshot && !local" :open="comparing" :run="snapshot" :node="node" @update:open="(open: boolean) => (comparing = open)" />
+    <ConfirmDialog
+      :open="cancelOpen"
+      title="Cancel this run"
+      description="The run stops. A cancelled run can be resumed later."
+      confirm-label="Cancel run"
+      :busy="run.acting.value === 'cancel'"
+      :error="run.actionError.value"
+      @update:open="(open: boolean) => (cancelOpen = open)"
+      @confirm="confirmCancel"
+    />
     <ConfirmDialog
       :open="deleting"
       title="Delete this run?"
