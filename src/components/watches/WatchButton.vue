@@ -28,6 +28,7 @@ import {
   type WatchEventKind,
 } from '@/lib/watches'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
+import { parseArunaArn } from '@/lib/sync'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 
 // "Watch this" affordance for one canonical prefix. The surface decides the
@@ -152,7 +153,10 @@ async function checkSyncSource() {
   try {
     if (remote && !baseUrl) throw new Error('The node of this bucket has no API URL.')
     const relationships = await listSyncRelationships({ bucket, direction: 'out' }, baseUrl ? { baseUrl } : {})
-    syncSource.value = relationships.outgoing.length > 0
+    // The node files a sync's events under its source prefix, so only a sync of this folder
+    // or of a folder below it reaches a watch here.
+    const folder = parsed.value?.prefix ?? ''
+    syncSource.value = relationships.outgoing.some((rel) => parseArunaArn(rel.source)?.prefix.startsWith(folder) ?? false)
   } catch {
     syncSource.value = false
     syncUnknown.value = true
