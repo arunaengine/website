@@ -96,6 +96,16 @@ describe('dataset share link', () => {
 })
 
 describe('dataset crate export', () => {
+  it('offers the metadata file only when the crate has entities', async () => {
+    const empty = await mountApp(component, { props: { state: viewState() } })
+    expect(content(empty.root)).not.toContain('Metadata file only')
+    empty.app.unmount()
+
+    const filled = await mountApp(component, { props: { state: { ...viewState(), crateHasEntities: ref(true) } } })
+    expect(content(filled.root)).toContain('Metadata file only')
+    filled.app.unmount()
+  })
+
   it('names the file after the dataset it was asked for', async () => {
     let answer!: (blob: Blob) => void
     downloadProvenanceCrate.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))

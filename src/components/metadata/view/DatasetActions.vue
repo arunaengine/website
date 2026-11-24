@@ -60,6 +60,8 @@ const router = useRouter()
 const { currentUser, toggleFavourite, downloadProvenanceCrate, searchBuckets, listBucketObjects, sessionEpoch } = useAruna()
 const { jobsEnabled } = useJobs()
 const { shown } = usePortalFeatures()
+// The Export group lists only what can be exported; without any entry it is left out.
+const exportShown = computed(() => crateHasEntities.value || Boolean(currentUser.value && jobsEnabled.value))
 
 const askPrompt = computed(() =>
   current.value ? `Summarize the dataset "${current.value.title}" (${current.value.ulid}): its files, license, and how it was made.` : '')
@@ -232,10 +234,10 @@ async function toggleFav() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
       </template>
-      <DropdownMenuLabel>Export</DropdownMenuLabel>
+      <DropdownMenuLabel v-if="exportShown">Export</DropdownMenuLabel>
       <DropdownMenuItem
+        v-if="crateHasEntities"
         class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5"
-        :disabled="!crateHasEntities"
         @click="downloadCrateJson(currentCrate)"
       >
         <FileJson2 class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -267,7 +269,7 @@ async function toggleFav() {
         </span>
       </DropdownMenuItem>
       <template v-if="canWrite">
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator v-if="exportShown" />
         <DropdownMenuLabel>Import</DropdownMenuLabel>
         <DropdownMenuItem class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5" @click="emit('import')">
           <Upload class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -277,7 +279,7 @@ async function toggleFav() {
           </span>
         </DropdownMenuItem>
       </template>
-      <DropdownMenuSeparator />
+      <DropdownMenuSeparator v-if="exportShown || canWrite" />
       <DropdownMenuItem class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5" @click="emit('raw')">
         <Code2 class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <span class="block text-sm font-medium text-foreground">View raw JSON-LD</span>
