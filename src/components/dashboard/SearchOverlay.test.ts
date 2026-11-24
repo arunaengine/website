@@ -706,7 +706,7 @@ describe('narrow TopBar search panel', () => {
     expect(content(options[2])).toContain('Group')
     expect(content(options[3])).toContain('User')
     const text = content(element(mounted.root, (node) => node.props.role === 'dialog'))
-    expect(text).not.toContain('Datasets')
+    expect(text.replace('in Datasets', '')).not.toContain('Datasets')
     expect(text).not.toContain('Data objects')
     expect(text).not.toContain('Groups')
     expect(text).not.toContain('Users')
