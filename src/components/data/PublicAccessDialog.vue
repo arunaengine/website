@@ -19,7 +19,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { endpointForNode } from '@/composables/s3/endpoints'
 import type { PublicAccess } from '@/composables/usePublicAccess'
-import { publicUrl, targetLabel, type PublicTarget } from '@/lib/publicAccess'
+import { coveringRules, publicUrl, targetLabel, type PublicTarget } from '@/lib/publicAccess'
 import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
@@ -42,29 +42,34 @@ watch(
   },
 )
 
-const rows = computed(() =>
-  props.targets.map((target) => {
+const rows = computed(() => {
+  const own = props.access.role.value
+  const others = props.access.roles.value.filter((role) => role.public && role.role_id !== own?.role_id)
+  return props.targets.map((target) => {
     const path = props.access.pathOf(props.nodeId, target)
     const rules = props.access.rulesFor(props.nodeId, target)
-    // A rule on a parent keeps the target public after its own rule is gone.
-    const inherited = rules.filter((rule) => rule !== path)
+    // Removal drops only the target's own rule in the "public" role, so a parent
+    // rule there or a rule in another public role keeps the target public.
+    const inherited = own ? coveringRules([own], path).filter((rule) => rule !== path) : []
+    const otherRole = others.find((role) => coveringRules([role], path).length)?.name ?? null
     const endpoint = rules.length ? endpointForNode(props.nodeId) : null
     return {
       target,
       label: targetLabel(target),
       isPublic: rules.length > 0,
       inherited,
+      otherRole,
+      removable: rules.length > 0 && !inherited.length && !otherRole,
       url: endpoint ? publicUrl(endpoint, target) : null,
     }
-  }),
-)
+  })
+})
 
 // Without the group's roles every row is unknown, never private.
 const known = computed(() => Boolean(props.access.detail.value))
 const anyPrivate = computed(() => known.value && rows.value.some((row) => !row.isPublic))
-// Removal only drops the targets' own rules, so a folder rule keeps the rest public.
-const anyRemovable = computed(() => rows.value.some((row) => row.isPublic && !row.inherited.length))
-const keptPublic = computed(() => rows.value.filter((row) => row.inherited.length).length)
+const anyRemovable = computed(() => rows.value.some((row) => row.removable))
+const keptPublic = computed(() => rows.value.filter((row) => row.isPublic && !row.removable).length)
 const growing = computed(() => rows.value.filter((row) => !row.isPublic && row.target.kind !== 'file'))
 const growingNote = computed(() =>
   growing.value.length === 1
@@ -139,6 +144,9 @@ async function apply(action: 'grant' | 'revoke') {
             <p v-if="row.inherited.length" class="text-xs text-muted-foreground">
               Through the rule on {{ ruleName(row.inherited[0]) }}
             </p>
+            <p v-else-if="row.otherRole" class="text-xs text-muted-foreground">
+              Through the public role {{ row.otherRole }}
+            </p>
             <p v-if="row.url" class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               <span class="min-w-0 truncate font-mono" :title="row.url">{{ row.url }}</span>
               <CopyButton :value="row.url" label="Copy the public address" />
@@ -149,7 +157,7 @@ async function apply(action: 'grant' | 'revoke') {
         <Notice v-else-if="blocked" tone="warning">{{ blocked }}</Notice>
         <Notice v-if="anyPrivate && growing.length">{{ growingNote }}</Notice>
         <Notice v-if="keptPublic && rows.length > 1">
-          {{ keptPublic }} of {{ rows.length }} stay public through a folder rule.
+          {{ keptPublic }} of {{ rows.length }} stay public through a folder rule or another public role.
         </Notice>
         <Notice v-if="submitError" tone="error">{{ submitError }}</Notice>
       </div>
