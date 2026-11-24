@@ -33,7 +33,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/storage/BucketComplianceSection.vue': 6,
     'src/components/storage/BucketPolicySection.vue': 1,
     'src/components/storage/SyncsTab.vue': 1,
-    'src/views/DashboardView.vue': 2,
     'src/views/ProfileNewView.vue': 1,
     'src/views/ProfilesView.vue': 1,
     'src/views/TutorialProfileView.vue': 1,

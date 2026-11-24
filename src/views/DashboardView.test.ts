@@ -415,7 +415,7 @@ describe('guest dashboard truth', () => {
     // Data is one total, never split into stored and referenced.
     expect(text).toContain(`Data ${formatBytes(5000).replace(/\s/g, ' ')}`)
     expect(text).not.toContain('referenced')
-    expect(text).toContain('Objects 70')
+    expect(text).toContain('Files 70')
     expect(text).toContain('Datasets 23')
     expect(text).toContain('Realm 4 nodes')
     expect(text).toContain('Sign in')
@@ -433,7 +433,7 @@ describe('guest dashboard truth', () => {
     const text = await renderedText()
 
     expect(text).toContain('Data Unknown')
-    expect(text).toContain('Objects Unknown')
+    expect(text).toContain('Files Unknown')
     expect(text).toContain('Datasets Unknown')
     expect(text).toContain('Realm Unknown')
     expect(text).not.toContain('0 / 0')
@@ -497,7 +497,7 @@ describe('authenticated dashboard scope', () => {
     expect(text.indexOf('Runs Unknown')).toBeGreaterThan(text.indexOf('my stats cards'))
     // One state signal: an offline node turns the online count into a warning.
     expect(text.indexOf('Realm 2 nodes 1/2 online')).toBeGreaterThan(text.indexOf('Runs Unknown'))
-    expect(text.indexOf('Groups A bucket stored on several nodes counts once. Cards Table group quota cards')).toBeGreaterThan(realmCard)
+    expect(text.indexOf('Groups A bucket on several nodes counts once. Cards Table group quota cards')).toBeGreaterThan(realmCard)
     expect(text).toContain('scope toggle personal')
     expect(text).not.toContain('topology')
     expect(text).not.toContain('row node-a')
@@ -522,16 +522,16 @@ describe('authenticated dashboard scope', () => {
     expect(await renderedText()).not.toContain('recent runs')
   })
 
-  it('points a user without a name to the profile settings until a name is set', async () => {
+  it('points a user without a name to the account settings until a name is set', async () => {
     signedInRealm()
     currentUser.value = { id: 'user-id', name: 'user-id', email: '' }
-    expect(await renderedText()).toContain('Your profile has no name or email, so others see your user id. Add them in your profile settings')
+    expect(await renderedText()).toContain('Your account has no name or email, so others see your user id. Add them in your account settings')
 
     currentUser.value = { id: 'user-id', name: '', email: 'ada@example.org' }
-    expect(await renderedText()).toContain('Your profile has no name, so others see your user id. Add it in your profile settings')
+    expect(await renderedText()).toContain('Your account has no name, so others see your user id. Add it in your account settings')
 
     currentUser.value = { id: 'user-id', name: 'Ada Lovelace', email: '' }
-    expect(await renderedText()).not.toContain('Your profile has no name')
+    expect(await renderedText()).not.toContain('Your account has no name')
   })
 
   it('keeps the Groups section without groups and offers to create one', async () => {
@@ -540,7 +540,7 @@ describe('authenticated dashboard scope', () => {
     const html = await renderToString(createSSRApp(DashboardView))
     const text = await renderedText()
 
-    expect(text).toContain('Groups A bucket stored on several nodes counts once.')
+    expect(text).toContain('Groups A bucket on several nodes counts once.')
     expect(text).toContain('You are not a member of any group yet, create one to get started. Create a group')
     expect(text).not.toContain('group quota cards')
     // The link opens the create dialog of the Groups page.
@@ -561,7 +561,7 @@ describe('authenticated dashboard scope', () => {
     expect(text).toContain('scope toggle realm')
     expect(text).toContain('Storage 2.1 KiB total 2 KiB stored 64 B referenced')
     // The database list holds only what this caller may read, so it is no realm total.
-    expect(text).toContain('Objects 11 3 buckets')
+    expect(text).toContain('Files 11 3 buckets')
     expect(text).not.toContain('database')
     // The realm counts no runs apart, so the card counts the groups' runs and says so.
     expect(text).toContain('Runs 4')
