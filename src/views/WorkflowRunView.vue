@@ -232,7 +232,7 @@ async function publish() {
             <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="font-mono text-xs text-primary hover:underline">{{ snapshot.workflow_id }}@{{ snapshot.version }}</RouterLink>
           </span>
           <span v-if="snapshot.created_at" class="flex items-center gap-1.5" :title="formatDateTime(snapshot.created_at)">
-            <span class="text-muted-foreground">Started</span> {{ relativeTime(snapshot.created_at) }}
+            <span class="text-muted-foreground">Created</span> {{ relativeTime(snapshot.created_at) }}
           </span>
           <span v-if="duration" class="flex items-center gap-1.5"><span class="text-muted-foreground">Took</span> <span class="tabular-nums">{{ duration }}</span></span>
           <span class="flex flex-wrap items-center gap-1.5">
