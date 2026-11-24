@@ -319,6 +319,16 @@ async function runNotebook() {
   await session.runCells(notebook.cells.value.filter((cell) => cell.cell_type === 'code').map((cell) => ({ id: cell.id, source: cell.source })))
 }
 
+// Starts the kernel without running cells; the same reuse-or-start choice applies.
+async function startKernel() {
+  if (startBlocked.value || session.running.value) return
+  if (await kernelChoiceNeeded()) {
+    kernelOpen.value = true
+    return
+  }
+  await start()
+}
+
 watch([session.live, session.starting], ([live, starting]) => {
   if (live && !starting && pendingRun.value) {
     pendingRun.value = false
@@ -336,7 +346,7 @@ async function saveDependencies(value: DependencySpec, restart: boolean) {
   if (restart) start(true)
 }
 
-defineExpose({ runNotebook })
+defineExpose({ runNotebook, startKernel })
 </script>
 
 <template>

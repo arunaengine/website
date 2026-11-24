@@ -448,6 +448,30 @@ describe('the session bar', () => {
     expect(content(root)).not.toContain('1 running')
   })
 
+  it('starts the kernel without running cells from the start-only action', async () => {
+    context = fakeContext()
+    const bar = ref<{ startKernel: () => Promise<void> } | null>(null)
+    await mountApp(defineComponent({ setup: () => () => h(sessionBar(), { ref: bar }) }))
+    await bar.value?.startKernel()
+    expect(context.session.start).toHaveBeenCalledOnce()
+    ;(context.session.state as { value: unknown }).value = { state: 'ready' }
+    await flush()
+    expect(context.session.runCells).not.toHaveBeenCalled()
+  })
+
+  it('asks for a choice before the start-only action while a kernel runs', async () => {
+    jobs.listJobs.mockResolvedValue({ jobs: [runningJob()] })
+    sessionApi.getSessionState.mockResolvedValue(runningSession())
+    context = fakeContext()
+    const bar = ref<{ startKernel: () => Promise<void> } | null>(null)
+    const { root } = await mountApp(defineComponent({ setup: () => () => h(sessionBar(), { ref: bar }) }))
+    await flush()
+    await bar.value?.startKernel()
+    await flush()
+    expect(context.session.start).not.toHaveBeenCalled()
+    expect(buttonCount(root, 'Start new kernel')).toBe(1)
+  })
+
   it('marks the attached session and switches or ends another', async () => {
     jobs.listJobs.mockResolvedValue({ jobs: ['01JOB', '02JOB', '03JOB'].map((job_id) => ({ ...runningJob(), job_id })) })
     sessionApi.getSessionState.mockImplementation(async (jobId: string) => runningSession({ job_id: jobId }))
