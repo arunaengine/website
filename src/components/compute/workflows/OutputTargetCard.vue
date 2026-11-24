@@ -1,0 +1,84 @@
+<script setup lang="ts">
+// Where a run writes its results: a bucket of the run's group and a prefix, next to the first
+// input unless the user picks another place. The Provenance Run Crate is written by default; a
+// results dataset with a title and a description is optional.
+import { ref } from 'vue'
+import Button from '@/components/ui/Button.vue'
+import DetailDialog from '@/components/ui/DetailDialog.vue'
+import Input from '@/components/ui/Input.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
+import Switch from '@/components/ui/Switch.vue'
+import Textarea from '@/components/ui/Textarea.vue'
+import ValueInput from '@/components/metadata/editor/ValueInput.vue'
+import BucketChooser from './BucketChooser.vue'
+import type { OutputTarget, ResultsDataset } from '@/composables/useWorkflowLaunch'
+import { LICENSE_PRESETS } from '@/lib/crate/editor'
+
+const props = defineProps<{
+  target: OutputTarget
+  crate: boolean
+  dataset: ResultsDataset
+  groupId?: string
+  /** The dataset needs a title and a description. */
+  datasetProblem?: string | null
+}>()
+const emit = defineEmits<{
+  (e: 'update:target', value: OutputTarget): void
+  (e: 'update:crate', value: boolean): void
+  (e: 'update:dataset', value: ResultsDataset): void
+}>()
+
+const choosing = ref(false)
+const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { ...props.dataset, ...patch })
+</script>
+
+<template>
+  <div class="space-y-3">
+    <div class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
+      <span class="text-muted-foreground">Bucket</span>
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <template v-if="target.bucket">
+          <span class="min-w-0 truncate font-mono text-xs text-foreground">{{ target.bucket }}</span>
+          <NodeLabel v-if="target.nodeId" :node-id="target.nodeId" />
+        </template>
+        <span v-else class="text-xs text-muted-foreground">Next to the first input</span>
+        <Button variant="outline" size="sm" @click="choosing = true">Choose bucket</Button>
+      </div>
+      <label for="output-prefix" class="text-muted-foreground">Prefix</label>
+      <Input id="output-prefix" :model-value="target.prefix" class="h-8 font-mono text-xs" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
+      <span class="text-muted-foreground">Provenance</span>
+      <label class="flex items-center gap-2 text-sm">
+        <Switch :checked="crate" aria-label="Write a Provenance Run Crate" @update:checked="(on: boolean) => emit('update:crate', on)" />
+        Write a Provenance Run Crate
+      </label>
+      <span class="text-muted-foreground">Results dataset</span>
+      <label class="flex items-center gap-2 text-sm">
+        <Switch :checked="dataset.enabled" aria-label="Describe the results as a dataset" @update:checked="(on: boolean) => setDataset({ enabled: on })" />
+        Describe the results as a dataset
+      </label>
+    </div>
+
+    <div v-if="dataset.enabled" class="grid gap-x-6 gap-y-3 rounded-lg border border-border p-4 text-sm sm:grid-cols-[7rem_1fr] sm:items-center">
+      <label for="results-title" class="text-muted-foreground">Title</label>
+      <Input id="results-title" :model-value="dataset.name" @update:model-value="(text: string | number) => setDataset({ name: String(text) })" />
+      <label for="results-description" class="self-start pt-2 text-muted-foreground">Description</label>
+      <Textarea id="results-description" :model-value="dataset.description" class="min-h-20 font-sans" @update:model-value="(text: string) => setDataset({ description: text })" />
+      <span class="text-muted-foreground">License</span>
+      <ValueInput :model-value="{ kind: 'url', value: dataset.license }" label="License" :presets="LICENSE_PRESETS" @update:model-value="(next) => setDataset({ license: next.value })" />
+      <span class="text-muted-foreground">Public</span>
+      <label class="flex items-center gap-2">
+        <Switch :checked="dataset.public" aria-label="Anyone may read the dataset" @update:checked="(on: boolean) => setDataset({ public: on })" />
+        Anyone may read the dataset
+      </label>
+      <p v-if="datasetProblem" class="text-xs text-destructive sm:col-span-2">{{ datasetProblem }}</p>
+    </div>
+
+    <DetailDialog :open="choosing" fit @update:open="(value: boolean) => (choosing = value)">
+      <template #header>
+        <h2 class="text-base font-semibold text-foreground">Choose where results go</h2>
+        <p class="mt-0.5 text-xs text-muted-foreground">A bucket of the run's group; the run writes there on the node that holds it.</p>
+      </template>
+      <BucketChooser :group-id="groupId" @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
+    </DetailDialog>
+  </div>
+</template>
