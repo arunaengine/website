@@ -8,7 +8,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import VisitUpload from '@/components/shares/VisitUpload.vue'
-import { isUnavailable, listFailure } from '@/composables/useShareVisit'
+import { listFailure } from '@/composables/useShareVisit'
 import { listVisitFiles, ticketUrl, visitTicket, type VisitFile } from '@/lib/api'
 import { errorMessage, formatBytes, formatDateTime } from '@/lib/utils'
 
@@ -60,7 +60,11 @@ async function load() {
     folders.value = found.folders
     files.value = found.files
   } catch (cause) {
-    if (run === generation && !isUnavailable(cause)) error.value = listFailure(cause)
+    if (run !== generation) return
+    // The rows on screen may belong to the folder before, so none stay.
+    folders.value = []
+    files.value = []
+    error.value = listFailure(cause)
   } finally {
     if (run === generation) loading.value = false
   }
@@ -72,15 +76,16 @@ watch(prefix, () => {
 }, { immediate: true })
 
 const downloading = ref<string | null>(null)
+const downloadError = ref<string | null>(null)
 async function download(name: string) {
   downloading.value = name
-  error.value = null
+  downloadError.value = null
   try {
     // A ticket is single use and short lived, so each click asks for a new one.
     const url = await props.visit(async (token, base) => ticketUrl(base, (await visitTicket(name, token, base)).path))
     window.location.assign(url)
   } catch (cause) {
-    if (!isUnavailable(cause)) error.value = errorMessage(cause)
+    downloadError.value = errorMessage(cause)
   } finally {
     downloading.value = null
   }
@@ -102,6 +107,7 @@ async function download(name: string) {
       <RefusalNote :message="error" />
       <Button variant="outline" size="sm" :disabled="loading" @click="load">Retry</Button>
     </div>
+    <RefusalNote v-if="downloadError" :message="downloadError" />
 
     <div class="surface overflow-hidden">
       <div class="min-w-0 overflow-x-auto">
