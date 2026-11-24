@@ -73,7 +73,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app',
         anchor: 'top-search',
         title: 'Search',
-        body: 'The search field reaches datasets, data objects, groups, and users in one place.',
+        body: 'The search field reaches datasets, files, groups, and users in one place.',
       },
       {
         route: '/app',
@@ -98,7 +98,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app',
         anchor: 'top-account',
         title: 'Your account',
-        body: 'The account menu leads to your profile, access tokens, and sign-out.',
+        body: 'The account menu leads to Account, Access, and Sign out.',
       },
     ],
     sections: [
@@ -106,7 +106,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start at the dashboard',
         icon: 'LayoutDashboard',
         paragraphs: [
-          'Sign-in lands on the [dashboard](page:dashboard). The Overview shows four cards: storage, objects, runs and the [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes.',
+          'Sign-in lands on the [dashboard](page:dashboard). The Overview shows four cards: Storage, Files, Runs and [Realm](concept:realm-nodes-groups#nodes-and-the-realm).',
           'The switch beside Overview picks the figures. My groups adds up the [groups](concept:realm-nodes-groups#groups-own-your-work) you belong to and lists each group below. Whole realm counts every [node](concept:glossary#node) and shows the realm map and node table below. The choice follows your account to every browser.',
           'Figures for the node you are connected to live on the [Status](page:status) page.',
         ],
@@ -123,7 +123,7 @@ export const docsTopics: DocsTopic[] = [
           'Context switcher: the active [realm](concept:realm-nodes-groups#nodes-and-the-realm) and [group](concept:realm-nodes-groups#groups-own-your-work) everything you create belongs to.',
           'Search: [datasets](concept:datasets), [files](concept:glossary#file), groups, and users in one field; Ctrl+K or Cmd+K focuses it anywhere.',
           'Add: upload files, or create a bucket, run, [dataset](page:dataset-new) or group.',
-          'Assistant, notifications, theme toggle, and the account menu with profile, access tokens and sign-out.',
+          'Assistant, notifications, theme toggle, and the account menu with Account, Access and Sign out.',
         ],
         image: {
           src: '/docs/v1/quick-search.jpg',
@@ -187,7 +187,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Create a group',
         icon: 'CirclePlus',
         steps: [
-          'Open [Groups](page:groups) and choose Create group.',
+          'Open [Groups](page:groups) and choose New group.',
           'Name it after the team or project that will own the data.',
           'Create it. You become the admin and can invite [members](concept:glossary#membership) and manage [roles](concept:glossary#role).',
         ],
@@ -264,7 +264,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'ListChecks',
         paragraphs: [
           'The node checks a name before anything is created, and the portal repeats the same check while you type. A refused name is answered with the rule it breaks.',
-          'Folder names and object keys have rules of their own: no slash in a folder name, no empty or dot-only segment in a key, and at most 1024 bytes.',
+          'Folder names and file paths have rules of their own: no slash in a folder name, no empty or dot-only segment in a path, and at most 1024 bytes.',
         ],
         bullets: [
           'Bucket names must contain at least 3 characters.',
@@ -290,13 +290,13 @@ export const docsTopics: DocsTopic[] = [
           'A share link opens a file, folder, bucket or dataset for people without an account. A link never replaces or deletes a stored file.',
         ],
         steps: [
-          'Choose Share on the bucket toolbar, in the menu of a file or folder row, or under More on a dataset page.',
+          'Choose Share bucket on the bucket toolbar, Share in the menu of a file or folder row, or Share under More on a dataset page.',
           'Pick the access. Read only: visitors browse and download. Download and upload: visitors download and upload new files. Upload only: a file drop, visitors upload new files and see nothing stored. Files and datasets are always read only.',
           'Pick when the link expires, and optionally a password and a label only you see. Choose Create link and copy it.',
           'The dialog lists the links for this item. [Settings](page:settings), Shared links lists all your links with their downloads, uploads and last use, and revokes them.',
         ],
         bullets: [
-          'A bucket stored on several nodes cannot be shared yet. Share then shows disabled with the reason.',
+          'A bucket on this computer cannot be shared with a link. Its toolbar says so in place of Share bucket.',
         ],
       },
     ],
@@ -352,9 +352,9 @@ export const docsTopics: DocsTopic[] = [
           'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Anything the policy does not list is excluded. There is no rule for forbidding a place, for preferring one, or for demanding a number of copies.',
           'A policy is immutable and identified by the digest of its definition. Publishing a change creates a new policy id, and buckets keep the old one until they are attached again.',
           'Several policies on one bucket combine by intersection: a copy has to be allowed by all of them. A copy also inherits the rules of the version it came from and never drops them, so the set only ever tightens.',
-          'Attaching a policy governs the objects written afterwards. "Apply to existing files" attaches the same rules to the objects that were already there; it attaches rules and copies nothing.',
+          'Attaching a policy governs the files written afterwards. "Apply to existing files" attaches the same rules to the files that were already there; it attaches rules and copies nothing.',
           'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.',
-          'The coverage figures count objects that carry the rules on the node you asked. That is not proof that every copy of them sits in an allowed place.',
+          'The coverage figures count files that carry the rules on the node you asked. That is not proof that every copy of them sits in an allowed place.',
         ],
       },
       {
@@ -382,13 +382,13 @@ export const docsTopics: DocsTopic[] = [
         paragraphs: [
           'A sync makes a second bucket follow a first one. It is a standing, one way mapping from a source bucket into a bucket on a target node. The target checks its own write permission, writes its own copy, and owns and serves it from then on under its own name.',
           'Only the syncs you created are listed to you, and only you can run, pause or delete them. A bucket can be synced by somebody else without ever appearing in your list.',
-          'A sync is not a placement policy, and it is not a bucket stored on more nodes. A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. A policy is a rule about where copies of this bucket may live. The copies a sync writes do show up in Storage locations, under the bucket and key the target uses.',
+          'A sync is not a placement policy, and it is not a bucket stored on more nodes. A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. A policy is a rule about where copies of this bucket may live. The copies a sync writes do show up in Storage locations, under the bucket and path the target uses.',
         ],
         bullets: [
           'Once: copies everything under the source now, and can be run again later.',
           'Keep in sync: copies what is there, then follows every new version automatically.',
           'Reference: the target gets records that point back at the source instead of the data.',
-          'Source references decide what happens when a source object itself points at data elsewhere: fetch the data and send it, send the pointer unchanged, or leave those objects out.',
+          'A source file that points at data elsewhere is handled as you choose: fetch the data and send it, send the pointer unchanged, or leave those files out.',
           'Replicate deletions: a delete on the source only reaches the target when this is switched on.',
         ],
       },
@@ -422,15 +422,15 @@ export const docsTopics: DocsTopic[] = [
       {
         route: '/app',
         anchor: 'top-create-dataset',
-        title: 'Create dataset',
-        body: 'Add, then Create dataset in the top bar opens a fresh, unsaved dataset in the editor.',
+        title: 'New dataset',
+        body: 'Add, then New dataset in the top bar opens a fresh, unsaved dataset in the editor.',
         desktop: false,
       },
       {
         route: '/app/datasets/new',
         anchor: 'editor-add-files',
         title: 'Attach files',
-        body: 'Add files records bucket objects as parts of the dataset; the bytes stay in the bucket.',
+        body: 'Add files records files from a bucket as parts of the dataset; the bytes stay in the bucket.',
       },
       {
         route: '/app/datasets/new',
@@ -452,14 +452,14 @@ export const docsTopics: DocsTopic[] = [
         bullets: [
           'Have a [group](concept:realm-nodes-groups#groups-own-your-work); the line under the title shows the group, path and visibility, and Change edits them.',
           'Upload the files you want to attach first; the [upload guide](concept:upload-data) shows how.',
-          'New description: Create dataset. Existing [RO-Crate](concept:datasets#the-bundle-is-an-ro-crate) archive: Import on the [Datasets](page:datasets) page, then RO-Crate archive.',
+          'New description: Add, then New dataset. Existing [RO-Crate](concept:datasets#the-bundle-is-an-ro-crate) archive: Import on the [Datasets](page:datasets) page, then RO-Crate archive.',
         ],
       },
       {
         title: 'Describe the dataset',
         icon: 'PencilLine',
         steps: [
-          'Choose Add, then [Create dataset](page:dataset-new) in the top bar, or New dataset on the [Datasets](page:datasets) page.',
+          'Choose Add, then [New dataset](page:dataset-new) in the top bar, or New dataset on the [Datasets](page:datasets) page.',
           'Add a name and a description of what it contains and how it was made.',
           'Pick a license and keywords; both drive discovery.',
           'Optionally pick a [Profile](concept:profiles-conformance), public or from the dataset\'s group. Issues show inline under each field.',
@@ -476,14 +476,14 @@ export const docsTopics: DocsTopic[] = [
         steps: [
           'Choose Add files in the left panel, or Add files on the Has part row of any dataset or folder.',
           'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [files](concept:glossary#file).',
-          'Add the selection; the files become entities of the dataset [graph](concept:glossary#graph) and appear on the Has part row.',
-          'The other sources upload new objects, read from a database, link another dataset, reuse something already here, or record an external URL.',
+          'Add the selection; the files become entities of the dataset and appear on the Has part row.',
+          'The other sources upload new files, read from a database, link another dataset, reuse something already here, or record an external URL.',
           'Has part is an ordinary row: its menu unlinks an entry, and unlinking the last link to a file offers to remove the file as well. A file the dataset cannot reach is flagged, because the node refuses it.',
         ],
         image: {
           src: '/docs/v1/dataset-addfiles.jpg',
           alt: 'Add files dialog with the From a database source and two files ticked',
-          caption: 'Attaching files references them in the graph; the bytes stay where they are.',
+          caption: 'Attaching files references them in the dataset; the bytes stay where they are.',
         },
       },
       {
