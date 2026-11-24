@@ -1002,6 +1002,15 @@ describe('object browser order', () => {
     await click(element(root, (node) => node.props.role === 'menuitemradio' && content(node).trim() === 'Newest first'))
     expect(content(sortButton()).trim()).toBe('Newest first')
     expect(names(root)).toEqual(['reads.fastq', 'a-big.fastq'])
+    expect(content(root)).not.toContain('Sorts this page only')
+  })
+
+  it('says that a sort orders only the listed page while more pages exist', async () => {
+    const objects = ref([listedObject, big])
+    const root = await render({ objects, visibleObjects: objects, nextToken: ref('t2') })
+
+    expect(content(root)).toContain('Sorts this page only')
+    expect(element(root, (node) => node.tag === 'button' && content(node).trim().startsWith('Size')).props.title).toBe('Sorts this page only')
   })
 })
 

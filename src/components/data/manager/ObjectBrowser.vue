@@ -551,6 +551,9 @@ const SORTS: { label: string; sort: ListSort }[] = [
 ]
 const sameSort = (left: ListSort, right: ListSort) => left.key === right.key && left.descending === right.descending
 const sortLabel = computed(() => SORTS.find((option) => sameSort(option.sort, sort.value))?.label ?? 'Sort')
+// With more pages, a sort orders only the listed page; the node lists by name.
+const pageSorted = computed(() => page.value > 1 || Boolean(nextToken.value))
+const sortScope = computed(() => (pageSorted.value ? 'Sorts this page only' : undefined))
 const ariaSort = (key: SortKey) => (sort.value.key === key ? (sort.value.descending ? 'descending' : 'ascending') : undefined)
 const folderRows = computed(() =>
   sortRows(visibleFolders.value, { key: 'name', descending: sort.value.key === 'name' && sort.value.descending }, (folder) => folder))
@@ -902,6 +905,7 @@ async function onDrop(event: DragEvent) {
               <Button variant="outline" size="sm" :aria-label="`Sort: ${sortLabel}`"><ArrowUpDown class="h-3.5 w-3.5" /> {{ sortLabel }} <ChevronDown class="h-3.5 w-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
+              <p v-if="sortScope" class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ sortScope }}</p>
               <DropdownMenuItem v-for="option in SORTS" :key="option.label" role="menuitemradio" :aria-checked="sameSort(option.sort, sort)" class="pl-8" @click="sort = option.sort">
                 <span class="absolute left-2 flex h-3.5 w-3.5 items-center justify-center"><Check v-if="sameSort(option.sort, sort)" class="h-3.5 w-3.5" /></span>
                 {{ option.label }}
@@ -937,17 +941,17 @@ async function onDrop(event: DragEvent) {
                 </label>
               </th>
               <th class="px-3 py-2 text-left font-medium" :aria-sort="ariaSort('name')">
-                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @click="sortBy('name')">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" :title="sortScope" @click="sortBy('name')">
                   Name <component :is="sort.descending ? ArrowDown : ArrowUp" v-if="sort.key === 'name'" class="h-3 w-3" />
                 </button>
               </th>
               <th class="px-3 py-2 text-right font-medium" :aria-sort="ariaSort('size')">
-                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @click="sortBy('size')">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" :title="sortScope" @click="sortBy('size')">
                   Size <component :is="sort.descending ? ArrowDown : ArrowUp" v-if="sort.key === 'size'" class="h-3 w-3" />
                 </button>
               </th>
               <th class="overflow-hidden px-3 py-2 text-left font-medium @max-[720px]:p-0" :aria-sort="ariaSort('modified')">
-                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground @max-[720px]:hidden" @click="sortBy('modified')">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground @max-[720px]:hidden" :title="sortScope" @click="sortBy('modified')">
                   Modified <component :is="sort.descending ? ArrowDown : ArrowUp" v-if="sort.key === 'modified'" class="h-3 w-3" />
                 </button>
               </th>
