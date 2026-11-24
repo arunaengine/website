@@ -41,7 +41,7 @@ import { useWorkflowRun } from '@/composables/useWorkflowRun'
 import { autoLayout } from '@/composables/useWorkflowStudio'
 import type { WorkflowRunState } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
-import { bytesText, isActiveRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
+import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
 import { ChevronDown, Download } from '@lucide/vue'
 
@@ -80,6 +80,7 @@ watch([view, () => run.loadState.value, runId], ([shown, loaded]) => {
 
 const state = computed(() => snapshot.value?.state ?? 'unknown')
 const active = computed(() => isActiveRun(state.value))
+const finished = computed(() => isFinishedRun(state.value))
 const title = computed(() => snapshot.value?.workflow_name || (snapshot.value ? `Run ${snapshot.value.run_id}` : 'Workflow run'))
 const nodes = computed(() => {
   const seen: string[] = []
@@ -198,7 +199,7 @@ async function publish() {
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="active" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
           <Button v-if="state === 'failed' || state === 'cancelled'" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('resume')">Resume</Button>
-          <Button v-if="!active" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('repeat')">Repeat</Button>
+          <Button v-if="finished" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('repeat')">Repeat</Button>
           <Button v-if="!local" variant="outline" size="sm" @click="comparing = true">Compare</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -209,7 +210,7 @@ async function publish() {
               <DropdownMenuItem class="cursor-pointer" @click="saveReport">Report (.html file)</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button v-if="!active" variant="ghost" size="sm" @click="deleting = true">Delete</Button>
+          <Button v-if="finished" variant="ghost" size="sm" @click="deleting = true">Delete</Button>
         </div>
       </template>
     </PageHeader>

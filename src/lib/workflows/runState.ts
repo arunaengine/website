@@ -26,6 +26,13 @@ export function isActiveRun(state: string | null | undefined): boolean {
   return ACTIVE.has(state ?? '')
 }
 
+const FINISHED: ReadonlySet<string> = new Set(['succeeded', 'failed', 'cancelled'])
+
+/** Whether the run ended in a known state; an unknown state is not finished. */
+export function isFinishedRun(state: string | null | undefined): boolean {
+  return FINISHED.has(state ?? '')
+}
+
 /** A size in binary units with a no-break space; "Unknown" when the figure is missing. */
 export function bytesText(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return 'Unknown'

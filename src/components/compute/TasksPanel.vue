@@ -120,19 +120,21 @@ async function loadServiceInfo(): Promise<number> {
 
 // ── State filter ─────────────────────────────────────────────────────────────
 // Chips cover only states the facade actually emits (aruna api tes.rs):
-// PAUSED and PREEMPTED never occur; UNKNOWN (indeterminate) counts as failed.
-type StateFilterGroup = 'active' | 'done' | 'failed' | 'canceled'
+// PAUSED and PREEMPTED never occur; UNKNOWN (indeterminate) stays apart from failed.
+type StateFilterGroup = 'active' | 'done' | 'failed' | 'canceled' | 'unknown'
 const GROUP_STATES: Record<StateFilterGroup, TesState[]> = {
   active: ['QUEUED', 'INITIALIZING', 'RUNNING', 'CANCELING'],
   done: ['COMPLETE'],
-  failed: ['EXECUTOR_ERROR', 'SYSTEM_ERROR', 'UNKNOWN'],
+  failed: ['EXECUTOR_ERROR', 'SYSTEM_ERROR'],
   canceled: ['CANCELED'],
+  unknown: ['UNKNOWN'],
 }
 const GROUP_LABELS: Record<StateFilterGroup, string> = {
   active: 'Active',
   done: 'Completed',
   failed: 'Failed',
   canceled: 'Cancelled',
+  unknown: 'Unknown',
 }
 const stateGroups = ref<string[]>([])
 
@@ -169,7 +171,7 @@ const placeOptions = computed(() =>
 )
 
 function inGroup(task: TesTask, group: StateFilterGroup): boolean {
-  return !!task.state && GROUP_STATES[group].includes(task.state)
+  return GROUP_STATES[group].includes(task.state ?? 'UNKNOWN')
 }
 const query = ref('')
 const visibleTasks = computed(() => {
@@ -199,8 +201,9 @@ const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
 const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
   active: ['queued', 'planning', 'running', 'cancelling'],
   done: ['succeeded'],
-  failed: ['failed', 'unknown'],
+  failed: ['failed'],
   canceled: ['cancelled'],
+  unknown: ['unknown'],
 }
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<string[]>([])

@@ -70,18 +70,20 @@ const {
 } = list
 
 // Grouped state chips over the loaded list (the tasks-panel treatment).
-type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled'
+type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled' | 'unknown'
 const GROUP_STATES: Record<Exclude<StateGroup, 'all'>, JobState[]> = {
   active: ['queued', 'awaiting_key', 'claimed', 'preparing', 'ready', 'running', 'cancelling'],
   done: ['succeeded'],
-  failed: ['failed', 'indeterminate'],
+  failed: ['failed'],
   cancelled: ['cancelled'],
+  unknown: ['indeterminate'],
 }
 const GROUP_LABELS: Record<Exclude<StateGroup, 'all'>, string> = {
   active: 'Active',
   done: 'Succeeded',
   failed: 'Failed',
   cancelled: 'Cancelled',
+  unknown: 'Unknown',
 }
 const stateGroup = ref<StateGroup>('all')
 

@@ -431,6 +431,18 @@ describe('workflow runs in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('counts unknown runs apart from failed ones', async () => {
+    desktopMode.value = false
+    listTasks.mockResolvedValue({ tasks: [{ ...localRun, state: 'UNKNOWN' }, { ...realmRun, state: 'SYSTEM_ERROR' }] })
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'unknown')] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(() => chip(mounted.root, 'Failed 1')).not.toThrow()
+    expect(() => chip(mounted.root, 'Unknown 2')).not.toThrow()
+    mounted.app.unmount()
+  })
+
   it('names a node whose workflow runs could not be read', async () => {
     desktopMode.value = false
     realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
