@@ -744,7 +744,7 @@ export const JOB_STATE_META = Object.fromEntries(
 
 const JOB_KIND_LABEL: Record<string, string> = {
   probe: 'Probe',
-  execution: 'Execution',
+  execution: 'Tool run',
   write_run_crate: 'Write run dataset',
   terminal_cleanup: 'Terminal cleanup',
   staging: 'Staging',

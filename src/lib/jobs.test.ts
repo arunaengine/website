@@ -394,7 +394,7 @@ describe('native job submission', () => {
 describe('job label', () => {
   it('names a notebook session and falls back to the kind', () => {
     expect(jobLabel({ kind: 'execution', session_runtime: 'python-notebook' })).toBe('Notebook session')
-    expect(jobLabel({ kind: 'execution' })).toBe('Execution')
+    expect(jobLabel({ kind: 'execution' })).toBe('Tool run')
     expect(jobLabel({ kind: 'copy_object' })).toBe('Copy object')
   })
 })
