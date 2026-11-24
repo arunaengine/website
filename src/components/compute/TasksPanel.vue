@@ -33,6 +33,7 @@ import { isDesktop } from '@/lib/desktop'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
 import { isActiveRun, runStateLabel } from '@/lib/workflows/runState'
+import { STATE_WORDS } from '@/lib/terms'
 import {
   TES_GROUP_TAG,
   isActiveTesState,
@@ -130,11 +131,11 @@ const GROUP_STATES: Record<StateFilterGroup, TesState[]> = {
   unknown: ['UNKNOWN'],
 }
 const GROUP_LABELS: Record<StateFilterGroup, string> = {
-  active: 'Active',
-  done: 'Completed',
-  failed: 'Failed',
-  canceled: 'Cancelled',
-  unknown: 'Unknown',
+  active: STATE_WORDS.active,
+  done: STATE_WORDS.completed,
+  failed: STATE_WORDS.failed,
+  canceled: STATE_WORDS.cancelled,
+  unknown: STATE_WORDS.unknown,
 }
 const stateGroups = ref<string[]>([])
 

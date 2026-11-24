@@ -2,6 +2,7 @@ import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Tes from '@/lib/tes'
+import * as Terms from '@/lib/terms'
 import * as Utils from '@/lib/utils'
 import * as RunState from '@/lib/workflows/runState'
 import { bubbleClick, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
@@ -105,6 +106,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   },
   '@/composables/useFirstPaint': { useFirstPaint: (ready: () => boolean) => computed(ready) },
   '@/lib/utils': Utils,
+  '@/lib/terms': Terms,
   '@/lib/poll': { follow: () => () => {}, onWake: () => () => {} },
   '@/lib/notebook/submit': { sessionRuntime: (tags?: Record<string, string>) => tags?.session ?? null },
   '@/lib/notebook/runtimes': { sessionRuntimeById: (id: string) => (id === 'python' ? { label: 'Python' } : undefined) },

@@ -24,6 +24,7 @@ import {
   type JobState,
   type JobStatusResponse,
 } from '@/lib/jobs'
+import { STATE_WORDS } from '@/lib/terms'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { ChevronRight, ListTodo } from '@lucide/vue'
 
@@ -79,11 +80,11 @@ const GROUP_STATES: Record<Exclude<StateGroup, 'all'>, JobState[]> = {
   unknown: ['indeterminate'],
 }
 const GROUP_LABELS: Record<Exclude<StateGroup, 'all'>, string> = {
-  active: 'Active',
-  done: 'Succeeded',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
-  unknown: 'Unknown',
+  active: STATE_WORDS.active,
+  done: STATE_WORDS.completed,
+  failed: STATE_WORDS.failed,
+  cancelled: STATE_WORDS.cancelled,
+  unknown: STATE_WORDS.unknown,
 }
 const stateGroup = ref<StateGroup>('all')
 

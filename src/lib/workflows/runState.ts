@@ -2,21 +2,22 @@
 // count the planner could not estimate is never shown as zero, and a plan with branches or
 // scatters it cannot see yet is partial.
 import type { PlacementMode, WorkflowRunPlan, WorkflowRunState } from '@/lib/api/workflows'
+import { STATE_WORDS } from '@/lib/terms'
 import { formatBytes } from '@/lib/utils'
 
 const LABELS: Record<WorkflowRunState, string> = {
-  queued: 'Queued',
+  queued: STATE_WORDS.queued,
   planning: 'Planning',
-  running: 'Running',
-  succeeded: 'Succeeded',
-  failed: 'Failed',
-  cancelling: 'Cancelling',
-  cancelled: 'Cancelled',
-  unknown: 'Unknown',
+  running: STATE_WORDS.running,
+  succeeded: STATE_WORDS.completed,
+  failed: STATE_WORDS.failed,
+  cancelling: STATE_WORDS.cancelling,
+  cancelled: STATE_WORDS.cancelled,
+  unknown: STATE_WORDS.unknown,
 }
 
 export function runStateLabel(state: string | null | undefined): string {
-  return LABELS[(state ?? 'unknown') as WorkflowRunState] ?? 'Unknown'
+  return LABELS[(state ?? 'unknown') as WorkflowRunState] ?? STATE_WORDS.unknown
 }
 
 const ACTIVE: ReadonlySet<string> = new Set(['queued', 'planning', 'running', 'cancelling'])

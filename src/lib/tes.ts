@@ -1,5 +1,6 @@
 import type { BadgeVariant } from '@/components/nodes/node-display'
 import { stateVariant } from './stateBadge'
+import { STATE_WORDS } from './terms'
 import type { PlacementLike } from '@/lib/jobs'
 import { versionObjectId } from './contentIdentity'
 import { parseArunaArn } from './sync'
@@ -279,17 +280,17 @@ export function isActiveTesState(state: TesState | undefined): boolean {
 }
 
 const TES_STATE_LABEL: Record<TesState, string> = {
-  UNKNOWN: 'Unknown',
-  QUEUED: 'Queued',
+  UNKNOWN: STATE_WORDS.unknown,
+  QUEUED: STATE_WORDS.queued,
   INITIALIZING: 'Initializing',
-  RUNNING: 'Running',
+  RUNNING: STATE_WORDS.running,
   PAUSED: 'Paused',
-  COMPLETE: 'Completed',
+  COMPLETE: STATE_WORDS.completed,
   // Both failure states read as one headline; the detail view names the cause.
-  EXECUTOR_ERROR: 'Failed',
-  SYSTEM_ERROR: 'Failed',
-  CANCELING: 'Cancelling',
-  CANCELED: 'Cancelled',
+  EXECUTOR_ERROR: STATE_WORDS.failed,
+  SYSTEM_ERROR: STATE_WORDS.failed,
+  CANCELING: STATE_WORDS.cancelling,
+  CANCELED: STATE_WORDS.cancelled,
   PREEMPTED: 'Preempted',
 }
 

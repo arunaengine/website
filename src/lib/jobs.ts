@@ -2,6 +2,7 @@ import { ApiError, apiRequest, apiUrl, type ApiClientOptions } from './api'
 import { fetchWithRetry } from './fetch'
 import type { BadgeVariant } from '@/components/nodes/node-display'
 import { stateVariant } from './stateBadge'
+import { STATE_WORDS } from './terms'
 import { errorMessage } from './utils'
 
 // Durable background jobs, verified against aruna api/src/routes/jobs.rs and
@@ -721,17 +722,17 @@ export function isTerminalJobState(state: JobState): boolean {
 }
 
 const JOB_STATE_LABEL: Record<JobState, string> = {
-  queued: 'Queued',
+  queued: STATE_WORDS.queued,
   awaiting_key: 'Waiting for a key',
   claimed: 'Claimed',
   preparing: 'Preparing',
   ready: 'Ready',
-  running: 'Running',
-  cancelling: 'Cancelling',
+  running: STATE_WORDS.running,
+  cancelling: STATE_WORDS.cancelling,
   indeterminate: 'Indeterminate',
-  succeeded: 'Succeeded',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
+  succeeded: STATE_WORDS.completed,
+  failed: STATE_WORDS.failed,
+  cancelled: STATE_WORDS.cancelled,
 }
 
 // Colours come from the shared state vocabulary.
