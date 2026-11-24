@@ -1281,10 +1281,13 @@ describe('database buckets in the list', () => {
       nodes(root).filter((node) => String(node.props['aria-label']).startsWith('Open ')).map((node) => content(node))
     const all = await mountApp(BucketSidebar, { props: { manager: manager() } })
     await flush()
+    const heading = () => content(element(all.root, (node) => node.tag === 'h2' && content(node).startsWith('Buckets')))
     expect(opened(all.root)).toEqual(['bakta-database', 'laptop'])
+    expect(heading()).toBe('Buckets 2')
 
     await filter(all.root, 'Buckets')
     expect(opened(all.root)).toEqual(['laptop'])
+    expect(heading()).toBe('Buckets 1')
     expect(element(all.root, (node) => node.props['aria-label'] === 'Remove filter Buckets')).toBeTruthy()
 
     const state = withBucket()

@@ -377,7 +377,7 @@ const listId = `bucket-results-${useId()}`
 const listClass = 'pb-1'
 // While the nodes have more pages or one did not answer, the count is a lower bound.
 const bucketCount = computed(() => searchList.value
-  ? `${formatCount(all.hits.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
+  ? `${formatCount(allRows.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
   : formatCount(nodeBuckets.value.length))
 const databaseRows = ref<{ openers: (() => void)[] } | null>(null)
 const groupOpeners = computed<(() => void)[]>(() => {
