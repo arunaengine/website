@@ -305,7 +305,7 @@ async function publish() {
                       <td class="hidden whitespace-nowrap md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ task.started_at ? relativeTime(task.started_at) : '-' }}</td>
                       <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>
-                      <td class="whitespace-nowrap pr-5 text-xs">{{ task.cached ? 'From cache' : 'Ran' }}</td>
+                      <td class="whitespace-nowrap pr-5 text-xs">{{ task.cached ? 'From cache' : task.state === 'succeeded' ? 'Ran' : '' }}</td>
                     </tr>
                   </tbody>
                 </table>

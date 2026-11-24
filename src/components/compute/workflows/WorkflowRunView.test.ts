@@ -270,6 +270,21 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
+  it('says a task ran only when its state says so', async () => {
+    fake.tasks.value = [
+      { task_id: 't1', step: 'align', state: 'succeeded' },
+      { task_id: 't2', step: 'count', state: 'queued' },
+      { task_id: 't3', step: 'sort', state: 'failed', cached: true },
+    ] as never
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cells = nodes(mounted.root).filter((node) => node.tag === 'tr' && typeof node.props.onClick === 'function').map((row) => nodes(row).filter((node) => node.tag === 'td').at(-1)!)
+    expect(cells.map((cell) => content(cell).trim())).toEqual(['Ran', '', 'From cache'])
+    fake.tasks.value = []
+    mounted.app.unmount()
+  })
+
   it('saves the report as a file and never shows its HTML in the page', async () => {
     const mounted = await mountApp(view)
     await flush()
