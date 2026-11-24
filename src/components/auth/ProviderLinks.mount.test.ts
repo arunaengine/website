@@ -68,10 +68,10 @@ describe('linked logins in settings', () => {
   it('offers to link each linkable login and points to the account page for the list', async () => {
     const { root, app } = await render()
     const text = content(root)
-    expect(text).toContain('Linked logins')
+    expect(text).toContain('Linked sign-ins')
     for (const name of ['GFBio SSO', 'NFDI AAI']) expect(text).toContain(name)
     expect(text).not.toContain('Aruna (legacy)')
-    expect(text).toContain('Logins you already linked are not shown here.')
+    expect(text).toContain('Sign-ins you already linked are not shown here.')
     const account = element(root, (node) => node.tag === 'a')
     expect(account.props.href).toBe(ACCOUNT_URL)
     app.unmount()

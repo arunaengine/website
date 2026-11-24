@@ -202,7 +202,7 @@ function close(value: boolean) {
             </li>
           </ul>
         </section>
-        <Notice v-if="loginOld">You confirm with your own login first.</Notice>
+        <Notice v-if="loginOld">You confirm with your own sign-in first.</Notice>
       </template>
       <template v-else-if="step === 'merged'">
         <div class="flex items-center gap-3">
@@ -228,7 +228,7 @@ function close(value: boolean) {
       </div>
 
       <template v-if="ownLogin">
-        <Notice v-if="step === 'unregistered'">You confirm with your own login first.</Notice>
+        <Notice v-if="step === 'unregistered'">You confirm with your own sign-in first.</Notice>
         <LoginOptions @choose="(login) => (step === 'unregistered' ? attach(login) : merge(login))" />
       </template>
 

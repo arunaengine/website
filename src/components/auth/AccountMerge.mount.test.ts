@@ -120,7 +120,7 @@ describe('adding another account', () => {
     other.value = account()
     age.value = 400
     const { root, app } = await render()
-    expect(content(root)).toContain('You confirm with your own login first.')
+    expect(content(root)).toContain('You confirm with your own sign-in first.')
     expect(() => button(root, 'Merge')).toThrow()
     await click(button(root, 'GFBio SSO'))
     expect(actions.merge).toHaveBeenCalledWith(GFBIO)
@@ -157,7 +157,7 @@ describe('adding another account', () => {
     expect(text).toContain('Groups1')
     expect(text).toContain('Devices1, they sign in again')
     for (const ended of ['Its sessions', 'Its S3 keys', 'Its share links']) expect(text).toContain(ended)
-    expect(text).not.toContain('You confirm with your own login first.')
+    expect(text).not.toContain('You confirm with your own sign-in first.')
     await click(button(root, 'Merge'))
     expect(actions.merge).toHaveBeenCalledTimes(1)
     app.unmount()
@@ -168,7 +168,7 @@ describe('adding another account', () => {
     other.value = account()
     age.value = 400
     const { root, app } = await render()
-    expect(content(root)).toContain('You confirm with your own login first.')
+    expect(content(root)).toContain('You confirm with your own sign-in first.')
     app.unmount()
   })
 

@@ -98,7 +98,7 @@ function cancel() {
     <header class="border-b border-border px-5 py-4">
       <h3 id="link-account-title" class="flex items-center gap-2 font-display text-sm font-semibold text-aruna-navy">
         <Link2 class="h-4 w-4 text-primary" />
-        {{ confirmation ? `Link ${foreignName || foreignUser} to your account here?` : `Link a login of ${home.name}` }}
+        {{ confirmation ? `Link ${foreignName || foreignUser} to your account here?` : `Link a sign-in of ${home.name}` }}
       </h3>
     </header>
     <div class="space-y-4 p-5">
@@ -125,7 +125,7 @@ function cancel() {
       </template>
       <Notice v-if="failure" tone="error" class="flex items-center justify-between gap-3">
         <span>{{ failure }}</span>
-        <Button v-if="relogin" size="sm" variant="outline" @click="loginAgain">Log in again</Button>
+        <Button v-if="relogin" size="sm" variant="outline" @click="loginAgain">Sign in again</Button>
       </Notice>
     </div>
     <footer class="flex justify-end gap-2 border-t border-border bg-muted/30 px-5 py-3">

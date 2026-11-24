@@ -133,7 +133,7 @@ onBeforeUnmount(stopPolling)
   <div class="space-y-3 rounded-lg border border-border bg-muted/10 p-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
-        <h4 class="text-sm font-medium text-foreground">Codex device login (experimental)</h4>
+        <h4 class="text-sm font-medium text-foreground">Codex device sign-in (experimental)</h4>
         <p class="mt-0.5 text-xs text-muted-foreground">
           Use a regular ChatGPT subscription instead of an API key. The node keeps this Codex credential because the
           upstream does not support production browser origins and this flow may stop working.

@@ -482,7 +482,7 @@ describe('profile field visibility', () => {
       for (const listener of node.listeners.get('change') ?? []) listener({ target: node })
     }
     await flush()
-    const save = element(root, (node) => node.tag === 'button' && content(node).includes('Save profile'))
+    const save = element(root, (node) => node.tag === 'button' && content(node).trim() === 'Save')
     await (save.props.onClick as () => Promise<void>)()
     expect(aruna.updateUserProfile).toHaveBeenCalledWith(expect.objectContaining({
       set_attributes: expect.objectContaining({ 'profile.visibility.name': 'private', 'profile.visibility.email': 'public' }),

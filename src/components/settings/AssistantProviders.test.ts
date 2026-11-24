@@ -163,7 +163,7 @@ describe('AssistantProviders', () => {
     expect(text).toContain('Work')
     expect(text).toContain('Codex subscription')
     expect(text).toContain('Ready')
-    expect(text).toContain('Pending login')
+    expect(text).toContain('Pending sign-in')
     expect(text).toContain('Needs key')
     expect(text).toContain('Default')
     // The row shows where the credential is kept: this session, sealed on the node, or the node's own.

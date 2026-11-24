@@ -22,7 +22,7 @@ const emit = defineEmits<{ (e: 'allow'): void; (e: 'cancel'): void }>()
 <template>
   <div class="flex flex-col gap-4">
     <h1 class="font-display text-lg font-semibold text-foreground">
-      {{ linking ? `Link this account at ${serving.name}?` : `Log in to ${serving.name} as ${user.name}?` }}
+      {{ linking ? `Link this account at ${serving.name}?` : `Sign in to ${serving.name} as ${user.name}?` }}
     </h1>
     <div class="flex items-center gap-2">
       <RealmTag :realm-id="home.realmId" :name="home.name" />

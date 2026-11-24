@@ -200,7 +200,7 @@ async function handleSignOut() {
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem @click="router.push({ name: 'settings' })"
-            ><User class="h-3.5 w-3.5" /> Profile
+            ><User class="h-3.5 w-3.5" /> Account
           </DropdownMenuItem>
           <DropdownMenuItem @click="router.push({ name: 'settings', query: { tab: 'access' } })"
             ><Key class="h-3.5 w-3.5" /> Access</DropdownMenuItem

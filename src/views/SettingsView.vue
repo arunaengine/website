@@ -78,7 +78,7 @@ const { available: watchesAvailable } = useWatches()
 const { shown } = usePortalFeatures()
 
 const settingsTabs = [
-  { id: 'profile', label: 'Profile', icon: UserRound },
+  { id: 'profile', label: 'Account', icon: UserRound },
   { id: 'access', label: 'Access', icon: KeyRound },
   { id: 'devices', label: 'Devices', icon: Laptop },
   { id: 'links', label: 'Shared links', icon: Link2 },
@@ -228,7 +228,7 @@ async function saveProfile() {
         ...(preferredProfileId.value ? { 'ui.preferred_profile_path': `profiles/${preferredProfileId.value}` } : {}),
       },
     })
-    profileMessage.value = 'Profile saved.'
+    profileMessage.value = 'Saved.'
   } catch (err) {
     profileError.value = errorMessage(err)
   }
@@ -250,7 +250,7 @@ const { mode: appearance, setTheme } = useTheme()
         <Button v-if="watchesAvailable && shown('watches')" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'settings-watches' }"><Eye class="h-4 w-4" /> Watched resources</RouterLink>
         </Button>
-        <Button v-if="tab === 'profile'" size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile"><Save class="h-4 w-4" /> Save profile</Button>
+        <Button v-if="tab === 'profile'" size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile"><Save class="h-4 w-4" /> Save</Button>
       </template>
     </PageHeader>
 
@@ -377,7 +377,7 @@ const { mode: appearance, setTheme } = useTheme()
       <TabsContent value="profile" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <LinkAccount />
         <section aria-labelledby="settings-profile-heading">
-          <SectionHeading id="settings-profile-heading" title="Profile" :icon="UserRound" info="Choose which fields other signed-in users in this realm can see and search.">
+          <SectionHeading id="settings-profile-heading" title="Account" :icon="UserRound" info="Choose which fields other signed-in users in this realm can see and search.">
             <template v-if="currentUser" #actions>
               <Button variant="outline" size="sm" as-child>
                 <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
@@ -414,7 +414,7 @@ const { mode: appearance, setTheme } = useTheme()
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : '') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">
-              <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save profile' }}
+              <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
             </Button>
           </div>
           </div>
@@ -437,7 +437,7 @@ const { mode: appearance, setTheme } = useTheme()
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">
             {{ PROFILE_SCOPE_REASON }} {{ hiddenProfiles }} {{ hiddenProfiles === 1 ? 'profile is' : 'profiles are' }} not listed here.
           </p>
-          <div v-if="preferredProfile" class="border-t border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save profile" above.</span></div>
+          <div v-if="preferredProfile" class="border-t border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save" above.</span></div>
           </div>
         </section>
         <ProviderLinks />

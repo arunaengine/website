@@ -29,14 +29,14 @@ const LinkedLogins = compileClientComponent(new URL('./LinkedLogins.vue', import
 })
 
 describe('logins from other realms', () => {
-  // Kept apart by name from "Linked logins", which are login providers like ORCID.
+  // Kept apart by name from "Linked sign-ins", which are login providers like ORCID.
   it('names realm logins so they are not taken for login providers', async () => {
     const { root, app } = await mountApp(defineComponent({ setup: () => () => h(LinkedLogins) }))
     await flush()
     const text = content(root)
-    expect(text).toContain('Logins from other realms')
-    expect(text).toContain('No logins from other realms.')
-    expect(text).not.toContain('Linked logins')
+    expect(text).toContain('Sign-ins from other realms')
+    expect(text).toContain('No sign-ins from other realms.')
+    expect(text).not.toContain('Linked sign-ins')
     app.unmount()
   })
 })
