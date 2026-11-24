@@ -502,6 +502,8 @@ export interface WorkflowTaskFile {
   version_id?: string | null
   node_id?: string | null
   size?: number | null
+  /** The BLAKE3 hex digest of the content, where the node knows it. */
+  digest?: string | null
 }
 
 export interface WorkflowTask {
@@ -521,6 +523,8 @@ export interface WorkflowTask {
   staged_bytes?: number | null
   cpu_seconds?: number | null
   max_rss_bytes?: number | null
+  /** What the task does and reads, as its cache key; another key means it does something else. */
+  cache_key?: string | null
   inputs?: WorkflowTaskFile[]
   outputs?: WorkflowTaskFile[]
 }
