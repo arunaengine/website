@@ -9,6 +9,7 @@ export const STATE_WORDS = {
   failed: 'Failed',
   cancelled: 'Cancelled',
   unknown: 'Unknown',
+  stopped: 'Stopped',
   active: 'Active',
 } as const
 
