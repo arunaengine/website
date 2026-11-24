@@ -92,11 +92,13 @@ function askAi() {
 }
 
 // Run workflow: the dataset's files in buckets, each pinned to an exact version on the node that
-// holds its bucket. A file whose node or version cannot be found is left out, never guessed.
+// holds its bucket. A file whose node or version cannot be found is left out, never guessed,
+// and the picker names it.
 const s3 = useS3()
 const { isTarget, isLocalNode, localNodeId } = useRealmNodes()
 const picks = computed(() => (shown('workflows') && currentUser.value ? datasetPicks(dataEntitiesOf(currentCrate.value), s3.endpoint.value) : []))
 const workflowItems = ref<LaunchItem[]>([])
+const workflowSkipped = ref<string[]>([])
 const workflowOpen = ref(false)
 const workflowBusy = ref(false)
 let workflowRun = 0
@@ -115,20 +117,28 @@ async function runWorkflow() {
       if (!current()) return
     }
     const items: LaunchItem[] = []
+    const skipped: string[] = []
     for (const pick of wanted) {
       const node = pick.node_id ?? (places.has(pick.bucket) ? places.get(pick.bucket) ?? localNodeId.value : null)
-      if (!node) continue
+      if (!node) {
+        skipped.push(pick.key)
+        continue
+      }
       let version = pick.version_id
       if (version === null) {
         const page = await listBucketObjects(pick.bucket, { prefix: pick.key, limit: 1 }, isLocalNode(node) ? null : node)
         if (!current()) return
         version = page.objects.find((object) => object.key === pick.key)?.version_id ?? null
       }
-      if (version === null) continue
+      if (version === null) {
+        skipped.push(pick.key)
+        continue
+      }
       items.push({ kind: pick.kind, bucket: pick.bucket, key: pick.key, version_id: version, source_node_id: node, size_bytes: pick.size_bytes, media_type: pick.media_type, dataset_id: dataset })
     }
     if (!items.length) throw new Error('No file of this dataset could be pinned to an exact version on its node.')
     workflowItems.value = items
+    workflowSkipped.value = skipped
     workflowOpen.value = true
   } catch (err) {
     if (current()) reportGlobalError(errorMessage(err))
@@ -284,6 +294,7 @@ async function toggleFav() {
     v-if="picks.length"
     :open="workflowOpen"
     :items="workflowItems"
+    :skipped="workflowSkipped"
     origin="dataset"
     :group-id="current?.realmId ?? null"
     @update:open="(open: boolean) => (workflowOpen = open)"

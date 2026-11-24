@@ -12,7 +12,7 @@ const listBucketObjects = vi.fn()
 const listBuckets = vi.fn()
 const picker: { props: Record<string, unknown> | null } = { props: null }
 const Picker = defineComponent({
-  props: { open: Boolean, items: Array, origin: String, groupId: String },
+  props: { open: Boolean, items: Array, skipped: Array, origin: String, groupId: String },
   setup: (props) => () => {
     picker.props = { ...props }
     return null
@@ -166,6 +166,22 @@ describe('dataset run workflow', () => {
       ['run/S1_R2.fq.gz', 'listed-run/S1_R2.fq.gz', 'node-2', 'record-1'],
       ['local.fq.gz', 'listed-local.fq.gz', 'node-1', 'record-1'],
     ])
+    app.unmount()
+  })
+
+  it('keeps the files it cannot pin and hands their names to the picker', async () => {
+    workflowsOn.value = true
+    picker.props = null
+    listBuckets.mockResolvedValue({ hits: [{ bucket: 'reads', node_id: 'node-2' }], complete: true })
+    listBucketObjects.mockResolvedValue({ bucket: 'reads', objects: [], prefixes: [] })
+    const { root, app } = await mountApp(component, { props: { state: stateWith(crate) } })
+
+    await (runItem(root).props.onClick as () => Promise<void>)()
+    await flush()
+
+    const opened = picker.props as Record<string, unknown> | null
+    expect((opened?.items as Array<Record<string, unknown>>).map((item) => item.key)).toEqual(['run/S1_R1.fq.gz'])
+    expect(opened?.skipped).toEqual(['run/S1_R2.fq.gz', 'local.fq.gz'])
     app.unmount()
   })
 })

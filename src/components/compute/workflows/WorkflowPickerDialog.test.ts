@@ -95,6 +95,7 @@ const Picker = compileClientComponent(new URL('./WorkflowPickerDialog.vue', impo
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/Input.vue': moduleDefault(Empty),
+  '@/components/ui/Notice.vue': moduleDefault(defineComponent({ props: { lines: Array }, setup: (props, { slots }) => () => h('aside', [slots.default?.(), ...((props.lines ?? []) as string[]).map((line) => h('li', line))]) })),
   '@/components/ui/Pagination.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/composables/useWorkflowCatalog': {
@@ -111,12 +112,13 @@ const Picker = compileClientComponent(new URL('./WorkflowPickerDialog.vue', impo
 })
 
 const picks = [file('run/S1_R1.fastq.gz'), file('run/S1_R2.fastq.gz'), { kind: 'folder', bucket: 'reads', key: 'run/', version_id: '', source_node_id: 'node-2' } as LaunchItem]
-const state = reactive({ open: false })
+const state = reactive({ open: false, skipped: [] as string[] })
 const closed = vi.fn((open: boolean) => (state.open = open))
-const Host = defineComponent(() => () => h(Picker, { open: state.open, items: picks, origin: 'data', groupId: 'g1', 'onUpdate:open': closed }))
+const Host = defineComponent(() => () => h(Picker, { open: state.open, items: picks, skipped: state.skipped, origin: 'data', groupId: 'g1', 'onUpdate:open': closed }))
 
 beforeEach(() => {
   state.open = false
+  state.skipped = []
   filters = null
   router.push.mockClear()
   closed.mockClear()
@@ -148,6 +150,18 @@ describe('the workflow picker', () => {
     expect(content(rows[1])).not.toContain('Matches')
     expect(content(rows[1])).toContain('Group')
     expect(content(mounted.root)).toContain('2 files and 1 folder')
+    mounted.app.unmount()
+  })
+
+  it('names the files that were left out before a workflow is chosen', async () => {
+    state.open = true
+    const mounted = await mountApp(Host)
+    expect(content(mounted.root)).not.toContain('left out')
+    state.skipped = ['run/S2.fastq.gz', 'run/S3.fastq.gz']
+    await flush()
+    expect(content(mounted.root)).toContain('2 files were left out: the node or version could not be found.')
+    expect(content(mounted.root)).toContain('run/S2.fastq.gz')
+    expect(content(mounted.root)).toContain('run/S3.fastq.gz')
     mounted.app.unmount()
   })
 

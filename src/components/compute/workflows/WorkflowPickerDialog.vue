@@ -9,6 +9,7 @@ import DetailDialog from '@/components/ui/DetailDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
+import Notice from '@/components/ui/Notice.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useWorkflowCatalog, type WorkflowScope } from '@/composables/useWorkflowCatalog'
@@ -24,6 +25,8 @@ const props = defineProps<{
   origin: LaunchHandoff['origin']
   /** The group of the data; its workflows are marked as the group's own. */
   groupId?: string | null
+  /** Paths of picked files left out because their node or version could not be found. */
+  skipped?: readonly string[]
 }>()
 const emit = defineEmits<{ (e: 'update:open', open: boolean): void }>()
 
@@ -69,6 +72,9 @@ function choose(workflow: WorkflowSummary) {
       <p class="mt-0.5 text-xs text-muted-foreground">On {{ picked || 'the picked data' }}. Workflows that take these formats come first.</p>
     </template>
     <div class="space-y-3">
+      <Notice v-if="skipped?.length" tone="warning" :lines="skipped">
+        {{ formatCount(skipped.length) }} {{ skipped.length === 1 ? 'file was' : 'files were' }} left out: the node or version could not be found.
+      </Notice>
       <Input v-model="text" class="h-8 text-sm" placeholder="Search workflows" aria-label="Search workflows" />
       <div v-if="formats.length" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         <span>Picked</span>
