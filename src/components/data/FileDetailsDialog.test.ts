@@ -416,6 +416,12 @@ describe('file details facts', () => {
     expect(content(root)).not.toContain('Current version')
     expect(content(root)).not.toContain('unknown')
   })
+
+  it('labels a pinned older version as selected, not current', async () => {
+    const { root } = await mount('general', { versionId: '01J000000000000000000PIN0' })
+    expect(content(root)).toContain('Selected version')
+    expect(content(root)).not.toContain('Current version')
+  })
 })
 
 describe('file details identifiers', () => {

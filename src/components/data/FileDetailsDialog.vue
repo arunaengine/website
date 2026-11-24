@@ -333,7 +333,7 @@ const identifierRows = computed(() => {
 const generalItems = computed<Detail[]>(() => [
   ...details.value.filter((detail) => detail.value),
   ...identifierRows.value.map((row) => ({ key: row.key, label: row.label, value: '' })),
-  ...(!props.folder && (headBusy.value || currentVersion.value) ? [{ key: 'version', label: 'Current version', value: currentVersion.value ?? '' }] : []),
+  ...(!props.folder && (headBusy.value || currentVersion.value) ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
   ...(props.groupId && !mock.value ? [{ key: 'access', label: 'Public access', value: '' }] : []),
 ])
 </script>
