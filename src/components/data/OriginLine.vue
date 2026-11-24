@@ -35,7 +35,7 @@ const link = computed(() => {
     </template>
     <a v-else-if="origin.kind === 'copy' && link" :href="link.href" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Copy of another version</a>
     <a v-else-if="origin.kind === 'sync' && link" :href="link.href" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Synced from {{ origin.sync.includes(' to ') ? origin.sync.split(' ')[0] : 'another bucket' }}</a>
-    <template v-else-if="origin.kind === 'storage'">Registered from storage folder {{ origin.folder }}</template>
+    <template v-else-if="origin.kind === 'storage'">Added from storage folder {{ origin.folder }}</template>
     <template v-else-if="origin.kind === 'job'">
       Written by the run <span class="font-mono">{{ origin.run }}</span><template v-if="origin.startedBy">. Started by {{ origin.startedBy }}</template>
     </template>
@@ -55,7 +55,7 @@ const link = computed(() => {
       <a v-if="link" :href="link.href" target="_blank" rel="noopener noreferrer" class="break-all font-mono text-primary hover:underline">{{ link.label }}</a>.
     </p>
     <p v-else-if="origin.kind === 'storage'">
-      Registered from the storage folder {{ origin.folder }}, key <span class="break-all font-mono">{{ origin.key }}</span>.
+      Added from the storage folder {{ origin.folder }}, key <span class="break-all font-mono">{{ origin.key }}</span>.
     </p>
     <p v-else>
       Result of the run

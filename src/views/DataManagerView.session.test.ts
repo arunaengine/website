@@ -40,7 +40,7 @@ describe('Data view session affordances', () => {
     // The row's one destructive entry carries the reason, not just a state.
     expect(managerBrowser).toContain(':disabled-reason="objectReason(object.key)"')
     expect(managerBrowser).toContain(':change-reason="folderReason(folder.prefix)"')
-    expect(managerBrowser).toContain('This session cannot delete this object.')
+    expect(managerBrowser).toContain('This session cannot delete this file.')
     expect(managerBrowser).toContain('This session cannot delete this entire folder.')
     // A drop on the file table is the one upload outside Add data, and it is guarded the same way.
     expect(managerBrowser).toContain('if (!canWriteCurrentPrefix.value || !bucket.value) return')

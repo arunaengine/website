@@ -195,7 +195,7 @@ async function restore(entry: ObjectVersionEntry) {
               <Download class="size-3.5" />
             </IconButton>
           </template>
-          <Spinner v-if="restoringId === entry.versionId" label="Restoring the object" />
+          <Spinner v-if="restoringId === entry.versionId" label="Restoring the file" />
           <Button
             v-if="option(entry, 'restore')"
             variant="outline"

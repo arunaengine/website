@@ -474,17 +474,17 @@ const isEmpty = computed(
       </aside>
 
       <div class="min-w-0">
-        <EmptyState v-if="!activeBucket" class="h-full" title="Select a bucket to browse its objects" />
+        <EmptyState v-if="!activeBucket" class="h-full" title="Select a bucket to browse its files" />
         <template v-else>
           <div class="flex min-w-0 items-center gap-2 pb-2">
             <Breadcrumbs :bucket="activeBucket" :path="prefix" @navigate="navigateTo" />
-            <Spinner v-if="listLoading" label="Loading objects" class="shrink-0" />
+            <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
           </div>
           <!-- Fixed columns plus a truncating name keep the table inside narrow
                dialogs; Modified only appears once the container has room. -->
           <div class="@container overflow-hidden" :class="flush ? '' : 'rounded-md border border-border'">
             <p v-if="listError" class="border-b border-border px-3 py-2 text-xs text-destructive">{{ listError }}</p>
-            <div tabindex="0" role="region" aria-label="Objects" class="max-h-[260px] overflow-y-auto">
+            <div tabindex="0" role="region" aria-label="Files" class="max-h-[260px] overflow-y-auto">
               <table class="w-full table-fixed text-sm">
                 <thead class="hidden bg-muted/50 text-xs text-muted-foreground @xs:table-header-group">
                   <tr>
@@ -518,11 +518,11 @@ const isEmpty = computed(
                         <span
                           v-if="references.prefixHasReferences(folder.prefix)"
                           class="shrink-0"
-                          title="Contains objects referenced from an external source"
+                          title="Contains files referenced from an external source"
                         >
                           <Link2
                             class="h-3 w-3 text-primary/40"
-                            aria-label="Contains objects referenced from an external source"
+                            aria-label="Contains files referenced from an external source"
                           />
                         </span>
                       </span>
@@ -565,21 +565,21 @@ const isEmpty = computed(
                     <td class="hidden w-24 whitespace-nowrap px-3 py-2 text-xs text-muted-foreground @sm:table-cell">{{ object.lastModified ? relativeTime(object.lastModified.toISOString()) : '-' }}</td>
                   </tr>
                   <tr v-if="isEmpty">
-                    <td :colspan="selectable ? 4 : 3" class="px-3 py-6 text-center text-xs text-muted-foreground">This prefix is empty.</td>
+                    <td :colspan="selectable ? 4 : 3" class="px-3 py-6 text-center text-xs text-muted-foreground">This folder is empty.</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <div v-if="nextToken" class="border-t border-border px-3 py-1.5">
               <Button variant="ghost" size="sm" :disabled="listLoading" :aria-busy="listLoading" @click="loadObjects(true)">
-                <Spinner v-if="listLoading" label="Loading more objects" class="text-current" /> Load more
+                <Spinner v-if="listLoading" label="Loading more files" class="text-current" /> Load more
               </Button>
             </div>
           </div>
 
           <div v-if="selectable" class="mt-2 flex items-center justify-between gap-2">
             <span class="text-xs text-muted-foreground">
-              {{ selectedList.length ? `${selectedList.length} selected` : 'Select objects or folders.' }}
+              {{ selectedList.length ? `${selectedList.length} selected` : 'Select files or folders.' }}
             </span>
             <Button size="sm" :disabled="!selectedList.length" @click="addSelected">
               Add {{ selectedList.length || '' }}

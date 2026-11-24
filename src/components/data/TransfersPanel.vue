@@ -143,7 +143,7 @@ function transferVariant(item: UploadQueueItem): BadgeVariant {
           v-if="item.overwrite && item.state !== 'error' && item.state !== 'canceled'"
           class="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
         >
-          <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing object
+          <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing file
         </p>
         <p
           v-if="item.error"

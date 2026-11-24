@@ -10,7 +10,7 @@ defineProps<{ files?: boolean }>()
 
 <template>
   <div :class="files ? 'min-w-0' : 'grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]'" aria-busy="true">
-    <span class="sr-only">{{ files ? 'Loading objects' : 'Loading buckets and objects' }}</span>
+    <span class="sr-only">{{ files ? 'Loading files' : 'Loading buckets and files' }}</span>
 
     <aside v-if="!files" class="space-y-3">
       <div class="surface p-3"><Skeleton class="h-9 w-full" /></div>

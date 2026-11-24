@@ -359,7 +359,7 @@ const PAGE_SIZE_OPTIONS = computed(() => PAGE_SIZES.filter((size) => size <= 100
 function objectReason(key: string): string | null {
   return s3.canWrite(bucket.value, key, remoteNodeId.value)
     ? null
-    : 'This session cannot delete this object.'
+    : 'This session cannot delete this file.'
 }
 
 function folderReason(folderPrefix: string): string | null {
@@ -658,7 +658,7 @@ async function onDrop(event: DragEvent) {
 
 <template>
   <div class="min-w-0 space-y-4">
-    <EmptyState v-if="!bucket" title="Select a bucket to browse its objects" />
+    <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
 
     <template v-else>
       <SectionHeading title="Files" :icon="FolderOpen">
@@ -717,7 +717,7 @@ async function onDrop(event: DragEvent) {
           <Button
             variant="outline"
             size="sm"
-            :title="`${referenceStats.count} referenced object${referenceStats.count === 1 ? '' : 's'}, ${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
+            :title="`${referenceStats.count} referenced file${referenceStats.count === 1 ? '' : 's'}, ${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
           >
             <Link2 class="h-4 w-4 text-primary" />
             <span class="text-xs">{{ referenceStats.count }} referenced, {{ formatBytes(referenceStats.bytes) }}</span>
@@ -727,7 +727,7 @@ async function onDrop(event: DragEvent) {
               <div>
                 <p class="text-sm font-semibold text-foreground">Referenced data</p>
                 <p class="mt-0.5 text-xs text-muted-foreground">
-                  {{ referenceStats.count }} object{{ referenceStats.count === 1 ? '' : 's' }} in this
+                  {{ referenceStats.count }} file{{ referenceStats.count === 1 ? '' : 's' }} in this
                   bucket point{{ referenceStats.count === 1 ? 's' : '' }} at data held elsewhere,
                   {{ formatBytes(referenceStats.bytes) }} in total.
                 </p>
@@ -743,7 +743,7 @@ async function onDrop(event: DragEvent) {
                       v-if="group.connectorId && activeGroupId && shown('connectors')"
                       :to="{ name: 'group', params: { id: activeGroupId }, query: { tab: 'sources', connector: group.connectorId } }"
                       class="block truncate text-primary hover:underline"
-                      :title="`${referenceGroupLabel(group)}, open the connector`"
+                      :title="`${referenceGroupLabel(group)}, open the data source`"
                     >
                       {{ referenceGroupLabel(group) }}
                     </RouterLink>
@@ -771,9 +771,9 @@ async function onDrop(event: DragEvent) {
       </DatabaseHeader>
       <slot name="header" />
       <div v-if="deletedLoading || (showDeleted && deletedTruncated)" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Spinner v-if="deletedLoading" label="Loading deleted objects" />
+        <Spinner v-if="deletedLoading" label="Loading deleted files" />
         <p v-if="showDeleted && deletedTruncated" class="text-xs text-muted-foreground">
-          Only the first deleted objects of this folder are listed.
+          Only the first deleted files of this folder are listed.
         </p>
       </div>
       <Notice v-if="deletedError" tone="warning">{{ deletedError }}</Notice>
@@ -810,7 +810,7 @@ async function onDrop(event: DragEvent) {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-2 pt-2.5 @max-[600px]:px-3">
           <div class="flex min-w-0 max-w-full items-center gap-2">
             <Breadcrumbs :bucket="bucket" :path="prefix" single-line @navigate="openCrumb" />
-            <Spinner v-if="listLoading" label="Loading objects" class="shrink-0" />
+            <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
             <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
           </div>
           <div class="ml-auto flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-1.5">
@@ -873,7 +873,7 @@ async function onDrop(event: DragEvent) {
           <p class="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
             {{
               remoteEndpointMissing
-                ? 'The node does not publish an S3 endpoint, so its objects cannot be listed here.'
+                ? 'The node does not publish an S3 endpoint, so its files cannot be listed here.'
                 : 'The node’s S3 endpoint is unreachable from this browser, or it does not allow cross-origin browsing.'
             }}
           </p>
@@ -994,7 +994,7 @@ async function onDrop(event: DragEvent) {
                   <!-- Tooltip lives on a span: title on inline svg is unreliable. -->
                   <Tooltip v-if="references.prefixHasReferences(folder.prefix)">
                     <span class="shrink-0" tabindex="0">
-                      <Link2 class="h-3 w-3 text-primary/40" aria-label="Contains referenced objects" />
+                      <Link2 class="h-3 w-3 text-primary/40" aria-label="Contains referenced files" />
                     </span>
                     <template #content>{{ prefixReferenceSummary(folder.prefix) }}</template>
                   </Tooltip>
@@ -1123,7 +1123,7 @@ async function onDrop(event: DragEvent) {
               <td class="hidden @min-[1280px]:table-cell"></td>
               <td class="px-2 @max-[600px]:block">
                 <div class="flex items-center justify-end gap-1">
-                  <Spinner v-if="restoringKey === object.key" label="Restoring the object" />
+                  <Spinner v-if="restoringKey === object.key" label="Restoring the file" />
                   <IconButton
                     label="Restore"
                     :disabled-reason="objectReason(object.key)"
@@ -1141,7 +1141,7 @@ async function onDrop(event: DragEvent) {
             </template>
             <tr v-if="(listLoading || (!listedOnce && !listError)) && !visibleFolders.length && !visibleObjects.length && !deletedRows.length" class="@max-[600px]:block">
               <td :colspan="columns" class="px-4 py-10 @max-[600px]:block">
-                <Spinner show-label label="Loading objects…" class="justify-center" />
+                <Spinner show-label label="Loading files…" class="justify-center" />
               </td>
             </tr>
             <tr v-else-if="isEmpty" class="@max-[600px]:block">
