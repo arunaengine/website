@@ -676,7 +676,7 @@ async function onDrop(event: DragEvent) {
           <Tooltip v-else-if="linksShown" label="Share this bucket with a link">
             <span class="inline-flex">
               <Button variant="outline" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
-                <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share</span>
+                <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share bucket</span>
               </Button>
             </span>
           </Tooltip>

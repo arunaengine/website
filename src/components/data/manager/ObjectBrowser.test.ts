@@ -213,6 +213,7 @@ describe('object browser row actions', () => {
 
     await click(menuItem(root, 'Share'))
     await click(menuItem(root, 'Share', 'genomes'))
+    expect(content(action(root, 'Share bucket'))).toBe('Share bucket')
     await click(action(root, 'Share bucket'))
 
     expect(onShareLink.mock.calls.map(([target]) => target)).toEqual([
