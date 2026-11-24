@@ -246,11 +246,10 @@ function violationsFor(property: string) {
 
     <!-- Form preview leads (with the rule sentences) before any raw artifact. -->
     <div class="rounded-lg border border-border p-4">
-      <div class="text-sm font-medium text-foreground">Form preview</div>
+      <div class="text-sm font-medium text-foreground">Rules preview</div>
       <p class="mt-1 text-xs text-muted-foreground">
-        A read-only preview of the form users see when they create a dataset with this profile, built by
-        saving your rules into the profile RO-Crate and reading them back, so it shows exactly what survives
-        (including any documented round-trip simplifications).
+        A read-only preview of the rules, built by saving them into the profile RO-Crate and reading
+        them back (including any documented round-trip simplifications).
         Required (MUST) values that are empty show an error, recommended (SHOULD) values show an amber warning.
       </p>
       <p v-if="roundTrip.error" class="mt-2 text-xs text-destructive">
@@ -275,8 +274,7 @@ function violationsFor(property: string) {
           </label>
           <div class="mt-1 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
             References
-            <span class="font-medium text-foreground">{{ control.entityRule ? entityTypeLabel(control.entityRule.type) : entityTypeLabel(control.entityTypes?.[0] ?? '') || 'an entity' }}</span>
-           , added as {{ control.multiple ? 'one or more sub-forms' : 'a sub-form' }} when creating a dataset.
+            <span class="font-medium text-foreground">{{ control.entityRule ? entityTypeLabel(control.entityRule.type) : entityTypeLabel(control.entityTypes?.[0] ?? '') || 'an entity' }}</span>{{ control.multiple ? ', one or more' : '' }}.
           </div>
           <p
             v-for="violation in violationsFor(control.property)"
