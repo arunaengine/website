@@ -179,7 +179,9 @@ defineExpose({ reload: load })
       </div>
 
       <div class="overflow-hidden rounded-md border border-border">
-        <p v-if="error" class="border-b border-border px-3 py-2 text-xs text-destructive">{{ error }}</p>
+        <p v-if="error" class="border-b border-border px-3 py-2 text-xs text-destructive">
+          {{ error }} <button type="button" class="underline" @click="onReload">Retry</button>
+        </p>
         <Notice v-if="gatewayError" tone="warning" class="rounded-none border-x-0 border-t-0">
           The node reached the source, but listing failed: {{ gatewayError }}. Retry the browser or enter a path manually.
         </Notice>
@@ -236,10 +238,10 @@ defineExpose({ reload: load })
                   {{ entry.modified_ms ? relativeTime(new Date(entry.modified_ms).toISOString()) : '-' }}
                 </td>
               </tr>
-              <tr v-if="!loading && !entries.length && !gatewayError">
+              <tr v-if="!loading && !entries.length && !gatewayError && !error">
                 <td :colspan="selectable ? 4 : 3" class="px-3 py-6 text-center text-xs text-muted-foreground">This folder is empty.</td>
               </tr>
-              <tr v-else-if="!loading && !visibleEntries.length && !gatewayError">
+              <tr v-else-if="!loading && !visibleEntries.length && !gatewayError && !error">
                 <td :colspan="selectable ? 4 : 3" class="px-3 py-6 text-center text-xs text-muted-foreground">No entries match.</td>
               </tr>
             </tbody>

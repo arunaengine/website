@@ -73,6 +73,19 @@ describe('VisitFiles', () => {
     await vi.waitFor(() => expect(content(root)).toContain('Part of this folder cannot be listed right now. Try again later.'))
   })
 
+  it('shows no empty folder when the listing failed and lists again on Retry', async () => {
+    const fetch = globalThis.fetch as ReturnType<typeof vi.fn>
+    const answer = fetch.getMockImplementation()!
+    fetch.mockImplementationOnce(async () => new Response(JSON.stringify({ error: 'unreachable', code: 'range_unavailable' }), { status: 503 }))
+    const { root } = await mountApp(VisitFiles, { props: { visit, rootName: 'results', uploads: false } })
+    await vi.waitFor(() => expect(content(root)).toContain('Try again later.'))
+    expect(content(root)).not.toContain('This folder is empty.')
+
+    fetch.mockImplementation(answer)
+    await click(button(root, 'Retry'))
+    await vi.waitFor(() => expect(content(root)).toContain('table.csv'))
+  })
+
   it('downloads through a fresh single-use ticket on the node origin', async () => {
     const { root } = await mountApp(VisitFiles, { props: { visit, rootName: 'results', uploads: false } })
     await vi.waitFor(() => expect(content(root)).toContain('table.csv'))

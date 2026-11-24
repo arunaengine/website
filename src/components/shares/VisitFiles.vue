@@ -98,7 +98,10 @@ async function download(name: string) {
       <Spinner v-if="loading" label="Loading files" class="ml-2" />
     </nav>
 
-    <RefusalNote v-if="error" :message="error" />
+    <div v-if="error" class="space-y-2">
+      <RefusalNote :message="error" />
+      <Button variant="outline" size="sm" :disabled="loading" @click="load">Retry</Button>
+    </div>
 
     <div class="surface overflow-hidden">
       <div class="min-w-0 overflow-x-auto">
@@ -130,7 +133,7 @@ async function download(name: string) {
                 </Button>
               </td>
             </tr>
-            <tr v-if="!entries.length && !loading">
+            <tr v-if="!entries.length && !loading && !error">
               <td colspan="5" class="px-4 py-6 text-center text-xs text-muted-foreground">This folder is empty.</td>
             </tr>
           </tbody>

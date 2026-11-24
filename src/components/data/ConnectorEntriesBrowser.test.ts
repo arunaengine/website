@@ -5,6 +5,7 @@ import * as Api from '@/lib/api'
 import * as Refresh from '@/composables/useRefresh'
 import * as Utils from '@/lib/utils'
 import {
+  button,
   click,
   compileClientComponent,
   content,
@@ -95,6 +96,20 @@ describe('connector entries browser', () => {
 
     expect(content(root)).toContain('No entries match.')
     expect(content(root)).not.toContain('This folder is empty.')
+  })
+
+  it('shows no empty folder when the listing failed and lists again on Retry', async () => {
+    listConnectorEntries.mockRejectedValueOnce(new Error('connector refused'))
+    const { root } = await mountApp(browser, { props: { groupId: 'g-1', connectorId: 'c-1' } })
+    await flush()
+    expect(content(root)).toContain('connector refused')
+    expect(content(root)).not.toContain('This folder is empty.')
+
+    listConnectorEntries.mockResolvedValue({ entries: [file('reads.fastq')], truncated: false })
+    await click(button(root, 'Retry'))
+    await flush()
+    expect(content(root)).toContain('reads.fastq')
+    expect(content(root)).not.toContain('connector refused')
   })
 
   it('adds a filtered entry to the basket', async () => {
