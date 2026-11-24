@@ -44,10 +44,10 @@ const {
   prefix,
 } = props.manager
 
-// A box narrower than its long placeholder says only "Search".
+// A box narrower than its long placeholder says only "Starts with".
 const form = ref<HTMLElement | null>(null)
 const { width } = useElementSize(form)
-const placeholder = computed(() => (width.value && width.value < 150 ? 'Search' : 'Search files'))
+const placeholder = computed(() => (width.value && width.value < 150 ? 'Starts with' : 'Name starts with'))
 const focused = ref(false)
 watch(() => focused.value && Boolean(text.value.trim()) && !props.wholeBucket, (value) => (hinting.value = value), { immediate: true })
 const folder = computed(() => prefix.value.split('/').at(-1) || bucket.value)

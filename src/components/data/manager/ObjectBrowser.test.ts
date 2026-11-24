@@ -807,7 +807,7 @@ describe('object browser selection', () => {
 
   it('shows the search hint as a block under the toolbar on a phone', async () => {
     const root = await render()
-    const box = element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Search files')
+    const box = element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Name starts with')
     ;(element(root, (node) => node.tag === 'form').props.onFocusin as () => void)()
     ;(box.props['onUpdate:modelValue'] as (next: string) => void)('gff')
     await flush()
@@ -1189,7 +1189,7 @@ describe('the one search box', () => {
     const opened: unknown[] = []
     const host = defineComponent({ setup: () => () => h(browser, { manager, 'onOpen-hit': (hit: unknown) => opened.push(hit) }) })
     const { root } = await mountApp(host)
-    const box = () => element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Search files')
+    const box = () => element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Name starts with')
     const type = async (value: string) => {
       ;(box().props['onUpdate:modelValue'] as (next: string) => void)(value)
       await flush()
@@ -1244,7 +1244,7 @@ describe('the one search box', () => {
   it('has one search box in the list bar and none above it', async () => {
     const { root } = await setup()
     const boxes = nodes(root).filter((node) => node.tag === 'input' && node.props.type !== 'checkbox' && node.props.type !== 'file')
-    expect(boxes.map((node) => node.props.placeholder)).toEqual(['Search files'])
+    expect(boxes.map((node) => node.props.placeholder)).toEqual(['Name starts with'])
   })
 
   it('hands Enter to the open search even with an empty box, where its chips may stand alone', async () => {

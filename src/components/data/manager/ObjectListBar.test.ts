@@ -85,16 +85,16 @@ describe('the one search box of the file list', () => {
     const { mounted } = await mount()
     const boxes = nodes(mounted.root).filter((node) => node.tag === 'input')
     expect(boxes).toHaveLength(1)
-    expect(boxes[0].props.placeholder).toBe('Search files')
+    expect(boxes[0].props.placeholder).toBe('Name starts with')
     expect(boxes[0].props['aria-label']).toBe('Filter this folder or search the bucket')
     mounted.app.unmount()
   })
 
-  it('says only Search in a narrow box', async () => {
+  it('says only Starts with in a narrow box', async () => {
     boxWidth.value = 120
     try {
       const { mounted, input } = await mount()
-      expect(input().props.placeholder).toBe('Search')
+      expect(input().props.placeholder).toBe('Starts with')
       mounted.app.unmount()
     } finally {
       boxWidth.value = 0
