@@ -99,7 +99,7 @@ describe('ShareLinkDialog', () => {
     const { root } = await open({ kind: 'folder', bucket: 'data', prefix: 'results/' }, 'node-2')
 
     expect(content(root)).toContain('Visitors can browse and download.')
-    await click(button(root, 'Read and write'))
+    await click(button(root, 'Download and upload'))
     expect(content(root)).toContain('Visitors can download and upload new files.')
     const password = nodes(root).find((node) => node.tag === 'input' && node.props.type === 'password')!
     const enter = password.props['onUpdate:modelValue'] as (value: string) => void

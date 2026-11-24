@@ -3,7 +3,7 @@ import type { ShareMode, ShareStatus, ShareTarget } from '@/lib/api'
 
 export const MODE_LABELS: Record<ShareMode, string> = {
   read: 'Read only',
-  read_upload: 'Read and write',
+  read_upload: 'Download and upload',
   upload: 'Upload only',
 }
 
