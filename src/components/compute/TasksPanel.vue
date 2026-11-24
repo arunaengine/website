@@ -538,8 +538,8 @@ const emptyTitle = computed(() => {
 const emptyDescription = computed(() => {
   if (listState.value !== 'ready' || otherNodes.value.failed.length || workflowFailed.value.length) return undefined
   return olderHidden.value
-    ? 'Older finished runs are not listed. Start a new run with a quick script or a custom run.'
-    : 'Start your first run with a quick script or a custom run.'
+    ? 'Older finished runs are not listed. Start a new run from a script or a container image.'
+    : 'Start your first run from a script or a container image.'
 })
 
 async function init() {
