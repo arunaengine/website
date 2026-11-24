@@ -22,7 +22,6 @@ const Overview = compileClientComponent(new URL('./DistributionOverview.vue', im
   vue: VueRuntime,
   'vue-router': { RouterLink: LinkStub },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
-  '@/components/distributed/MockNotice.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/distributed/RowList.vue': moduleDefault(RowList),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => names[id] ?? id }) },
   '@/lib/distributedMock': DistributedMock,
