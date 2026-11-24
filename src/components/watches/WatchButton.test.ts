@@ -262,7 +262,7 @@ describe('watch dialog on a dataset path', () => {
     const { root } = await mountApp(WatchButton, { props: datasetProps() })
     const text = content(root)
 
-    expect(text).toContain('Watch this path')
+    expect(text).toContain('Watch this path for new datasets')
     expect(text).toContain('New datasets under Reef survey / surveys/reef')
     expect(text).toContain('It does not notify you about edits to this dataset.')
     expect(text).toContain('Dataset created')

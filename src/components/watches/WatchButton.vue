@@ -120,7 +120,7 @@ const scopeLabel = computed(() => {
 
 const title = computed(() => {
   if (isData.value) return watching.value ? 'Watching this folder' : 'Watch this folder'
-  return watching.value ? 'Watching this path' : 'Watch this path'
+  return watching.value ? 'Watching this path for new datasets' : 'Watch this path for new datasets'
 })
 
 const description = computed(() =>
