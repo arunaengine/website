@@ -85,7 +85,6 @@ import {
   Info,
   LogIn,
   MapPinned,
-  Maximize2,
   Play,
   RotateCcw,
   Server,
@@ -957,9 +956,6 @@ async function confirmDelete() {
     </template>
     <template v-if="task" #actions>
       <RefreshButton :busy="refreshing" sr-label="Refresh this run" @click="onRefresh" />
-      <IconButton v-if="runCrate" label="Open as page" variant="outline" as-child>
-        <RouterLink :to="{ name: 'dataset', params: { id: runCrate.document_id } }"><Maximize2 class="h-4 w-4" /></RouterLink>
-      </IconButton>
       <AskAiButton :prompt="askPrompt" :subject="`run ${taskId}`" icon-only />
     </template>
 
