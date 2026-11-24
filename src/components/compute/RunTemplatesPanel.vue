@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -32,8 +33,11 @@ function start(query: Record<string, string>) {
   void router.push({ name: 'compute-new', query })
 }
 
+// Removing is final: the template exists only in this browser unless it was exported.
+const removing = ref<SavedRun | null>(null)
 function remove(run: SavedRun) {
   saved.remove(run.id)
+  removing.value = null
   done.value = `Removed ${run.name}.`
 }
 
@@ -61,14 +65,17 @@ async function chosen(event: Event) {
 
 <template>
   <section>
-    <SectionHeading title="Run templates" :icon="Star" info="Your own templates are saved only on this computer. Export them as a file to use them elsewhere.">
+    <SectionHeading title="Run templates" :icon="Star">
       <template #actions>
         <Button variant="outline" size="sm" @click="picker?.click()"><Upload class="h-3.5 w-3.5" /> Import</Button>
         <Button variant="outline" size="sm" :disabled="!saved.runs.value.length" @click="exportAll"><Download class="h-3.5 w-3.5" /> Export</Button>
         <input ref="picker" type="file" accept="application/json,.json" class="hidden" aria-label="Import run templates" @change="chosen" />
       </template>
     </SectionHeading>
-    <p class="-mt-2 mb-4 text-sm text-muted-foreground">A run template is a saved tool, inputs and settings you can start again.</p>
+    <p class="-mt-2 mb-4 text-sm text-muted-foreground">
+      A run template is a saved tool, inputs and settings you can start again.
+      Your own templates are saved only on this computer. Export them as a file to use them elsewhere.
+    </p>
     <Notice v-if="failure || saved.failure.value" tone="error" class="mb-4">{{ failure || saved.failure.value }}</Notice>
     <p v-else-if="done" role="status" class="mb-4 text-xs text-muted-foreground">{{ done }}</p>
 
@@ -98,7 +105,7 @@ async function chosen(event: Event) {
               <td class="pr-4">
                 <span class="flex items-center justify-end gap-1">
                   <Button variant="outline" size="sm" @click="start({ saved: run.id })"><Play class="h-3.5 w-3.5" /> Start</Button>
-                  <IconButton :label="`Remove ${run.name}`" class="text-destructive hover:text-destructive" @click="remove(run)"><Trash2 class="h-4 w-4" /></IconButton>
+                  <IconButton :label="`Remove ${run.name}`" class="text-destructive hover:text-destructive" @click="removing = run"><Trash2 class="h-4 w-4" /></IconButton>
                 </span>
               </td>
             </tr>
@@ -125,5 +132,13 @@ async function chosen(event: Event) {
         {{ runsWord(total) }}, {{ saved.runs.value.length }} by me
       </div>
     </div>
+    <ConfirmDialog
+      :open="Boolean(removing)"
+      :title="`Remove ${removing?.name ?? 'run template'}`"
+      description="It is saved only on this computer. Without an exported file it cannot be restored."
+      confirm-label="Remove"
+      @update:open="(open: boolean) => { if (!open) removing = null }"
+      @confirm="removing && remove(removing)"
+    />
   </section>
 </template>
