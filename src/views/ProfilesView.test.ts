@@ -37,6 +37,7 @@ const fullCrates = ref<Record<string, unknown>>({})
 const saving = ref(false)
 const loading = ref(false)
 const bootstrapped = ref(true)
+const ruleState = ref('ready')
 const routerPush = vi.fn(async () => undefined)
 const route = reactive({ name: 'profiles', params: {} as Record<string, string> })
 
@@ -81,7 +82,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/metadata/profile-builder/LiftNotesPanel.vue': moduleDefault(EmptyStub),
   '@/composables/useFirstPaint': FirstPaint,
   '@/composables/useAruna': {
-    profileRulesLoadState: () => 'ready',
+    profileRulesLoadState: () => ruleState.value,
     useAruna: () => ({
       profiles,
       profileItems,
@@ -173,6 +174,19 @@ describe('ProfilesView', () => {
     expect(content(mounted.root)).toContain('Public')
     expect(() => button(mounted.root, 'Make public')).toThrow()
     mounted.app.unmount()
+  })
+
+  it('shows rule counts only once the rules are loaded', async () => {
+    let mounted = await mountApp(ProfilesView)
+    expect(content(mounted.root)).toContain('0 recommended')
+    mounted.app.unmount()
+
+    ruleState.value = 'unavailable'
+    mounted = await mountApp(ProfilesView)
+    expect(content(mounted.root)).not.toContain('recommended')
+    expect(content(mounted.root)).not.toContain('optional')
+    mounted.app.unmount()
+    ruleState.value = 'ready'
   })
 
   it('routes the create and edit actions to the profile wizard', async () => {

@@ -181,6 +181,8 @@ const selectedRuleState = computed(() => {
   })
 })
 const selectedLoadingFull = computed(() => selectedRuleState.value === 'loading')
+// Rule counts only count once the rules are in; loading or unavailable is never zero.
+const rulesKnown = computed(() => selectedRuleState.value === 'ready' || selectedRuleState.value === 'empty')
 // The list and the selected profile's rules paint together; switching the
 // selection waits for its rules once, a later revalidation refreshes in place.
 const painted = useFirstPaint(
@@ -451,10 +453,13 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
 
         <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="selected.usedCount !== undefined ? 'xl:grid-cols-3' : ''">
           <OverviewCell label="Required properties" :icon="ListChecks" info="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise.">
-            <template #value>{{ requiredPropertyCount }}</template>
-            <template #unit>of {{ allPropertyRules.length }}</template>
-            <span><Lightbulb /><b>{{ recommendedPropertyCount }}</b> recommended</span>
-            <span><CircleDashed /><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+            <template v-if="rulesKnown" #value>{{ requiredPropertyCount }}</template>
+            <template v-else #value>{{ selectedRuleState === 'loading' ? 'Preparing' : 'Unavailable' }}</template>
+            <template v-if="rulesKnown" #unit>of {{ allPropertyRules.length }}</template>
+            <template v-if="rulesKnown" #default>
+              <span><Lightbulb /><b>{{ recommendedPropertyCount }}</b> recommended</span>
+              <span><CircleDashed /><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+            </template>
           </OverviewCell>
           <!-- "Used by" needs a server-side count: the catalog is paged, so it
                cannot be counted client-side. Hidden until one is served. -->
