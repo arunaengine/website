@@ -95,6 +95,7 @@ describe('public access dialog', () => {
 
     await click(button(root, 'Make public'))
 
+    expect(content(root)).toContain('All current and future files in this folder become public.')
     expect(access.grant).toHaveBeenCalledWith(null, [FILE, FOLDER])
     expect(changed).toHaveBeenCalledTimes(1)
     expect(closed).toEqual([false])

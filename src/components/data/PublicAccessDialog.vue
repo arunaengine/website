@@ -65,6 +65,12 @@ const anyPrivate = computed(() => known.value && rows.value.some((row) => !row.i
 // Removal only drops the targets' own rules, so a folder rule keeps the rest public.
 const anyRemovable = computed(() => rows.value.some((row) => row.isPublic && !row.inherited.length))
 const keptPublic = computed(() => rows.value.filter((row) => row.inherited.length).length)
+const growing = computed(() => rows.value.filter((row) => !row.isPublic && row.target.kind !== 'file'))
+const growingNote = computed(() =>
+  growing.value.length === 1
+    ? `All current and future files in this ${growing.value[0].target.kind} become public.`
+    : 'All current and future files in these folders become public.',
+)
 const rolesLink = computed(() => {
   const groupId = props.access.detail.value?.group_id
   return groupId ? { name: 'group', params: { id: groupId }, query: { tab: 'roles' } } : null
@@ -141,6 +147,7 @@ async function apply(action: 'grant' | 'revoke') {
         </ul>
         <Spinner v-if="access.loading.value" show-label label="Loading the group's roles…" />
         <Notice v-else-if="blocked" tone="warning">{{ blocked }}</Notice>
+        <Notice v-if="anyPrivate && growing.length">{{ growingNote }}</Notice>
         <Notice v-if="keptPublic && rows.length > 1">
           {{ keptPublic }} of {{ rows.length }} stay public through a folder rule.
         </Notice>
