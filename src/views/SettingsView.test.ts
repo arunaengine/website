@@ -119,6 +119,13 @@ describe('SettingsView responsive geometry', () => {
     expect(source).not.toContain('onMobileTabsKeydown')
   })
 
+  it('points the docs button at the topic of the open tab', () => {
+    expect(source).toContain('<PageHeader title="Settings" :docs="TAB_DOCS[tab]">')
+    const docs = source.match(/const TAB_DOCS[^=]*= \{([\s\S]*?)\n\}/)?.[1] ?? ''
+    const tabs = Array.from(docs.matchAll(/^ {2}'?([a-z-]+)'?:/gm), (match) => match[1])
+    expect(tabs).toEqual(['access', 'links', 'assistant', 'keys'])
+  })
+
   it('wraps the tab row instead of scrolling it and drops the anchored submenu', () => {
     const listPath = findElementPath(
       root,
