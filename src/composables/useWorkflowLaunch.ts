@@ -272,8 +272,12 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const planError = ref<string | null>(null)
   const diagnostics = computed<ValueDiagnostic[]>(() => [...missing.value, ...(plan.value?.diagnostics ?? [])])
   const byField = computed(() => (form.value ? diagnosticsByField(diagnostics.value, form.value) : new Map<string, ValueDiagnostic[]>()))
-  const datasetProblem = computed(() =>
-    dataset.value.enabled && (!dataset.value.name.trim() || !dataset.value.description.trim()) ? 'The results dataset needs a title and a description.' : null)
+  // Without an output bucket the request carries no dataset, so the switch alone must not pass.
+  const datasetProblem = computed(() => {
+    if (!dataset.value.enabled) return null
+    if (!output.value.bucket) return 'Choose a bucket for the results dataset.'
+    return !dataset.value.name.trim() || !dataset.value.description.trim() ? 'The results dataset needs a title and a description.' : null
+  })
 
   async function clientFor(epoch: number, signal?: AbortSignal): Promise<ApiClientOptions> {
     if (runTarget.local.value) {

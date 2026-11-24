@@ -117,6 +117,21 @@ describe('starting a workflow run', () => {
     scope.stop()
   })
 
+  it('refuses a results dataset while no output bucket is chosen', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    launch.chooseOutput({ bucket: '', prefix: '', nodeId: null })
+    launch.dataset.value = { ...launch.dataset.value, enabled: true, name: 'Counts', description: 'Read counts' }
+    await settle()
+
+    expect(launch.datasetProblem.value).toBe('Choose a bucket for the results dataset.')
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe('Choose a bucket for the results dataset.')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
   it('refuses to start while a required value is missing and shows it at its field', async () => {
     const { launch, scope } = mountLaunch()
     await settle()
