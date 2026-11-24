@@ -2,7 +2,6 @@
 // What the dataset editor adds on its own when this file joins a dataset: where it came from
 // (isBasedOn, or a run link).
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import { basedOn, type BasedOn } from '@/lib/distributedMockData'
 import type { Origin } from '@/lib/fileOrigin'
@@ -24,7 +23,7 @@ const entries = computed(() => all.value.filter((entry) => !removed.value.includ
         <template v-if="entry.property === 'run'">
           <span class="min-w-0 flex-1">
             Produced by run
-            <RouterLink :to="{ name: 'task', params: { taskId: entry.value } }" class="font-mono text-primary hover:underline">{{ entry.value }}</RouterLink>
+            <span class="font-mono">{{ entry.value }}</span>
             (CreateAction result), a run link
           </span>
         </template>

@@ -172,7 +172,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
                 <template v-if="row.property === 'CreateAction'">
                   <span class="min-w-0 flex-1">
                     Produced by the run
-                    <RouterLink :to="{ name: 'task', params: { taskId: row.value } }" class="font-mono text-primary hover:underline">{{ row.value }}</RouterLink>
+                    <span class="font-mono">{{ row.value }}</span>
                   </span>
                 </template>
                 <template v-else-if="row.property === 'identifier'">

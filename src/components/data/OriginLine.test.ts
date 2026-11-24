@@ -14,11 +14,11 @@ describe('origin line', () => {
     expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Written by the run r-01')
   })
 
-  it('links the run id to the run, not to the system jobs list', async () => {
+  it('shows the run id as plain text, since it may not open a run', async () => {
     for (const short of [true, false]) {
       const html = await renderToString(createSSRApp(OriginLine, { short, origin: { kind: 'job', run: 'r-01' } }))
-      const target = /data-to="([^"]+)"/.exec(html)?.[1]?.replace(/&quot;/g, '"')
-      expect(JSON.parse(target ?? 'null')).toEqual({ name: 'task', params: { taskId: 'r-01' } })
+      expect(html).toContain('r-01')
+      expect(html).not.toContain('data-to')
     }
   })
 
