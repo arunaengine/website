@@ -375,7 +375,10 @@ const checkingUsage = computed(() => usageCandidates.value.some((entry) => !usag
 // Arrow keys move through the shown rows of this group, then of other groups.
 const listId = `bucket-results-${useId()}`
 const listClass = 'pb-1'
-const bucketCount = computed(() => formatCount(searchList.value ? all.hits.value.length : nodeBuckets.value.length))
+// While the nodes have more pages or one did not answer, the count is a lower bound.
+const bucketCount = computed(() => searchList.value
+  ? `${formatCount(all.hits.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
+  : formatCount(nodeBuckets.value.length))
 const databaseRows = ref<{ openers: (() => void)[] } | null>(null)
 const groupOpeners = computed<(() => void)[]>(() => {
   if (databaseMode.value) return databaseRows.value?.openers ?? []

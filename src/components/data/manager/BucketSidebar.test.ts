@@ -348,6 +348,25 @@ describe('Bucket sidebar in the picker sheet', () => {
     expect(onNewBucket).toHaveBeenCalledOnce()
     allBuckets.hits.value = []
   })
+
+  it('counts a list with more pages or a silent node as a lower bound', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [{ bucket: 'laptop', node_id: 'node-2', group_id: 'g1' }]
+    allBuckets.more.value = true
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager(), sheet: true } })
+      await flush()
+      expect(content(root)).toContain('Buckets 1+')
+      allBuckets.more.value = false
+      allBuckets.failedNodes.value = 1
+      await flush()
+      expect(content(root)).toContain('Buckets 1+')
+    } finally {
+      allBuckets.hits.value = []
+      allBuckets.more.value = false
+      allBuckets.failedNodes.value = 0
+    }
+  })
 })
 
 describe('Bucket sidebar new bucket', () => {
