@@ -258,8 +258,8 @@ describe('the live run page', () => {
     const tabs = nodes(shown[0]).filter((node) => node.props.role === 'tab').map((node) => content(node).trim())
     expect(tabs).toEqual(['Why & Cache', 'Logs & Telemetry', 'Placement & I/O'])
     expect(content(shown[0])).toContain('The inputs changed.')
-    expect(content(shown[0])).toContain('Network accessOff')
-    expect(content(shown[0])).not.toContain('eterministic')
+    expect(content(shown[0])).toContain('DeterministicYes')
+    expect(content(shown[0])).not.toContain('without network')
     expect(content(shown[0])).toContain('counting')
     expect(fake.taskSource.logs).toHaveBeenCalledWith('c0', 'stdout', 0, expect.any(AbortSignal))
 

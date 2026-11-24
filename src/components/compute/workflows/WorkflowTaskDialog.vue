@@ -211,8 +211,8 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
           <dl class="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
             <dt class="text-muted-foreground">Verdict</dt>
             <dd><Badge :variant="why.verdict === 'cached' ? 'accent' : 'outline'" size="sm">{{ why.verdict === 'cached' ? 'From cache' : why.verdict === 'reran' ? 'Ran again' : 'Ran' }}</Badge></dd>
-            <dt class="text-muted-foreground">Network access</dt>
-            <dd>{{ why.deterministic === null || why.deterministic === undefined ? 'Unknown' : why.deterministic ? 'Off' : 'On' }}</dd>
+            <dt class="text-muted-foreground">Deterministic</dt>
+            <dd>{{ why.deterministic === null || why.deterministic === undefined ? 'Unknown' : why.deterministic ? 'Yes' : 'No' }}</dd>
             <dt class="text-muted-foreground">Cache key</dt>
             <dd class="hash min-w-0 truncate text-xs" :title="why.cache_key ?? ''">{{ why.cache_key || 'None' }}</dd>
           </dl>
