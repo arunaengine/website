@@ -29,6 +29,7 @@ const routings = new Map<string, object>()
 const getGroupRouting = vi.fn(async (_group: string, node: string) => routings.get(node) ?? { group_id: 'g1', warnings: [] })
 const listGroupBackends = vi.fn(async () => ({ backends: [{ backend_id: 'b2', group_id: 'g1', kind: 's3', name: 'de.NBI-spire', public_config: {} }] }))
 const free = new Map<string, number | null>([['https://one', 196 * 1024 ** 3], ['https://two', null]])
+const connectorsShown = ref(true)
 const nodeList = ref([
   { nodeId: 'two', kind: 'storage', reachable: true, isLocal: false, apiBase: 'https://two' },
   { nodeId: 'one', kind: 'storage', reachable: true, isLocal: false, apiBase: 'https://one' },
@@ -54,6 +55,7 @@ const Dialog = compileClientComponent(new URL('./CreateBucketDialog.vue', import
   '@/composables/useAruna': {
     useAruna: () => ({ apiBaseUrl: ref('https://one'), sessionEpoch: ref(1), apiGroups: ref([{ group_id: 'g1', display_name: 'spire' }]), getGroupRouting, listGroupBackends }),
   },
+  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key !== 'connectors' || connectorsShown.value }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodes: nodeList, displayName: (id: string) => `name-${id}`, isLocalNode: () => false }) },
   '@/composables/useS3': { useS3: () => s3, s3ErrorMessage: (err: Error) => err.message },
   '@/lib/bucketName': BucketName,
@@ -135,6 +137,17 @@ describe('new bucket dialog', () => {
     await typeValue(element(root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Source address'), 'https://ftp.example.org/genomes/')
     await click(create())
     expect(created).toEqual([{ bucket: 'refseq', nodeId: 'one', groupId: 'g1', source: 'https://ftp.example.org/genomes/' }])
+  })
+
+  it('offers no referenced bucket while connectors are not shown', async () => {
+    connectorsShown.value = false
+    try {
+      const { root } = await mount('one')
+      expect(content(root)).toContain('Stored in the realm')
+      expect(content(root)).not.toContain('Referenced from a source')
+    } finally {
+      connectorsShown.value = true
+    }
   })
 
   it('creates the bucket through a session on the chosen node and opens it', async () => {

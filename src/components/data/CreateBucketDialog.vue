@@ -16,6 +16,7 @@ import DialogClose from '@/components/ui/DialogClose.vue'
 import BucketCreateResults from '@/components/data/BucketCreateResults.vue'
 import BucketStorageDialog from '@/components/data/BucketStorageDialog.vue'
 import { useAruna } from '@/composables/useAruna'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import type { AdmissionResponse } from '@/lib/api'
@@ -74,6 +75,9 @@ const KINDS = [
   { value: 'stored', label: 'Stored in the realm', icon: Server, line: '' },
   { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Files stay at their source, for example an FTP site. Aruna reads them in place.' },
 ] as const
+// A referenced bucket goes on to the connector import, so it needs connectors shown.
+const { shown } = usePortalFeatures()
+const kinds = computed(() => KINDS.filter((option) => option.value !== 'referenced' || shown('connectors')))
 const kind = ref<Kind>('stored')
 const source = ref('')
 const nameHint = computed(() => nameProblem.value ?? (trimmed.value ? `The address will be s3://${trimmed.value}` : BUCKET_NAME_REQUIREMENT))
@@ -244,7 +248,7 @@ function spreadCreated(outcome: AdmissionResponse) {
           <legend class="text-xs font-medium text-muted-foreground">Where the files live</legend>
           <div class="mt-1 grid gap-1.5">
             <label
-              v-for="option in KINDS"
+              v-for="option in kinds"
               :key="option.value"
               class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
               :class="kind === option.value ? 'border-primary' : 'border-input hover:bg-muted/50'"
