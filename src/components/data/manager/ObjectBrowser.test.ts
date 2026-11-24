@@ -277,13 +277,13 @@ describe('object browser row actions', () => {
     }
   })
 
-  it('blocks rename, move and delete in the menu of a row this session cannot change', async () => {
+  it('leaves rename, move and delete out of the menu of a row this session cannot change', async () => {
     s3Access.canWrite = () => false
     try {
       const root = await render()
-      expect(menuItem(root, 'Rename').props.disabled).toBe(true)
-      expect(menuItem(root, 'Delete').props.disabled).toBe(true)
-      expect(menuItem(root, 'Copy to').props.disabled).toBe(false)
+      const row = element(root, (node) => node.tag === 'tr' && content(node).includes('reads.fastq'))
+      for (const label of ['Rename', 'Move to', 'Delete', 'Delete permanently…']) expect(menuLabels(row)).not.toContain(label)
+      expect(menuItem(root, 'Copy to').props.disabled).toBeFalsy()
     } finally {
       resetS3Access()
     }

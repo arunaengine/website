@@ -20,7 +20,7 @@ const props = defineProps<{
   access?: boolean
   /** Share links work on ordinary buckets of a realm node. */
   links?: boolean
-  /** Why this bucket cannot have share links; Share then shows disabled with it. */
+  /** Why this bucket cannot have share links; Share is then left out. */
   linkReason?: string | null
   /** Workflows are on, so the row can start a workflow run. */
   workflows?: boolean
@@ -45,12 +45,15 @@ const LABELS: Record<RowAction, string> = {
 }
 
 // A file row opens its details on a click, so its menu starts with what the row does not.
+// Actions this session cannot take are left out.
 const groups = computed<RowAction[][]>(() => {
   const change: RowAction[] = props.folder ? ['copy', 'move'] : ['copy', 'move', 'share']
   if (props.links) change.unshift('share-link')
   if (props.access) change.push('access')
   const run: RowAction[][] = props.workflows ? [['run-workflow']] : []
   return [props.folder ? ['open', 'details', 'rename'] : ['preview', 'download', 'rename'], change, ...run, ['delete', 'purge']]
+    .map((group) => group.filter((action) => !blocked(action)))
+    .filter((group) => group.length)
 })
 
 function blocked(action: RowAction): boolean {
@@ -73,15 +76,12 @@ function blocked(action: RowAction): boolean {
         <DropdownMenuSeparator v-if="index" />
         <template v-for="action in group" :key="action">
           <DropdownMenuItem
-            :disabled="blocked(action)"
-            :title="blocked(action) && action !== 'share-link' ? changeReason ?? undefined : undefined"
             :class="action === 'delete' || action === 'purge' ? 'text-destructive focus:text-destructive' : undefined"
             @click="emit('pick', action)"
           >
             <component :is="ICONS[action]" class="h-3.5 w-3.5" />
             {{ action === 'delete' && folder ? 'Delete folder' : LABELS[action] }}
           </DropdownMenuItem>
-          <p v-if="action === 'share-link' && linkReason" class="max-w-[14rem] px-2 pb-1.5 pl-[1.875rem] text-xs text-muted-foreground">{{ linkReason }}</p>
         </template>
       </template>
     </DropdownMenuContent>
