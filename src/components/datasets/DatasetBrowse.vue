@@ -27,6 +27,7 @@ const {
   browseStale,
   browseError,
   keptBrowse,
+  favouriteProblem,
   browseSummary,
   favouritesOnly,
   filtering,
@@ -65,10 +66,17 @@ const VIEWS = [
 
   <ErrorPanel v-else-if="error && !keptBrowse" :message="error" @retry="refresh" />
 
+  <!-- Unloaded favourites may hold the matches, so nothing here reads as empty. -->
+  <ErrorPanel v-else-if="favouriteProblem && !hits.length" :message="favouriteProblem" @retry="retryBrowse" />
+
   <template v-else>
     <!-- Kept documents: the failed refresh reports next to them. -->
     <div v-if="keptBrowse" class="flex flex-wrap items-center justify-center gap-2 text-xs text-destructive">
       {{ browseError }}
+      <Button variant="outline" size="sm" @click="retryBrowse">Try again</Button>
+    </div>
+    <div v-if="favouriteProblem" class="flex flex-wrap items-center justify-center gap-2 text-xs text-destructive">
+      {{ favouriteProblem }}
       <Button variant="outline" size="sm" @click="retryBrowse">Try again</Button>
     </div>
 

@@ -69,7 +69,6 @@ export function kindVisible(
 // any page is reachable directly and the group facet rides the same request.
 // Favourites are a small curated id list, fetched whole and sliced client-side.
 const BROWSE_PAGE_SIZE = 48
-const FAVOURITE_FETCH_CAP = 100
 // Each favourite costs two requests, so they are fetched in bounded batches.
 const FAVOURITE_FETCH_BATCH = 6
 
@@ -294,16 +293,19 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   }
 
   const favouriteDocs = ref<MetadataDoc[]>([])
+  // Favourites that failed to load stay counted, so the list never reads as complete.
+  const favouriteFailed = ref(0)
   const favouritesLoading = ref(false)
   let favouriteSeq = 0
 
   // Favourites are a small, user-curated id list, so they are fetched directly
   // instead of being searched for in the catalog.
   async function loadFavourites() {
-    const ids = favouriteIds.value.slice(0, FAVOURITE_FETCH_CAP)
+    const ids = favouriteIds.value.slice()
     const seq = ++favouriteSeq
     if (!ids.length) {
       favouriteDocs.value = []
+      favouriteFailed.value = 0
       return
     }
     favouritesLoading.value = true
@@ -319,6 +321,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       favouriteDocs.value = items
         .filter((item): item is MetadataDocumentListItem => item !== null)
         .map(toMetadataDoc)
+      favouriteFailed.value = items.length - favouriteDocs.value.length
     } catch (err) {
       if (seq !== favouriteSeq) return
       browseError.value = errorMessage(err)
@@ -350,6 +353,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     if (!only) {
       ++favouriteSeq
       favouriteDocs.value = []
+      favouriteFailed.value = 0
       return
     }
     void loadFavourites()
@@ -365,6 +369,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     return favouriteDocs.value.slice(start, start + BROWSE_PAGE_SIZE)
   })
   const browseBusy = computed(() => browseLoading.value || favouritesLoading.value)
+  const favouriteProblem = computed(() => {
+    const failed = favouritesOnly.value ? favouriteFailed.value : 0
+    if (!failed) return null
+    return `${formatNumber(failed)} ${failed === 1 ? 'favourite' : 'favourites'} could not be loaded.`
+  })
   // The outgoing page stays on screen while the next one loads, so it is dimmed
   // and marked busy instead of reading as the page that was just requested.
   const browseStale = computed(() => browseBusy.value && browseSource.value.length > 0)
@@ -706,6 +715,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     browseStale,
     browseError,
     keptBrowse,
+    favouriteProblem,
     browseSummary,
     favouritesOnly,
     hasNextPage,
