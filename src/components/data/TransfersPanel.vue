@@ -22,8 +22,9 @@ const activeCount = computed(
   () => queue.items.value.filter((item) => item.state === 'queued' || item.state === 'uploading').length,
 )
 const overallProgress = computed(() => {
-  const active = queue.items.value.filter((item) => item.state === 'queued' || item.state === 'uploading')
-  if (!active.length) return null
+  if (!activeCount.value) return null
+  // Finished files count at 100 while listed, so the number does not drop when one finishes.
+  const active = queue.items.value.filter((item) => item.state !== 'error' && item.state !== 'canceled')
   // Weighted by size, so a large file counts for its bytes; empty files fall back to the average.
   const bytes = active.reduce((sum, item) => sum + item.size, 0)
   if (!bytes) return Math.round(active.reduce((sum, item) => sum + item.progress, 0) / active.length)
