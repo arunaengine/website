@@ -54,7 +54,7 @@ import { stateVariant } from '@/lib/stateBadge'
 import { formatBytes, relativeTime } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, Eye, FolderOpen, Globe, ListTree, Lock, NotebookPen } from '@lucide/vue'
+import { ArrowLeftRight, Eye, FolderOpen, Globe, ListTree, NotebookPen } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -443,7 +443,6 @@ const generalItems = computed<Detail[]>(() => [
                 <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
                 <span v-else-if="!accessKnown">Unknown</span>
                 <span v-else class="inline-flex items-center gap-1.5">
-                  <Globe v-if="filePublic" class="size-3.5" aria-hidden="true" /><Lock v-else class="size-3.5" aria-hidden="true" />
                   {{ filePublic ? 'Public' : 'Private' }}
                 </span>
                 <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Access…</Button>
