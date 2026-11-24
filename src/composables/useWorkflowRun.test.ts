@@ -1,0 +1,203 @@
+import { effectScope, ref } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/lib/api/client'
+import type { RunEventsOptions, WorkflowRunSnapshot } from '@/lib/api/workflows'
+
+const sessionEpoch = ref(1)
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch }) }))
+vi.mock('@/composables/aruna/state', () => ({
+  nodeClientReady: vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' })),
+  readStored: () => null,
+  storeValue: () => {},
+}))
+vi.mock('@/composables/useDeviceStatus', () => ({ useDeviceStatus: () => ({ deviceClient: ref(null) }) }))
+vi.mock('@/lib/api/workflows', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/workflows')>()),
+  getWorkflowRunSnapshot: vi.fn(),
+  getRunGraph: vi.fn(async () => ({ nodes: [], edges: [], complete: true })),
+  readRunEvents: vi.fn(),
+  deleteWorkflowRun: vi.fn(),
+  controlWorkflowRun: vi.fn(),
+}))
+
+const Api = await import('@/lib/api/workflows')
+const { nodeClientReady } = await import('@/composables/aruna/state')
+const { reconnectDelay, useWorkflowRun } = await import('./useWorkflowRun')
+
+const snapshot = (runId: string, state: WorkflowRunSnapshot['state'] = 'running'): WorkflowRunSnapshot => ({
+  run_id: runId,
+  group_id: 'g1',
+  workflow_id: 'wf-1',
+  version: '1',
+  state,
+  last_event_id: 4,
+  steps: [{ step: 'align', state: 'running', total: 2, counts: { running: 2 } }],
+})
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (cause: unknown) => void
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done
+    reject = fail
+  })
+  return { promise, resolve, reject }
+}
+
+const settle = async () => {
+  for (let index = 0; index < 20; index++) await Promise.resolve()
+}
+
+// Each connection waits until the test ends it, and hands the test its options.
+const streams: Array<{ options: RunEventsOptions; end: (last: number) => void; fail: (cause: unknown) => void }> = []
+function openStreams() {
+  vi.mocked(Api.readRunEvents).mockImplementation((_runId, options) => {
+    const done = deferred<number>()
+    streams.push({ options, end: done.resolve, fail: done.reject })
+    return done.promise
+  })
+}
+
+function mount(runId = 'R1', node: string | null = 'node-2') {
+  const id = ref(runId)
+  const holder = ref<string | null>(node)
+  const scope = effectScope()
+  const run = scope.run(() => useWorkflowRun({ runId: id, node: holder }))!
+  return { run, id, holder, scope }
+}
+
+beforeEach(() => {
+  streams.length = 0
+  sessionEpoch.value = 1
+  vi.mocked(Api.getWorkflowRunSnapshot).mockReset().mockImplementation(async (runId) => snapshot(runId))
+  openStreams()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.clearAllMocks()
+})
+
+describe('the live run', () => {
+  it('reads the run and its events on the node that holds it, from the last event of the snapshot', async () => {
+    const { run, scope } = mount()
+    await settle()
+
+    expect(nodeClientReady).toHaveBeenCalledWith('node-2', 1, expect.any(AbortSignal))
+    expect(Api.readRunEvents).toHaveBeenCalledWith('R1', expect.objectContaining({ lastEventId: 4 }))
+    expect(streams[0].options.client.baseUrl).toBe('https://node-2.test/api/v1')
+
+    streams[0].options.onEvent({ id: 5, type: 'step', data: { step: 'align', state: 'succeeded', total: 2, counts: { succeeded: 2 } } })
+    streams[0].options.onEvent({ id: 6, type: 'run', data: { run_id: 'R1', state: 'succeeded' } })
+    expect(run.snapshot.value?.steps?.[0].state).toBe('succeeded')
+    expect(run.snapshot.value?.state).toBe('succeeded')
+    expect(run.lastEventId.value).toBe(6)
+    scope.stop()
+  })
+
+  it('drops a frame of another run, and frames and snapshots of a session or run that changed', async () => {
+    const { run, id, scope } = mount()
+    await settle()
+    const first = streams[0].options
+
+    first.onEvent({ id: 5, type: 'run', data: { run_id: 'R9', state: 'failed' } })
+    expect(run.snapshot.value?.state).toBe('running')
+
+    // Another account signs in: the old stream's late frames never land.
+    const late = deferred<WorkflowRunSnapshot>()
+    vi.mocked(Api.getWorkflowRunSnapshot).mockImplementationOnce(() => late.promise)
+    sessionEpoch.value = 2
+    await settle()
+    first.onEvent({ id: 7, type: 'run', data: { state: 'failed' } })
+    expect(first.signal?.aborted).toBe(true)
+    expect(run.snapshot.value).toBeNull()
+
+    // The page moves to another run while the first answer is still out.
+    id.value = 'R2'
+    await settle()
+    late.resolve(snapshot('R1', 'failed'))
+    await settle()
+    expect(run.snapshot.value?.run_id).toBe('R2')
+    expect(run.snapshot.value?.state).toBe('running')
+    scope.stop()
+  })
+
+  it('connects again from the last event seen, pausing longer after each failure', async () => {
+    vi.useFakeTimers()
+    const { run, scope } = mount()
+    await settle()
+
+    streams[0].options.onEvent({ id: 8, type: 'task', data: { task_id: 't1', step: 'align', state: 'running' } })
+    streams[0].fail(new TypeError('network'))
+    await settle()
+    expect(run.live.value).toBe('reconnecting')
+    // A connection that delivered frames tries again after the shortest pause.
+    await vi.advanceTimersByTimeAsync(999)
+    expect(streams).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(streams).toHaveLength(2)
+    expect(streams[1].options.lastEventId).toBe(8)
+
+    streams[1].fail(new TypeError('network'))
+    await settle()
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(streams).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(streams).toHaveLength(3)
+
+    expect([1, 2, 3, 4, 9].map(reconnectDelay)).toEqual([1000, 2000, 4000, 8000, 30_000])
+    scope.stop()
+  })
+
+  it('stops after a refusal instead of asking again', async () => {
+    vi.useFakeTimers()
+    const { run, scope } = mount()
+    await settle()
+
+    streams[0].fail(new ApiError(403, 'forbidden'))
+    await settle()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(streams).toHaveLength(1)
+    expect(run.live.value).toBe('failed')
+    scope.stop()
+  })
+
+  it('aborts the stream and any pending reconnect when the page goes away', async () => {
+    vi.useFakeTimers()
+    const { scope } = mount()
+    await settle()
+    const signal = streams[0].options.signal
+
+    streams[0].fail(new TypeError('network'))
+    await settle()
+    scope.stop()
+    expect(signal?.aborted).toBe(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(streams).toHaveLength(1)
+  })
+})
+
+describe('run actions', () => {
+  it('keeps a run that still works when its delete is refused with 409', async () => {
+    vi.mocked(Api.deleteWorkflowRun).mockRejectedValue(new ApiError(409, 'conflict'))
+    const { run, scope } = mount()
+    await settle()
+
+    await expect(run.remove()).resolves.toBe(false)
+    expect(run.actionError.value).toBe('The run still works. Cancel it first, then delete it.')
+    expect(Api.deleteWorkflowRun).toHaveBeenCalledWith('R1', { baseUrl: 'https://node-2.test/api/v1', token: 't' })
+    expect(run.snapshot.value?.run_id).toBe('R1')
+    scope.stop()
+  })
+
+  it('marks the run cancelling and keeps following it', async () => {
+    vi.mocked(Api.controlWorkflowRun).mockResolvedValue({ ...snapshot('R1'), state: 'cancelling' })
+    const { run, scope } = mount()
+    await settle()
+
+    await expect(run.cancel()).resolves.toBe(true)
+    expect(Api.controlWorkflowRun).toHaveBeenCalledWith('R1', 'cancel', expect.objectContaining({ baseUrl: 'https://node-2.test/api/v1' }))
+    expect(run.snapshot.value?.state).toBe('cancelling')
+    expect(streams[0].options.signal?.aborted).toBe(false)
+    scope.stop()
+  })
+})

@@ -9,7 +9,9 @@ import {
   getTool,
   listTools,
   listWorkflows,
+  publishLocalWorkflowRun,
   readRunEvents,
+  readWhyReport,
   startWorkflowRun,
   validateWorkflow,
   type WorkflowRunEvent,
@@ -148,5 +150,26 @@ describe('workflow run requests', () => {
     await expect(downloadRunReport('r1', nodeOne, inline)).rejects.toThrow('file to save')
     const attached = vi.fn(async () => new Response('<html>', { headers: { 'Content-Disposition': 'attachment; filename="report.html"' } }))
     expect((await downloadRunReport('r1', nodeOne, attached)).filename).toBe('report.html')
+  })
+
+  it('publishes a run of this computer through the device API', async () => {
+    const calls = stubFetch(() => json({ outputs: [], run_crate: { status: 'written' } }))
+    const device = { baseUrl: 'http://127.0.0.1:7100/api/v1', token: 'device' }
+
+    await publishLocalWorkflowRun('R 1', { node_id: 'node-2', bucket: 'lab', prefix: 'runs/' }, device)
+
+    expect(calls[0].url.href).toBe('http://127.0.0.1:7100/api/v1/device/compute/runs/R%201/publish')
+    expect(calls[0].method).toBe('POST')
+    expect(calls[0].body).toEqual({ node_id: 'node-2', bucket: 'lab', prefix: 'runs/' })
+  })
+
+  it('reads a why answer without guessing what it leaves out', () => {
+    expect(readWhyReport({ cached: true, diffs: [{ path: 'inputs.reads', before: 'v1', after: 'v2' }] })).toEqual({
+      verdict: 'cached',
+      summary: '',
+      cache_key: null,
+      deterministic: null,
+      changes: [{ field: 'inputs.reads', before: 'v1', after: 'v2' }],
+    })
   })
 })

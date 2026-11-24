@@ -396,23 +396,40 @@ export interface WorkflowRunRequest {
   values: Record<string, unknown>
   inputs?: Record<string, PinnedInput | PinnedInput[]>
   placement?: { node_id?: string; site?: string } | null
-  output?: { bucket: string; prefix?: string; node_id?: string | null } | null
+  output?: WorkflowRunOutput | null
   provenance?: { crate?: boolean } | null
 }
+
+/** Where a run writes its results, and the dataset that describes them when asked for. */
+export interface WorkflowRunOutput {
+  bucket: string
+  prefix?: string
+  node_id?: string | null
+  dataset?: { name: string; description: string; license?: string; public?: boolean } | null
+}
+
+export type PlacementMode = 'compute_to_data' | 'data_to_compute' | 'placed_at_runtime'
 
 export interface PlannedTask {
   step: string
   node_id?: string | null
   /** `compute_to_data`, `data_to_compute` or `placed_at_runtime`. */
-  mode: string
+  mode: PlacementMode | (string & {})
+  /** Bytes staged from other nodes; null or absent when the plan cannot know them. */
   bytes?: number | null
   transfer_ms?: number | null
   cached?: boolean
+  /** Tasks of the step; null when a scatter's width is known only at run time. */
+  task_count?: number | null
 }
 
+/** The plan of one step, as the planner estimates it before the run. */
+export type WorkflowStepPlan = PlannedTask
+
 export interface WorkflowRunPlan {
+  /** False when dynamic branches or scatters are only known at run time. */
   complete: boolean
-  tasks: PlannedTask[]
+  tasks: WorkflowStepPlan[]
   diagnostics: ValueDiagnostic[]
   rejected?: Array<{ node_id: string; verdict: string }>
 }
@@ -429,6 +446,45 @@ export interface WorkflowRun {
   created_by?: string | null
   error?: string | null
   lineage?: string | null
+  workflow_name?: string | null
+  /** Only on this computer; nothing about it reached the realm yet. */
+  local_only?: boolean
+}
+
+/** The states of the tasks of one step, as the node counts them. */
+export interface WorkflowStepSummary {
+  step: string
+  state: WorkflowRunState
+  /** Tasks the step runs; null while a scatter's width is unknown. */
+  total?: number | null
+  counts: Partial<Record<WorkflowRunState | 'cached', number>>
+  node_id?: string | null
+  mode?: PlacementMode | (string & {}) | null
+  /** The tasks of a step that has only a few; a wide scatter leaves them out. */
+  tasks?: Array<{ task_id: string; state: WorkflowRunState; index?: number | null; cached?: boolean }>
+}
+
+export interface WorkflowRunFile {
+  name: string
+  bucket: string
+  key: string
+  version_id?: string | null
+  node_id?: string | null
+  size?: number | null
+}
+
+/** A run with what its page shows at once: its steps, inputs, outputs and provenance. */
+export interface WorkflowRunSnapshot extends WorkflowRun {
+  steps?: WorkflowStepSummary[]
+  plan?: WorkflowRunPlan | null
+  values?: Record<string, unknown> | null
+  inputs?: Record<string, PinnedInput | PinnedInput[]> | null
+  outputs?: WorkflowRunFile[] | null
+  output?: WorkflowRunOutput | null
+  /** The Provenance Run Crate dataset, once written. */
+  provenance?: { document_id?: string | null; status?: string | null } | null
+  /** The last event of the run log the snapshot includes. */
+  last_event_id?: number | null
 }
 
 export interface WorkflowRunQuery {
@@ -437,6 +493,15 @@ export interface WorkflowRunQuery {
   workflow_id?: string
   cursor?: string
   limit?: number
+}
+
+export interface WorkflowTaskFile {
+  name: string
+  bucket?: string | null
+  key?: string | null
+  version_id?: string | null
+  node_id?: string | null
+  size?: number | null
 }
 
 export interface WorkflowTask {
@@ -449,6 +514,24 @@ export interface WorkflowTask {
   started_at?: string | null
   finished_at?: string | null
   exit_code?: number | null
+  /** The item of a scatter the task works on. */
+  index?: number | null
+  mode?: PlacementMode | (string & {}) | null
+  /** Bytes staged from other nodes for the task; null when not measured. */
+  staged_bytes?: number | null
+  cpu_seconds?: number | null
+  max_rss_bytes?: number | null
+  inputs?: WorkflowTaskFile[]
+  outputs?: WorkflowTaskFile[]
+}
+
+/** Why a task ran or came from the cache, as `uwe why` explains it. */
+export interface WorkflowWhyReport {
+  verdict: 'cached' | 'ran' | 'reran' | (string & {})
+  summary: string
+  cache_key?: string | null
+  deterministic?: boolean | null
+  changes: Array<{ field: string; before?: unknown; after?: unknown }>
 }
 
 export interface TaskLogChunk {
@@ -502,7 +585,7 @@ export function getRunGraph(id: string, client: ApiClientOptions, signal?: Abort
   return apiRequest<WorkflowGraph>(runPath(id, '/graph'), { signal }, client)
 }
 
-export async function listWorkflowTasks(id: string, query: { cursor?: string; limit?: number; step?: string }, client: ApiClientOptions, signal?: AbortSignal): Promise<CursorPage<WorkflowTask>> {
+export async function listWorkflowTasks(id: string, query: { cursor?: string; limit?: number; step?: string; state?: WorkflowRunState }, client: ApiClientOptions, signal?: AbortSignal): Promise<CursorPage<WorkflowTask>> {
   return pageOf(await apiRequest<Partial<CursorPage<WorkflowTask>>>(runPath(id, '/tasks'), { query: { ...query }, signal }, client))
 }
 
@@ -517,6 +600,30 @@ export function getTaskLogs(run: string, task: string, query: { stream?: 'stdout
 /** Why a task ran again or came from the cache, as uwe explains it. */
 export function getTaskWhy(run: string, task: string, client: ApiClientOptions, signal?: AbortSignal): Promise<Record<string, unknown>> {
   return apiRequest<Record<string, unknown>>(taskPath(run, task, '/why'), { signal }, client)
+}
+
+/** The why answer in one shape; a missing field stays unknown, never a guess. */
+export function readWhyReport(raw: Record<string, unknown>): WorkflowWhyReport {
+  const text = (value: unknown) => (typeof value === 'string' ? value : null)
+  const changes = Array.isArray(raw.changes) ? raw.changes : Array.isArray(raw.diffs) ? raw.diffs : []
+  return {
+    verdict: text(raw.verdict) ?? (raw.cached === true ? 'cached' : 'ran'),
+    summary: text(raw.summary) ?? text(raw.reason) ?? '',
+    cache_key: text(raw.cache_key),
+    deterministic: typeof raw.deterministic === 'boolean' ? raw.deterministic : null,
+    changes: changes
+      .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+      .map((entry) => ({ field: text(entry.field) ?? text(entry.path) ?? '', before: entry.before, after: entry.after })),
+  }
+}
+
+export async function getTaskWhyReport(run: string, task: string, client: ApiClientOptions, signal?: AbortSignal): Promise<WorkflowWhyReport> {
+  return readWhyReport((await getTaskWhy(run, task, client, signal)) ?? {})
+}
+
+/** The run with its steps, inputs, outputs and provenance, read in one request. */
+export function getWorkflowRunSnapshot(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<WorkflowRunSnapshot> {
+  return apiRequest<WorkflowRunSnapshot>(runPath(id), { signal }, client)
 }
 
 export function getRunOrigin(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<RunOrigin> {
@@ -546,6 +653,25 @@ export async function downloadRunReport(id: string, client: ApiClientOptions, fe
   if (!/^\s*attachment/i.test(disposition)) throw new Error('The node did not send the report as a file to save.')
   const named = /filename="?([^";]+)"?/i.exec(disposition)?.[1]
   return { blob: await response.blob(), filename: named ?? `run-${id}-report.html` }
+}
+
+export interface PublishRunRequest {
+  node_id: string
+  bucket: string
+  prefix?: string
+}
+
+export interface PublishRunResponse {
+  outputs: Array<{ bucket: string; key: string; version_id: string; size?: number | null }>
+  run_crate?: { status: string; resource?: string | null } | null
+}
+
+/**
+ * Copies the outputs of a finished run of this computer into a realm bucket and writes its crate;
+ * sent to the device API. Repeating it is safe; another target for the same run is a 409.
+ */
+export function publishLocalWorkflowRun(runId: string, body: PublishRunRequest, device: ApiClientOptions): Promise<PublishRunResponse> {
+  return apiRequest<PublishRunResponse>(`/device/compute/runs/${encodeURIComponent(runId)}/publish`, { method: 'POST', body: JSON.stringify(body) }, device)
 }
 
 // ── Run events ───────────────────────────────────────────────────────────────
