@@ -23,7 +23,10 @@ const { uploadRestrictionError, precheck, confirmPrecheckUpload } = props.manage
     <DialogContent class="max-w-md">
       <DialogHeader>
         <DialogTitle>Storage quota warning</DialogTitle>
-        <DialogDescription>
+        <DialogDescription v-if="precheck?.projected.state === 'over-ceiling'">
+          This upload would push the group past its hard cap. The node is likely to reject it.
+        </DialogDescription>
+        <DialogDescription v-else>
           This upload would push the group past its storage quota. The check is advisory, you can still upload.
         </DialogDescription>
       </DialogHeader>
