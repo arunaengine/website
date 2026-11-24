@@ -112,6 +112,40 @@ describe('fromWorkflowRun', () => {
     expect(record({ document_id: 'doc-1', status: 'archived' })).toEqual({ status: 'unknown' })
   })
 
+  it('reads the start, notice, protection and rights a newer node sends', () => {
+    const run = fromWorkflowRun(snapshot({
+      started_at: '2026-11-24T08:00:05+00:00',
+      notice: 'Node node-a coordinates this run.',
+      error: null,
+      protected: true,
+      writable: false,
+      steps: [{ step: 'align', state: 'succeeded', total: 1, counts: { succeeded: 1 }, started_at: '2026-11-24T08:00:06+00:00', finished_at: '2026-11-24T08:01:00+00:00' }],
+    }), holder)
+    expect(run.started).toBe('2026-11-24T08:00:05+00:00')
+    expect(run.notice).toBe('Node node-a coordinates this run.')
+    expect(run.state).toBe('running')
+    expect(run.protected).toBe(true)
+    expect(run.node).toBe('node-c')
+    expect(run.holder).toBe(holder)
+    expect(run.steps?.[0]).toMatchObject({ started: '2026-11-24T08:00:06+00:00', ended: '2026-11-24T08:01:00+00:00' })
+    expect(run.actions).toEqual([])
+  })
+
+  it('keeps what an older node leaves out unknown', () => {
+    const run = fromWorkflowRun(snapshot({ steps: [{ step: 'align', state: 'running', total: 1, counts: { running: 1 } }] }), holder)
+    expect(run.started).toBeNull()
+    expect(run.notice).toBeNull()
+    expect(run.protected).toBeNull()
+    expect(run.waitingFor).toBeNull()
+    expect(run.steps?.[0]).toMatchObject({ started: null, ended: null })
+    expect(run.actions).toEqual(['cancel'])
+  })
+
+  it('keeps a result file without bucket or key unknown', () => {
+    const run = fromWorkflowRun(snapshot({ outputs: [{ name: 'log', bucket: null, key: null, size: null }] }), holder)
+    expect(run.results.files).toEqual([{ name: 'log', bucket: null, key: null, versionId: null, nodeId: null, url: null, size: null }])
+  })
+
   it('offers nothing destructive for an unknown run', () => {
     expect(fromWorkflowRun({ ...listed, state: 'unknown' }, holder).actions).toEqual([])
   })

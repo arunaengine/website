@@ -60,6 +60,19 @@ describe('fromSession', () => {
     expect(run.results.files).toBeNull()
   })
 
+  it('reads the group and the end a newer node sends', () => {
+    const run = fromSession({ ...session, group_id: 'group-1', state: 'ended', ended: { reason: 'idle', ended_at_ms: Date.UTC(2026, 10, 24, 9) } }, holder)
+    expect(run.groupId).toBe('group-1')
+    expect(run.ended).toBe('2026-11-24T09:00:00.000Z')
+    expect(run.node).toBe('node-d')
+  })
+
+  it('keeps the group and end unknown on an older node', () => {
+    const run = fromSession({ ...session, state: 'ended', ended: { reason: 'idle' } }, holder)
+    expect(run.groupId).toBeNull()
+    expect(run.ended).toBeNull()
+  })
+
   it('offers only delete once the session stopped', () => {
     const run = fromSession({ ...session, state: 'ended', ended: { reason: 'idle' } }, holder)
     expect(run.state).toBe('stopped')

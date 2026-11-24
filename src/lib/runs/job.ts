@@ -1,6 +1,7 @@
 // A job of the jobs listing as a run: a tool run, a notebook session or a system job. The job
 // behind a workflow run counts as a system job; the run itself comes from its own adapter.
 // A distributed job takes its state from its family.
+import type { NodeJob } from '@/lib/api/nodes'
 import { jobKindLabel, type JobOutputResponse, type JobStatusResponse } from '@/lib/jobs'
 import { sessionRuntimeById } from '@/lib/notebook/runtimes'
 import { isFinishedState, knownBytes, knownText, knownTime, millisTime, runActions, type Run, type RunFile, type RunHolder, type RunKind, type RunState } from './run'
@@ -62,10 +63,10 @@ export function fromJob(job: JobStatusResponse, holder: RunHolder): Run {
     kind,
     title: kind === 'session' ? (runtime && (sessionRuntimeById(runtime)?.label ?? runtime)) : kind === 'system' ? jobKindLabel(job.kind) : null,
     item: kind === 'session' && runtime ? { id: runtime, version: null } : null,
-    groupId: null,
+    groupId: knownText(job.group_id),
     state,
     created: knownTime(job.created_at),
-    started: millisTime(canonical?.started_at_ms),
+    started: knownTime(job.started_at) ?? millisTime(canonical?.started_at_ms),
     ended: knownTime(job.finished_at),
     steps: [],
     inputs: null,
@@ -74,6 +75,41 @@ export function fromJob(job: JobStatusResponse, holder: RunHolder): Run {
       files: family && state === 'completed' ? family.outputs.map(outputFile) : null,
     },
     record: { status: kind === 'system' ? 'none' : 'unknown' },
+    node: knownText(job.node_id),
+    notice: null,
+    protected: null,
+    waitingFor: job.waiting_for === 'bucket_key' || job.state === 'awaiting_key' ? 'bucket-key' : null,
+    actions: runActions(kind, state, job.writable),
+  }
+}
+
+/**
+ * A row of the jobs a node runs now; only a row the caller sees in detail has an id. The node
+ * runs every row it lists, so an older node without `state` reads as running.
+ */
+export function fromNodeJob(row: NodeJob, holder: RunHolder): Run | null {
+  if (!row.job_id) return null
+  const kind: RunKind = row.session ? 'session' : row.kind === 'execution' ? 'tool' : 'system'
+  const state = jobState(row.state ?? 'running')
+  return {
+    id: row.job_id,
+    holder,
+    kind,
+    title: kind === 'system' ? jobKindLabel(row.kind) : null,
+    item: null,
+    groupId: null,
+    state,
+    created: null,
+    started: knownTime(row.started_at),
+    ended: null,
+    steps: [],
+    inputs: null,
+    results: { place: null, files: null },
+    record: { status: kind === 'system' ? 'none' : 'unknown' },
+    node: holder.nodeId,
+    notice: null,
+    protected: null,
+    waitingFor: null,
     actions: runActions(kind, state),
   }
 }

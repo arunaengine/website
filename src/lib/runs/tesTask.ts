@@ -1,6 +1,6 @@
 // A GA4GH TES task as a run. The task id is the id of its execution job on the holder.
 import { sessionRuntime } from '@/lib/notebook/submit'
-import { TES_GROUP_TAG, parseS3Url, type TesInput, type TesOutputFileLog, type TesState, type TesTask } from '@/lib/tes'
+import { TES_GROUP_TAG, TES_NODE_TAG, TES_WAITING_TAG, parseS3Url, type TesInput, type TesOutputFileLog, type TesState, type TesTask } from '@/lib/tes'
 import { knownBytes, knownText, knownTime, runActions, type Run, type RunFile, type RunHolder, type RunState } from './run'
 
 // PAUSED is what the node reports while a job waits for a locked bucket. PREEMPTED is
@@ -71,6 +71,10 @@ export function fromTesTask(task: TesTask, holder: RunHolder): Run | null {
     inputs: task.inputs ? task.inputs.map(inputFile) : null,
     results: { place: null, files: logs ? logs.flatMap((log) => (log.outputs ?? []).map(outputFile)) : null },
     record: { status: 'unknown' },
+    node: knownText(task.tags?.[TES_NODE_TAG]),
+    notice: null,
+    protected: null,
+    waitingFor: task.tags?.[TES_WAITING_TAG] === 'bucket_key' ? 'bucket-key' : null,
     actions: runActions(kind, state),
   }
 }

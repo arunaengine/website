@@ -30,7 +30,14 @@ function stepCached(step: WorkflowStepSummary): boolean | null {
 }
 
 function runStep(step: WorkflowStepSummary): RunStep {
-  return { id: step.step, title: null, state: workflowState(step.state), started: null, ended: null, cached: stepCached(step) }
+  return {
+    id: step.step,
+    title: null,
+    state: workflowState(step.state),
+    started: knownTime(step.started_at),
+    ended: knownTime(step.finished_at),
+    cached: stepCached(step),
+  }
 }
 
 function pinnedFile(name: string, input: PinnedInput): RunFile {
@@ -81,7 +88,7 @@ export function fromWorkflowRun(run: WorkflowRun | WorkflowRunSnapshot, holder: 
     groupId: knownText(run.group_id),
     state,
     created: knownTime(run.created_at),
-    started: null,
+    started: knownTime(run.started_at),
     ended: knownTime(run.finished_at),
     steps: snapshot ? snapshot.steps!.map(runStep) : null,
     inputs: snapshot
@@ -92,6 +99,10 @@ export function fromWorkflowRun(run: WorkflowRun | WorkflowRunSnapshot, holder: 
       files: snapshot ? (snapshot.outputs ?? []).map(resultFile) : null,
     },
     record: snapshot ? runRecord(snapshot.provenance) : { status: 'unknown' },
-    actions: runActions('workflow', state),
+    node: knownText(run.node_id),
+    notice: knownText(run.notice),
+    protected: typeof run.protected === 'boolean' ? run.protected : null,
+    waitingFor: null,
+    actions: runActions('workflow', state, run.writable),
   }
 }

@@ -52,6 +52,14 @@ describe('runActions', () => {
     }
   })
 
+  it('leaves only opening when the node says the caller may not change the run', () => {
+    expect(runActions('tool', 'running', false)).toEqual([])
+    expect(runActions('workflow', 'completed', false)).toEqual([])
+    expect(runActions('session', 'running', false)).toEqual(['open-notebook'])
+    expect(runActions('workflow', 'completed', true)).toEqual(['run-again', 'delete'])
+    expect(runActions('workflow', 'completed', null)).toEqual(['run-again', 'delete'])
+  })
+
   it('stops a session instead of cancelling it', () => {
     expect(runActions('session', 'running')).toEqual(['open-notebook', 'stop-session'])
     expect(runActions('session', 'stopped')).toEqual(['delete'])

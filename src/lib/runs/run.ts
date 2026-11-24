@@ -18,6 +18,9 @@ export type RunState =
 
 export type RunAction = 'cancel' | 'run-again' | 'delete' | 'open-notebook' | 'stop-session'
 
+/** What a queued run waits for: a locked bucket to be unlocked. */
+export type RunWait = 'bucket-key'
+
 /** The node that holds the run; every read, log, cancel and rerun goes there. */
 export interface RunHolder {
   nodeId: string
@@ -80,6 +83,13 @@ export interface Run {
   inputs: RunFile[] | null
   results: RunResults
   record: RunRecord
+  /** The node the response names as running the work; it may differ from the holder. */
+  node: string | null
+  /** A note of the holder about the run, never a failure. */
+  notice: string | null
+  /** Whether an input or the output bucket encrypts; null when the node did not say. */
+  protected: boolean | null
+  waitingFor: RunWait | null
   actions: RunAction[]
 }
 
@@ -108,8 +118,11 @@ export function isFinishedState(state: RunState): boolean {
   return FINISHED.has(state)
 }
 
-/** The actions a state allows. Unknown allows nothing, so nothing destructive is offered. */
-export function runActions(kind: RunKind, state: RunState): RunAction[] {
+/**
+ * The actions a state allows. Unknown allows nothing, so nothing destructive is offered.
+ * `writable` false leaves only opening; a node that did not say keeps every action.
+ */
+export function runActions(kind: RunKind, state: RunState, writable?: boolean | null): RunAction[] {
   const actions: RunAction[] = []
   if (kind === 'session') {
     if (state === 'starting' || state === 'running') actions.push('open-notebook', 'stop-session')
@@ -120,7 +133,7 @@ export function runActions(kind: RunKind, state: RunState): RunAction[] {
     if (kind !== 'session' && kind !== 'system') actions.push('run-again')
     actions.push('delete')
   }
-  return actions
+  return writable === false ? actions.filter((action) => action === 'open-notebook') : actions
 }
 
 /** A key for a run in a list that mixes nodes and kinds. */

@@ -90,6 +90,17 @@ describe('fromTesTask', () => {
     expect(run.ended).toBeNull()
   })
 
+  it('reads the node and the wait from the derived tags', () => {
+    const run = fromTesTask(task({ state: 'PAUSED', tags: { 'aruna-engine.org/node-id': 'node-x', 'aruna-engine.org/waiting-for': 'bucket_key' } }), holder)!
+    expect(run.node).toBe('node-x')
+    expect(run.holder).toBe(holder)
+    expect(run.state).toBe('queued')
+    expect(run.waitingFor).toBe('bucket-key')
+    const older = fromTesTask(task({ state: 'PAUSED' }), holder)!
+    expect(older.node).toBeNull()
+    expect(older.waitingFor).toBeNull()
+  })
+
   it('reads a session task as a session that stops', () => {
     const tags = { 'aruna-engine.org/session': 'notebook', 'aruna-engine.org/session-runtime': 'python-notebook' }
     const running = fromTesTask(task({ state: 'RUNNING', tags }), holder)!
