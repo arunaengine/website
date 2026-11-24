@@ -252,7 +252,8 @@ function rowEditable(row: BuilderRow): boolean {
           <strong>{{ formatBytes(precheck.current.usedBytes) }}</strong>, past the quota of
           <strong>{{ formatBytes(precheck.projected.quotaBytes ?? 0) }}</strong> into the grace headroom.
         </p>
-        <p class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The check is advisory; you can still continue.</p>
+        <p v-if="precheck.projected.state === 'over-ceiling'" class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The node is likely to reject these uploads.</p>
+        <p v-else class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The check is advisory; you can still continue.</p>
         <div class="mt-2 flex items-center gap-2">
           <Button size="sm" @click="confirmPrecheckSubmit">Add anyway</Button>
           <Button variant="ghost" size="sm" @click="precheck = null">Cancel</Button>
