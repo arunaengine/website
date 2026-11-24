@@ -879,6 +879,7 @@ describe('narrow TopBar search panel', () => {
     expect(content(dialog)).not.toContain('Complete')
     expect(content(dialog)).not.toContain('Nodes queried')
     expect(content(dialog)).not.toContain('Freshness source')
+    expect(content(dialog)).toContain('See all results for "sample" in Datasets')
 
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Search coverage: complete'))
     expect(routerPush).toHaveBeenCalledWith({ name: 'datasets', query: { q: 'sample' } })

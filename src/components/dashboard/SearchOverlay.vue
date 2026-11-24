@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
                   @mousedown.prevent
                   @click="openSearchPage"
                 >
-                  See all results for "{{ q }}" in Search <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
+                  See all results for "{{ q }}" in Datasets <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
                 </button>
                 <div
                   v-if="quickCoverageShown"
