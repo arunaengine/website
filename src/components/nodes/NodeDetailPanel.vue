@@ -97,12 +97,12 @@ defineProps<{
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Storage usage</h2>
       <dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
         <div>
-          <dt class="type-label">Objects</dt>
+          <dt class="type-label">Files</dt>
           <dd class="mt-0.5 font-mono text-xs tabular-nums text-foreground/90">{{ formatNumber(probe.usage.objects) }}</dd>
           <dd class="mt-0.5 text-xs text-muted-foreground">{{ formatNumber(probe.usage.stored_blobs ?? 0) }} physical blob locations</dd>
         </div>
         <div>
-          <dt class="type-label">Stored</dt>
+          <dt class="type-label">On disk</dt>
           <dd class="mt-0.5 font-mono text-xs tabular-nums text-foreground/90">{{ formatBytes(probe.usage.stored_bytes ?? 0) }}</dd>
         </div>
         <div>

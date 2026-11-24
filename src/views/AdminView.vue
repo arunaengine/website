@@ -336,7 +336,7 @@ async function save() {
         <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
           <SectionHeading id="admin-usage-heading" title="Realm usage" :icon="Gauge" />
           <div v-if="usageInfo?.realm" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell label="Stored data" :icon="HardDrive" info="Physical blob storage on every node. The logical size of the data counts against quotas.">
+            <OverviewCell label="Data on disk" :icon="HardDrive" info="Physical blob storage on every node. The logical size of the data counts against quotas.">
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <span><Layers /><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> counted against quotas</span>
             </OverviewCell>
@@ -344,11 +344,11 @@ async function save() {
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
               <span><ShieldCheck />Not counted against quotas</span>
             </OverviewCell>
-            <OverviewCell label="Objects" :icon="Files" tone="sky">
+            <OverviewCell label="Files" :icon="Files" tone="sky">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
               <span><Database /><b>{{ formatNumber(usageInfo.realm.stored_blobs ?? 0) }}</b> physical blob locations</span>
             </OverviewCell>
-            <OverviewCell label="Buckets" :icon="Boxes" tone="ok" info="A bucket stored on several nodes counts once." :to="{ name: 'buckets' }">
+            <OverviewCell label="Buckets" :icon="Boxes" tone="ok" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
               <span v-if="realmNodeCount"><Server />Across <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
             </OverviewCell>

@@ -212,7 +212,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
       <EmptyState v-if="!node" title="This node is not in the realm's node list" />
       <template v-else>
         <div class="grid gap-3 sm:gap-4" :class="recentRuns.state.value === 'off' ? 'md:grid-cols-2' : 'md:grid-cols-3'">
-          <OverviewCell label="Stored" :icon="HardDrive">
+          <OverviewCell label="On disk" :icon="HardDrive">
             <template #value>{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</template>
             <span v-if="buckets !== null"><Package /><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }}</span>
           </OverviewCell>

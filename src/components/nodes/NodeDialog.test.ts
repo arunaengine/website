@@ -139,7 +139,7 @@ describe('node dialog', () => {
     expect(text).toContain('Giessen storage 1')
     expect(nodes(mounted.root).some((node) => node.props['data-mark'] === 'Online')).toBe(true)
     expect(text).toContain('Storage nodeGiessenImporting, 1 job')
-    expect(card('Stored')).toBe('Stored 2 KiB 1 bucket')
+    expect(card('On disk')).toBe('On disk 2 KiB 1 bucket')
     expect(card('CPU')).toBe('CPU 34%')
     // Only the runs that ran on this node count, among the recent ones.
     expect(card('Runs')).toBe('Runs 2 recent 2/2 completed')
@@ -257,7 +257,7 @@ describe('node dialog', () => {
     searchBuckets.mockResolvedValue({ hits: [{ bucket: 'refseq', node_id: 'store-1', group_id: 'g1' }], nodes_failed: 1 })
     const some = await mountApp(NodeView)
     await flush()
-    expect(content(element(some.root, (node) => node.props['data-card'] === 'Stored'))).toContain('at least 1 bucket')
+    expect(content(element(some.root, (node) => node.props['data-card'] === 'On disk'))).toContain('at least 1 bucket')
     some.app.unmount()
   })
 })

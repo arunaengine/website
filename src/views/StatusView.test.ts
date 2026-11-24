@@ -110,7 +110,7 @@ describe('realm node cards', () => {
 
     const text = await renderedText()
 
-    expect(text).toContain('Giessen storage This node eu-west 2 KiB stored Details')
+    expect(text).toContain('Giessen storage This node eu-west 2 KiB on disk Details')
     expect(text).not.toMatch(/connected/i)
     expect(text).not.toContain('SERVER')
     // Labels wait behind Details.
@@ -167,8 +167,8 @@ describe('this node storage', () => {
     const text = await renderedText()
 
     expect(text).toContain('This node')
-    expect(text).toMatch(/This node 2 KiB stored/)
-    expect(text).toContain('12 objects')
+    expect(text).toMatch(/This node 2 KiB on disk/)
+    expect(text).toContain('12 files')
     expect(text).toContain('4 buckets')
   })
 
@@ -178,7 +178,7 @@ describe('this node storage', () => {
     const text = await renderedText()
 
     expect(text).toContain('This node')
-    expect(text).toContain('2 objects')
+    expect(text).toContain('2 files')
   })
 })
 
