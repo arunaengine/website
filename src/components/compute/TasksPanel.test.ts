@@ -313,7 +313,7 @@ describe('the run figures', () => {
     expect(cards).toContain('Runs 3 2/3 completed')
     expect(cards).toContain('Active 1 0 waiting to start')
     expect(cards).toContain('Compute time Unknown 3 runs started')
-    expect(cards.find((card) => card.startsWith('Nodes used'))).toBe('Nodes used 2 name of node-1name of node-2')
+    expect(cards.find((card) => card.startsWith('Nodes with runs'))).toBe('Nodes with runs 2 name of node-1name of node-2')
     realmNodes.value = []
     mounted.app.unmount()
   })

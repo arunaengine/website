@@ -613,7 +613,7 @@ onUnmounted(() => {
     <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
 
     <section v-if="painted && shellState === 'ready'">
-    <SectionHeading title="Overview" :icon="Gauge" />
+    <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below." />
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <OverviewCell label="Runs" :icon="Workflow" tone="ok" :info="statsNote">
         <template #value>{{ stats.total }}</template>
@@ -631,7 +631,7 @@ onUnmounted(() => {
         <template #value>{{ stats.local }}</template>
         <span><Server /><b>{{ stats.total - stats.local }}</b> in the realm</span>
       </OverviewCell>
-      <OverviewCell v-else label="Nodes used" :icon="Server" tone="royal">
+      <OverviewCell v-else label="Nodes with runs" :icon="Server" tone="royal">
         <template #value>{{ stats.nodes.length }}</template>
         <span v-for="id in stats.nodes.slice(0, 2)" :key="id" class="min-w-0">
           <Server /><RouterLink :to="{ name: 'node', params: { nodeId: id } }" class="truncate hover:text-foreground hover:underline">{{ displayName(id) }}</RouterLink>
