@@ -59,11 +59,6 @@ export function sectionId(title: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-export const docsScreenshots = {
-  status: 'available' as const,
-  note: 'Screenshots come from a live portal walkthrough at desktop width. Highlighted frames mark the control the surrounding text refers to.',
-}
-
 // Copy in paragraphs, bullets, and steps may carry [label](target) links;
 // src/docs/inline.ts defines the concept:, page:, api:, and https:// targets.
 // Guides come first: they are the way in. Concepts below them form the wiki.

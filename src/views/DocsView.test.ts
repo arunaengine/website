@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { docsScreenshots, docsTopics } from '@/docs/v1'
+import { docsTopics } from '@/docs/v1'
 import { SETTINGS_TAB_ANCHORS, navAnchor, navEntries } from '@/components/layout/nav'
 
 // Every source file that can carry a data-tour anchor.
@@ -148,9 +148,7 @@ describe('versioned in-portal Docs', () => {
   it('ships walkthrough screenshots', async () => {
     const html = await renderTopic('')
 
-    expect(docsScreenshots.status).toBe('available')
-    expect(html).toContain('Screenshot status:')
-    expect(html).toContain(docsScreenshots.note)
+    expect(html).not.toContain('Screenshot status:')
     expect(JSON.stringify(docsTopics)).not.toMatch(/lorem ipsum/i)
 
     // Every screenshot is a shipped file; a figure is drawn inline instead.
