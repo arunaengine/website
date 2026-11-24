@@ -135,7 +135,7 @@ function onImportsCreated() {
       </TabsContent>
 
       <TabsContent v-if="shown('connectors')" value="list" class="space-y-3">
-        <ListImportTab :bucket="bucket" :node-id="nodeId" :source="connectorSource" :link="link" @started="emit('staged')" />
+        <ListImportTab :bucket="bucket" :prefix="prefix" :node-id="nodeId" :source="connectorSource" :link="link" @started="emit('staged')" />
       </TabsContent>
 
       <TabsContent value="other" class="space-y-3">

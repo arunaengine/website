@@ -82,6 +82,19 @@ describe('import from a list', () => {
     expect(createStagingJob).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'samples' }), 'node-2')
   })
 
+  it('saves the rows into the folder Add data names as the target', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('sample,url\nS01,https://x.org/S01.fq\n', { status: 200 })))
+    createStagingJob.mockClear()
+    const { root } = await mountApp(component, { props: { bucket: 'samples', prefix: 'runs/2026/', source, link: 'https://x.org/given.csv' } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect(content(root)).toContain('runs/2026/S01')
+    await click(button(root, 'Start import'))
+    const sent = (createStagingJob.mock.calls.at(-1) as unknown as [{ table: { rows: { target: string } } }])[0]
+    expect(sent.table.rows.target).toBe('runs/2026/{sample}')
+  })
+
   it('stages an uploaded list on the node it was uploaded to', async () => {
     vi.stubGlobal('fetch', vi.fn())
     createStagingJob.mockClear()
