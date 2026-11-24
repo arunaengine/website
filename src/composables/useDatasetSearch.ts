@@ -618,9 +618,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
 
   const peopleResults = ref<UserSearchHit[]>([])
   const peopleSearching = ref(false)
+  const peopleError = ref<string | null>(null)
   let peopleSeq = 0
   const runPeopleSearch = useDebounceFn(async (term: string) => {
     const seq = ++peopleSeq
+    peopleError.value = null
     // /access/users/search needs an authenticated session and at least two characters.
     if (term.length < 2 || !currentUser.value) {
       peopleResults.value = []
@@ -631,13 +633,16 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     try {
       const response = await searchUsers(term)
       if (seq === peopleSeq) peopleResults.value = response.users
-    } catch {
-      if (seq === peopleSeq) peopleResults.value = []
+    } catch (err) {
+      if (seq !== peopleSeq) return
+      peopleResults.value = []
+      peopleError.value = errorMessage(err)
     } finally {
       if (seq === peopleSeq) peopleSearching.value = false
     }
   }, 300)
   watch(q, (term) => void runPeopleSearch(term.trim()), { immediate: true })
+  const retryPeople = () => void runPeopleSearch(q.value.trim())
 
   function isFavourite(id: string) {
     return favouriteIds.value.includes(id)
@@ -747,6 +752,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     bucketsPartial,
     peopleResults,
     peopleSearching,
+    peopleError,
+    retryPeople,
   }
 }
 

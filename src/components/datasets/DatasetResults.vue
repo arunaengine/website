@@ -33,8 +33,9 @@ const {
   bucketsPartial,
   peopleResults,
   peopleSearching,
+  peopleError,
 } = props.state
-const { retrySearch, showKind } = props.state
+const { retrySearch, retryPeople, showKind } = props.state
 
 const { realm, currentUser } = useAruna()
 const { displayName: nodeDisplayName, isLocalNode } = useRealmNodes()
@@ -128,13 +129,17 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     </div>
   </section>
 
-  <section v-if="showKind('people') && (peopleResults.length || peopleSearching)" :aria-busy="peopleSearching">
+  <section v-if="showKind('people') && (peopleResults.length || peopleSearching || peopleError)" :aria-busy="peopleSearching">
     <div class="mb-3 flex items-center gap-2">
       <UserRound class="h-4 w-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Users</h2>
       <Spinner v-if="peopleSearching" show-label label="Searching…" />
-      <span v-else class="text-xs text-muted-foreground">{{ peopleResults.length }}</span>
+      <span v-else-if="!peopleError" class="text-xs text-muted-foreground">{{ peopleResults.length }}</span>
     </div>
+    <Notice v-if="peopleError && !peopleSearching" tone="error" class="mb-3 flex flex-wrap items-center gap-2">
+      <span>{{ peopleError }}</span>
+      <Button variant="outline" size="sm" class="ml-auto" @click="retryPeople">Retry</Button>
+    </Notice>
     <div class="flex flex-wrap gap-2 transition-opacity" :class="peopleSearching && peopleResults.length ? 'opacity-40' : ''">
       <RouterLink
         v-for="hit in peopleResults"
@@ -160,7 +165,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     :description="`No loaded group in ${realm.shortName} matched “${textQuery}”.`"
   />
   <EmptyState
-    v-else-if="textQuery && kindFilter === 'people' && !peopleSearching && !peopleResults.length"
+    v-else-if="textQuery && kindFilter === 'people' && !peopleSearching && !peopleResults.length && !peopleError"
     title="No matching users"
     :description="currentUser ? `No user in ${realm.shortName} matched “${textQuery}”.` : 'Sign in to search for users.'"
   />
