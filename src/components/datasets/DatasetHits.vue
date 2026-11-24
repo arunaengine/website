@@ -26,6 +26,7 @@ const {
   searchStale,
   textQuery,
   hiddenByProfile,
+  uncheckedByType,
   cursorEnabled,
   capped,
   truncated,
@@ -100,6 +101,9 @@ const { realm } = useAruna()
     </div>
     <p v-if="hiddenByProfile > 0" class="mt-3 text-xs text-muted-foreground">
       {{ hiddenByProfile }} result(s) without loaded details are hidden by the profile filter.
+    </p>
+    <p v-if="uncheckedByType > 0" class="mt-3 text-xs text-muted-foreground">
+      {{ uncheckedByType }} {{ uncheckedByType === 1 ? 'result' : 'results' }} could not be checked against the type filter.
     </p>
   </section>
 

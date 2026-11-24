@@ -513,6 +513,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       : 0,
   )
 
+  // An id-only hit has no loaded type, so a type filter keeps it unchecked.
+  const uncheckedByType = computed(() =>
+    typeFilter.value ? visibleResults.value.filter((line) => !line.doc).length : 0,
+  )
+
   // Search pages one opaque cursor at a time, so unlike browse there is no match
   // total and no addressable offset: the summary states the page number only, the
   // pager offers the pages already reached, and the page stays out of the URL
@@ -720,6 +725,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     searchResults,
     visibleResults,
     hiddenByProfile,
+    uncheckedByType,
     nodesQueried,
     nodesFailed,
     truncated,
