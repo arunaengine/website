@@ -96,6 +96,13 @@ const tab = computed({
   get: () => legacyTabs[routeTab.value] ?? routeTab.value,
   set: (next: string) => (routeTab.value = next),
 })
+// The docs button follows the open tab; a tab without a fitting topic shows none.
+const TAB_DOCS: Record<string, { topic: string; section?: string }> = {
+  access: { topic: 'storage-access' },
+  links: { topic: 'upload-data', section: 'Share with a link' },
+  assistant: { topic: 'assistant' },
+  keys: { topic: 'assistant', section: 'Where your provider keys are kept' },
+}
 
 // One refresh in the header reads the page and every panel's list again.
 const panelRevision = ref(0)
@@ -237,7 +244,7 @@ const { mode: appearance, setTheme } = useTheme()
 
 <template>
   <div>
-    <PageHeader title="Settings" :docs="{ topic: 'storage-access' }">
+    <PageHeader title="Settings" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <Button v-if="watchesAvailable && shown('watches')" variant="outline" size="sm" as-child>

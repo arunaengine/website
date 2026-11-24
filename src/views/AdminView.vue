@@ -80,6 +80,12 @@ const tab = useRouteTab(
   tabs.map((entry) => entry.id),
   'realm',
 )
+// The docs button follows the open tab; a tab without a fitting topic shows none.
+const TAB_DOCS: Record<string, { topic: string; section?: string }> = {
+  groups: { topic: 'realm-nodes-groups', section: 'Groups own your work' },
+  placement: { topic: 'data-to-compute', section: 'Placement policies and record placement' },
+  'data-placement': { topic: 'where-data-lives', section: 'Placement policies' },
+}
 
 const unitOptions = UNITS.map((u) => ({ value: u.value, label: u.value }))
 const U32_MAX = 4294967295
@@ -255,7 +261,7 @@ async function save() {
 
 <template>
   <div>
-    <PageHeader title="Realm administration" :docs="{ topic: 'data-to-compute', section: 'Placement policies and record placement' }">
+    <PageHeader title="Realm administration" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
