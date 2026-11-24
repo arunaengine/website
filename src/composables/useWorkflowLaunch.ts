@@ -30,6 +30,8 @@ import {
   type Schema,
   type ValueDiagnostic,
 } from '@/lib/workflows/schemaForm'
+import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
+import type { LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
 
 export const PLAN_DELAY_MS = 400
 
@@ -41,6 +43,8 @@ export interface LaunchOptions {
   version: Ref<string>
   /** The group the run belongs to and is counted against. */
   groupId: Ref<string>
+  /** Data picked in Data or a dataset; it fills the matching inputs after each schema load. */
+  handoff?: LaunchHandoff | null
 }
 
 export interface OutputTarget {
@@ -117,6 +121,10 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const dataset = ref<ResultsDataset>({ enabled: false, name: '', description: '', license: '', public: false })
   /** A node the user pinned the run to; empty lets the planner place by locality. */
   const pinnedNode = ref('')
+  /** FASTQ files of the handoff for a sample sheet field, until the user writes the sheet. */
+  const sheetOffer = shallowRef<{ pointer: string; files: PinnedInput[] } | null>(null)
+  /** Picks of the handoff that fit no input. */
+  const unmatched = shallowRef<LaunchItem[]>([])
 
   const version = computed(() => options.version.value || workflow.value?.latest_version || '')
   const form = computed(() => (schema.value ? buildForm(schema.value, values.value) : null))
@@ -155,6 +163,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       schema.value = document
       values.value = schemaDefaults(document)
       bindings.value = {}
+      applyHandoff(document, epoch)
       loadState.value = 'ready'
     } catch (cause) {
       if (!current() || active.signal.aborted) return
@@ -166,6 +175,18 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   watch([options.workflowId, options.version, sessionEpoch], () => void load(), { immediate: true })
 
   // ── Values and data ────────────────────────────────────────────────────────
+
+  /** Places the handed-over picks on this schema's fields; a handoff of another session is dropped. */
+  function applyHandoff(document: Schema, epoch: number) {
+    sheetOffer.value = null
+    unmatched.value = []
+    const handoff = options.handoff
+    if (!handoff || handoff.epoch !== epoch) return
+    const match = matchLaunchItems(buildForm(document, values.value), handoff.items)
+    for (const entry of match.binds) bind(entry.pointer, entry.pins, entry.many)
+    sheetOffer.value = match.sheet
+    unmatched.value = match.unmatched
+  }
 
   function setField(pointer: string, value: unknown) {
     values.value = setValue(values.value, pointer, value) as Record<string, unknown>
@@ -179,6 +200,13 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     bindings.value = next
     const urls = pins.map((pin) => `s3://${pin.bucket}/${pin.key}`)
     setField(pointer, pins.length ? (many ? urls : urls[0]) : undefined)
+  }
+
+  /** Binds a written sample sheet; the files its rows name travel with it as pinned inputs. */
+  function bindSheet(pointer: string, sheet: PinnedInput, files: PinnedInput[]) {
+    bindings.value = { ...bindings.value, [pointer]: [sheet, ...files] }
+    setField(pointer, `s3://${sheet.bucket}/${sheet.key}`)
+    if (sheetOffer.value?.pointer === pointer) sheetOffer.value = null
   }
 
   /** The first bound input in form order, required ones first: its node runs the run. */
@@ -372,6 +400,9 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     setField,
     bindings,
     bind,
+    bindSheet,
+    sheetOffer,
+    unmatched,
     primaryInput,
     routeNode,
     output,

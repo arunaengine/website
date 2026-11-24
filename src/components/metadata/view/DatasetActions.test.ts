@@ -6,6 +6,18 @@ import { button, compileClientComponent, content, element, flush, mountApp, modu
 const Passthrough = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
 const downloadProvenanceCrate = vi.fn()
+const workflowsOn = ref(false)
+const searchBuckets = vi.fn()
+const listBucketObjects = vi.fn()
+const listBuckets = vi.fn()
+const picker: { props: Record<string, unknown> | null } = { props: null }
+const Picker = defineComponent({
+  props: { open: Boolean, items: Array, origin: String, groupId: String },
+  setup: (props) => () => {
+    picker.props = { ...props }
+    return null
+  },
+})
 
 const component = compileClientComponent(new URL('./DatasetActions.vue', import.meta.url), {
   vue: VueRuntime,
@@ -25,9 +37,19 @@ const component = compileClientComponent(new URL('./DatasetActions.vue', import.
   '@/components/ui/DropdownMenuLabel.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Empty),
   '@/components/watches/WatchButton.vue': moduleDefault(Empty),
-  '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u1' }), toggleFavourite: vi.fn(), downloadProvenanceCrate }) },
+  '@/components/compute/workflows/WorkflowPickerDialog.vue': moduleDefault(Picker),
+  '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u1' }), toggleFavourite: vi.fn(), downloadProvenanceCrate, searchBuckets, listBucketObjects, sessionEpoch: ref(1) }) },
   '@/composables/useJobs': { useJobs: () => ({ jobsEnabled: ref(false) }) },
-  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => false }) },
+  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key === 'workflows' && workflowsOn.value }) },
+  '@/composables/useBucketCount': {
+    listBuckets,
+    nodesByBucket: (hits: Array<{ bucket: string; node_id: string }>, _target: unknown, local: (id: string) => boolean) =>
+      new Map(hits.map((hit) => [hit.bucket, local(hit.node_id) ? null : hit.node_id])),
+  },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isTarget: () => true, isLocalNode: (id: string | null) => id === 'node-1', localNodeId: ref('node-1') }) },
+  '@/composables/useS3': { useS3: () => ({ endpoint: ref(null) }) },
+  '@/lib/dataEntities': await import('@/lib/dataEntities'),
+  '@/lib/workflows/launchMatch': await import('@/lib/workflows/launchMatch'),
   '@/composables/useGlobalErrors': { reportGlobalError: vi.fn() },
   '@/lib/crateImport': { downloadCrateJson: vi.fn() },
   '@/lib/utils': { errorMessage: (cause: unknown) => String(cause), copyToClipboard: vi.fn() },
@@ -97,5 +119,53 @@ describe('dataset crate export', () => {
 
     expect(downloadProvenanceCrate).toHaveBeenCalledWith({ dataset: 'dataset-a' })
     expect(anchor.download).toBe('dataset-a.zip')
+  })
+})
+
+describe('dataset run workflow', () => {
+  const crate = {
+    '@graph': [
+      { '@id': 'ro-crate-metadata.json', about: { '@id': './' } },
+      { '@id': './', '@type': 'Dataset', hasPart: [{ '@id': 'a' }, { '@id': 'b' }, { '@id': 'c' }] },
+      { '@id': 'a', '@type': 'File', name: 'S1_R1.fq.gz', contentUrl: ['s3://reads/run/S1_R1.fq.gz', 's3://reads/run/S1_R1.fq.gz?versionId=V1'] },
+      { '@id': 'b', '@type': 'File', name: 'S1_R2.fq.gz', contentUrl: 's3://reads/run/S1_R2.fq.gz' },
+      { '@id': 'c', '@type': 'File', name: 'local.fq.gz', contentUrl: 's3://mine/local.fq.gz' },
+    ],
+  }
+  const stateWith = (value: unknown) => ({ ...viewState(), currentCrate: ref(value) })
+  const runItem = (root: Parameters<typeof element>[0]) => element(root, (node) => node.tag === 'div' && content(node).trim() === 'Run workflow')
+
+  it('is left out while workflows are off or the dataset has no file in a bucket', async () => {
+    workflowsOn.value = false
+    const off = await mountApp(component, { props: { state: stateWith(crate) } })
+    expect(content(off.root)).not.toContain('Run workflow')
+    off.app.unmount()
+    workflowsOn.value = true
+    const empty = await mountApp(component, { props: { state: stateWith(null) } })
+    expect(content(empty.root)).not.toContain('Run workflow')
+    empty.app.unmount()
+  })
+
+  it('pins each file to an exact version on the node that holds its bucket', async () => {
+    workflowsOn.value = true
+    picker.props = null
+    listBuckets.mockResolvedValue({ hits: [{ bucket: 'reads', node_id: 'node-2' }, { bucket: 'mine', node_id: 'node-1' }], complete: true })
+    listBucketObjects.mockImplementation(async (bucket: string, query: { prefix: string }) => ({ bucket, objects: [{ key: query.prefix, version_id: `listed-${query.prefix}` }], prefixes: [] }))
+    const { root, app } = await mountApp(component, { props: { state: stateWith(crate) } })
+
+    await (runItem(root).props.onClick as () => Promise<void>)()
+    await flush()
+
+    expect(listBucketObjects).toHaveBeenCalledWith('reads', { prefix: 'run/S1_R2.fq.gz', limit: 1 }, 'node-2')
+    expect(listBucketObjects).toHaveBeenCalledWith('mine', { prefix: 'local.fq.gz', limit: 1 }, null)
+    const opened = picker.props as Record<string, unknown> | null
+    expect(opened?.open).toBe(true)
+    expect(opened?.origin).toBe('dataset')
+    expect((opened?.items as Array<Record<string, unknown>>).map((item) => [item.key, item.version_id, item.source_node_id, item.dataset_id])).toEqual([
+      ['run/S1_R1.fq.gz', 'V1', 'node-2', 'record-1'],
+      ['run/S1_R2.fq.gz', 'listed-run/S1_R2.fq.gz', 'node-2', 'record-1'],
+      ['local.fq.gz', 'listed-local.fq.gz', 'node-1', 'record-1'],
+    ])
+    app.unmount()
   })
 })

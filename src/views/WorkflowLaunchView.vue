@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Starting a workflow: its inputs as a form from the version's JSON Schema, where the results go,
 // and beside them where the run would go and what moves, planned while the form changes.
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
@@ -14,12 +14,16 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import OutputTargetCard from '@/components/compute/workflows/OutputTargetCard.vue'
+import SampleSheetPreviewDialog from '@/components/compute/workflows/SampleSheetPreviewDialog.vue'
 import SchemaForm from '@/components/compute/workflows/SchemaForm.vue'
 import WorkflowPlanPreview from '@/components/compute/workflows/WorkflowPlanPreview.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useWorkflowLaunch } from '@/composables/useWorkflowLaunch'
+import { useWorkflowLaunchContext } from '@/composables/useWorkflowLaunchContext'
 import type { PinnedInput } from '@/lib/api/workflows'
+import { formatCount } from '@/lib/formatCount'
+import { formFields } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { FileInput, FolderOutput, MapPin, Play } from '@lucide/vue'
 
@@ -27,7 +31,9 @@ const route = useRoute()
 const router = useRouter()
 const workflowId = computed(() => String(route.params.workflowId ?? ''))
 const version = computed(() => (typeof route.query.version === 'string' ? route.query.version : ''))
-const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value) })
+// Data picked in Data or a dataset arrives once, for this workflow, and fills the matching inputs.
+const handoff = useWorkflowLaunchContext().take(workflowId.value)
+const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value), handoff })
 const { runTarget } = launch
 
 // The desktop says when the realm cannot be reached, so a realm run would not start.
@@ -46,6 +52,24 @@ function chooseVersion(next: string) {
 }
 
 const name = computed(() => launch.workflow.value?.name ?? 'Workflow')
+
+// A sample sheet field filled from picked FASTQ files: the user reviews the sheet before it is written.
+const sheet = ref<{ pointer: string; files: PinnedInput[] } | null>(null)
+const sheetField = computed(() => {
+  const pointer = sheet.value?.pointer
+  return pointer !== undefined && launch.form.value ? formFields(launch.form.value).find((field) => field.pointer === pointer) ?? null : null
+})
+const offerField = computed(() => {
+  const offer = launch.sheetOffer.value
+  return offer && launch.form.value ? formFields(launch.form.value).find((field) => field.pointer === offer.pointer) ?? null : null
+})
+function reviewSheet(pointer: string, files: PinnedInput[]) {
+  sheet.value = { pointer, files }
+}
+function useSheet(written: PinnedInput, files: PinnedInput[]) {
+  if (sheet.value) launch.bindSheet(sheet.value.pointer, written, files)
+  sheet.value = null
+}
 const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || (!runTarget.local.value && realmOffline.value))
 
 async function run() {
@@ -77,6 +101,13 @@ async function run() {
                 <Select :model-value="launch.version.value" :options="versionOptions" label="Version" aria-label="Version" class="h-8 w-48 font-mono text-xs" @update:model-value="chooseVersion" />
               </template>
             </SectionHeading>
+            <Notice v-if="launch.sheetOffer.value && offerField" tone="info" class="mb-4 flex flex-wrap items-center gap-2" data-sheet-offer>
+              <span class="flex-1">{{ formatCount(launch.sheetOffer.value.files.length) }} picked FASTQ {{ launch.sheetOffer.value.files.length === 1 ? 'file fits' : 'files fit' }} {{ offerField.title }} as a sample sheet.</span>
+              <Button variant="outline" size="sm" @click="reviewSheet(launch.sheetOffer.value.pointer, launch.sheetOffer.value.files)">Review sample sheet</Button>
+            </Notice>
+            <Notice v-if="launch.unmatched.value.length" tone="warning" class="mb-4" data-unmatched>
+              {{ formatCount(launch.unmatched.value.length) }} picked {{ launch.unmatched.value.length === 1 ? 'item fits' : 'items fit' }} no input of this workflow.
+            </Notice>
             <SchemaForm
               v-if="launch.form.value"
               :form="launch.form.value"
@@ -85,6 +116,7 @@ async function run() {
               :diagnostics="launch.byField.value"
               @set="launch.setField"
               @bind="(pointer: string, pins: PinnedInput[], many: boolean) => launch.bind(pointer, pins, many)"
+              @sheet="reviewSheet"
             />
           </section>
           <section class="surface p-5">
@@ -135,5 +167,15 @@ async function run() {
         </aside>
       </div>
     </div>
+
+    <SampleSheetPreviewDialog
+      v-if="sheet && sheetField"
+      :open="Boolean(sheet)"
+      :field="sheetField"
+      :files="sheet.files"
+      :group-id="activeGroupId ?? ''"
+      @update:open="(open: boolean) => { if (!open) sheet = null }"
+      @bind="useSheet"
+    />
   </div>
 </template>

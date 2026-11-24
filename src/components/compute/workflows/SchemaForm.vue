@@ -24,6 +24,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'set', pointer: string, value: unknown): void
   (e: 'bind', pointer: string, pins: PinnedInput[], many: boolean): void
+  (e: 'sheet', pointer: string, files: PinnedInput[]): void
 }>()
 
 const PATHS: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path', 'pattern', 'sample-sheet'])
@@ -126,6 +127,7 @@ function addItem(field: FormField) {
             :invalid="messages(row.field).length > 0"
             @bind="(pins: PinnedInput[], many: boolean) => emit('bind', row.field.pointer, pins, many)"
             @text="(text: string) => emit('set', row.field.pointer, text || undefined)"
+            @sheet="(files: PinnedInput[]) => emit('sheet', row.field.pointer, files)"
           />
           <div v-else-if="row.type === 'list'" class="flex items-center gap-2">
             <span class="text-xs text-muted-foreground">{{ row.field.children.length }} {{ row.field.children.length === 1 ? 'item' : 'items' }}</span>

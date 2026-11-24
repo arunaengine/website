@@ -9,7 +9,7 @@ import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import type { RowAction } from '@/lib/objectListing'
 import { computed } from 'vue'
-import { Copy, Download, Eye, Folder, FolderInput, Globe, Info, Ellipsis, Link2, Pencil, Share2, Trash2 } from '@lucide/vue'
+import { Copy, Download, Eye, Folder, FolderInput, Globe, Info, Ellipsis, Link2, Pencil, Share2, Trash2, Workflow } from '@lucide/vue'
 
 const props = defineProps<{
   name: string
@@ -22,10 +22,12 @@ const props = defineProps<{
   links?: boolean
   /** Why this bucket cannot have share links; Share then shows disabled with it. */
   linkReason?: string | null
+  /** Workflows are on, so the row can start a workflow run. */
+  workflows?: boolean
 }>()
 const emit = defineEmits<{ (e: 'pick', action: RowAction): void }>()
 
-const ICONS = { open: Folder, details: Info, preview: Eye, download: Download, rename: Pencil, move: FolderInput, copy: Copy, share: Link2, 'share-link': Share2, access: Globe, delete: Trash2, purge: Trash2 }
+const ICONS = { open: Folder, details: Info, preview: Eye, download: Download, rename: Pencil, move: FolderInput, copy: Copy, share: Link2, 'share-link': Share2, access: Globe, 'run-workflow': Workflow, delete: Trash2, purge: Trash2 }
 const LABELS: Record<RowAction, string> = {
   open: 'Open',
   details: 'Details',
@@ -37,6 +39,7 @@ const LABELS: Record<RowAction, string> = {
   share: 'Copy link for members',
   'share-link': 'Share',
   access: 'Make public',
+  'run-workflow': 'Run workflow',
   delete: 'Delete',
   purge: 'Delete permanently…',
 }
@@ -46,7 +49,8 @@ const groups = computed<RowAction[][]>(() => {
   const change: RowAction[] = props.folder ? ['copy', 'move'] : ['copy', 'move', 'share']
   if (props.links) change.unshift('share-link')
   if (props.access) change.push('access')
-  return [props.folder ? ['open', 'details', 'rename'] : ['preview', 'download', 'rename'], change, ['delete', 'purge']]
+  const run: RowAction[][] = props.workflows ? [['run-workflow']] : []
+  return [props.folder ? ['open', 'details', 'rename'] : ['preview', 'download', 'rename'], change, ...run, ['delete', 'purge']]
 })
 
 function blocked(action: RowAction): boolean {

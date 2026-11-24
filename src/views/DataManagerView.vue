@@ -38,10 +38,12 @@ import ObjectBrowser from '@/components/data/manager/ObjectBrowser.vue'
 import UploadPanel from '@/components/data/manager/UploadPanel.vue'
 import VisitorData from '@/components/data/VisitorData.vue'
 import NewNotebookDialog from '@/components/notebook/NewNotebookDialog.vue'
+import WorkflowPickerDialog from '@/components/compute/workflows/WorkflowPickerDialog.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useDataManager } from '@/composables/useDataManager'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { providePageContext } from '@/composables/usePageContext'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useS3, s3ErrorMessage } from '@/composables/useS3'
 import { folderNameProblem } from '@/lib/bucketName'
 import { isDesktop } from '@/lib/desktop'
@@ -50,13 +52,15 @@ import { mockBucket } from '@/lib/distributedMockData'
 import type { BindSource } from '@/lib/bindSource'
 import { placeName, placeTitle } from '@/lib/bucketPlace'
 import type { PublicTarget } from '@/lib/publicAccess'
+import type { TransferSource } from '@/lib/objectMove'
+import type { LaunchItem } from '@/lib/workflows/launchMatch'
 import { computed, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import type { ObjectSearchHit, ShareTarget } from '@/lib/api'
 import { ArrowLeft, ChevronDown, KeyRound, Server, ShieldAlert } from '@lucide/vue'
 
-const { bootstrapped, currentUser, myGroups } = useAruna()
+const { bootstrapped, currentUser, myGroups, sessionEpoch } = useAruna()
 const s3 = useS3()
 const desktop = isDesktop()
 
@@ -157,6 +161,56 @@ function openPublicAccess(targets: PublicTarget[]) {
   publicTargets.value = targets
   publicOpen.value = true
 }
+
+// ── Run a workflow ──────────────────────────────────────────────────────────
+// Each ticked file is pinned to the version its node holds now, on the node that holds the
+// bucket; a folder has no version and is read as it is when the run starts.
+const { shown } = usePortalFeatures()
+const workflowItems = ref<LaunchItem[]>([])
+const workflowOpen = ref(false)
+const workflowBusy = ref(false)
+const workflowError = ref<string | null>(null)
+let workflowRun = 0
+
+async function runWorkflow(sources: TransferSource[]) {
+  const id = ++workflowRun
+  const epoch = sessionEpoch.value
+  const place = { bucket: bucket.value, node: remoteNodeId.value }
+  const holder = place.node ?? realmNodes.localNodeId.value ?? null
+  const current = () => id === workflowRun && epoch === sessionEpoch.value && bucket.value === place.bucket && remoteNodeId.value === place.node
+  const files = sources.filter((source) => !source.folder)
+  workflowBusy.value = true
+  workflowError.value = null
+  try {
+    const heads: Array<Awaited<ReturnType<typeof s3.headObject>>> = new Array(files.length)
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(4, files.length) }, async () => {
+      while (next < files.length && current()) {
+        const at = next++
+        heads[at] = await s3.headObject(place.bucket, files[at].key, place.node)
+      }
+    }))
+    if (!current()) return
+    const items: LaunchItem[] = sources.filter((source) => source.folder).map((source) => ({ kind: 'folder', bucket: place.bucket, key: source.key, version_id: '', source_node_id: holder }))
+    files.forEach((source, at) => {
+      const head = heads[at]
+      if (!head.versionId) throw new Error(`${source.key} has no version to pin.`)
+      items.push({ kind: 'file', bucket: place.bucket, key: source.key, version_id: head.versionId, source_node_id: holder, size_bytes: head.size ?? null, media_type: head.contentType ?? null })
+    })
+    workflowItems.value = items
+    workflowOpen.value = true
+  } catch (cause) {
+    if (current()) workflowError.value = s3ErrorMessage(cause, place.bucket)
+  } finally {
+    if (id === workflowRun) workflowBusy.value = false
+  }
+}
+watch([bucket, remoteNodeId, sessionEpoch], () => {
+  workflowRun++
+  workflowBusy.value = false
+  workflowError.value = null
+  workflowOpen.value = false
+})
 
 // ── Share links ─────────────────────────────────────────────────────────────
 const shareOpen = ref(false)
@@ -502,6 +556,9 @@ async function createFolder() {
         <Notice v-if="uploadPending && !bucket" :class="narrow ? '' : 'col-span-2'">
           Choose a bucket to upload files to.
         </Notice>
+        <Notice v-if="workflowBusy || workflowError" :tone="workflowError ? 'error' : 'info'" :class="narrow ? '' : 'col-span-2'">
+          {{ workflowError ?? 'Reading the exact versions of the picked files…' }}
+        </Notice>
 
         <!-- A narrow view without an open bucket shows the list itself instead of the title picker. -->
         <BucketSidebar
@@ -529,11 +586,13 @@ async function createFolder() {
           :manager="manager"
           :set-id="exampleBucket ? null : bucketSetId"
           :notebooks="notebooksView"
+          :workflows="shown('workflows')"
           @add-data="addDataOpen = true"
           @new-folder="openNewFolder"
           @new-notebook="newNotebookOpen = true"
           @sync-to-computer="openBindDialog"
           @public-access="openPublicAccess"
+          @run-workflow="runWorkflow"
           @share-link="openShareLink"
           @new-bucket="newBucketOpen = true"
           @open-hit="openFound"
@@ -573,6 +632,13 @@ async function createFolder() {
       :prefix="s3Prefix"
       :group-id="activeGroupId ?? ''"
       :node-id="remoteNodeId"
+    />
+    <WorkflowPickerDialog
+      :open="workflowOpen"
+      :items="workflowItems"
+      origin="data"
+      :group-id="activeGroupId ?? null"
+      @update:open="(open: boolean) => (workflowOpen = open)"
     />
 
     <BindFolderDialog

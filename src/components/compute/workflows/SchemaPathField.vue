@@ -15,6 +15,7 @@ import BucketChooser from './BucketChooser.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
+import { isFastq } from '@/lib/workflows/sampleSheet'
 import type { FormField } from '@/lib/workflows/schemaForm'
 import { X } from '@lucide/vue'
 
@@ -30,6 +31,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'bind', pins: PinnedInput[], many: boolean): void
   (e: 'text', value: string): void
+  /** FASTQ files picked for a sample sheet field: the sheet is built from them first. */
+  (e: 'sheet', files: PinnedInput[]): void
 }>()
 
 const { localNodeId } = useRealmNodes()
@@ -54,6 +57,11 @@ function add(pick: RemotePick) {
   // A folder has no version of its own; the run reads it as it is when the run starts.
   const dirs = folders.value ? pick.folders.map((folder) => ({ bucket: bucket.value!.bucket, key: folder.prefix, version_id: '', source_node_id: node })) : []
   const picked = [...files, ...dirs]
+  if (props.field.kind === 'sample-sheet' && files.length && files.every((file) => isFastq(file.key))) {
+    emit('sheet', files)
+    browsing.value = false
+    return
+  }
   if (!picked.length) {
     pickNote.value = kind.value === 'directory' ? 'This input takes a folder.' : 'This input takes a file.'
     return
@@ -64,6 +72,8 @@ function add(pick: RemotePick) {
 }
 
 function remove(index: number) {
+  // A sample sheet travels with the reads it names; removing any part removes the sheet.
+  if (props.field.kind === 'sample-sheet') return emit('bind', [], false)
   emit('bind', list.value.filter((_, at) => at !== index), Boolean(props.many))
 }
 </script>

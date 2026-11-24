@@ -97,7 +97,8 @@ import {
 } from '@lucide/vue'
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
-const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null }>()
+// `workflows`: rows and ticked rows can start a workflow run.
+const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean }>()
 const emit = defineEmits<{
   (e: 'add-data'): void
   (e: 'new-folder'): void
@@ -107,6 +108,7 @@ const emit = defineEmits<{
   (e: 'share-link', target: ShareTarget): void
   (e: 'new-bucket'): void
   (e: 'open-hit', hit: ObjectSearchHit): void
+  (e: 'run-workflow', sources: TransferSource[]): void
 }>()
 
 const s3 = useS3()
@@ -503,6 +505,7 @@ function onBarAction(action: SelectionAction) {
   if (action === 'download') void downloadSelected()
   else if (action === 'zip') openArchive()
   else if (action === 'access') emit('public-access', publicTargets())
+  else if (action === 'run-workflow') emit('run-workflow', selectedSources())
   else if (action === 'delete') deleteSelection()
   else openTransfer(action, selectedSources())
 }
@@ -515,6 +518,7 @@ function onObjectAction(object: ObjectEntry, action: RowAction) {
   else if (action === 'share-link') emit('share-link', { kind: 'object', bucket: bucket.value, key })
   else if (action === 'download') void locked.download(object)
   else if (action === 'access') emit('public-access', [{ kind: 'file', bucket: bucket.value, key }])
+  else if (action === 'run-workflow') emit('run-workflow', [{ key, folder: false }])
   else if (action === 'delete' || action === 'purge') deleteObject(object, action === 'purge')
   else if (action !== 'open') openTransfer(action, [{ key, folder: false }])
 }
@@ -526,6 +530,7 @@ function onFolderAction(folder: FolderEntry, action: RowAction) {
   else if (action === 'share') void share([key])
   else if (action === 'share-link') emit('share-link', { kind: 'folder', bucket: bucket.value, prefix: key })
   else if (action === 'access') emit('public-access', [{ kind: 'folder', bucket: bucket.value, key }])
+  else if (action === 'run-workflow') emit('run-workflow', [{ key, folder: true }])
   else if (action === 'delete' || action === 'purge') deleteFolder(folder, action === 'purge')
   else if (action !== 'download' && action !== 'preview') openTransfer(action, [{ key, folder: true }])
 }
@@ -916,7 +921,7 @@ async function onDrop(event: DragEvent) {
             <col class="w-[132px]" />
           </colgroup>
           <thead class="text-xs text-muted-foreground @max-[600px]:hidden">
-            <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 1" :locked="zipBlocked" :started="zipStarted" @action="onBarAction" />
+            <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 1" :locked="zipBlocked" :started="zipStarted" :workflows="workflows" @action="onBarAction" />
             <tr v-else class="border-b border-border">
               <th class="p-0">
                 <label class="flex h-11 w-11 items-center justify-center">
@@ -1005,6 +1010,7 @@ async function onDrop(event: DragEvent) {
                     :access="Boolean(activeGroupId)"
                     :links="linksShown"
                     :link-reason="linkReason"
+                    :workflows="workflows"
                     @pick="(action: RowAction) => onFolderAction(folder, action)"
                   />
                 </div>
@@ -1091,6 +1097,7 @@ async function onDrop(event: DragEvent) {
                     :access="Boolean(activeGroupId)"
                     :links="linksShown"
                     :link-reason="linkReason"
+                    :workflows="workflows"
                     @pick="(action: RowAction) => onObjectAction(object, action)"
                   />
                 </div>
@@ -1173,7 +1180,7 @@ async function onDrop(event: DragEvent) {
         </div>
         <template v-if="selectedCount">
           <div class="hidden h-16 @max-[600px]:block md:!hidden" aria-hidden="true" />
-          <SelectionBar bottom :manager="manager" :locked="zipBlocked" class="hidden @max-[600px]:flex" @action="onBarAction" />
+          <SelectionBar bottom :manager="manager" :locked="zipBlocked" :workflows="workflows" class="hidden @max-[600px]:flex" @action="onBarAction" />
         </template>
         </template>
         <button

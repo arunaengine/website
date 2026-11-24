@@ -29,6 +29,7 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
 
 const Api = await import('@/lib/api/workflows')
 const Launch = await import('@/composables/useWorkflowLaunch')
+const Handoff = await import('@/composables/useWorkflowLaunchContext')
 
 // Reads are required and pick the node; the reference is optional and may sit elsewhere.
 const SCHEMA = {
@@ -47,9 +48,9 @@ const settle = async () => {
 }
 const clientOf = (call: unknown[]) => (call.find((arg) => Boolean(arg) && typeof arg === 'object' && 'baseUrl' in (arg as object)) as ApiClientOptions).baseUrl
 
-function mountLaunch() {
+function mountLaunch(handoff: import('@/composables/useWorkflowLaunchContext').LaunchHandoff | null = null) {
   const scope = effectScope()
-  const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId: ref('wf-1'), version: ref(''), groupId: ref('g1') }))!
+  const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId: ref('wf-1'), version: ref(''), groupId: ref('g1'), handoff }))!
   return { launch, scope }
 }
 
@@ -158,6 +159,113 @@ describe('starting a workflow run', () => {
   })
 })
 
+// ── Starting from picked data ────────────────────────────────────────────────
+
+type Item = import('@/lib/workflows/launchMatch').LaunchItem
+const file = (key: string, node: string, bucket = 'reads'): Item => ({ kind: 'file', bucket, key, version_id: `v-${key}`, source_node_id: node })
+const handoffOf = (items: Item[], epoch = 1) => ({ workflowId: 'wf-1', epoch, origin: 'data' as const, groupId: 'g1', items })
+const exact = (item: Item) => ({ bucket: item.bucket, key: item.key, version_id: item.version_id, source_node_id: item.source_node_id })
+
+describe('starting a run from Data or a dataset', () => {
+  it('binds a picked file with its exact version and plans and starts on the node that holds it', async () => {
+    vi.useFakeTimers()
+    const reads = file('run/S1.fastq.gz', 'node-3')
+    const { launch, scope } = mountLaunch(handoffOf([reads]))
+    await settle()
+
+    expect(launch.bindings.value).toEqual({ '/reads': exact(reads) })
+    expect(launch.values.value.reads).toBe('s3://reads/run/S1.fastq.gz')
+    expect(launch.routeNode.value).toBe('node-3')
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe('https://node-3.test/api/v1')
+    await launch.submit()
+    const [body, , client] = vi.mocked(Api.startWorkflowRun).mock.calls[0]
+    expect(client.baseUrl).toBe('https://node-3.test/api/v1')
+    expect(body.inputs).toEqual({ '/reads': exact(reads) })
+    scope.stop()
+  })
+
+  it('puts many files of a format on the list field that takes it and one FASTA on its own field', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: {
+        alignments: { type: 'array', items: { type: 'string', format: 'file-path', fileFormat: 'edam:format_2572' } },
+        reference: { type: 'string', format: 'file-path', fileFormat: 'http://edamontology.org/format_1929' },
+        outdir: { type: 'string', format: 'directory-path' },
+      },
+    })
+    const first = file('a.bam', 'node-2')
+    const second = file('b.bam', 'node-2')
+    const fasta = file('ref/genome.fa', 'node-2', 'refs')
+    const folder: Item = { kind: 'folder', bucket: 'reads', key: 'out/', version_id: '', source_node_id: 'node-2' }
+    const notes = file('notes.txt', 'node-2')
+    const { launch, scope } = mountLaunch(handoffOf([first, fasta, second, folder, notes]))
+    await settle()
+
+    expect(launch.bindings.value).toEqual({
+      '/alignments': [exact(first), exact(second)],
+      '/reference': exact(fasta),
+      '/outdir': exact(folder),
+    })
+    expect(launch.unmatched.value.map((item) => item.key)).toEqual(['notes.txt'])
+    scope.stop()
+  })
+
+  it('offers picked FASTQ files as a sample sheet and binds the written sheet with the reads it names', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      required: ['input'],
+      properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', title: 'Samples' } },
+    })
+    const mates = [file('S1_R1.fastq.gz', 'node-2'), file('S1_R2.fastq.gz', 'node-2')]
+    const { launch, scope } = mountLaunch(handoffOf(mates))
+    await settle()
+
+    expect(launch.bindings.value).toEqual({})
+    expect(launch.sheetOffer.value).toEqual({ pointer: '/input', files: mates.map(exact) })
+    const sheet = { bucket: 'reads', key: 'samplesheet.csv', version_id: 'v-sheet', source_node_id: 'node-2' }
+    launch.bindSheet('/input', sheet, mates.map(exact))
+    await settle()
+    expect(launch.sheetOffer.value).toBeNull()
+    expect(launch.bindings.value).toEqual({ '/input': [sheet, ...mates.map(exact)] })
+    expect(launch.values.value.input).toBe('s3://reads/samplesheet.csv')
+    expect(launch.routeNode.value).toBe('node-2')
+    scope.stop()
+  })
+
+  it('ignores picks of an earlier session', async () => {
+    const { launch, scope } = mountLaunch(handoffOf([file('S1.fastq.gz', 'node-2')], 0))
+    await settle()
+    expect(launch.bindings.value).toEqual({})
+    expect(launch.routeNode.value).toBeNull()
+    scope.stop()
+  })
+})
+
+describe('the handoff between pages', () => {
+  it('hands the picks to the launch of the same workflow once, and to no other', () => {
+    const handoff = Handoff.useWorkflowLaunchContext()
+    const items = [file('S1.fastq.gz', 'node-2')]
+    handoff.stash('wf-1', items, 'dataset', 'g1')
+    items[0].version_id = 'changed later'
+    expect(handoff.take('wf-1')?.items).toEqual([file('S1.fastq.gz', 'node-2')])
+    expect(handoff.take('wf-1')).toBeNull()
+
+    handoff.stash('wf-2', items, 'data')
+    expect(handoff.take('wf-1')).toBeNull()
+    expect(handoff.take('wf-2')).toBeNull()
+  })
+
+  it('drops the picks when the session changes', async () => {
+    const handoff = Handoff.useWorkflowLaunchContext()
+    handoff.stash('wf-1', [file('S1.fastq.gz', 'node-2')], 'data')
+    sessionEpoch.value = 2
+    await settle()
+    expect(handoff.held.value).toBeNull()
+    expect(handoff.take('wf-1')).toBeNull()
+  })
+})
+
 // ── The page ─────────────────────────────────────────────────────────────────
 
 const Plain = (tag: string) => defineComponent({
@@ -171,6 +279,14 @@ const Toggle = defineComponent({
     h('button', { 'aria-pressed': option.value === props.modelValue, onClick: () => emit('update:modelValue', option.value) }, option.label))),
 })
 const Empty = defineComponent(() => () => null)
+const sheetDialog: { props: Record<string, unknown> | null } = { props: null }
+const SheetDialog = defineComponent({
+  props: { open: Boolean, field: Object, files: Array, groupId: String },
+  setup: (props) => () => {
+    sheetDialog.props = { ...props }
+    return h('section', { 'data-sheet-dialog': '' })
+  },
+})
 const sync = { load: vi.fn(), state: ref('ready'), status: ref({ realmReachable: false }) }
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
@@ -189,12 +305,16 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
   '@/components/compute/workflows/OutputTargetCard.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/SampleSheetPreviewDialog.vue': moduleDefault(SheetDialog),
   '@/components/compute/workflows/SchemaForm.vue': moduleDefault(Empty),
   '@/components/compute/workflows/WorkflowPlanPreview.vue': moduleDefault(Empty),
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useDeviceSync': { useDeviceSync: () => sync },
   '@/composables/useWorkflowLaunch': Launch,
+  '@/composables/useWorkflowLaunchContext': Handoff,
   '@/lib/api/workflows': {},
+  '@/lib/formatCount': await import('@/lib/formatCount'),
+  '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
   '@/lib/desktop': { isDesktop: () => true },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
 })
@@ -218,6 +338,33 @@ describe('the launch page in the desktop', () => {
     expect(runTarget.local.value).toBe(true)
     expect(offline(mounted.root)).toBe(false)
     expect(runButton(mounted.root).props.disabled).toBe(false)
+    mounted.app.unmount()
+  })
+})
+
+describe('the launch page with picked FASTQ files', () => {
+  it('offers the sample sheet and opens its review for the sheet field', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', title: 'Samples' } },
+    })
+    const mates = [file('S1_R1.fq.gz', 'node-2'), file('S1_R2.fq.gz', 'node-2')]
+    Handoff.useWorkflowLaunchContext().stash('wf-1', mates, 'data')
+    sheetDialog.props = null
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+
+    const offer = nodes(mounted.root).find((node) => node.props['data-sheet-offer'] !== undefined)!
+    expect(content(offer)).toContain('2 picked FASTQ files fit Samples as a sample sheet.')
+    const review = nodes(offer).find((node) => node.tag === 'button' && content(node).includes('Review sample sheet'))!
+    ;(review.props.onClick as () => void)()
+    await flush()
+    // Read through a cast: the reset above narrows the field to null for the checker.
+    const opened = sheetDialog.props as Record<string, unknown> | null
+    expect(opened?.open).toBe(true)
+    expect((opened?.field as { pointer: string }).pointer).toBe('/input')
+    expect(opened?.files).toEqual(mates.map(exact))
     mounted.app.unmount()
   })
 })

@@ -1,0 +1,178 @@
+<script setup lang="ts">
+// A sample sheet from picked FASTQ files: the mates pair into rows, the user checks names and the
+// other columns, and the sheet is written next to the first read on the node that holds it. The
+// written version is pinned and bound with the reads it names.
+import { computed, ref, watch } from 'vue'
+import Button from '@/components/ui/Button.vue'
+import DetailDialog from '@/components/ui/DetailDialog.vue'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
+import Notice from '@/components/ui/Notice.vue'
+import Select from '@/components/ui/Select.vue'
+import Spinner from '@/components/ui/Spinner.vue'
+import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
+import { useS3 } from '@/composables/useS3'
+import type { PinnedInput } from '@/lib/api/workflows'
+import { formatCount } from '@/lib/formatCount'
+import { errorMessage } from '@/lib/utils'
+import { checkSheet, delimiterOf, pairReads, sheetColumns, sheetFiles, sheetText, type SheetRow } from '@/lib/workflows/sampleSheet'
+import type { FormField } from '@/lib/workflows/schemaForm'
+
+const props = defineProps<{
+  open: boolean
+  field: FormField
+  files: PinnedInput[]
+  /** The group whose session writes the sheet. */
+  groupId: string
+}>()
+const emit = defineEmits<{
+  (e: 'update:open', open: boolean): void
+  (e: 'bind', sheet: PinnedInput, files: PinnedInput[]): void
+}>()
+
+const { sessionEpoch } = useAruna()
+const s3 = useS3()
+
+const columns = computed(() => sheetColumns(props.field.sheetSchema))
+const extraColumns = computed(() => columns.value.filter((column) => column.role === 'text'))
+const rows = ref<SheetRow[]>([])
+const skipped = ref(0)
+const path = ref('')
+const first = computed(() => rows.value[0]?.first ?? null)
+
+function stamp(now = new Date()): string {
+  const two = (value: number) => String(value).padStart(2, '0')
+  return `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`
+}
+
+// Each opening starts from the picked files again; edits of an earlier opening are not kept.
+watch(() => [props.open, props.files] as const, ([open]) => {
+  if (!open) return
+  const paired = pairReads(props.files)
+  rows.value = paired.rows
+  skipped.value = paired.skipped.length
+  const key = paired.rows[0]?.first.key ?? ''
+  path.value = `${key.slice(0, key.lastIndexOf('/') + 1)}samplesheet-${stamp()}.csv`
+  saveError.value = null
+}, { immediate: true })
+
+const { page, pageSize, shown, total, paged } = usePagedList(rows)
+const problems = computed(() => checkSheet(rows.value, columns.value))
+const rowNumber = (row: SheetRow) => rows.value.indexOf(row)
+
+function setSample(row: SheetRow, value: string | number) {
+  row.sample = String(value).trim().replace(/\s+/g, '_')
+}
+function setCell(row: SheetRow, name: string, value: string | number) {
+  row.cells = { ...row.cells, [name]: String(value) }
+}
+const choiceOptions = (choices: string[]) => choices.map((choice) => ({ value: choice, label: choice }))
+const fileName = (pin: PinnedInput | null) => (pin ? pin.key.split('/').pop() ?? pin.key : '')
+
+const saving = ref(false)
+const saveError = ref<string | null>(null)
+let generation = 0
+
+async function save() {
+  const target = first.value
+  const key = path.value.trim().replace(/^\/+/, '')
+  if (!target || !key || problems.value.length || saving.value) return
+  const id = ++generation
+  const epoch = sessionEpoch.value
+  const current = () => id === generation && epoch === sessionEpoch.value && props.open
+  saving.value = true
+  saveError.value = null
+  try {
+    const text = sheetText(rows.value, columns.value, delimiterOf(key))
+    const node = target.source_node_id ?? null
+    const reference = await s3.referenceForNode(node, props.groupId)
+    if (!current()) return
+    const written = await s3.putTextObject(target.bucket, key, text, delimiterOf(key) === '\t' ? 'text/tab-separated-values' : 'text/csv', node, reference)
+    if (!current()) return
+    if (!written.versionId) {
+      saveError.value = 'The node kept no version of the sheet, so the run could not pin it.'
+      return
+    }
+    emit('bind', { bucket: target.bucket, key, version_id: written.versionId, source_node_id: node }, sheetFiles(rows.value))
+    emit('update:open', false)
+  } catch (cause) {
+    if (current()) saveError.value = errorMessage(cause)
+  } finally {
+    if (id === generation) saving.value = false
+  }
+}
+</script>
+
+<template>
+  <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
+    <template #header>
+      <h2 class="text-base font-semibold text-foreground">Sample sheet for {{ field.title }}</h2>
+      <p class="mt-0.5 text-xs text-muted-foreground">
+        {{ formatCount(rows.length) }} {{ rows.length === 1 ? 'row' : 'rows' }} from {{ formatCount(files.length - skipped) }} FASTQ {{ files.length - skipped === 1 ? 'file' : 'files' }}.
+        <template v-if="skipped">{{ formatCount(skipped) }} other {{ skipped === 1 ? 'file is' : 'files are' }} left out.</template>
+      </p>
+    </template>
+    <div class="space-y-4">
+      <div class="overflow-x-auto rounded-md border border-border">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="pl-3">Sample</th>
+              <th>First read</th>
+              <th>Second read</th>
+              <th v-for="column in extraColumns" :key="column.name">{{ column.name }}<span v-if="column.required" class="text-destructive" aria-hidden="true"> *</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in shown" :key="`${row.first.bucket}/${row.first.key}`">
+              <td class="pl-3">
+                <Input :model-value="row.sample" class="h-8 w-40 font-mono text-xs" :aria-label="`Sample of ${fileName(row.first)}`" @update:model-value="(value: string | number) => setSample(row, value)" />
+              </td>
+              <td class="max-w-[14rem] truncate font-mono text-xs" :title="`s3://${row.first.bucket}/${row.first.key}`">{{ fileName(row.first) }}</td>
+              <td class="max-w-[14rem] truncate font-mono text-xs" :title="row.second ? `s3://${row.second.bucket}/${row.second.key}` : undefined">{{ fileName(row.second) || 'Single-end' }}</td>
+              <td v-for="column in extraColumns" :key="column.name">
+                <Select
+                  v-if="column.choices"
+                  :model-value="row.cells[column.name] ?? column.default ?? ''"
+                  :options="choiceOptions(column.choices)"
+                  :aria-label="`${column.name} of row ${rowNumber(row) + 1}`"
+                  class="h-8 w-36 text-xs"
+                  @update:model-value="(value: string) => setCell(row, column.name, value)"
+                />
+                <Input
+                  v-else
+                  :model-value="row.cells[column.name] ?? column.default ?? ''"
+                  class="h-8 w-36 text-xs"
+                  :aria-label="`${column.name} of row ${rowNumber(row) + 1}`"
+                  @update:model-value="(value: string | number) => setCell(row, column.name, value)"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
+      </div>
+      <Notice v-if="problems.length" tone="error" :lines="problems.map((problem) => (problem.row === null ? problem.message : `Row ${problem.row + 1}: ${problem.message}`))" />
+      <label class="grid gap-1 text-sm">
+        <span class="text-muted-foreground">Write the sheet to</span>
+        <span class="flex flex-wrap items-center gap-2">
+          <span v-if="first" class="font-mono text-xs text-foreground">s3://{{ first.bucket }}/</span>
+          <Input v-model="path" class="h-8 min-w-0 flex-1 font-mono text-xs" aria-label="Sheet path" />
+          <NodeLabel v-if="first?.source_node_id" :node-id="first.source_node_id" size="sm" />
+        </span>
+      </label>
+    </div>
+    <template #footer>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <Notice v-if="saveError" tone="error" class="mr-auto">{{ saveError }}</Notice>
+        <Button variant="ghost" @click="emit('update:open', false)">Cancel</Button>
+        <Button :disabled="!first || !path.trim() || problems.length > 0 || saving" @click="save">
+          <Spinner v-if="saving" label="Writing" class="text-current" />
+          Write and use sheet
+        </Button>
+      </div>
+    </template>
+  </DetailDialog>
+</template>
