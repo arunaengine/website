@@ -392,7 +392,7 @@ const stats = computed(() => {
   }
 })
 const statsNote = computed(() =>
-  otherNodes.value.failed.length || moreListed.value || olderHidden.value
+  otherNodes.value.failed.length || workflowFailed.value.length || workflowTruncated.value.length || moreListed.value || olderHidden.value
     ? 'Counts the loaded runs only.'
     : undefined)
 
@@ -613,7 +613,7 @@ onUnmounted(() => {
     <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
 
     <section v-if="painted && shellState === 'ready'">
-    <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below." />
+    <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below. Finished tool runs and notebook sessions count from the last 48 hours only, workflow runs without that limit." />
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <OverviewCell label="Runs" :icon="Workflow" tone="ok" :info="statsNote">
         <template #value>{{ stats.total }}</template>

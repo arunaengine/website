@@ -42,8 +42,8 @@ const IconButtonStub = defineComponent({
   setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }),
 })
 const CellStub = defineComponent({
-  props: { label: String },
-  setup: (props, { slots }) => () => h('section', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]),
+  props: { label: String, info: String },
+  setup: (props, { slots }) => () => h('section', { 'data-info': props.info }, [props.label, ' ', slots.value?.(), ' ', slots.default?.()]),
 })
 // Each option is a button "label count" that toggles it, like a checkbox in the menu.
 const FilterMenuStub = defineComponent({
@@ -454,6 +454,7 @@ describe('workflow runs in the run list', () => {
     await flush()
 
     expect(content(mounted.root)).toContain('Workflow runs on node-2 could not be read.')
+    expect(element(mounted.root, (node) => node.props['data-info'] !== undefined).props['data-info']).toBe('Counts the loaded runs only.')
     realmNodes.value = []
     mounted.app.unmount()
   })
