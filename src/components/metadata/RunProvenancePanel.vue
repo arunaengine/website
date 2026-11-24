@@ -328,7 +328,12 @@ function groupSize(group: FileGroup): string {
 
     <section aria-labelledby="run-ran-heading">
       <SectionHeading id="run-ran-heading" title="What ran" :icon="Terminal">
-        <template v-if="tesEnabled && run.runId && shown('compute')" #actions>
+        <template v-if="run.workflowRunId && shown('workflows')" #actions>
+          <Button variant="outline" size="sm" as-child>
+            <RouterLink :to="{ name: 'workflow-run', params: { runId: run.workflowRunId } }"><ExternalLinkIcon class="h-4 w-4" /> View workflow run</RouterLink>
+          </Button>
+        </template>
+        <template v-else-if="tesEnabled && run.runId && shown('compute')" #actions>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'task', params: { taskId: run.runId } }"><ExternalLinkIcon class="h-4 w-4" /> Open the run</RouterLink>
           </Button>

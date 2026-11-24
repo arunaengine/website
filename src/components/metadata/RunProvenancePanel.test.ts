@@ -136,6 +136,16 @@ describe('RunProvenancePanel', () => {
   })
 })
 
+describe('RunProvenancePanel workflow runs', () => {
+  it('links the workflow run the crate records', async () => {
+    const mounted = await mountApp(RunProvenancePanel, { props: { run: { inputs: [], outputs: [], runId: 'WR1', workflowRunId: 'WR1' } } })
+    const link = nodes(mounted.root).find((node) => node.tag === 'a' && content(node).includes('View workflow run'))
+    expect(link?.props.to).toEqual({ name: 'workflow-run', params: { runId: 'WR1' } })
+    expect(content(mounted.root)).not.toContain('Open the run')
+    mounted.app.unmount()
+  })
+})
+
 describe('RunProvenancePanel served inputs', () => {
   it('names the source that served an input in plain words', async () => {
     const run = { inputs: [{ id: 'db', name: 'db-light.tar.xz', servedBy: 'https://mirror.example/files/db-light.tar.xz' }], outputs: [] }
