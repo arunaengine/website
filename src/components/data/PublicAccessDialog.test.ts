@@ -112,9 +112,18 @@ describe('public access dialog', () => {
     const link = element(root, (node) => node.tag === 'a' && content(node) === 'public')
     expect(JSON.parse(String(link.props['data-to']))).toEqual({ name: 'group', params: { id: 'g-1' }, query: { tab: 'roles' } })
 
+    expect(button(root, 'Remove public access').props.disabled).toBe(true)
+  })
+
+  it('counts the targets a folder rule keeps public', async () => {
+    const access = fakeAccess([`${ROOT}/reef/raw/**`, `${ROOT}/reef/notes.txt`])
+    const NOTES: PublicAccessLib.PublicTarget = { kind: 'file', bucket: 'reef', key: 'notes.txt' }
+    const { root } = await render(access, [FILE, NOTES])
+
+    expect(content(root)).toContain('1 of 2 stay public through a folder rule.')
     await click(button(root, 'Remove public access'))
 
-    expect(access.revoke).toHaveBeenCalledWith(null, [FILE])
+    expect(access.revoke).toHaveBeenCalledWith(null, [FILE, NOTES])
   })
 
   it('keeps a non-admin from changing anything', async () => {

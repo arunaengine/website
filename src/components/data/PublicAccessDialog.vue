@@ -60,7 +60,9 @@ const rows = computed(() =>
 )
 
 const anyPrivate = computed(() => rows.value.some((row) => !row.isPublic))
-const anyPublic = computed(() => rows.value.some((row) => row.isPublic))
+// Removal only drops the targets' own rules, so a folder rule keeps the rest public.
+const anyRemovable = computed(() => rows.value.some((row) => row.isPublic && !row.inherited.length))
+const keptPublic = computed(() => rows.value.filter((row) => row.inherited.length).length)
 const rolesLink = computed(() => {
   const groupId = props.access.detail.value?.group_id
   return groupId ? { name: 'group', params: { id: groupId }, query: { tab: 'roles' } } : null
@@ -134,6 +136,9 @@ async function apply(action: 'grant' | 'revoke') {
         </ul>
         <Spinner v-if="access.loading.value" show-label label="Loading the group's roles…" />
         <Notice v-else-if="blocked" tone="warning">{{ blocked }}</Notice>
+        <Notice v-if="keptPublic && rows.length > 1">
+          {{ keptPublic }} of {{ rows.length }} stay public through a folder rule.
+        </Notice>
         <Notice v-if="submitError" tone="error">{{ submitError }}</Notice>
       </div>
 
@@ -141,7 +146,7 @@ async function apply(action: 'grant' | 'revoke') {
         <DialogClose as-child><Button variant="outline" :disabled="busy">Cancel</Button></DialogClose>
         <Button
           variant="outline"
-          :disabled="busy || Boolean(blocked) || !anyPublic"
+          :disabled="busy || Boolean(blocked) || !anyRemovable"
           @click="apply('revoke')"
         >
           Remove public access
