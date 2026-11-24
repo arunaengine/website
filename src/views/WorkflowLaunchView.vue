@@ -18,6 +18,7 @@ import SampleSheetPreviewDialog from '@/components/compute/workflows/SampleSheet
 import SchemaForm from '@/components/compute/workflows/SchemaForm.vue'
 import WorkflowPlanPreview from '@/components/compute/workflows/WorkflowPlanPreview.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { useAruna } from '@/composables/useAruna'
 import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useWorkflowLaunch } from '@/composables/useWorkflowLaunch'
 import { useWorkflowLaunchContext } from '@/composables/useWorkflowLaunchContext'
@@ -35,6 +36,9 @@ const version = computed(() => (typeof route.query.version === 'string' ? route.
 const handoff = useWorkflowLaunchContext().take(workflowId.value)
 const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value), handoff })
 const { runTarget } = launch
+// The run belongs to the header group and is counted against it.
+const { myGroups } = useAruna()
+const groupName = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value)?.name ?? activeGroupId.value)
 
 // The desktop says when the realm cannot be reached, so a realm run would not start.
 const desktop = isDesktop()
@@ -137,6 +141,7 @@ async function run() {
 
         <aside class="surface space-y-4 p-5 lg:sticky lg:top-4">
           <SectionHeading title="Where it runs" :icon="MapPin" />
+          <p v-if="groupName" class="text-xs text-muted-foreground" data-group>Group: <span class="text-foreground">{{ groupName }}</span></p>
           <OptionToggle
             v-if="runTarget.available.value"
             :model-value="runTarget.target.value"

@@ -1,5 +1,9 @@
-import { computed, effectScope, ref } from 'vue'
+import { computed, effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+
+const header = vi.hoisted(() => ({ id: { value: '' } }))
+vi.mock('@/composables/useGroupSelection', () => ({ activeGroupId: header.id }))
+
 import { createCustomRun } from './useCustomRun'
 
 const node = (nodeId: string, kind: string, executorKinds: string[]) =>
@@ -150,5 +154,34 @@ describe('run buckets', () => {
     await vi.waitFor(() => expect(only.store.bucketsLoaded.value).toBe(true))
     expect(only.store.stagingBucket.value).toBe('')
     only.scope.stop()
+  })
+})
+
+describe('the group of a new run', () => {
+  it.each([['g2', 'g2'], ['g9', 'g1']])('starts on the header group %s only when the user is a member (gets %s)', async (chosen, expected) => {
+    header.id.value = chosen
+    const myGroups = ref<Array<{ id: string; name: string }>>([])
+    const scope = effectScope()
+    const store = scope.run(() =>
+      createCustomRun({
+        runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), ensureSession: async () => {} } as never,
+        myGroups: myGroups as never,
+        currentUser: ref({ id: 'user-1' }) as never,
+        searchBuckets: (async () => ({ hits: [], nodes_failed: 0, next_cursor: null })) as never,
+        isTarget: () => true,
+        isLocalNode: () => false,
+        nodes: computed(() => []),
+        getTask: (async () => ({})) as never,
+        dataView: ref('tree') as never,
+        realmName: computed(() => 'Realm'),
+      }),
+    )!
+    myGroups.value = [{ id: 'g1', name: 'One' }, { id: 'g2', name: 'Two' }]
+    await nextTick()
+
+    expect(store.groupId.value).toBe(expected)
+    header.id.value = ''
+    scope.stop()
   })
 })

@@ -13,7 +13,7 @@ const runTarget = (() => {
   return { target, available, local, localClient: computed(() => (local.value ? device : null)), compute: ref(null) }
 })()
 
-vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch }) }))
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, myGroups: ref([{ id: 'g1', name: 'Lab one' }]) }) }))
 vi.mock('@/composables/aruna/state', () => ({
   nodeClientReady: vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' })),
 }))
@@ -309,6 +309,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/components/compute/workflows/SchemaForm.vue': moduleDefault(Empty),
   '@/components/compute/workflows/WorkflowPlanPreview.vue': moduleDefault(Empty),
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/useAruna': await import('@/composables/useAruna'),
   '@/composables/useDeviceSync': { useDeviceSync: () => sync },
   '@/composables/useWorkflowLaunch': Launch,
   '@/composables/useWorkflowLaunchContext': Handoff,
@@ -338,6 +339,18 @@ describe('the launch page in the desktop', () => {
     expect(runTarget.local.value).toBe(true)
     expect(offline(mounted.root)).toBe(false)
     expect(runButton(mounted.root).props.disabled).toBe(false)
+    mounted.app.unmount()
+  })
+})
+
+describe('the group of a launch', () => {
+  it('names the group the run belongs to', async () => {
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+
+    const line = nodes(mounted.root).find((node) => node.props['data-group'] !== undefined)!
+    expect(content(line).replace(/\s+/g, ' ').trim()).toBe('Group: Lab one')
     mounted.app.unmount()
   })
 })

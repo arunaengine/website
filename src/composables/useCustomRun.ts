@@ -67,6 +67,7 @@ import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
 import { errorMessage } from '@/lib/utils'
 import { isSecretName, type SavedRun } from '@/lib/savedRuns'
 import { useSavedRuns } from '@/composables/useSavedRuns'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { targetProblems as collectTargetProblems } from '@/lib/runTarget'
 import type { useAruna } from '@/composables/useAruna'
 import type { useComputeDataView } from '@/composables/useComputeDataView'
@@ -1065,7 +1066,9 @@ function createStore(deps: CustomRunDeps) {
   }
 
   function initDefaults() {
-    if (!groupId.value && myGroups.value.length) groupId.value = myGroups.value[0].id
+    // The group chosen in the header when the user is a member of it, else the first membership.
+    const header = activeGroupId.value
+    if (!groupId.value && myGroups.value.length) groupId.value = myGroups.value.some((group) => group.id === header) ? header : myGroups.value[0].id
     void loadBuckets()
   }
   onMounted(() => {
