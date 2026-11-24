@@ -73,7 +73,7 @@ const spread = computed(() => choice.value === SPREAD)
 type Kind = 'stored' | 'referenced'
 const KINDS = [
   { value: 'stored', label: 'Stored in the realm', icon: Server, line: '' },
-  { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Files stay at their source, for example an FTP site. Aruna reads them in place.' },
+  { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Files stay at their source. Aruna reads them in place.' },
 ] as const
 // A referenced bucket goes on to the connector import, so it needs connectors shown.
 const { shown } = usePortalFeatures()
