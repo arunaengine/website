@@ -177,6 +177,8 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
     ui('TabsTrigger', Plain('button', { role: 'tab' })),
   ]),
   '@/components/compute/workflows/BucketChooser.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/RunComparePicker.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/WorkflowTimePanel.vue': moduleDefault(Empty),
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/compute/workflows/WorkflowTaskDialog.vue': moduleDefault(TaskDialog),
   '@/components/compute/workflows/nodeData': NodeData,
@@ -236,8 +238,11 @@ describe('the live run page', () => {
     expect(content(shown[0])).toContain('counting')
     expect(fake.taskSource.logs).toHaveBeenCalledWith('c0', 'stdout', 0, expect.any(AbortSignal))
 
-    for (const file of ['../../../views/WorkflowRunView.vue', '../../../views/WorkflowLaunchView.vue', '../../../views/WorkflowDetailView.vue', './WorkflowTaskDialog.vue', './SchemaPathField.vue', './OutputTargetCard.vue', './BucketChooser.vue']) {
-      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/Sheet/)
+    const pages = ['../../../views/WorkflowRunView.vue', '../../../views/WorkflowLaunchView.vue', '../../../views/WorkflowDetailView.vue', '../../../views/WorkflowCompareView.vue']
+    const parts = ['./WorkflowTaskDialog.vue', './SchemaPathField.vue', './OutputTargetCard.vue', './BucketChooser.vue', './WorkflowPickerDialog.vue', './SampleSheetPreviewDialog.vue', './RunComparePicker.vue', './WorkflowTimePanel.vue']
+    for (const file of [...pages, ...parts]) {
+      // A sample sheet is a CSV file; a side sheet is the retired Sheet component.
+      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/ui\/Sheet|<Sheet\b|SheetContent/)
     }
     mounted.app.unmount()
   })

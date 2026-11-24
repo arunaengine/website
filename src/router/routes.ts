@@ -266,6 +266,12 @@ export function portalRoutes(): RouteRecordRaw[] {
         },
         { path: 'compute/workflows/:workflowId', name: 'workflow-detail', component: () => import('@/views/WorkflowDetailView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/workflows/:workflowId/run', name: 'workflow-launch', component: () => import('@/views/WorkflowLaunchView.vue'), meta: { feature: 'workflows' } },
+        {
+          path: 'compute/workflow-runs/compare/:firstId/:secondId',
+          name: 'workflow-compare',
+          component: () => import('@/views/WorkflowCompareView.vue'),
+          meta: { feature: 'workflows' },
+        },
         { path: 'compute/workflow-runs/:runId', name: 'workflow-run', component: () => import('@/views/WorkflowRunView.vue'), meta: { feature: 'workflows' } },
         {
           path: 'compute/jobs/:jobId',

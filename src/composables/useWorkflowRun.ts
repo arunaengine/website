@@ -20,6 +20,7 @@ import {
   listWorkflowTasks,
   publishLocalWorkflowRun,
   readRunEvents,
+  type CursorPage,
   type PublishRunRequest,
   type TaskLogChunk,
   type WorkflowGraph,
@@ -55,6 +56,12 @@ export interface TaskSource {
   task(taskId: string, signal?: AbortSignal): Promise<WorkflowTask>
   why(taskId: string, signal?: AbortSignal): Promise<WorkflowWhyReport>
   logs(taskId: string, stream: 'stdout' | 'stderr', offset: number, signal?: AbortSignal): Promise<TaskLogChunk>
+}
+
+/** What the time panel reads, bound to this run: the time facet and pages of all tasks. */
+export interface TimeSource {
+  time(signal?: AbortSignal): Promise<Record<string, unknown>>
+  tasks(cursor: string | undefined, signal?: AbortSignal): Promise<CursorPage<WorkflowTask>>
 }
 
 function pause(ms: number, signal: AbortSignal): Promise<void> {
@@ -295,6 +302,11 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     logs: (taskId, stream, offset, signal) => bound((api, runId) => getTaskLogs(runId, taskId, { stream, offset }, api, signal)),
   }
 
+  const timeSource: TimeSource = {
+    time: (signal) => bound((api, runId) => getRunFacet(runId, 'time', api, signal)),
+    tasks: (cursor, signal) => bound((api, runId) => listWorkflowTasks(runId, { cursor, limit: 100 }, api, signal)),
+  }
+
   // ── Actions ────────────────────────────────────────────────────────────────
 
   const acting = ref<'' | 'cancel' | 'resume' | 'repeat' | 'delete' | 'report' | 'crate' | 'publish'>('')
@@ -396,6 +408,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       void loadTasks()
     },
     taskSource,
+    timeSource,
     acting,
     actionError,
     cancel,

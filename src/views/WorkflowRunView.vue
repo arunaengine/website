@@ -30,8 +30,10 @@ import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
+import RunComparePicker from '@/components/compute/workflows/RunComparePicker.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import WorkflowTaskDialog from '@/components/compute/workflows/WorkflowTaskDialog.vue'
+import WorkflowTimePanel from '@/components/compute/workflows/WorkflowTimePanel.vue'
 import { runGraph, type RunStepNodeData } from '@/components/compute/workflows/nodeData'
 import { saveBlob } from '@/composables/useKeyedRead'
 import { PAGE_SIZES } from '@/composables/useListPages'
@@ -53,7 +55,7 @@ const snapshot = run.snapshot
 
 // ── URL state ────────────────────────────────────────────────────────────────
 
-const VIEWS = ['graph', 'tasks', 'outputs', 'inputs'] as const
+const VIEWS = ['graph', 'tasks', 'timeline', 'outputs', 'inputs'] as const
 type View = (typeof VIEWS)[number]
 const view = computed<View>(() => VIEWS.find((entry) => entry === route.query.view) ?? 'graph')
 function setQuery(patch: Record<string, string | undefined>) {
@@ -155,6 +157,7 @@ const pinRows = computed(() => Object.entries(snapshot.value?.inputs ?? {}).flat
 // ── Actions ──────────────────────────────────────────────────────────────────
 
 const deleting = ref(false)
+const comparing = ref(false)
 async function again(action: 'resume' | 'repeat') {
   const next = await run.again(action)
   if (!next) return
@@ -192,6 +195,7 @@ async function publish() {
           <Button v-if="active" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="run.cancel">Cancel</Button>
           <Button v-if="state === 'failed' || state === 'cancelled'" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('resume')">Resume</Button>
           <Button v-if="!active" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('repeat')">Repeat</Button>
+          <Button v-if="!local" variant="outline" size="sm" @click="comparing = true">Compare</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="sm"><Download class="size-3.5" /> Export <ChevronDown class="size-3.5" /></Button>
@@ -252,6 +256,7 @@ async function publish() {
           <TabsList>
             <TabsTrigger value="graph">Graph</TabsTrigger>
             <TabsTrigger value="tasks">Tasks</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="outputs">Outputs</TabsTrigger>
             <TabsTrigger value="inputs">Inputs</TabsTrigger>
           </TabsList>
@@ -321,6 +326,10 @@ async function publish() {
             </ListShell>
           </TabsContent>
 
+          <TabsContent value="timeline">
+            <WorkflowTimePanel v-if="view === 'timeline'" :run-id="runId" :source="run.timeSource" :state="state" @open-task="openTask" />
+          </TabsContent>
+
           <TabsContent value="outputs">
             <div class="surface overflow-hidden">
               <p v-if="snapshot.output" class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 text-xs text-muted-foreground">
@@ -376,6 +385,7 @@ async function publish() {
       @update:open="(open: boolean) => { if (!open) setQuery({ task: undefined }) }"
       @save="saveBlob"
     />
+    <RunComparePicker v-if="snapshot && !local" :open="comparing" :run="snapshot" :node="node" @update:open="(open: boolean) => (comparing = open)" />
     <ConfirmDialog
       :open="deleting"
       title="Delete this run?"

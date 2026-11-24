@@ -95,6 +95,7 @@ describe('web routes', () => {
       ['compute/workflows/:workflowId', 'workflow-detail'],
       ['compute/workflows/:workflowId/run', 'workflow-launch'],
       ['compute/workflow-runs/:runId', 'workflow-run'],
+      ['compute/workflow-runs/compare/:firstId/:secondId', 'workflow-compare'],
     ]
 
     for (const [path, name] of expected) expect(child(routes, path)?.name).toBe(name)
@@ -105,11 +106,20 @@ describe('web routes', () => {
     const paths = appChildren(routes).map((route) => route.path)
     const task = paths.indexOf('compute/:taskId')
 
-    for (const path of ['compute/workflows/:workflowId', 'compute/workflows/:workflowId/run', 'compute/workflow-runs/:runId']) {
+    for (const path of ['compute/workflows/:workflowId', 'compute/workflows/:workflowId/run', 'compute/workflow-runs/compare/:firstId/:secondId', 'compute/workflow-runs/:runId']) {
       expect(paths.indexOf(path)).toBeGreaterThan(-1)
       expect(paths.indexOf(path)).toBeLessThan(task)
       expect(typeof child(routes, path)?.component).toBe('function')
     }
+  })
+
+  it('opens a run comparison before a run id can take its path', async () => {
+    const routes = await build()
+    const paths = appChildren(routes).map((route) => route.path)
+    const compare = child(routes, 'compute/workflow-runs/compare/:firstId/:secondId') as { meta?: unknown } | undefined
+
+    expect(compare?.meta).toEqual({ feature: 'workflows' })
+    expect(paths.indexOf('compute/workflow-runs/compare/:firstId/:secondId')).toBeLessThan(paths.indexOf('compute/workflow-runs/:runId'))
   })
 
   it('redirects legacy dataset and job paths to their canonical routes', async () => {
