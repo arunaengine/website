@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest'
+import {
+  addInput,
+  addOutput,
+  addStep,
+  attachCards,
+  checkModel,
+  connect,
+  disconnect,
+  fromDocument,
+  readWorkflowText,
+  removeNode,
+  renameStep,
+  setAsserts,
+  stepLanguages,
+  toDocument,
+  updateStep,
+  workflowText,
+  blankModel,
+  type ToolCard,
+} from './composedModel'
+import { readYaml } from './yamlText'
+
+const POLYGLOT = `# Runs one step of each language that uwe reads.
+uwe_version: "1"
+name: polyglot
+description: >-
+  Turns a text into capital letters and sorts it.
+x-owner: lab-7
+tools:
+  - ../tools
+  - id: inline
+    version: "1"
+    title: Inline
+inputs:
+  text:
+    type: file
+    format: format_2330
+    description: The text to work on.
+    x-sample-sheet: false
+  pattern:
+    type: string
+    default: mon
+steps:
+  upper:
+    tool: upper
+    version: 2
+    in:
+      text: text
+    retry_hint: soon
+  sort:
+    tool: sort
+    in:
+      text:
+        from: upper/upper
+        asserts:
+          - indexed
+        note: kept
+    parameters:
+      reverse: true
+    aruna:
+      resources:
+        cpus: 4
+        memory_gib: 16
+        future_field: 1
+      execution:
+        scatter: dot
+        network: false
+      later: true
+outputs:
+  report:
+    from: sort/sorted
+    description: The sorted text.
+    format: format_2330
+  plain: upper/upper
+`
+
+const card = (id: string, language: string, extra: Partial<ToolCard> = {}): ToolCard => ({
+  id,
+  version: '1',
+  title: id,
+  language,
+  inputs: [{ name: 'text', kind: 'file', formats: ['format_2330'] }],
+  outputs: [{ name: 'out', kind: 'file', format: { terms: ['format_2330'] } }],
+  ...extra,
+})
+
+describe('composed model round trip', () => {
+  it('writes back exactly what it read, unknown keys and their order included', () => {
+    const document = readYaml(POLYGLOT)
+    const { model, problems } = fromDocument(document)
+    expect(problems).toEqual([])
+    expect(toDocument(model)).toEqual(document)
+    expect(JSON.stringify(toDocument(model))).toBe(JSON.stringify(document))
+    // The text round trip keeps the values; only comments and layout differ.
+    expect(readYaml(workflowText(model))).toEqual(document)
+  })
+
+  it('reads steps, wires, asserts and Aruna settings', () => {
+    const { model } = readWorkflowText(POLYGLOT)
+    expect(model.steps.map((step) => [step.id, step.tool, step.version])).toEqual([['upper', 'upper', '2'], ['sort', 'sort', '']])
+    expect(model.edges.map((edge) => edge.id)).toEqual(['input:text/text->upper/text', 'upper/upper->sort/text'])
+    expect(model.edges[1].asserts).toEqual(['indexed'])
+    expect(model.steps[1].settings).toEqual({ cpus: 4, memoryGib: 16, scatter: 'dot', network: false })
+    expect(model.inputs[0]).toMatchObject({ name: 'text', type: 'file', formats: ['format_2330'], required: true })
+  })
+
+  it('keeps unknown keys when the user edits around them', () => {
+    const { model } = readWorkflowText(POLYGLOT)
+    const edited = updateStep(model, 'sort', { settings: { ...model.steps[1].settings, cpus: 8, gpus: 1 } })
+    const asserted = setAsserts(edited, 'upper/upper->sort/text', [{ sorted: 'name' }])
+    const document = toDocument(asserted)
+    const sort = (document.steps as Record<string, Record<string, unknown>>).sort
+    expect(sort.aruna).toEqual({
+      resources: { cpus: 8, memory_gib: 16, future_field: 1, gpus: 1 },
+      execution: { scatter: 'dot', network: false },
+      later: true,
+    })
+    expect((sort.in as Record<string, unknown>).text).toEqual({ from: 'upper/upper', asserts: [{ sorted: 'name' }], note: 'kept' })
+    expect(document['x-owner']).toBe('lab-7')
+  })
+
+  it('lists what does not read as a composed workflow', () => {
+    expect(readWorkflowText('uwe_version: "2"\nsteps:\n  a: {}\n').problems).toEqual([
+      'uwe_version 2 is not known; this reader knows 1',
+      'step a names no tool',
+    ])
+    expect(readWorkflowText('steps:\n  a:\n    tool: t\n    in:\n      x: missing\n').problems).toContain('step a: there is no workflow input missing')
+    const broken = readWorkflowText('steps: [')
+    expect(broken.syntax?.line).toBe(1)
+  })
+})
+
+describe('composed model editing', () => {
+  it('adds steps of several languages with unique ids', () => {
+    let model = blankModel('mixed')
+    model = addStep(model, card('nf-core/fastqc', 'nextflow')).model
+    model = addStep(model, card('fastqc', 'cwl')).model
+    model = addStep(model, card('sort', 'snakemake')).model
+    expect(model.steps.map((step) => step.id)).toEqual(['fastqc', 'fastqc_2', 'sort'])
+    expect(stepLanguages(model)).toEqual(['nextflow', 'cwl', 'snakemake'])
+    const document = toDocument(model)
+    expect(document.steps).toEqual({ fastqc: { tool: 'nf-core/fastqc', version: '1' }, fastqc_2: { tool: 'fastqc', version: '1' }, sort: { tool: 'sort', version: '1' } })
+  })
+
+  it('wires inputs, steps and outputs and refuses a cycle', () => {
+    let model = addInput(blankModel(), 'reads', { list: true, formats: ['format_2330'] })
+    model = addStep(model, card('a', 'cwl')).model
+    model = addStep(model, card('b', 'wdl')).model
+    model = addOutput(model, 'result')
+    const wire = (from: [string, string], to: [string, string]) => {
+      const answer = connect(model, { node: from[0], port: from[1] }, { node: to[0], port: to[1] })
+      if ('model' in answer) model = answer.model
+      return answer
+    }
+    wire(['input:reads', 'reads'], ['a', 'text'])
+    wire(['a', 'out'], ['b', 'text'])
+    expect(wire(['b', 'out'], ['a', 'text'])).toEqual({ refused: 'cycle' })
+    expect(wire(['input:reads', 'reads'], ['output:result', 'result'])).toEqual({ refused: 'input to output' })
+    wire(['b', 'out'], ['output:result', 'result'])
+    const document = toDocument(model)
+    expect(document.inputs).toEqual({ reads: { list: true, format: 'format_2330' } })
+    expect(document.steps).toEqual({ a: { tool: 'a', version: '1', in: { text: 'reads' } }, b: { tool: 'b', version: '1', in: { text: 'a/out' } } })
+    expect(document.outputs).toEqual({ result: { from: 'b/out' } })
+
+    const check = checkModel(model)
+    expect(check.edges.get('input:reads/reads->a/text')?.flow).toBe('scatter')
+    expect(check.graph.nodes.get('a')?.scatter).toBe(true)
+    // Per-sample outputs keep mapping downstream, once per sample.
+    expect(check.edges.get('a/out->b/text')?.flow).toBe('scatter')
+    expect(check.graph.nodes.get('b')?.scatter).toBe(true)
+  })
+
+  it('replaces the wire into a port that already has one', () => {
+    let model = addStep(addStep(addStep(blankModel(), card('a', 'cwl')).model, card('b', 'cwl')).model, card('c', 'cwl')).model
+    for (const from of ['a', 'b']) {
+      const answer = connect(model, { node: from, port: 'out' }, { node: 'c', port: 'text' })
+      if ('model' in answer) model = answer.model
+    }
+    expect(model.edges.map((edge) => edge.id)).toEqual(['b/out->c/text'])
+    expect(disconnect(model, 'b/out->c/text').edges).toEqual([])
+  })
+
+  it('renames a step everywhere and removes a node with its wires', () => {
+    const { model } = readWorkflowText(POLYGLOT)
+    const renamed = renameStep(model, 'upper', 'capitals')!
+    expect(renamed.edges.map((edge) => edge.id)).toEqual(['input:text/text->capitals/text', 'capitals/upper->sort/text'])
+    expect(renamed.outputs[1].from).toEqual({ node: 'capitals', port: 'upper' })
+    expect(renameStep(model, 'upper', 'sort')).toBeNull()
+    const removed = removeNode(renamed, 'capitals')
+    expect(removed.edges).toEqual([])
+    expect(removed.outputs[1].from).toBeNull()
+  })
+
+  it('marks steps without a known tool and checks known ones', () => {
+    const { model } = readWorkflowText(POLYGLOT)
+    const known = attachCards(model, [card('upper', 'nextflow', { version: '2', outputs: [{ name: 'upper', kind: 'directory' }] }), card('sort', 'cwl')])
+    const check = checkModel(known)
+    expect(check.edges.get('upper/upper->sort/text')?.fit).toBe('does_not_fit')
+    expect(checkModel(model).graph.nodes.get('upper')?.findings[0].reason).toBe('the tool of node upper is not known')
+  })
+})
