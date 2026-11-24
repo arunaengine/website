@@ -306,9 +306,10 @@ describe('kernel file tree', () => {
     app.unmount()
   })
 
-  it('shows the row menu on every row and opens it on right click', async () => {
+  it('shows the row menu on every row with an action and opens it on right click', async () => {
     const { root, app } = await render()
-    for (const name of ['data', 'tmp', 'out.txt', 'big.bin']) {
+    for (const name of ['tmp', 'big.bin']) expect(() => menuButton(root, name)).toThrow()
+    for (const name of ['data', 'out.txt']) {
       const dots = menuButton(root, name)
       expect(String(dots.props.class)).not.toContain('opacity-0')
       expect(String(dots.parent?.props.class)).not.toContain('opacity-0')
@@ -318,13 +319,13 @@ describe('kernel file tree', () => {
     await (row(root, 'out.txt').props.onContextmenu as Handler)(event)
     await flush()
     expect(event.preventDefault).toHaveBeenCalled()
-    expect(button(root, 'Download').props.disabled).toBe(false)
+    expect(button(root, 'Download').props.disabled).toBeFalsy()
     expect(row(root, 'out.txt').props['aria-selected']).toBe(true)
     const anchor = element(root, (node) => node.props['aria-hidden'] === 'true' && String(node.props.class).includes('fixed'))
     expect(anchor.props.style).toEqual({ left: '40px', top: '50px' })
     await (row(root, 'tmp').props.onContextmenu as Handler)(event)
     await flush()
-    expect(button(root, 'New folder').props.title).toBe('Only data/ is stored in the bucket')
+    expect(() => button(root, 'New folder')).toThrow()
     expect(() => button(root, 'Download')).toThrow()
     app.unmount()
   })
@@ -416,9 +417,7 @@ describe('kernel file tree', () => {
 
   it('creates a folder under data/ with the marker key and not elsewhere', async () => {
     const { root, app, s3 } = await render()
-    const outside = await rowItem(root, 'tmp', 'New folder')
-    expect(outside.props.disabled).toBe(true)
-    expect(outside.props.title).toBe('Only data/ is stored in the bucket')
+    expect(() => menuButton(root, 'tmp')).toThrow()
     await click(await rowItem(root, 'data', 'New folder'))
     const field = element(root, (node) => node.props['aria-label'] === 'New folder name')
     await typeValue(field, 'fresh')
@@ -446,7 +445,7 @@ describe('kernel file tree', () => {
     expect(content(root)).toContain('1 of 1 files failed: source gone')
     expect(content(root)).not.toContain('are now in')
     expect(listScratch.mock.calls.map((call) => call[1])).toEqual(expect.arrayContaining(['', 'data', 'data/sub']))
-    expect((await rowItem(root, 'tmp', 'Add files from buckets')).props.title).toBe('Only data/ is stored in the bucket')
+    expect(() => menuButton(root, 'tmp')).toThrow()
     await click(await rowItem(root, 'sub', 'Import from connector'))
     expect(content(root)).toContain('Import into data/sub/')
     app.unmount()
@@ -508,10 +507,7 @@ describe('kernel file tree', () => {
   it('uploads a small scratch file and refuses a large one', async () => {
     const { root, app, s3, readScratch } = await render()
     readScratch.mockResolvedValue(new Blob(['hello'], { type: 'text/plain' }))
-    const large = await rowItem(root, 'big.bin', 'Copy to bucket')
-    expect(large.props.disabled).toBe(true)
-    expect(large.props.title).toContain(`Larger than ${LIMIT} B`)
-    expect((await rowItem(root, 'big.bin', 'Download')).props.disabled).toBe(true)
+    expect(() => menuButton(root, 'big.bin')).toThrow()
     await click(await rowItem(root, 'out.txt', 'Copy to bucket'))
     await click(button(root, 'Copy 1 of out.txt to dest'))
     expect(readScratch).toHaveBeenCalledWith('job-a', 'out.txt', { baseUrl: '/api/v1' })
@@ -523,8 +519,7 @@ describe('kernel file tree', () => {
   it('copies every object below a data/ folder and none from scratch', async () => {
     const { root, app, s3 } = await render()
     await expand(root, 'data')
-    const scratch = await rowItem(root, 'tmp', 'Copy to bucket')
-    expect(scratch.props.disabled).toBe(true)
+    expect(() => menuButton(root, 'tmp')).toThrow()
     s3.listObjectsRecursive.mockResolvedValue({ objects: [{ key: 'data/sub/a.csv' }, { key: 'data/sub/deep/b.csv' }], truncated: false })
     await click(await rowItem(root, 'sub', 'Copy to bucket'))
     expect(s3.listObjectsRecursive).toHaveBeenCalledWith('workspace', 'data/sub/', 500)
@@ -642,10 +637,9 @@ describe('kernel file tree', () => {
 
   it('renames a data/ file inline and keeps scratch read only', async () => {
     const { root, app, s3 } = await render()
-    const scratch = await rowItem(root, 'out.txt', 'Rename')
-    expect(scratch.props.disabled).toBe(true)
-    expect(scratch.props.title).toBe('Only data/ is stored in the bucket')
-    expect((await rowItem(root, 'out.txt', 'Delete')).props.disabled).toBe(true)
+    await click(menuButton(root, 'out.txt'))
+    expect(() => button(root, 'Rename')).toThrow()
+    expect(() => button(root, 'Delete')).toThrow()
     await expand(root, 'data')
     await expand(root, 'sub')
     await click(await rowItem(root, 'a.csv', 'Rename'))
@@ -729,16 +723,15 @@ describe('kernel file selection', () => {
     app.unmount()
   })
 
-  it('deletes every selected data/ entry after one confirm and blocks rename', async () => {
+  it('deletes every selected data/ entry after one confirm and offers no rename', async () => {
     const { root, app, s3 } = await render()
     await expand(root, 'data')
     await expand(root, 'sub')
     await click(row(root, 'data/other'))
     await clickWith(row(root, 'data/sub/a.csv'), { ctrlKey: true })
     s3.listObjectsRecursive.mockResolvedValue({ objects: [{ key: 'data/other/' }], truncated: false })
-    const rename = await rowItem(root, 'a.csv', 'Rename')
-    expect(rename.props.disabled).toBe(true)
-    expect(rename.props.title).toBe('Select one item to rename')
+    await click(menuButton(root, 'a.csv'))
+    expect(() => button(root, 'Rename')).toThrow()
     await click(await rowItem(root, 'a.csv', 'Delete 2 items'))
     expect(content(root)).toContain('Delete 2 items?')
     expect(content(root)).toContain('data/other, data/sub/a.csv')
@@ -756,9 +749,8 @@ describe('kernel file selection', () => {
     await expand(root, 'sub')
     await click(row(root, 'data/sub/a.csv'))
     await clickWith(row(root, 'out.txt'), { ctrlKey: true })
-    const remove = await rowItem(root, 'a.csv', 'Delete 2 items')
-    expect(remove.props.disabled).toBe(true)
-    expect(remove.props.title).toBe('Only data/ is stored in the bucket')
+    await click(menuButton(root, 'a.csv'))
+    expect(() => button(root, 'Delete 2 items')).toThrow()
     await pressKey(row(root, 'data/sub/a.csv'), 'Delete')
     expect(content(root)).not.toContain('Delete 2 items?')
     await click(await rowItem(root, 'a.csv', 'Copy 2 items to bucket'))

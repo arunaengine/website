@@ -43,7 +43,6 @@ import {
   X,
 } from '@lucide/vue'
 
-const ONE_TO_RENAME = 'Select one item to rename'
 const TOO_LARGE = `Larger than ${formatBytes(SCRATCH_READ_LIMIT_BYTES)}, so the kernel cannot hand it out`
 /** How often a queued copy is asked for its progress. */
 const POLL_MS = 2000
@@ -296,6 +295,11 @@ function stageReason(path: string): string | null {
   return session.live.value ? null : 'The kernel is starting'
 }
 
+/** Whether the row menu has an entry: any data/ row, or a file the kernel can hand out. */
+function hasActions(row: TreeRow): boolean {
+  return inData(row.path) || (row.kind === 'file' && row.bytes < SCRATCH_READ_LIMIT_BYTES)
+}
+
 function copyReason(row: TreeRow): string | null {
   if (inData(row.path)) return null
   if (row.kind === 'dir') return outsideData.value
@@ -422,6 +426,10 @@ function onKey(row: TreeRow, event: KeyboardEvent) {
 /** Opens the row menu at the pointer, or below the three dots when the click had no position. */
 async function openMenu(row: TreeRow, event: MouseEvent) {
   if (!isSelected(row.path)) selectOnly(row.path)
+  if (!hasActions(row)) {
+    menu.value = null
+    return
+  }
   const box = event.clientX || event.clientY ? null : (event.currentTarget as HTMLElement | null)?.getBoundingClientRect?.()
   const x = box ? box.right : event.clientX ?? 0
   const y = box ? box.bottom : event.clientY ?? 0
@@ -1029,9 +1037,10 @@ async function copyTo(destination: CopyDestination) {
               <Spinner v-if="row.kind === 'dir' && files.directory(row.path)?.loading" />
               <template v-else-if="row.kind === 'file'">{{ formatBytes(row.bytes) }}</template>
             </span>
-            <Button variant="ghost" size="icon-sm" class="h-5 w-5" tabindex="-1" :title="`Actions for ${row.name}`" :aria-label="`Actions for ${row.name}`" @click="openMenu(row, $event)">
+            <Button v-if="hasActions(row)" variant="ghost" size="icon-sm" class="h-5 w-5" tabindex="-1" :title="`Actions for ${row.name}`" :aria-label="`Actions for ${row.name}`" @click="openMenu(row, $event)">
               <EllipsisVertical class="size-3" />
             </Button>
+            <span v-else />
           </div>
 
           <!-- Inline name row for a new folder. -->
@@ -1086,31 +1095,31 @@ async function copyTo(destination: CopyDestination) {
       </DropdownMenuTrigger>
       <DropdownMenuContent v-if="menuRow" align="start" class="min-w-[12rem]" @close-auto-focus="(e: Event) => e.preventDefault()">
         <template v-if="menuRow.kind === 'dir'">
-          <DropdownMenuItem class="text-xs" :disabled="!inData(menuRow.path)" :title="inData(menuRow.path) ? undefined : outsideData" @select="startFolder(menuRow.path)">
+          <DropdownMenuItem v-if="inData(menuRow.path)" class="text-xs" @select="startFolder(menuRow.path)">
             <FolderPlus class="size-3.5 text-muted-foreground" /> New folder
           </DropdownMenuItem>
-          <DropdownMenuItem class="text-xs" :disabled="Boolean(stageReason(menuRow.path)) || staging" :title="stageReason(menuRow.path) ?? undefined" @select="openAdd(menuRow.path)">
+          <DropdownMenuItem v-if="inData(menuRow.path)" class="text-xs" :disabled="Boolean(stageReason(menuRow.path)) || staging" :title="stageReason(menuRow.path) ?? undefined" @select="openAdd(menuRow.path)">
             <Plus class="size-3.5 text-muted-foreground" /> Add files from buckets
           </DropdownMenuItem>
-          <DropdownMenuItem class="text-xs" :disabled="!inData(menuRow.path)" :title="inData(menuRow.path) ? undefined : outsideData" @select="openImport(menuRow.path)">
+          <DropdownMenuItem v-if="inData(menuRow.path)" class="text-xs" @select="openImport(menuRow.path)">
             <CloudDownload class="size-3.5 text-muted-foreground" /> Import from connector
           </DropdownMenuItem>
         </template>
         <template v-else>
-          <DropdownMenuItem class="text-xs" :disabled="!inData(menuRow.path) && menuRow.bytes >= SCRATCH_READ_LIMIT_BYTES" :title="!inData(menuRow.path) && menuRow.bytes >= SCRATCH_READ_LIMIT_BYTES ? TOO_LARGE : undefined" @select="download(menuRow.path, menuRow.name)">
+          <DropdownMenuItem v-if="inData(menuRow.path) || menuRow.bytes < SCRATCH_READ_LIMIT_BYTES" class="text-xs" @select="download(menuRow.path, menuRow.name)">
             <Download class="size-3.5 text-muted-foreground" /> Download
           </DropdownMenuItem>
           <DropdownMenuItem v-if="linkedRow(menuRow)" class="text-xs" :disabled="staging" title="Copies the bytes into the workspace, so reads stop streaming from the source" @select="stageCopy(menuRow)">
             <CloudDownload class="size-3.5 text-muted-foreground" /> Stage to notebook
           </DropdownMenuItem>
         </template>
-        <DropdownMenuItem class="text-xs" :disabled="Boolean(copyReasonAll(menuRows)) || copyBusy" :title="copyReasonAll(menuRows) ?? undefined" @select="startCopy(menuRows)">
+        <DropdownMenuItem v-if="!copyReasonAll(menuRows)" class="text-xs" :disabled="copyBusy" @select="startCopy(menuRows)">
           <Copy class="size-3.5 text-muted-foreground" /> {{ menuCount > 1 ? `Copy ${menuCount} items to bucket` : 'Copy to bucket' }}
         </DropdownMenuItem>
-        <DropdownMenuItem class="text-xs" :disabled="menuCount > 1 || !inData(menuRow.path) || busy" :title="menuCount > 1 ? ONE_TO_RENAME : inData(menuRow.path) ? undefined : outsideData" @select="startRename(menuRow)">
+        <DropdownMenuItem v-if="menuCount <= 1 && inData(menuRow.path)" class="text-xs" :disabled="busy" @select="startRename(menuRow)">
           <Pencil class="size-3.5 text-muted-foreground" /> Rename
         </DropdownMenuItem>
-        <DropdownMenuItem class="text-xs" :disabled="Boolean(deleteReason(menuRows)) || busy" :title="deleteReason(menuRows) ?? undefined" @select="askDelete(menuRow)">
+        <DropdownMenuItem v-if="!deleteReason(menuRows)" class="text-xs" :disabled="busy" @select="askDelete(menuRow)">
           <Trash2 class="size-3.5 text-muted-foreground" /> {{ menuCount > 1 ? `Delete ${menuCount} items` : 'Delete' }}
         </DropdownMenuItem>
       </DropdownMenuContent>
