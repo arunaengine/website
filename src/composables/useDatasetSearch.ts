@@ -16,7 +16,6 @@ import { useMetadataSearch } from '@/composables/useMetadataSearch'
 import { coverageComplete, useUnifiedSearch } from '@/composables/useUnifiedSearch'
 import { useSearchSettings } from '@/composables/useSearchSettings'
 import { useCatalogBrowse, type CatalogPageParams } from '@/composables/useCatalogBrowse'
-import { datasetPurposeOf } from '@/lib/datasetPurpose'
 import { crateTypeOf, isCrateType } from '@/lib/crateType'
 import { errorMessage, formatNumber, truncateMiddle } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
@@ -452,18 +451,6 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       return true
     }),
   )
-  const catalogSplit = computed(() => {
-    const runs: MetadataDoc[] = []
-    const profileDocs: MetadataDoc[] = []
-    const datasets: MetadataDoc[] = []
-    for (const doc of hits.value) {
-      const purpose = datasetPurposeOf(doc)
-      if (purpose === 'profile') profileDocs.push(doc)
-      else if (purpose === 'process-run') runs.push(doc)
-      else datasets.push(doc)
-    }
-    return { runs, profiles: profileDocs, datasets }
-  })
 
   // Group labels: names for groups the caller can see, honest truncated id otherwise.
   const groupNames = computed(() => {
@@ -722,7 +709,6 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     pageCount,
     catalogEstimate,
     hits,
-    catalogSplit,
     goToPage,
     retryBrowse,
     searchActive,

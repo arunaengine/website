@@ -1,12 +1,3 @@
-<script lang="ts">
-export {
-  datasetPurposeLabel,
-  datasetPurposeMatches,
-  datasetPurposeOf,
-  type DatasetPurpose,
-} from '@/lib/datasetPurpose'
-</script>
-
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
