@@ -82,7 +82,7 @@ async function submit() {
           <Users class="h-4 w-4 text-primary" /> Create group
         </DialogTitle>
         <DialogDescription>
-          You become the group admin and can invite members and manage roles.
+          You become the group admin and can add members and manage roles.
         </DialogDescription>
       </DialogHeader>
 
