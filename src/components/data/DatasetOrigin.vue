@@ -24,7 +24,7 @@ const entries = computed(() => all.value.filter((entry) => !removed.value.includ
         <template v-if="entry.property === 'run'">
           <span class="min-w-0 flex-1">
             Produced by run
-            <RouterLink :to="{ name: 'compute', query: { tab: 'jobs' } }" class="font-mono text-primary hover:underline">{{ entry.value }}</RouterLink>
+            <RouterLink :to="{ name: 'task', params: { taskId: entry.value } }" class="font-mono text-primary hover:underline">{{ entry.value }}</RouterLink>
             (CreateAction result), a run link
           </span>
         </template>
