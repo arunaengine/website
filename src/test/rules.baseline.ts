@@ -35,7 +35,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/storage/SyncsTab.vue': 1,
     'src/views/ProfileNewView.vue': 1,
     'src/views/ProfilesView.vue': 1,
-    'src/views/TutorialProfileView.vue': 1,
     'src/views/WorkflowRunView.vue': 3,
   },
   menus: {

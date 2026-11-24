@@ -131,8 +131,8 @@ onUnmounted(endSession)
       <div data-tutorial="tutorial-done" class="surface space-y-2 p-5">
         <h2 class="font-display text-sm font-semibold text-aruna-navy">The dataset was accepted</h2>
         <p class="text-sm text-muted-foreground">
-          The check ran once more and the write went through. A real save stores the crate, mints the
-          dataset's permanent identifier, and records which profile it was validated against.
+          The check ran once more and the write went through. A real save stores the dataset, mints its
+          permanent identifier, and records which profile it was validated against.
         </p>
         <p class="text-sm text-muted-foreground">
           From here a profile is edited like any dataset, and every tagged write is checked against

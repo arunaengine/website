@@ -56,7 +56,7 @@ export const computeTutorialSteps: TutorialStep[] = [
     target: 'input-mount',
     title: 'Where it lands',
     advanceOn: 'next',
-    body: 'Mount under is the container directory the picks are staged in. Each input records the exact object version it read, so the same run can be repeated against the same bytes.',
+    body: 'Mount under is the container directory the picks are staged in. Each input records the exact file version it read, so the same run can be repeated against the same bytes.',
   },
   {
     id: 'executor',
