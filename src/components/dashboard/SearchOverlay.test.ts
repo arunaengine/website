@@ -714,6 +714,8 @@ describe('narrow TopBar search panel', () => {
     expect(text).toContain('1 dataset, 1 object, 1 group, 1 user')
     expect(text).toContain('Distributed best-effort, Node: Storage node B, Group: group-a, Bucket: raw-data')
     expect(text).not.toContain('Object, Distributed best-effort')
+    await click(options[2])
+    expect(routerPush).toHaveBeenCalledWith({ name: 'group', params: { id: 'group-a' }, query: undefined })
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })

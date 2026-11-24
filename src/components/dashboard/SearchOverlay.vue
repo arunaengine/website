@@ -158,7 +158,7 @@ const items = computed<QuickItem[]>(() => [
     key: `g:${group.group_id}`,
     section: 'groups',
     title: group.display_name,
-    routeName: 'groups',
+    routeName: 'group',
     routeParams: { id: group.group_id },
   })),
   ...quickUsers.value.map((user): QuickItem => ({
