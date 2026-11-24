@@ -554,15 +554,16 @@ const summary = computed<Summary | null>(() => {
   }
 })
 
-// The canonical TES progression IMPLIED by the current state; TES exposes no
-// recorded state history, so this is a projection, not a timeline.
-function stagesFor(state: TesState | undefined): WatchStage[] {
+// The canonical TES progression implied by the current state. A run that ended without
+// completing counts a stage as done only when it records the time (`created`, `started`).
+function stagesFor(state: TesState | undefined, created: boolean, started: boolean): WatchStage[] {
   const s = (q: WatchStage['state'], i: WatchStage['state'], r: WatchStage['state'], f: WatchStage['state'], rd?: string, fd?: string): WatchStage[] => [
     { key: 'queued', label: 'Queued', state: q },
     { key: 'init', label: 'Initializing', state: i },
     { key: 'running', label: 'Running', state: r, detail: rd },
     { key: 'finished', label: 'Finished', state: f, detail: fd },
   ]
+  const reached = (recorded: boolean): WatchStage['state'] => (recorded ? 'done' : 'pending')
   switch (state) {
     case 'QUEUED':
       return s('active', 'pending', 'pending', 'pending')
@@ -577,13 +578,13 @@ function stagesFor(state: TesState | undefined): WatchStage[] {
     case 'COMPLETE':
       return s('done', 'done', 'done', 'done')
     case 'EXECUTOR_ERROR':
-      return s('done', 'done', 'done', 'failed', undefined, 'the script failed')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'the script failed')
     case 'SYSTEM_ERROR':
-      return s('done', 'done', 'done', 'failed', undefined, 'the node failed to run it')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'the node failed to run it')
     case 'CANCELED':
-      return s('done', 'done', 'done', 'failed', undefined, 'cancelled')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'cancelled')
     case 'PREEMPTED':
-      return s('done', 'done', 'done', 'failed', undefined, 'preempted')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'preempted')
     default:
       return s('pending', 'pending', 'pending', 'pending') // UNKNOWN / undefined
   }
@@ -593,10 +594,12 @@ const STAGE_ICONS = [Hourglass, Container, Play, Flag]
 const stages = computed(() => {
   const times = [task.value?.creation_time, undefined, latestLog.value?.start_time, latestLog.value?.end_time]
   const running = task.value?.state === 'RUNNING' ? runDuration.value : null
-  return stagesFor(task.value?.state).map((stage, i) => ({
+  const list = stagesFor(task.value?.state, Boolean(times[0]), Boolean(times[2]))
+  const failed = list[3]!.state === 'failed'
+  return list.map((stage, i) => ({
     ...stage,
     // The running step counts up while the run works, so its progress shows at a glance.
-    detail: (stage.key === 'running' && running) || stage.detail,
+    detail: (stage.key === 'running' && running) || stage.detail || (failed && stage.state === 'pending' ? 'not reached' : undefined),
     icon: STAGE_ICONS[i]!,
     time: stage.state === 'pending' ? '' : clock(times[i]),
   }))
