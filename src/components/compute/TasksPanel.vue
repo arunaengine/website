@@ -696,7 +696,7 @@ onUnmounted(() => {
               <th v-else class="hidden md:table-cell">Node</th>
               <th class="hidden xl:table-cell">Group</th>
               <th class="hidden lg:table-cell">Resources</th>
-              <th class="hidden text-right sm:table-cell">Started</th>
+              <th class="hidden text-right sm:table-cell">Created</th>
               <th class="num hidden sm:table-cell">Duration</th>
               <th class="w-10 pr-4 sm:w-28"><span class="sr-only">Actions</span></th>
             </tr>
