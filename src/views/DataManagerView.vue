@@ -573,8 +573,8 @@ async function createFolder() {
         <DataViewSkeleton v-else-if="bucket && (contextBusy || !viewReady)" files />
         <EmptyState
           v-else-if="bucket && bucketMissing"
-          title="This bucket was deleted"
-          description="It no longer exists, or the link is wrong."
+          title="Bucket not found"
+          description="The node did not find a bucket with this name."
         >
           <Button variant="outline" as-child>
             <RouterLink :to="{ name: 'buckets', query: selectedGroupId ? { group: selectedGroupId } : {} }">
