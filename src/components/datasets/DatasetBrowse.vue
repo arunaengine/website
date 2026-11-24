@@ -15,7 +15,6 @@ import DatasetTable from '@/components/datasets/DatasetTable.vue'
 import { useAruna } from '@/composables/useAruna'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
 import { useViewMode } from '@/composables/useViewMode'
-import { formatCount } from '@/lib/formatCount'
 import { LayoutGrid, List, Plus, Table } from '@lucide/vue'
 
 // One list of every dataset, run records and profiles included; the type filter narrows it.
@@ -34,7 +33,6 @@ const {
   pageFiltering,
   hasNextPage,
   pageCount,
-  catalogEstimate,
   hits,
   favBusy,
 } = props.state
@@ -90,14 +88,7 @@ const VIEWS = [
       :class="browseStale ? 'opacity-40' : ''"
       :aria-busy="browseBusy"
     >
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Only the node's estimate is a total; rows on this page are not. -->
-        <p class="text-sm text-muted-foreground">
-          <template v-if="catalogEstimate !== null && !pageFiltering">
-            About <span class="tabular-nums text-foreground">{{ formatCount(catalogEstimate) }}</span>
-            {{ filtering ? (catalogEstimate === 1 ? 'matching dataset' : 'matching datasets') : catalogEstimate === 1 ? 'dataset' : 'datasets' }}
-          </template>
-        </p>
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <OptionToggle :model-value="view" :options="VIEWS" aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
       </div>
       <DatasetTable
