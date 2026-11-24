@@ -353,7 +353,7 @@ describe('dataset location dialog', () => {
     const events = seen()
     const { root } = await mount(draftAt('datasets/reads'), events)
 
-    await click(button(root, 'Create a group'))
+    await click(button(root, 'New group'))
 
     expect(events.createGroup).toHaveBeenCalledTimes(1)
   })

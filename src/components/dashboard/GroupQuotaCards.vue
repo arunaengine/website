@@ -123,7 +123,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         :to="createGroup"
         class="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
       >
-        <Plus class="h-5 w-5" /> Create group
+        <Plus class="h-5 w-5" /> New group
       </RouterLink>
     </div>
 
@@ -152,7 +152,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         </RouterLink>
         <RouterLink :to="createGroup" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
           <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
-          Create group
+          New group
         </RouterLink>
       </div>
 
@@ -197,7 +197,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <td colspan="7" class="px-5">
                 <RouterLink :to="createGroup" class="flex items-center gap-3 text-sm font-medium text-muted-foreground hover:text-foreground" @click.stop>
                   <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
-                  Create group
+                  New group
                 </RouterLink>
               </td>
             </tr>

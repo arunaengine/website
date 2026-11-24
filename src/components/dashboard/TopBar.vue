@@ -158,8 +158,8 @@ async function handleSignOut() {
           <DropdownMenuItem @click="router.push({ name: 'buckets', query: { create: 'bucket' } })"><FolderPlus class="h-3.5 w-3.5" /> New bucket</DropdownMenuItem>
           <DropdownMenuItem v-if="canRun" @click="router.push({ name: 'compute-new' })"><Play class="h-3.5 w-3.5" /> New run</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem @click="router.push({ name: 'dataset-new' })"><FileJson2 class="h-3.5 w-3.5" /> Create dataset</DropdownMenuItem>
-          <DropdownMenuItem @click="router.push({ name: 'groups', query: { create: 'group' } })"><Users class="h-3.5 w-3.5" /> Create group</DropdownMenuItem>
+          <DropdownMenuItem @click="router.push({ name: 'dataset-new' })"><FileJson2 class="h-3.5 w-3.5" /> New dataset</DropdownMenuItem>
+          <DropdownMenuItem @click="router.push({ name: 'groups', query: { create: 'group' } })"><Users class="h-3.5 w-3.5" /> New group</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

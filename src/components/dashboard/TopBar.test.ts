@@ -114,8 +114,8 @@ describe('portal chrome', () => {
       ['Upload files', { name: 'buckets', query: { addData: '1' } }],
       ['New bucket', { name: 'buckets', query: { create: 'bucket' } }],
       ['New run', { name: 'compute-new' }],
-      ['Create dataset', { name: 'dataset-new' }],
-      ['Create group', { name: 'groups', query: { create: 'group' } }],
+      ['New dataset', { name: 'dataset-new' }],
+      ['New group', { name: 'groups', query: { create: 'group' } }],
     ]
     for (const [label, target] of targets) {
       await click(button(mounted.root, label))
@@ -214,7 +214,7 @@ describe('desktop chrome', () => {
     const mounted = await mountApp(TopBar, { props: { variant: 'desktop' } })
     const html = content(mounted.root)
 
-    expect(html).toContain('Create dataset')
+    expect(html).toContain('New dataset')
     expect(html).toContain('online')
     expect(html.indexOf('online')).toBeLessThan(html.indexOf('context switcher'))
     expect(html).not.toContain('Testrealm')

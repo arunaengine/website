@@ -56,7 +56,7 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
       <p v-else-if="!shown.length && !knownNone" class="px-5 py-4 text-xs text-muted-foreground">No recent datasets.</p>
       <div v-else-if="!shown.length" class="flex items-center justify-between gap-3 px-5 py-4 text-xs text-muted-foreground">
         <span>No datasets you can see yet.</span>
-        <RouterLink v-if="currentUser" :to="{ name: 'dataset-new' }" class="font-medium text-primary hover:underline">Create dataset</RouterLink>
+        <RouterLink v-if="currentUser" :to="{ name: 'dataset-new' }" class="font-medium text-primary hover:underline">New dataset</RouterLink>
       </div>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-5 py-3 hover:bg-muted/40">

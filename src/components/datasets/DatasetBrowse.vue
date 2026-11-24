@@ -151,7 +151,7 @@ const VIEWS = [
       :title="`No visible datasets in ${realm.shortName}`"
       description="No RO-Crate datasets are visible here yet."
     >
-      <Button v-if="currentUser" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> Create dataset</Button>
+      <Button v-if="currentUser" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> New dataset</Button>
     </EmptyState>
 
     <!-- The page count is derived from an approximate estimate, so it is

@@ -502,7 +502,7 @@ describe('authenticated dashboard scope', () => {
     expect(text).not.toContain('topology')
     expect(text).not.toContain('row node-a')
     // Refresh is the only page action; creating sits in the top bar.
-    expect(text).not.toContain('Create dataset')
+    expect(text).not.toContain('New dataset')
     expect(text).not.toContain('Open datasets')
     // The old sections and the boxes the sidebar already offers are gone.
     for (const gone of ['My statistics', 'Realm statistics', 'Replica-inclusive placement records held', 'Open Data']) {
@@ -541,7 +541,7 @@ describe('authenticated dashboard scope', () => {
     const text = await renderedText()
 
     expect(text).toContain('Groups A bucket on several nodes counts once.')
-    expect(text).toContain('You are not a member of any group yet, create one to get started. Create a group')
+    expect(text).toContain('You are not a member of any group yet, create one to get started. New group')
     expect(text).not.toContain('group quota cards')
     // The link opens the create dialog of the Groups page.
     expect(html).toContain(`data-to="${JSON.stringify({ name: 'groups', query: { create: 'group' } }).replace(/"/g, '&quot;')}"`)

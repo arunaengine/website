@@ -211,7 +211,7 @@ describe('group purpose counts', () => {
     // The last card creates a group.
     const links = allNodes(mounted.root).filter((node) => node.tag === 'a')
     expect(links.at(-1)?.props.to).toEqual({ name: 'groups', query: { create: 'group' } })
-    expect(content(links.at(-1)!)).toBe('Create group')
+    expect(content(links.at(-1)!)).toBe('New group')
   })
 
   it('shows the member count and your role on each Groups page card', async () => {
@@ -239,9 +239,9 @@ describe('group purpose counts', () => {
 
     expect(text).toContain('Group Storage Files Buckets Datasets Runs Open')
     expect(text).toMatch(/Research group (v-if )*2 1 4 5/)
-    // Phones read the counts in one line; both lists end with Create group.
+    // Phones read the counts in one line; both lists end with New group.
     expect(text).toContain('1 bucket, 4 datasets, 5 runs')
-    expect(text.match(/Create group/g)).toHaveLength(2)
+    expect(text.match(/New group/g)).toHaveLength(2)
   })
 
   it('badges a group near its quota and leaves an unlimited one plain', async () => {

@@ -446,7 +446,7 @@ const pageDescription = computed(() =>
         <EmptyState v-else title="You are not a member of any group yet, create one to get started.">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> Create a group</RouterLink>
+            <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> New group</RouterLink>
           </Button>
         </EmptyState>
       </section>

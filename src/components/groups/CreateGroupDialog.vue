@@ -79,7 +79,7 @@ async function submit() {
     <DialogContent class="max-w-md" @interact-outside="(event: Event) => event.preventDefault()">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
-          <Users class="h-4 w-4 text-primary" /> Create group
+          <Users class="h-4 w-4 text-primary" /> New group
         </DialogTitle>
         <DialogDescription>
           You become the group admin and can add members and manage roles.

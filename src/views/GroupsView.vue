@@ -182,7 +182,7 @@ const emptyGroupsMessage = computed(() =>
         <template #actions>
           <RefreshButton :busy="spinning" @click="onRefresh" />
           <Button size="sm" data-tour="groups-create" :disabled="!currentUser" @click="createGroupOpen = true">
-            <Plus class="h-4 w-4" /> Create group
+            <Plus class="h-4 w-4" /> New group
           </Button>
         </template>
       </PageHeader>
@@ -203,7 +203,7 @@ const emptyGroupsMessage = computed(() =>
           <EmptyState v-else :title="emptyGroupsMessage">
             <template #icon><Users class="size-6" /></template>
             <Button v-if="currentUser" variant="outline" size="sm" @click="createGroupOpen = true">
-              <Plus class="h-3.5 w-3.5" /> Create group
+              <Plus class="h-3.5 w-3.5" /> New group
             </Button>
           </EmptyState>
         </section>

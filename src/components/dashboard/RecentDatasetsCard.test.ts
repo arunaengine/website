@@ -70,7 +70,7 @@ describe('recent datasets', () => {
     const none = await mountApp(RecentDatasetsCard)
     await flush()
     expect(content(none.root)).toContain('No datasets you can see yet.')
-    const create = element(none.root, (node) => node.tag === 'a' && content(node) === 'Create dataset')
+    const create = element(none.root, (node) => node.tag === 'a' && content(node) === 'New dataset')
     expect(JSON.parse(String(create.props['data-to']))).toEqual({ name: 'dataset-new' })
     none.app.unmount()
   })
@@ -81,7 +81,7 @@ describe('recent datasets', () => {
     const visitor = await mountApp(RecentDatasetsCard)
     await flush()
     expect(content(visitor.root)).toContain('Recent public datasets')
-    expect(content(visitor.root)).not.toContain('Create dataset')
+    expect(content(visitor.root)).not.toContain('New dataset')
     visitor.app.unmount()
     currentUser.value = { id: 'u1' }
   })
@@ -92,7 +92,7 @@ describe('recent datasets', () => {
     await flush()
     expect(content(cut.root)).toContain('No recent datasets.')
     expect(content(cut.root)).not.toContain('No datasets you can see yet.')
-    expect(content(cut.root)).not.toContain('Create dataset')
+    expect(content(cut.root)).not.toContain('New dataset')
     cut.app.unmount()
 
     listRecentMetadata.mockResolvedValueOnce(null)
