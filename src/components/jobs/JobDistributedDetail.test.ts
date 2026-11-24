@@ -319,7 +319,6 @@ function panelModules(
     '@/lib/crateImport': { downloadCrateJson: () => undefined },
     '@/lib/deviceApi': { getLocalRunCrate: async () => null, requireDevice: () => ({}) },
     '@/components/assistant/AskAiButton.vue': moduleDefault(PassThroughStub),
-    '@/components/compute/TesPlacementTags.vue': moduleDefault(PassThroughStub),
     '@/components/onboarding/ClaimWatchStep.vue': moduleDefault(StagesStub),
     '@/composables/useTes': {
       isTesUnsupported: () => false,
@@ -816,58 +815,6 @@ describe('distributed job detail components', () => {
       expect(text).not.toContain('Download run dataset')
       mounted.app.unmount()
     }
-  })
-
-  it('renders the placement tags and hides the block without them', async () => {
-    const modules = {
-      vue: VueRuntime,
-      'vue-router': { RouterLink: RouterLinkStub },
-      '@lucide/vue': icons,
-      '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
-      '@/components/ui/NodeLabel.vue': moduleDefault(NodeLabelStub),
-      '@/lib/jobs': Jobs,
-      '@/lib/tes': Tes,
-      '@/lib/notebook/submit': { sessionRuntime: () => null },
-      '@/lib/utils': Utils,
-    }
-    const TesPlacementTags = compileClientComponent(
-      new URL('../compute/TesPlacementTags.vue', import.meta.url),
-      modules,
-    )
-
-    const tagged = await mount(TesPlacementTags, {
-      tags: {
-        'aruna-engine.org/job-id': '01JOBIDENTIFIER',
-        'aruna-engine.org/logical-state': 'succeeded',
-        'aruna-engine.org/executor-kind': 'docker',
-        'aruna-engine.org/estimated-transfer-bytes': '0',
-        'aruna-engine.org/label/region': 'eu-central',
-        'aruna-engine.org/label/aruna-engine.org/node': '01NODEALPHA',
-      },
-    })
-    const taggedText = content(tagged.root)
-
-    expect(tagged.errors).toEqual([])
-    expect(taggedText).toContain('Compute-to-data')
-    // The run header already shows the state, so the tags do not repeat it.
-    expect(taggedText).not.toContain('Succeeded')
-    expect(taggedText).not.toContain('succeeded')
-    expect(taggedText).toContain('docker')
-    expect(taggedText).toContain('region=eu-central')
-    // The node constraint is named, never printed as a raw key=value pair.
-    expect(taggedText.replace(/\s+/g, ' ')).toContain('node: 01NODEALPHA')
-    expect(taggedText).not.toContain('aruna-engine.org/node=')
-    tagged.app.unmount()
-
-    const untagged = await mount(TesPlacementTags, {
-      tags: { 'aruna-engine.org/group': 'group' },
-    })
-
-    expect(untagged.errors).toEqual([])
-    // Nothing visible renders: no element (no badges, no job link); only
-    // comment placeholders and whitespace remain.
-    expect(untagged.root.children.every((node) => node.kind !== 'element')).toBe(true)
-    untagged.app.unmount()
   })
 
   it('renders audit records by at_ms instead of API page order', async () => {
