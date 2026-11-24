@@ -407,6 +407,7 @@ async function createFolder() {
   const targetKey = `${targetPrefix}${newFolderName.value.trim()}/`
   if (!s3.canWrite(targetBucket, targetKey, remoteNodeId.value)) {
     newFolderError.value = 'This session does not allow creating that folder.'
+    newFolderBusy.value = false
     return
   }
   try {
