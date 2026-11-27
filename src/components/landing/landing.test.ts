@@ -18,6 +18,12 @@ const ALLOWED = new Set([
   'https://github.com/arunaengine/aruna#run-with-docker-single-node',
   'https://v3.aruna-engine.org',
   'https://v3.aruna-engine.org/app',
+  'https://www.nfdi4biodiversity.org/en/',
+  'https://nfdi4microbiota.de/',
+  'https://www.denbi.de/',
+  'https://computational.bio.uni-giessen.de/',
+  // The rendered markup escapes the ampersand of the survey address.
+  'https://www.surveymonkey.de/r/denbi-service?sc=bigi&amp;tool=aruna',
 ])
 
 async function render(component: object): Promise<string> {

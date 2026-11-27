@@ -13,6 +13,7 @@ import PortalShowcase from '@/components/landing/PortalShowcase.vue'
 import RepositorySection from '@/components/landing/RepositorySection.vue'
 import FeatureSection from '@/components/landing/FeatureSection.vue'
 import StartSection from '@/components/landing/StartSection.vue'
+import SupportersSection from '@/components/landing/SupportersSection.vue'
 import SiteFooter from '@/components/landing/SiteFooter.vue'
 
 const showcase = ref<InstanceType<typeof PortalShowcase> | null>(null)
@@ -29,6 +30,7 @@ const showcase = ref<InstanceType<typeof PortalShowcase> | null>(null)
       <RepositorySection />
       <FeatureSection />
       <StartSection />
+      <SupportersSection />
     </main>
     <SiteFooter />
   </div>
