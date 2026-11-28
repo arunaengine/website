@@ -68,7 +68,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const path = url.pathname
     if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
-    if (path === '/portal-config.json') return json({ apiBaseUrl: '/api/v1', features: {} })
+    if (path === '/portal-config.json') return json({ apiBaseUrl: '/api/v1', features: { workflows: true } })
     const api = API_PATH.exec(path)
     const s3 = api ? null : S3_PATH.exec(path)
     if (!api && !s3) return new Response('Not found', { status: 404 })
