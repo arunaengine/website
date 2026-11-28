@@ -229,6 +229,14 @@ describe('buckets linked to a folder on this computer', () => {
     expect(manager.recentBuckets.value.map((entry) => entry.bucket)).toEqual(['seen'])
   })
 
+  it('asks the local node about a local recent row the list lacks', async () => {
+    s3.headBucket.mockClear()
+    shortcuts.recent = [{ bucket: 'gone', nodeId: null, groupId: 'g-a' }]
+    await start()
+
+    expect(s3.headBucket).toHaveBeenCalledWith('gone', null)
+  })
+
   it('reads and links nothing on the web', async () => {
     desktop.on = false
     const manager = await start()

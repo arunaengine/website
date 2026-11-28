@@ -589,7 +589,7 @@ export function useDataManager() {
     const id = ++recentCheckId
     for (const entry of unlistedRecents(groupRecents.value, buckets.value.map((item) => item.name))) {
       try {
-        await s3.headBucket(entry.bucket)
+        await s3.headBucket(entry.bucket, entry.nodeId)
       } catch (err) {
         if (id === recentCheckId && isS3BucketMissingError(err)) shortcuts.remove(entry.bucket, null)
       }
