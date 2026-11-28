@@ -210,9 +210,11 @@ export function taskBody(state: SimState, run: RunEntry, task: TaskView): Workfl
   const prefix = `${run.output?.prefix ?? ''}.uwe/runs/${run.id}/tasks/${task.taskId}/work/`
   const ended = task.state === 'succeeded'
   const last = run.steps[run.steps.length - 1]!.step === task.step
+  // The same work on the same inputs gives the same content, so the digest follows the cache key.
+  const digest = (name: string) => (ended ? Array.from({ length: 8 }, (_, index) => hashParts(index, cacheKey(run, task), name).toString(16).padStart(8, '0')).join('') : null)
   const outputs = last && run.delivered
-    ? run.delivered.map((file) => ({ ...file, digest: null }))
-    : [{ name: `${task.step}.out`, bucket: run.unplaced ? null : run.output?.bucket ?? null, key: run.unplaced ? null : `${prefix}${task.step}.out`, version_id: null, node_id: state.node(step.nodeSlug).id, size: ended ? 4096 + (hashParts(run.id, task.taskId) % 60_000) : null, digest: null }]
+    ? run.delivered.map((file) => ({ ...file, digest: digest(file.name) }))
+    : [{ name: `${task.step}.out`, bucket: run.unplaced ? null : run.output?.bucket ?? null, key: run.unplaced ? null : `${prefix}${task.step}.out`, version_id: null, node_id: state.node(step.nodeSlug).id, size: ended ? 4096 + (hashParts(cacheKey(run, task)) % 60_000) : null, digest: digest(`${task.step}.out`) }]
   const first = run.steps[0]!.step === task.step
   const pins = first ? Object.entries(run.inputs ?? {}).flatMap(([name, pin]) => (Array.isArray(pin) ? pin : [pin]).map((entry) => ({ name, bucket: entry.bucket, key: entry.key, version_id: entry.version_id, node_id: entry.source_node_id ?? null, size: null, digest: null }))) : []
   return {
