@@ -5,7 +5,6 @@ import type {
   BucketUsageResponse,
   OriginResponse,
   StagingReferencesResponse,
-  SyncRelationshipListResponse,
 } from '../../src/lib/api'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { runOrigin } from '../compute/store'
@@ -17,6 +16,7 @@ import { backendRoutes } from '../data/backends'
 import { bucketRoutes } from '../data/buckets'
 import { connectorRoutes } from '../data/connectors'
 import { setRoutes } from '../data/sets'
+import { syncRoutes } from '../data/syncs'
 import { fileRoutes } from '../data/files'
 import { jobRoutes } from '../data/jobs'
 import { keyRoutes } from '../data/keys'
@@ -24,8 +24,6 @@ import { placementRoutes } from '../data/placement'
 
 export const dataRoutes: Record<string, Handler> = {
   'GET /data/buckets/{bucket}/usage': bucketUsage,
-  // The example realm holds no syncs, so the list is truly empty.
-  'GET /data/sync/relationships': (context) => (signedIn(context), json({ outgoing: [], incoming: [] } satisfies SyncRelationshipListResponse)),
   'GET /data/buckets/{bucket}/objects/origin': fileOrigin,
   // Simulated files are all node-local bytes, none is a reference.
   'GET /data/staging/references': (context) => (ownBucket(context, context.url.searchParams.get('bucket') ?? ''), json({ entries: [] } satisfies StagingReferencesResponse)),
@@ -38,6 +36,7 @@ export const dataRoutes: Record<string, Handler> = {
   ...connectorRoutes,
   ...setRoutes,
   ...jobRoutes,
+  ...syncRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */

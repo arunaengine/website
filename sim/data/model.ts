@@ -67,14 +67,23 @@ export interface SimSync extends SyncRelationship {
   pendingJobs: number
 }
 
+/** A rejected sync event this node keeps as evidence, in the node's record shape. */
 export interface QuarantineRow {
-  record_id: string
+  id: string
   topic: string
+  actor: string
+  actor_seq: number
+  event_id?: string
+  family?: string
+  target?: string
+  origin_node_id?: string
   reason: string
-  peer_id: string
-  received_at_ms: number
+  quarantined_at_ms: number
   acknowledged: boolean
-  document: unknown
+  event_bytes: number
+  /** The node that keeps the evidence. */
+  nodeSlug: string
+  event: string
 }
 
 export interface DataArea {
@@ -239,15 +248,28 @@ function seedArea(state: SimState): DataArea {
     })
     area.syncs.push(sync(0, plantBuckets[0]!, plantBuckets[3]!, false), sync(1, plantBuckets[1]!, plantBuckets[4]!, true))
   }
-  area.quarantine.push({
-    record_id: hashParts(seed, 'quarantine', 0).toString(16).padStart(8, '0') + hashParts(seed, 'quarantine', 1).toString(16).padStart(8, '0'),
-    topic: 'metadata',
-    reason: 'The document signature did not match its publisher.',
-    peer_id: nodeAt('n2').id,
-    received_at_ms: at(20),
-    acknowledged: false,
-    document: { '@id': './', name: 'Rejected copy of a dataset' },
-  })
+  // The second node rejected one object write of the failed sync: its signature did not verify.
+  const failed = area.syncs[1]
+  if (failed) {
+    const topic = hashParts(seed, 'topic', failed.id).toString(16).padStart(8, '0').repeat(4)
+    const actor = nodeAt(plantBuckets[1]!.nodeSlug).id
+    area.quarantine.push({
+      id: `${topic}${hashParts(seed, 'actor', actor).toString(16).padStart(8, '0')}0000000000000007`,
+      topic,
+      actor,
+      actor_seq: 7,
+      event_id: makeUlid(at(9), seed, 'quarantine-event', failed.id),
+      family: 'object',
+      target: `${failed.targetBucket}/raw/sample-07.fastq.gz`,
+      origin_node_id: actor,
+      reason: 'The event signature did not verify against the publishing node.',
+      quarantined_at_ms: at(9),
+      acknowledged: false,
+      event_bytes: 1_184,
+      nodeSlug: plantBuckets[4]!.nodeSlug,
+      event: `put ${failed.targetBucket}/raw/sample-07.fastq.gz (3 MiB) from sync ${failed.id}`,
+    })
+  }
 
   // Staging jobs of the compute area read through these connectors of the bucket's node.
   for (const [group, bucket, name, endpoint] of [[plant, plantBuckets[0], 'Sequencing core outbox', 'https://outbox.sequencing.example.org'], [climate, climateBuckets[0], 'Weather service downloads', 'https://opendata.weather.example.org']] as const) {
