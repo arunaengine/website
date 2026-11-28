@@ -2,10 +2,7 @@
 // Each route answers only on the node that holds the bucket, as the node does.
 import type { StorageDeletionPreflight, StorageDeletionScope } from '../../src/lib/storageDeletion'
 import type {
-  BucketCheckResponse,
-  BucketCompressionResponse,
   BucketEncryptionResponse,
-  BucketMetadataAnswer,
   BucketUsageResponse,
   ListGroupBackendsResponse,
   OriginResponse,
@@ -18,6 +15,8 @@ import { runOrigin } from '../compute/store'
 import { json, refuse } from '../router'
 import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
+import { bucketRead, groupAccess } from '../data/access'
+import { bucketRoutes } from '../data/buckets'
 
 export const dataRoutes: Record<string, Handler> = {
   'GET /data/buckets/{bucket}/usage': bucketUsage,
@@ -25,33 +24,19 @@ export const dataRoutes: Record<string, Handler> = {
   // The example realm holds no syncs, so the list is truly empty.
   'GET /data/sync/relationships': (context) => (signedIn(context), json({ outgoing: [], incoming: [] } satisfies SyncRelationshipListResponse)),
   'GET /data/buckets/{bucket}/objects/origin': fileOrigin,
-  // No simulated bucket is distributed; the node answers an ordinary bucket with 404.
-  'GET /data/buckets/{bucket}/distribution': (context) => (ownBucket(context), refuse(404, 'Not found')),
-  'GET /data/buckets/{bucket}/storage/encryption': encryption,
-  'GET /data/buckets/{bucket}/storage/compression': (context) => json({ bucket: ownBucket(context).name, mode: 'off' } satisfies BucketCompressionResponse),
-  // No check has run on a simulated bucket yet.
-  'GET /data/buckets/{bucket}/storage/check': (context) => json({ bucket: ownBucket(context).name, progress: null, broken: [], next: null } satisfies BucketCheckResponse),
   // Simulated files are all node-local bytes, none is a reference.
   'GET /data/staging/references': (context) => (ownBucket(context, context.url.searchParams.get('bucket') ?? ''), json({ entries: [] } satisfies StagingReferencesResponse)),
-  // Groups keep their files on Aruna storage only: no linked storages and no imports.
-  'GET /data/groups/{group_id}/storage/backends': (context) => (groupMember(context), json({ backends: [] } satisfies ListGroupBackendsResponse)),
-  'GET /data/groups/{group_id}/storage/imports': (context) => (groupMember(context), json({ imports: [] })),
   'POST /data/storage/deletion/preflight': deletionPreflight,
-  // No simulated bucket is a database or links a dataset.
-  'GET /data/buckets/{bucket}/metadata': (context) => (ownBucket(context), json({ metadata: null, description: null, description_unavailable: null } satisfies BucketMetadataAnswer)),
-}
-
-function groupMember(context: Context) {
-  context.state.requireMember(signedIn(context), context.state.group(context.params.group_id!))
+  // Listing a group's storages and links takes WRITE on the group's admin path.
+  'GET /data/groups/{group_id}/storage/backends': (context) => (groupAccess(context, true), json({ backends: [] } satisfies ListGroupBackendsResponse)),
+  'GET /data/groups/{group_id}/storage/imports': (context) => (groupAccess(context, true), json({ imports: [] })),
+  'GET /data/buckets/{bucket}/storage/encryption': encryption,
+  ...bucketRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */
 export function ownBucket(context: Context, name = context.params.bucket!): Bucket {
-  const person = signedIn(context)
-  const bucket = context.state.bucket(name)
-  context.state.requireMember(person, context.state.group(bucket.groupId))
-  context.state.requireOwner(bucket, context.node, context.url.pathname)
-  return bucket
+  return bucketRead(context, name).bucket
 }
 
 function fileOrigin(context: Context): Response {
