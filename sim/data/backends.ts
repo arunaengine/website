@@ -191,7 +191,7 @@ function runImport(context: Context): Response {
   const backend = dataArea(context.state).backends.find((candidate) => candidate.backend_id === entry.backend_id)
   const local = backend?.kind === 'fs'
   const jobId = context.state.nextId('import-run')
-  entry.last_run = { job_id: jobId, state: local ? 'finished' : 'failed', started_at: isoTime(context.state.now()), imported: 0, skipped: 0, failed: 0, errors: [], error: local ? null : 'The storage did not answer.' }
+  entry.last_run = { job_id: jobId, state: local ? 'succeeded' : 'failed', started_at: isoTime(context.state.now()), imported: 0, skipped: 0, failed: 0, errors: [], error: local ? null : 'The storage did not answer.' }
   context.state.changed()
   return json({ job_id: jobId })
 }

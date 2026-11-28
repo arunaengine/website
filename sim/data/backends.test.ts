@@ -40,7 +40,7 @@ describe('group storage', () => {
     const { import_id: importId } = await link.json()
     const run = await body(onNode(sim, 'n1', `/data/groups/${group}/storage/imports/${importId}/run`, { method: 'POST', token }))
     const after = await body(onNode(sim, 'n1', `/data/groups/${group}/storage/imports/${importId}`, { token }))
-    expect(after.last_run).toMatchObject({ job_id: run.job_id, state: 'finished' })
+    expect(after.last_run).toMatchObject({ job_id: run.job_id, state: 'succeeded' })
     const sources = await body(onNode(sim, 'n1', `/data/buckets/${bucket.name}/sources`, { token }))
     expect(sources.sources).toEqual([expect.objectContaining({ kind: 'storage', import_id: importId })])
     expect((await onNode(sim, 'n1', `/data/groups/${group}/storage/backends/${created.backend_id}`, { method: 'DELETE', token })).status).toBe(409)

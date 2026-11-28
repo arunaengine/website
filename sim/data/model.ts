@@ -215,7 +215,7 @@ function seedArea(state: SimState): DataArea {
       write_pattern: null,
       schedule: '0 3 * * *',
       created_at: isoTime(at(-14)),
-      last_run: { job_id: makeUlid(at(26), seed, 'import-run', soil.id), state: 'finished', started_at: isoTime(at(26)), imported: 18, skipped: 3, failed: 0, errors: [] },
+      last_run: { job_id: makeUlid(at(26), seed, 'import-run', soil.id), state: 'succeeded', started_at: isoTime(at(26)), imported: 18, skipped: 3, failed: 0, errors: [] },
     })
     area.connectors.push({ nodeSlug: stored.nodeSlug, connector_id: makeUlid(at(-12), seed, 'connector', soil.id), group_id: soil.id, name: 'Field station archive', kind: 'http', public_config: { endpoint: 'https://archive.field-station.example.org', root: 'data/' }, created_at: isoTime(at(-12)), updated_at: isoTime(at(-12)), created_by: soil.admins[0]!, has_secret_config: false })
     area.groupRouting.set(`${soil.id}@${stored.nodeSlug}`, { backendId: null, template: null, shared: null })
