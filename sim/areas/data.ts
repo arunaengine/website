@@ -9,10 +9,12 @@ import type {
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { runOrigin } from '../compute/store'
 import { json, refuse } from '../router'
+import type { ObjectVersion } from '../storage'
 import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
 import { bucketRead } from '../data/access'
 import { backendRoutes } from '../data/backends'
+import { blobRoutes } from '../data/blobs'
 import { bucketRoutes } from '../data/buckets'
 import { connectorRoutes } from '../data/connectors'
 import { setRoutes } from '../data/sets'
@@ -37,6 +39,7 @@ export const dataRoutes: Record<string, Handler> = {
   ...setRoutes,
   ...jobRoutes,
   ...syncRoutes,
+  ...blobRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */
@@ -49,8 +52,13 @@ function fileOrigin(context: Context): Response {
   const key = context.url.searchParams.get('key') ?? refuse(400, 'Bad request')
   const version = context.state.store.head(bucket, key, context.url.searchParams.get('version_id'))
   if (!version || version.deleteMarker) refuse(404, 'Not found')
+  return json(originOf(context, version))
+}
+
+/** How a stored version came to be: a run's output or an upload through this node. */
+export function originOf(context: Context, version: ObjectVersion): OriginResponse {
   const run = runOrigin(context.state, version.versionId) ?? producedBy(context.state, version.versionId)
-  const origin: OriginResponse = {
+  return {
     version_id: version.versionId,
     created_by: version.createdBy,
     created_at: isoTime(version.lastModifiedMs),
@@ -61,7 +69,6 @@ function fileOrigin(context: Context): Response {
     releases: [],
     releases_complete: true,
   }
-  return json(origin)
 }
 
 // The node evaluates no backlinks for an ordinary bucket here; the references preflight does that.
