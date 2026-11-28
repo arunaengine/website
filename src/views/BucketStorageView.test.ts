@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, inject, provide, reactive, ref, type ComputedRef } from 'vue'
+import { computed, defineComponent, h, inject, provide, reactive, ref, watch, type ComputedRef, type Ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as Distribution from '@/lib/distribution'
@@ -42,6 +42,8 @@ const replace = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query
 })
 const bucketUsage = vi.fn((..._args: unknown[]) => Promise.resolve(usage.value))
+// Every bucket and node the page asked the distribution of.
+const distributionAsks: unknown[][] = []
 const usage = ref({ logical_bytes: 2048, objects: 52, versions: 60, delete_markers: 0, open_multipart_uploads: 0, complete: true })
 
 const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
@@ -95,7 +97,10 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/distributed/GrantGuide.vue': moduleDefault(Marker('grant on every node')),
   '@/components/storage/BucketNodesTab.vue': moduleDefault(Marker('nodes of the bucket')),
   '@/composables/useBucketDistribution': {
-    useBucketDistribution: () => ({ view: setView, state: setState, error: setError, reload: () => undefined }),
+    useBucketDistribution: (bucket: Ref<string>, node: Ref<string | null>) => {
+      watch([bucket, node], ([name, held]) => name && distributionAsks.push([name, held]), { immediate: true })
+      return { view: setView, state: setState, error: setError, reload: () => undefined }
+    },
   },
   '@/components/storage/BucketBackendTab.vue': moduleDefault(Marker('backend rules')),
   '@/components/storage/BucketDeleteSection.vue': moduleDefault(Marker('bucket deletion')),
@@ -166,8 +171,13 @@ function tabLabels(root: Awaited<ReturnType<typeof render>>): string[] {
 describe('bucket storage page', () => {
   it('finds the node of a bucket the link names without one before it shows settings', async () => {
     searchBuckets.mockResolvedValueOnce({ hits: [{ bucket: 'reef-survey', node_id: 'node-b', group_id: 'g-1' }] })
+    bucketUsage.mockClear()
+    distributionAsks.length = 0
     const root = await render({ query: { tab: 'encryption' } })
     await flush()
+
+    expect(bucketUsage.mock.calls).toEqual([['reef-survey', 'node-b']])
+    expect(distributionAsks).toEqual([['reef-survey', 'node-b']])
 
     expect(searchBuckets).toHaveBeenLastCalledWith('reef-survey', { limit: 50, groupId: 'g-1' })
     expect(replace).toHaveBeenLastCalledWith({ query: { tab: 'encryption', node: 'node-b', group: 'g-1' } })

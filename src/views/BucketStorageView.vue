@@ -74,6 +74,8 @@ watch([bucket, () => route.query.node, sessionEpoch], async ([name, node]) => {
   if (holder) await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
   if (run === resolveRun) resolving.value = false
 }, { immediate: true })
+// Nothing is asked about the bucket until its node is known.
+const knownBucket = computed(() => (resolving.value ? '' : bucket.value))
 
 const group = ref<GroupDetailResponse | null>(null)
 watch(
@@ -87,7 +89,7 @@ watch(
 )
 
 // A bucket of this node that is stored on more nodes, as the node reports it.
-const distribution = useBucketDistribution(bucket, nodeId)
+const distribution = useBucketDistribution(knownBucket, nodeId)
 const live = computed(() => distribution.view.value)
 const nodes = computed(() => live.value ?? undefined)
 const nodesTab = computed(() => Boolean(nodes.value && isMulti(nodes.value)))
@@ -133,7 +135,7 @@ const tab = computed({
 // The summary line: size, files and the nodes; delete markers and open uploads only when there are any.
 const usage = ref<BucketUsageResponse | null>(null)
 let usageRun = 0
-watch([bucket, nodeId, sessionEpoch], async ([name, node]) => {
+watch([knownBucket, nodeId, sessionEpoch], async ([name, node]) => {
   const run = ++usageRun
   usage.value = null
   if (!name) return
