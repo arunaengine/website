@@ -77,6 +77,7 @@ export class SimState {
   revision = 0
   private counter = 0
   private listeners = new Set<() => void>()
+  private readonly areas = new Map<string, unknown>()
 
   constructor(
     readonly seed: number,
@@ -101,7 +102,14 @@ export class SimState {
     this.notifications = this.firstNotifications()
     this.misdirected = []
     this.watches.clear()
+    this.areas.clear()
     this.changed()
+  }
+
+  /** The state an area keeps for itself: made on first use, dropped by a reset. */
+  area<T>(name: string, make: () => T): T {
+    if (!this.areas.has(name)) this.areas.set(name, make())
+    return this.areas.get(name) as T
   }
 
   /** Marks a change, so open streams send the new state. */

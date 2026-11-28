@@ -26,6 +26,17 @@ function groupId(sim: Simulation, name: string): string {
   return sim.state.world.groups.find((group) => group.name === name)!.id
 }
 
+describe('area state', () => {
+  it('drops on reset', () => {
+    const { sim } = simulation()
+    const kept = sim.state.area('example', () => ({ writes: 0 }))
+    kept.writes = 3
+    expect(sim.state.area('example', () => ({ writes: 0 })).writes).toBe(3)
+    sim.state.reset()
+    expect(sim.state.area('example', () => ({ writes: 0 })).writes).toBe(0)
+  })
+})
+
 describe('seeded world', () => {
   it('repeats per seed', async () => {
     const first = await (await call(simulation(7).sim, '/api/v1/system/realm')).json()

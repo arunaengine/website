@@ -1,13 +1,22 @@
 // The simulated realm's entry point: one `handle(request)` for every node, the identity provider and /__sim.
 // Portable on purpose: Fetch API types only, with the clock, the waiting and the seed passed in.
 import { accountRoutes } from './areas/account'
+import { adminRoutes } from './areas/admin'
+import { assistantRoutes } from './areas/assistant'
+import { computeRoutes } from './areas/compute'
 import { dataRoutes } from './areas/data'
+import { datasetRoutes } from './areas/datasets'
+import { deviceRoutes } from './areas/devices'
+import { federationRoutes } from './areas/federation'
 import { groupRoutes } from './areas/groups'
 import { handleIdentity } from './areas/identity'
 import { notificationRoutes } from './areas/notifications'
 import { realmRoutes } from './areas/realm'
 import { handleS3 } from './areas/s3'
 import { searchRoutes } from './areas/search'
+import { shareRoutes } from './areas/shares'
+import { vaultRoutes } from './areas/vault'
+import { workflowRoutes } from './areas/workflows'
 import type { Context, Handler } from './context'
 import { handleControl } from './control'
 import { errorResponse, json, Refusal, Router } from './router'
@@ -35,7 +44,23 @@ const S3_PATH = /^\/__sim\/nodes\/(n\d+)\/s3(\/.*)?$/
 export function createSimulation(options: SimulationOptions): Simulation {
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const state = new SimState(options.seed, options.now ?? Date.now, wait)
-  const router = new Router<Handler>({ ...realmRoutes, ...accountRoutes, ...groupRoutes, ...notificationRoutes, ...searchRoutes, ...dataRoutes })
+  const router = new Router<Handler>({
+    ...realmRoutes,
+    ...accountRoutes,
+    ...groupRoutes,
+    ...notificationRoutes,
+    ...searchRoutes,
+    ...dataRoutes,
+    ...datasetRoutes,
+    ...computeRoutes,
+    ...workflowRoutes,
+    ...shareRoutes,
+    ...adminRoutes,
+    ...federationRoutes,
+    ...deviceRoutes,
+    ...vaultRoutes,
+    ...assistantRoutes,
+  })
 
   async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
