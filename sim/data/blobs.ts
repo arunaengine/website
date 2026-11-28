@@ -3,6 +3,7 @@
 import type { BlobCopyResponse, BlobLocationsResponse, DescribeBucketRequest, ReplicateBlobRequest } from '../../src/lib/api'
 import { readJson, signedIn, type Context, type Handler } from '../context'
 import { runOrigin } from '../compute/store'
+import { producedBy } from '../workflows/store'
 import { datasetStore } from '../datasets/store'
 import { rootOf } from '../datasets/crate'
 import { json, Refusal, refuse } from '../router'
@@ -141,7 +142,7 @@ function provenanceCrate(context: Context): Response {
   }
   const { bucket, version } = globalVersion(context)
   const origin = originOf(context, version)
-  const run = runOrigin(context.state, version.versionId)
+  const run = runOrigin(context.state, version.versionId) ?? producedBy(context.state, version.versionId)
   const fileId = `${versionText}`
   const graph: Array<Record<string, unknown>> = [
     { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' }, conformsTo: { '@id': 'https://w3id.org/ro/crate/1.1' } },

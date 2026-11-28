@@ -14,6 +14,7 @@ import type {
 } from '../../src/lib/api'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { runOrigin } from '../compute/store'
+import { producedBy } from '../workflows/store'
 import { rootOf, textOf, typesOf } from '../datasets/crate'
 import { datasetStore } from '../datasets/store'
 import { json, refuse } from '../router'
@@ -137,7 +138,7 @@ function bucketRuns(context: Context): Response {
   const prefix = context.url.searchParams.get('prefix') ?? ''
   const seen = new Map<string, { run_id: string; name: string | null; atMs: number }>()
   for (const head of context.state.store.list(access.bucket, prefix, '', '', 100_000).objects) {
-    const run = runOrigin(context.state, head.versionId)
+    const run = runOrigin(context.state, head.versionId) ?? producedBy(context.state, head.versionId)
     if (run && !seen.has(run.runId)) seen.set(run.runId, { run_id: run.runId, name: null, atMs: head.lastModifiedMs })
   }
   const runs = [...seen.values()].sort((left, right) => right.atMs - left.atMs).map(({ run_id, name }) => ({ run_id, name }))
