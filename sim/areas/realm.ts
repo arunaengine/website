@@ -10,6 +10,7 @@ import type {
   UsageResponse,
 } from '../../src/lib/api'
 import { nodeAddress, signedIn, type Context, type Handler } from '../context'
+import { runningOn } from '../compute/store'
 import { documentCounts } from '../datasets/store'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
@@ -96,7 +97,7 @@ function realmNode(state: SimState, node: WorldNode, origin: string): RealmNodeI
       utilization: {
         storage_bytes_used: buckets.reduce((sum, bucket) => sum + state.store.liveCount(bucket).bytes, 0),
         heartbeat_at_ms: offline ? now - 3_600_000 : now - 5_000,
-        jobs_running: 0,
+        jobs_running: runningOn(state, node.slug).length,
       },
       updated_at_ms: offline ? now - 3_600_000 : now - 5_000,
     },

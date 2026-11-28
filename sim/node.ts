@@ -4,6 +4,7 @@ import { accountRoutes } from './areas/account'
 import { adminRoutes } from './areas/admin'
 import { assistantRoutes } from './areas/assistant'
 import { computeRoutes } from './areas/compute'
+import { settleRuns } from './compute/store'
 import { dataRoutes } from './areas/data'
 import { datasetRoutes } from './areas/datasets'
 import { deviceRoutes } from './areas/devices'
@@ -74,6 +75,8 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const slug = (api ? api[1] : s3![1]) ?? 'n1'
     const node = state.world.nodes.find((entry) => entry.slug === slug)
     if (!node) return new Response('Not found', { status: 404 })
+    // Runs that finished by now write their outputs before anything reads the store.
+    settleRuns(state)
     if (state.scenario.offlineNode === slug) return new Response(null, { status: 503, headers: { [DROP_HEADER]: '1' } })
     if (state.scenario.slowMs) await wait(state.scenario.slowMs)
     if (s3) return handleS3(state, node, request, s3[2] ?? '/')

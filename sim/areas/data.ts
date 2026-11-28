@@ -14,6 +14,7 @@ import type {
   SyncRelationshipListResponse,
 } from '../../src/lib/api'
 import { isoTime, paging, readJson, signedIn, type Context, type Handler } from '../context'
+import { runOrigin } from '../compute/store'
 import { json, refuse } from '../router'
 import type { Bucket } from '../world'
 
@@ -57,14 +58,15 @@ function fileOrigin(context: Context): Response {
   const key = context.url.searchParams.get('key') ?? refuse(400, 'Bad request')
   const version = context.state.store.head(bucket, key, context.url.searchParams.get('version_id'))
   if (!version || version.deleteMarker) refuse(404, 'Not found')
+  const run = runOrigin(context.state, version.versionId)
   const origin: OriginResponse = {
     version_id: version.versionId,
     created_by: version.createdBy,
     created_at: isoTime(version.lastModifiedMs),
-    origin: { kind: 'upload', node_id: context.node.id, client: 'portal' },
+    origin: run ? { kind: 'job', run_id: run.runId, started_by: run.startedBy } : { kind: 'upload', node_id: context.node.id, client: 'portal' },
     hop: null,
     source: null,
-    projection: [],
+    projection: run ? [{ property: 'CreateAction', run_id: run.runId }] : [],
     releases: [],
     releases_complete: true,
   }
