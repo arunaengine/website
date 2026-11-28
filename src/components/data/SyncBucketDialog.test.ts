@@ -248,6 +248,16 @@ describe('sync bucket dialog', () => {
     expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
   })
 
+  it('says the target bucket must exist and names a missing one', async () => {
+    const root = await render()
+    await click(button(root, 'Node B'))
+    expect(content(root)).toContain('Must exist on Node B.')
+
+    createSyncRelationship.mockRejectedValueOnce(new Api.ApiError(404, 'not found'))
+    await click(button(root, 'Sync now'))
+    expect(content(root)).toContain('The target bucket does not exist on Node B.')
+  })
+
   it('names each refusal of a copy by its code and keeps the read access text otherwise', async () => {
     const root = await render(true)
     await click(button(root, 'Node B'))

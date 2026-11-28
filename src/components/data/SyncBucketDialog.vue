@@ -249,6 +249,7 @@ function reverseRequest(request: CreateSyncRelationshipRequest): CreateSyncRelat
 
 function describeError(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.status === 404) return `The target bucket does not exist on ${targetNodeLabel.value}.`
     if (err.status === 409) return 'This sync relationship already exists.'
     if (err.status === 502) return 'The target node is unreachable right now, the relationship was not created.'
     if (err.status === 401 || err.status === 403) {
@@ -301,22 +302,20 @@ function describeError(err: unknown): string {
           <div>
             <span class="text-xs font-medium text-foreground">Target bucket</span>
             <!-- The picker input IS the bucket-name field: typing searches
-                 existing buckets (narrowed to the chosen node) while any name,
-                 matched or not, stays valid, because the backend auto-creates
-                 missing target buckets. -->
+                 existing buckets (narrowed to the chosen node). The target node
+                 must hold the bucket already; it refuses an unknown one. -->
             <div class="mt-1">
               <BucketSearchBox
                 v-model="targetBucket"
                 mode="picker"
                 :filter-node-id="pullMode ? realmNodes.localNodeId.value : targetNodeId || null"
-                allow-new
                 placeholder="bucket-name"
                 @select="pickSuggestion"
               />
             </div>
             <p v-if="bucketInvalid" class="mt-1 text-xs text-destructive">{{ bucketInvalid }}</p>
             <p v-else-if="targetBucket.trim() && targetNodeId" class="mt-1 text-xs text-muted-foreground">
-              Created on {{ targetNodeLabel }} if it does not exist yet.
+              Must exist on {{ targetNodeLabel }}.
             </p>
           </div>
         </div>
