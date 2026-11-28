@@ -16,6 +16,7 @@ import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
 import { bucketRead, groupAccess } from '../data/access'
 import { bucketRoutes } from '../data/buckets'
+import { fileRoutes } from '../data/files'
 import { keyRoutes } from '../data/keys'
 import { placementRoutes } from '../data/placement'
 
@@ -34,6 +35,7 @@ export const dataRoutes: Record<string, Handler> = {
   ...keyRoutes,
   ...bucketRoutes,
   ...placementRoutes,
+  ...fileRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */
