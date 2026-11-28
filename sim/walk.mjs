@@ -29,7 +29,7 @@ function step(name, ok, detail = '') {
 }
 
 async function signIn(browser, person) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true })
   const page = await context.newPage()
   page.setDefaultTimeout(20_000)
   const problems = []
@@ -74,6 +74,9 @@ async function fileRoundTrip(session, bucket) {
   await page.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) })
   const row = page.getByRole('row', { name: new RegExp(name) })
   step(`upload ${name} to ${bucket}`, await row.waitFor().then(() => true, () => false))
+  // The transfers panel opens in the corner over the last rows; a person folds it away.
+  const transfers = page.getByRole('status', { name: 'File transfers' }).locator('button[aria-expanded="true"]')
+  if (await transfers.count()) await transfers.first().click()
   const [download] = await Promise.all([page.waitForEvent('download'), row.getByRole('button', { name: /Download/ }).click()])
   const chunks = []
   for await (const chunk of await download.createReadStream()) chunks.push(chunk)
