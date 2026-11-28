@@ -1,4 +1,7 @@
-// Realm administration: users, quotas, policies, node onboarding and the realm settings. Nothing is simulated here yet.
+// Realm administration: secrets, email, sign-in providers, admins, policies, onboarding, placement and audit.
+import { policyRoutes } from '../admin/policies'
 import type { Handler } from '../context'
 
-export const adminRoutes: Record<string, Handler> = {}
+export const adminRoutes: Record<string, Handler> = {
+  ...policyRoutes,
+}
