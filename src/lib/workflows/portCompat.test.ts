@@ -4,6 +4,7 @@ import {
   checkConnection,
   checkGraph,
   closesCycle,
+  formatLabel,
   formatMatch,
   hierarchyFrom,
   inputSupply,
@@ -54,6 +55,11 @@ describe('EDAM formats', () => {
   it('reads every form of a term id', () => {
     expect(termId('http://edamontology.org/format_2572')).toBe('format_2572')
     expect(termId(' edam:format_2572 ')).toBe('format_2572')
+  })
+
+  it('names the formats of the example workflows', () => {
+    expect(formatLabel('http://edamontology.org/format_2306')).toBe('GTF')
+    expect(formatLabel('http://edamontology.org/format_3987')).toBe('ZIP')
   })
 
   it('matches exact, more general, unknown and mismatching formats', () => {

@@ -88,6 +88,7 @@ export const COMMON_FORMATS: ReadonlyArray<readonly [string, string]> = [
   ['format_1930', 'FASTQ'], ['format_1929', 'FASTA'], ['format_2572', 'BAM'], ['format_2573', 'SAM'],
   ['format_3016', 'VCF'], ['format_3003', 'BED'], ['format_1975', 'GFF3'], ['format_3475', 'TSV'],
   ['format_3752', 'CSV'], ['format_2330', 'Text'], ['format_3464', 'JSON'], ['format_2331', 'HTML'],
+  ['format_2306', 'GTF'], ['format_3987', 'ZIP'],
 ]
 
 /** The short id of a term, like `format_2572`, from an IRI, `edam:format_2572` or the id. */
