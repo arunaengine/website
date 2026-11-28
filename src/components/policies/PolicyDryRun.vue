@@ -224,7 +224,7 @@ async function run() {
             <Badge variant="outline" size="sm">{{ scopeLabel(entry.scope) }}</Badge>
             <span class="font-mono text-foreground">{{ entry.name }}</span>
             <Badge
-              :variant="entry.result === 'Denied' ? 'destructive' : entry.result === 'Error' ? 'warn' : 'secondary'"
+              :variant="entry.result === 'denied' ? 'destructive' : entry.result === 'error' ? 'warn' : 'secondary'"
               size="sm"
             >
               {{ traceLabel(entry.result) }}

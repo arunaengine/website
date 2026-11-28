@@ -77,10 +77,10 @@ describe('scopeLabel', () => {
 
 describe('traceLabel', () => {
   it('spells out why a disabled policy did nothing', () => {
-    expect(traceLabel('SkippedDisabled')).toBe('skipped (disabled)')
+    expect(traceLabel('skipped_disabled')).toBe('skipped (disabled)')
   })
 
   it('marks an error as denying', () => {
-    expect(traceLabel('Error')).toBe('error (denies)')
+    expect(traceLabel('error')).toBe('error (denies)')
   })
 })
