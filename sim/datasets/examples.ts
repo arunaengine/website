@@ -11,7 +11,7 @@ const DAY_MS = 86_400_000
 
 const CORE: Record<string, Template[]> = {
   'Plant genomics': [
-    { kind: 'profile', name: 'Plant field study', description: 'What a plant field study dataset in this group must describe: a name, a description, a license, keywords and an author.', keywords: ['profile', 'field study'] },
+    { kind: 'profile', name: 'Plant field study', description: 'What a plant field study dataset in this group must describe: a name, a description, a license, keywords and an author.', keywords: ['field study', 'phenotyping', 'wheat'] },
     { kind: 'files', name: 'Wheat drought response RNA-seq', description: 'RNA-seq of wheat seedlings under drought and heat stress, with raw reads, counts and sample sheets from two greenhouse batches.', keywords: ['wheat', 'drought', 'RNA-seq', 'transcriptomics'], revisions: 3 },
     { kind: 'run-ok', name: 'Read quality check of batch 1', description: 'FastQC over the raw reads of the first greenhouse batch.', keywords: ['quality control'] },
     { kind: 'run-failed', name: 'Alignment of batch 2', description: 'STAR alignment of the second batch against the wheat reference genome.', keywords: ['alignment'] },

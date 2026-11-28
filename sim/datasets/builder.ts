@@ -46,9 +46,12 @@ export class Builder {
 
   crate(profileId: string | null): Crate {
     const { template } = this
+    const run = template.kind === 'run-ok' || template.kind === 'run-failed'
+    // Run records and Profiles name no people, and the invalid example lacks its author on purpose.
+    const credited = !run && template.kind !== 'profile'
     const people = this.group.members.map((member) => this.state.world.people.find((entry) => entry.id === member)!).filter(Boolean)
     const author = people.find((entry) => this.group.admins.includes(entry.id)) ?? people[0]
-    const contributors = people.filter((entry) => entry !== author).slice(0, 2)
+    const contributors = credited ? people.filter((entry) => entry !== author).slice(0, 2) : []
     const license = template.public ? CC_ZERO : CC_BY
     const root: Entity = {
       '@id': this.graphIri,
@@ -57,18 +60,15 @@ export class Builder {
       description: template.description,
       datePublished: new Date(createdAt(this.state.world, this.group, 0)).toISOString().slice(0, 10),
       license: { '@id': license },
-      ...(template.keywords.length ? { keywords: template.keywords } : {}),
-      ...(author ? { author: [{ '@id': this.person(author) }] } : {}),
+      ...(template.keywords.length && !run ? { keywords: template.keywords } : {}),
+      ...(author && credited && template.kind !== 'invalid' ? { author: [{ '@id': this.person(author) }] } : {}),
       ...(contributors.length ? { contributor: contributors.map((entry) => ({ '@id': this.person(entry) })) } : {}),
-      publisher: { '@id': UNIVERSITY },
+      ...(run ? {} : { publisher: { '@id': UNIVERSITY } }),
     }
     const parts = this.parts(root, profileId)
     if (parts.length) root.hasPart = parts.map((part) => ({ '@id': part }))
-    if (template.kind === 'invalid') {
-      delete root.keywords
-      delete root.author
-    }
-    const contextual: Entity[] = [{ '@id': UNIVERSITY, '@type': 'Organization', name: 'Example University', url: 'https://www.example.org' }, { '@id': license, '@type': 'CreativeWork', name: LICENSES[license] }]
+    const university: Entity = { '@id': UNIVERSITY, '@type': 'Organization', name: 'Example University', url: 'https://www.example.org' }
+    const contextual: Entity[] = [...(run ? [] : [university]), { '@id': license, '@type': 'CreativeWork', name: LICENSES[license] }]
     const graph = [descriptor(this.graphIri), root, ...this.extra, ...contextual]
     return { '@context': this.context(), '@graph': dedupe(graph) }
   }
@@ -273,8 +273,6 @@ export class Builder {
       this.extra.push({ '@id': id, '@type': type, name: `${this.template.name} ${label}`, encodingFormat: format, text })
       this.extra.push({ '@id': `#${role}-resource`, '@type': 'http://www.w3.org/ns/dx/prof/ResourceDescriptor', 'http://www.w3.org/ns/dx/prof/hasRole': { '@id': `http://www.w3.org/ns/dx/prof/role/${role}` }, 'http://www.w3.org/ns/dx/prof/hasArtifact': { '@id': id } })
     }
-    delete root.author
-    delete root.contributor
     return artifacts.map(([id]) => id)
   }
 }
