@@ -1,0 +1,239 @@
+// The node's MCP endpoint for the assistant: JSON-RPC over streamable HTTP, answered as JSON.
+// A few of the node's tools, with its names and input fields, run against the simulated REST routes.
+import { refuse, Refusal } from '../router'
+import type { SimState } from '../state'
+import type { WorldNode } from '../world'
+
+type Fetcher = (request: Request) => Promise<Response>
+type Input = Record<string, unknown>
+
+interface Call {
+  state: SimState
+  node: WorldNode
+  origin: string
+  token: string
+  handle: Fetcher
+}
+
+interface ToolEntry {
+  description: string
+  properties: Record<string, unknown>
+  required?: string[]
+  write?: boolean
+  run: (call: Call, input: Input) => Promise<unknown>
+}
+
+/** A tool's failure in the node's error shape, answered as an `isError` result. */
+class ToolFailure extends Error {
+  constructor(readonly body: unknown) {
+    super('tool failed')
+  }
+}
+
+const text = (description: string) => ({ type: 'string', description })
+const GROUP_ID = text('Bare group ULID. Use `list_groups` to find it.')
+const BUCKET = text('Bucket name as the S3 surface uses it. Call `list_buckets` for names.')
+const SCRIPT_RUNTIMES: Record<string, { image: string; command: string[]; file: string; type: string }> = {
+  'python-uv': { image: 'ghcr.io/astral-sh/uv:python3.13-bookworm-slim', command: ['uv', 'run', '--no-project'], file: 'script.py', type: 'text/x-python' },
+  deno: { image: 'denoland/deno:alpine-2.9.3', command: ['deno', 'run', '-A'], file: 'script.ts', type: 'text/typescript' },
+  bash: { image: 'bash:5.2', command: ['bash'], file: 'script.sh', type: 'text/x-shellscript' },
+}
+
+async function rest(call: Call, method: string, path: string, body?: unknown): Promise<any> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${call.token}` }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const base = `${call.origin}/__sim/nodes/${call.node.slug}/api/v1`
+  const response = await call.handle(new Request(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }))
+  const answer = response.status === 204 ? null : await response.json().catch(() => null)
+  if (!response.ok) throw new ToolFailure(answer ?? { error: `Request failed with ${response.status}` })
+  return answer
+}
+
+const string = (input: Input, name: string): string => {
+  const value = input[name]
+  if (typeof value !== 'string' || !value.trim()) throw new ToolFailure({ error: `${name} is required`, code: 'Bad request' })
+  return value.trim()
+}
+
+export const TOOLS: Record<string, ToolEntry> = {
+  list_groups: {
+    description: 'List the groups the caller belongs to, each with group_id, display_name, and the caller\'s roles in that group.',
+    properties: {},
+    async run(call) {
+      const me = await rest(call, 'GET', '/access/users/me')
+      return { groups: me.groups.map((group: any) => ({ group_id: group.group_id, display_name: group.display_name, roles: group.roles.map(({ role_id, name, permissions }: any) => ({ role_id, name, permissions: permissions ?? {} })) })) }
+    },
+  },
+  list_buckets: {
+    description: 'List the buckets across the realm that the caller may read, each with its name, owning group and node.',
+    properties: { cursor: text('Opaque continuation token from the `next_cursor` of a previous answer.') },
+    async run(call, input) {
+      const cursor = typeof input.cursor === 'string' ? `&cursor=${encodeURIComponent(input.cursor)}` : ''
+      const page = await rest(call, 'GET', `/search/buckets?limit=50${cursor}`)
+      const buckets = page.hits.map(({ bucket, group_id, node_id, created_at }: any) => ({ bucket, group_id, node_id, created_at }))
+      return { buckets, next_cursor: page.next_cursor ?? null, nodes_failed: page.nodes_failed ?? 0 }
+    },
+  },
+  list_objects: {
+    description: 'List objects in one bucket, each with key, size, etag, last_modified and content_type.',
+    properties: { bucket: BUCKET, prefix: text('Optional key prefix filter.'), cursor: text('Opaque continuation token.'), limit: { type: 'integer', description: 'Defaults to 100, clamped to 1 to 200.' } },
+    required: ['bucket'],
+    async run(call, input) {
+      const bucket = call.state.world.buckets.find((entry) => entry.name === string(input, 'bucket'))
+      const me = call.state.actor(new Request(call.origin, { headers: { Authorization: `Bearer ${call.token}` } }))!
+      const group = bucket && call.state.world.groups.find((entry) => entry.id === bucket.groupId)
+      if (!bucket || !group?.members.includes(me.id)) throw new ToolFailure({ error: 'Not found', code: 'Not found' })
+      const limit = Math.min(200, Math.max(1, Number(input.limit) || 100))
+      const page = call.state.store.list(bucket, typeof input.prefix === 'string' ? input.prefix : '', '', typeof input.cursor === 'string' ? input.cursor : '', limit)
+      const objects = page.objects.map((entry) => ({ key: entry.key, size: entry.size, etag: entry.etag, last_modified: new Date(entry.lastModifiedMs).toISOString(), content_type: entry.contentType, reference: false }))
+      return { bucket: bucket.name, objects, next_cursor: page.truncated ? page.nextToken : null, node_id: call.state.node(bucket.nodeSlug).id }
+    },
+  },
+  search: {
+    description: 'Search across documents, buckets, groups, and users in one call and return the matching sections.',
+    properties: { q: text('Search text of at least two characters.'), kind: { type: 'string', enum: ['documents', 'buckets', 'groups', 'users'] } },
+    required: ['q'],
+    async run(call, input) {
+      const q = string(input, 'q')
+      if (q.length < 2) throw new ToolFailure({ error: 'q must have at least two characters', code: 'Bad request' })
+      const types = typeof input.kind === 'string' ? input.kind : 'documents,buckets,groups,users'
+      return { results: await rest(call, 'GET', `/search?q=${encodeURIComponent(q)}&types=${types}&limit=10`) }
+    },
+  },
+  list_jobs: {
+    description: 'List the caller\'s own jobs on this node, newest first, with optional group, state, and limit filters.',
+    properties: { group_id: GROUP_ID, state: text('Optional filter on the job state, such as `failed`.'), limit: { type: 'integer', description: 'Defaults to 50, capped at 200.' } },
+    async run(call, input) {
+      const query = new URLSearchParams({ limit: String(Math.min(200, Number(input.limit) || 50)) })
+      if (typeof input.state === 'string') query.set('state', input.state)
+      const page = await rest(call, 'GET', `/compute/jobs?${query}`)
+      const jobs = typeof input.group_id === 'string' ? page.jobs.filter((job: any) => job.group_id === input.group_id) : page.jobs
+      return { ...page, jobs }
+    },
+  },
+  get_job: {
+    description: 'Read one owned job by id: state, timestamps, progress, result, and the stdout and stderr tails the result carries.',
+    properties: { id: text('The job\'s bare 26-character ULID.') },
+    required: ['id'],
+    run: (call, input) => rest(call, 'GET', `/compute/jobs/${encodeURIComponent(string(input, 'id'))}`),
+  },
+  create_dataset: {
+    description: 'Create a new metadata document from an RO-Crate and return the accepted registry summary, including the new document_id.',
+    properties: { group_id: GROUP_ID, path: text('Metadata document path inside the group.'), rocrate: { type: 'object', description: 'One RO-Crate JSON-LD object.' }, public: { type: 'boolean' } },
+    required: ['group_id', 'path', 'rocrate'],
+    write: true,
+    run: (call, input) => rest(call, 'POST', '/metadata', { group_id: input.group_id, path: input.path, rocrate: input.rocrate, public: input.public === true }),
+  },
+  write_object: {
+    description: 'Write at most 1 MiB of UTF-8 text to one object and return the bucket, key, new version_id, size, and content type.',
+    properties: { bucket: BUCKET, key: text('Object key inside the bucket, relative, with no leading slash.'), text: text('The full UTF-8 body to store.'), content_type: text('MIME type, defaults to text/plain.') },
+    required: ['bucket', 'key', 'text'],
+    write: true,
+    async run(call, input) {
+      return writeText(call, string(input, 'bucket'), string(input, 'key'), typeof input.text === 'string' ? input.text : '', typeof input.content_type === 'string' ? input.content_type : 'text/plain; charset=utf-8')
+    },
+  },
+  run_script: {
+    description: 'Stage one script into an existing bucket and submit it as a container job, returning job_id and the state at accept.',
+    properties: { group_id: GROUP_ID, name: text('Short human name for the run.'), bucket: BUCKET, runtime: { type: 'string', enum: Object.keys(SCRIPT_RUNTIMES) }, script: text('Full source text of the script.'), inputs: { type: 'array', items: { type: 'object' } } },
+    required: ['group_id', 'bucket', 'runtime', 'script'],
+    write: true,
+    async run(call, input) {
+      const runtime = SCRIPT_RUNTIMES[string(input, 'runtime')] ?? refuse(400, `runtime must be one of ${Object.keys(SCRIPT_RUNTIMES).join(', ')}`)
+      const bucket = string(input, 'bucket')
+      const key = `.aruna/scripts/${call.state.nextId('script')}/${runtime.file}`
+      await writeText(call, bucket, key, string(input, 'script'), runtime.type)
+      const extra = Array.isArray(input.inputs) ? (input.inputs as Input[]) : []
+      return rest(call, 'POST', '/compute/jobs', {
+        group_id: string(input, 'group_id'),
+        ...(typeof input.name === 'string' ? { name: input.name } : {}),
+        image: runtime.image,
+        command: [...runtime.command, `/work/${runtime.file}`],
+        workdir: '/work',
+        workspace: { mode: 'existing', bucket },
+        inputs: [{ bucket, key, dest_key: runtime.file, container_path: `/work/${runtime.file}`, mode: 'snapshot' }, ...extra],
+        outputs: [],
+        env: {},
+        tags: {},
+      })
+    },
+  },
+}
+
+/** The node's text write: membership, the holding node and a valid key, then one new version. */
+function writeText(call: Call, name: string, key: string, body: string, type: string) {
+  const { state } = call
+  const me = state.actor(new Request(call.origin, { headers: { Authorization: `Bearer ${call.token}` } }))!
+  const bucket = state.world.buckets.find((entry) => entry.name === name)
+  const group = bucket && state.world.groups.find((entry) => entry.id === bucket.groupId)
+  if (!bucket || !group?.members.includes(me.id)) throw new ToolFailure({ error: 'Not found', code: 'Not found' })
+  if (key.startsWith('/') || key.split('/').includes('..') || /\p{Cc}/u.test(key)) throw new ToolFailure({ error: 'key is not a valid object key', code: 'Bad request' })
+  const bytes = new TextEncoder().encode(body)
+  if (bytes.length > 1024 * 1024) throw new ToolFailure({ error: 'text is larger than 1048576 bytes', code: 'Bad request' })
+  const version = state.store.put(bucket, key, bytes, type, me.id)
+  state.changed()
+  return { bucket: bucket.name, key, version_id: version.versionId, size: version.size, content_type: type, node_id: state.node(bucket.nodeSlug).id }
+}
+
+function descriptors() {
+  return Object.entries(TOOLS).map(([name, tool]) => ({
+    name,
+    description: tool.description,
+    inputSchema: { type: 'object', properties: tool.properties, ...(tool.required ? { required: tool.required } : {}) },
+    annotations: { readOnlyHint: !tool.write, destructiveHint: false },
+  }))
+}
+
+async function callTool(call: Call, name: string, input: Input) {
+  const tool = TOOLS[name]
+  if (!tool) return { content: [{ type: 'text', text: `Unknown tool ${name}` }], isError: true }
+  try {
+    const output = await tool.run(call, input ?? {})
+    return { content: [{ type: 'text', text: JSON.stringify(output) }], structuredContent: output }
+  } catch (error) {
+    const body = error instanceof ToolFailure ? error.body : error instanceof Refusal ? { error: error.message, code: error.code } : { error: String(error) }
+    return { content: [{ type: 'text', text: JSON.stringify(body) }], isError: true }
+  }
+}
+
+interface RpcMessage {
+  jsonrpc: '2.0'
+  id?: string | number
+  method?: string
+  params?: any
+}
+
+async function answer(call: Call, message: RpcMessage): Promise<unknown> {
+  const reply = (result: unknown) => ({ jsonrpc: '2.0', id: message.id, result })
+  if (message.method === 'initialize') {
+    const version = typeof message.params?.protocolVersion === 'string' ? message.params.protocolVersion : '2025-06-18'
+    return reply({ protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'aruna-simulated-node', version: '1' } })
+  }
+  if (message.method === 'ping') return reply({})
+  if (message.method === 'tools/list') return reply({ tools: descriptors() })
+  if (message.method === 'tools/call') return reply(await callTool(call, String(message.params?.name ?? ''), message.params?.arguments ?? {}))
+  return { jsonrpc: '2.0', id: message.id, error: { code: -32601, message: `Method not found: ${message.method}` } }
+}
+
+/** One POST of the streamable HTTP transport; notifications get 202, requests one JSON answer. */
+export async function handleMcp(state: SimState, node: WorldNode, request: Request, handle: Fetcher): Promise<Response> {
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+  const header = request.headers.get('Authorization') ?? ''
+  try {
+    if (!state.actor(request)) return Response.json({ error: 'Not authorized', code: 'Not authorized' }, { status: 401 })
+  } catch {
+    return Response.json({ error: 'Not authorized', code: 'Not authorized' }, { status: 401 })
+  }
+  const call: Call = { state, node, origin: new URL(request.url).origin, token: header.slice(7).trim(), handle }
+  let body: RpcMessage | RpcMessage[]
+  try {
+    body = await request.json()
+  } catch {
+    return Response.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, { status: 400 })
+  }
+  const messages = Array.isArray(body) ? body : [body]
+  const requests = messages.filter((message) => message.id !== undefined && message.method)
+  if (!requests.length) return new Response(null, { status: 202 })
+  const answers = await Promise.all(requests.map((message) => answer(call, message)))
+  return Response.json(Array.isArray(body) ? answers : answers[0])
+}

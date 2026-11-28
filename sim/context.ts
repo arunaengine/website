@@ -39,7 +39,7 @@ export function paging(url: URL, fallback = 100, ceiling = 1000): { limit: numbe
 // The management node also answers at the portal's default `/api/v1`, so it publishes that one.
 export function nodeAddress(origin: string, slug: string) {
   const api = slug === 'n1' ? `${origin}/api/v1` : `${origin}/__sim/nodes/${slug}/api/v1`
-  return { api, s3: `${origin}/__sim/nodes/${slug}/s3` }
+  return { api, s3: `${origin}/__sim/nodes/${slug}/s3`, mcp: `${origin}/__sim/nodes/${slug}/mcp` }
 }
 
 export function isoTime(ms: number): string {

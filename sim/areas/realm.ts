@@ -171,7 +171,7 @@ function nodeInfo(context: Context): InfoResponse {
     my_addresses: [address.api],
     connections: peers.map((peer) => ({ peer_id: peer.id, status: state.scenario.offlineNode === peer.slug ? 'unreachable' : 'connected' })),
     services: {
-      interfaces: { rest: { status: 'running', url: address.api }, s3: { status: 'running', url: address.s3 } },
+      interfaces: { rest: { status: 'running', url: address.api }, s3: { status: 'running', url: address.s3 }, mcp: { status: 'running', url: address.mcp } },
       database: { status: 'running' },
       network: { status: 'running' },
       // Every node offers a second, labelled store that routing rules may prefer for archives.

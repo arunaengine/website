@@ -14,6 +14,7 @@ import { handleIdentity } from './areas/identity'
 import { notificationRoutes } from './areas/notifications'
 import { realmRoutes } from './areas/realm'
 import { handleS3 } from './areas/s3'
+import { handleMcp } from './assistant/mcp'
 import { searchRoutes } from './areas/search'
 import { shareRoutes } from './areas/shares'
 import { vaultRoutes } from './areas/vault'
@@ -41,6 +42,7 @@ export const DROP_HEADER = 'x-sim-drop'
 
 const API_PATH = /^(?:\/__sim\/nodes\/(n\d+))?\/api\/v1(\/.*)$/
 const S3_PATH = /^\/__sim\/nodes\/(n\d+)\/s3(\/.*)?$/
+const MCP_PATH = /^\/__sim\/nodes\/(n\d+)\/mcp$/
 
 export function createSimulation(options: SimulationOptions): Simulation {
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
@@ -71,8 +73,9 @@ export function createSimulation(options: SimulationOptions): Simulation {
     if (path === '/portal-config.json') return json({ apiBaseUrl: '/api/v1', features: { workflows: true } })
     const api = API_PATH.exec(path)
     const s3 = api ? null : S3_PATH.exec(path)
-    if (!api && !s3) return new Response('Not found', { status: 404 })
-    const slug = (api ? api[1] : s3![1]) ?? 'n1'
+    const mcp = api || s3 ? null : MCP_PATH.exec(path)
+    if (!api && !s3 && !mcp) return new Response('Not found', { status: 404 })
+    const slug = (api ? api[1] : (s3 ?? mcp)![1]) ?? 'n1'
     const node = state.world.nodes.find((entry) => entry.slug === slug)
     if (!node) return new Response('Not found', { status: 404 })
     // Runs that finished by now write their outputs before anything reads the store.
@@ -80,6 +83,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     if (state.scenario.offlineNode === slug) return new Response(null, { status: 503, headers: { [DROP_HEADER]: '1' } })
     if (state.scenario.slowMs) await wait(state.scenario.slowMs)
     if (s3) return handleS3(state, node, request, s3[2] ?? '/')
+    if (mcp) return handleMcp(state, node, request, handle)
     if (state.scenario.rateLimitNext) {
       state.scenario.rateLimitNext = false
       return json({ error: 'Too many requests', code: 'rate_limited' }, 429, { 'Retry-After': '1' })
