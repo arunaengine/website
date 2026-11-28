@@ -3,18 +3,17 @@
 import type { StorageDeletionPreflight, StorageDeletionScope } from '../../src/lib/storageDeletion'
 import type {
   BucketUsageResponse,
-  ListGroupBackendsResponse,
   OriginResponse,
   StagingReferencesResponse,
-  StorageBucket,
   SyncRelationshipListResponse,
 } from '../../src/lib/api'
-import { isoTime, paging, readJson, signedIn, type Context, type Handler } from '../context'
+import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { runOrigin } from '../compute/store'
 import { json, refuse } from '../router'
 import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
-import { bucketRead, groupAccess } from '../data/access'
+import { bucketRead } from '../data/access'
+import { backendRoutes } from '../data/backends'
 import { bucketRoutes } from '../data/buckets'
 import { fileRoutes } from '../data/files'
 import { keyRoutes } from '../data/keys'
@@ -22,20 +21,17 @@ import { placementRoutes } from '../data/placement'
 
 export const dataRoutes: Record<string, Handler> = {
   'GET /data/buckets/{bucket}/usage': bucketUsage,
-  'GET /data/groups/{group_id}/storage/buckets': storageBuckets,
   // The example realm holds no syncs, so the list is truly empty.
   'GET /data/sync/relationships': (context) => (signedIn(context), json({ outgoing: [], incoming: [] } satisfies SyncRelationshipListResponse)),
   'GET /data/buckets/{bucket}/objects/origin': fileOrigin,
   // Simulated files are all node-local bytes, none is a reference.
   'GET /data/staging/references': (context) => (ownBucket(context, context.url.searchParams.get('bucket') ?? ''), json({ entries: [] } satisfies StagingReferencesResponse)),
   'POST /data/storage/deletion/preflight': deletionPreflight,
-  // Listing a group's storages and links takes WRITE on the group's admin path.
-  'GET /data/groups/{group_id}/storage/backends': (context) => (groupAccess(context, true), json({ backends: [] } satisfies ListGroupBackendsResponse)),
-  'GET /data/groups/{group_id}/storage/imports': (context) => (groupAccess(context, true), json({ imports: [] })),
   ...keyRoutes,
   ...bucketRoutes,
   ...placementRoutes,
   ...fileRoutes,
+  ...backendRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */
@@ -105,18 +101,4 @@ function bucketUsage(context: Context): Response {
     complete: true,
   }
   return json(usage)
-}
-
-// Group admins only, as the node gates it; every simulated bucket keeps its files on Aruna storage.
-function storageBuckets(context: Context): Response {
-  const person = signedIn(context)
-  const group = context.state.group(context.params.group_id!)
-  context.state.requireGroupAdmin(person, group)
-  const { limit } = paging(context.url, 100, 1000)
-  const after = context.url.searchParams.get('after') ?? ''
-  const own = context.state.world.buckets
-    .filter((bucket) => bucket.groupId === group.id && bucket.nodeSlug === context.node.slug && bucket.name > after)
-    .sort((left, right) => (left.name < right.name ? -1 : 1))
-  const page = own.slice(0, limit).map((bucket): StorageBucket => ({ bucket: bucket.name, backend_id: null, provider_bucket: null, folder: null, shared: false, import_id: null, write_pattern: null }))
-  return json({ buckets: page, next: own.length > limit ? page.at(-1)!.bucket : null })
 }
