@@ -2,7 +2,7 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
-import { simulatedNode } from './sim/plugin'
+import { simulatedNode } from './sim/plugin.ts'
 
 const apiBaseUrl = process.env.VITE_ARUNA_API_BASE_URL?.trim()
 const devProxyTarget = process.env.ARUNA_PROXY_TARGET || 'http://127.0.0.1:3000'
