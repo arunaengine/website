@@ -56,7 +56,8 @@ function placementReader(context: Context, write = false): PlacementAccess {
   const person = signedIn(context)
   const { state } = context
   const bucket = state.bucket(context.params.bucket!)
-  state.requireOwner(bucket, context.node, context.url.pathname)
+  // Each member node of a distributed bucket keeps its own record and placement default.
+  if (profileOf(state, bucket).replica !== context.node.slug) state.requireOwner(bucket, context.node, context.url.pathname)
   const group = state.group(bucket.groupId)
   const allowed = person.realmAdmin || (write ? group.admins.includes(person.id) : group.members.includes(person.id))
   if (!allowed) refuse(403, 'Forbidden')

@@ -52,6 +52,16 @@ describe('bucket placement', () => {
     expect(after.gaps).toEqual([])
   })
 
+  it('answers on each member node of a distributed bucket', async () => {
+    const sim = simulation()
+    const bucket = bucketsOf(sim, 'Soil microbiome')[1]!
+    const token = tokenOf(sim, 'Tom Becker')
+    const set = await body(onNode(sim, bucket.nodeSlug, `/data/buckets/${bucket.name}/distribution`, { token }))
+    const replica = sim.state.world.nodes.find((node) => node.id === set.members[1].node_id)!
+    expect((await onNode(sim, replica.slug, `/data/buckets/${bucket.name}/placement`, { token })).status).toBe(200)
+    expect(sim.state.misdirected).toEqual([])
+  })
+
   it('changes the default with its generation', async () => {
     const sim = simulation()
     const bucket = bucketsOf(sim, 'Plant genomics')[1]!
