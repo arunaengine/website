@@ -211,7 +211,7 @@ describe('bucket storage page', () => {
 
     expect(tabs(root)).toEqual(['overview', 'storage', 'access', 'encryption', 'transfers'])
     expect(content(root)).toContain('where copies may be stored')
-    expect(content(root)).toContain('compliance on this node')
+    expect(content(root)).not.toContain('compliance on this node')
   })
 
   it('opens a deep-linked placement tab whose trigger the user hid', async () => {
@@ -228,6 +228,7 @@ describe('bucket storage page', () => {
 
     expect(tabs(root)).toEqual(['overview', 'storage', 'access', 'encryption', 'transfers'])
     expect(content(root)).toContain('where copies may be stored')
+    expect(content(root)).toContain('compliance on this node')
   })
 
   it('names every section the way the settings page calls it', async () => {

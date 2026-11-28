@@ -229,7 +229,9 @@ const browserLink = computed(() => ({
             :can-publish-for-realm="isRealmAdmin && !canAdminGroup"
             :nodes="placementNodes"
           />
+          <!-- The node reports coverage to realm admins only. -->
           <BucketComplianceSection
+            v-if="isRealmAdmin"
             :bucket="bucket"
             :node-id="nodeId"
             :can-apply="canAdminGroup || isRealmAdmin"
