@@ -6,7 +6,7 @@ import { hashParts } from '../random'
 import { refuse } from '../router'
 import type { Person } from '../world'
 import { openSession, printedText } from './kernel'
-import type { JobSpec, Plan, SimJob } from './model'
+import { transferOf, type JobSpec, type Plan, type SimJob } from './model'
 import { computeArea } from './store'
 
 export const GROUP_TAG = 'aruna-engine.org/group'
@@ -134,6 +134,7 @@ function admit(context: Context, person: Person, groupId: string, spec: JobSpec,
     spec,
     workspace,
     progress: { unit: 'phases' },
+    transfer: transferOf(spec.inputs, state.world, EXECUTOR_SLUG, sizeIn(context)),
     written: null,
   }
   if (key) job.idempotencyKey = key
@@ -159,12 +160,14 @@ function runPlan(context: Context, id: string, spec: JobSpec): Plan {
     return {
       queueMs: 3_000, prepareMs: 4_000, runMs, fate: 'failed', exitCode: 1,
       stdout: stamp(head, startMs),
-      stderr: stamp(['Traceback (most recent call last):', '  File "/inputs/script.py", line 3, in <module>', 'RuntimeError: the script stopped with an error'], startMs + runMs - 1_000),
+      stderr: stamp(['Traceback (most recent call last):', '  File "/inputs/script.py", line 3, in <module>', 'RuntimeError: the script stopped with an error'], startMs + runMs - 3_000),
       error: { message: 'The container exited with code 1.', kind: 'permanent' },
     }
   }
   const tail = spec.outputs.map((output) => `Wrote ${output.path}`)
-  return { queueMs: 3_000, prepareMs: 4_000, runMs, fate: 'succeeded', exitCode: 0, stdout: stamp([...head, ...tail], startMs), stderr: '' }
+  // Outputs are written as the run ends, so a run stopped early never says it wrote them.
+  const stdout = stamp(head, startMs) + (tail.length ? stamp(tail, startMs + runMs - tail.length * 900) : '')
+  return { queueMs: 3_000, prepareMs: 4_000, runMs, fate: 'succeeded', exitCode: 0, stdout, stderr: '' }
 }
 
 /** A small script the portal uploaded, read back from the store; generated files say nothing. */
@@ -183,4 +186,13 @@ function scriptText(context: Context, url: string): string {
   const version = context.state.store.head(bucket, key, versionId)
   if (!version?.body || version.body.length > 65_536) return ''
   return new TextDecoder().decode(version.body)
+}
+
+/** The stored size of a version, for the transfer estimate; null when it is not known. */
+export function sizeIn(context: Pick<Context, 'state'>) {
+  return (bucketName: string, key: string, version?: string): number | null => {
+    const bucket = context.state.world.buckets.find((entry) => entry.name === bucketName)
+    const found = bucket ? context.state.store.head(bucket, key, version) : null
+    return found && !found.deleteMarker ? found.size : null
+  }
 }

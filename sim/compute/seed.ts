@@ -4,8 +4,8 @@ import { isoTime } from '../context'
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
 import type { Bucket, Group } from '../world'
-import { openSession, type SessionRecord } from './kernel'
-import type { JobSpec, Plan, SimJob } from './model'
+import { cellAnswer, openSession, type SessionRecord } from './kernel'
+import { transferOf, type JobSpec, type Plan, type SimJob } from './model'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -50,7 +50,7 @@ export function seedJobs(state: SimState): { jobs: SimJob[]; sessions: Map<strin
     const plan: Plan = { queueMs: 30_000, prepareMs: 40_000, fate: 'succeeded', exitCode: 0, stdout: '', stderr: '', ...draft.plan }
     const started = submittedMs + plan.queueMs + plan.prepareMs
     plan.stdout = stamp(plan.stdout, started)
-    plan.stderr = stamp(plan.stderr, started + plan.runMs - 2_000)
+    plan.stderr = stamp(plan.stderr, started + plan.runMs - plan.stderr.split('\n').length * 1_700)
     const output = draft.output ?? { key: 'results/output.tsv', path: '/outputs/output.tsv' }
     const spec: JobSpec = {
       image: 'docker.io/library/python:3.13-slim',
@@ -78,15 +78,23 @@ export function seedJobs(state: SimState): { jobs: SimJob[]; sessions: Map<strin
       spec: kind === 'execution' ? spec : { ...spec, inputs: [], outputs: [] },
       workspace: draft.runtime ? { mode: 'existing', bucket: results.name } : { mode: 'none' },
       progress: draft.progress ?? { unit: 'phases' },
+      transfer: 0,
       written: kind === 'execution' ? null : [],
     }
-    if (draft.runtime) job.runtime = draft.runtime
+    if (draft.runtime) {
+      job.runtime = draft.runtime
+      job.spec.tags = { 'aruna-engine.org/group': group.id, 'aruna-engine.org/session': 'notebook', 'aruna-engine.org/session-runtime': draft.runtime }
+    }
     if (draft.result) job.result = draft.result
     if (kind !== 'execution') job.target = { bucket: bucketOn(group, draft.target ?? home)?.name ?? results.name, path: 'raw/' }
     if (draft.awaiting) {
       const locked = bucketOn(group, draft.awaiting)
       if (locked) job.awaiting = { bucket: locked.name, node: draft.awaiting, groupId: group.id }
     }
+    if (kind === 'execution') job.transfer = transferOf(job.spec.inputs, world, 'n3', (name, key) => {
+      const bucket = world.buckets.find((entry) => entry.name === name)
+      return bucket ? state.store.head(bucket, key)?.size ?? null : null
+    })
     jobs.push(job)
     if (draft.runtime) {
       const session = openSession(job, 1_800_000)
@@ -95,9 +103,25 @@ export function seedJobs(state: SimState): { jobs: SimJob[]; sessions: Map<strin
       session.cells.push({ cellId: 'cell-2', code: 'import pandas as pd\nsamples = pd.read_csv("data/metadata/samples.csv")\nsamples.head()', submittedMs: at + 20_000, seq: ++session.seq })
       job.plan.runMs = at + 20_000 + session.idleAfterMs - started
       sessions.set(job.id, session)
+      writeNotebook(state, results, job, session)
     }
   })
   return { jobs: jobs.sort((left, right) => right.submittedMs - left.submittedMs), sessions }
+}
+
+/** The notebook file of a seeded session, so the Notebooks tab finds it and it attaches to its kernel. */
+function writeNotebook(state: SimState, bucket: Bucket, job: SimJob, session: SessionRecord) {
+  const cells = session.cells.map((cell, index) => ({
+    id: cell.cellId,
+    cell_type: 'code',
+    source: cell.code,
+    outputs: cellAnswer(cell.code, job.runtime ?? '').outputs.map((output) => (output.output_type === 'execute_result' ? { ...output, execution_count: index + 1 } : output)),
+    execution_count: index + 1,
+    metadata: {},
+  }))
+  const aruna = { version: 1, runtime: job.runtime, workspace_bucket: bucket.name, group_id: job.groupId, job_id: job.id, executor_node_id: state.node('n3').id, mount: session.mount }
+  const text = JSON.stringify({ cells, metadata: { aruna }, nbformat: 4, nbformat_minor: 5 }, null, 1)
+  state.store.put(bucket, `notebooks/${job.spec.name}`, new TextEncoder().encode(text), 'application/x-ipynb+json', job.userId)
 }
 
 /** Puts a time in front of each line, as a node's executor log carries it. */

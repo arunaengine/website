@@ -89,6 +89,8 @@ describe('run lifecycle', () => {
     expect(await stateOf(sim, lena, id)).toBe('COMPLETE')
     const job = await (await call(sim, `${N3}/compute/jobs/${id}`, { token: lena })).json()
     expect(job.family.execution_list[0].executor_node_id).toBe(sim.state.node('n3').id)
+    const samples = sim.state.store.head(sim.state.bucket(plantBucket(sim, 'n1')), 'metadata/samples.csv')!
+    expect(job.family.placement.estimated_transfer_bytes).toBe(samples.size)
     const [output] = job.family.outputs
     expect(output).toMatchObject({ bucket: plantBucket(sim, 'n3'), key: 'results/lines.txt' })
     const origin = await (await call(sim, `${N3}/data/buckets/${output.bucket}/objects/origin?key=results/lines.txt&version_id=${output.version_id}`, { token: lena })).json()
@@ -118,12 +120,27 @@ describe('run lifecycle', () => {
     expect(await stateOf(sim, lena, id)).toBe('CANCELING')
     clock.now += 5_000
     expect(await stateOf(sim, lena, id)).toBe('CANCELED')
+    const stopped = await (await call(sim, `${N3}/ga4gh/tes/v1/tasks/${id}?view=FULL`, { token: lena })).json()
+    expect(stopped.logs[0].logs[0].stdout).not.toContain('Wrote')
     const again = await call(sim, `${N3}/compute/jobs/${id}/cancel`, { method: 'POST', token: lena })
     expect(again.status).toBe(200)
     expect((await call(sim, `/compute/jobs/${id}`, { method: 'DELETE', token: lena })).status).toBe(404)
     expect((await call(sim, `${N3}/compute/jobs/${id}`, { method: 'DELETE', token: lena })).status).toBe(204)
     expect((await call(sim, `${N3}/compute/jobs/${id}`, { token: lena })).status).toBe(404)
     expect((await call(sim, `${N3}/compute/jobs/${id}`, { method: 'DELETE', token: lena })).status).toBe(404)
+  })
+
+  it('cancels before claim', async () => {
+    const { sim, clock } = simulation()
+    const lena = tokenOf(sim, 'Lena Fischer')
+    const id = await submit(sim, lena, toolTask(sim))
+    const cancelled = await call(sim, `${N3}/compute/jobs/${id}/cancel`, { method: 'POST', token: lena })
+    expect(cancelled.status).toBe(202)
+    clock.now += 10_000
+    const job = await (await call(sim, `${N3}/compute/jobs/${id}`, { token: lena })).json()
+    expect(job).toMatchObject({ state: 'cancelled', attempts: 0 })
+    expect(job.started_at).toBeUndefined()
+    expect(job.family.execution_list).toEqual([])
   })
 })
 

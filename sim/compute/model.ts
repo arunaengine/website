@@ -66,6 +66,8 @@ export interface SimJob {
   progress: { unit: string; total?: number }
   /** The public result of a finished system job. */
   result?: Record<string, unknown>
+  /** Input bytes the plan moves to the executor, from the sizes at submit. */
+  transfer: number
   /** Set once a succeeded run's outputs are in the object store. */
   written: WrittenOutput[] | null
 }
@@ -112,6 +114,16 @@ export function phaseAt(job: SimJob, now: number): Phase {
   }
   if (plan.fate === 'succeeded') return at('succeeded', started, ended, 1)
   return at(plan.fate, started, ended, 0.6)
+}
+
+/** The log lines written by `untilMs`; a run stopped early printed nothing after that. */
+function logUntil(text: string, untilMs: number | null): string {
+  if (!text || untilMs === null) return text
+  const kept = text.split('\n').filter((line) => {
+    const at = Date.parse(line.slice(0, 24))
+    return !line || !Number.isFinite(at) || at <= untilMs
+  })
+  return kept.join('\n')
 }
 
 export function isTerminal(state: JobState): boolean {
@@ -162,8 +174,8 @@ function executionResult(job: SimJob, phase: Phase, world: World, origin: string
   return {
     exit_code: phase.state === 'cancelled' ? null : job.plan.exitCode,
     workspace_bucket: job.workspace.bucket ?? null,
-    stdout: job.plan.stdout,
-    stderr: job.plan.stderr,
+    stdout: logUntil(job.plan.stdout, phase.finishedMs),
+    stderr: logUntil(job.plan.stderr, phase.finishedMs),
     output_record: outputs.length ? hashParts('record', job.id).toString(16).padStart(8, '0').repeat(8) : null,
     outputs: outputs.map(({ endpoint_url: _url, ...output }) => output),
   }
@@ -199,7 +211,7 @@ function family(job: SimJob, phase: Phase, world: World, origin: string, answeri
   }
   if (listed.length) view.canonical_execution_id = listed[0]!.execution_id
   if (executor) {
-    const transfer = transferBytes(job, world, executor)
+    const transfer = job.transfer
     view.placement = {
       executor_kind: 'docker',
       estimated_transfer_bytes: transfer,
@@ -215,13 +227,28 @@ function family(job: SimJob, phase: Phase, world: World, origin: string, answeri
   return view
 }
 
-/** Bytes the plan expects to move: inputs whose bucket another node holds; unknown sizes count none. */
-export function transferBytes(job: SimJob, world: World, executor: string): number {
-  return job.spec.inputs.reduce((sum, input) => {
-    const bucket = /^s3:\/\/([^/]+)\//.exec(input.url ?? '')?.[1] ?? /^arn:aruna:[^:]+:[^:]+:s3\/([^/]+)\//.exec(input.url ?? '')?.[1]
-    const holder = world.buckets.find((entry) => entry.name === bucket)
-    return holder && holder.nodeSlug !== executor ? sum + 4_000_000 + (hashParts(input.url ?? '') % 60_000_000) : sum
+/** Bytes the plan expects to move: inputs another node holds than the executor; unknown sizes count none. */
+export function transferOf(inputs: TesInput[], world: World, executor: string, sizeOf: (bucket: string, key: string, version?: string) => number | null): number {
+  return inputs.reduce((sum, input) => {
+    const url = input.url ?? ''
+    const found = /^s3:\/\/([^/]+)\/(.+)$/.exec(url) ?? /^arn:aruna:[^:]+:[^:]+:s3\/([^/]+)\/(.+)@([0-9A-Z]{26})$/.exec(url)
+    const holder = found && world.buckets.find((entry) => entry.name === found[1])
+    if (!found || !holder || holder.nodeSlug === executor) return sum
+    let key = found[2]!
+    try {
+      key = key.split('/').map(decodeURIComponent).join('/')
+    } catch {
+      return sum
+    }
+    return sum + (sizeOf(found[1]!, key, found[3]) ?? 0)
   }, 0)
+}
+
+/** Whether an executor claimed the job by now; one cancelled or stuck before that never was. */
+function claimedBy(job: SimJob, now: number): boolean {
+  if (job.plan.stuck === 'awaiting_key' || job.plan.stuck === 'not_run') return false
+  const claimed = job.submittedMs + job.plan.queueMs
+  return now >= claimed && !(job.cancelMs !== null && job.cancelMs < claimed)
 }
 
 export function jobStatus(job: SimJob, now: number, world: World, origin: string, answering: string): JobStatusResponse {
@@ -232,7 +259,7 @@ export function jobStatus(job: SimJob, now: number, world: World, origin: string
     job_id: job.id,
     kind: job.kind,
     state: phase.state,
-    attempts: phase.state === 'queued' || phase.state === 'awaiting_key' || job.plan.stuck === 'not_run' ? 0 : 1,
+    attempts: claimedBy(job, now) ? 1 : 0,
     cancel_requested: phase.cancelRequested,
     created_at: isoTime(job.submittedMs),
     updated_at: isoTime(Math.max(touched, job.cancelMs !== null && job.cancelMs <= now ? job.cancelMs : 0)),
@@ -297,7 +324,7 @@ export function tesTask(job: SimJob, now: number, world: World, view: TesView): 
   if (phase.state === 'awaiting_key') tags['aruna-engine.org/waiting-for'] = 'bucket_key'
   if (executor) {
     tags['aruna-engine.org/executor-kind'] = 'docker'
-    tags['aruna-engine.org/estimated-transfer-bytes'] = String(transferBytes(job, world, executor))
+    tags['aruna-engine.org/estimated-transfer-bytes'] = String(job.transfer)
   }
   const terminal = isTerminal(phase.state)
   const full = view === 'FULL'
@@ -307,8 +334,8 @@ export function tesTask(job: SimJob, now: number, world: World, view: TesView): 
       ...(phase.startedMs !== null ? { start_time: isoTime(phase.startedMs) } : {}),
       ...(phase.finishedMs !== null ? { end_time: isoTime(phase.finishedMs) } : {}),
       ...(phase.state === 'cancelled' || job.plan.exitCode === null ? {} : { exit_code: job.plan.exitCode }),
-      ...(full && job.plan.stdout && phase.startedMs !== null ? { stdout: job.plan.stdout } : {}),
-      ...(full && job.plan.stderr && phase.startedMs !== null ? { stderr: job.plan.stderr } : {}),
+      ...(full && job.plan.stdout && phase.startedMs !== null ? { stdout: logUntil(job.plan.stdout, phase.finishedMs) } : {}),
+      ...(full && job.plan.stderr && phase.startedMs !== null ? { stderr: logUntil(job.plan.stderr, phase.finishedMs) } : {}),
     }] : [],
     ...(phase.startedMs !== null ? { start_time: isoTime(phase.startedMs) } : {}),
     ...(phase.finishedMs !== null ? { end_time: isoTime(phase.finishedMs) } : {}),
