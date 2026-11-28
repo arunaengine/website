@@ -35,6 +35,20 @@ export const notificationRoutes: Record<string, Handler> = {
     context.state.watches.set(watch.id, { ...watch, userId: person.id })
     return json(watch, 201)
   },
+  'GET /system/notifications/email': (context) => (signedIn(context), refuse(404, 'The caller receives no notification emails')),
+  'PUT /system/notifications/email': setEmail,
+  'DELETE /system/notifications/email': (context) => (signedIn(context), new Response(null, { status: 204 })),
+  'GET /system/notifications/webhook': (context) => {
+    const hook = webhooks(context.state).get(signedIn(context).id) ?? refuse(404, 'The caller has no webhook')
+    const { secret: _secret, ...stored } = hook
+    return json(stored)
+  },
+  'PUT /system/notifications/webhook': setWebhook,
+  'DELETE /system/notifications/webhook': (context) => {
+    webhooks(context.state).delete(signedIn(context).id)
+    context.state.changed()
+    return new Response(null, { status: 204 })
+  },
   'DELETE /system/notifications/watches/{id}': (context) => {
     const person = signedIn(context)
     const watch = context.state.watches.get(context.params.id!)
@@ -42,6 +56,46 @@ export const notificationRoutes: Record<string, Handler> = {
     context.state.watches.delete(watch.id)
     return new Response(null, { status: 204 })
   },
+}
+
+const EMAIL_CATEGORIES = ['group.membership', 'share.upload', 'bucket.encryption']
+
+// The simulated realm has no mail server configured, so the node refuses an opt-in as unconfigured.
+async function setEmail(context: Context): Promise<Response> {
+  const person = signedIn(context)
+  const body = await readJson<{ address?: string; categories?: string[] }>(context)
+  if (!body.categories?.length || body.categories.some((category) => !EMAIL_CATEGORIES.includes(category))) refuse(400, 'No category, or an unknown one')
+  if (body.address !== person.email) refuse(400, "The address is not the caller's verified address")
+  return refuse(409, 'The realm sends no email.')
+}
+
+interface Webhook {
+  subscription_id: string
+  url: string
+  event: string
+  created_at_ms: number
+  secret: string
+}
+
+function webhooks(state: SimState): Map<string, Webhook> {
+  return state.area('notification-webhooks', () => new Map<string, Webhook>())
+}
+
+// The subscription is stored; deliveries would leave the realm, and the simulation sends none.
+async function setWebhook(context: Context): Promise<Response> {
+  const person = signedIn(context)
+  const { url } = await readJson<{ url?: string }>(context)
+  let parsed: URL | null = null
+  try {
+    parsed = new URL(url ?? '')
+  } catch {
+    parsed = null
+  }
+  if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || (url ?? '').length > 2048) refuse(400, 'Not an http or https URL, a URL with credentials, or longer than 2048 bytes')
+  const hook: Webhook = { subscription_id: context.state.nextId('webhook'), url: url!, event: 'share.upload', created_at_ms: context.state.now(), secret: [...context.state.secret(32, 'webhook')].map((char) => char.charCodeAt(0).toString(16).padStart(2, '0')).join('').slice(0, 64) }
+  webhooks(context.state).set(person.id, hook)
+  context.state.changed()
+  return json(hook)
 }
 
 function watchesOf(state: SimState, person: Person): ApiWatch[] {

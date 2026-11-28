@@ -15,6 +15,7 @@ import type {
 import { paging, readJson, signedIn, type Context, type Handler } from '../context'
 import { customRoles, groupExtraRoutes, groupLocation } from '../access/groups'
 import { documentCounts } from '../datasets/store'
+import { groupQuota } from './realm'
 import { hashParts } from '../random'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
@@ -163,8 +164,12 @@ function groupUsage(context: Context): Response {
   const objects = counts.reduce((sum, entry) => sum + entry.objects, 0)
   const bytes = counts.reduce((sum, entry) => sum + entry.bytes, 0)
   const purposes = documentCounts(context.state, group.id)
-  const usage: UsageResponse = { buckets: buckets.length, objects, stored_bytes: bytes, logical_bytes: bytes, referenced_bytes: 0, dataset_count: purposes.datasets, profile_count: purposes.profiles, process_run_count: purposes.runs, quota: { quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false } }
+  const usage: UsageResponse = { buckets: buckets.length, objects, stored_bytes: bytes, logical_bytes: bytes, referenced_bytes: 0, dataset_count: purposes.datasets, profile_count: purposes.profiles, process_run_count: purposes.runs, quota: groupQuota(context.state, group.id, groupBytes(context.state, group)) }
   return json(usage)
+}
+
+function groupBytes(state: SimState, group: Group): number {
+  return state.world.buckets.filter((bucket) => bucket.groupId === group.id).reduce((sum, bucket) => sum + state.store.liveCount(bucket).bytes, 0)
 }
 
 function deletionBlockers(context: Context): Response {

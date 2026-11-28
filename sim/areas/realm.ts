@@ -6,13 +6,15 @@ import type {
   InfoResponse,
   PortalFeaturesResponse,
   RealmInfoResponse,
+  RealmFederationSettings,
+  RealmQuotaConfig,
   RealmNodeInfo,
   UsageResponse,
 } from '../../src/lib/api'
-import { nodeAddress, signedIn, type Context, type Handler } from '../context'
+import { nodeAddress, readJson, signedIn, type Context, type Handler } from '../context'
 import { runningOn } from '../compute/store'
 import { documentCounts } from '../datasets/store'
-import { json, refuse } from '../router'
+import { json, Refusal, refuse } from '../router'
 import type { SimState } from '../state'
 import type { WorldNode } from '../world'
 
@@ -24,9 +26,138 @@ export const realmRoutes: Record<string, Handler> = {
   'GET /system/realm': (context) => json(realmInfo(context)),
   'GET /system/usage': (context) => json(usage(context)),
   'GET /system/realm/descriptor': () => refuse(404, 'Not found'),
-  'GET /system/realm/federation': () => refuse(404, 'Not found'),
+  'GET /system/realm/federation': getFederation,
+  'PUT /system/realm/federation': putFederation,
   'GET /system/realm/features/effective': (context) => json(effective(context)),
-  'GET /system/realm/portal-features': (): Response => json({ features: {} } satisfies PortalFeaturesResponse),
+  'GET /system/realm/features': (context) => (realmAdmin(context), json({ features: settings(context.state).features })),
+  'PUT /system/realm/features': putFeatures,
+  'GET /system/realm/portal-features': (context) => (signedIn(context), json({ features: settings(context.state).portal } satisfies PortalFeaturesResponse)),
+  'PUT /system/realm/portal-features': putPortalFeatures,
+  'PUT /system/realm/quota': putQuota,
+  'PUT /system/realm/merge-coordinator': putCoordinator,
+}
+
+type FeatureSetting = { mode: 'scoped'; default: boolean; groups: Record<string, boolean> } | { mode: 'forced_off' }
+
+interface RealmSettings {
+  features: Record<string, FeatureSetting>
+  portal: Record<string, boolean>
+  quota: RealmQuotaConfig
+  federation: { settings: RealmFederationSettings; revision: number } | null
+  coordinator: string
+}
+
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
+
+/** The realm configuration a realm admin changes; the first node coordinates merges. */
+function settings(state: SimState): RealmSettings {
+  return state.area('realm-settings', () => ({
+    features: {},
+    portal: {},
+    quota: { default_group_quota_bytes: null, grace_factor_percent: 110, warn_threshold_percent: 80, group_overrides: [], max_groups_per_user: null, user_group_cap_overrides: [], max_devices_per_user: null, count_replicas: false },
+    federation: null,
+    coordinator: state.world.nodes[0]!.id,
+  }))
+}
+
+// A token this realm cannot use reads the public part only, so it is not refused here.
+function viewerOf(context: Context) {
+  try {
+    return context.state.actor(context.request)
+  } catch {
+    return null
+  }
+}
+
+function realmAdmin(context: Context) {
+  const person = signedIn(context)
+  context.state.requireRealmAdmin(person)
+  return person
+}
+
+async function putFeatures(context: Context): Promise<Response> {
+  realmAdmin(context)
+  const body = await readJson<{ features?: Record<string, FeatureSetting> }>(context)
+  const features = body.features ?? refuse(400, 'Bad request')
+  for (const [key, setting] of Object.entries(features)) {
+    if (!FEATURE_KEYS.includes(key as FeatureKey)) refuse(400, `An unknown feature key ${key}`)
+    if (setting.mode === 'scoped' && Object.keys(setting.groups ?? {}).some((id) => !ULID.test(id))) refuse(400, 'A malformed group id')
+  }
+  settings(context.state).features = features
+  context.state.changed()
+  return json({ features })
+}
+
+async function putPortalFeatures(context: Context): Promise<Response> {
+  realmAdmin(context)
+  const body = await readJson<{ features?: Record<string, boolean> }>(context)
+  const features = body.features ?? refuse(400, 'Bad request')
+  if (Object.keys(features).length > 256 || Object.keys(features).some((name) => !/^[a-z][a-z0-9-]{0,63}$/.test(name))) refuse(400, 'Too many features or a malformed feature name')
+  settings(context.state).portal = features
+  context.state.changed()
+  return json({ features } satisfies PortalFeaturesResponse)
+}
+
+async function putQuota(context: Context): Promise<Response> {
+  realmAdmin(context)
+  const body = await readJson<RealmQuotaConfig>(context)
+  const percent = (value: number, low: number, high: number) => Number.isInteger(value) && value >= low && value <= high
+  if (!percent(body.grace_factor_percent, 100, 1000) || !percent(body.warn_threshold_percent, 1, 100)) refuse(400, 'A percentage outside its allowed range')
+  const groups = new Set<string>()
+  for (const entry of body.group_overrides ?? []) {
+    if (!ULID.test(entry.group_id) || groups.has(entry.group_id)) refuse(400, 'A duplicate or malformed override')
+    groups.add(entry.group_id)
+  }
+  if (body.max_devices_per_user === 0 || body.max_groups_per_user === 0) refuse(400, 'A zero device cap or device limit')
+  settings(context.state).quota = { ...body, group_overrides: body.group_overrides ?? [], user_group_cap_overrides: body.user_group_cap_overrides ?? [] }
+  context.state.changed()
+  return json(settings(context.state).quota)
+}
+
+/** The group's quota status from the realm policy; null bytes mean unlimited. */
+export function groupQuota(state: SimState, groupId: string, usedBytes: number) {
+  const quota = settings(state).quota
+  const override = quota.group_overrides.find((entry) => entry.group_id === groupId)
+  const bytes = override ? override.quota_bytes : quota.default_group_quota_bytes
+  const grace = override?.grace_factor_percent ?? quota.grace_factor_percent
+  const ceiling = bytes === null ? null : Math.floor((bytes * grace) / 100)
+  return { quota_bytes: bytes, ceiling_bytes: ceiling, warn_threshold_percent: quota.warn_threshold_percent, warning: bytes !== null && usedBytes * 100 >= bytes * quota.warn_threshold_percent }
+}
+
+function etagOf(revision: number): string {
+  return `"federation-${revision}"`
+}
+
+function getFederation(context: Context): Response {
+  realmAdmin(context)
+  const stored = settings(context.state).federation
+  if (!stored) throw new Refusal(404, 'The realm has no federation settings.', 'federation_unset')
+  return json(stored.settings, 200, { ETag: etagOf(stored.revision) })
+}
+
+// Only the settings are stored; a registry is never contacted from the simulated realm.
+async function putFederation(context: Context): Promise<Response> {
+  realmAdmin(context)
+  const body = await readJson<RealmFederationSettings>(context)
+  const realm = settings(context.state)
+  const match = context.request.headers.get('If-Match')
+  const none = context.request.headers.get('If-None-Match')
+  if (realm.federation ? match !== etagOf(realm.federation.revision) : none !== '*') throw new Refusal(412, 'The settings changed meanwhile.', 'settings_changed')
+  const https = (url: string | null | undefined) => !url || /^https:\/\//.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(url)
+  if (!body.name?.trim() || body.name.length > 128 || !https(body.api_url) || !https(body.portal_url) || !https(body.registry_url)) refuse(400, 'Bad request')
+  const { descriptor: _descriptor, ...stored } = body
+  realm.federation = { settings: { ...stored, accepted_realms: body.accepted_realms ?? { mode: 'none' } }, revision: (realm.federation?.revision ?? 0) + 1 }
+  context.state.changed()
+  return json(realm.federation.settings, 200, { ETag: etagOf(realm.federation.revision) })
+}
+
+async function putCoordinator(context: Context): Promise<Response> {
+  realmAdmin(context)
+  const { node_id: nodeId } = await readJson<{ node_id?: string }>(context)
+  const node = context.state.world.nodes.find((entry) => entry.id === nodeId && entry.kind === 'management') ?? refuse(400, 'The node id names no management node of this realm')
+  settings(context.state).coordinator = node.id
+  context.state.changed()
+  return new Response(null, { status: 204 })
 }
 
 function nodeInfo(context: Context): InfoResponse {
@@ -72,6 +203,7 @@ function realmInfo(context: Context): RealmInfoResponse {
     discovery: null,
     nodes: world.nodes.map((node) => realmNode(state, node, origin)),
     interfaces: nodeInfo(context).services.interfaces,
+    ...(viewerOf(context) ? { quota: settings(state).quota } : {}),
   }
 }
 
@@ -131,8 +263,13 @@ function effective(context: Context): EffectiveFeatures {
   const groupId = context.url.searchParams.get('group_id')
   if (groupId) context.state.requireMember(person, context.state.group(groupId))
   const features: Record<string, FeatureState> = {}
+  const policy = settings(context.state).features
   for (const key of FEATURE_KEYS) {
-    features[key] = key === 'federation' ? { state: 'off', reason: 'default' } : { state: 'on', reason: 'default' }
+    const setting = policy[key]
+    if (setting?.mode === 'forced_off') features[key] = { state: 'off', reason: 'realm' }
+    else if (setting && groupId && groupId in setting.groups) features[key] = { state: setting.groups[groupId] ? 'on' : 'off', reason: 'group' }
+    else if (setting) features[key] = { state: setting.default ? 'on' : 'off', reason: 'realm' }
+    else features[key] = key === 'federation' ? { state: 'off', reason: 'default' } : { state: 'on', reason: 'default' }
   }
   return { node_id: context.node.id, group_id: groupId, features }
 }
