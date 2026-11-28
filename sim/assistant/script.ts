@@ -144,7 +144,8 @@ function groupsPlan(plan: Plan): Step {
   const lines = groups.map((group) => {
     const roles = (group.roles ?? []).map((role: any) => plain(role.name)).join(', ') || 'none'
     const own = buckets.filter((entry) => entry.group_id === group.group_id).map((entry) => plain(entry.bucket))
-    return `- **${plain(group.display_name)}** (your roles: ${roles}): ${own.length ? `${own.length} ${own.length === 1 ? 'bucket' : 'buckets'}, ${own.join(', ')}` : 'no buckets'}`
+    const list = own.map((name) => `\n  - ${name}`).join('')
+    return `- **${plain(group.display_name)}** (your roles: ${roles}): ${own.length ? `${own.length} ${own.length === 1 ? 'bucket' : 'buckets'}${list}` : 'no buckets'}`
   })
   return say(`You are a member of ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}.\n\n${lines.join('\n')}`)
 }
