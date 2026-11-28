@@ -133,12 +133,12 @@ describe('route table', () => {
   it('counts unsimulated routes', async () => {
     const { sim } = simulation()
     const token = tokenOf(sim, 'Lena Fischer')
-    const listed = await call(sim, '/api/v1/access/users/me/vault', { token })
+    const listed = await call(sim, '/api/v1/pid/lookup', { token })
     expect(listed.status).toBe(501)
     expect((await listed.json()).code).toBe('Not implemented')
     expect((await call(sim, '/api/v1/no/such/route', { token })).status).toBe(501)
-    expect(sim.router.table().find((route) => route.key === 'GET /access/users/me/vault')).toMatchObject({ simulated: false, calls: 1, unanswered: 1 })
-    expect(sim.router.missedCalls().map((entry) => [entry.path, entry.key])).toEqual(expect.arrayContaining([['/access/users/me/vault', 'GET /access/users/me/vault'], ['/no/such/route', null]]))
+    expect(sim.router.table().find((route) => route.key === 'GET /pid/lookup')).toMatchObject({ simulated: false, calls: 1, unanswered: 1 })
+    expect(sim.router.missedCalls().map((entry) => [entry.path, entry.key])).toEqual(expect.arrayContaining([['/pid/lookup', 'GET /pid/lookup'], ['/no/such/route', null]]))
   })
 })
 
