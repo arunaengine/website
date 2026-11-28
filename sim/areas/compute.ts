@@ -8,6 +8,7 @@ import { sessionRoutes } from '../compute/session'
 import { computeArea, openJobs, ownJob, runningOn, type ComputeConfig, type ComputeQuota } from '../compute/store'
 import { nativeSubmit } from '../compute/submit'
 import { decodeToken, encodeToken, requestCancel, tesRoutes } from '../compute/tes'
+import { transferArtifact, transferReport } from '../datasets/transfers'
 import type { Person } from '../world'
 
 const LISTED_STATES: JobState[] = ['queued', 'claimed', 'preparing', 'ready', 'running', 'cancelling', 'indeterminate', 'succeeded', 'failed', 'cancelled', 'awaiting_key']
@@ -31,8 +32,8 @@ export const computeRoutes: Record<string, Handler> = {
   'DELETE /compute/jobs/{job_id}': deleteJob,
   'GET /compute/jobs/{job_id}/audit': auditTrail,
   'GET /compute/jobs/{job_id}/report': jobReport,
-  'GET /compute/jobs/{job_id}/artifacts/rocrate': (context) => (ownJob(context.state, signedIn(context), context.params.job_id!), refuse(404, 'Not found')),
-  'HEAD /compute/jobs/{job_id}/artifacts/rocrate': (context) => (ownJob(context.state, signedIn(context), context.params.job_id!), new Response(null, { status: 404 })),
+  'GET /compute/jobs/{job_id}/artifacts/rocrate': (context) => crateArtifact(context, false),
+  'HEAD /compute/jobs/{job_id}/artifacts/rocrate': (context) => crateArtifact(context, true),
   'GET /compute/runs/{run_id}': runLinks,
   'GET /compute/config': (context) => (realmAdmin(context), json(computeArea(context.state).config)),
   'PUT /compute/config': storeConfig,
@@ -117,9 +118,22 @@ function jobReport(context: Context): Response {
   if (!job.runtime && !REPORT_KINDS.includes(job.kind)) refuse(404, 'Not found')
   const { state } = phaseAt(job, context.state.now())
   if (!isTerminal(state)) return json({ code: 'report_pending', state }, 404)
+  const transfer = transferReport(context.state, job, context.url)
+  if (transfer) return json(transfer)
   const digest = statusOf(context, job).family?.projection_digest ?? job.id
   // The imitated kernel stages and touches nothing it could report.
   return json({ rows: [], report_digest: digest })
+}
+
+function crateArtifact(context: Context, head: boolean): Response {
+  const job = ownJob(context.state, signedIn(context), context.params.job_id!)
+  const finished = phaseAt(job, context.state.now()).state === 'succeeded'
+  if (!head) return transferArtifact(context.state, job, finished, false)
+  try {
+    return transferArtifact(context.state, job, finished, true)
+  } catch {
+    return new Response(null, { status: 404 })
+  }
 }
 
 function runLinks(context: Context): Response {

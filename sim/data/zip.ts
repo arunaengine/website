@@ -1,4 +1,4 @@
-// A ZIP archive of stored (uncompressed) entries, as the node streams selections and crates.
+// ZIP archives: stored (uncompressed) ones as the node streams them, and a reader for uploaded ones.
 const CRC_TABLE = Array.from({ length: 256 }, (_, index) => {
   let value = index
   for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1
@@ -62,4 +62,38 @@ export function zipArchive(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
     at += part.length
   }
   return out
+}
+
+/** The entries of a ZIP archive, stored or deflated; anything else is refused. */
+export async function zipEntries(bytes: Uint8Array): Promise<ZipEntry[]> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let end = -1
+  for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 65_557); at--) {
+    if (view.getUint32(at, true) === 0x06054b50) {
+      end = at
+      break
+    }
+  }
+  if (end < 0) throw new Error('Not a ZIP archive')
+  const count = view.getUint16(end + 10, true)
+  let at = view.getUint32(end + 16, true)
+  const entries: ZipEntry[] = []
+  const decoder = new TextDecoder()
+  for (let index = 0; index < count; index++) {
+    if (view.getUint32(at, true) !== 0x02014b50) throw new Error('A broken central directory')
+    const method = view.getUint16(at + 10, true)
+    const packed = view.getUint32(at + 20, true)
+    const nameLength = view.getUint16(at + 28, true)
+    const skip = view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
+    const local = view.getUint32(at + 42, true)
+    const name = decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength))
+    at += 46 + nameLength + skip
+    if (name.endsWith('/')) continue
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
+    const data = bytes.slice(start, start + packed)
+    if (method === 0) entries.push({ name, body: data })
+    else if (method === 8) entries.push({ name, body: new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) })
+    else throw new Error(`The entry ${name} uses an unsupported compression`)
+  }
+  return entries
 }

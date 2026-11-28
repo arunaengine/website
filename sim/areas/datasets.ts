@@ -5,6 +5,7 @@ import { documentRoutes } from '../datasets/documents'
 import { historyRoutes } from '../datasets/history'
 import { publishRoutes } from '../datasets/publish'
 import { sparqlRoutes } from '../datasets/sparql'
+import { transferRoutes } from '../datasets/transfers'
 
 export const datasetRoutes: Record<string, Handler> = {
   ...documentRoutes,
@@ -12,4 +13,5 @@ export const datasetRoutes: Record<string, Handler> = {
   ...checkRoutes,
   ...publishRoutes,
   ...sparqlRoutes,
+  ...transferRoutes,
 }

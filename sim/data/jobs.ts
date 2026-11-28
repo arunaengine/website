@@ -35,21 +35,22 @@ export const jobRoutes: Record<string, Handler> = {
 }
 
 /** A system job of the compute area, at home on the answering node. */
-function systemJob(context: Context, person: Person, kind: string, bucket: Bucket, plan: Partial<Plan>, progress: SimJob['progress']): SimJob {
+export function systemJob(context: Context, person: Person, kind: string, scope: { groupId: string; bucket?: Bucket }, plan: Partial<Plan>, progress: SimJob['progress']): SimJob {
+  const { groupId, bucket } = scope
   const job: SimJob = {
     id: context.state.nextId('job'),
     kind,
     userId: person.id,
-    groupId: bucket.groupId,
+    groupId,
     home: context.node.slug,
     executor: null,
     submittedMs: context.state.now(),
     plan: { queueMs: 500, prepareMs: 500, runMs: 2_000, fate: 'succeeded', exitCode: null, stdout: '', stderr: '', ...plan },
     cancelMs: null,
     deleted: false,
-    spec: { image: '', command: [], env: {}, tags: { 'aruna-engine.org/group': bucket.groupId }, workdir: null, resources: {}, inputs: [], outputs: [] },
+    spec: { image: '', command: [], env: {}, tags: { 'aruna-engine.org/group': groupId }, workdir: null, resources: {}, inputs: [], outputs: [] },
     workspace: { mode: 'none' },
-    target: { bucket: bucket.name },
+    ...(bucket ? { target: { bucket: bucket.name } } : {}),
     progress,
     transfer: 0,
     written: [],
@@ -126,7 +127,7 @@ async function submitStaging(context: Context): Promise<Response> {
   const count = (body.items?.length ?? 0) + (body.prefixes?.length ?? 0)
   if (!count && !body.table) refuse(400, 'Name at least one item, prefix or table.')
   const error = { message: 'The source connector could not be read.', kind: 'retryable' as const }
-  const job = systemJob(context, access.person, 'staging', access.bucket, { fate: 'failed', error }, { unit: 'items', total: count || undefined })
+  const job = systemJob(context, access.person, 'staging', { groupId: access.group.id, bucket: access.bucket }, { fate: 'failed', error }, { unit: 'items', total: count || undefined })
   dataArea(context.state).staging.set(job.id, { connectorId: connector.connector_id, bucket: access.bucket.name, strategy: body.strategy === 'reference' ? 'reference' : 'snapshot' })
   return json({ job_id: job.id, created: true } satisfies CreateStagingJobResponse, 202)
 }
@@ -153,7 +154,7 @@ async function submitPurge(context: Context): Promise<Response> {
     context.state.world.buckets = context.state.world.buckets.filter((entry) => entry.name !== access.bucket.name)
     store.dropBucket(access.bucket.name)
   }
-  const job = systemJob(context, access.person, 'storage_purge', access.bucket, {}, { unit: 'entries', total: versions.length })
+  const job = systemJob(context, access.person, 'storage_purge', { groupId: access.group.id, bucket: access.bucket }, {}, { unit: 'entries', total: versions.length })
   job.result = { scope, versions_removed: versions.length, multipart_uploads_removed: 0, batches_completed: 1, bucket_deleted: scope.kind === 'bucket', emptiness_proven: true }
   area.purges.set(job.id, { paused: false, deleteFiles: Boolean(body.delete_storage_files), idempotencyKey: body.idempotency_key })
   return json({ job_id: job.id, created: true, status_url: `/api/v1/compute/jobs/${job.id}` } satisfies StoragePurgeSubmission, 201)
