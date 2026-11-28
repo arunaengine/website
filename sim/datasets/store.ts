@@ -1,13 +1,13 @@
 // The datasets area's own state: metadata documents with their revisions, branches and tags.
 // Made from the seed on first use and kept with every write until a reset drops it.
-import type { MetadataDocumentListItem, MetadataDocumentSummary } from '../../src/lib/api'
+import type { MetadataDocumentListItem, MetadataDocumentSummary, RepositoryConnector } from '../../src/lib/api'
 import type { DatasetVersion } from '../../src/lib/api/versions'
 import { isoTime } from '../context'
 import { makeUlid } from '../random'
 import { refuse } from '../router'
 import type { SimState } from '../state'
 import type { Person } from '../world'
-import { copyOf, rootOf, summaryView, textOf, typesOf, withGraphRoot, type Crate } from './crate'
+import { copyOf, refIds, rootOf, summaryView, textOf, typesOf, withGraphRoot, type Crate } from './crate'
 import { exampleDocuments } from './examples'
 import { commitId, GRAPH_PREFIX, type Revision, type SimDocument } from './model'
 
@@ -15,6 +15,8 @@ const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
 
 export class DatasetStore {
   readonly documents = new Map<string, SimDocument>()
+  /** Repository connectors by id; the example realm has none configured. */
+  readonly connectors = new Map<string, RepositoryConnector>()
   private counter = 0
 
   constructor(private readonly state: SimState) {
@@ -109,7 +111,7 @@ export class DatasetStore {
       createdAtMs: this.state.now(),
       branches: new Map(),
       tags: new Map(),
-      location: { bucket: `datasets-${input.groupId.toLowerCase()}`, prefix: '', default: false },
+      location: { bucket: `datasets-${input.groupId.toLowerCase()}`, prefix: '', default: true },
     }
     document.location.prefix = `${document.id}/`
     this.documents.set(document.id, document)
@@ -176,4 +178,19 @@ function defaultMessage(before: Crate | undefined, after: Crate): string {
   }
   changes.push('change details')
   return `Update ${name}: ${changes.join(', ')}`
+}
+
+/** Live documents by purpose, classified from the root as the node's purpose counts do. */
+export function documentCounts(state: SimState, groupId: string | null) {
+  const store = datasetStore(state)
+  const counts = { documents: 0, datasets: 0, profiles: 0, runs: 0 }
+  for (const document of store.documents.values()) {
+    if (groupId && document.groupId !== groupId) continue
+    const root = rootOf(store.head(document).crate)
+    counts.documents++
+    if (typesOf(root).includes('http://www.w3.org/ns/dx/prof/Profile')) counts.profiles++
+    else if (refIds(root?.conformsTo).includes('https://w3id.org/ro/wfrun/process/0.5')) counts.runs++
+    else counts.datasets++
+  }
+  return counts
 }
