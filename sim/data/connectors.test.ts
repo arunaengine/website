@@ -12,7 +12,8 @@ describe('connectors', () => {
     expect((await onNode(sim, 'n2', path, { method: 'POST', token, body: JSON.stringify({ name: 'FTP', kind: 'ftp', public_config: {} }) })).status).toBe(400)
     const created = await body(onNode(sim, 'n2', path, { method: 'POST', token, body: JSON.stringify({ name: 'Sequencer', kind: 'http', public_config: { endpoint: 'https://seq.example.org' } }) }))
     expect(created).toMatchObject({ name: 'Sequencer', has_secret_config: false })
-    expect((await body(onNode(sim, 'n1', path, { token }))).connectors).toEqual([])
+    const elsewhere = (await body(onNode(sim, 'n1', path, { token }))).connectors
+    expect(elsewhere.map((entry: any) => entry.connector_id)).not.toContain(created.connector_id)
     expect(await body(onNode(sim, 'n2', `${path}/${created.connector_id}/check`, { method: 'POST', token }))).toEqual({ ok: false, error: 'connector is unreachable' })
     expect((await onNode(sim, 'n2', `${path}/${created.connector_id}/entries?path=`, { token })).status).toBe(502)
     expect((await onNode(sim, 'n2', path, { token: tokenOf(sim, 'Tom Becker') })).status).toBe(403)

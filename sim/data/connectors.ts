@@ -4,6 +4,7 @@ import type { ConnectorCheckResponse, SourceConnectorRequest, SourceConnectorSum
 import { isoTime, readJson, type Context, type Handler } from '../context'
 import { json, Refusal, refuse } from '../router'
 import { groupAccess, noContent } from './access'
+import { connectorBusy } from './jobs'
 import { dataArea, type SimConnector } from './model'
 
 export const connectorRoutes: Record<string, Handler> = {
@@ -95,7 +96,7 @@ async function replaceConnector(context: Context): Promise<Response> {
 function deleteConnector(context: Context): Response {
   const connector = ownConnector(context)
   const area = dataArea(context.state)
-  if (area.staging.some((job) => job.connector_id === connector.connector_id && (job.state === 'queued' || job.state === 'running'))) refuse(409, 'A staging job still reads through this connector.')
+  if (connectorBusy(context.state, connector.connector_id)) refuse(409, 'A staging job still reads through this connector.')
   area.connectors.splice(area.connectors.indexOf(connector), 1)
   context.state.changed()
   return noContent()

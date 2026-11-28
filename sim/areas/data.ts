@@ -18,6 +18,7 @@ import { bucketRoutes } from '../data/buckets'
 import { connectorRoutes } from '../data/connectors'
 import { setRoutes } from '../data/sets'
 import { fileRoutes } from '../data/files'
+import { jobRoutes } from '../data/jobs'
 import { keyRoutes } from '../data/keys'
 import { placementRoutes } from '../data/placement'
 
@@ -36,6 +37,7 @@ export const dataRoutes: Record<string, Handler> = {
   ...backendRoutes,
   ...connectorRoutes,
   ...setRoutes,
+  ...jobRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */

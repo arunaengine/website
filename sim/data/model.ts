@@ -7,7 +7,6 @@ import type {
   GroupBackendResponse,
   MoveProgress,
   SourceConnectorSummary,
-  StagingJob,
   StorageRoutingRule,
   SyncRelationship,
 } from '../../src/lib/api'
@@ -78,23 +77,6 @@ export interface QuarantineRow {
   document: unknown
 }
 
-export interface SimStagingJob extends StagingJob {
-  nodeSlug: string
-  userId: string
-}
-
-export interface PurgeJob {
-  job_id: string
-  nodeSlug: string
-  userId: string
-  bucket: string
-  prefix: string
-  state: 'running' | 'paused' | 'finished' | 'cancelled'
-  deleted: number
-  total: number
-  started_at_ms: number
-}
-
 export interface DataArea {
   profiles: Map<string, BucketProfile>
   policies: PolicyResponse[]
@@ -103,8 +85,10 @@ export interface DataArea {
   connectors: SimConnector[]
   syncs: SimSync[]
   quarantine: QuarantineRow[]
-  staging: SimStagingJob[]
-  purges: PurgeJob[]
+  /** Connector, bucket and strategy of staging jobs, by the compute job id. */
+  staging: Map<string, { connectorId: string; bucket: string; strategy: 'reference' | 'snapshot' }>
+  /** Paused purges and the result each purge job reports, by job id. */
+  purges: Map<string, { paused: boolean; deleteFiles: boolean; idempotencyKey: string }>
   /** Group storage defaults per group and node, keyed `group@node`. */
   groupRouting: Map<string, { backendId: string | null; template: string | null; shared: string | null }>
 }
@@ -152,7 +136,7 @@ export function policyDigest(policyId: string, name: string): string {
 
 function seedArea(state: SimState): DataArea {
   const { world, seed } = state
-  const area: DataArea = { profiles: new Map(), policies: [], backends: [], imports: [], connectors: [], syncs: [], quarantine: [], staging: [], purges: [], groupRouting: new Map() }
+  const area: DataArea = { profiles: new Map(), policies: [], backends: [], imports: [], connectors: [], syncs: [], quarantine: [], staging: new Map(), purges: new Map(), groupRouting: new Map() }
   const [plant, soil, , climate] = world.groups
   const plantBuckets = groupBuckets(world, plant)
   const soilBuckets = groupBuckets(world, soil)
@@ -265,28 +249,10 @@ function seedArea(state: SimState): DataArea {
     document: { '@id': './', name: 'Rejected copy of a dataset' },
   })
 
-  // A staging job that brought files in from the field station into the climate group's first bucket.
-  const target = climateBuckets[0]
-  if (climate && target) {
-    const connectorId = makeUlid(at(-10), seed, 'connector', climate.id)
-    area.connectors.push({ nodeSlug: target.nodeSlug, connector_id: connectorId, group_id: climate.id, name: 'Weather service downloads', kind: 'http', public_config: { endpoint: 'https://opendata.weather.example.org' }, created_at: isoTime(at(-10)), updated_at: isoTime(at(-10)), created_by: climate.admins[0]!, has_secret_config: false })
-    area.staging.push({
-      job_id: makeUlid(at(22), seed, 'staging', climate.id),
-      nodeSlug: target.nodeSlug,
-      userId: climate.admins[0]!,
-      strategy: 'snapshot',
-      group_id: climate.id,
-      connector_id: connectorId,
-      bucket: target.name,
-      state: 'done',
-      phase: 'completed',
-      submitted_at: isoTime(at(22)),
-      finished_at: isoTime(at(22) + 95_000),
-      error: null,
-      paused_until: null,
-      progress: { items_current: 12, items_total: 12, bytes_current: 48_234_496, bytes_total: 48_234_496, current_path: null },
-      errors: [],
-    })
+  // Staging jobs of the compute area read through these connectors of the bucket's node.
+  for (const [group, bucket, name, endpoint] of [[plant, plantBuckets[0], 'Sequencing core outbox', 'https://outbox.sequencing.example.org'], [climate, climateBuckets[0], 'Weather service downloads', 'https://opendata.weather.example.org']] as const) {
+    if (!group || !bucket) continue
+    area.connectors.push({ nodeSlug: bucket.nodeSlug, connector_id: makeUlid(at(-10), seed, 'connector', group.id), group_id: group.id, name, kind: 'http', public_config: { endpoint }, created_at: isoTime(at(-10)), updated_at: isoTime(at(-10)), created_by: group.admins[0]!, has_secret_config: false })
   }
   return area
 }
