@@ -224,7 +224,7 @@ function seedArea(state: SimState): DataArea {
       created_at: isoTime(at(-14)),
       last_run: { job_id: makeUlid(at(26), seed, 'import-run', soil.id), state: 'finished', started_at: isoTime(at(26)), imported: 18, skipped: 3, failed: 0, errors: [] },
     })
-    area.connectors.push({ nodeSlug: stored.nodeSlug, connector_id: makeUlid(at(-12), seed, 'connector', soil.id), group_id: soil.id, name: 'Field station archive', kind: 'http', public_config: { base_url: 'https://archive.field-station.example.org/data/' }, created_at: isoTime(at(-12)), updated_at: isoTime(at(-12)), created_by: soil.admins[0]!, has_secret_config: false })
+    area.connectors.push({ nodeSlug: stored.nodeSlug, connector_id: makeUlid(at(-12), seed, 'connector', soil.id), group_id: soil.id, name: 'Field station archive', kind: 'http', public_config: { endpoint: 'https://archive.field-station.example.org', root: 'data/' }, created_at: isoTime(at(-12)), updated_at: isoTime(at(-12)), created_by: soil.admins[0]!, has_secret_config: false })
     area.groupRouting.set(`${soil.id}@${stored.nodeSlug}`, { backendId: null, template: null, shared: null })
   }
 
@@ -269,7 +269,7 @@ function seedArea(state: SimState): DataArea {
   const target = climateBuckets[0]
   if (climate && target) {
     const connectorId = makeUlid(at(-10), seed, 'connector', climate.id)
-    area.connectors.push({ nodeSlug: target.nodeSlug, connector_id: connectorId, group_id: climate.id, name: 'Weather service downloads', kind: 'http', public_config: { base_url: 'https://opendata.weather.example.org/' }, created_at: isoTime(at(-10)), updated_at: isoTime(at(-10)), created_by: climate.admins[0]!, has_secret_config: false })
+    area.connectors.push({ nodeSlug: target.nodeSlug, connector_id: connectorId, group_id: climate.id, name: 'Weather service downloads', kind: 'http', public_config: { endpoint: 'https://opendata.weather.example.org' }, created_at: isoTime(at(-10)), updated_at: isoTime(at(-10)), created_by: climate.admins[0]!, has_secret_config: false })
     area.staging.push({
       job_id: makeUlid(at(22), seed, 'staging', climate.id),
       nodeSlug: target.nodeSlug,

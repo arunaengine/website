@@ -194,6 +194,11 @@ async function deletePreview(context: Context): Promise<Response> {
   return json(impact)
 }
 
+/** The record revision of each set, advanced by every change of its members or settings. */
+export function setRevisions(state: SimState): Map<string, number> {
+  return state.area('data-sets', () => new Map<string, number>())
+}
+
 /** The set of a distributed bucket; one replica range, coordinated by the bucket's own node. */
 export function distributedSet(state: SimState, access: BucketAccess): DistributedResponse | null {
   const replica = access.profile.replica
@@ -209,7 +214,7 @@ export function distributedSet(state: SimState, access: BucketAccess): Distribut
     bucket: access.bucket.name,
     group_id: access.group.id,
     publisher: home.id,
-    revision: 3,
+    revision: setRevisions(state).get(setId) ?? 3,
     phase: 'active',
     serving: offline !== home.slug,
     conflicted: false,
