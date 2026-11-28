@@ -1,5 +1,5 @@
 // The node's MCP endpoint for the assistant: JSON-RPC over streamable HTTP, answered as JSON.
-// A few of the node's tools, with its names and input fields, run against the simulated REST routes.
+// A few node tools, with the node's names and input fields, run against the simulated REST routes.
 import { refuse, Refusal } from '../router'
 import type { SimState } from '../state'
 import type { WorldNode } from '../world'
