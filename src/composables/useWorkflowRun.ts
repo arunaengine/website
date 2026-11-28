@@ -158,6 +158,9 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
           lastEventId: lastEventId.value,
           signal,
           fetchImpl: options.fetchImpl,
+          onOpen: () => {
+            if (guard.current()) live.value = 'live'
+          },
           onEvent: (event) => {
             if (!guard.current()) return
             delivered = true

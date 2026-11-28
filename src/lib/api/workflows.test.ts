@@ -129,11 +129,13 @@ describe('workflow run requests', () => {
     })
     vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
     const events: WorkflowRunEvent[] = []
+    const onOpen = vi.fn()
 
-    const last = await readRunEvents('r1', { client: nodeTwo, lastEventId: 4, onEvent: (event) => events.push(event), fetchImpl })
+    const last = await readRunEvents('r1', { client: nodeTwo, lastEventId: 4, onEvent: (event) => events.push(event), onOpen, fetchImpl })
 
     expect(events.map((event) => [event.id, event.type])).toEqual([[5, 'task'], [7, 'finished']])
     expect(last).toBe(7)
+    expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
   it('refuses a run event answer that is no event stream', async () => {

@@ -717,6 +717,8 @@ export interface RunEventsOptions {
   /** The last sequence seen; the node sends only what follows it. */
   lastEventId?: number
   onEvent: (event: WorkflowRunEvent) => void
+  /** The node answered with an event stream; a quiet run sends only keep-alive comments. */
+  onOpen?: () => void
   signal?: AbortSignal
   fetchImpl?: typeof fetch
 }
@@ -734,6 +736,7 @@ export async function readRunEvents(runId: string, options: RunEventsOptions): P
   const response = await run(url, { headers, cache: 'no-store', signal: options.signal })
   if (!response.ok) throw new ApiError(response.status, `${response.status} ${response.statusText}`)
   if (!response.headers.get('Content-Type')?.includes('text/event-stream')) throw new Error('The run did not answer with an event stream.')
+  options.onOpen?.()
   await readSseFrames(response.body, (frame) => {
     if (options.signal?.aborted) return
     const event = runEventFrom(frame)

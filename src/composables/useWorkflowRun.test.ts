@@ -94,6 +94,16 @@ describe('the live run', () => {
     scope.stop()
   })
 
+  it('is live once the stream answers, before the first event', async () => {
+    const { run, scope } = mount()
+    await settle()
+    expect(run.live.value).toBe('connecting')
+
+    streams[0].options.onOpen?.()
+    expect(run.live.value).toBe('live')
+    scope.stop()
+  })
+
   it('drops a frame of another run, and frames and snapshots of a session or run that changed', async () => {
     const { run, id, scope } = mount()
     await settle()
