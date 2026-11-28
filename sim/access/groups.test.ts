@@ -50,7 +50,7 @@ describe('roles and statistics', () => {
     const plant = groupId(sim, 'Plant genomics')
     const stats = await body(call(sim, `/access/groups/${plant}/statistics`, { token: tokenOf(sim, 'Maria Keller') }))
     const group = sim.state.world.groups.find((entry) => entry.id === plant)!
-    expect(stats).toMatchObject({ display_name: 'Plant genomics', members: group.members.length, admins: 1, buckets: bucketsOf(sim, 'Plant genomics').length })
+    expect(stats).toMatchObject({ display_name: 'Plant genomics', members: group.members.length, admins: 1, buckets: bucketsOf(sim, 'Plant genomics').filter((bucket) => bucket.nodeSlug === 'n1').length })
     expect(stats.objects).toBeGreaterThan(0)
     expect((await call(sim, `/access/groups/${plant}/statistics`, { token: tokenOf(sim, 'Lena Fischer') })).status).toBe(403)
   })

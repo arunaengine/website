@@ -22,7 +22,7 @@ export const groupExtraRoutes: Record<string, Handler> = {
     return json({ accounts: accessArea(context.state).serviceAccounts.filter((entry) => entry.groupId === group.id).map(({ groupId: _group, ...entry }) => entry) })
   },
   'POST /access/groups/{id}/service-accounts': createServiceAccount,
-  'GET /access/groups/{id}/statistics': (context) => json(statistics(context.state, adminOf(context, true).group)),
+  'GET /access/groups/{id}/statistics': (context) => json(statistics(context, adminOf(context, true).group)),
   'PUT /access/groups/{id}/storage-location': setLocation,
   'GET /access/groups/{id}/tokens': (context) => json({ tokens: groupTokens(context, adminOf(context, true).group) }),
   'DELETE /access/groups/{id}/members/{user_id}/tokens': revokeMemberTokens,
@@ -147,13 +147,17 @@ async function createServiceAccount(context: Context): Promise<Response> {
   return json(view, 201)
 }
 
-function statistics(state: SimState, group: Group): GroupStatistics {
-  const buckets = state.world.buckets.filter((bucket) => bucket.groupId === group.id)
+// The answering node's view: its buckets, its jobs and the tokens it issued for the group.
+function statistics(context: Context, group: Group): GroupStatistics {
+  const { state, node } = context
+  const buckets = state.world.buckets.filter((bucket) => bucket.groupId === group.id && bucket.nodeSlug === node.slug)
   const counts = buckets.map((bucket) => state.store.liveCount(bucket))
   const bytes = counts.reduce((sum, entry) => sum + entry.bytes, 0)
-  const running = state.world.nodes.flatMap((node) => runningOn(state, node.slug)).filter((job) => job.groupId === group.id).length
-  const tokens = accessArea(state).credentials.filter((entry) => entry.group_id === group.id && !entry.revoked_at).length + [...state.s3.values()].filter((grant) => grant.groupId === group.id && grant.expiresAtMs > state.now()).length
-  return { group_id: group.id, display_name: group.name, members: group.members.length, admins: group.admins.length, buckets: buckets.length, distinct_buckets: new Set(buckets.map((bucket) => bucket.name)).size, objects: counts.reduce((sum, entry) => sum + entry.objects, 0), logical_bytes: bytes, referenced_bytes: 0, running_jobs: running, active_tokens: tokens }
+  const running = runningOn(state, node.slug).filter((job) => job.groupId === group.id).length
+  const now = state.now()
+  const keys = accessArea(state).credentials.filter((entry) => entry.group_id === group.id && entry.nodeSlug === node.slug && !entry.revoked_at).length
+  const sessions = [...state.s3.values()].filter((grant) => grant.groupId === group.id && grant.nodeSlug === node.slug && grant.expiresAtMs > now).length
+  return { group_id: group.id, display_name: group.name, members: group.members.length, admins: group.admins.length, buckets: buckets.length, distinct_buckets: buckets.length, objects: counts.reduce((sum, entry) => sum + entry.objects, 0), logical_bytes: bytes, referenced_bytes: 0, running_jobs: running, active_tokens: keys + sessions }
 }
 
 async function setLocation(context: Context): Promise<Response> {
