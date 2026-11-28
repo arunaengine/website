@@ -22,9 +22,9 @@ watch(errors, (count, before) => {
   if (count > (before ?? 0)) open.value = true
 })
 
+const rank = (entry: StudioDiagnostic) => (entry.severity === 'error' ? 0 : entry.severity === 'warning' ? 1 : 2)
 const ordered = computed(() => [...props.diagnostics].sort((left, right) => rank(left) - rank(right)))
 const pager = usePagedList(ordered)
-const rank = (entry: StudioDiagnostic) => (entry.severity === 'error' ? 0 : entry.severity === 'warning' ? 1 : 2)
 const jumpable = (entry: StudioDiagnostic) => Boolean(entry.node || entry.edge || entry.line)
 const where = (entry: StudioDiagnostic) => entry.line ? `${entry.file ? `${entry.file}, ` : ''}line ${entry.line}` : entry.node ?? (entry.edge ? 'wire' : '')
 const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
