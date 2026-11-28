@@ -5,6 +5,7 @@ import type {
   BucketCheckResponse,
   BucketCompressionResponse,
   BucketEncryptionResponse,
+  BucketMetadataAnswer,
   BucketUsageResponse,
   ListGroupBackendsResponse,
   OriginResponse,
@@ -34,6 +35,8 @@ export const dataRoutes: Record<string, Handler> = {
   'GET /data/groups/{group_id}/storage/backends': (context) => (groupMember(context), json({ backends: [] } satisfies ListGroupBackendsResponse)),
   'GET /data/groups/{group_id}/storage/imports': (context) => (groupMember(context), json({ imports: [] })),
   'POST /data/storage/deletion/preflight': deletionPreflight,
+  // No simulated bucket is a database or links a dataset.
+  'GET /data/buckets/{bucket}/metadata': (context) => (ownBucket(context), json({ metadata: null, description: null, description_unavailable: null } satisfies BucketMetadataAnswer)),
 }
 
 function groupMember(context: Context) {
