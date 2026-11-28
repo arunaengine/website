@@ -46,7 +46,7 @@ export function runEvents(state: SimState, run: RunEntry, now: number, here: str
     }
     steps = nextSteps
     if (ended && events.length > 1) {
-      if (outcome(run) === 'succeeded' && run.delivered) events.push({ type: 'run', data: { run_id: run.id, outputs: run.delivered.map((file) => ({ ...file, bucket: file.bucket ?? '', key: file.key ?? '' })) } })
+      if (outcome(run) === 'succeeded' && run.delivered) events.push({ type: 'state', data: { run_id: run.id, outputs: run.delivered.map((file) => ({ ...file, bucket: file.bucket ?? '', key: file.key ?? '' })) } })
       events.push({ type: 'state', data: stateData(body) })
     }
   }

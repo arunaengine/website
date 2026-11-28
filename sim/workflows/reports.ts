@@ -64,11 +64,18 @@ function whyReport(context: Context): Response {
     verdict,
     summary,
     cache_key: cacheKey(run, task),
-    deterministic: true,
+    // Only a composed step that runs without network is known to be deterministic.
+    deterministic: stepCache(context, run, task.step),
     changes,
     earlier: earlier && before ? { run_id: earlier.id, task_id: Number(before.taskId) } : null,
     source: earlier ? 'uwe' : 'record',
   })
+}
+
+function stepCache(context: Context, run: RunEntry, step: string): boolean | null {
+  const version = workflowArea(context.state).workflows.find((entry) => entry.id === run.workflowId)?.versions.find((entry) => entry.number === run.version)
+  const cache = version?.inspection.graph.nodes.find((node) => node.id === step)?.cache
+  return cache === 'deterministic' ? true : cache === 'none' ? false : null
 }
 
 function compareRuns(context: Context): Response {

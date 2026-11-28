@@ -18,6 +18,7 @@ export interface CheckedRequest {
   values: Record<string, unknown>
   inputs: Record<string, PinnedInput | PinnedInput[]> | null
   output: WorkflowRunOutput | null
+  crate: boolean
 }
 
 /** The checks plan and start share; a start also needs an output it may write. */
@@ -41,7 +42,7 @@ export function checkRequest(context: Context, person: Person, body: WorkflowRun
     const bucket = state.world.buckets.find((entry) => entry.name === output.bucket) ?? refuse(400, `the output bucket ${output.bucket} does not exist`)
     if (!state.group(bucket.groupId).members.includes(person.id)) refuse(403, 'Forbidden')
   }
-  return { groupId: body.group_id, workflow, version, values: body.values as Record<string, unknown>, inputs: body.inputs ?? null, output: body.output ?? null }
+  return { groupId: body.group_id, workflow, version, values: body.values as Record<string, unknown>, inputs: body.inputs ?? null, output: body.output ?? null, crate: body.provenance?.crate === true }
 }
 
 export function computeNode(state: SimState): WorldNode {
@@ -128,7 +129,7 @@ export function admitRun(context: Context, person: Person, checked: CheckedReque
     values: checked.values,
     inputs: checked.inputs,
     output: checked.output,
-    crate: false,
+    crate: checked.crate,
     steps,
     // A version whose check refuses a step fails there, as the coordinator would.
     fail: failing && steps.some((step) => step.step === failing.node) ? { step: failing.node!, task: 0, message: failing.message, exitCode: 1 } : null,

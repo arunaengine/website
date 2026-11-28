@@ -106,7 +106,8 @@ export function snapshot(context: Context, person: Person, run: RunEntry): Workf
     inputs: run.inputs,
     outputs: run.delivered ?? [],
     output: run.output,
-    provenance: null,
+    // A crate becomes a group dataset on the node; the simulation keeps none, so its id stays unknown.
+    provenance: run.crate ? { document_id: null, status: null } : null,
     last_event_id: runEvents(state, run, now, context.node.slug).length,
   }
 }
