@@ -70,7 +70,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const path = url.pathname
     if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
-    if (path === '/portal-config.json') return json({ apiBaseUrl: '/api/v1', features: { workflows: true } })
+    if (path === '/portal-config.json') return json({ apiBaseUrl: `${url.origin}/api/v1`, features: { workflows: true } })
     const api = API_PATH.exec(path)
     const s3 = api ? null : S3_PATH.exec(path)
     const mcp = api || s3 ? null : MCP_PATH.exec(path)
