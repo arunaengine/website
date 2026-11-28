@@ -167,3 +167,21 @@ describe('repositories', () => {
     expect((await call(sim, `/metadata/${item.document_id}/pids`)).status).toBe(404)
   })
 })
+
+describe('sparql', () => {
+  it('answers select and ask', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const item = await documentNamed(sim, token, WHEAT)
+    const query = 'SELECT ?file ?name WHERE { ?file a <http://schema.org/File> ; <http://schema.org/name> ?name . } ORDER BY ?name LIMIT 2'
+    const rows = await body(call(sim, `/metadata/${item.document_id}/sparql/query`, { method: 'POST', token, body: JSON.stringify({ query }) }))
+    expect(rows).toMatchObject({ kind: 'Solutions', complete: true })
+    expect(rows.value).toHaveLength(2)
+    expect(rows.value[0].name <= rows.value[1].name).toBe(true)
+    const ask = await body(call(sim, '/metadata/sparql/query', { method: 'POST', token, body: JSON.stringify({ query: `ASK { ?d <http://schema.org/name> "${WHEAT}" }` }) }))
+    expect(ask.value).toBe(true)
+    const hidden = await body(call(sim, '/metadata/sparql/query', { method: 'POST', token: tokenOf(sim, 'Tom Becker'), body: JSON.stringify({ query: `ASK { ?d <http://schema.org/name> "${WHEAT}" }` }) }))
+    expect(hidden.value).toBe(false)
+    expect((await call(sim, '/metadata/sparql/query', { method: 'POST', token, body: JSON.stringify({ query: 'CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }' }) })).status).toBe(400)
+  })
+})
