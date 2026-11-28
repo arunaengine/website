@@ -13,6 +13,7 @@ import type {
   UsageResponse,
 } from '../../src/lib/api'
 import { paging, readJson, signedIn, type Context, type Handler } from '../context'
+import { customRoles, groupExtraRoutes, groupLocation } from '../access/groups'
 import { documentCounts } from '../datasets/store'
 import { hashParts } from '../random'
 import { json, refuse } from '../router'
@@ -32,7 +33,7 @@ export const groupRoutes: Record<string, Handler> = {
   'GET /access/groups/{id}/usage': groupUsage,
   'GET /access/groups/{id}/deletion-blockers': deletionBlockers,
   'GET /access/groups/{id}/data/paths': dataPaths,
-  'GET /access/groups/{id}/join-requests': (context) => (memberGroup(context), json({ requests: [] })),
+  ...groupExtraRoutes,
 }
 
 /** The default roles; assigned users show only to members, as the node hides them otherwise. */
@@ -50,15 +51,16 @@ export function groupRoles(state: SimState, group: Group, viewer: Person | null)
     role('admin', { [`${base}/**`]: 'Write' }, group.admins),
     role('user', { [`${base}/meta/**`]: 'Write', [`${base}/data/**`]: 'Write', [`${base}/admin/**`]: 'Read' }, users),
     role('viewer', { [`${base}/meta/**`]: 'Read', [`${base}/data/**`]: 'Read' }, []),
+    ...customRoles(state, group, member),
   ]
 }
 
-function roleId(group: Group, name: string): string {
+export function roleId(group: Group, name: string): string {
   return `${group.id.slice(0, 18)}${hashParts(group.id, name).toString(36).toUpperCase().padStart(8, '0')}`
 }
 
 export function groupDetail(state: SimState, group: Group, viewer: Person): GroupDetailResponse {
-  return { group_id: group.id, display_name: group.name, realm_id: state.world.realmId, roles: groupRoles(state, group, viewer), dataset_location: null }
+  return { group_id: group.id, display_name: group.name, realm_id: state.world.realmId, roles: groupRoles(state, group, viewer), dataset_location: group.members.includes(viewer.id) ? groupLocation(state, group) : null }
 }
 
 function memberGroup(context: Context): { person: Person; group: Group } {
