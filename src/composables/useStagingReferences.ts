@@ -10,7 +10,8 @@ import { errorMessage } from '@/lib/utils'
 
 export type StagingReferencesStatus = 'unknown' | 'loading' | 'loaded' | 'error'
 
-export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>) {
+// `nodeId`: the node holding the bucket; null or none is the connected node.
+export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>, nodeId?: Ref<string | null>) {
   const { authToken, listStagingReferences } = useAruna()
 
   const entries = ref<StagingReferenceEntry[]>([])
@@ -35,7 +36,7 @@ export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>)
     loading.value = true
     status.value = 'loading'
     try {
-      const result = await listStagingReferences(bucket.value, undefined, signal)
+      const result = await listStagingReferences(bucket.value, undefined, signal, nodeId?.value)
       if (id !== requestId) return
       entries.value = result
       status.value = 'loaded'
@@ -48,7 +49,7 @@ export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>)
     }
   }
 
-  watch([bucket, () => active?.value, signedInEpoch], () => void load(), { immediate: true })
+  watch([bucket, () => active?.value, () => nodeId?.value, signedInEpoch], () => void load(), { immediate: true })
   onScopeDispose(() => controller?.abort())
 
   const referencedByKey = computed(() => {

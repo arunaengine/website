@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, type Ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api'
@@ -50,7 +50,7 @@ const InputStub = defineComponent({
   setup: (props, { attrs, emit }) => () => h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
 })
 
-async function render(options: { live?: boolean; running?: boolean; starting?: boolean; mount?: { prefix: string; path: string }; copyNode?: string } = {}) {
+async function render(options: { live?: boolean; running?: boolean; starting?: boolean; mount?: { prefix: string; path: string }; copyNode?: string; nodeId?: string } = {}) {
   const generation = ref(1)
   const activeCellId = ref('first')
   const noteCellInputs = vi.fn()
@@ -59,6 +59,8 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
   const readScratch = vi.fn()
   const linkedKeys = new Set<string>()
   const referencesReload = vi.fn()
+  // The bucket and node each reference listing was set up for.
+  const referencesAsked: unknown[][] = []
   const s3 = {
     listObjects: vi.fn().mockResolvedValue({ objects: [] }),
     downloadUrl: vi.fn().mockResolvedValue('https://s3.example/get'),
@@ -94,12 +96,15 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
     vue: VueRuntime,
     '@lucide/vue': new Proxy({}, { get: () => Empty }),
     '@/composables/notebookContext': { injectNotebook: () => ({
-      notebook: { generation, activeCellId, noteCellInputs, meta: ref({ workspace_bucket: 'workspace', group_id: 'group', mount: options.mount }) },
+      notebook: { generation, activeCellId, noteCellInputs, nodeId: ref(options.nodeId ?? null), meta: ref({ workspace_bucket: 'workspace', group_id: 'group', mount: options.mount }) },
       session,
     }) },
     '@/composables/useS3': { useS3: () => s3 },
     '@/composables/useSessionFiles': sessionFiles,
-    '@/composables/useStagingReferences': { useStagingReferences: () => ({ keyIsReferenced: (key: string) => linkedKeys.has(key), reload: referencesReload }) },
+    '@/composables/useStagingReferences': { useStagingReferences: (bucket: Ref<string>, _active: unknown, node?: Ref<string | null>) => {
+      referencesAsked.push([bucket.value, node?.value])
+      return { keyIsReferenced: (key: string) => linkedKeys.has(key), reload: referencesReload }
+    } },
     '@/lib/notebook/session': { addSessionInputs, readScratch, SCRATCH_READ_LIMIT_BYTES: LIMIT },
     '@/lib/jobs': { getJob },
     '@/components/ui/Progress.vue': moduleDefault(defineComponent({ props: ['value', 'max'], setup: (props) => () => h('div', { role: 'progressbar', 'aria-valuenow': props.value, 'aria-valuemax': props.max }) })),
@@ -123,7 +128,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
   const onHide = vi.fn()
   const { root, app } = await mountApp(defineComponent({ setup: () => () => h(component, { onStart, onHide }) }))
   await flush()
-  return { root, app, generation, activeCellId, noteCellInputs, addSessionInputs, getJob, readScratch, s3, session, onStart, onHide, linkedKeys, referencesReload }
+  return { root, app, generation, activeCellId, noteCellInputs, addSessionInputs, getJob, readScratch, s3, session, onStart, onHide, linkedKeys, referencesReload, referencesAsked }
 }
 
 function row(root: HostNode, path: string): HostNode {
@@ -247,6 +252,12 @@ describe('notebook input provenance', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('lists linked files on the node that holds the workspace', async () => {
+    const { app, referencesAsked } = await render({ nodeId: 'node-3' })
+    expect(referencesAsked).toEqual([['workspace', 'node-3']])
+    app.unmount()
   })
 
   it('links by default and marks linked files', async () => {

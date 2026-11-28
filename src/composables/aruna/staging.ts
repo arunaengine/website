@@ -47,6 +47,7 @@ export async function listStagingReferences(
   bucket: string,
   prefix?: string,
   signal?: AbortSignal,
+  nodeId?: string | null,
 ): Promise<StagingReferenceEntry[]> {
   const entries: StagingReferenceEntry[] = []
   let cursor: string | undefined
@@ -54,7 +55,7 @@ export async function listStagingReferences(
     const page = await request<StagingReferencesResponse>('/data/staging/references', {
       signal,
       query: { bucket, prefix: prefix || undefined, limit: 500, cursor },
-    })
+    }, nodeId)
     entries.push(...(page.entries ?? []).filter((entry) => entry.referenced))
     cursor = page.next_cursor
   } while (cursor)

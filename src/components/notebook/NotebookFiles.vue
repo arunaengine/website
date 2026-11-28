@@ -149,7 +149,7 @@ const copySources = ref<CopySource[]>([])
 const copyBusy = ref(false)
 
 const bucket = computed(() => notebook.meta.value?.workspace_bucket ?? '')
-const references = useStagingReferences(bucket, computed(() => session.running.value))
+const references = useStagingReferences(bucket, computed(() => session.running.value), notebook.nodeId)
 /** Keys linked in this session, marked before the reference listing caught up. */
 const justLinked = ref<ReadonlySet<string>>(new Set())
 // The progress line belongs to the running step only.
