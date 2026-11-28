@@ -150,6 +150,14 @@ export class Builder {
     }
   }
 
+  // A run names the exact version it read or wrote as a second contentUrl, as the node's run crate does.
+  private exact(bucket: Bucket, version: ObjectVersion): Entity {
+    const node = this.state.world.nodes.find((entry) => entry.slug === bucket.nodeSlug)!
+    const file = this.file(bucket, version)
+    file.contentUrl = [file.contentUrl, `https://w3id.org/aruna/data/arn:aruna:${this.state.world.realmId}:${node.id}:s3/${bucket.name}/${version.key}@${version.versionId}`]
+    return file
+  }
+
   private run(root: Entity, succeeded: boolean): string[] {
     const [raw, results] = [this.buckets()[0], this.buckets()[2] ?? this.buckets()[0]]
     const jobId = makeUlid(createdAt(this.state.world, this.group, 1), this.state.seed, 'job', this.id)
@@ -157,8 +165,8 @@ export class Builder {
     const agent = this.state.world.people.find((entry) => entry.id === this.group.members[this.group.members.length - 1])
     const inputs = this.files(raw, 'raw/').slice(0, 4).concat(this.files(raw, 'metadata/samples.csv'))
     const outputs = succeeded ? this.files(results, 'processed/').slice(0, 3) : []
-    for (const version of inputs) this.extra.push(this.file(raw!, version))
-    for (const version of outputs) this.extra.push(this.file(results!, version))
+    for (const version of inputs) this.extra.push(this.exact(raw!, version))
+    for (const version of outputs) this.extra.push(this.exact(results!, version))
     const started = createdAt(this.state.world, this.group, 1) + 3_600_000
     const tool = succeeded ? { name: 'fastqc', image: 'quay.io/biocontainers/fastqc', tag: '0.12.1--hdfd78af_0' } : { name: 'star', image: 'quay.io/biocontainers/star', tag: '2.7.11b--h43eeafb_1' }
     const action: Entity = {
@@ -215,6 +223,7 @@ export class Builder {
     this.extra.push(
       { '@id': '#nextflow', '@type': 'ComputerLanguage', name: 'Nextflow', identifier: { '@id': 'https://www.nextflow.io/' }, url: { '@id': 'https://www.nextflow.io/' } },
       { '@id': '#param-reads', '@type': 'FormalParameter', name: 'reads', description: 'Paired FASTQ files', additionalType: 'File' },
+      { '@id': WORKFLOW_CRATE, '@type': 'CreativeWork', name: 'Workflow RO-Crate', version: '1.0' },
     )
     root.conformsTo = { '@id': WORKFLOW_CRATE }
     root.mainEntity = { '@id': ids[0] }
