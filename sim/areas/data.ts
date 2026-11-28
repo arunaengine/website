@@ -16,6 +16,7 @@ import type {
 import { isoTime, paging, readJson, signedIn, type Context, type Handler } from '../context'
 import { runOrigin } from '../compute/store'
 import { json, refuse } from '../router'
+import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
 
 export const dataRoutes: Record<string, Handler> = {
@@ -58,7 +59,7 @@ function fileOrigin(context: Context): Response {
   const key = context.url.searchParams.get('key') ?? refuse(400, 'Bad request')
   const version = context.state.store.head(bucket, key, context.url.searchParams.get('version_id'))
   if (!version || version.deleteMarker) refuse(404, 'Not found')
-  const run = runOrigin(context.state, version.versionId)
+  const run = runOrigin(context.state, version.versionId) ?? producedBy(context.state, version.versionId)
   const origin: OriginResponse = {
     version_id: version.versionId,
     created_by: version.createdBy,

@@ -92,3 +92,9 @@ export function cursorPage<T>(items: T[], url: URL): { items: T[]; next_cursor: 
   const page = items.slice(offset, offset + limit)
   return { items: page, next_cursor: offset + limit < items.length ? String(offset + limit) : null, total: items.length }
 }
+
+/** The run that wrote an object version, for the file origin of the Data area. */
+export function producedBy(state: SimState, versionId: string): { runId: string; startedBy: string } | null {
+  const run = workflowArea(state).runs.find((entry) => entry.delivered?.some((file) => file.version_id === versionId))
+  return run ? { runId: run.id, startedBy: run.createdBy } : null
+}
