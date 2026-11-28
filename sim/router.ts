@@ -127,19 +127,24 @@ export class Router<T> {
   }
 }
 
+function escaped(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function compile(method: string, pattern: string, area: RouteArea): Compiled {
   const names: string[] = []
   let literals = 0
   const source = pattern
     .split('/')
     .map((segment) => {
-      const param = /^\{(\w+)\}$/.exec(segment)
+      // A segment may follow its parameter with a literal suffix, as TES `{id}:cancel` does.
+      const param = /^\{(\w+)\}(.*)$/.exec(segment)
       if (!param) {
         literals++
-        return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return escaped(segment)
       }
       names.push(param[1]!)
-      return '([^/]+)'
+      return param[2] ? `([^/]+?)${escaped(param[2])}` : '([^/]+)'
     })
     .join('/')
   return { key: `${method} ${pattern}`, method, area, pattern: new RegExp(`^${source}$`), names, literals }
