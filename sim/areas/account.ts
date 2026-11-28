@@ -3,9 +3,7 @@ import type {
   ApiRole,
   ApiUser,
   CreateS3SessionRequest,
-  ListS3CredentialsResponse,
   ListS3SessionsResponse,
-  ListSessionsResponse,
   ResolveUserResult,
   S3SessionResponse,
   UserInfoResponse,
@@ -15,6 +13,9 @@ import { isoTime, nodeAddress, paging, readJson, signedIn, type Context, type Ha
 import { json, refuse } from '../router'
 import type { S3Grant, SimState } from '../state'
 import type { Person } from '../world'
+import { credentialRoutes } from '../access/credentials'
+import { accessArea } from '../access/store'
+import { userAttributes, userRoutes } from '../access/users'
 import { groupRoles } from './groups'
 
 const S3_SESSION_MS = 3600_000
@@ -32,10 +33,9 @@ export const accountRoutes: Record<string, Handler> = {
     if (body.name?.trim()) person.name = body.name.trim()
     return json(userInfo(context.state, person))
   },
-  // The example realm starts without join requests; the list is truly empty.
-  'GET /access/users/join-requests': (context) => (signedIn(context), json({ requests: [], next_start_after: null })),
-  'GET /access/credentials': (context) => (signedIn(context), json({ credentials: [] } satisfies ListS3CredentialsResponse)),
-  'GET /access/sessions': listSessions,
+  'GET /access/users/join-requests': ownJoinRequests,
+  ...credentialRoutes,
+  ...userRoutes,
   'DELETE /access/sessions/{session_id}': (context) => {
     signedIn(context)
     context.state.revoked.add(context.params.session_id!)
@@ -58,7 +58,7 @@ export const accountRoutes: Record<string, Handler> = {
   'GET /access/users/{id}': (context) => {
     signedIn(context)
     const person = context.state.world.people.find((entry) => entry.id === context.params.id) ?? refuse(404, 'Not found')
-    return json(apiUser(person))
+    return json(apiUser(context.state, person))
   },
   'GET /access/users': (context) => {
     const person = signedIn(context)
@@ -67,7 +67,7 @@ export const accountRoutes: Record<string, Handler> = {
     const after = context.url.searchParams.get('start_after') ?? ''
     const sorted = [...context.state.world.people].sort((left, right) => (left.id < right.id ? -1 : 1)).filter((entry) => entry.id > after)
     const page = sorted.slice(0, limit)
-    return json({ users: page.map(apiUser), next_start_after: sorted.length > limit ? page.at(-1)!.id : null })
+    return json({ users: page.map((entry) => apiUser(context.state, entry)), next_start_after: sorted.length > limit ? page.at(-1)!.id : null })
   },
 }
 
@@ -78,8 +78,18 @@ function issueToken(context: Context): Response {
   return json({ token: context.state.issueToken(person, seconds) })
 }
 
-export function apiUser(person: Person): ApiUser {
-  return { user_id: person.id, name: person.name, subject_ids: [person.subject], attributes: { email: person.email, affiliation: person.affiliation } }
+export function apiUser(state: SimState, person: Person): ApiUser {
+  return { user_id: person.id, name: person.name, subject_ids: [person.subject], attributes: userAttributes(state, person) }
+}
+
+// The caller's own requests to join groups, newest first; a withdrawn one is left out.
+function ownJoinRequests(context: Context): Response {
+  const person = signedIn(context)
+  const pending = context.url.searchParams.get('status') === 'pending'
+  const requests = accessArea(context.state).joinRequests
+    .filter((entry) => entry.user_id === person.id && entry.status !== 'withdrawn' && (!pending || entry.status === 'pending'))
+    .sort((left, right) => (left.created_at < right.created_at ? 1 : -1))
+  return json({ requests, next_start_after: null })
 }
 
 function userInfo(state: SimState, person: Person): UserInfoResponse {
@@ -94,27 +104,11 @@ function userInfo(state: SimState, person: Person): UserInfoResponse {
       roles: groupRoles(state, group, person).filter((role) => role.assigned_users?.includes(person.id)),
     }))
   return {
-    user: apiUser(person),
+    user: apiUser(state, person),
     realm: { realm_id: state.world.realmId, roles: realmRoles },
     groups,
     preferences: { favourite_metadata_ids: [], preferred_profile_path: null, theme: null },
   }
-}
-
-function listSessions(context: Context): Response {
-  signedIn(context)
-  const token = (context.request.headers.get('Authorization') ?? '').slice(7)
-  const claims = context.state.verify(token)!
-  const sessions: ListSessionsResponse['sessions'] = [{
-    session_id: claims.sid ?? claims.jti,
-    kind: 'portal',
-    label: 'Portal sign-in',
-    created_at: isoTime(claims.iat * 1000),
-    expires_at: isoTime(claims.exp * 1000),
-    revoked: false,
-    current: true,
-  }]
-  return json({ sessions } satisfies ListSessionsResponse)
 }
 
 async function createS3Session(context: Context): Promise<Response> {
