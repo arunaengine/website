@@ -14,6 +14,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { apiErrorMessage } from '@/lib/api'
 import {
   checkWorkflowVersion,
@@ -45,7 +46,8 @@ const VISIBILITY = [
   { value: 'public', label: 'Everyone in the realm' },
 ]
 
-const { sessionEpoch } = useAruna()
+const { searchBuckets, sessionEpoch } = useAruna()
+const { isLocalNode } = useRealmNodes()
 const kind = ref<SourceKind>('git')
 const name = ref('')
 const language = ref<WorkflowLanguage>('nextflow')
@@ -136,6 +138,13 @@ async function check() {
   }
 }
 
+// The node reads a bucket source only where the bucket is; null is the connected node.
+async function bucketHolder(name: string): Promise<string | null> {
+  const found = await searchBuckets(name, { limit: 50, groupId: props.groupId }).catch(() => null)
+  const hits = (found?.hits ?? []).filter((hit) => hit.bucket === name && hit.group_id === props.groupId)
+  return !hits.length || hits.some((hit) => isLocalNode(hit.node_id)) ? null : hits[0].node_id
+}
+
 // Sent once; an unknown outcome is shown, never sent again by itself.
 async function save() {
   if (!source.value || !ready.value || saving.value) return
@@ -143,7 +152,9 @@ async function save() {
   saving.value = true
   saveError.value = null
   try {
-    const client = await nodeClientReady(null, epoch)
+    const holder = 'objects' in source.value ? await bucketHolder(source.value.objects.bucket) : null
+    if (epoch !== sessionEpoch.value) return
+    const client = await nodeClientReady(holder, epoch)
     const created = await createWorkflow({ group_id: props.groupId, name: name.value.trim(), language: language.value, visibility: visibility.value, ...source.value }, client)
     if (epoch !== sessionEpoch.value) return
     const result = await checkWorkflowVersion(created.workflow_id, created.version, client).catch(() => null)
