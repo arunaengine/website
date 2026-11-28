@@ -61,7 +61,7 @@ async function putCompression(context: Context): Promise<Response> {
 }
 
 // A class name the node table does not know is stored with a warning, as the record replicates.
-const KNOWN_CLASSES = new Set(['default', 'archive', 'fast'])
+const KNOWN_CLASSES = new Set(['archive'])
 
 function routing(context: Context, access: BucketAccess): BucketRoutingResponse {
   const warnings = access.profile.routing.flatMap((rule) => (rule.target.class && !KNOWN_CLASSES.has(rule.target.class) ? [`This node has no storage class ${rule.target.class}.`] : []))
@@ -236,13 +236,13 @@ function distribution(context: Context): Response {
   return set ? json(set) : refuse(404, 'Not found')
 }
 
-/** The dataset a database bucket names: its own, or the first one of its group. */
+/** The dataset a database bucket names: its own, or the first dataset (not Profile) of its group. */
 function databaseDocument(state: SimState, access: BucketAccess): string | null {
   const database = access.profile.metadata
   if (!database?.database) return database?.dataset ?? null
   if (!database.dataset) {
     const store = datasetStore(state)
-    database.dataset = [...store.documents.values()].filter((document) => document.groupId === access.group.id).sort((left, right) => (left.id < right.id ? -1 : 1))[0]?.id ?? null
+    database.dataset = [...store.documents.values()].filter((document) => document.groupId === access.group.id && !document.path.startsWith('profiles/')).sort((left, right) => (left.id < right.id ? -1 : 1))[0]?.id ?? null
   }
   return database.dataset
 }

@@ -85,9 +85,11 @@ function publicKey(setting: EncryptionSetting, generation: number) {
   return { key, fingerprint }
 }
 
-// Vault-locked keys need a sealed copy per holder; without a vault every holder still waits for one.
+// Vault-locked keys need a sealed copy per holder, and no vault means none is ready yet.
+// The rule counts two ready holders, or one with a recovery code, which no simulated user has.
 function recovery(access: BucketAccess): RecoveryStatus {
-  return access.profile.encryption.mode === 'vault_locked' ? { state: 'degraded', ready_holders: 0, ready_with_recovery: 0 } : { state: 'met', ready_holders: null, ready_with_recovery: null }
+  const ready = access.profile.encryption.mode === 'vault_locked' ? 0 : holderIds(access).length
+  return { state: ready >= 2 ? 'met' : 'degraded', ready_holders: ready, ready_with_recovery: 0 }
 }
 
 function status(access: BucketAccess, now: number): BucketEncryptionResponse {
@@ -109,10 +111,10 @@ function status(access: BucketAccess, now: number): BucketEncryptionResponse {
     max_unlock_ms: setting.maxUnlockMs,
     unlock: on ? unlockState(setting, now) : null,
     generations: on ? [{ generation: setting.keyGeneration, role: 'active', public_key: active!.key, fingerprint: active!.fingerprint, unlock: unlockState(setting, now) }] : [],
-    holders: vault ? { ready: 0, pending: holderIds(access).length, missing_key: 0 } : null,
-    recovery: vault ? recovery(access) : null,
+    holders: on ? (vault ? { ready: 0, pending: holderIds(access).length, missing_key: 0 } : { ready: holderIds(access).length, pending: 0, missing_key: 0 }) : null,
+    recovery: on ? recovery(access) : null,
     transition: null,
-    caller: { holder: on && holder, ready_copy: false, admin: access.admin },
+    caller: { holder: on && holder, ready_copy: on && holder && !vault, admin: access.admin },
     abe: null,
   }
 }

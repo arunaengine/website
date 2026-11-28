@@ -26,7 +26,7 @@ describe('blob copies', () => {
     const part = await onNode(sim, open.nodeSlug, `/data/blobs/content?bucket=${open.name}&key=README.txt&version_id=${head.versionId}`, { token, headers: { Range: 'bytes=0-9' } })
     expect(part.status).toBe(206)
     expect((await part.arrayBuffer()).byteLength).toBe(10)
-    const locked = bucketsOf(sim, 'Soil microbiome')[0]!
+    const locked = bucketsOf(sim, 'Soil microbiome')[2]!
     const lockedHead = sim.state.store.head(locked, 'README.txt')!
     const refused = await onNode(sim, locked.nodeSlug, `/data/blobs/content?bucket=${locked.name}&key=README.txt&version_id=${lockedHead.versionId}`, { token: tokenOf(sim, 'Tom Becker') })
     expect(refused.status).toBe(423)

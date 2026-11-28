@@ -89,7 +89,7 @@ const climate = groupsOf('climate-models-')
 // Each kind of bucket the example realm holds, in the order the model gives them their settings.
 const KINDS = [
   ['encrypted', plant[0]], ['compressed', plant[1]], ['database', plant[2]], ['synced', plant[3]], ['sync-failed', plant[4]],
-  ['waiting-for-key', soil[0]], ['distributed', soil[1]], ['own-storage', soil[2]], ['staged', climate[0]], ['plain', climate[1]],
+  ['own-storage', soil[0]], ['distributed', soil[1]], ['waiting-for-key', soil[2]], ['staged', climate[0]], ['plain', climate[1]],
 ].filter(([, bucket]) => bucket)
 const TABS = ['overview', 'nodes', 'storage', 'access', 'encryption', 'transfers']
 const SETTINGS = ['profile', 'access', 'devices', 'links', 'assistant', 'keys', 'appearance']

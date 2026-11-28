@@ -37,7 +37,7 @@ describe('incoming paths', () => {
     const target = bucketsOf(sim, 'Plant genomics')[3]!
     const synced = await body(onNode(sim, target.nodeSlug, `/data/buckets/${target.name}/sources`, { token: tokenOf(sim, 'Lena Fischer') }))
     expect(synced.sources).toEqual([expect.objectContaining({ kind: 'sync', mode: 'once' })])
-    const linked = bucketsOf(sim, 'Soil microbiome')[2]!
+    const linked = bucketsOf(sim, 'Soil microbiome')[0]!
     const stored = await body(onNode(sim, linked.nodeSlug, `/data/buckets/${linked.name}/sources`, { token: tokenOf(sim, 'Tom Becker') }))
     expect(stored.sources).toEqual([expect.objectContaining({ kind: 'storage', key_prefix: 'raw/' })])
   })
@@ -46,7 +46,7 @@ describe('incoming paths', () => {
 describe('releases', () => {
   it('publishes and pages a release until reset', async () => {
     const sim = simulation()
-    const bucket = bucketsOf(sim, 'Plant genomics')[0]!
+    const bucket = bucketsOf(sim, 'Plant genomics')[2]!
     const path = `/data/buckets/${bucket.name}/releases`
     const reader = tokenOf(sim, 'Tom Becker')
     const seeded = await body(onNode(sim, bucket.nodeSlug, path, { token: reader }))

@@ -174,7 +174,8 @@ function nodeInfo(context: Context): InfoResponse {
       interfaces: { rest: { status: 'running', url: address.api }, s3: { status: 'running', url: address.s3 } },
       database: { status: 'running' },
       network: { status: 'running' },
-      blob: { status: 'running', backend: 'simulated', backends: [{ name: 'default', backend: 'simulated', allow_tenants: false, default: true, status: 'running' }] },
+      // Every node offers a second, labelled store that routing rules may prefer for archives.
+      blob: { status: 'running', backend: 'simulated', backends: [{ name: 'default', backend: 'simulated', allow_tenants: false, default: true, status: 'running' }, { name: 'archive', backend: 'simulated', class: 'archive', allow_tenants: true, default: false, status: 'running' }] },
     },
     warnings: [],
   }

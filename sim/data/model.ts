@@ -173,8 +173,7 @@ function seedArea(state: SimState): DataArea {
     profile.encryption = { ...profile.encryption, mode: 'node_managed', bucketId: makeUlid(at(-30), seed, 'bucket-id', 'plant-0'), storageGeneration: 2, keyGeneration: 1 }
     profile.encryption.events.push({ id: makeUlid(at(-30), seed, 'enc-event', 'plant-0'), atMs: at(-30), action: 'mode_change', actor: plant!.admins[0]!, generation: 1 })
     if (plantPolicy) profile.placement = { policies: [refOf(plantPolicy)], generation: 1 }
-    profile.check = { progress: { checked: 0, broken: 0, failed: 0, started_at_ms: at(-2), finished_at_ms: at(-2) + 40_000 }, broken: [] }
-    profile.releases.push({ key: 'README.txt', versionId: '', label: 'v1.0', prefix: '' })
+    profile.check = { progress: { checked: plantBuckets[0]!.fileCount, broken: 0, failed: 0, started_at_ms: at(-2), finished_at_ms: at(-2) + 40_000 }, broken: [] }
   })
   set(plantBuckets[1], (profile) => {
     profile.compression = { mode: 'zstd', level: 3 }
@@ -182,20 +181,21 @@ function seedArea(state: SimState): DataArea {
   })
   set(plantBuckets[2], (profile) => {
     profile.metadata = { database: true, dataset: null }
+    profile.releases.push({ key: 'releases/v1.0.json', versionId: '', label: 'v1.0', prefix: 'metadata/' })
   })
-  set(soilBuckets[0], (profile) => {
-    profile.encryption = { ...profile.encryption, mode: 'vault_locked', bucketId: makeUlid(at(-25), seed, 'bucket-id', 'soil-0'), storageGeneration: 1, keyGeneration: 1, maxUnlockMs: 3_600_000, locked: true, lockedAtMs: at(26), lockReason: 'restart' }
+  set(soilBuckets[2], (profile) => {
+    profile.encryption = { ...profile.encryption, mode: 'vault_locked', bucketId: makeUlid(at(-25), seed, 'bucket-id', 'soil-2'), storageGeneration: 1, keyGeneration: 1, maxUnlockMs: 3_600_000, locked: true, lockedAtMs: at(26), lockReason: 'restart' }
     profile.encryption.events.push(
-      { id: makeUlid(at(-25), seed, 'enc-event', 'soil-0', 1), atMs: at(-25), action: 'mode_change', actor: soil!.admins[0]!, generation: 1 },
-      { id: makeUlid(at(26), seed, 'enc-event', 'soil-0', 2), atMs: at(26), action: 'restart_lock', actor: null, generation: 1 },
+      { id: makeUlid(at(-25), seed, 'enc-event', 'soil-2', 1), atMs: at(-25), action: 'mode_change', actor: soil!.admins[0]!, generation: 1 },
+      { id: makeUlid(at(26), seed, 'enc-event', 'soil-2', 2), atMs: at(26), action: 'restart_lock', actor: null, generation: 1 },
     )
   })
   set(soilBuckets[1], (profile) => {
     profile.replica = soilBuckets[1]!.nodeSlug === 'n3' ? 'n2' : 'n3'
   })
 
-  // The second group keeps one bucket on its own S3 storage, registered on that bucket's node.
-  const stored = soilBuckets[2]
+  // The second group keeps its first bucket on its own S3 storage, registered on that bucket's node.
+  const stored = soilBuckets[0]
   if (soil && stored) {
     const backendId = makeUlid(at(-15), seed, 'backend', soil.id)
     area.backends.push({ nodeSlug: stored.nodeSlug, backend_id: backendId, group_id: soil.id, kind: 's3', name: 'Soil lab storage', public_config: { endpoint: 'https://s3.soil-lab.example.org', region: 'eu-central-1', bucket: 'soil-lab-data' }, disabled: false, cleanup: { mode: 'retain' } })

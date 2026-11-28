@@ -17,7 +17,7 @@ describe('bucket encryption', () => {
 
   it('shows a bucket waiting for its key', async () => {
     const sim = simulation()
-    const bucket = bucketsOf(sim, 'Soil microbiome')[0]!
+    const bucket = bucketsOf(sim, 'Soil microbiome')[2]!
     const token = tokenOf(sim, 'Maria Keller')
     const answer = await body(onNode(sim, bucket.nodeSlug, `/data/buckets/${bucket.name}/storage/encryption`, { token }))
     expect(answer.mode).toBe('vault_locked')
@@ -30,7 +30,7 @@ describe('bucket encryption', () => {
 
   it('keeps holder grants until reset', async () => {
     const sim = simulation()
-    const bucket = bucketsOf(sim, 'Soil microbiome')[0]!
+    const bucket = bucketsOf(sim, 'Soil microbiome')[2]!
     const token = tokenOf(sim, 'Maria Keller')
     const tom = sim.state.world.people.find((person) => person.name === 'Tom Becker')!
     const path = `/data/buckets/${bucket.name}/storage/encryption/holders`
@@ -47,7 +47,7 @@ describe('bucket encryption', () => {
 
   it('pages the key audit', async () => {
     const sim = simulation()
-    const bucket = bucketsOf(sim, 'Soil microbiome')[0]!
+    const bucket = bucketsOf(sim, 'Soil microbiome')[2]!
     const token = tokenOf(sim, 'Maria Keller')
     const first = await body(onNode(sim, bucket.nodeSlug, `/data/buckets/${bucket.name}/storage/encryption/audit?limit=1`, { token }))
     expect(first.events).toHaveLength(1)
