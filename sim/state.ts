@@ -11,6 +11,8 @@ export interface Scenario {
   offlineNode: string | null
   rateLimitNext: boolean
   slowMs: number
+  /** The seeded central setup that answers from a script; it outlives a reset. */
+  scriptedAssistant: boolean
 }
 
 export interface TokenClaims {
@@ -67,7 +69,7 @@ const TOKEN_SECONDS = 12 * 3600
 export class SimState {
   world: World
   store: ObjectStore
-  scenario: Scenario = { size: 'normal', offlineNode: null, rateLimitNext: false, slowMs: 0 }
+  scenario: Scenario = { size: 'normal', offlineNode: null, rateLimitNext: false, slowMs: 0, scriptedAssistant: true }
   readonly revoked = new Set<string>()
   readonly s3 = new Map<string, S3Grant>()
   readonly watches = new Map<string, SimWatch>()

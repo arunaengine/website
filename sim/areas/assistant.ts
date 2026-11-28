@@ -1,6 +1,7 @@
 // The assistant: a person's providers per node, the realm's central setup and the chats a node keeps.
-// The simulation reaches no model, so every call that would ask one answers as an unreachable upstream.
+// No model is reached: the scripted setup answers from `sim/assistant/`, any other as unreachable.
 import type { AssistantChatHead, AssistantChatTurn, AssistantModel, AssistantProviderKind } from '../../src/lib/api'
+import { completion, SCRIPTED_MODEL } from '../assistant/reply'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
@@ -63,6 +64,7 @@ interface Provider {
   createdAtMs: number
   /** Header names only; the values and the key are never kept, as nothing reads them back. */
   headerNames: string[]
+  names?: Record<string, string>
 }
 
 interface Central {
@@ -71,6 +73,8 @@ interface Central {
   userHeader: string
   sessionHeader: string
   changedAtMs: number
+  /** The seeded example that answers from a script instead of a provider. */
+  scripted?: boolean
 }
 
 interface Chat {
@@ -85,10 +89,27 @@ interface AssistantStore {
   central: Central | null
   /** Chats are node-local too, keyed by node slug and person. */
   chats: Map<string, Chat[]>
+  /** Scripted calls per person on the current UTC day. */
+  used: Map<string, { day: number; calls: number }>
 }
 
 function store(state: SimState): AssistantStore {
-  return state.area('assistant', (): AssistantStore => ({ providers: new Map(), central: null, chats: new Map() }))
+  return state.area('assistant', (): AssistantStore => ({ providers: new Map(), central: state.scenario.scriptedAssistant ? scriptedCentral(state) : null, chats: new Map(), used: new Map() }))
+}
+
+function scriptedCentral(state: SimState): Central {
+  const admin = state.world.people.find((person) => person.realmAdmin)
+  const at = state.world.epochMs
+  const provider: Provider = { id: CENTRAL_ID, userId: admin?.id ?? '', kind: 'openai_compatible', label: 'Example assistant (scripted)', baseUrl: 'https://scripted-assistant.invalid', models: [SCRIPTED_MODEL], defaultModel: SCRIPTED_MODEL, createdAtMs: at, headerNames: [], names: { [SCRIPTED_MODEL]: 'Scripted example, no language model' } }
+  return { provider, dailyLimit: null, userHeader: 'x-user-id', sessionHeader: 'x-session-id', changedAtMs: at, scripted: true }
+}
+
+/** The switch on /__sim: on seeds the scripted setup where none is, off removes only that one. */
+export function setScripted(state: SimState, on: boolean) {
+  state.scenario.scriptedAssistant = on
+  const area = store(state)
+  if (on && !area.central) area.central = scriptedCentral(state)
+  if (!on && area.central?.scripted) area.central = null
 }
 
 function nodeProviders(context: Context): Provider[] {
@@ -115,7 +136,7 @@ function reasoningEfforts(kind: AssistantProviderKind, id: string): string[] {
 function models(provider: Provider): Array<AssistantModel & { static: boolean }> {
   return provider.models.map((id) => {
     const efforts = reasoningEfforts(provider.kind, id)
-    return { id, display_name: null, static: provider.kind === 'chatgpt', ...(efforts.length ? { reasoning_efforts: efforts } : {}) }
+    return { id, display_name: provider.names?.[id] ?? null, static: provider.kind === 'chatgpt', ...(efforts.length ? { reasoning_efforts: efforts } : {}) }
   })
 }
 
@@ -253,11 +274,25 @@ function pollLogin(context: Context): Response {
   return refuse(502, 'ChatGPT login unavailable', 'Bad gateway')
 }
 
-function proxyCall(context: Context): Response {
-  signedIn(context)
-  if (context.params.id === CENTRAL_ID) centralOrMissing(context.state)
-  else findProvider(context)
+async function proxyCall(context: Context): Promise<Response> {
+  const person = signedIn(context)
+  if (context.params.id !== CENTRAL_ID) findProvider(context)
+  else if (centralOrMissing(context.state).scripted) return scriptedCall(context, person)
   return refuse(502, 'assistant upstream unavailable', 'Bad gateway')
+}
+
+// The scripted setup is an OpenAI compatible endpoint: its models and chat completions only.
+async function scriptedCall(context: Context, person: Person): Promise<Response> {
+  const path = context.url.pathname.replace(/^.*\/proxy/, '')
+  if (path === '/v1/models') return json({ object: 'list', data: [{ id: SCRIPTED_MODEL, object: 'model', owned_by: 'scripted example' }] })
+  if (path !== '/v1/chat/completions') refuse(404, 'Not found')
+  const body = await readJson<Parameters<typeof completion>[0]>(context)
+  const { state } = context
+  const used = store(state).used
+  const day = Math.floor(state.now() / DAY_MS)
+  const entry = used.get(person.id)
+  used.set(person.id, { day, calls: entry?.day === day ? entry.calls + 1 : 1 })
+  return completion(body, state.now(), (kind) => state.nextId(kind))
 }
 
 function centralOrMissing(state: SimState): Central {
@@ -276,8 +311,7 @@ function centralView(context: Context, central: Central, admin: boolean) {
     models: provider.models,
     default_model: provider.default_model,
     daily_limit: central.dailyLimit,
-    // No call ever reaches the central model here, so none is counted.
-    used_today: 0,
+    used_today: usedToday(context, central),
     resets_at: isoTime(nextMidnight(context.state.now())),
     ...(admin
       ? {
@@ -292,6 +326,12 @@ function centralView(context: Context, central: Central, admin: boolean) {
         }
       : {}),
   }
+}
+
+// Only the scripted setup answers calls here, so only its calls are counted.
+function usedToday(context: Context, central: Central): number {
+  const entry = central.scripted ? store(context.state).used.get(signedIn(context).id) : undefined
+  return entry?.day === Math.floor(context.state.now() / DAY_MS) ? entry.calls : 0
 }
 
 function readCentral(context: Context): Response {
@@ -338,7 +378,8 @@ function deleteCentral(context: Context): Response {
 
 function testCentral(context: Context): Response {
   context.state.requireRealmAdmin(signedIn(context))
-  centralOrMissing(context.state)
+  const central = centralOrMissing(context.state)
+  if (central.scripted) return json({ ok: true, message: 'The scripted example answers without a language model.', models: models(central.provider) })
   return json({ ok: false, message: 'Provider connection failed', models: [] })
 }
 

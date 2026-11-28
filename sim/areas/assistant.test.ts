@@ -9,7 +9,7 @@ describe('providers', () => {
     const sim = simulation()
     const token = tokenOf(sim, 'Lena Fischer')
     expect(await body(call(sim, '/system/assistant/providers', { token }))).toEqual({ providers: [] })
-    expect((await call(sim, '/system/assistant/central', { token })).status).toBe(404)
+    expect(await body(call(sim, '/system/assistant/central', { token }))).toMatchObject({ label: 'Example assistant (scripted)' })
     expect((await call(sim, '/system/assistant/providers')).status).toBe(401)
   })
 

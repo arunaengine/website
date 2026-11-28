@@ -1,4 +1,5 @@
 // The tool page at /__sim: seed, reset, scenario switches, the route table with counts and the 501s.
+import { setScripted } from './areas/assistant'
 import type { Handler } from './context'
 import type { Router } from './router'
 import type { SimState } from './state'
@@ -23,6 +24,7 @@ export async function handleControl(state: SimState, router: Router<Handler>, re
     if (action === 'offline') state.scenario.offlineNode = state.world.nodes.some((node) => node.slug === value) ? value : null
     if (action === 'limit') state.scenario.rateLimitNext = true
     if (action === 'slow') state.scenario.slowMs = state.scenario.slowMs ? 0 : SLOW_MS
+    if (action === 'assistant') setScripted(state, !state.scenario.scriptedAssistant)
     if (action === 'clear') router.clearCounts()
     state.changed()
     return new Response(null, { status: 303, headers: { Location: '/__sim' } })
@@ -64,6 +66,7 @@ function page(state: SimState, router: Router<Handler>): string {
 <div class="row">${SIZES.map((size) => button('size', size === scenario.size ? `Realm size: ${size}` : `Use the ${size} realm`, size)).join('')}</div>
 <div class="row">${nodes}</div>
 <div class="row">${button('limit', scenario.rateLimitNext ? 'The next request answers 429' : 'Answer the next request with 429')}${button('slow', scenario.slowMs ? `Answers wait ${scenario.slowMs} ms` : 'Make answers slow')}</div>
+<div class="row">${button('assistant', scenario.scriptedAssistant ? 'Turn the example assistant off' : 'Turn the example assistant on')}<span>${scenario.scriptedAssistant ? 'The scripted example assistant is on.' : 'No assistant is set up.'}</span></div>
 <h2>501 answers so far</h2>${missed}
 <h2>Calls to the wrong node</h2>${misdirected}
 <h2>Route table</h2>
