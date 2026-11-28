@@ -99,10 +99,15 @@ function readNextflow(entry: SourceFile, files: SourceFile[]): CodeReading {
   if (!steps.length) diagnostics.push(error(`${entry.path} defines no process.`, entry.path))
   const wires: CodeReading['wires'] = []
   const flow = /^\s*workflow\s*\{([\s\S]*?)^\}/m.exec(text)?.[1] ?? ''
+  // A channel made from a parameter carries it into the process that takes the channel.
+  const channels = new Map([...flow.matchAll(/^\s*(\w+)\s*=.*\bparams\.(\w+)/gm)].map((found) => [found[1]!, found[2]!]))
   for (const call of flow.matchAll(/\b([A-Za-z_]\w*)\s*\(([^)]*)\)/g)) {
+    if (!steps.some((step) => step.id === call[1])) continue
     for (const used of call[2]!.matchAll(/\b([A-Za-z_]\w*)\.out\b/g)) {
-      if (steps.some((step) => step.id === used[1]) && steps.some((step) => step.id === call[1])) wires.push({ from: used[1]!, to: call[1]! })
+      if (steps.some((step) => step.id === used[1])) wires.push({ from: used[1]!, to: call[1]! })
     }
+    for (const used of call[2]!.matchAll(/\bparams\.(\w+)/g)) wires.push({ from: `input:${used[1]}`, to: call[1]! })
+    for (const used of call[2]!.matchAll(/\b(\w+)\b/g)) if (channels.has(used[1]!)) wires.push({ from: `input:${channels.get(used[1]!)}`, to: call[1]! })
   }
   const params: Record<string, unknown> = {}
   for (const found of text.matchAll(/^\s*params\.(\w+)\s*=\s*(.+)$/gm)) params[found[1]!] = literal(found[2]!)
@@ -167,9 +172,12 @@ function readCwl(entry: SourceFile): CodeReading {
 function blockParams(text: string, key: string): Record<string, unknown> {
   const params: Record<string, unknown> = {}
   const block = new RegExp(`^${key}:\\n((?:[ \\t]+.*\\n?)*)`, 'm').exec(text)
+  let current: string | null = null
   for (const line of block?.[1]?.split('\n') ?? []) {
     const found = /^ {2}([A-Za-z_]\w*):/.exec(line)
-    if (found) params[found[1]!] = null
+    if (found) params[(current = found[1]!)] = null
+    const fallback = /^ {4}default:\s*(.+)$/.exec(line)
+    if (fallback && current) params[current] = literal(fallback[1]!)
   }
   return params
 }

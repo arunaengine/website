@@ -111,7 +111,14 @@ export function inspectFiles(language: WorkflowLanguage, files: SourceFile[], en
       ...Object.keys(reading.params).map((name): WorkflowGraphNode => ({ id: `input:${name}`, kind: 'input', label: name })),
       ...reading.steps.map((step): WorkflowGraphNode => ({ id: step.id, kind: 'step', label: step.id, tool: step.id.toLowerCase(), version, language, file: step.file, line: step.line || null })),
     ],
-    edges: reading.wires.filter((wire) => ids.has(wire.from) && ids.has(wire.to)).map((wire) => ({ from: { node: wire.from, port: 'out' }, to: { node: wire.to, port: 'in' } })),
+    edges: [
+      ...reading.wires.filter((wire) => (wire.from.startsWith('input:') ? wire.from.slice(6) in reading.params : ids.has(wire.from)) && ids.has(wire.to)).map((wire) => ({
+        from: { node: wire.from, port: wire.from.startsWith('input:') ? wire.from.slice(6) : 'out' },
+        to: { node: wire.to, port: 'in' },
+      })),
+      // A one step tool reads every input; with more steps the code does not say which step reads which.
+      ...(reading.steps.length === 1 ? Object.keys(reading.params).map((name) => ({ from: { node: `input:${name}`, port: name }, to: { node: reading.steps[0]!.id, port: name } })) : []),
+    ],
     // Code shows the steps a run with default values reaches; branches on values stay unknown.
     complete: false,
   }
