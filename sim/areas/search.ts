@@ -7,6 +7,7 @@ import type {
   UnifiedSearchResponse,
 } from '../../src/lib/api'
 import { isoTime, paging, signedIn, type Context, type Handler } from '../context'
+import { searchDocuments } from '../datasets/checks'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
 import type { Bucket, Person } from '../world'
@@ -93,7 +94,6 @@ function objectSearch(context: Context): Response {
   return json(response)
 }
 
-// Datasets are not simulated yet, so their section reports every node as failed, never as empty.
 function unifiedSearch(context: Context): Response {
   const person = signedIn(context)
   const { url, state } = context
@@ -102,7 +102,8 @@ function unifiedSearch(context: Context): Response {
   const { limit } = paging(url, 10, 100)
   const response: UnifiedSearchResponse = {}
   if (types.includes('documents')) {
-    response.documents = { hits: [], next_cursor: null, nodes_queried: state.world.nodes.length, nodes_failed: state.world.nodes.length, truncated: false }
+    const hits = searchDocuments(state, person, { q: term, conformsTo: url.searchParams.get('conforms_to'), groupId: url.searchParams.get('group_id') })
+    response.documents = { hits: hits.slice(0, limit), next_cursor: null, nodes_queried: state.world.nodes.length, nodes_failed: state.scenario.offlineNode ? 1 : 0, truncated: false }
   }
   if (types.includes('buckets')) {
     const hits = readableBuckets(state, person).filter((bucket) => bucket.name.includes(term)).slice(0, limit)

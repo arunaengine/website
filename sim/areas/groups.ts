@@ -13,6 +13,7 @@ import type {
   UsageResponse,
 } from '../../src/lib/api'
 import { paging, readJson, signedIn, type Context, type Handler } from '../context'
+import { documentCounts } from '../datasets/store'
 import { hashParts } from '../random'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
@@ -159,7 +160,8 @@ function groupUsage(context: Context): Response {
   const counts = buckets.map((bucket) => context.state.store.liveCount(bucket))
   const objects = counts.reduce((sum, entry) => sum + entry.objects, 0)
   const bytes = counts.reduce((sum, entry) => sum + entry.bytes, 0)
-  const usage: UsageResponse = { buckets: buckets.length, objects, stored_bytes: bytes, logical_bytes: bytes, referenced_bytes: 0, quota: { quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false } }
+  const purposes = documentCounts(context.state, group.id)
+  const usage: UsageResponse = { buckets: buckets.length, objects, stored_bytes: bytes, logical_bytes: bytes, referenced_bytes: 0, dataset_count: purposes.datasets, profile_count: purposes.profiles, process_run_count: purposes.runs, quota: { quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false } }
   return json(usage)
 }
 

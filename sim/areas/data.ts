@@ -97,7 +97,7 @@ function encryption(context: Context): Response {
   return json(answer)
 }
 
-// Datasets are not simulated, so references to the files are reported as not checked, never as none.
+// The node evaluates no backlinks for an ordinary bucket here; the references preflight does that.
 async function deletionPreflight(context: Context): Promise<Response> {
   const person = signedIn(context)
   const { scope } = await readJson<{ scope: StorageDeletionScope }>(context)
@@ -110,7 +110,6 @@ async function deletionPreflight(context: Context): Promise<Response> {
     if (entry.deleteMarker) markers++
     else if (!heads.has(entry.key) && context.state.store.head(bucket, entry.key)?.versionId === entry.versionId) heads.add(entry.key)
   }
-  const nodes = context.state.world.nodes.length
   const answer: StorageDeletionPreflight = {
     scope,
     counts: { current_heads: heads.size, noncurrent_versions: versions.length - markers - heads.size, delete_markers: markers, open_multipart_uploads: 0, complete: true },
@@ -118,7 +117,7 @@ async function deletionPreflight(context: Context): Promise<Response> {
     sync_relationships: [],
     permissions: { read: true, purge: context.state.group(bucket.groupId).admins.includes(person.id) },
     truncation: { truncated: false, versions_truncated: false, multipart_uploads_truncated: false },
-    reference_coverage: { complete: false, hidden_references_exist: null, queried_nodes: nodes, failed_nodes: nodes, index_freshness: isoTime(context.state.now()), excluded: [] },
+    reference_coverage: { complete: false, hidden_references_exist: null, queried_nodes: 0, failed_nodes: 0, index_freshness: 'not_evaluated', excluded: ['realm_backlink_fanout_unavailable', 'imported_relative_or_external_file_ids'] },
   }
   return json(answer)
 }

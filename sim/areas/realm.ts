@@ -10,6 +10,7 @@ import type {
   UsageResponse,
 } from '../../src/lib/api'
 import { nodeAddress, signedIn, type Context, type Handler } from '../context'
+import { documentCounts } from '../datasets/store'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
 import type { WorldNode } from '../world'
@@ -56,7 +57,7 @@ function realmInfo(context: Context): RealmInfoResponse {
     description: world.realmName,
     metadata_replication: { default_replication_factor: 2 },
     public_overview: {
-      live_datasets: null,
+      live_datasets: documentCounts(state, null).documents,
       groups: world.groups.length,
       nodes_configured: world.nodes.length,
       data_bytes: world.buckets.reduce((sum, bucket) => sum + state.store.liveCount(bucket).bytes, 0),
@@ -120,7 +121,7 @@ function usage(context: Context): UsageResponse {
     logical_bytes: local.bytes,
     referenced_bytes: 0,
     realm: { buckets: state.world.buckets.length, objects: realm.objects, stored_bytes: realm.bytes, logical_bytes: realm.bytes, referenced_bytes: 0 },
-    dataset_count: null,
+    metadata_documents: documentCounts(state, null).documents,
   }
 }
 
