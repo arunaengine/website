@@ -2,7 +2,6 @@
 // Each route answers only on the node that holds the bucket, as the node does.
 import type { StorageDeletionPreflight, StorageDeletionScope } from '../../src/lib/storageDeletion'
 import type {
-  BucketEncryptionResponse,
   BucketUsageResponse,
   ListGroupBackendsResponse,
   OriginResponse,
@@ -17,6 +16,7 @@ import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
 import { bucketRead, groupAccess } from '../data/access'
 import { bucketRoutes } from '../data/buckets'
+import { keyRoutes } from '../data/keys'
 
 export const dataRoutes: Record<string, Handler> = {
   'GET /data/buckets/{bucket}/usage': bucketUsage,
@@ -30,7 +30,7 @@ export const dataRoutes: Record<string, Handler> = {
   // Listing a group's storages and links takes WRITE on the group's admin path.
   'GET /data/groups/{group_id}/storage/backends': (context) => (groupAccess(context, true), json({ backends: [] } satisfies ListGroupBackendsResponse)),
   'GET /data/groups/{group_id}/storage/imports': (context) => (groupAccess(context, true), json({ imports: [] })),
-  'GET /data/buckets/{bucket}/storage/encryption': encryption,
+  ...keyRoutes,
   ...bucketRoutes,
 }
 
@@ -57,32 +57,6 @@ function fileOrigin(context: Context): Response {
     releases_complete: true,
   }
   return json(origin)
-}
-
-function encryption(context: Context): Response {
-  const person = signedIn(context)
-  const bucket = ownBucket(context)
-  const admin = context.state.group(bucket.groupId).admins.includes(person.id)
-  const answer: BucketEncryptionResponse = {
-    bucket: bucket.name,
-    mode: 'off',
-    bucket_id: null,
-    storage_generation: 0,
-    key_generation: 0,
-    public_key: null,
-    fingerprint: null,
-    cipher: 'chacha20_poly1305',
-    block_keys: 'content_derived',
-    max_unlock_ms: null,
-    unlock: null,
-    generations: [],
-    holders: null,
-    recovery: null,
-    transition: null,
-    caller: { holder: false, ready_copy: false, admin },
-    abe: null,
-  }
-  return json(answer)
 }
 
 // The node evaluates no backlinks for an ordinary bucket here; the references preflight does that.
