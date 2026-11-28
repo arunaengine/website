@@ -17,6 +17,7 @@ import type { Bucket } from '../world'
 import { bucketRead, groupAccess } from '../data/access'
 import { bucketRoutes } from '../data/buckets'
 import { keyRoutes } from '../data/keys'
+import { placementRoutes } from '../data/placement'
 
 export const dataRoutes: Record<string, Handler> = {
   'GET /data/buckets/{bucket}/usage': bucketUsage,
@@ -32,6 +33,7 @@ export const dataRoutes: Record<string, Handler> = {
   'GET /data/groups/{group_id}/storage/imports': (context) => (groupAccess(context, true), json({ imports: [] })),
   ...keyRoutes,
   ...bucketRoutes,
+  ...placementRoutes,
 }
 
 /** The bucket, readable by the caller and held by the answering node. */
