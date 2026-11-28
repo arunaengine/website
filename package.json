@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "sim": "ARUNA_SIM=1 VITE_ARUNA_API_BASE_URL= vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",

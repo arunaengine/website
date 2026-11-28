@@ -1,0 +1,78 @@
+// The simulated realm's entry point: one `handle(request)` for every node, the identity provider and /__sim.
+// Portable on purpose: Fetch API types only, with the clock, the waiting and the seed passed in.
+import { accountRoutes } from './areas/account'
+import { dataRoutes } from './areas/data'
+import { groupRoutes } from './areas/groups'
+import { handleIdentity } from './areas/identity'
+import { notificationRoutes } from './areas/notifications'
+import { realmRoutes } from './areas/realm'
+import { handleS3 } from './areas/s3'
+import { searchRoutes } from './areas/search'
+import type { Context, Handler } from './context'
+import { handleControl } from './control'
+import { errorResponse, json, Refusal, Router } from './router'
+import { SimState } from './state'
+
+export interface SimulationOptions {
+  seed: number
+  now?: () => number
+  /** How slow answers wait; tests pass one that returns at once. */
+  wait?: (ms: number) => Promise<void>
+}
+
+export interface Simulation {
+  handle(request: Request): Promise<Response>
+  state: SimState
+  router: Router<Handler>
+}
+
+/** Marks an answer the adapter turns into a dropped connection, as an offline node gives. */
+export const DROP_HEADER = 'x-sim-drop'
+
+const API_PATH = /^(?:\/__sim\/nodes\/(n\d+))?\/api\/v1(\/.*)$/
+const S3_PATH = /^\/__sim\/nodes\/(n\d+)\/s3(\/.*)?$/
+
+export function createSimulation(options: SimulationOptions): Simulation {
+  const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  const state = new SimState(options.seed, options.now ?? Date.now, wait)
+  const router = new Router<Handler>({ ...realmRoutes, ...accountRoutes, ...groupRoutes, ...notificationRoutes, ...searchRoutes, ...dataRoutes })
+
+  async function handle(request: Request): Promise<Response> {
+    const url = new URL(request.url)
+    const path = url.pathname
+    if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
+    if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
+    if (path === '/portal-config.json') return json({ apiBaseUrl: '/api/v1', features: {} })
+    const api = API_PATH.exec(path)
+    const s3 = api ? null : S3_PATH.exec(path)
+    if (!api && !s3) return new Response('Not found', { status: 404 })
+    const slug = (api ? api[1] : s3![1]) ?? 'n1'
+    const node = state.world.nodes.find((entry) => entry.slug === slug)
+    if (!node) return new Response('Not found', { status: 404 })
+    if (state.scenario.offlineNode === slug) return new Response(null, { status: 503, headers: { [DROP_HEADER]: '1' } })
+    if (state.scenario.slowMs) await wait(state.scenario.slowMs)
+    if (s3) return handleS3(state, node, request, s3[2] ?? '/')
+    if (state.scenario.rateLimitNext) {
+      state.scenario.rateLimitNext = false
+      return json({ error: 'Too many requests', code: 'rate_limited' }, 429, { 'Retry-After': '1' })
+    }
+    const apiPath = api![2]!
+    const base = slug === 'n1' && !api![1] ? '/api/v1' : `/__sim/nodes/${slug}/api/v1`
+    const match = router.match(request.method, apiPath)
+    if (!match?.handler) {
+      router.count(request.method, apiPath, match?.key ?? null, false, state.now())
+      const where = match ? 'yet' : 'yet; it is not in the route table'
+      return json({ error: `The simulated node does not answer ${request.method} ${apiPath} ${where}.`, code: 'Not implemented' }, 501)
+    }
+    router.count(request.method, apiPath, match.key, true, state.now())
+    const context: Context = { request, url, params: match.params, node, state, apiBase: `${url.origin}${base}`, origin: url.origin }
+    try {
+      return await match.handler(context)
+    } catch (error) {
+      if (error instanceof Refusal) return errorResponse(error)
+      return json({ error: `The simulated node failed: ${error instanceof Error ? error.message : String(error)}`, code: 'Internal error' }, 500)
+    }
+  }
+
+  return { handle, state, router }
+}
