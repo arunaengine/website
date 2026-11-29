@@ -1,11 +1,12 @@
 // Turns the one source of a new version into its files, with the refusals of the node's import.
 import type { SourceFile, WorkflowLanguage } from '../../src/lib/api/workflows'
 import type { Context } from '../context'
-import { refuse, Refusal } from '../router'
+import { refuse } from '../router'
 import type { Person } from '../world'
 import type { ToolRecord } from './catalog'
 import { inspectComposed, inspectFiles, type Inspection } from './check'
 import { detectLanguage } from './languages'
+import { fetchRepository } from './repositories'
 
 export interface SourceBody {
   git?: { url: string; revision?: string; path?: string; entrypoint?: string }
@@ -20,6 +21,8 @@ export interface ReadSource {
   files: SourceFile[]
   entrypoint: string
   uweYaml: string | null
+  /** The commit a Git source was read at. */
+  commit?: string | null
 }
 
 const KINDS = ['git', 'objects', 'upload', 'wir', 'uwe_yaml'] as const
@@ -38,32 +41,18 @@ export function readSource(context: Context, person: Person, body: SourceBody, a
     return { language: 'uwe', files: [{ path: UWE_ENTRY, content: body.uwe_yaml }], entrypoint: UWE_ENTRY, uweYaml: body.uwe_yaml }
   }
   if (fixed === 'uwe') refuse(400, MISMATCH)
-  if (kind === 'git') return refuseGit(body.git!)
   if (kind === 'wir') return { language: 'wir', files: [{ path: WIR_ENTRY, content: JSON.stringify(body.wir, null, 2) }], entrypoint: WIR_ENTRY, uweYaml: null }
-  const { files, entrypoint } = kind === 'upload' ? uploaded(body.upload!) : bucketFiles(context, person, body.objects!)
+  const { files, entrypoint, commit = null }: { files: SourceFile[]; entrypoint: string; commit?: string | null } = kind === 'upload' ? uploaded(body.upload!) : kind === 'git' ? fetchRepository(body.git!) : bucketFiles(context, person, body.objects!)
   const entry = files.find((file) => file.path === entrypoint) ?? refuse(400, `the entry file ${entrypoint} is not among the files`)
   const language = asked ?? fixed ?? detectLanguage(entrypoint, entry.content) ?? refuse(400, 'the language of the workflow is not known')
   if (language === 'uwe') refuse(400, MISMATCH)
   if (fixed && language !== fixed) refuse(400, `the files are ${language}, the workflow is ${fixed}`)
-  return { language, files, entrypoint, uweYaml: null }
+  return { language, files, entrypoint, uweYaml: null, commit }
 }
 
 export function inspectSource(source: ReadSource, catalog: readonly ToolRecord[], version: number): Inspection {
   if (source.language === 'uwe') return inspectComposed(source.uweYaml ?? '', catalog)
   return inspectFiles(source.language, source.files, source.entrypoint, String(version))
-}
-
-// The node checks the address first and then says it cannot fetch Git yet (import.rs check_git).
-function refuseGit(git: { url: string; revision?: string; path?: string }): never {
-  let url: URL | null = null
-  try {
-    url = new URL(git.url)
-  } catch {
-    refuse(400, 'the Git URL: relative URL without a base')
-  }
-  if (url.protocol !== 'https:' || !url.hostname || url.username) refuse(400, 'the Git URL must be an https address without credentials')
-  if (git.revision !== undefined && (!git.revision || git.revision.startsWith('-') || /\s/.test(git.revision))) refuse(400, 'the Git revision is no name')
-  throw new Refusal(400, 'Git imports need a staging job that fetches the repository; this node does not run one yet, so import the files from a bucket or upload them', 'not_supported')
 }
 
 function checkPath(path: string) {
@@ -85,7 +74,7 @@ function uploaded(upload: { files: Array<SourceFile & { encoding?: string }>; en
 }
 
 // Objects are read on the node that holds the bucket, with READ on each object.
-function bucketFiles(context: Context, person: Person, objects: NonNullable<SourceBody['objects']>): { files: SourceFile[]; entrypoint: string } {
+export function bucketFiles(context: Context, person: Person, objects: NonNullable<SourceBody['objects']>): { files: SourceFile[]; entrypoint: string } {
   const { state } = context
   if (objects.node_id && objects.node_id !== context.node.id) refuse(400, 'the bucket is read on the node that holds it; send the import there')
   const bucket = state.bucket(objects.bucket)

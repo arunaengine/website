@@ -7,7 +7,8 @@ import { json, refuse } from '../router'
 import type { SimState } from '../state'
 import type { Person } from '../world'
 import { checkValues, inspectComposed, inspectFiles } from './check'
-import { inspectSource, readSource, type SourceBody } from './sources'
+import { fetchRepository } from './repositories'
+import { bucketFiles, inspectSource, readSource, type SourceBody } from './sources'
 import { canChange, canRead, canWrite, cursorPage, digestOf, requireUlid, versionOf, visibleWorkflow, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
 
 // MAX_BODY_SIZE of the node (aruna-core listener.rs): its REST body limit unless the operator sets
@@ -31,6 +32,7 @@ export const registryRoutes: Record<string, Handler> = {
   },
   'POST /compute/workflows/{workflow_id}/versions': createVersion,
   'GET /compute/workflows/{workflow_id}/versions/{version}': (context) => withVersion(context, (workflow, version) => versionBody(workflow, version)),
+  'GET /compute/workflows/{workflow_id}/versions/{version}/files': versionFiles,
   'GET /compute/workflows/{workflow_id}/versions/{version}/check': (context) => withVersion(context, (_, version) => version.inspection.check),
   'GET /compute/workflows/{workflow_id}/versions/{version}/schema': (context) => withVersion(context, (_, version) => version.inspection.schema),
   'GET /compute/workflows/{workflow_id}/versions/{version}/graph': (context) => withVersion(context, (_, version) => version.inspection.graph),
@@ -126,7 +128,7 @@ export function addWorkflow(context: Context, person: Person, body: { group_id: 
   const version: VersionEntry = {
     number: 1,
     ...source,
-    commit: null,
+    commit: source.commit ?? null,
     digest: digestOf(source.files.map((file) => file.content).join('\u0000')),
     createdAtMs: now,
     createdBy: person.id,
@@ -168,7 +170,7 @@ export function nextVersion(context: Context, person: Person, workflow: Workflow
   return {
     number,
     ...source,
-    commit: null,
+    commit: source.commit ?? null,
     digest: digestOf(source.files.map((file) => file.content).join('\u0000')),
     createdAtMs: context.state.now(),
     createdBy: person.id,
@@ -228,12 +230,31 @@ async function validateWorkflow(context: Context): Promise<Response> {
     // The simulation cannot lower to WIR, so it answers none rather than a made-up document.
     return json({ check: inspection.check, graph: inspection.graph, wir: null })
   }
-  const files = body.files ?? []
+  const named = [body.files?.length, body.git, body.objects].filter(Boolean).length
+  if (named > 1) refuse(400, 'name one source: files, git or objects')
+  // A Git or bucket source is read by the node itself, as for an import.
+  const read = body.git ? fetchRepository(body.git) : body.objects ? bucketFiles(context, person, body.objects) : null
+  const files = read?.files ?? body.files ?? []
   if (!files.length) refuse(400, 'the files are missing')
-  const entrypoint = body.entrypoint ?? (files.length === 1 ? files[0]!.path : refuse(400, 'name the entry file of a workflow with several files'))
+  const entrypoint = read?.entrypoint ?? body.entrypoint ?? (files.length === 1 ? files[0]!.path : refuse(400, 'name the entry file of a workflow with several files'))
   if (!files.some((file) => file.path === entrypoint)) refuse(400, `the entry file ${entrypoint} is not among the files`)
   const inspection = inspectFiles(body.language, files, entrypoint, '1')
   return json({ check: inspection.check, graph: inspection.graph, wir: null })
+}
+
+// The stored files of a version, sorted by path, or the one at ?path= (versions.rs get_version_files).
+function versionFiles(context: Context): Response {
+  const workflow = readable(context)
+  const version = versionOf(workflow, context.params.version!)
+  const wanted = context.url.searchParams.get('path')
+  if (wanted !== null && (!wanted || wanted.startsWith('/') || wanted.split('/').some((part) => part === '..' || part === ''))) refuse(400, `the path ${wanted || '(empty)'} leaves the workflow folder`)
+  const stored = wanted === null ? [...version.files].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)) : [version.files.find((file) => file.path === wanted) ?? refuse(404, 'Not found')]
+  const files = stored.map((file) => {
+    const base64 = file.encoding === 'base64'
+    const size = base64 ? atob(file.content).length : new TextEncoder().encode(file.content).length
+    return { path: file.path, content: file.content, encoding: base64 ? 'base64' : 'utf8', executable: false, size_bytes: size }
+  })
+  return json({ workflow_id: workflow.id, version: String(version.number), entrypoint: version.entrypoint, files })
 }
 
 async function readLimited<T>(context: Context): Promise<T | Response> {

@@ -186,6 +186,7 @@ export const ROUTE_TABLE: ReadonlyArray<readonly [method: string, pattern: strin
   ['POST', '/compute/workflows/{workflow_id}/versions', 'compute'],
   ['GET', '/compute/workflows/{workflow_id}/versions/{version}', 'compute'],
   ['GET', '/compute/workflows/{workflow_id}/versions/{version}/check', 'compute'],
+  ['GET', '/compute/workflows/{workflow_id}/versions/{version}/files', 'compute'],
   ['GET', '/compute/workflows/{workflow_id}/versions/{version}/graph', 'compute'],
   ['GET', '/compute/workflows/{workflow_id}/versions/{version}/schema', 'compute'],
   ['GET', '/compute/workflows/{workflow_id}/versions/{version}/tools', 'compute'],

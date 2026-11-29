@@ -95,11 +95,11 @@ describe('registry writes', () => {
     expect((await answer(sim, `/compute/workflows/${id}`, { token, method: 'DELETE' })).status).toBe(404)
   })
 
-  it('refuses git and strangers', async () => {
+  it('refuses an unknown Git address and strangers', async () => {
     const { sim } = clockedSimulation()
     const group = groupId(sim, 'Plant genomics')
-    const git = await answer<{ code: string }>(sim, '/compute/workflows', { token: tokenOf(sim, 'Lena Fischer'), ...post({ group_id: group, name: 'From Git', git: { url: 'https://example.org/flow.git' } }) })
-    expect(git).toMatchObject({ status: 400, body: { code: 'not_supported' } })
+    const git = await answer<{ error: string }>(sim, '/compute/workflows', { token: tokenOf(sim, 'Lena Fischer'), ...post({ group_id: group, name: 'From Git', git: { url: 'https://example.org/flow.git' } }) })
+    expect(git).toMatchObject({ status: 400, body: { error: 'Git repository was not found' } })
     const stranger = await answer(sim, '/compute/workflows', { token: tokenOf(sim, 'Tom Becker'), ...post({ group_id: group, name: 'Not mine', uwe_yaml: UWE }) })
     expect(stranger.status).toBe(403)
   })
