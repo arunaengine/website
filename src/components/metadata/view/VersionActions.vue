@@ -3,6 +3,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import ImagePreview from '@/components/preview/ImagePreview.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -162,6 +163,7 @@ async function preview() {
   <DetailDialog v-model:open="open" @update:open="open || invalidate()">
     <template #header>
       <DialogTitle class="truncate text-base font-semibold text-foreground" :title="name">{{ name }}</DialogTitle>
+      <DialogDescription class="sr-only">A preview of the file this dataset names.</DialogDescription>
     </template>
     <Spinner v-if="busy" label="Reading the file" />
     <Notice v-else-if="failure" tone="error">{{ failure }}</Notice>

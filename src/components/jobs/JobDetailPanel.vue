@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -71,6 +72,7 @@ async function confirmCancel() {
   <DetailDialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle class="sr-only">Details</DialogTitle>
+      <DialogDescription class="sr-only">Progress, result and errors of this system job.</DialogDescription>
       <div v-if="job" class="space-y-2">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ jobLabel(job) }}</h2>

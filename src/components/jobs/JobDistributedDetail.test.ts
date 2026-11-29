@@ -368,6 +368,7 @@ function jobPanel(job: JobStatusResponse): Component {
     '@lucide/vue': icons,
     '@/components/ui/DetailDialog.vue': moduleDefault(OpenPassThroughStub),
     '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/DialogDescription.vue': moduleDefault(DescriptionStub),
     '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
     '@/components/ui/Notice.vue': moduleDefault(PassThroughStub),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -463,6 +464,8 @@ describe('distributed job detail components', () => {
 
     expect(mounted.errors).toEqual([])
     expect(content(mounted.root)).toContain('waits for an unlock')
+    const [description] = findAll(mounted.root, (node) => 'data-description' in node.props)
+    expect(description && content(description)).toBe('Progress, result and errors of this system job.')
     expect(Jobs.JOB_STATE_META.awaiting_key).toEqual({ label: 'Waiting for a key', variant: 'warn' })
     expect(Jobs.isTerminalJobState('awaiting_key')).toBe(false)
     mounted.app.unmount()

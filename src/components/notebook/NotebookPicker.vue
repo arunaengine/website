@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
@@ -218,9 +219,9 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
         <IconTile :icon="NotebookPen" tone="aqua" size="sm" />
         <div class="min-w-0">
           <DialogTitle class="type-section-title">{{ mode === 'new' ? 'Choose a folder' : 'Open notebook' }}</DialogTitle>
-          <p class="mt-1 text-[13px] text-muted-foreground">
+          <DialogDescription class="mt-1 text-[13px] text-muted-foreground">
             {{ mode === 'new' ? 'Where the new notebook is saved.' : 'Only notebooks and the folders that hold them are shown.' }}
-          </p>
+          </DialogDescription>
         </div>
       </div>
     </template>
