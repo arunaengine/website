@@ -31,6 +31,8 @@ async function check(name, run) {
 
 async function signIn(browser, person, viewport = { width: 1440, height: 1200 }) {
   const context = await browser.newContext({ viewport })
+  // Every address outside the simulated node is answered here, so the browser never leaves the machine.
+  await context.route((url) => !url.href.startsWith(base), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>An address outside the simulated node.</p>' }))
   const page = await context.newPage()
   const settle = watchRequests(page)
   page.setDefaultTimeout(20_000)

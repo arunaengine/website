@@ -21,6 +21,8 @@ function step(name, ok, detail = '') {
 // The sign-in of sim/walk.mjs; every answer of 500 or more counts, a 501 of the workflow routes too.
 async function signIn(browser, person) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true })
+  // Every address outside the simulated node is answered here, so the browser never leaves the machine.
+  await context.route((url) => !url.href.startsWith(base), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>An address outside the simulated node.</p>' }))
   const page = await context.newPage()
   const idle = watchRequests(page)
   page.setDefaultTimeout(20_000)

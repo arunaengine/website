@@ -20,6 +20,8 @@ function step(name, ok, detail = '') {
 
 async function signIn(browser, person, { theme = 'light', width = 1440, height = 1200 } = {}) {
   const context = await browser.newContext({ viewport: { width, height } })
+  // Every address outside the simulated node is answered here, so the browser never leaves the machine.
+  await context.route((url) => !url.href.startsWith(base), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>An address outside the simulated node.</p>' }))
   await context.addInitScript((mode) => {
     if (!window.localStorage.getItem('aruna.theme')) window.localStorage.setItem('aruna.theme', mode)
   }, theme)
