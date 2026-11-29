@@ -77,7 +77,8 @@ function nodeKey(key?: string) {
 function settingWord(info: FeatureInfo): string {
   if (admin.value) return ''
   const decided = nodes.cells(info.node).find((cell) => cell && ['group', 'realm', 'default'].includes(cell.reason))
-  if (!decided) return nodes.cells(info.node).every((cell) => cell?.reason === 'dependency') ? '' : 'Not known'
+  const answered = nodes.cells(info.node).filter((cell) => cell && cell.state !== 'unknown')
+  if (!decided) return answered.length && answered.every((cell) => cell?.reason === 'dependency') ? '' : 'Not known'
   return decided.reason === 'group' ? (decided.state === 'on' ? 'On' : 'Off') : `As the realm (${decided.state})`
 }
 
