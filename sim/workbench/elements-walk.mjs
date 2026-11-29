@@ -45,8 +45,9 @@ async function signIn(browser, person, viewport = { width: 1440, height: 1200 },
   return { context, page, problems, settle, label: `${person.split(' ')[0].toLowerCase()}-${viewport.width}-${scheme}` }
 }
 
-async function shot(session, name) {
-  if (shots) await session.page.screenshot({ path: resolve(shots, `${session.label}-${name}.png`), fullPage: true })
+// An open panel closes when the Desk lays out again, which a full-page picture does; its picture keeps the viewport.
+async function shot(session, name, fullPage = true) {
+  if (shots) await session.page.screenshot({ path: resolve(shots, `${session.label}-${name}.png`), fullPage })
 }
 
 async function openDesk(session) {
@@ -73,6 +74,30 @@ async function expression(page, text) {
   await field.fill(text)
 }
 
+const windowOf = (page, kind, title) => page.locator(`[data-desk] [data-window][data-kind="${kind}"]`).filter({ has: page.locator('h2', { hasText: title }) })
+async function menu(page, win, title, item) {
+  await win.getByRole('button', { name: `Menu of ${title}` }).click()
+  await page.getByRole('menuitem', { name: item, exact: true }).click()
+}
+// The window's content area holds all it shows: nothing is cut and it does not scroll.
+const fits = (win) => win.evaluate((node) => {
+  const area = node.querySelector(':scope > div.overflow-auto')
+  return Boolean(area) && area.scrollHeight <= area.clientHeight + 1 && area.scrollWidth <= area.clientWidth + 1
+})
+// The least size of the kind: the lower right corner pulled to the top left, where the Desk stops it.
+async function shrink(page, win) {
+  await win.locator('[data-edge="se"]').scrollIntoViewIfNeeded()
+  const corner = await win.locator('[data-edge="se"]').boundingBox()
+  const box = await win.boundingBox()
+  await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 20, box.y + 20, { steps: 12 })
+  await page.mouse.up()
+}
+const focusedName = (page) => page.evaluate(() => {
+  const node = document.activeElement
+  return node?.getAttribute('aria-label') || node?.textContent?.trim() || ''
+})
 const numberOf = (page, title) => page.locator(`[data-desk] [data-window][data-kind="number"]`).filter({ has: page.locator('h2', { hasText: title }) }).locator('[data-value]')
 const wideRows = (page) => page.evaluate(() => [...document.querySelectorAll('[data-desk] *')].filter((node) => {
   const style = getComputedStyle(node)
@@ -147,7 +172,8 @@ try {
   const counts = (await table.locator('tbody tr td:nth-child(2)').allInnerTexts()).map((text) => Number(text.replaceAll(',', '')))
   const foot = await table.locator('[data-foot]').innerText()
   const sorted = counts.every((entry, index) => index === 0 || counts[index - 1] >= entry)
-  step('a Table of a TSV file ordered by a column with a limit shows those rows', counts.length === 5 && sorted && foot === `5 of ${readRows.toLocaleString('en-US')} rows`, `${counts.join(' ')} | ${foot} | ${from.split('\n')[1] ?? ''}`)
+  const tableDefault = await fits(table)
+  step('a Table of a TSV file ordered by a column with a limit shows those rows, all of them at its default size', counts.length === 5 && sorted && tableDefault && foot === `5 of ${readRows.toLocaleString('en-US')} rows`, `${counts.join(' ')} | ${foot} | ${from.split('\n')[1] ?? ''}`)
   await shot(lena, 'desk')
 
   // ---- A reload keeps both windows and their settings ----
@@ -161,17 +187,95 @@ try {
   // ---- Settings from the window's own menu, with a preview; Save changes the window ----
   const failedWindow = page.locator('[data-desk] [data-window][data-kind="number"]').filter({ has: page.locator('h2', { hasText: 'Failed runs' }) })
   await failedWindow.getByRole('button', { name: 'Menu of Failed runs' }).click()
-  await page.getByRole('menuitem', { name: 'Settings' }).click()
+  await page.getByRole('menuitem', { name: 'All settings' }).click()
   await page.locator('[data-save]').waitFor()
   await calm(lena)
   const previewShown = await page.locator('[role="dialog"] [data-preview] [data-value]').innerText()
   await page.locator('[role="dialog"] [data-more] summary').click()
   await page.locator('[role="dialog"] [data-field="caption"]').check()
+  const previewWhole = await page.locator('[role="dialog"] [data-preview] [data-caption]').count()
   await shot(lena, 'number-settings')
   await page.locator('[data-save]').click()
   await lena.settle()
   const caption = await failedWindow.locator('[data-caption]').innerText().catch(() => '')
-  step('Settings open from the window with a preview, and Save changes the window', previewShown.trim() === number && caption === said, `preview ${previewShown.trim()}, caption ${caption}`)
+  step('Settings open from the window with a preview, and Save changes the window', previewShown.trim() === number && previewWhole === 1 && caption === said, `preview ${previewShown.trim()}, caption ${caption}`)
+
+  // ---- Configure: a small panel at the window; the window itself is the preview ----
+  await menu(page, failedWindow, 'Failed runs', 'Configure')
+  const panel = page.locator('[data-configure]')
+  await panel.waitFor()
+  await calm(lena)
+  const placed = await page.evaluate(() => {
+    const box = document.querySelector('[data-configure]').getBoundingClientRect()
+    const owner = [...document.querySelectorAll('[data-desk] [data-window]')].find((node) => node.querySelector('h2')?.textContent === 'Failed runs').getBoundingClientRect()
+    return { atWindow: box.top >= owner.bottom - 1 || box.bottom <= owner.top + 1, inside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, sideways: document.documentElement.scrollWidth > innerWidth }
+  })
+  const order = await panel.evaluate((node) => [...node.querySelectorAll('button, input, select, textarea')].filter((entry) => !entry.disabled && entry.tabIndex >= 0 && !entry.closest('[aria-hidden="true"]') && entry.getClientRects().length).map((entry) => entry.getAttribute('aria-label') || entry.textContent.trim()))
+  await panel.locator('button, input').first().focus()
+  const reached = [await focusedName(page)]
+  for (let n = 1; n < order.length; n++) {
+    await page.keyboard.press('Tab')
+    reached.push(await focusedName(page))
+  }
+  await shot(lena, 'configure', false)
+  step('Configure opens a panel at the window, inside the page, and the keyboard reaches every field in order', placed.atWindow && placed.inside && !placed.sideways && JSON.stringify(reached) === JSON.stringify(order), `${JSON.stringify(placed)} | ${reached.join(' > ')}`)
+
+  await panel.locator('[data-field="condition-value"]').fill('Completed')
+  await calm(lena)
+  const sentenceOf = () => failedWindow.locator('[data-caption]').innerText().catch(() => '')
+  const live = await sentenceOf()
+  await panel.locator('[data-revert]').click()
+  await calm(lena)
+  const back = await sentenceOf()
+  await panel.locator('[data-field="condition-value"]').fill('Completed')
+  await calm(lena)
+  await page.locator('h1').first().click()
+  await lena.settle()
+  const closed = (await panel.count()) === 0
+  await page.reload()
+  await calm(lena)
+  const kept = await sentenceOf()
+  step('the window shows each choice of the panel at once, Undo changes takes it back, closing keeps and saves it', live.endsWith('whose state is Completed') && back === said && closed && kept === live, `"${live}", back "${back}", closed ${closed}, after a reload "${kept}"`)
+
+  await menu(page, failedWindow, 'Failed runs', 'Configure')
+  await panel.locator('[data-field="condition-value"]').fill('Failed')
+  await calm(lena)
+  await panel.locator('[data-done]').click()
+  await menu(page, failedWindow, 'Failed runs', 'Configure')
+  await page.keyboard.press('Escape')
+  const escaped = (await panel.count()) === 0
+  await menu(page, failedWindow, 'Failed runs', 'Configure')
+  await menu(page, table, 'Top counts', 'Configure')
+  const panels = await panel.count()
+  const which = await panel.getAttribute('aria-label').catch(() => '')
+  const head = await table.locator('header').boundingBox()
+  await page.mouse.move(head.x + 120, head.y + head.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(head.x + 120, head.y + head.height / 2 + 80, { steps: 6 })
+  await page.mouse.up()
+  await lena.settle()
+  const dragged = (await panel.count()) === 0
+  const undo = page.getByRole('button', { name: 'Undo', exact: true })
+  if (await undo.isVisible()) await undo.click()
+  await lena.settle()
+  step('Escape closes the panel, one panel is open at a time, and moving the window closes it', escaped && panels === 1 && which === 'Configure Top counts' && dragged && (await numberOf(page, 'Failed runs').innerText()).trim() === number, `Escape ${escaped}, panels ${panels} (${which}), after a move ${dragged}`)
+
+  // ---- Content fits: a Table shows the rows that fit and says so; its full screen shows all ----
+  await shrink(page, table)
+  await calm(lena)
+  const tableSize = await table.evaluate((node) => `${node.style.width} by ${node.style.height}`)
+  // Beside the title where the title row has room, else in the foot.
+  const note = (await table.locator('header span.text-xs').innerText().catch(() => '')) || (await table.locator('[data-foot]').innerText())
+  const fitRows = await table.locator('tbody tr').count()
+  const tableFits = await fits(table)
+  await shot(lena, 'least-table')
+  await table.getByRole('button', { name: 'Show on the full screen' }).click()
+  await lena.settle()
+  const allRows = await page.locator('[data-window][data-kind="table"] tbody tr').count()
+  const fullNote = await page.locator('[data-window][data-kind="table"] header span.text-xs').count()
+  await page.getByRole('button', { name: 'Leave full screen' }).click()
+  await lena.settle()
+  step('a Table at its least size shows the rows that fit and says how many, its full screen shows all', [`${fitRows} of 5\u00a0rows`, `${fitRows} of 5\u00a0rows shown`].includes(note) && fitRows < 5 && tableFits && allRows === 5 && fullNote === 0, `${tableSize}: "${note}", ${fitRows} rows, fits ${tableFits}; full screen ${allRows} rows`)
 
   // ---- A node offline: the Number is not known, never 0 ----
   await control('offline', 'n2')
@@ -185,6 +289,18 @@ try {
   step('a node taken offline makes the Number say that it is not known, never 0', shownOffline === 'Not known' && /did not answer/.test(line), line.replace(/\s+/g, ' '))
   step('the Table of a file on that node names the node that did not answer', /Not known right now[\s\S]*did not answer\./.test(tableOffline), tableOffline.replace(/\s+/g, ' ').slice(0, 120))
   await shot(lena, 'offline')
+  const defaultFits = await fits(failedWindow)
+  const defaultParts = await failedWindow.evaluate((node) => ['[data-value]', '[data-line]', '[data-caption]'].map((query) => Boolean(node.querySelector(query))).join(' '))
+  await shrink(page, failedWindow)
+  await calm(lena)
+  const leastParts = await failedWindow.evaluate((node) => ['[data-value]', '[data-line]', '[data-caption]'].map((query) => Boolean(node.querySelector(query))).join(' '))
+  const leastFits = await fits(failedWindow)
+  const numberSize = await failedWindow.evaluate((node) => {
+    const area = node.querySelector(':scope > div.overflow-auto')
+    return `${node.style.width} by ${node.style.height} (content ${area.scrollHeight} in ${area.clientHeight} px)`
+  })
+  await shot(lena, 'least-number')
+  step('a Number with no room drops its sentence first and keeps "Not known" and the node that did not answer', defaultFits && defaultParts === 'true true false' && leastParts.startsWith('true true') && leastFits, `default size: value, line, sentence ${defaultParts}, fits ${defaultFits}; least size ${numberSize}: ${leastParts}, fits ${leastFits}`)
   await control('offline', '')
   const state = await (await fetch(`${base}/__sim/state.json`)).json()
   step('Calls to the wrong node: 0', state.misdirected.length === 0, JSON.stringify(state.misdirected.slice(0, 3)))
@@ -209,6 +325,12 @@ try {
   await calm(phone)
   const pageWide = await phone.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   const inner = await wideRows(phone.page)
+  const phoneFit = await Promise.all([windowOf(phone.page, 'number', 'Failed runs'), windowOf(phone.page, 'table', 'Top counts')].map(fits))
+  await shot(phone, 'desk')
+  await menu(phone.page, windowOf(phone.page, 'number', 'Failed runs'), 'Failed runs', 'Configure')
+  const phoneDialog = await phone.page.locator('[data-save]').isVisible().catch(() => false)
+  step('at 390 px the windows show what fits, and Configure opens the dialog', phoneFit.every(Boolean) && phoneDialog, `fits ${phoneFit.join(' ')}, dialog ${phoneDialog}`)
+  await phone.page.keyboard.press('Escape')
   await phone.page.getByRole('button', { name: 'Add to Desk' }).first().click()
   await phone.page.getByRole('button', { name: 'Add a Number' }).click()
   await calm(phone)
@@ -219,6 +341,41 @@ try {
   await shot(phone, 'add-number')
   step('at 390 px wide nothing scrolls sideways', !pageWide && inner === 0 && !dialogWide, `page ${pageWide}, inner ${inner}, dialog ${dialogWide}`)
   await phone.context.close()
+
+  // ---- Jonas Weber (group admin), Maria Keller (realm admin) and Paul Schneider (viewer) ----
+  for (const person of ['Jonas Weber', 'Maria Keller', 'Paul Schneider']) {
+    const someone = await signIn(browser, person)
+    await openDesk(someone)
+    await someone.page.getByRole('button', { name: 'Add to Desk' }).first().click()
+    await someone.page.getByRole('button', { name: 'Add a Number' }).click()
+    await calm(someone)
+    await someone.page.getByRole('combobox', { name: 'Source' }).click()
+    const offeredSources = await someone.page.getByRole('option').allInnerTexts()
+    await someone.page.keyboard.press('Escape')
+    const preview = (await someone.page.locator('[data-preview] [data-value]').innerText().catch(() => '')).trim()
+    await shot(someone, 'add-number')
+    await someone.page.locator('[data-add-go]').click()
+    await calm(someone)
+    const placedNumber = someone.page.locator('[data-desk] [data-window][data-kind="number"]').last()
+    await menu(someone.page, placedNumber, await placedNumber.locator('h2').innerText(), 'Configure')
+    await calm(someone)
+    await shot(someone, 'configure', false)
+    await someone.page.keyboard.press('Escape')
+    await someone.page.reload()
+    await calm(someone)
+    const value = (await placedNumber.locator('[data-value]').innerText().catch(() => '')).trim()
+    step(`as ${person}: Add a Number with its preview, Configure it, and it stays on the own Desk`, /^\d[\d,]*$/.test(preview) && value === preview && offeredSources.length > 0 && someone.problems.length === 0, `${offeredSources.length} sources, preview ${preview}, after a reload ${value}${someone.problems.length ? `; ${someone.problems.slice(0, 2).join(' | ')}` : ''}`)
+    await someone.context.close()
+    const dark = await signIn(browser, person, { width: 1280, height: 800 }, 'dark')
+    await openDesk(dark)
+    await calm(dark)
+    await shot(dark, 'desk')
+    const darkNumber = dark.page.locator('[data-desk] [data-window][data-kind="number"]').last()
+    await menu(dark.page, darkNumber, await darkNumber.locator('h2').innerText(), 'Configure')
+    await calm(dark)
+    await shot(dark, 'configure', false)
+    await dark.context.close()
+  }
 
   // ---- Tom Becker in Soil microbiome is not offered a source of Plant genomics ----
   const tom = await signIn(browser, 'Tom Becker')
