@@ -309,7 +309,10 @@ async function resolvedStep(session, world) {
   await after.locator('[data-step-resolved]').waitFor()
   await shot(session, 'jonas-start-resolved')
   const said = await text(after)
-  step('Jonas: a step resolved as It happened says how it was resolved and not that it failed', !said.includes('This step failed.') && said.includes('It happened, by Jonas Weber') && said.includes('The files are in the shared folder.'), said.slice(0, 200))
+  step('Jonas: a step resolved as It happened says how it was resolved and not that it failed', !said.includes('This step failed.') && said.includes('Resolved It happened'), said.slice(0, 200))
+  const decisions = await text(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Decisions' }) }))
+  const main = await text(page.locator('main'))
+  step('Jonas: who resolved the step, when and the note show once, in the Decisions table', decisions.includes('Jonas Weber') && decisions.includes('The files are in the shared folder.') && main.split('The files are in the shared folder.').length === 2 && !said.includes('Jonas Weber'), decisions.slice(0, 160))
 }
 parts.push(['a resolved step', resolvedStep, 'jonas'])
 

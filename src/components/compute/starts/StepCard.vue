@@ -55,7 +55,7 @@ const message = computed(() => receipt.value.preview || (props.step?.kind === 'a
 // A rejection without a note is said by the pill and "Rejected by" already.
 // A step resolved as done keeps the node's old error, but it did not fail.
 const failure = computed(() => (props.stage.state === 'succeeded' || (props.stage.receipt.rejected_by && props.stage.error === 'rejected by approver') ? null : stepError(props.stage)))
-// How a person resolved a step that needed attention; an approval says it by "Approved by".
+// How a step that needed attention was resolved; who, when and the note are in the Decisions table.
 const resolved = computed(() => (props.step?.kind === 'approval' ? null : [...props.run.resolutions].reverse().find((entry) => entry.stage === props.stage.name) ?? null))
 const resolvable = computed(() => mayResolveStage(props.run, props.stage, props.access))
 const attention = computed(() => props.stage.state === 'needs_attention')
@@ -111,9 +111,8 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
       <div v-if="receipt.rejected_by"><dt class="text-xs text-muted-foreground">Rejected by</dt><dd>{{ person(receipt.rejected_by) }}</dd></div>
       <div v-if="resolved" data-step-resolved>
         <dt class="text-xs text-muted-foreground">Resolved</dt>
-        <dd>{{ resolved.done ? 'It happened' : 'It did not happen' }}, by {{ person(resolved.actor) }}, <span class="whitespace-nowrap">{{ formatDateTime(resolved.at) }}</span></dd>
+        <dd>{{ resolved.done ? 'It happened' : 'It did not happen' }}</dd>
       </div>
-      <div v-if="resolved?.note" class="min-w-0"><dt class="text-xs text-muted-foreground">Note</dt><dd class="break-words">{{ resolved.note }}</dd></div>
       <div v-if="stage.attempt > 1"><dt class="text-xs text-muted-foreground">Attempt</dt><dd class="tabular-nums">{{ stage.attempt }}</dd></div>
       <div v-if="planned" class="sm:col-span-2 xl:col-span-4"><dt class="text-xs text-muted-foreground">Planned</dt><dd>{{ planned }}</dd></div>
     </dl>
