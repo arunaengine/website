@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // Jupyter in "Mount as folder": the folder is mounted where Jupyter runs and opened from a notebook cell.
 import { computed, ref } from 'vue'
+import { Plus } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import CommandBox from '@/components/mounts/CommandBox.vue'
 import MountStep from '@/components/mounts/MountStep.vue'
 import { hubVolume, mountFolder, notebookCell, type System } from '@/lib/mounts/commands'
 
-const props = defineProps<{ bucket: string; prefix: string; nodeName: string; access: { readOnly: boolean; reason: string | null } }>()
-const emit = defineEmits<{ (e: 'system', value: System): void }>()
+const props = defineProps<{ bucket: string; prefix: string; nodeName: string; access: { readOnly: boolean; reason: string | null }; offerKey?: boolean }>()
+const emit = defineEmits<{ (e: 'system', value: System): void; (e: 'create-key'): void }>()
 
 const hub = ref<'local' | 'hub'>('local')
 const jupyterSystems: Array<{ value: System; label: string }> = [
@@ -52,9 +53,12 @@ const hubFolder = computed(() => mountFolder(props.bucket, props.prefix))
           <CommandBox :text="notebookCell(`/home/jovyan/aruna/${props.bucket}`, props.bucket)" label="Copy the notebook cell" />
         </MountStep>
       </ol>
-      <p class="text-xs text-muted-foreground">
-        If you do not run the hub, ask its administrator for steps 1 and 2. Until then, open the bucket from your notebook with an S3 client and an S3 key of {{ props.nodeName }}.
-      </p>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="min-w-0 flex-1 text-xs text-muted-foreground">
+          If you do not run the hub, ask its administrator for steps 1 and 2. Until then, open the bucket from your notebook with an S3 client and an S3 key of {{ props.nodeName }}.
+        </p>
+        <Button v-if="props.offerKey" variant="outline" size="sm" @click="emit('create-key')"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
+      </div>
     </template>
   </div>
 </template>

@@ -455,7 +455,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
 
             <!-- Jupyter: the folder is mounted where Jupyter runs and opened from a notebook cell. -->
             <template v-else>
-              <JupyterSteps :bucket="target.bucket" :prefix="target.prefix" :node-name="nodeName" :access="access" @system="(value: System) => (place = value)" />
+              <JupyterSteps :bucket="target.bucket" :prefix="target.prefix" :node-name="nodeName" :access="access" :offer-key="Boolean(keys && !keys.length && createKey && shown('s3-keys'))" @system="(value: System) => (place = value)" @create-key="keyOpen = true" />
             </template>
           </template>
         </template>
