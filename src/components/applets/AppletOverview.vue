@@ -75,7 +75,7 @@ const waiting = computed<Detail[]>(() => {
             </template>
             <template #address>
               <span class="inline-flex max-w-full items-center gap-1">
-                <a :href="addressOf(applet.host)" target="_blank" rel="noopener" class="min-w-0 break-all text-primary hover:underline">{{ applet.host }}</a>
+                <a :href="addressOf(applet.host)" target="_blank" rel="noopener" class="min-w-0 whitespace-nowrap text-primary hover:underline" :title="applet.host">{{ truncateMiddle(applet.host, 14, 18) }}</a>
                 <CopyButton :value="addressOf(applet.host)" label="Copy the address" />
               </span>
             </template>
