@@ -198,7 +198,8 @@ onUnmounted(() => {
       </div>
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" :partial="tasks.failed.value.length > 0" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <span v-else-if="tasks.failed.value.length" data-sessions-count>{{ rows.length }} of an unknown number of notebooks</span>
           <span v-else data-sessions-count>{{ rows.length }} {{ rows.length === 1 ? 'notebook' : 'notebooks' }}</span>
           <span v-if="finder.state.value === 'error'">The notebook files could not be searched, so Open and Start are left out.</span>
         </div>

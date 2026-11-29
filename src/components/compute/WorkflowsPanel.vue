@@ -324,7 +324,8 @@ async function changeFlow(target: Automation, what: HostedChange) {
       </div>
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          <ListPager v-if="filtered.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="filtered.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <ListPager v-if="filtered.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="filtered.length" :partial="!complete" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <span v-else-if="!complete" data-workflows-count>{{ formatCount(filtered.length) }} of an unknown number of workflows</span>
           <span v-else>{{ formatCount(filtered.length) }} of {{ formatCount(allRows.length) }} {{ allRows.length === 1 ? 'workflow' : 'workflows' }}</span>
         </div>
       </template>

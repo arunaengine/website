@@ -576,6 +576,8 @@ const tally = computed<RunTally | null>(() => {
     partial: Boolean(otherNodes.value.truncated.length || workflowTruncated.value.length || starts.truncated.value.length || moreListed.value),
   }
 })
+// A node that did not answer leaves the whole number of runs unknown.
+const unanswered = computed(() => Boolean(otherNodes.value.failed.length || workflowFailed.value.length || starts.failed.value.length))
 const statsNote = computed(() =>
   otherNodes.value.failed.length || workflowFailed.value.length || workflowTruncated.value.length || starts.failed.value.length || starts.truncated.value.length || moreListed.value || olderHidden.value
     ? 'Counts the loaded runs only.'
@@ -1040,8 +1042,9 @@ onUnmounted(() => {
 
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
-          <span v-else>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length }} {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length === 1 ? 'run' : 'runs' }}</span>
+          <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" :partial="unanswered" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <span v-else-if="unanswered" data-runs-count>{{ rows.length }} of an unknown number of runs</span>
+          <span v-else data-runs-count>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length }} {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length === 1 ? 'run' : 'runs' }}</span>
           <Button v-if="moreListed" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>
