@@ -130,15 +130,6 @@ async function studioForms(session) {
     }).map((element) => element.textContent.trim().slice(0, 40)))
     return found.length === 0 || (console.log(`  cut or scrolling: ${found.join(' | ')}`), false)
   })
-  await act(session, 'the input form names its EDAM formats with the code as second text', async () => {
-    await page.getByRole('button', { name: 'Add input' }).click()
-    await page.locator('[data-id^="input"]').last().getByRole('button', { name: 'Configure' }).click().catch(async () => page.getByRole('button', { name: 'Configure' }).last().click())
-    const form = page.getByRole('dialog')
-    await form.getByPlaceholder('format_1930').fill('format_1930, format_1929')
-    const shown = await form.locator('[data-format]').allInnerTexts()
-    await form.getByRole('button', { name: 'Cancel' }).click()
-    return shown.length === 2 && /FASTQ\s*format_1930/.test(shown[0]) && /FASTA\s*format_1929/.test(shown[1])
-  })
 }
 
 async function studioProblems(session) {
@@ -179,6 +170,61 @@ async function copyStart(session) {
     const triggers = await page.locator('[data-trigger]').allInnerTexts()
     const body = await page.locator('main').innerText()
     return (triggers.length > 0 && !triggers.every((text) => text.includes('Manual')) && body.includes('starts nothing until a group admin approves it')) || (console.log(`  triggers ${JSON.stringify(triggers)}`), false)
+  })
+}
+
+
+/** The input form: a name that keeps the input's wires, and formats chosen by name from the node's list. */
+async function inputForm(session) {
+  const { page } = session
+  await open(session, '/app/compute/workflows/new')
+  await act(session, 'an input renamed in its form keeps its wire', async () => {
+    await page.getByRole('button', { name: 'Add input' }).click()
+    await page.getByRole('button', { name: 'Add fastp' }).click()
+    await page.getByRole('button', { name: /Auto layout/ }).click()
+    await session.settle()
+    const from = await page.locator('[data-input="input"] .vue-flow__handle.source').boundingBox()
+    const to = await page.locator('[data-step="fastp"] li', { hasText: 'reads' }).locator('.vue-flow__handle').first().boundingBox()
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+    await page.mouse.up()
+    await session.settle()
+    const before = await page.locator('.vue-flow__edge[data-id^="input:input/"]').count()
+    await page.locator('[data-input="input"]').getByRole('button', { name: 'Configure' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByRole('textbox', { name: 'Name', exact: true }).fill('reads')
+    await form.getByRole('button', { name: 'Done' }).click()
+    await form.waitFor({ state: 'detached' })
+    await session.settle()
+    const wired = await page.locator('.vue-flow__edge[data-id="input:reads/reads->fastp/reads"]').count()
+    return (before === 1 && wired === 1 && (await page.locator('[data-input="reads"]').count()) === 1) || (console.log(`  wires before ${before}, after ${wired}`), false)
+  })
+  await act(session, 'the input form refuses a name another input has, next to the field', async () => {
+    await page.getByRole('button', { name: 'Add input' }).click()
+    await page.locator('[data-input="input"]').getByRole('button', { name: 'Configure' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByRole('textbox', { name: 'Name', exact: true }).fill('reads')
+    await form.getByRole('button', { name: 'Done' }).click()
+    const said = await form.locator('[data-field-problem]').innerText()
+    await form.getByRole('button', { name: 'Cancel' }).click()
+    return said === 'Another input has this name.'
+  })
+  await act(session, 'the input form chooses formats by name and shows them as pills', async () => {
+    await page.locator('[data-input="reads"]').getByRole('button', { name: 'Configure' }).click()
+    const form = page.getByRole('dialog')
+    const paged = await seen(form.getByRole('navigation').or(form.getByText(/of 41/)))
+    await form.getByRole('textbox', { name: 'Search formats' }).fill('fastq')
+    await form.getByRole('button', { name: 'Add FASTQ', exact: true }).click()
+    await form.getByRole('textbox', { name: 'Search formats' }).fill('fasta')
+    await form.getByRole('button', { name: 'Add FASTA', exact: true }).click()
+    const shown = await form.locator('[data-format]').allInnerTexts()
+    await form.getByRole('button', { name: 'Done' }).click()
+    await form.waitFor({ state: 'detached' })
+    await page.locator('[data-input="reads"]').getByRole('button', { name: 'Configure' }).click()
+    const kept = await page.getByRole('dialog').locator('[data-format]').count()
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    return (paged && shown.length === 2 && /FASTQ\s*format_1930/.test(shown[0]) && /FASTA\s*format_1929/.test(shown[1]) && kept === 2) || (console.log(`  paged ${paged}, shown ${JSON.stringify(shown)}, kept ${kept}`), false)
   })
 }
 
@@ -321,6 +367,9 @@ try {
   }
   await jonas.context.close()
   // A fresh sign-in each, so no draft of the steps above lies on the new workflow.
+  const forms = await signIn(browser, 'Jonas Weber')
+  await inputForm(forms).catch((error) => step('inputForm ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
+  await forms.context.close()
   for (const person of ['Jonas Weber', 'Lena Fischer']) {
     const session = await signIn(browser, person)
     await copyStarts(session, person.split(' ')[0]).catch((error) => step(`copyStarts ran to its end for ${person}`, false, String(error).split('\n')[0].slice(0, 200)))

@@ -475,6 +475,24 @@ export function renameStep(model: ComposedModel, from: string, to: string): Comp
   }
 }
 
+/** Renames a workflow input and keeps every wire from it; an empty, taken or slashed name is refused. */
+export function renameInput(model: ComposedModel, id: string, to: string): ComposedModel | null {
+  const name = to.trim()
+  const input = model.inputs.find((entry) => entry.id === id)
+  if (!input || !name || name.includes('/') || model.inputs.some((entry) => entry.id !== id && entry.name === name)) return null
+  if (name === input.name) return model
+  const next = inputId(name)
+  return {
+    ...model,
+    inputs: model.inputs.map((entry) => (entry.id === id ? { ...entry, id: next, name } : entry)),
+    edges: model.edges.map((edge) => {
+      if (edge.from.node !== id) return edge
+      const from = { node: next, port: name }
+      return { ...edge, from, id: edgeId(from, edge.to) }
+    }),
+  }
+}
+
 export type ConnectRefusal = 'cycle' | 'same node' | 'unknown node' | 'from an output' | 'into an input' | 'input to output'
 
 /**

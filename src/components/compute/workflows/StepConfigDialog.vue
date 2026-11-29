@@ -7,7 +7,9 @@ import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
@@ -18,11 +20,12 @@ import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import Textarea from '@/components/ui/Textarea.vue'
-import { languageLabel } from '@/lib/api/workflows'
+import { languageLabel, type EdamFormat } from '@/lib/api/workflows'
 import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
 import {
   isInputNode,
   isOutputNode,
+  renameInput,
   renameStep,
   SCATTER_MODES,
   type ComposedModel,
@@ -32,8 +35,9 @@ import {
 } from '@/lib/workflows/composedModel'
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { JsonObject } from '@/lib/workflows/yamlText'
+import { X } from '@lucide/vue'
 
-const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy }>()
+const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy; formats?: readonly EdamFormat[] | null }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'apply', model: ComposedModel): void
@@ -56,8 +60,19 @@ const inputDraft = shallowRef<ModelInput | null>(null)
 function patchInput(patch: Partial<ModelInput>) {
   if (inputDraft.value) inputDraft.value = { ...inputDraft.value, ...patch }
 }
-const formatsText = ref('')
-const formatCodes = computed(() => formatsText.value.split(',').map((entry) => entry.trim()).filter(Boolean))
+const inputName = ref('')
+const inputNameError = ref<string | null>(null)
+const chosenFormats = ref<string[]>([])
+const formatSearch = ref('')
+const formatPage = ref(1)
+const formatPageSize = ref(10)
+const knownFormat = (code: string) => props.formats?.some((row) => row.id === termId(code)) ?? true
+const foundFormats = computed(() => {
+  const wanted = formatSearch.value.trim().toLowerCase()
+  return (props.formats ?? []).filter((row) => !chosenFormats.value.some((code) => termId(code) === row.id)
+    && (!wanted || row.label.toLowerCase().includes(wanted) || row.id.toLowerCase().includes(wanted)))
+})
+const shownFormats = computed(() => foundFormats.value.slice((formatPage.value - 1) * formatPageSize.value, formatPage.value * formatPageSize.value))
 const outputDescription = ref('')
 const renameError = ref<string | null>(null)
 
@@ -76,7 +91,11 @@ watch(() => [props.open, props.nodeId], () => {
   }
   if (input.value) {
     inputDraft.value = { ...input.value }
-    formatsText.value = input.value.formats.join(', ')
+    inputName.value = input.value.name
+    inputNameError.value = null
+    chosenFormats.value = [...input.value.formats]
+    formatSearch.value = ''
+    formatPage.value = 1
   }
   if (output.value) outputDescription.value = output.value.description ?? ''
 }, { immediate: true })
@@ -185,8 +204,12 @@ function applyStep(): ComposedModel | null {
 function applyInput(): ComposedModel | null {
   const draft = inputDraft.value
   if (!draft) return null
-  const formats = formatsText.value.split(',').map((entry) => entry.trim()).filter(Boolean)
-  return { ...props.model, inputs: props.model.inputs.map((entry) => (entry.id === draft.id ? { ...draft, formats } : entry)) }
+  const name = inputName.value.trim()
+  const taken = props.model.inputs.some((entry) => entry.id !== draft.id && entry.name === name)
+  inputNameError.value = !name ? 'Name the input.' : name.includes('/') ? 'Use a name without a slash.' : taken ? 'Another input has this name.' : null
+  if (inputNameError.value) return null
+  const next = { ...props.model, inputs: props.model.inputs.map((entry) => (entry.id === draft.id ? { ...draft, formats: [...chosenFormats.value] } : entry)) }
+  return renameInput(next, draft.id, name)
 }
 
 function applyOutput(): ComposedModel | null {
@@ -329,14 +352,38 @@ const title = computed(() => {
     </div>
 
     <div v-else-if="input && inputDraft" class="grid max-w-2xl gap-3 sm:grid-cols-2">
-      <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
       <label class="space-y-1 text-xs font-medium text-foreground">
-        Formats<Input v-model="formatsText" class="font-mono" placeholder="format_1930" />
-        <span class="block font-normal text-muted-foreground">EDAM codes, separated by commas.</span>
-        <span v-for="code in formatCodes" :key="code" class="mr-3 inline-flex items-baseline gap-1.5 font-normal" data-format>
-          <span class="text-foreground">{{ formatLabel(code, edam) }}</span><span v-if="formatLabel(code, edam) !== termId(code)" class="font-mono text-[11px] text-muted-foreground">{{ termId(code) }}</span>
-        </span>
+        Name<Input v-model="inputName" aria-label="Name" @update:model-value="inputNameError = null" />
+        <span v-if="inputNameError" class="block font-normal text-destructive" data-field-problem>{{ inputNameError }}</span>
+        <span v-else class="block font-normal text-muted-foreground">Without a slash, and not used by another input.</span>
       </label>
+      <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
+      <div class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
+        <span>Formats</span>
+        <ul v-if="chosenFormats.length" class="flex flex-wrap gap-1.5" aria-label="Chosen formats">
+          <li v-for="code in chosenFormats" :key="code" data-format>
+            <Badge :variant="knownFormat(code) ? 'secondary' : 'warn'" class="gap-1.5 font-normal">
+              <span>{{ formatLabel(code, edam) }}</span>
+              <span v-if="formatLabel(code, edam) !== termId(code)" class="font-mono text-[11px] text-muted-foreground">{{ termId(code) }}</span>
+              <span v-if="!knownFormat(code)">Not known to this node</span>
+              <button type="button" class="rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="`Remove ${formatLabel(code, edam)}`" @click="chosenFormats = chosenFormats.filter((entry) => entry !== code)"><X class="size-3" /></button>
+            </Badge>
+          </li>
+        </ul>
+        <p v-else class="font-normal text-muted-foreground">No format chosen.</p>
+        <p v-if="!formats" class="font-normal text-muted-foreground">The node's list of formats is not read.</p>
+        <template v-else>
+          <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" @update:model-value="formatPage = 1" />
+          <p v-if="!foundFormats.length" class="font-normal text-muted-foreground">No format matches.</p>
+          <ul v-else class="divide-y divide-border rounded-md border border-border" aria-label="Formats of the node">
+            <li v-for="row in shownFormats" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
+              <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-[11px] text-muted-foreground">{{ row.id }}</span></span>
+              <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
+            </li>
+          </ul>
+          <ListPager v-if="foundFormats.length > 10" v-model:page="formatPage" v-model:page-size="formatPageSize" :total="foundFormats.length" />
+        </template>
+      </div>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" />A list of items</span>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" />Required</span>

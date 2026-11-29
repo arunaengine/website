@@ -10,6 +10,7 @@ import {
   fromDocument,
   readWorkflowText,
   removeNode,
+  renameInput,
   renameStep,
   setAsserts,
   stepLanguages,
@@ -190,6 +191,17 @@ describe('composed model editing', () => {
     const removed = removeNode(renamed, 'capitals')
     expect(removed.edges).toEqual([])
     expect(removed.outputs[1].from).toBeNull()
+  })
+
+  it('renames an input with its wires kept and refuses a taken name', () => {
+    const { model } = readWorkflowText(POLYGLOT)
+    const renamed = renameInput(addInput(model, 'notes'), 'input:text', 'letters')!
+    expect(renamed.inputs.map((input) => input.id)).toEqual(['input:letters', 'input:pattern', 'input:notes'])
+    expect(renamed.edges.map((edge) => edge.id)).toEqual(['input:letters/letters->upper/text', 'upper/upper->sort/text'])
+    expect(readWorkflowText(workflowText(renamed)).model.edges.map((edge) => edge.id)).toEqual(renamed.edges.map((edge) => edge.id))
+    expect(renameInput(renamed, 'input:letters', 'notes')).toBeNull()
+    expect(renameInput(renamed, 'input:letters', 'a/b')).toBeNull()
+    expect(renameInput(renamed, 'input:letters', ' ')).toBeNull()
   })
 
   it('marks steps without a known tool and checks known ones', () => {

@@ -128,11 +128,13 @@ const featureState = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
 const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', import.meta.url), {
   vue: VueRuntime,
   ...Object.fromEntries([
+    ui('Badge', Stub('span')),
     ui('Button', Stub('button')),
     ui('DetailDialog', DetailDialog),
     ui('DialogDescription', Stub('p')),
     ui('DialogTitle', Stub('h2')),
     ui('Input', Stub('input')),
+    ui('ListPager'),
     ui('NodeLabel'),
     ui('Notice', Stub('aside')),
     ui('OptionToggle'),
@@ -148,6 +150,7 @@ const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', impo
   '@/lib/workflows/composedModel': ComposedModel,
   '@/lib/workflows/portCompat': PortCompat,
   '@/lib/workflows/schemaForm': SchemaForm,
+  '@lucide/vue': icons,
 })
 
 const leaveGuard: { current: ((to: { fullPath: string }) => boolean) | null } = { current: null }
@@ -330,6 +333,25 @@ describe('workflow studio', () => {
 
     await click(button(root, 'Discard'))
     expect(router.push).toHaveBeenCalledWith('/app/compute')
+  })
+
+  it('shows the formats of an input by name and keeps one the node does not know as its code', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.listEdamFormats).mockResolvedValueOnce({ items: [{ id: 'format_1930', uri: '', label: 'FASTQ', parents: [] }], next_cursor: null })
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({
+      workflow_id: 'w1', version: '1', language: 'uwe',
+      uwe_yaml: 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file, formats: [format_1930, format_9999]}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n',
+    })
+    const { root } = await mountStudio()
+    await flush()
+    canvas.emit?.('configure', 'input:reads')
+    await flush()
+
+    const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
+    const pills = nodes(dialog).filter((node) => node.props['data-format'] !== undefined).map((node) => content(node).trim())
+    expect(pills).toEqual(['FASTQformat_1930', 'format_9999Not known to this node'])
+    expect(content(dialog)).toContain('Without a slash, and not used by another input.')
   })
 
   it('shows a READ-only member the graph without any save or edit control', async () => {

@@ -315,7 +315,10 @@ export function useWorkflowStudio(options: StudioOptions) {
   const startsItself = computed(() => Boolean(automation.value) || needsAutomation(plan.value))
   // The node's EDAM formats are the one list the check knows; until it answers, formats stay unchecked.
   const edam = shallowRef<EdamHierarchy>(emptyHierarchy)
+  /** The node's list of formats to choose from; null while it is read or when it could not be. */
+  const formatList = shallowRef<EdamFormat[] | null>(null)
   async function loadFormats(epoch: number) {
+    formatList.value = null
     try {
       const client = await nodeClientReady(null, epoch)
       const rows: EdamFormat[] = []
@@ -325,7 +328,9 @@ export function useWorkflowStudio(options: StudioOptions) {
         rows.push(...page.items)
         cursor = page.next_cursor ?? undefined
       } while (cursor)
-      if (epoch === sessionEpoch.value) edam.value = hierarchyFrom(rows.map((row) => [row.id, row.label, row.parents] as const))
+      if (epoch !== sessionEpoch.value) return
+      edam.value = hierarchyFrom(rows.map((row) => [row.id, row.label, row.parents] as const))
+      formatList.value = rows
     } catch {
       // Without the list, a format the check does not know is shown as unchecked.
     }
@@ -1015,6 +1020,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     cards,
     check,
     edam,
+    formatList,
     serverCheck,
     serverGraph,
     validating,

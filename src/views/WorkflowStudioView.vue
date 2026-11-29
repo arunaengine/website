@@ -824,6 +824,7 @@ const runTarget = computed(() => {
       :model="studio.model.value"
       :node-id="configuring"
       :edam="studio.edam.value"
+      :formats="studio.formatList.value"
       @update:open="(open: boolean) => { if (!open) configuring = null }"
       @apply="studio.apply"
       @remove="studio.removeNode"
