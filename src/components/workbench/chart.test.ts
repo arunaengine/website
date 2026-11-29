@@ -195,7 +195,8 @@ describe('what a chart draws', () => {
     const plot = plotOf(model, evaluate(model, rows, fields), fields, { label: 'Rows of results.tsv', word: (field) => field, unit: ['row', 'rows'] }, 'points') as Plot
     expect(plot.marks.map((mark) => [mark.x, Number(mark.y.toFixed(3)), mark.tone])).toEqual([[2, 3, 0], [-1, 0.301, null], [3, 1.398, 0]])
     expect(plot.left).toBe(1)
-    expect(plot.legend).toEqual([{ tone: 0, name: 'Padj is below 0.05' }, { tone: null, name: 'Other rows' }])
+    expect(plot.legend).toEqual([{ tone: 0, name: 'padj is below 0.05' }, { tone: null, name: 'Other rows' }])
+    expect(plot.x.name).toBe('log2FoldChange')
     expect(plotNotes(plot)).toEqual(['1 row without a value is left out.'])
     expect(plot.y.name).toBe('-log10 of padj')
   })

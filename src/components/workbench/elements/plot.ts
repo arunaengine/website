@@ -14,6 +14,8 @@ export const GRAY = 'hsl(var(--foreground) / 0.2)'
 
 const numeric = (type: FieldType | 'yes' | undefined) => type === 'number' || type === 'bytes' || type === 'minutes'
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+// A column of a file keeps its name as written, such as log2FoldChange; a named source's words start a sentence.
+const asWritten = (item: Item, naming: Naming) => naming.unit[0] === 'row' && (item.kind === 'match' || (item.kind === 'column' && !item.change))
 
 // ---- Axes ----
 
@@ -29,7 +31,7 @@ const UNIT_STEPS = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
 
 /** The words of an axis: "Number of runs", "Duration, min", "Size, GiB", "-log10 of padj". */
 export function axisOf(item: Item, type: FieldType | 'yes', naming: Naming, values: number[]): Axis {
-  const words = upper(itemWords(item, naming))
+  const words = asWritten(item, naming) ? itemWords(item, naming) : upper(itemWords(item, naming))
   if (type === 'date') return { name: words, kind: 'date', divide: 1 }
   if (!numeric(type)) return { name: words, kind: 'label', divide: 1 }
   if (type === 'minutes') return { name: `${words}, min`, kind: 'number', divide: 1 }
@@ -162,7 +164,8 @@ function thin(marks: Mark[]): Mark[] {
 function toneOf(result: Result, naming: Naming, color: Item | null): { of: (cell: Value | boolean | null) => number | null; legend: Plot['legend'] } {
   if (!color) return { of: () => 0, legend: [] }
   if (color.kind === 'match') {
-    const said = upper(color.conditions.map((condition) => conditionWords(condition, naming).replace(/^whose /, '')).join(' and '))
+    const words = color.conditions.map((condition) => conditionWords(condition, naming).replace(/^whose /, '')).join(' and ')
+    const said = asWritten(color, naming) ? words : upper(words)
     return { of: (cell) => (cell === true ? 0 : null), legend: [{ tone: 0, name: said.length <= 48 ? said : 'Rows that match' }, { tone: null, name: 'Other rows' }] }
   }
   const names = [...new Set(result.rows.map((row) => (row[2] === null || row[2] === undefined ? '' : String(row[2]))))].sort((a, b) => a.localeCompare(b))

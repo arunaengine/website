@@ -82,16 +82,26 @@ const box = useBoxSize(area)
 const MEASURED = 60
 const fitted = ref(MEASURED)
 const measuring = ref(false)
+// A window too low for one row under the chips leaves the chips out first.
+const chipsLeft = ref(false)
 let measure = 0
 watch([() => rows.value.length, box.width, box.height, bounded, () => settings.value.steps, chipsShown], async () => {
   if (!bounded.value) return
   const run = ++measure
   measuring.value = true
   fitted.value = MEASURED
-  await nextTick()
-  if (run !== measure || !area.value) return
-  const heights = [...area.value.querySelectorAll<HTMLElement>('[data-list-row]')].map((item) => item.offsetHeight)
-  fitted.value = rowsThatFit(heights, area.value.clientHeight)
+  chipsLeft.value = false
+  const heights = async () => {
+    await nextTick()
+    return run === measure && area.value ? [...area.value.querySelectorAll<HTMLElement>('[data-list-row]')].map((item) => item.offsetHeight) : null
+  }
+  let found = await heights()
+  if (found && chipsShown.value && found.length && found[0]! > area.value!.clientHeight) {
+    chipsLeft.value = true
+    found = await heights()
+  }
+  if (!found) return
+  fitted.value = rowsThatFit(found, area.value!.clientHeight)
   measuring.value = false
 }, { flush: 'post' })
 const page = ref(1)
@@ -174,11 +184,11 @@ function save(next: ElementSettings, title: string | null) {
   <div class="flex h-full min-h-0 min-w-0 flex-col" data-list>
     <template v-if="result">
       <Notice v-if="partial" tone="warning" class="m-3 mb-0 shrink-0" data-partial>{{ partialLine }}</Notice>
-      <div v-if="chipsShown && counts" class="shrink-0 px-3 pt-2.5" data-chips>
+      <div v-if="chipsShown && counts && !chipsLeft" class="shrink-0 px-3 pt-2.5" data-chips>
         <FilterChips :model-value="chipValue" :options="chipOptions" :aria-label="`Filter ${unit[1]} by state`" @update:model-value="pick" />
       </div>
       <p v-if="!rows.length" class="px-4 py-3 text-sm" data-empty>
-        <span class="font-medium">No {{ unit[1] }} match.</span>
+        <span class="font-medium">{{ partial ? `The nodes that answered have no ${unit[1]} that match.` : `No ${unit[1]} match.` }}</span>
         <span class="block text-xs text-muted-foreground">{{ chipsShown ? 'Choose another state above, or change the conditions in the settings.' : 'Change the conditions in the settings.' }}</span>
       </p>
       <div v-else ref="area" class="min-h-0 min-w-0" :class="bounded ? (measuring ? 'flex-1 overflow-hidden' : 'flex-1 overflow-y-auto') : ''">

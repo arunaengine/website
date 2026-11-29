@@ -91,9 +91,9 @@ const again = computed<RouteLocationRaw | null>(() => {
   <li class="flex min-w-0 items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-0" data-list-row :data-thing="thing?.kind ?? 'row'" :data-state="state || undefined">
     <KindTile v-if="tile" :icon="tile.icon" :tone="tile.tone" :label="tile.label" class="hidden shrink-0 sm:inline-flex" />
     <div class="min-w-0 flex-1">
-      <RouterLink v-if="to" :to="to" class="line-clamp-2 break-words font-medium text-foreground hover:underline" data-row-open>{{ name }}</RouterLink>
-      <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" data-row-open @click="open">{{ name }}</button>
-      <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ name }}</span>
+      <RouterLink v-if="to" :to="to" class="break-words font-medium text-foreground hover:underline" data-row-open>{{ name }}</RouterLink>
+      <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="break-words text-left font-medium text-foreground hover:underline" data-row-open @click="open">{{ name }}</button>
+      <span v-else class="break-words font-medium text-foreground">{{ name }}</span>
       <span v-if="line" class="block break-words text-xs text-muted-foreground">{{ line }}</span>
       <span v-if="steps" class="block text-xs text-muted-foreground" data-steps>{{ steps }}</span>
     </div>

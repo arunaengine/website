@@ -44,8 +44,8 @@ win.menu.value = [
   { label: 'Settings', icon: Settings2, run: () => (editing.value = true) },
   { label: 'Show the values', icon: Table2, run: () => (listing.value = true) },
 ]
+// A card shows its title and its plot; the source and its file stay in the settings.
 watch(sentence, (text) => (win.fallback.value = text || null), { immediate: true })
-watch([() => win.spec.value.title, () => view.naming.value.label], ([title, label]) => (win.subtitle.value = title ? label : null), { immediate: true })
 
 // The preview of the settings has no height of its own; there every bar shows and points get a fixed one.
 const preview = computed(() => win.spec.value.id === 'preview')
