@@ -1,12 +1,13 @@
 // File content made on read from the seed and the file's key, by kind, cut to the exact size.
 import { createRandom, hashParts } from './random'
 
-export type FileKind = 'text' | 'csv' | 'tsv' | 'fastq' | 'json' | 'image' | 'binary'
+export type FileKind = 'text' | 'csv' | 'tsv' | 'deseq' | 'fastq' | 'json' | 'image' | 'binary'
 
 const KIND_TYPES: Record<FileKind, string> = {
   text: 'text/plain',
   csv: 'text/csv',
   tsv: 'text/tab-separated-values',
+  deseq: 'text/tab-separated-values',
   fastq: 'text/plain',
   json: 'application/json',
   image: 'image/png',
@@ -17,6 +18,7 @@ export function kindOf(key: string): FileKind {
   const name = key.toLowerCase()
   if (/\.(fastq|fq)$/.test(name)) return 'fastq'
   if (name.endsWith('.csv')) return 'csv'
+  if (name === 'results.tsv' || name.endsWith('/results.tsv')) return 'deseq'
   if (name.endsWith('.tsv')) return 'tsv'
   if (name.endsWith('.json')) return 'json'
   if (name.endsWith('.png')) return 'image'
@@ -32,6 +34,7 @@ export function contentType(key: string): string {
 export function textContent(source: string, size: number): Uint8Array {
   const kind = kindOf(source)
   if (kind === 'image') return imageContent(source)
+  if (kind === 'deseq') return new TextEncoder().encode(deseqContent(source))
   const random = createRandom('content', source)
   const lines: string[] = []
   let length = 0
@@ -69,6 +72,55 @@ function contentLine(kind: FileKind, index: number, random: ReturnType<typeof cr
     return `@read_${index} ${sample}\n${bases}\n+\n${random.text('ABCDEFGHI#', 60)}`
   }
   return `Line ${index + 1}: ${random.pick(['Seedlings watered.', 'Plate read twice.', 'Sensor calibrated.', 'Batch shipped to the sequencing core.'])}`
+}
+
+const DESEQ_ROWS = 400
+
+/**
+ * A DESeq2 results table: most genes unchanged, about one in twenty clearly up or down, and padj
+ * left empty where independent filtering drops genes with low counts, as DESeq2 writes them.
+ */
+function deseqContent(source: string): string {
+  const random = createRandom('deseq', source)
+  const normal = () => Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next())
+  const rows = Array.from({ length: DESEQ_ROWS }, (_, index) => {
+    const baseMean = Math.exp(5 + 1.6 * normal())
+    const draw = random.next()
+    const shift = draw < 0.05 ? 2.4 : draw < 0.1 ? -2.4 : 0
+    const lfcSE = 0.08 + 1.2 / Math.sqrt(baseMean)
+    const log2FoldChange = shift + normal() * (shift ? 0.6 : lfcSE)
+    const stat = log2FoldChange / lfcSE
+    return { gene: `AT${1 + (index % 5)}G${String(10_010 + index * 40).padStart(5, '0')}`, baseMean, log2FoldChange, lfcSE, stat, pvalue: 2 * normalTail(Math.abs(stat)) }
+  })
+  const kept = rows.filter((row) => row.baseMean >= 12)
+  const adjusted = adjust(kept.map((row) => row.pvalue))
+  const number = (value: number) => String(Number(value.toPrecision(6)))
+  const lines = rows.map((row) => {
+    const at = kept.indexOf(row)
+    const padj = at < 0 ? '' : number(adjusted[at]!)
+    return [row.gene, number(row.baseMean), number(row.log2FoldChange), number(row.lfcSE), number(row.stat), number(row.pvalue), padj].join('\t')
+  })
+  return ['gene_id\tbaseMean\tlog2FoldChange\tlfcSE\tstat\tpvalue\tpadj', ...lines].join('\n') + '\n'
+}
+
+// The upper tail of the standard normal distribution (Abramowitz and Stegun 7.1.26).
+function normalTail(value: number): number {
+  const x = value / Math.SQRT2
+  const t = 1 / (1 + 0.3275911 * x)
+  const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))))
+  return 0.5 * poly * Math.exp(-x * x)
+}
+
+/** Benjamini-Hochberg adjusted p-values, in the order given. */
+function adjust(pvalues: number[]): number[] {
+  const order = pvalues.map((value, index) => ({ value, index })).sort((left, right) => right.value - left.value)
+  const adjusted = new Array<number>(pvalues.length)
+  let smallest = 1
+  order.forEach(({ value, index }, rank) => {
+    smallest = Math.min(smallest, (value * pvalues.length) / (pvalues.length - rank))
+    adjusted[index] = smallest
+  })
+  return adjusted
 }
 
 function jsonContent(source: string): string {

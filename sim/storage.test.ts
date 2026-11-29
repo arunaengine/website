@@ -1,6 +1,7 @@
 // Checks the simulated S3 endpoint and the Data routes: listing pages, ranges, writes, versions and reset.
 import { describe, expect, it } from 'vitest'
 import { createSimulation, type Simulation } from './node'
+import { ObjectStore } from './storage'
 
 const ORIGIN = 'http://127.0.0.1:5173'
 const NOW = Date.UTC(2026, 10, 28, 12, 0, 0)
@@ -153,5 +154,50 @@ describe('S3 authorization', () => {
     const remote = sim.state.world.buckets.find((entry) => entry.groupId === group.id && entry.nodeSlug === 'n2')!
     expect((await s3(`/${remote.name}/README.txt`)).status).toBe(404)
     expect(sim.state.misdirected).toHaveLength(1)
+  })
+})
+
+describe('differential expression results', () => {
+  async function results(seed = 7) {
+    const { sim } = await setup(seed)
+    const group = sim.state.world.groups.find((entry) => entry.name === 'Plant genomics')!
+    const bucket = sim.state.world.buckets.find((entry) => entry.groupId === group.id && entry.nodeSlug === 'n3')!
+    const version = sim.state.store.head(bucket, 'runs/deseq2/results.tsv')!
+    return { sim, bucket, version, text: new TextDecoder().decode(sim.state.store.read(version, 0, version.size)) }
+  }
+
+  it('repeats the same rows on every start', async () => {
+    const first = await results()
+    expect((await results()).text).toBe(first.text)
+    expect(first.version.contentType).toBe('text/tab-separated-values')
+    expect(first.version.size).toBe(new TextEncoder().encode(first.text).length)
+  })
+
+  it('has the shape of a DESeq2 result', async () => {
+    const { text } = await results()
+    const [header, ...lines] = text.trimEnd().split('\n')
+    expect(header).toBe('gene_id\tbaseMean\tlog2FoldChange\tlfcSE\tstat\tpvalue\tpadj')
+    const rows = lines.map((line) => line.split('\t'))
+    expect(rows).toHaveLength(400)
+    expect(rows.every((row) => row.length === 7 && /^AT\dG\d{5}$/.test(row[0]!))).toBe(true)
+    const significant = rows.filter((row) => row[6] !== '' && Number(row[6]) < 0.05)
+    const up = significant.filter((row) => Number(row[2]) > 1).length
+    const down = significant.filter((row) => Number(row[2]) < -1).length
+    const empty = rows.filter((row) => row[6] === '').length
+    expect([up > 5, down > 5, up + down < 80, empty > 0, empty < 40]).toEqual([true, true, true, true, true])
+  })
+
+  it('keeps every other file of the bucket', async () => {
+    const { sim, bucket } = await results()
+    const files = (results: boolean) => {
+      const store = new ObjectStore(7, () => NOW)
+      store.results = () => results
+      return store.list(bucket, '', '', '', 100_000).objects.map((entry) => [entry.key, entry.versionId, entry.size, entry.etag].join(' '))
+    }
+    const added = files(true)
+    expect(added.filter((entry) => !entry.startsWith('runs/deseq2/results.tsv '))).toEqual(files(false))
+    expect(added).toHaveLength(files(false).length + 1)
+    const other = sim.state.world.buckets.find((entry) => entry.groupId === bucket.groupId && entry !== bucket)!
+    expect(sim.state.store.head(other, 'runs/deseq2/results.tsv')).toBeNull()
   })
 })

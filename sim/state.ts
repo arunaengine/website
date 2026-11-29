@@ -94,6 +94,8 @@ export class SimState {
   private newStore(): ObjectStore {
     const store = new ObjectStore(this.seed, this.now)
     store.writer = (bucket) => findGroup(this.world, bucket.groupId)?.admins[0] ?? ''
+    // Runs write to the group's first bucket on the compute node, under `runs/`.
+    store.results = (bucket) => bucket === this.world.buckets.find((entry) => entry.groupId === this.world.groups[0]?.id && entry.nodeSlug === 'n3')
     return store
   }
 

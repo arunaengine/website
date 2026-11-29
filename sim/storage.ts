@@ -166,6 +166,8 @@ export class ObjectStore {
 
   /** Who wrote the generated files of a bucket: set by the state, which knows the groups. */
   writer: (bucket: Bucket) => string = () => ''
+  /** Whether the bucket also holds the seeded results of a differential expression run. */
+  results: (bucket: Bucket) => boolean = () => false
 
   private fresh(key: string) {
     const at = this.now()
@@ -181,21 +183,21 @@ export class ObjectStore {
   private objects(bucket: Bucket): Map<string, ObjectVersion[]> {
     let objects = this.buckets.get(bucket.name)
     if (!objects) {
-      objects = generate(this.seed, bucket, this.writer(bucket))
+      objects = generate(this.seed, bucket, this.writer(bucket), this.results(bucket))
       this.buckets.set(bucket.name, objects)
     }
     return objects
   }
 }
 
-function generate(seed: number, bucket: Bucket, createdBy: string): Map<string, ObjectVersion[]> {
+function generate(seed: number, bucket: Bucket, createdBy: string, results: boolean): Map<string, ObjectVersion[]> {
   const random = createRandom(seed, 'files', bucket.name)
   const objects = new Map<string, ObjectVersion[]>()
   const add = (key: string, size: number) => {
     if (objects.has(key)) return
     const source = `${seed}/${bucket.name}/${key}`
     const kind = kindOf(key)
-    const exact = kind === 'json' || kind === 'image' ? textContent(source, size).length : size
+    const exact = kind === 'json' || kind === 'image' || kind === 'deseq' ? textContent(source, size).length : size
     const lastModifiedMs = bucket.createdAtMs + random.int(60) * 86_400_000 + random.int(86_400_000)
     objects.set(key, [{
       key,
@@ -224,6 +226,8 @@ function generate(seed: number, bucket: Bucket, createdBy: string): Map<string, 
     else if (folder === 'archive') add(`archive/batch-${(index % 7) + 1}.tar.gz`, 5 * MIB + random.int(300 * MIB))
     else add(`metadata/notes-${index + 1}.txt`, 1 * KIB + random.int(10 * KIB))
   }
+  // After the loop, so every other file stays as it was.
+  if (results) add('runs/deseq2/results.tsv', 0)
   return objects
 }
 
