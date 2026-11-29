@@ -171,7 +171,7 @@ async function releaseVersion(context: Context): Promise<Response> {
   if (!source.commits.has(commit)) refuse(400, 'the revision or folder does not exist')
   const tree = treeOf(source, commit, body.root ?? '')
   if (!Object.keys(tree.files).length) refuse(400, 'the revision or folder does not exist')
-  if (!('index.html' in tree.files)) refuse(400, 'the release has no index.html at its root')
+  if (!('index.html' in tree.files)) refuse(400, 'a version holds no index.html at its root')
   const files = Object.fromEntries(Object.entries(tree.files).filter(([path]) => path !== 'package-lock.json').map(([path, content]) => [path, digestOf(path, content)]))
   const version = addVersion(applet, { commit, state: 'private', createdBy: person.id, createdAtMs: context.state.now(), approvedBy: null, files, packages: [{ name: 'vue', version: '3.5.42' }] })
   return json(released(version), 201)
