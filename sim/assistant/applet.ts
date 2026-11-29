@@ -3,6 +3,7 @@
 // per answer as a model would. Any earlier answer can be changed ("change the chart"), and Undo works.
 import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
 import type { AppletChoicesView, AppletDraftView } from '../../src/lib/assistant/appletTools'
+import { NEW_DATASET, NEW_DATASET_WORDS } from '../../src/lib/applets/steps'
 import { chartProposals, type ColumnKind, type FileTable } from '../../src/lib/applets/table'
 import type { Done, Step, Turn } from './script'
 
@@ -19,7 +20,7 @@ export const QUESTIONS: Record<Stage, string> = {
   starts: 'Which workflow should start for each upload?',
   look: 'What should people see?',
   access: 'Who may open it once it is approved?',
-  dataset: 'Which Dataset should keep its files?',
+  dataset: 'Where should its files be kept?',
   name: 'What should it be called?',
   done: 'The applet is ready',
 }
@@ -133,7 +134,7 @@ function after(from: Stage, draft: AppletDraftView): Stage {
   const missing = CORE.find((stage) => applies(stage, draft) && !has(stage, draft))
   if (missing) return missing
   const start = STAGES.indexOf(from) + 1
-  return STAGES.slice(start).find((stage) => stage === 'done' || (applies(stage, draft) && !(['dataset', 'name'].includes(stage) && has(stage, draft)))) ?? 'done'
+  return STAGES.slice(start).find((stage) => stage === 'done' || (applies(stage, draft) && !(stage === 'name' && has(stage, draft)))) ?? 'done'
 }
 
 /** The first part the draft lacks, when nothing says where the conversation stands. */
@@ -143,7 +144,7 @@ function firstOpen(draft: AppletDraftView): Stage {
 
 function tableOf(draft: AppletDraftView): FileTable {
   const kinds: Record<string, ColumnKind> = { number: 'number', 'whole number': 'whole', time: 'time', text: 'text' }
-  return { columns: draft.columns.map((column) => ({ name: column.name, kind: kinds[column.kind] ?? 'text', distinct: column.values })), rows: [], skipped: 0 }
+  return { columns: draft.columns.map((column) => ({ name: column.name, kind: kinds[column.kind] ?? 'text', distinct: column.values })), rows: [], skipped: 0, bytes: 0 }
 }
 
 function names(draft: AppletDraftView): string[] {
@@ -187,7 +188,10 @@ export function answersOf(stage: Stage, draft: AppletDraftView, choices: AppletC
     case 'access':
       return choices.access.map((entry) => ({ label: entry.words, call: { name: 'set_applet_access', input: { access: entry.access } } }))
     case 'dataset':
-      return listed(choices.datasets).map((entry) => ({ label: entry.name, call: { name: 'set_applet_name', input: { dataset_id: entry.dataset_id } } }))
+      return [
+        ...(choices.new_dataset ? [{ label: NEW_DATASET_WORDS, call: { name: 'set_applet_name', input: { dataset_id: NEW_DATASET } } }] : []),
+        ...listed(choices.datasets).map((entry) => ({ label: entry.name, call: { name: 'set_applet_name', input: { dataset_id: entry.dataset_id } } })),
+      ]
     case 'name':
       return names(draft).map((name) => ({ label: name, call: { name: 'set_applet_name', input: { name } } }))
     case 'done':
@@ -244,7 +248,9 @@ function ask(turn: Turn, stage: Stage, draft: AppletDraftView, choices: AppletCh
   const answers = answersOf(stage, draft, choices, files).slice(0, MAX_ANSWERS)
   if (!answers.length && stage === 'file') return say(`${lead ? `${lead}\n\n` : ''}No bucket of this group holds a CSV or TSV file, so there is nothing to show yet. Upload one, or build an upload form instead.`)
   const kind = stage === 'file' ? (draft.kind === 'table' ? 'table' : 'chart') : ''
-  const words = stage === 'file' ? `Which file should the ${kind} show? It shows the rows as they are now; new rows need a new version.` : stage === 'name' ? `${QUESTIONS.name} You can change it later.` : QUESTIONS[stage]
+  const words = stage === 'file' ? `Which file should the ${kind} show? It shows the rows as they are now; new rows need a new version.`
+    : stage === 'dataset' ? `${QUESTIONS.dataset} A new Dataset keeps them apart. In a Dataset that exists, its files and every later change join that Dataset's history.`
+      : stage === 'name' ? `${QUESTIONS.name} You can change it later.` : QUESTIONS[stage]
   const free = ['file', 'name', 'look'].includes(stage) || answers.length === 0
   return call(ASK, { question: `${words}${resume ? ` Then I go on with ${TOPICS[resume]}.` : ''}`, answers: answers.map((entry) => entry.label), free }, lead)
 }

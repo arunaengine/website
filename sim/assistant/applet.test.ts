@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AppletChoicesView } from '../../src/lib/assistant/appletTools'
 import { draftView, nameInput } from '../../src/lib/applets/draft'
 import { newSpec } from '../../src/lib/applets/spec'
-import { accessWords, changed, changeLines, FORM_FIELDS, KIND_CHOICES, type BuilderState, type ChangeContext, type ChangePart, type PartNames } from '../../src/lib/applets/steps'
+import { accessWords, changed, changeLines, FORM_FIELDS, KIND_CHOICES, NEW_DATASET, type BuilderState, type ChangeContext, type ChangePart, type PartNames } from '../../src/lib/applets/steps'
 import { readTable, type FileTable } from '../../src/lib/applets/table'
 import { answersOf, appletStep, appletTurn, STAGES, type Answer, type Stage } from './applet'
 import type { Done, Turn } from './script'
@@ -26,13 +26,14 @@ const CHOICES: AppletChoicesView = {
   files_per_upload: [1, 2],
   workflows_with_applet_trigger: [{ workflow_id: 'wf1', name: 'Read check' }],
   access: Object.entries(accessWords('Plant genomics')).map(([access, words]) => ({ access, words })),
+  new_dataset: true,
   datasets: [{ dataset_id: 'd1', name: 'Applet source' }, { dataset_id: 'd2', name: 'Field notes' }],
   nodes: [{ node_id: 'peer-1', name: 'Giessen main', applet_domain: 'apps.example.org' }, { node_id: 'peer-2', name: 'Marburg storage', applet_domain: 'apps.marburg.example.org' }],
 }
 const PARTS: Record<string, ChangePart> = { set_applet_data: 'data', set_applet_look: 'look', set_applet_access: 'access', set_applet_name: 'name' }
 
 const tableOf = (state: BuilderState) => (state.spec.source?.type === 'file' ? TABLES[state.spec.source.key] ?? null : null)
-const view = (state: BuilderState) => draftView(state, { table: tableOf(state), reading: 'ready', problem: null, names: NAMES, host: { peer: 'peer-1', name: 'Giessen main' }, undoable: 0 })
+const view = (state: BuilderState) => draftView(state, { table: tableOf(state), reading: 'ready', problem: null, names: NAMES, host: { peer: 'peer-1', name: 'Giessen main' }, undoable: 0, problems: [] })
 
 /** The test's own account of what differs: the raw value of each place, present only where it applies. */
 function raw(state: BuilderState): Record<string, unknown> {
@@ -59,7 +60,7 @@ function differing(before: BuilderState, after: BuilderState): string[] {
 }
 
 function context(state: BuilderState, read: ChangeContext['read'] = null): ChangeContext {
-  return { table: tableOf(state), read, buckets: ['images', 'reads'], starters: ['wf1'], datasets: ['d1', 'd2'], hosts: [{ nodeId: null, peer: 'peer-1' }, { nodeId: 'peer-2', peer: 'peer-2' }], slugTyped: false }
+  return { table: tableOf(state), read, buckets: ['images', 'reads'], starters: ['wf1'], datasets: ['d1', 'd2'], hosts: [{ nodeId: null, peer: 'peer-1' }, { nodeId: 'peer-2', peer: 'peer-2' }], slugTyped: false, newDataset: true }
 }
 
 /** Applies one answer as the builder does; an answer that leads to the file question offers each file. */
@@ -110,6 +111,17 @@ describe('what the person reads before applying a part is exactly what applying 
   }
 })
 
+describe('where the files are kept', () => {
+  it('proposes a new Dataset first and says what a Dataset that exists takes on', () => {
+    const at: BuilderState = { ...start, dataset: NEW_DATASET }
+    const answers = answersOf('dataset', view(at), CHOICES, FILES)
+    expect(answers.map((entry) => entry.label)).toEqual(['A new Dataset for its files', 'Applet source', 'Field notes'])
+    const [kept] = outcomes(at, answers[1]!)
+    expect(changeLines(at, kept!.next, NAMES)).toEqual(['Source kept in: Applet source, its files join its history, was A new Dataset for its files'])
+    expect(changed(at, 'name', { dataset: NEW_DATASET }, { ...context(at), newDataset: false })).toBe('This person may not create a Dataset in the group. Choose a Dataset they may change.')
+  })
+})
+
 function turn(asked: string, done: Done[], previous = ''): Turn {
   return { asked, done, first: false, previous, tools: new Set(['read_applet_draft', 'list_applet_choices', 'find_applet_files', 'set_applet_data', 'set_applet_look', 'set_applet_access', 'set_applet_name', 'undo_applet_change', 'ask_question']), now: 0 }
 }
@@ -133,19 +145,19 @@ describe('the scripted assistant of the applet builder', () => {
   it('asks the next open part from the draft when the person says go on, as after a reload', () => {
     const at: BuilderState = { ...start, spec: { ...newSpec(), kind: 'form', access: 'group_members', form: { bucket: 'reads', prefix: 'uploads/', start: null, automation: null, fields: ['Sample name'], files: 1 } } }
     const done: Done[] = [{ name: 'read_applet_draft', input: {}, output: view(at) }, base[1]!]
-    expect(appletStep(turn('Go on', done, 'Who may open it once it is approved?')).call).toMatchObject({ name: 'ask_question', input: { question: 'Which Dataset should keep its files?' } })
+    expect(appletStep(turn('Go on', done, 'Who may open it once it is approved?')).call).toMatchObject({ name: 'ask_question', input: { question: expect.stringMatching(/^Where should its files be kept\? A new Dataset keeps them apart/) } })
     // A reload ends the turn, so the model may have no earlier reply at all: the draft alone decides.
-    expect(appletStep(turn('Go on', done, '')).call).toMatchObject({ name: 'ask_question', input: { question: 'Which Dataset should keep its files?' } })
+    expect(appletStep(turn('Go on', done, '')).call).toMatchObject({ name: 'ask_question', input: { question: expect.stringMatching(/^Where should its files be kept\? A new Dataset keeps them apart/) } })
   })
 
   it('asks an earlier part again when the person wants to change it, and goes on where it was after', () => {
     const at: BuilderState = { ...start, spec: { ...newSpec(), kind: 'form', form: { bucket: 'reads', prefix: 'uploads/', start: null, automation: null, fields: ['Sample name'], files: 1 } } }
     const done: Done[] = [{ name: 'read_applet_draft', input: {}, output: view(at) }, base[1]!]
-    const step = appletStep(turn('Change who may open it', done, 'Which Dataset should keep its files?'))
+    const step = appletStep(turn('Change who may open it', done, 'Where should its files be kept?'))
     expect(step.call).toMatchObject({ name: 'ask_question', input: { question: 'Who may open it once it is approved? Then I go on with where its files are kept.' } })
     const applied = view({ ...at, spec: { ...at.spec, access: 'public' } })
     const after = appletStep(turn('', [...done, { name: 'ask_question', input: step.call!.input, output: { answer: 'Anyone with the address' } }, { name: 'set_applet_access', input: { access: 'public' }, output: { applied: ['Who may open it: Anyone with the address'], draft: applied } }]))
     expect(after.text).toContain('Applied: Who may open it: Anyone with the address')
-    expect(after.call).toMatchObject({ name: 'ask_question', input: { question: 'Which Dataset should keep its files?' } })
+    expect(after.call).toMatchObject({ name: 'ask_question', input: { question: expect.stringMatching(/^Where should its files be kept\? A new Dataset keeps them apart/) } })
   })
 })
