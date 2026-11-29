@@ -988,10 +988,21 @@ describe('run page', () => {
 
     await click(chip)
     const fromChip = mountDir()
-    await click(element(mounted.root, (node) => node.props.variant === 'outline' && content(node).trim() === 'Add input'))
+    ;(element(mounted.root, (node) => typeof node.props.onAdd === 'function' && 'modelValue' in node.props).props.onAdd as () => void)()
+    await flush()
 
     expect(fromChip).toBe(mountDir())
     expect(fromChip).toBe('/work/in/')
+    mounted.app.unmount()
+  })
+
+  it('offers only Add output under Outputs in the Table view', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=bakta')
+    const heading = element(mounted.root, (node) => node.tag === 'h3' && content(node).trim() === 'Outputs')
+    const block = content(heading.parent!)
+
+    expect(block).toContain('Add output')
+    expect(block).not.toContain('Add input')
     mounted.app.unmount()
   })
 

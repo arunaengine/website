@@ -193,7 +193,6 @@ const checkLabel = computed(() => {
             </Button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <Button variant="outline" size="sm" @click="openInputDialog()"><ListPlus class="size-3.5" /> Add input</Button>
             <Button variant="outline" size="sm" @click="addOutputRow"><Plus class="size-3.5" /> Add output</Button>
           </div>
           <p v-if="outputRows.length && !outputsValid" class="text-xs text-destructive">
