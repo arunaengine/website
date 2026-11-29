@@ -56,29 +56,38 @@ function quoted(word: string, system: System): string {
 }
 
 /**
- * `aruna-cli mount` over the HTTPS SMB tunnel of the node that holds the bucket (apps/cli mount.rs).
- * `manual` starts only the tunnel with a long-lived key, which lives only for that one run: in a
- * subshell, or in PowerShell until `finally` removes it. Its secret is asked for, never written.
+ * `aruna-cli mount` over the HTTPS tunnel of the node that holds the bucket (apps/cli mount.rs). On
+ * Windows `mount` names the SMB driver and `cloud` the Cloud Files one. `manual` starts only the
+ * tunnel with a long-lived key that lives for that one run: in a subshell, or in PowerShell until
+ * `finally` puts back what was set before. Its secret is asked for, never written, and none stops it.
  */
 export function tunnelLines(system: System, api: string, nodeId: string, bucket: string, prefix: string | null, readOnly: boolean, accessKey?: string) {
   const folder = trimmed(prefix)
   const flags = [...(nodeId ? [`--node ${quoted(nodeId, system)}`] : []), ...(readOnly ? ['--read-only'] : [])]
-  const mount = ['aruna-cli mount', quoted(folder ? `${bucket}/${folder}` : bucket, system), ...flags].join(' ')
+  const plain = ['aruna-cli mount', quoted(folder ? `${bucket}/${folder}` : bucket, system), ...flags].join(' ')
+  const windows = system === 'windows'
+  const mount = windows ? `${plain} --driver smb` : plain
   const key = quoted(accessKey ?? '', system)
-  const manual = system === 'windows'
+  const manual = windows
     ? [
+      '$arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }',
       'try {',
       `  $env:ARUNA_MOUNT_ACCESS_KEY = ${key}`,
       "  $env:ARUNA_MOUNT_SECRET_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Secret')).Password",
-      `  ${mount} --driver smb --no-mount`,
+      "  if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }",
+      `  ${mount} --no-mount`,
       '} finally {',
-      '  Remove-Item Env:ARUNA_MOUNT_ACCESS_KEY, Env:ARUNA_MOUNT_SECRET_KEY -ErrorAction SilentlyContinue',
+      '  foreach ($arunaName in $arunaSaved.Keys) {',
+      '    if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+      '  }',
       '}',
     ]
     : [
       '(',
       `  export ARUNA_MOUNT_ACCESS_KEY=${key}`,
-      "  printf 'Secret: '; IFS= read -rs ARUNA_MOUNT_SECRET_KEY; echo",
+      "  printf 'Secret: '",
+      "  IFS= read -rs ARUNA_MOUNT_SECRET_KEY && [ -n \"$ARUNA_MOUNT_SECRET_KEY\" ] || { echo; echo 'No secret given.' >&2; exit 1; }",
+      '  echo',
       '  export ARUNA_MOUNT_SECRET_KEY',
       `  ${mount} --no-mount`,
       ')',
@@ -86,6 +95,7 @@ export function tunnelLines(system: System, api: string, nodeId: string, bucket:
   return {
     login: `aruna-cli login --api ${quoted(api, system)}`,
     mount,
+    cloud: windows ? `${plain} --driver cloud-files` : null,
     manual: accessKey ? manual.join('\n') : null,
   }
 }
