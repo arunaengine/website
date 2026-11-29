@@ -53,6 +53,14 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
   seeded.automations.push(automation)
   // The seeded runs of Read quality from 7 hours, 2 days and 4 days ago (history.ts) stand for the runs these starts made.
   const runAt = (agoMs: number) => runs.find((run) => run.groupId === group.id && run.workflowId === quality.id && Math.abs(now - agoMs - run.createdAtMs) < HOUR_MS)?.id ?? null
+  // The node marks a workflow run that a start made with that start (run_wire.rs firing_id).
+  const mark = (firing: FiringEntry) => {
+    for (const stage of firing.stages) {
+      const run = runs.find((entry) => entry.id === stage.receipt.workflow_run_id)
+      if (run) run.automation = { automationId: automation.id, firingId: firing.id }
+    }
+    return firing
+  }
   const stage = (name: string, stateName: string, startedAtMs: number | null, finishedAtMs: number | null, receipt: Partial<StageRun['receipt']> = {}, error: string | null = null): StageRun => ({
     name, state: stateName, attempt: 1, startedAtMs, finishedAtMs, error,
     receipt: { workflow_run_id: null, outputs_count: 0, copied: [], dataset_id: null, notified: null, approved_by: null, rejected_by: null, expires_at: null, preview: null, ...receipt },
@@ -64,12 +72,12 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
   })
 
   const waitAt = now - 7 * HOUR_MS
-  seeded.firings.push(firing('waiting', waitAt, 'waiting_for_approval', [
+  seeded.firings.push(mark(firing('waiting', waitAt, 'waiting_for_approval', [
     stage('check', 'succeeded', waitAt, waitAt + HOUR_MS, { workflow_run_id: runAt(7 * HOUR_MS), outputs_count: 3 }),
     stage('review', 'waiting_for_approval', waitAt + HOUR_MS, null, { expires_at: new Date(waitAt + HOUR_MS + 2 * DAY_MS).toISOString(), preview: 'Look at the quality report before the reads are shared.' }),
     stage('share', 'pending', null, null),
     stage('tell', 'pending', null, null),
-  ]))
+  ])))
 
   const lostAt = now - 2 * DAY_MS
   const lost = firing('attention', lostAt, 'needs_attention', [
@@ -80,13 +88,13 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
     }, 'copy outcome unknown: the answer for shared/2026-11-27/fastqc_data.txt was lost'),
     stage('tell', 'pending', null, null),
   ])
-  seeded.firings.push(lost)
+  seeded.firings.push(mark(lost))
 
   const rejectedAt = now - 4 * DAY_MS
-  seeded.firings.push(firing('rejected', rejectedAt, 'failed', [
+  seeded.firings.push(mark(firing('rejected', rejectedAt, 'failed', [
     stage('check', 'succeeded', rejectedAt, rejectedAt + HOUR_MS, { workflow_run_id: runAt(4 * DAY_MS), outputs_count: 3 }),
     stage('review', 'failed', rejectedAt + HOUR_MS, rejectedAt + 2 * HOUR_MS, { rejected_by: admin }, 'rejected by approver'),
     stage('share', 'skipped', null, rejectedAt + 2 * HOUR_MS),
     stage('tell', 'skipped', null, rejectedAt + 2 * HOUR_MS),
-  ], automation.revision - 1))
+  ], automation.revision - 1)))
 }
