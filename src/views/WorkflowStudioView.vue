@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The workflow studio: a composed workflow as a graph and as its `.uwe.yaml` text side by side,
-// or the code of an imported language with the node's graph preview. Tools come from the
-// group's catalog; every check, setting and wire opens in the shared centered modal.
+// or the code of an imported language with the node's graph preview, and around the tools what
+// starts it, its conditions, the steps after them and its limits. Tools come from the group's
+// catalog; every check, setting and wire opens in the shared centered modal.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -9,12 +10,26 @@ import Button from '@/components/ui/Button.vue'
 import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconButton from '@/components/ui/IconButton.vue'
-import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Select from '@/components/ui/Select.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import Badge from '@/components/ui/Badge.vue'
+import ConditionDialog from '@/components/compute/automations/ConditionDialog.vue'
+import LimitsDialog from '@/components/compute/automations/LimitsDialog.vue'
+import NameDialog from '@/components/compute/automations/NameDialog.vue'
+import ReviewDialog from '@/components/compute/automations/ReviewDialog.vue'
+import StageDialog from '@/components/compute/automations/StageDialog.vue'
+import StartsPanel from '@/components/compute/automations/StartsPanel.vue'
+import StudioParts from '@/components/compute/automations/StudioParts.vue'
+import TriggerDialog from '@/components/compute/automations/TriggerDialog.vue'
+import { actionOf, type AnyCondition, type ReviewOutcome, type WorkflowChoice } from '@/components/compute/automations/parts'
 import DiagnosticsStrip from '@/components/compute/workflows/DiagnosticsStrip.vue'
 import EdgeInspectorDialog from '@/components/compute/workflows/EdgeInspectorDialog.vue'
 import StepConfigDialog from '@/components/compute/workflows/StepConfigDialog.vue'
@@ -22,15 +37,30 @@ import ToolExtractDialog from '@/components/compute/workflows/ToolExtractDialog.
 import ToolPalette from '@/components/compute/workflows/ToolPalette.vue'
 import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
-import { previewGraph, studioGraph, type CanvasEdge } from '@/components/compute/workflows/nodeData'
+import { flowGraph, flowHeights, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
+import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { useRealm } from '@/composables/useRealm'
+import { useStudioChoices } from '@/composables/useStudioChoices'
+import { useUserDirectory } from '@/composables/useUserDirectory'
+import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
+import { autoLayout, ENTRYPOINTS, graphWires, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
+import { type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
+import { flowIds, toolEnds } from '@/lib/automations/flow'
+import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
+import { featureText } from '@/lib/automations/refusals'
+import type { Access, Features } from '@/lib/automations/rights'
+import { pauseText, waitingFor, workflowState } from '@/lib/automations/states'
+import { limitConditions, withLimitConditions } from '@/lib/automations/words'
+import { ownRolesWrite } from '@/lib/groupAdmin'
+import { formatDateTime } from '@/lib/utils'
 import { WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
 import { isOutputNode, type End } from '@/lib/workflows/composedModel'
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Redo2, Undo2, Wrench } from '@lucide/vue'
+import { Ellipsis, Play, Redo2, Undo2, Wrench } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -41,9 +71,16 @@ const WorkflowCodeEditor = defineAsyncComponent({
 const route = useRoute()
 const router = useRouter()
 const groups = useWorkflowGroups()
-const workflowId = () => (typeof route.params.workflowId === 'string' ? route.params.workflowId : null)
+const { isRealmAdmin, userInfo } = useAruna()
+const { realmId } = useRealm()
+const users = useUserDirectory()
+const param = (key: string) => (typeof route.params[key] === 'string' ? (route.params[key] as string) : null)
+const query = (key: string) => (typeof route.query[key] === 'string' && route.query[key] ? (route.query[key] as string) : null)
+const workflowId = () => param('workflowId')
+const automationId = () => param('automationId')
 const groupId = ref('')
-const studio = useWorkflowStudio({ workflowId, groupId })
+const choices = useStudioChoices(groupId, () => query('node'))
+const studio = useWorkflowStudio({ workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), pathOf: () => choices.pathOf.value })
 
 // A new workflow starts in the active group when the caller may write there.
 watch([() => activeGroupId.value, () => groups.writable.value.length], () => {
@@ -54,10 +91,48 @@ watch([() => activeGroupId.value, () => groups.writable.value.length], () => {
 const canWrite = computed(() => {
   const summary = studio.workflow.value
   if (summary) return summary.can_write ?? groups.canWrite(summary.group_id)
-  return !workflowId() && groups.writable.value.length > 0
+  if (studio.automation.value) return groups.canWrite(studio.automation.value.group_id)
+  return !workflowId() && !automationId() && groups.writable.value.length > 0
 })
 const canEdit = computed(() => canWrite.value && studio.editable.value)
-const isNew = computed(() => !workflowId())
+const isNew = computed(() => !workflowId() && !automationId())
+
+// ── What starts it: the outer level, its features and who may change it ─────
+
+const host = computed(() => studio.host.value)
+watch([groupId, host], ([group, node]) => {
+  if (group) void loadFeatures(group, node)
+}, { immediate: true })
+const automationsFeature = computed(() => (groupId.value ? featureInEffect('automations', groupId.value, host.value) : 'unknown'))
+const features = computed<Features>(() => ({
+  automations: automationsFeature.value === 'unknown' ? null : automationsFeature.value === 'on',
+  applets: groupId.value ? ({ on: true, off: false, unknown: null } as const)[featureInEffect('applets', groupId.value, host.value)] : null,
+}))
+const access = computed<Access>(() => {
+  const roles = userInfo.value?.groups.find((group) => group.group_id === groupId.value)?.roles ?? []
+  const admin = ownRolesWrite(roles, `/${realmId.value}/g/${groupId.value}/admin/**`) || isRealmAdmin.value
+  return { write: canWrite.value, admin: groupId.value ? admin : null }
+})
+const stored = computed(() => studio.automation.value)
+const removed = computed(() => stored.value?.lifecycle === 'removed')
+/** The outer level shows once the feature is on, or for a workflow that already starts by itself. */
+const showOuter = computed(() => automationsFeature.value === 'on' || Boolean(stored.value))
+const outerEditable = computed(() => canWrite.value && automationsFeature.value === 'on' && !removed.value)
+const now = ref(new Date())
+let clock: ReturnType<typeof setInterval> | undefined
+const names = computed(() => ({
+  workflow: (id: string) => (id === studio.workflow.value?.workflow_id ? studio.name.value : choices.workflowName(id)),
+  person: (id: string) => users.cachedUser(id)?.name ?? null,
+}))
+watch(stored, (found) => {
+  const people = [found?.pending?.requested_by, found?.approved_by].filter((id): id is string => Boolean(id))
+  if (people.length) void users.resolveUsers(people)
+})
+const workflowChoices = computed<WorkflowChoice[]>(() => choices.workflows.value
+  .filter((entry) => entry.workflow_id !== studio.workflow.value?.workflow_id)
+  .map((entry) => ({ id: entry.workflow_id, name: entry.name, latest: Number(entry.latest_version ?? 0) }))
+  .filter((entry) => entry.latest > 0))
+const groupName = computed(() => userInfo.value?.groups.find((group) => group.group_id === groupId.value)?.display_name ?? '')
 
 // ── View mode in the URL ─────────────────────────────────────────────────────
 
@@ -88,9 +163,34 @@ const previewPositions = computed(() => {
   const graph = studio.serverGraph.value
   return graph ? autoLayout(graph.nodes.map((node) => node.id), graph.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node }))) : {}
 })
-const graph = computed(() => {
+const toolGraph = computed(() => {
   if (studio.editable.value) return studioGraph(studio.model.value, studio.check.value, studio.positions.value, canEdit.value)
   return studio.serverGraph.value ? previewGraph(studio.serverGraph.value, previewPositions.value) : { nodes: [], edges: [] }
+})
+// Imported code has no places of its own: its graph and the outer cards are laid out together.
+const outerPositions = computed(() => {
+  if (studio.editable.value) return studio.positions.value
+  const tools = toolGraph.value
+  const ids = [...flowIds(studio.plan.value), ...tools.nodes.map((node) => node.id)]
+  const wires = [...tools.edges.map((edge) => ({ from: edge.source, to: edge.target })), ...graphWires({ ...studio.model.value, inputs: [], steps: [], outputs: [], edges: [] }, studio.plan.value)]
+  return autoLayout(ids, wires, flowHeights(studio.plan.value))
+})
+const graph = computed(() => {
+  const tools = toolGraph.value
+  if (!showOuter.value) return tools
+  const wires = tools.edges.filter((edge) => !edge.data.outer).map((edge) => ({ from: edge.source, to: edge.target }))
+  const toolIds = tools.nodes.map((node) => node.id)
+  const { entries, sinks } = toolEnds({ ids: toolIds, wires })
+  const positioned = studio.editable.value ? tools.nodes : tools.nodes.map((node) => ({ ...node, position: outerPositions.value[node.id] ?? node.position }))
+  const flagged = positioned.map((node): CanvasNode => (entries.includes(node.id) || sinks.includes(node.id) ? { ...node, data: { ...node.data, flow: true } as CanvasNode['data'] } : node))
+  const outer = flowGraph(studio.plan.value, { ids: toolIds, wires }, outerPositions.value, {
+    editable: outerEditable.value,
+    now: now.value,
+    names: names.value,
+    warn: (stage) => (stage.kind === 'run' && choices.workflowState.value === 'ready' && !choices.workflows.value.some((entry) => entry.workflow_id === stage.workflow_id)
+      ? 'The workflow this step runs is not in this group any more. Choose another workflow.' : null),
+  })
+  return { nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges] }
 })
 const focus = ref<string | null>(null)
 
@@ -136,6 +236,142 @@ function connectPorts(from: End, to: End) {
 
 const configuring = ref<string | null>(null)
 const inspecting = ref<CanvasEdge | null>(null)
+
+// ── The forms of the outer level ─────────────────────────────────────────────
+
+const triggerForm = ref<{ kind: TriggerKind; index: number | null } | null>(null)
+const conditionForm = ref<{ kind: CheckKind; index: number | null; start: boolean } | null>(null)
+const stageForm = ref<{ stage: AutomationStage | null; adding: boolean; own: OwnRun | null } | null>(null)
+const limitsOpen = ref(false)
+const plan = computed(() => studio.plan.value)
+const firstBucket = computed(() => choices.bucketNames.value[0] ?? '')
+
+/** A change of the outer level as one undo step; the own tools get a results bucket when they need one. */
+function change(edit: (next: Plan) => void) {
+  const next = structuredClone(plan.value)
+  edit(next)
+  if (!next.own.output_bucket && firstBucket.value) next.own.output_bucket = firstBucket.value
+  studio.applyPlan(next)
+}
+
+function configure(id: string) {
+  const action = actionOf(id, {
+    trigger: (index) => plan.value.triggers[index]?.kind,
+    condition: (index, start) => (start ? plan.value.starts[index]?.kind : plan.value.conditions.items[index]?.kind),
+    stage: (name) => plan.value.stages.find((stage) => stage.name === name)?.kind,
+  })
+  if (!action) {
+    configuring.value = id
+    return
+  }
+  if (action.open === 'trigger') triggerForm.value = { kind: action.kind, index: action.index }
+  else if (action.open === 'condition') conditionForm.value = { kind: action.kind, index: action.index, start: action.start }
+  else if (action.open === 'stage') stageForm.value = { stage: plan.value.stages.find((stage) => stage.name === action.name) ?? null, adding: false, own: null }
+  else if (outerEditable.value) change((next) => (next.conditions.mode = action.mode))
+}
+
+function addTrigger(kind: TriggerKind) {
+  const twice = kind === 'manual' && plan.value.triggers.some((trigger) => trigger.kind === 'manual')
+  wireNotice.value = twice ? { tone: 'warning', text: 'This workflow has a Manual trigger already.' } : null
+  if (!twice) triggerForm.value = { kind, index: null }
+}
+function addStage(kind: AutomationStage['kind'], workflow?: string) {
+  const chosen = workflowChoices.value.find((entry) => entry.id === workflow)
+  const stage = newStage(kind, plan.value, studio.hasTools.value, { bucket: firstBucket.value, workflow: chosen ? { id: chosen.id, name: chosen.name, version: chosen.latest } : undefined })
+  stageForm.value = { stage, adding: true, own: null }
+}
+
+function applyTrigger(trigger: AutomationTrigger, outside: boolean) {
+  const at = triggerForm.value?.index ?? null
+  change((next) => {
+    if (at === null) next.triggers.push(trigger)
+    else next.triggers[at] = trigger
+    next.outside = outside
+  })
+}
+function removeTrigger() {
+  const at = triggerForm.value?.index
+  if (at == null) return
+  change((next) => next.triggers.splice(at, 1))
+}
+const conditionDraft = computed<AnyCondition | null>(() => {
+  const form = conditionForm.value
+  if (!form || form.index === null) return null
+  return (form.start ? plan.value.starts[form.index] : plan.value.conditions.items[form.index]) ?? null
+})
+const otherConditions = computed<AnyCondition[]>(() => {
+  const form = conditionForm.value
+  return [...plan.value.conditions.items.filter((_, index) => form?.start || index !== form?.index), ...plan.value.starts.filter((_, index) => !form?.start || index !== form?.index)]
+})
+function applyCondition(condition: AnyCondition) {
+  const form = conditionForm.value
+  if (!form) return
+  change((next) => {
+    if (condition.kind === 'starts' || condition.kind === 'one_at_a_time') {
+      if (form.index === null) next.starts.push(condition)
+      else next.starts[form.index] = condition
+    } else if (form.index === null) next.conditions.items.push(condition)
+    else next.conditions.items[form.index] = condition
+    if (next.conditions.items.length < 2) next.conditions.mode = 'all'
+  })
+}
+function removeCondition() {
+  const form = conditionForm.value
+  if (!form || form.index === null) return
+  const at = form.index
+  change((next) => {
+    if (form.start) next.starts.splice(at, 1)
+    else next.conditions.items.splice(at, 1)
+    if (next.conditions.items.length < 2) next.conditions.mode = 'all'
+  })
+}
+function applyStage(stage: AutomationStage, previous: string | null) {
+  change((next) => {
+    const rename = (name: string) => (previous && name === previous ? stage.name : name)
+    if (previous === null) next.stages.push(stage)
+    else next.stages = next.stages.map((entry) => (entry.name === previous ? stage : entry))
+    next.own.needs = next.own.needs.map(rename)
+    next.stages = next.stages.map((entry) => ({ ...entry, needs: (entry.needs ?? []).map(rename), ...('from_stage' in entry ? { from_stage: rename(entry.from_stage) } : {}) }) as AutomationStage)
+  })
+}
+function removeStage() {
+  const name = stageForm.value?.stage?.name
+  if (!name) return
+  change((next) => {
+    next.stages = next.stages.filter((entry) => entry.name !== name).map((entry) => ({ ...entry, needs: (entry.needs ?? []).filter((need) => need !== name) }) as AutomationStage)
+    next.own.needs = next.own.needs.filter((need) => need !== name)
+  })
+}
+function applyOwn(own: OwnRun) {
+  const previous = plan.value.own.name
+  change((next) => {
+    next.own = { ...own, needs: own.needs.map((need) => (need === previous ? own.name : need)) }
+  })
+}
+function applyLimits(limits: AutomationLimits) {
+  change((next) => {
+    next.starts = limitConditions(limits)
+    next.limits = withLimitConditions(limits, [])
+  })
+}
+const combinedLimits = computed(() => ({ ...withLimitConditions(plan.value.limits, plan.value.starts), effective: stored.value?.spec.scope.limits.effective }))
+const effective = computed(() => stored.value?.spec.scope.limits.effective ?? null)
+const nextScope = computed(() => specFrom(plan.value, {
+  ownWorkflow: studio.workflow.value?.workflow_id ?? null,
+  ownVersion: plan.value.own.version ?? studio.pinned.value ?? 0,
+  hasOwn: studio.hasTools.value,
+  pathOf: choices.pathOf.value,
+}).scope as AutomationScope)
+const ownLine = computed(() => {
+  if (!studio.hasTools.value) return null
+  const version = plan.value.own.version ?? studio.pinned.value
+  return version ? `Its own tools, version ${version}` : 'Its own tools, saved first'
+})
+const newer = computed(() => {
+  const pinnedVersion = plan.value.own.version ?? studio.pinned.value
+  const latest = Number(studio.workflow.value?.latest_version ?? 0)
+  return stored.value && pinnedVersion && latest > pinnedVersion ? { pinned: pinnedVersion, latest } : null
+})
 const paletteOpen = ref(false)
 const extractOpen = ref(false)
 
@@ -191,13 +427,86 @@ function jumpTo(entry: StudioDiagnostic) {
 // ── Saving and leaving ───────────────────────────────────────────────────────
 
 const saveNote = ref<string | null>(null)
-async function save() {
+const nameOpen = ref(false)
+const planChecks = computed(() => (showOuter.value ? planProblems(plan.value, studio.hasTools.value) : []))
+const featureOff = computed(() => automationsFeature.value === 'off')
+const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error'))
+
+// The name is asked last, on the first save of a new workflow.
+function save() {
   saveNote.value = null
-  const id = await studio.save()
-  if (!id) return
-  saveNote.value = 'Saved as a new version.'
-  if (!workflowId()) void router.replace({ name: 'workflow-edit', params: { workflowId: id }, query: route.query })
+  if (!studio.workflow.value && !stored.value) {
+    nameOpen.value = true
+    return
+  }
+  void store()
 }
+function named(nameText: string, descriptionText: string) {
+  studio.name.value = nameText
+  studio.description.value = descriptionText
+  void store()
+}
+
+const SAVED: Record<NonNullable<SaveResult>['saved'], string> = {
+  workflow: 'Saved as a new version.',
+  tools: 'Saved a new version of the tools.',
+  both: 'Saved.',
+  starts: 'Saved.',
+}
+
+async function store() {
+  const result = await studio.save()
+  if (!result) return
+  const found = studio.automation.value
+  const waiting = found ? waitingFor(found) : null
+  saveNote.value = `${SAVED[result.saved]}${result.saved === 'tools' && studio.pinned.value ? ` The workflow keeps starting version ${studio.pinned.value} by itself until you move it.` : ''}${
+    found?.lifecycle === 'draft' ? ' It starts nothing until a group admin approves it.' : waiting === 'change' ? ' The change waits for approval; the approved one keeps working.' : ''}`
+  const node = found?.host_node ? { node: found.host_node } : {}
+  if (result.workflowId && workflowId() !== result.workflowId) void router.replace({ name: 'workflow-edit', params: { workflowId: result.workflowId }, query: node })
+  else if (!result.workflowId && result.automationId && automationId() !== result.automationId) void router.replace({ name: 'automation-edit', params: { automationId: result.automationId }, query: node })
+  else if (found?.host_node && query('node') !== found.host_node) void router.replace({ query: { ...route.query, ...node } })
+}
+
+// ── Approval, pause, resume and delete ───────────────────────────────────────
+
+const reviewOpen = ref(false)
+const deleteOpen = ref(false)
+const lifecycle = useWorkflowLifecycle(stored, access, features, studio.dirty)
+const { acting, error: actError, mayAsk, mayStop, mayGoOn, mayRemove } = lifecycle
+const reviewWord = computed(() => (access.value.admin && access.value.write ? 'Review' : 'Show changes'))
+
+async function act(kind: LifecycleStep) {
+  saveNote.value = null
+  const done = await lifecycle.step(kind)
+  if (!done) return
+  studio.keepAutomation(done.automation)
+  saveNote.value = done.note
+}
+
+async function remove() {
+  if (!(await lifecycle.remove())) return
+  deleteOpen.value = false
+  studio.discardDraft()
+  leaving = true
+  void router.push({ name: 'compute', query: { tab: 'workflows' } })
+}
+
+function reviewed(outcome: ReviewOutcome, answer: Automation | null) {
+  if (answer) studio.keepAutomation(answer)
+  const subject = answer?.name ?? stored.value?.name ?? 'The workflow'
+  if (outcome === 'approve') saveNote.value = `Approved ${subject}.`
+  else if (outcome === 'reject') saveNote.value = `Rejected ${subject}.`
+  else if (outcome === 'meantime') saveNote.value = 'This request was decided in the meantime. Nothing waits for approval.'
+  if (outcome !== 'stale' && studio.planDirty.value) saveNote.value += ' Your edits are not saved. Saving them now meets the newer revision.'
+}
+
+const PILL: Record<string, 'success' | 'warn' | 'secondary' | 'destructive'> = { done: 'success', attention: 'warn', idle: 'secondary', failed: 'destructive' }
+const stateLine = computed(() => {
+  const found = stored.value
+  if (!found) return null
+  const approved = found.approved_by ? `approved by ${names.value.person(found.approved_by) ?? 'a group admin'}, ${found.approved_at ? formatDateTime(found.approved_at) : 'date not stated'}` : 'not approved yet'
+  return `Revision ${found.revision}, ${approved}`
+})
 
 function onKey(event: KeyboardEvent) {
   if (!canEdit.value || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
@@ -234,18 +543,25 @@ function warnUnload(event: BeforeUnloadEvent) {
   event.returnValue = ''
 }
 onMounted(() => {
+  clock = setInterval(() => (now.value = new Date()), 60_000)
   if (typeof window === 'undefined') return
   window.addEventListener('beforeunload', warnUnload)
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
+  clearInterval(clock)
   if (typeof window === 'undefined') return
   window.removeEventListener('beforeunload', warnUnload)
   window.removeEventListener('keydown', onKey)
 })
 
 const title = computed(() => studio.name.value || (isNew.value ? 'New workflow' : 'Workflow'))
-const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: isNew.value ? 'New' : title.value }])
+const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: title.value }])
+const diagnostics = computed<StudioDiagnostic[]>(() => [
+  ...planChecks.value.map((problem, index): StudioDiagnostic => ({ key: `plan:${index}`, severity: problem.severity, message: problem.message, source: 'check' })),
+  ...studio.diagnostics.value,
+])
+const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value && studio.hasTools.value ? { name: 'workflow-launch', params: { workflowId: studio.workflow.value.workflow_id } } : null))
 </script>
 
 <template>
@@ -258,12 +574,27 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
             <IconButton label="Undo" variant="outline" size="icon-sm" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
             <IconButton label="Redo" variant="outline" size="icon-sm" :disabled="!studio.canRedo.value" @click="studio.redo"><Redo2 class="size-4" /></IconButton>
           </template>
+          <Button v-if="runTarget" variant="outline" size="sm" as-child>
+            <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
+          </Button>
           <Button variant="outline" size="sm" :disabled="studio.validating.value" @click="studio.validate">
             <Spinner v-if="studio.validating.value" class="size-3.5" /> Check
           </Button>
-          <Button v-if="canWrite" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId)" @click="save">
+          <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
             <Spinner v-if="studio.saving.value" class="size-3.5" /> Save version
           </Button>
+          <DropdownMenu v-if="stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove)">
+            <DropdownMenuTrigger as-child>
+              <IconButton label="More" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-56 p-1.5">
+              <DropdownMenuItem v-if="waitingFor(stored)" class="cursor-pointer" @click="reviewOpen = true">{{ reviewWord }}</DropdownMenuItem>
+              <DropdownMenuItem v-if="mayAsk" class="cursor-pointer" @click="act('request-approval')">Ask for approval</DropdownMenuItem>
+              <DropdownMenuItem v-if="mayStop" class="cursor-pointer" @click="act('pause')">Pause</DropdownMenuItem>
+              <DropdownMenuItem v-if="mayGoOn" class="cursor-pointer" @click="act('resume')">Resume</DropdownMenuItem>
+              <DropdownMenuItem v-if="mayRemove" class="cursor-pointer text-destructive" @click="deleteOpen = true">Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </template>
     </PageHeader>
@@ -274,8 +605,34 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
       <template v-else>
         <Notice v-if="isNew && !canWrite" tone="info" title="Read only">You can read workflows, but no group lets you create one.</Notice>
 
+        <div v-if="stored" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" data-state-line>
+          <Badge :variant="PILL[workflowState(stored).tone] ?? 'secondary'" data-state>{{ workflowState(stored).label }}</Badge>
+          <span>{{ stateLine }}</span>
+          <span v-if="pauseText(stored)">{{ pauseText(stored) }}</span>
+        </div>
+        <Notice v-if="actError" tone="error">{{ actError }}</Notice>
+        <Notice v-if="removed" tone="error">This workflow was deleted. It starts nothing. Runs it started stay.</Notice>
+        <Notice v-else-if="featureOff && (stored || studio.startsItself.value || isNew)" tone="warning" data-feature-off>
+          {{ featureText('automations', null) }} Workflows still run with Run; triggers, conditions and steps after the tools are not available here.
+        </Notice>
+        <Notice v-else-if="stored && !canWrite" tone="info">You may only read workflows of {{ groupName || 'this group' }}.</Notice>
+        <Notice v-else-if="stored && waitingFor(stored)" tone="warning" data-waiting>
+          {{ waitingFor(stored) === 'change' ? 'A change waits for approval. You see the changed version; the approved one keeps working.' : 'It waits for approval and starts nothing before a group admin approves it.' }}
+          <Button variant="outline" size="sm" class="ml-2 h-7" @click="reviewOpen = true">{{ reviewWord }}</Button>
+        </Notice>
+        <Notice v-else-if="stored?.lifecycle === 'draft'" tone="info">
+          A draft starts nothing until a group admin approves it.
+          <Button v-if="mayAsk" variant="outline" size="sm" class="ml-2 h-7" :disabled="acting" @click="act('request-approval')">Ask for approval</Button>
+          <template v-else-if="canWrite && studio.dirty.value"> Save it, then ask for approval.</template>
+        </Notice>
+        <Notice v-else-if="!stored && studio.startsItself.value && showOuter" tone="info">Not saved yet. A workflow that starts by itself waits for a group admin to approve it, then runs under its own account.</Notice>
+        <Notice v-if="newer" tone="info">
+          It runs version {{ newer.pinned }} of its tools when it starts by itself. Version {{ newer.latest }} is newer.
+          <Button v-if="outerEditable" variant="outline" size="sm" class="ml-2 h-7" @click="studio.useNewest">Use version {{ newer.latest }}</Button>
+        </Notice>
+        <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet. It starts with Manual; the triggers, the approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
+
         <div v-if="canWrite && isNew" class="flex flex-wrap items-end gap-3">
-          <label class="space-y-1 text-xs font-medium text-foreground">Name<Input v-model="studio.name.value" class="h-8 w-56 text-xs" /></label>
           <label class="space-y-1 text-xs font-medium text-foreground">Group<Select v-model="groupId" :options="groupOptions" aria-label="Group" class="h-8 w-56 text-xs" /></label>
           <label class="space-y-1 text-xs font-medium text-foreground">
             Language
@@ -284,14 +641,28 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
         </div>
 
         <Notice v-if="studio.restoredDraft.value" tone="info">Your unsaved changes from this session are back.</Notice>
-        <Notice v-if="studio.saveError.value" tone="error" title="Not saved">{{ studio.saveError.value }}</Notice>
+        <Notice v-if="studio.saveError.value" :tone="studio.unconfirmed.value ? 'warning' : 'error'" :title="studio.unconfirmed.value ? 'Not confirmed' : 'Not saved'" data-save-error>
+          {{ studio.saveError.value }}
+          <Button v-if="studio.unconfirmed.value || studio.refusal.value?.kind === 'stale'" variant="outline" size="sm" class="ml-2 h-7" @click="studio.discardDraft(); studio.reload()">
+            {{ studio.unconfirmed.value ? 'Look again' : 'Load the saved version' }}
+          </Button>
+        </Notice>
         <Notice v-else-if="saveNote && !studio.dirty.value" tone="success">{{ saveNote }}</Notice>
         <Notice v-if="wireNotice" :tone="wireNotice.tone" data-wire-notice>{{ wireNotice.text }}</Notice>
-        <Notice v-if="!studio.editable.value && !isNew" tone="info">This code lives in its source. Import a new version to change it.</Notice>
+        <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">This code lives in its source. Import a new version to change it.</Notice>
 
         <div class="flex min-h-0 gap-3">
-          <aside v-if="canEdit && showCanvas" class="hidden w-[260px] shrink-0 lg:block" aria-label="Tools">
-            <div class="surface h-[62dvh] min-h-[420px] p-2">
+          <aside v-if="(canEdit || outerEditable) && showCanvas" class="hidden w-[260px] shrink-0 space-y-3 lg:block" aria-label="Tools">
+            <StudioParts
+              v-if="outerEditable"
+              :workflows="workflowChoices"
+              :workflow-state="choices.workflowState.value"
+              :applets="features.applets === true"
+              @trigger="addTrigger"
+              @condition="(kind: CheckKind) => (conditionForm = { kind, index: null, start: kind === 'starts' || kind === 'one_at_a_time' })"
+              @stage="addStage"
+            />
+            <div v-if="canEdit" class="surface h-[62dvh] min-h-[420px] p-2">
               <ToolPalette :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
             </div>
           </aside>
@@ -304,6 +675,7 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
                 <Button variant="outline" size="sm" @click="addOutput">Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
+              <Button v-if="showOuter && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
             </div>
             <div class="grid gap-3" :class="mode === 'split' ? 'lg:grid-cols-2' : ''">
               <WorkflowDagCanvas
@@ -313,11 +685,12 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
                 :editable="canEdit"
                 :accepts="accepts"
                 :focus="focus"
+                :outer="showOuter"
                 height="62dvh"
                 class="min-h-[420px]"
                 @connect="connectPorts"
-                @configure="(id: string) => (configuring = id)"
-                @inspect="(edge: CanvasEdge) => (inspecting = edge)"
+                @configure="configure"
+                @inspect="(edge: CanvasEdge) => { if (!edge.data?.outer) inspecting = edge }"
                 @move="studio.moveNode"
                 @layout="studio.layout"
               />
@@ -336,11 +709,22 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
               </div>
             </div>
             <DiagnosticsStrip
-              :diagnostics="studio.diagnostics.value"
+              :diagnostics="diagnostics"
               :validating="studio.validating.value"
               :validate-error="studio.validateError.value"
               :checked="Boolean(studio.serverCheck.value)"
               @jump="jumpTo"
+            />
+            <StartsPanel
+              v-if="showOuter && studio.startsItself.value"
+              :plan="plan"
+              :scope="nextScope"
+              :effective="effective"
+              :editable="outerEditable"
+              :workflow-name="(id: string) => choices.workflowName(id)"
+              :own-line="ownLine"
+              :own-workflow="studio.workflow.value?.workflow_id ?? null"
+              @change="limitsOpen = true"
             />
           </div>
         </div>
@@ -375,5 +759,68 @@ const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', quer
       @add="addTool"
     />
     <DiscardDraftConfirm :open="confirmOpen" @keep="keepEditing" @discard="discard" />
+    <TriggerDialog
+      :open="Boolean(triggerForm)"
+      :kind="triggerForm?.kind ?? 'manual'"
+      :trigger="triggerForm && triggerForm.index !== null ? plan.triggers[triggerForm.index] ?? null : null"
+      :editable="outerEditable"
+      :buckets="choices.bucketNames.value"
+      :workflows="workflowChoices"
+      :outside="plan.outside"
+      :removable="plan.triggers.length > 1"
+      :now="now"
+      @update:open="(open: boolean) => { if (!open) triggerForm = null }"
+      @apply="applyTrigger"
+      @remove="removeTrigger"
+    />
+    <ConditionDialog
+      :open="Boolean(conditionForm)"
+      :kind="conditionForm?.kind ?? 'time_of_day'"
+      :condition="conditionDraft"
+      :editable="outerEditable"
+      :others="otherConditions"
+      :effective="effective"
+      :now="now"
+      @update:open="(open: boolean) => { if (!open) conditionForm = null }"
+      @apply="applyCondition"
+      @remove="removeCondition"
+    />
+    <StageDialog
+      :open="Boolean(stageForm)"
+      :stage="stageForm?.stage ?? null"
+      :adding="stageForm?.adding ?? false"
+      :own="stageForm?.own ?? null"
+      :plan="plan"
+      :has-own="studio.hasTools.value"
+      :editable="outerEditable"
+      :buckets="choices.bucketNames.value"
+      :workflows="workflowChoices"
+      @update:open="(open: boolean) => { if (!open) stageForm = null }"
+      @apply="applyStage"
+      @apply-own="applyOwn"
+      @remove="removeStage"
+    />
+    <LimitsDialog v-model:open="limitsOpen" :limits="combinedLimits" :effective="effective" :editable="outerEditable" @apply="applyLimits" />
+    <NameDialog v-model:open="nameOpen" :name="studio.name.value || (studio.copiedFrom.value ? `Copy of ${studio.copiedFrom.value}` : '')" :description="studio.description.value" @save="named" />
+    <ReviewDialog
+      v-if="stored"
+      v-model:open="reviewOpen"
+      :automation="stored"
+      :access="access"
+      :features="features"
+      :group-name="groupName"
+      :names="names"
+      @decided="reviewed"
+    />
+    <ConfirmDialog
+      :open="deleteOpen"
+      :title="`Delete ${stored?.name ?? 'this workflow'}`"
+      description="It stops starting by itself and its triggers, conditions and steps are gone. Runs it started stay. Its tools stay a workflow you can run. It cannot be undone."
+      confirm-label="Delete"
+      :busy="acting"
+      :error="actError"
+      @update:open="(open: boolean) => (deleteOpen = open)"
+      @confirm="remove"
+    />
   </div>
 </template>

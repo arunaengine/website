@@ -265,6 +265,7 @@ export function portalRoutes(): RouteRecordRaw[] {
           component: () => import('@/views/WorkflowStudioView.vue'),
           meta: { feature: 'workflows' },
         },
+        { path: 'compute/automations/:automationId/edit', name: 'automation-edit', component: () => import('@/views/WorkflowStudioView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/workflows/:workflowId', name: 'workflow-detail', component: () => import('@/views/WorkflowDetailView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/workflows/:workflowId/run', name: 'workflow-launch', component: () => import('@/views/WorkflowLaunchView.vue'), meta: { feature: 'workflows' } },
         {
