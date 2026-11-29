@@ -233,6 +233,27 @@ async function narrowPages(session, world, token) {
 }
 parts.push(['pages at 390 px', narrowPages, { person: 'Jonas Weber', view: { width: 390, height: 844 } }])
 
+// Finding 14: a step resolved as "It happened" shows how it was resolved, not that it failed.
+async function resolvedStep(session, world) {
+  const { page } = session
+  await go(session, `/app/compute/workflow-starts/${world.attention}?node=${world.n3}`)
+  const card = page.locator('[data-step]').filter({ has: page.getByRole('button', { name: 'Resolve' }) }).first()
+  const name = await card.getAttribute('data-step')
+  await card.getByRole('button', { name: 'Resolve' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(/It happened/).check()
+  await dialog.getByLabel('Note').fill('The files are in the shared folder.')
+  await dialog.getByRole('button', { name: 'Resolve' }).click()
+  await dialog.waitFor({ state: 'detached' })
+  await session.settle()
+  const after = page.locator(`[data-step="${name}"]`)
+  await after.locator('[data-step-resolved]').waitFor()
+  await shot(session, 'jonas-start-resolved')
+  const said = await text(after)
+  step('Jonas: a step resolved as It happened says how it was resolved and not that it failed', !said.includes('This step failed.') && said.includes('It happened, by Jonas Weber') && said.includes('The files are in the shared folder.'), said.slice(0, 200))
+}
+parts.push(['a resolved step', resolvedStep, 'jonas'])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
