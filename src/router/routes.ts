@@ -113,6 +113,8 @@ export function portalRoutes(): RouteRecordRaw[] {
       name: 'federation-popup',
       component: () => import('@/views/FederationPopupView.vue'),
     },
+    // An applet's host sends its visitors here (the gateway's signin.rs names this path).
+    { path: '/applets/signin', name: 'applet-signin', component: () => import('@/views/AppletSigninView.vue') },
     // Desktop first run: outside the app shell, because with no realm behind it
     // the shell's navigation has nothing to link to.
     ...(isDesktop()
