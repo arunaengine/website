@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The inputs of a workflow as a form built from its JSON Schema: groups, lists, choices, switches,
-// numbers, text and data pickers. Branches follow the values, expert parameters stay folded, and
-// each message of the node's check shows at the field its RFC 6901 pointer names.
+// numbers, text and data pickers. `part` shows only the data inputs or only the settings; expert
+// settings stay folded, and each message of the node's check shows at the field it names.
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -12,6 +12,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import SchemaPathField from './SchemaPathField.vue'
 import type { PinnedInput } from '@/lib/api/workflows'
+import { takesData } from '@/lib/workflows/runFill'
 import { fieldKind, readFieldText, valueAt, type FieldKind, type FormField, type ValueDiagnostic } from '@/lib/workflows/schemaForm'
 import { Plus, X } from '@lucide/vue'
 
@@ -20,6 +21,10 @@ const props = defineProps<{
   values: Record<string, unknown>
   bindings: Record<string, PinnedInput | PinnedInput[]>
   diagnostics: Map<string, ValueDiagnostic[]>
+  /** Only the data inputs or only the settings; both when left out. */
+  part?: 'inputs' | 'settings'
+  /** Addresses of chosen inputs their bucket no longer lists. */
+  gone?: string[]
 }>()
 const emit = defineEmits<{
   (e: 'set', pointer: string, value: unknown): void
@@ -31,6 +36,7 @@ const PATHS: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path', 'pat
 const expert = ref(false)
 
 type Row =
+  | { type: 'heading'; field: FormField; depth: number }
   | { type: 'group'; field: FormField; depth: number }
   | { type: 'leaf'; field: FormField; depth: number; item: boolean }
   | { type: 'path'; field: FormField; depth: number; many: boolean }
@@ -42,9 +48,16 @@ const pathItems = (field: FormField) => field.kind === 'array' && field.items !=
 // The form as rows, depth first, so a nested object needs no recursive component.
 const rows = computed(() => {
   const found: Row[] = []
+  const inPart = (child: FormField) => !props.part || (props.part === 'inputs') === takesData(child)
   const walk = (field: FormField, depth: number) => {
-    for (const child of field.children) {
+    let children = depth ? field.children : field.children.filter(inPart)
+    // Data inputs list the required ones first, then the optional ones under their own heading.
+    if (!depth && props.part === 'inputs') children = [...children.filter((child) => child.required), ...children.filter((child) => !child.required)]
+    for (const child of children) {
       if (child.hidden && !child.required && !expert.value) continue
+      if (!depth && props.part === 'inputs' && !child.required && children.some((entry) => entry.required) && !found.some((row) => row.type === 'heading')) {
+        found.push({ type: 'heading', field: child, depth })
+      }
       if (child.kind === 'object') {
         found.push({ type: 'group', field: child, depth })
         walk(child, depth + 1)
@@ -65,7 +78,10 @@ const expertCount = computed(() => {
     if (child.hidden && !child.required) count++
     else walk(child)
   })
-  walk(props.form)
+  props.form.children.filter((child) => !props.part || (props.part === 'inputs') === takesData(child)).forEach((child) => {
+    if (child.hidden && !child.required) count++
+    else walk(child)
+  })
   return count
 })
 
@@ -76,7 +92,9 @@ const textOf = (field: FormField) => {
   return field.kind === 'any' && typeof value !== 'string' ? JSON.stringify(value) : String(value)
 }
 const messages = (field: FormField) => props.diagnostics.get(field.pointer) ?? []
-const formMessages = computed(() => props.diagnostics.get('') ?? [])
+// A required value nobody chose yet is a state of the form, not a fault of the field.
+const faults = (field: FormField) => messages(field).filter((entry) => entry.keyword !== 'required')
+const formMessages = computed(() => (props.part === 'inputs' ? [] : props.diagnostics.get('') ?? []))
 
 function setText(field: FormField, text: string | number) {
   emit('set', field.pointer, readFieldText(field.kind, String(text)))
@@ -105,17 +123,18 @@ function addItem(field: FormField) {
 <template>
   <div class="space-y-4">
     <Notice v-if="formMessages.length" tone="error" :lines="formMessages.map((entry) => entry.message)" />
-    <p v-if="!rows.length" class="text-sm text-muted-foreground">This workflow takes no inputs.</p>
-    <div v-for="row in rows" :key="`${row.type}:${row.field.pointer}`" :style="{ marginLeft: `${row.depth * 16}px` }" :data-pointer="row.field.pointer">
-      <template v-if="row.type === 'group'">
+    <p v-if="!rows.length" class="text-sm text-muted-foreground">{{ part === 'settings' ? 'This workflow has no settings.' : 'This workflow takes no inputs.' }}</p>
+    <div v-for="row in rows" :key="`${row.type}:${row.field.pointer}`" :style="{ marginLeft: `${row.depth * 16}px` }" :data-pointer="row.type === 'heading' ? undefined : row.field.pointer">
+      <h3 v-if="row.type === 'heading'" class="border-b border-border pb-1 pt-2 text-sm font-semibold text-foreground">Optional inputs</h3>
+      <template v-else-if="row.type === 'group'">
         <h3 class="border-b border-border pb-1 text-sm font-semibold text-foreground">{{ row.field.title }}</h3>
         <p v-if="row.field.description" class="mt-1 text-xs text-muted-foreground">{{ row.field.description }}</p>
       </template>
 
       <div v-else class="grid gap-x-6 gap-y-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start">
         <label :for="`field-${row.field.pointer}`" class="pt-1.5 text-sm text-foreground">
-          {{ row.field.title }}<span v-if="row.field.required && !isItem(row)" class="text-destructive" aria-hidden="true"> *</span>
-          <span v-if="row.field.title !== row.field.name && !isItem(row)" class="block font-mono text-[11px] text-muted-foreground">{{ row.field.name }}</span>
+          {{ row.field.title }}
+          <span v-if="!isItem(row)" class="block text-xs text-muted-foreground">{{ row.field.required ? 'Required' : 'Optional' }}</span>
         </label>
         <div class="min-w-0 space-y-1">
           <SchemaPathField
@@ -124,7 +143,8 @@ function addItem(field: FormField) {
             :pins="bindings[row.field.pointer]"
             :value="valueOf(row.field)"
             :many="row.many"
-            :invalid="messages(row.field).length > 0"
+            :invalid="faults(row.field).length > 0"
+            :gone="gone"
             @bind="(pins: PinnedInput[], many: boolean) => emit('bind', row.field.pointer, pins, many)"
             @text="(text: string) => emit('set', row.field.pointer, text || undefined)"
             @sheet="(files: PinnedInput[]) => emit('sheet', row.field.pointer, files)"
@@ -144,7 +164,7 @@ function addItem(field: FormField) {
                 :model-value="choiceIndex(row.field)"
                 :options="choiceOptions(row.field)"
                 :aria-label="row.field.title"
-                :invalid="messages(row.field).length ? 'error' : undefined"
+                :invalid="faults(row.field).length ? 'error' : undefined"
                 placeholder="Choose"
                 class="h-8 text-sm"
                 @update:model-value="(index: string) => setChoice(row.field, index)"
@@ -164,7 +184,7 @@ function addItem(field: FormField) {
                 :inputmode="row.field.kind === 'integer' || row.field.kind === 'number' ? 'decimal' : undefined"
                 :placeholder="row.field.default !== undefined ? String(row.field.default) : undefined"
                 :aria-label="row.field.title"
-                :invalid="messages(row.field).length ? 'error' : undefined"
+                :invalid="faults(row.field).length ? 'error' : undefined"
                 class="h-8 text-sm"
                 @update:model-value="(text: string | number) => setText(row.field, text)"
               />
@@ -172,14 +192,14 @@ function addItem(field: FormField) {
             <IconButton v-if="isItem(row)" :label="`Remove ${row.field.title}`" @click="emit('set', row.field.pointer, undefined)"><X class="size-3.5" /></IconButton>
           </div>
           <p v-if="row.field.description && !isItem(row)" class="text-xs text-muted-foreground">{{ row.field.description }}</p>
-          <p v-for="(entry, index) in messages(row.field)" :key="index" class="text-xs" :class="entry.severity === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-destructive'">
-            {{ entry.message }} <span class="font-mono text-[11px] opacity-70">{{ row.field.pointer || '/' }}</span>
+          <p v-for="(entry, index) in faults(row.field)" :key="index" class="text-xs" :class="entry.severity === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-destructive'">
+            {{ entry.message }}
           </p>
         </div>
       </div>
     </div>
     <Button v-if="expertCount" variant="ghost" size="sm" :aria-expanded="expert" @click="expert = !expert">
-      {{ expert ? 'Hide expert parameters' : `Show ${expertCount} expert ${expertCount === 1 ? 'parameter' : 'parameters'}` }}
+      {{ expert ? 'Fewer settings' : `More settings (${expertCount})` }}
     </Button>
   </div>
 </template>

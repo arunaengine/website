@@ -27,6 +27,8 @@ const props = defineProps<{
   value?: unknown
   many?: boolean
   invalid?: boolean
+  /** Addresses of picks their bucket no longer lists, such as inputs taken over from an earlier run. */
+  gone?: string[]
 }>()
 const emit = defineEmits<{
   (e: 'bind', pins: PinnedInput[], many: boolean): void
@@ -93,18 +95,24 @@ function remove(index: number) {
     </template>
     <template v-else>
       <ul v-if="list.length" class="divide-y divide-border rounded-md border border-border text-xs">
-        <li v-for="(pin, index) in list" :key="`${pin.bucket}/${pin.key}/${pin.version_id}`" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
-          <span class="min-w-0 flex-1 truncate font-mono text-foreground" :title="`s3://${pin.bucket}/${pin.key}`">s3://{{ pin.bucket }}/{{ pin.key }}</span>
-          <span v-if="pin.version_id" class="hash shrink-0 text-muted-foreground" :title="pin.version_id">version {{ pin.version_id.slice(0, 8) }}</span>
-          <span v-else class="shrink-0 text-muted-foreground">Latest at run start</span>
-          <NodeLabel v-if="pin.source_node_id" :node-id="pin.source_node_id" size="sm" class="shrink-0" />
-          <InputLocalityHint :url="`s3://${pin.bucket}/${pin.key}`" />
+        <li v-for="(pin, index) in list" :key="`${pin.bucket}/${pin.key}/${pin.version_id}`" class="flex items-start gap-2 px-3 py-1.5">
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <p class="truncate font-mono text-foreground" :title="`s3://${pin.bucket}/${pin.key}`">s3://{{ pin.bucket }}/{{ pin.key }}</p>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span v-if="gone?.includes(`s3://${pin.bucket}/${pin.key}`)" class="text-destructive" data-gone>No longer found</span>
+              <span v-else-if="pin.version_id" class="hash text-muted-foreground" :title="pin.version_id">version {{ pin.version_id.slice(0, 8) }}</span>
+              <span v-else class="text-muted-foreground">Latest at run start</span>
+              <NodeLabel v-if="pin.source_node_id" :node-id="pin.source_node_id" size="sm" />
+              <InputLocalityHint :url="`s3://${pin.bucket}/${pin.key}`" />
+            </div>
+          </div>
           <IconButton :label="`Remove ${pin.key}`" @click="remove(index)"><X class="size-3.5" /></IconButton>
         </li>
       </ul>
       <div class="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open">Browse data</Button>
-        <span v-if="!list.length" class="text-xs text-muted-foreground">{{ folders ? 'No folder chosen' : 'No file chosen' }}</span>
+        <span v-if="!list.length && typeof value === 'string' && value" class="min-w-0 truncate font-mono text-xs text-foreground" :title="value" data-typed>{{ value }}</span>
+        <span v-else-if="!list.length" class="text-xs text-muted-foreground">{{ folders ? 'No folder chosen' : 'No file chosen' }}</span>
       </div>
     </template>
     <div v-if="field.fileFormats.length || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Where a run writes its results: a bucket of the run's group and a prefix, next to the first
+// Where a run writes its results: a bucket of the run's group and a folder, next to the first
 // input unless the user picks another place. The Provenance Run Crate is written by default; a
 // results dataset with a title and a description is optional.
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import Input from '@/components/ui/Input.vue'
@@ -11,7 +11,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import ValueInput from '@/components/metadata/editor/ValueInput.vue'
 import BucketChooser from './BucketChooser.vue'
-import type { OutputTarget, ResultsDataset } from '@/composables/useWorkflowLaunch'
+import { folderOf, type OutputTarget, type ResultsDataset } from '@/composables/useWorkflowLaunch'
 import { LICENSE_PRESETS } from '@/lib/crate/editor'
 
 const props = defineProps<{
@@ -29,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const choosing = ref(false)
+const written = computed(() => (props.target.bucket ? `Files are written to ${props.target.bucket}/${folderOf(props.target.prefix)}.` : 'Choose a bucket to see where files are written.'))
 const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { ...props.dataset, ...patch })
 </script>
 
@@ -44,8 +45,11 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
         <span v-else class="text-xs text-muted-foreground">Next to the first input</span>
         <Button variant="outline" size="sm" @click="choosing = true">Choose bucket</Button>
       </div>
-      <label for="output-prefix" class="text-muted-foreground">Prefix</label>
-      <Input id="output-prefix" :model-value="target.prefix" class="h-8 font-mono text-xs" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
+      <label for="output-prefix" class="self-start pt-1.5 text-muted-foreground">Folder</label>
+      <div class="min-w-0 space-y-1">
+        <Input id="output-prefix" :model-value="target.prefix" class="h-8 font-mono text-xs" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
+        <p class="break-all text-xs text-muted-foreground" data-written>{{ written }}</p>
+      </div>
       <span class="text-muted-foreground">Provenance</span>
       <label class="flex items-center gap-2 text-sm">
         <Switch :checked="crate" aria-label="Write a Provenance Run Crate" @update:checked="(on: boolean) => emit('update:crate', on)" />

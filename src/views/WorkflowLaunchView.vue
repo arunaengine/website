@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Starting a workflow: its inputs as a form from the version's JSON Schema, where the results go,
-// and beside them where the run would go and what moves, planned while the form changes.
+// Starting a workflow: what it is and which version, its data inputs and settings as a form from the
+// version's JSON Schema, where the results go, and beside them where the run would go, planned while
+// the form changes. ?again=<run>&node=<holder> fills the form from an earlier run; nothing starts.
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -12,7 +13,6 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import NodeLabel from '@/components/ui/NodeLabel.vue'
 import OutputTargetCard from '@/components/compute/workflows/OutputTargetCard.vue'
 import SampleSheetPreviewDialog from '@/components/compute/workflows/SampleSheetPreviewDialog.vue'
 import SchemaForm from '@/components/compute/workflows/SchemaForm.vue'
@@ -22,11 +22,15 @@ import { useAruna } from '@/composables/useAruna'
 import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useWorkflowLaunch } from '@/composables/useWorkflowLaunch'
 import { useWorkflowLaunchContext } from '@/composables/useWorkflowLaunchContext'
-import type { PinnedInput } from '@/lib/api/workflows'
+import { useRealmNodes } from '@/composables/useRealmNodes'
+import { languageLabel, type PinnedInput } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
+import { takesData } from '@/lib/workflows/runFill'
+import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
-import { FileInput, FolderOutput, MapPin, Play } from '@lucide/vue'
+import { formatDateTime, formatDuration } from '@/lib/utils'
+import { FileInput, FolderOutput, Info, MapPin, Play, SlidersHorizontal } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -34,7 +38,12 @@ const workflowId = computed(() => String(route.params.workflowId ?? ''))
 const version = computed(() => (typeof route.query.version === 'string' ? route.query.version : ''))
 // Data picked in Data or a dataset arrives once, for this workflow, and fills the matching inputs.
 const handoff = useWorkflowLaunchContext().take(workflowId.value)
-const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value), handoff })
+const again = computed(() => (typeof route.query.again === 'string' && route.query.again
+  ? { runId: route.query.again, node: typeof route.query.node === 'string' && route.query.node ? route.query.node : null }
+  : null))
+const { targets, displayName } = useRealmNodes()
+const otherNodes = computed(() => (isDesktop() ? [] : targets.value.filter((node) => !node.isLocal && node.apiBase).map((node) => node.nodeId)))
+const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value), handoff, again, otherNodes })
 const { runTarget } = launch
 // The run belongs to the header group and is counted against it.
 const { myGroups } = useAruna()
@@ -50,7 +59,59 @@ const TARGETS = [
   { value: 'realm', label: 'Realm' },
   { value: 'local', label: 'This computer' },
 ]
-const versionOptions = computed(() => launch.versions.value.map((entry) => ({ value: entry.version, label: entry.version })))
+const versionOptions = computed(() => launch.versions.value.map((entry) => ({
+  value: entry.version,
+  label: `Version ${entry.version}${entry.version === launch.workflow.value?.latest_version ? ', newest' : ''}`,
+})))
+const chosenVersion = computed(() => launch.versions.value.find((entry) => entry.version === launch.version.value) ?? null)
+const hasSettings = computed(() => Boolean(launch.form.value?.children.some((field) => !takesData(field))))
+
+// The node checks WRITE on the group's workflows when a run starts; a workflow of the header group
+// that the caller may not change says the same in advance.
+const readOnly = computed(() => launch.workflow.value?.group_id === activeGroupId.value && launch.workflow.value?.can_write === false)
+
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '')
+const filledText = computed(() => {
+  const from = launch.filledFrom.value
+  if (!from) return ''
+  const when = from.created ? formatDateTime(from.created) : 'an earlier date'
+  if (from.withInputs) return `Filled in from the run of ${when}. Check the inputs. Nothing starts until you press Run.`
+  const kept = from.kept.length ? ` ${list(from.kept)} ${from.kept.length === 1 ? 'is' : 'are'} taken over.` : ' No setting differs from the defaults.'
+  return `Settings of the run of ${when}.${kept}`
+})
+const lostText = computed(() => {
+  const lost = launch.filledFrom.value?.lost ?? []
+  return lost.length ? `${list(lost)} ${lost.length === 1 ? 'does' : 'do'} not exist in version ${launch.version.value} or ${lost.length === 1 ? 'has' : 'have'} other choices there, so ${lost.length === 1 ? 'it is' : 'they are'} back at the default.` : ''
+})
+const versionText = computed(() => {
+  const note = launch.versionNote.value
+  if (!note) return ''
+  const parts: string[] = []
+  if (note.lost.length) parts.push(`${list(note.lost)} ${note.lost.length === 1 ? 'does' : 'do'} not exist in version ${note.version}, so ${note.lost.length === 1 ? 'it is' : 'they are'} left out.`)
+  if (note.left.length) parts.push(`${formatCount(note.left.length)} chosen ${note.left.length === 1 ? 'input fits' : 'inputs fit'} no input of version ${note.version}.`)
+  return parts.join(' ')
+})
+
+const earlierOptions = computed(() => [
+  { value: '', label: 'Use the settings of an earlier run' },
+  ...launch.earlier.value.map((entry) => ({
+    value: entry.run.run_id,
+    label: `${entry.run.created_at ? formatDateTime(entry.run.created_at) : 'Date unknown'}, version ${entry.run.version}, ${runStateLabel(entry.run.state).toLowerCase()}`,
+  })),
+])
+// The completed runs of the workflow and how long they took, from the runs the nodes hold.
+const earlierText = computed(() => {
+  const done = launch.earlier.value.filter((entry) => entry.run.state === 'succeeded')
+  const spans = done.map((entry) => Date.parse(entry.run.finished_at ?? '') - Date.parse(entry.run.started_at ?? entry.run.created_at ?? ''))
+    .filter((ms) => Number.isFinite(ms) && ms >= 0).sort((left, right) => left - right)
+  if (!done.length) return launch.earlier.value.length ? 'No completed runs yet.' : ''
+  const holders = new Set(done.map((entry) => entry.run.node_id ?? entry.holder))
+  const where = holders.size === 1 && [...holders][0] ? ` on ${displayName([...holders][0]!)}` : ''
+  const runs = done.length === 1 ? `1 completed run${where}` : `${formatCount(done.length)} completed runs${where}`
+  if (!spans.length) return `${runs}.`
+  const took = spans.length === 1 || spans[0] === spans[spans.length - 1] ? formatDuration(spans[0]) : `${formatDuration(spans[0])} to ${formatDuration(spans[spans.length - 1])}`
+  return `${runs} took ${took}.`
+})
 function chooseVersion(next: string) {
   void router.replace({ query: { ...route.query, version: next === launch.workflow.value?.latest_version ? undefined : next } })
 }
@@ -74,7 +135,7 @@ function useSheet(written: PinnedInput, files: PinnedInput[]) {
   if (sheet.value) launch.bindSheet(sheet.value.pointer, written, files)
   sheet.value = null
 }
-const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || (!runTarget.local.value && realmOffline.value))
+const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || (!runTarget.local.value && realmOffline.value))
 
 async function run() {
   const started = await launch.submit()
@@ -100,12 +161,43 @@ async function run() {
       <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'The workflow could not be read.'" @retry="launch.reload" />
       <div v-else class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-6">
-          <section class="surface p-5">
-            <SectionHeading title="Inputs" :icon="FileInput">
-              <template v-if="versionOptions.length > 1" #actions>
-                <Select :model-value="launch.version.value" :options="versionOptions" label="Version" aria-label="Version" class="h-8 w-48 font-mono text-xs" @update:model-value="chooseVersion" />
+          <section class="surface p-5" data-about>
+            <SectionHeading title="About this workflow" :icon="Info">
+              <template #actions>
+                <Select v-if="versionOptions.length > 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-56 text-xs" @update:model-value="chooseVersion" />
+                <span v-else class="text-xs text-muted-foreground">Version {{ launch.version.value }}</span>
               </template>
             </SectionHeading>
+            <Notice v-if="launch.unknownVersion.value" tone="warning" class="mb-3">Version {{ launch.unknownVersion.value }} of this workflow is not known. The newest version shows instead.</Notice>
+            <p v-if="launch.workflow.value?.description" class="text-sm text-foreground">{{ launch.workflow.value.description }}</p>
+            <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+              <div>
+                <dt class="text-xs text-muted-foreground">Language</dt>
+                <dd>{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</dd>
+              </div>
+              <div v-if="chosenVersion?.created_at">
+                <dt class="text-xs text-muted-foreground">Saved</dt>
+                <dd>{{ formatDateTime(chosenVersion.created_at) }}</dd>
+              </div>
+              <div v-if="chosenVersion?.message">
+                <dt class="text-xs text-muted-foreground">Change</dt>
+                <dd class="break-words">{{ chosenVersion.message }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="surface p-5">
+            <SectionHeading title="Inputs" :icon="FileInput" />
+            <Notice v-if="launch.fillError.value" tone="warning" class="mb-4" data-fill-error>{{ launch.fillError.value }}</Notice>
+            <Notice v-if="filledText && launch.filledFrom.value?.withInputs" tone="info" class="mb-4" data-again>{{ filledText }}</Notice>
+            <Notice v-if="launch.filledFrom.value?.withInputs && launch.filledFrom.value.left.length" tone="warning" class="mb-4" data-left>
+              {{ formatCount(launch.filledFrom.value.left.length) }} {{ launch.filledFrom.value.left.length === 1 ? 'input of the run fits' : 'inputs of the run fit' }} no input of version {{ launch.version.value }}: {{ launch.filledFrom.value.left.join(', ') }}.
+            </Notice>
+            <Notice v-if="launch.gone.value.length" tone="warning" class="mb-4" data-gone-notice>
+              {{ list(launch.gone.value) }} {{ launch.gone.value.length === 1 ? 'is' : 'are' }} no longer found. Remove {{ launch.gone.value.length === 1 ? 'it' : 'them' }} and choose other data.
+            </Notice>
+            <p v-if="launch.unchecked.value.length" class="mb-4 text-xs text-muted-foreground">Whether {{ list(launch.unchecked.value) }} still {{ launch.unchecked.value.length === 1 ? 'exists' : 'exist' }} could not be checked.</p>
+            <Notice v-if="versionText" tone="info" class="mb-4" data-version-note>{{ versionText }}</Notice>
+            <p v-if="lostText && !hasSettings" class="mb-4 text-xs text-muted-foreground" data-lost>{{ lostText }}</p>
             <Notice v-if="launch.sheetOffer.value && offerField" tone="info" class="mb-4 flex flex-wrap items-center gap-2" data-sheet-offer>
               <span class="flex-1">{{ formatCount(launch.sheetOffer.value.files.length) }} picked FASTQ {{ launch.sheetOffer.value.files.length === 1 ? 'file fits' : 'files fit' }} {{ offerField.title }} as a sample sheet.</span>
               <Button variant="outline" size="sm" @click="reviewSheet(launch.sheetOffer.value.pointer, launch.sheetOffer.value.files)">Review sample sheet</Button>
@@ -119,6 +211,35 @@ async function run() {
               :values="launch.values.value"
               :bindings="launch.bindings.value"
               :diagnostics="launch.byField.value"
+              :gone="launch.gone.value"
+              part="inputs"
+              @set="launch.setField"
+              @bind="(pointer: string, pins: PinnedInput[], many: boolean) => launch.bind(pointer, pins, many)"
+              @sheet="reviewSheet"
+            />
+          </section>
+          <section v-if="hasSettings" class="surface p-5" data-settings>
+            <SectionHeading title="Settings" :icon="SlidersHorizontal">
+              <template v-if="launch.earlier.value.length" #actions>
+                <Select
+                  model-value=""
+                  :options="earlierOptions"
+                  aria-label="Use the settings of an earlier run"
+                  class="h-8 w-72 text-xs"
+                  :disabled="launch.filling.value"
+                  @update:model-value="(value: string) => value && launch.fillSettings(value)"
+                />
+              </template>
+            </SectionHeading>
+            <p v-if="filledText && launch.filledFrom.value && !launch.filledFrom.value.withInputs" class="mb-3 text-xs text-muted-foreground" data-carry>{{ filledText }}</p>
+            <p v-if="lostText" class="mb-3 text-xs text-muted-foreground" data-lost>{{ lostText }}</p>
+            <SchemaForm
+              v-if="launch.form.value"
+              :form="launch.form.value"
+              :values="launch.values.value"
+              :bindings="launch.bindings.value"
+              :diagnostics="launch.byField.value"
+              part="settings"
               @set="launch.setField"
               @bind="(pointer: string, pins: PinnedInput[], many: boolean) => launch.bind(pointer, pins, many)"
               @sheet="reviewSheet"
@@ -153,19 +274,18 @@ async function run() {
             This computer cannot reach the realm now, so a realm run cannot start.{{ runTarget.available.value ? ' Run it on this computer instead.' : '' }}
           </Notice>
           <p v-if="runTarget.local.value" class="text-xs text-muted-foreground">The run reads the pinned versions from the realm and keeps its results on this computer until you publish them.</p>
-          <p v-else-if="launch.routeNode.value" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            Planned and started on <NodeLabel :node-id="launch.routeNode.value" />, which holds the first input.
-          </p>
+          <Notice v-if="readOnly" tone="info" data-read-only>You may read this workflow but not start runs in {{ groupName }}.</Notice>
           <WorkflowPlanPreview
             :plan="launch.plan.value"
             :state="launch.planState.value"
             :error="launch.planError.value"
             :pinned-node="launch.pinnedNode.value"
             :placeable="!runTarget.local.value"
+            :earlier="runTarget.local.value ? '' : earlierText"
             @update:pinned-node="(node: string) => (launch.pinnedNode.value = node)"
           />
           <Notice v-if="launch.submitError.value" tone="error">{{ launch.submitError.value }}</Notice>
-          <Button class="w-full" :disabled="blocked" @click="run">
+          <Button v-if="!readOnly" class="w-full" :disabled="blocked" @click="run">
             <Spinner v-if="launch.submitting.value" label="Starting" class="text-current" />
             <Play v-else class="size-4" />
             Run
