@@ -8,7 +8,7 @@ import { computeArea } from '../compute/store'
 import { json, Refusal, refuse } from '../router'
 import type { SimState } from '../state'
 import type { Bucket, Person } from '../world'
-import { bucketAdmin, bucketRead } from './access'
+import { bucketAdmin, bucketRead, bucketWrite } from './access'
 import { dataArea } from './model'
 
 export const jobRoutes: Record<string, Handler> = {
@@ -64,7 +64,7 @@ export function systemJob(context: Context, person: Person, kind: string, scope:
 async function stagingTarget(context: Context) {
   const body = await readJson<StagingBatchRequest & { key?: string }>(context)
   if (body.node_id && body.node_id !== context.node.id) refuse(400, 'node_id names another node.')
-  const access = bucketRead(context, body.bucket)
+  const access = bucketWrite(context, body.bucket)
   if (access.group.id !== body.group_id) refuse(404, 'The bucket belongs to another group.')
   const connector = dataArea(context.state).connectors.find((entry) => entry.connector_id === body.connector_id && entry.group_id === access.group.id && entry.nodeSlug === context.node.slug)
   if (!connector) throw new Refusal(404, 'The connector is not registered on this node.', 'connector_not_found')

@@ -11,7 +11,7 @@ import type { SimState } from '../state'
 import type { ObjectVersion } from '../storage'
 import type { Bucket } from '../world'
 import { originOf } from '../areas/data'
-import { bucketAdmin, bucketRead, type BucketAccess } from './access'
+import { bucketAdmin, bucketRead, bucketWrite, type BucketAccess } from './access'
 import { dataArea } from './model'
 import { zipArchive, type ZipEntry } from './zip'
 
@@ -72,8 +72,7 @@ function locations(context: Context): Response {
 // The copy is fetched from the holding node, which is in the realm; it is in place at once.
 async function replicate(context: Context): Promise<Response> {
   const body = await readJson<ReplicateBlobRequest>(context)
-  const access = bucketRead(context, body.bucket)
-  if (!access.group.members.includes(access.person.id)) refuse(403, 'Forbidden')
+  const access = bucketWrite(context, body.bucket)
   if (body.version_id && !body.path) refuse(400, 'A version id needs a path.')
   const target = context.state.world.nodes.find((node) => node.id === body.node_id) ?? refuse(400, 'Malformed destination node id')
   const versions = body.path ? [versionOf(context, access, body.path, body.version_id ?? null)] : context.state.store.list(access.bucket, '', '', '', 100_000).objects

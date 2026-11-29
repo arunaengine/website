@@ -19,7 +19,7 @@ import { rootOf, textOf, typesOf } from '../datasets/crate'
 import { datasetStore } from '../datasets/store'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
-import { bucketAdmin, bucketRead, type BucketAccess } from './access'
+import { bucketAdmin, bucketRead, bucketWrite, type BucketAccess } from './access'
 import { dataArea, profileOf } from './model'
 
 export const fileRoutes: Record<string, Handler> = {
@@ -121,8 +121,7 @@ function sourceHealth(context: Context): Response {
 }
 
 async function editSources(context: Context): Promise<Response> {
-  const access = bucketRead(context)
-  if (!access.group.members.includes(access.person.id)) refuse(403, 'Forbidden')
+  const access = bucketWrite(context)
   const body = await readJson<{ connector_id?: string; key?: string; prefix?: string }>(context)
   if (context.url.pathname.endsWith('/add')) {
     const connector = dataArea(context.state).connectors.find((entry) => entry.connector_id === body.connector_id && entry.group_id === access.group.id && entry.nodeSlug === context.node.slug)
@@ -260,7 +259,7 @@ function listObjects(context: Context): Response {
 const MAX_TEXT_BYTES = 1024 * 1024
 
 async function writeText(context: Context): Promise<Response> {
-  const access = bucketRead(context)
+  const access = bucketWrite(context)
   const body = await readJson<{ key?: string; text?: string; content_type?: string }>(context)
   const key = body.key ?? ''
   if (!key || key.startsWith('/') || key.split('/').some((part) => part === '..')) refuse(400, 'The key is not a valid object key')

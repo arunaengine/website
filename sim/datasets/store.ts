@@ -38,7 +38,7 @@ export class DatasetStore {
   /** WRITE on the document's permission path: the group's admin and user roles grant it. */
   writable(id: string, person: Person): SimDocument {
     const document = this.readable(id, person)
-    if (!this.isMember(document.groupId, person)) refuse(403, 'Forbidden')
+    if (!this.isWriter(document.groupId, person)) refuse(403, 'Forbidden')
     return document
   }
 
@@ -48,6 +48,11 @@ export class DatasetStore {
 
   isMember(groupId: string, person: Person): boolean {
     return this.state.world.groups.some((group) => group.id === groupId && group.members.includes(person.id))
+  }
+
+  /** WRITE on the group's metadata: the admin and user roles, never the viewer role. */
+  isWriter(groupId: string, person: Person): boolean {
+    return this.isMember(groupId, person) && !this.state.group(groupId).viewers.includes(person.id)
   }
 
   visible(person: Person | null): SimDocument[] {

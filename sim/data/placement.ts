@@ -19,7 +19,7 @@ import type {
 import { readJson, signedIn, type Context, type Handler } from '../context'
 import { json, Refusal, refuse } from '../router'
 import type { SimState } from '../state'
-import type { Bucket, Group, Person } from '../world'
+import { writersOf, type Bucket, type Group, type Person } from '../world'
 import { bucketRead, realmConfig, type BucketAccess } from './access'
 import { dataArea, policyDigest, profileOf, refOf, type BucketProfile } from './model'
 
@@ -59,7 +59,7 @@ function placementReader(context: Context, write = false): PlacementAccess {
   // Each member node of a distributed bucket keeps its own record and placement default.
   if (profileOf(state, bucket).replica !== context.node.slug) state.requireOwner(bucket, context.node, context.url.pathname)
   const group = state.group(bucket.groupId)
-  const allowed = person.realmAdmin || (write ? group.admins.includes(person.id) : group.members.includes(person.id))
+  const allowed = person.realmAdmin || (write ? group.admins : writersOf(group)).includes(person.id)
   if (!allowed) refuse(403, 'Forbidden')
   return { person, bucket, group, profile: profileOf(state, bucket) }
 }
@@ -217,7 +217,8 @@ function coverageCount(context: Context, start: boolean) {
 function listPolicies(context: Context): Response {
   const person = signedIn(context)
   const groupId = context.url.searchParams.get('group_id')
-  if (groupId) context.state.requireMember(person, context.state.group(groupId))
+  // READ on the group's admin path: its admin and user roles, never the viewer role.
+  if (groupId) context.state.requireWriter(person, context.state.group(groupId))
   else context.state.requireRealmAdmin(person)
   const limit = Math.min(200, Math.max(1, Number(context.url.searchParams.get('limit')) || 50))
   const cursor = context.url.searchParams.get('cursor') ?? ''

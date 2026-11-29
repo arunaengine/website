@@ -7,7 +7,7 @@ import type { SimState } from '../state'
 import type { Person, WorldNode } from '../world'
 import { checkValues } from './check'
 import type { RunEntry, StepPlan } from './runs'
-import { canWrite, requireUlid, versionOf, visibleWorkflow, type VersionEntry, type WorkflowEntry } from './store'
+import { canChange, requireUlid, versionOf, visibleWorkflow, type VersionEntry, type WorkflowEntry } from './store'
 
 const STAGE_BYTES_PER_SECOND = 50 * 1024 * 1024
 
@@ -37,7 +37,7 @@ export function checkRequest(context: Context, person: Person, body: WorkflowRun
     if (bucket.nodeSlug === context.node.slug && !state.group(bucket.groupId).members.includes(person.id)) refuse(403, 'Forbidden')
   }
   if (start) {
-    if (!canWrite(person, state, body.group_id)) refuse(403, 'Forbidden')
+    if (!canChange(person, state, body.group_id)) refuse(403, 'Forbidden')
     const output = body.output ?? refuse(400, 'a run needs an output bucket')
     const bucket = state.world.buckets.find((entry) => entry.name === output.bucket) ?? refuse(400, `the output bucket ${output.bucket} does not exist`)
     if (!state.group(bucket.groupId).members.includes(person.id)) refuse(403, 'Forbidden')

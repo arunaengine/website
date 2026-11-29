@@ -116,7 +116,7 @@ async function preflight(context: Context): Promise<Response> {
   let resolved = true
   if (target?.kind === 'bucket_prefix' && target.bucket) {
     const bucket = state.world.buckets.find((entry) => entry.name === target.bucket) ?? refuse(404, 'Not found')
-    if (!store.isMember(bucket.groupId, person)) refuse(403, 'Forbidden')
+    if (!store.isWriter(bucket.groupId, person)) refuse(403, 'Forbidden')
     const versions = state.store.listVersions(bucket, target.prefix ?? '').filter((version) => !version.deleteMarker)
     resolved = versions.length <= 128
     const node = state.node(bucket.nodeSlug)

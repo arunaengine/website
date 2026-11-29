@@ -6,7 +6,7 @@ import type { Person } from '../world'
 import { portFit, readDefinition, toolSummary, type ToolDefinition, type ToolRecord } from './catalog'
 import { inspectComposed, inspectFiles } from './check'
 import { readSource } from './sources'
-import { canWrite, cursorPage, requireUlid, versionOf, visibleWorkflow, workflowArea } from './store'
+import { canChange, canWrite, cursorPage, requireUlid, versionOf, visibleWorkflow, workflowArea } from './store'
 
 export const toolRoutes: Record<string, Handler> = {
   'GET /compute/tools': listTools,
@@ -20,7 +20,7 @@ export const toolRoutes: Record<string, Handler> = {
     const person = signedIn(context)
     const copies = readableCopies(context, person)
     if (!copies.length) refuse(404, 'Not found')
-    const own = copies.filter((tool) => canWrite(person, context.state, tool.groupId))
+    const own = copies.filter((tool) => canChange(person, context.state, tool.groupId))
     if (!own.length) refuse(403, 'Forbidden')
     const area = workflowArea(context.state)
     area.tools = area.tools.filter((tool) => !own.includes(tool))
@@ -73,7 +73,7 @@ async function createTool(context: Context): Promise<Response> {
   const person = signedIn(context)
   const body = await readJson<{ group_id?: string; definition?: unknown }>(context)
   requireUlid(body.group_id ?? '', 'group_id')
-  if (!canWrite(person, context.state, body.group_id!)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, body.group_id!)) refuse(403, 'Forbidden')
   const definition = readDefinition(body.definition) ?? refuse(400, 'the definition needs id, version and title')
   const area = workflowArea(context.state)
   if (area.tools.some((tool) => tool.groupId === body.group_id && tool.definition.id === definition.id && tool.definition.version === definition.version)) {
@@ -89,7 +89,7 @@ async function extractTools(context: Context): Promise<Response> {
   const person = signedIn(context)
   const body = await readJson<ExtractRequest>(context)
   requireUlid(body.group_id ?? '', 'group_id')
-  if (!canWrite(person, context.state, body.group_id)) refuse(403, 'Forbidden')
+  if (!(body.save ? canChange : canWrite)(person, context.state, body.group_id)) refuse(403, 'Forbidden')
   const area = workflowArea(context.state)
   const catalog = area.tools.filter((tool) => tool.groupId === body.group_id)
   const source = body.source ?? refuse(400, 'name the source of the tools')

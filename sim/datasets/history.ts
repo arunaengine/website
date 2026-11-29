@@ -337,7 +337,7 @@ async function setLocation(context: Context): Promise<Response> {
   const fallback = `datasets-${document.groupId.toLowerCase()}`
   if (bucketName !== fallback) {
     const bucket = context.state.world.buckets.find((entry) => entry.name === bucketName && entry.nodeSlug === context.node.slug) ?? refuse(404, 'Not found')
-    if (!store.isMember(bucket.groupId, person)) refuse(403, 'Forbidden')
+    if (!store.isWriter(bucket.groupId, person)) refuse(403, 'Forbidden')
   }
   document.location = { bucket: bucketName, prefix: normalized, default: false }
   context.state.changed()

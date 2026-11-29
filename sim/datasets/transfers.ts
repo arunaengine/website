@@ -95,7 +95,7 @@ async function submitImport(context: Context): Promise<Response> {
   if (!name || !groupId || !path?.trim()) refuse(400, 'Bucket, prefix and metadata path must be given.')
   const bucket = context.state.world.buckets.find((entry) => entry.name === name && entry.nodeSlug === context.node.slug) ?? refuse(404, 'The target bucket is not on this node.')
   const group = context.state.group(groupId)
-  if (bucket.groupId !== group.id || !group.members.includes(person.id)) refuse(403, 'You may not write to that group, bucket or prefix.')
+  if (bucket.groupId !== group.id || !group.members.includes(person.id) || group.viewers.includes(person.id)) refuse(403, 'You may not write to that group, bucket or prefix.')
   const store = datasetStore(context.state)
   if ([...store.documents.values()].some((document) => document.groupId === group.id && document.path === path.trim())) refuse(409, 'The metadata path already exists.')
   if (activeTransfers(context.state, person) >= MAX_ACTIVE) refuse(409, 'Too many RO-Crate transfers are active.')

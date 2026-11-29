@@ -8,7 +8,7 @@ import type { SimState } from '../state'
 import type { Person } from '../world'
 import { checkValues, inspectComposed, inspectFiles } from './check'
 import { inspectSource, readSource, type SourceBody } from './sources'
-import { canRead, canWrite, cursorPage, digestOf, requireUlid, versionOf, visibleWorkflow, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
+import { canChange, canRead, canWrite, cursorPage, digestOf, requireUlid, versionOf, visibleWorkflow, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
 
 // MAX_BODY_SIZE of the node (aruna-core listener.rs): its REST body limit unless the operator sets
 // MAX_HTTP_BODY_SIZE. Axum refuses a longer body with 413 and plain text before the handler runs.
@@ -57,7 +57,7 @@ export function workflowSummary(state: SimState, person: Person, workflow: Workf
     edam_formats: [...new Set(workflow.versions.flatMap((version) => version.inspection.formats))],
     updated_at: isoTime(workflow.updatedAtMs),
     created_by: workflow.createdBy,
-    can_write: canWrite(person, state, workflow.groupId),
+    can_write: canChange(person, state, workflow.groupId),
     ...(workflow.automationId ? { automation_id: workflow.automationId } : {}),
   }
 }
@@ -118,7 +118,7 @@ function listWorkflows(context: Context): Response {
 /** Stores a workflow with its first version; the one save of a workflow with its automation uses it too. */
 export function addWorkflow(context: Context, person: Person, body: { group_id: string; name?: string; description?: string | null; language?: WorkflowLanguage; visibility?: 'group' | 'public'; message?: string | null } & SourceBody): { workflow: WorkflowEntry; version: VersionEntry } {
   requireUlid(body.group_id ?? '', 'group_id')
-  if (!canWrite(person, context.state, body.group_id)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, body.group_id)) refuse(403, 'Forbidden')
   const name = body.name?.trim() || refuse(400, 'a workflow needs a name')
   const source = readSource(context, person, body, body.language)
   const area = workflowArea(context.state)
@@ -161,7 +161,7 @@ async function createWorkflow(context: Context): Promise<Response> {
 
 /** The next version of a workflow the caller may write, from one source of the workflow's language. */
 export function nextVersion(context: Context, person: Person, workflow: WorkflowEntry, body: SourceBody & { message?: string | null }): VersionEntry {
-  if (!canWrite(person, context.state, workflow.groupId)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, workflow.groupId)) refuse(403, 'Forbidden')
   const source = readSource(context, person, body, undefined, workflow.language)
   const number = workflow.versions.length + 1
   const area = workflowArea(context.state)
@@ -192,7 +192,7 @@ async function createVersion(context: Context): Promise<Response> {
 async function patchWorkflow(context: Context): Promise<Response> {
   const person = signedIn(context)
   const workflow = readable(context)
-  if (!canWrite(person, context.state, workflow.groupId)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, workflow.groupId)) refuse(403, 'Forbidden')
   const body = await readJson<WorkflowPatch>(context)
   if (body.name !== undefined) workflow.name = body.name.trim() || refuse(400, 'a workflow needs a name')
   if (body.description !== undefined) workflow.description = body.description?.trim() || null
@@ -205,7 +205,7 @@ async function patchWorkflow(context: Context): Promise<Response> {
 function deleteWorkflow(context: Context): Response {
   const person = signedIn(context)
   const workflow = readable(context)
-  if (!canWrite(person, context.state, workflow.groupId)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, workflow.groupId)) refuse(403, 'Forbidden')
   const area = workflowArea(context.state)
   area.workflows = area.workflows.filter((entry) => entry !== workflow)
   context.state.changed()

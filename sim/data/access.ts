@@ -25,6 +25,13 @@ export function bucketRead(context: Context, name = context.params.bucket!): Buc
   return { person, bucket, group, profile, admin: group.admins.includes(person.id) }
 }
 
+/** WRITE on the bucket: the group's admin and user roles; the viewer role only reads. */
+export function bucketWrite(context: Context, name = context.params.bucket!): BucketAccess {
+  const access = bucketRead(context, name)
+  context.state.requireWriter(access.person, access.group)
+  return access
+}
+
 /** WRITE on the owning group's admin path, which the bucket's settings take. */
 export function bucketAdmin(context: Context, name = context.params.bucket!): BucketAccess {
   const access = bucketRead(context, name)

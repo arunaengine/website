@@ -7,7 +7,7 @@ import type { Person } from '../world'
 import { deliver, nextChange, runEvents, taskLog } from './events'
 import { admitRun, checkRequest, planRun } from './launch'
 import { isActive, runBody, runState, stepSummaries, taskBody, tasksAt, type RunEntry } from './runs'
-import { canWrite, workflowArea } from './store'
+import { canChange, workflowArea } from './store'
 
 const KEEP_ALIVE_MS = 20_000
 
@@ -48,7 +48,7 @@ export const runRoutes: Record<string, Handler> = {
     if (!isActive(runState(run, now)) || run.cancelAtMs !== null) refuse(409, 'the run already ended')
     run.cancelAtMs = now
     context.state.changed()
-    return json(runBody(context.state, run, now, context.node.slug, canWrite(person, context.state, run.groupId)), 202)
+    return json(runBody(context.state, run, now, context.node.slug, canChange(person, context.state, run.groupId)), 202)
   },
   'POST /compute/workflow-runs/{run_id}/resume': (context) => followUp(context, 'resume'),
   'POST /compute/workflow-runs/{run_id}/repeat': (context) => followUp(context, 'repeat'),
@@ -91,7 +91,7 @@ export function heldRun(context: Context, id = context.params.run_id!): { person
 
 function writableRun(context: Context): { person: Person; run: RunEntry } {
   const held = heldRun(context)
-  if (!canWrite(held.person, context.state, held.run.groupId)) refuse(403, 'Forbidden')
+  if (!canChange(held.person, context.state, held.run.groupId)) refuse(403, 'Forbidden')
   return held
 }
 
@@ -100,7 +100,7 @@ export function snapshot(context: Context, person: Person, run: RunEntry): Workf
   const now = state.now()
   deliver(state, run, now)
   return {
-    ...runBody(state, run, now, context.node.slug, canWrite(person, state, run.groupId)),
+    ...runBody(state, run, now, context.node.slug, canChange(person, state, run.groupId)),
     steps: stepSummaries(state, run, now),
     values: run.values,
     inputs: run.inputs,
@@ -164,7 +164,7 @@ function listRuns(context: Context): Response {
   const page = after.slice(0, limit)
   for (const run of page) deliver(context.state, run, now)
   return json({
-    items: page.map((run) => runBody(context.state, run, now, context.node.slug, canWrite(person, context.state, run.groupId))),
+    items: page.map((run) => runBody(context.state, run, now, context.node.slug, canChange(person, context.state, run.groupId))),
     next_cursor: after.length > limit ? page[page.length - 1]!.id : null,
     total: all.length,
   })

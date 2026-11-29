@@ -22,11 +22,11 @@ const RUNTIMES: Record<string, { image: string; env: Record<string, string> }> =
   'deno-notebook': { image: 'ghcr.io/arunaengine/aruna-session-deno:0.1.0', env: { DENO_DIR: '.deno-cache' } },
 }
 
-/** The group a run is for; the caller needs write rights there, which every member has. */
+/** The group a run is for; the caller needs WRITE on its data, which the viewer role lacks. */
 function writableGroup(context: Context, person: Person, groupId: string | undefined): string {
   if (!groupId) refuse(400, `a \`${GROUP_TAG}\` tag is required for bearer authentication`)
   const group = context.state.world.groups.find((entry) => entry.id === groupId) ?? refuse(403, 'Forbidden')
-  context.state.requireMember(person, group)
+  context.state.requireWriter(person, group)
   return group.id
 }
 

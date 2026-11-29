@@ -11,7 +11,7 @@ import type { QuarantineInspect, QuarantinePage, QuarantineRecord } from '../../
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
-import type { Bucket, Person } from '../world'
+import { writersOf, type Bucket, type Person } from '../world'
 import { bucketRead, noContent, realmConfig } from './access'
 import { dataArea, type QuarantineRow, type SimSync } from './model'
 
@@ -135,7 +135,7 @@ async function createSync(context: Context): Promise<Response> {
   const source = bucketRead(context, body.source.bucket).bucket
   const targetNode = context.state.world.nodes.find((node) => node.id === body.target.node_id) ?? refuse(404, 'The target node is unknown.')
   const target = context.state.world.buckets.find((bucket) => bucket.name === body.target.bucket && bucket.nodeSlug === targetNode.slug) ?? refuse(404, 'The target node does not know the target bucket.')
-  if (!context.state.group(target.groupId).members.includes(person.id)) refuse(403, 'No WRITE on the target bucket.')
+  if (!writersOf(context.state.group(target.groupId)).includes(person.id)) refuse(403, 'No WRITE on the target bucket.')
   const from = endpoint(body.source.prefix)
   const to = endpoint(body.target.prefix)
   if (source.name === target.name && from === to) refuse(400, 'The endpoints are identical.')
@@ -180,7 +180,7 @@ function deleteSync(context: Context): Response {
   const sync = ownSync(context, false)
   const { source, target } = ends(context.state, sync)
   const here = source?.nodeSlug === context.node.slug ? source : target
-  if (!here || !context.state.group(here.groupId).members.includes(signedIn(context).id)) refuse(403, 'No WRITE on the bucket of this node.')
+  if (!here || !writersOf(context.state.group(here.groupId)).includes(signedIn(context).id)) refuse(403, 'No WRITE on the bucket of this node.')
   const area = dataArea(context.state)
   area.syncs.splice(area.syncs.indexOf(sync), 1)
   context.state.changed()

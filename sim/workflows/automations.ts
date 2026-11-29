@@ -7,7 +7,7 @@ import { json, refuse, Refusal } from '../router'
 import type { Person } from '../world'
 import { createdBody, addWorkflow, nextVersion, workflowSummary } from './registry'
 import { daysText, isWidening, needsOf, normalSpec, pinSpec, specProblem, type Spec } from './rules'
-import { canWrite, requireUlid, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
+import { canChange, canWrite, requireUlid, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
 
 export interface AutomationEntry {
   id: string
@@ -87,6 +87,13 @@ export function readable(context: Context, id = context.params.automation_id!): 
     refuse(404, 'Not found')
   }
   return { person, automation }
+}
+
+/** The automation for a change: WRITE on its group, which the viewer role lacks. */
+export function changeable(context: Context, id = context.params.automation_id!): { person: Person; automation: AutomationEntry } {
+  const held = readable(context, id)
+  if (!canChange(held.person, context.state, held.automation.groupId)) refuse(403, 'Forbidden')
+  return held
 }
 
 const SCOPE_TEXT: Record<string, string> = { node: 'on this node', realm: 'in this realm', group: 'for this group' }
@@ -187,7 +194,7 @@ async function createAutomation(context: Context): Promise<Response> {
   requireUlid(body.group_id ?? '', 'group_id')
   validName(body.name)
   requireFeatures(context, body.group_id, ['automations'], checkedSpec(body.spec))
-  if (!canWrite(person, context.state, body.group_id)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, body.group_id)) refuse(403, 'Forbidden')
   const automation = draftOf(context, person, body)
   const workflow = linkWorkflow(context, automation, body.workflow_id ?? null)
   workflowArea(context.state).automations.push(automation)
@@ -214,7 +221,7 @@ function applyUpdate(automation: AutomationEntry, person: Person, now: number, c
 
 async function patchAutomation(context: Context): Promise<Response> {
   const { person, automation } = readable(context)
-  if (!canWrite(person, context.state, automation.groupId)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, automation.groupId)) refuse(403, 'Forbidden')
   const body = await readJson<{ expected_revision?: number; name?: string; description?: string; spec?: unknown; workflow_id?: string | null }>(context)
   if (typeof body.expected_revision !== 'number') refuse(400, 'expected_revision is required')
   checkRevision(automation, body.expected_revision)
@@ -229,7 +236,7 @@ async function patchAutomation(context: Context): Promise<Response> {
 
 async function deleteAutomation(context: Context): Promise<Response> {
   const { person, automation } = readable(context)
-  if (!canWrite(person, context.state, automation.groupId)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, automation.groupId)) refuse(403, 'Forbidden')
   const area = workflowArea(context.state)
   if (area.firings.some((firing) => firing.automationId === automation.id && ['running', 'waiting_for_approval', 'needs_attention', 'cancelling'].includes(firing.state))) {
     refuse(409, 'cannot delete automation while active firings exist')
@@ -248,6 +255,7 @@ async function lifecycle(context: Context, change: 'request' | 'approve' | 'reje
   const { person, automation } = readable(context)
   const group = context.state.group(automation.groupId)
   if ((change === 'approve' || change === 'reject') && !group.admins.includes(person.id) && !person.realmAdmin) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, group.id) && !person.realmAdmin) refuse(403, 'Forbidden')
   const body = await readJson<{ expected_revision?: number | null }>(context).catch(() => ({ expected_revision: null }))
   if (change === 'request' || change === 'approve') requireFeatures(context, automation.groupId, ['automations'], automation.pending?.spec ?? automation.spec)
   if (change === 'resume') requireFeatures(context, automation.groupId, ['automations'], automation.spec)
@@ -395,7 +403,7 @@ async function saveBundle(context: Context): Promise<Response> {
   const person = signedIn(context)
   const body = await readJson<SaveBody>(context)
   requireUlid(body.group_id ?? '', 'group_id')
-  if (!canWrite(person, context.state, body.group_id)) refuse(403, 'Forbidden')
+  if (!canChange(person, context.state, body.group_id)) refuse(403, 'Forbidden')
   const area = workflowArea(context.state)
   const spec = checkedSpecLoose(body.automation?.spec)
   requireFeatures(context, body.group_id, ['workflows', 'automations'], spec)

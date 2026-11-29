@@ -11,12 +11,12 @@ export const connectorRoutes: Record<string, Handler> = {
   'GET /data/groups/{group_id}/connectors': listConnectors,
   'POST /data/groups/{group_id}/connectors': createConnector,
   'POST /data/groups/{group_id}/connectors/check': checkInline,
-  'GET /data/groups/{group_id}/connectors/{connector_id}': (context) => json(summary(ownConnector(context))),
+  'GET /data/groups/{group_id}/connectors/{connector_id}': (context) => json(summary(ownConnector(context, false))),
   'PUT /data/groups/{group_id}/connectors/{connector_id}': replaceConnector,
   'DELETE /data/groups/{group_id}/connectors/{connector_id}': deleteConnector,
-  'POST /data/groups/{group_id}/connectors/{connector_id}/check': (context) => (ownConnector(context), json(unreachable())),
+  'POST /data/groups/{group_id}/connectors/{connector_id}/check': (context) => (ownConnector(context, false), json(unreachable())),
   'GET /data/groups/{group_id}/connectors/{connector_id}/entries': (context) => {
-    ownConnector(context)
+    ownConnector(context, false)
     const path = context.url.searchParams.get('path') ?? ''
     if (path.startsWith('/') || path.split('/').includes('..')) refuse(400, 'The path escapes the connector root.')
     throw new Refusal(502, 'The source refused the listing: connector is unreachable', 'Bad gateway')
@@ -33,8 +33,9 @@ function summary(connector: SimConnector): SourceConnectorSummary {
 }
 
 // The group's data path: members read it, and the user and admin roles both write it.
-function ownConnector(context: Context): SimConnector {
-  const { group } = groupAccess(context, false)
+function ownConnector(context: Context, change = true): SimConnector {
+  const { person, group } = groupAccess(context, false)
+  if (change) context.state.requireWriter(person, group)
   return dataArea(context.state).connectors.find((entry) => entry.connector_id === context.params.connector_id && entry.group_id === group.id && entry.nodeSlug === context.node.slug) ?? refuse(404, 'Not found')
 }
 
@@ -62,6 +63,7 @@ function validConnector(body: SourceConnectorRequest) {
 
 async function createConnector(context: Context): Promise<Response> {
   const { person, group } = groupAccess(context, false)
+  context.state.requireWriter(person, group)
   const body = await readJson<SourceConnectorRequest & { connector_id?: string }>(context)
   validConnector(body)
   const area = dataArea(context.state)
@@ -103,7 +105,8 @@ function deleteConnector(context: Context): Response {
 }
 
 async function checkInline(context: Context): Promise<Response> {
-  groupAccess(context, false)
+  const { person, group } = groupAccess(context, false)
+  context.state.requireWriter(person, group)
   validConnector(await readJson<SourceConnectorRequest>(context))
   return json(unreachable())
 }

@@ -139,7 +139,7 @@ async function createDocument(context: Context): Promise<Response> {
   if (typeof body.group_id !== 'string' || !ULID.test(body.group_id)) refuse(400, 'Bad request')
   const path = typeof body.path === 'string' ? body.path.replace(/^\/+|\/+$/g, '') : ''
   if (!path) refuse(400, 'Bad request')
-  if (!store.isMember(body.group_id, person)) refuse(403, 'Forbidden')
+  if (!store.isWriter(body.group_id, person)) refuse(403, 'Forbidden')
   if (fromCrate && (!body.rocrate || typeof body.rocrate !== 'object' || Array.isArray(body.rocrate))) refuse(400, 'Bad request')
   const crate = fromCrate ? (body.rocrate as Crate) : scaffold(body)
   const refused = admission(store, crate, body.group_id, path)

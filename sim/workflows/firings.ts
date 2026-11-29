@@ -3,7 +3,7 @@
 import type { WorkflowRunRequest } from '../../src/lib/api/workflows'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse, Refusal } from '../router'
-import { readable, requireFeatures, type AutomationEntry } from './automations'
+import { changeable, readable, requireFeatures, type AutomationEntry } from './automations'
 import { admitRun, checkRequest, computeNode, planRun } from './launch'
 import { effective, evaluate, needsOf, stageOrder, type Check, type Spec } from './rules'
 import { runState } from './runs'
@@ -71,7 +71,7 @@ export const firingRoutes: Record<string, Handler> = {
   },
   'POST /compute/automations/{automation_id}/events/start': startKept,
   'GET /compute/automation-runs': listFirings,
-  'GET /compute/automation-runs/{firing_id}': (context) => json(firingBody(heldFiring(context).firing)),
+  'GET /compute/automation-runs/{firing_id}': (context) => json(firingBody(heldFiring(context, false).firing)),
   'POST /compute/automation-runs/{firing_id}/cancel': cancelFiring,
   'POST /compute/automation-runs/{firing_id}/resolve': resolveStage,
   'POST /compute/automation-runs/{firing_id}/resume': resumeFiring,
@@ -100,9 +100,9 @@ export function firingBody(firing: FiringEntry) {
   }
 }
 
-function heldFiring(context: Context): { firing: FiringEntry; automation: AutomationEntry } {
+function heldFiring(context: Context, change = true): { firing: FiringEntry; automation: AutomationEntry } {
   const firing = workflowArea(context.state).firings.find((entry) => entry.id === context.params.firing_id) ?? refuse(404, 'Not found')
-  const { automation } = readable(context, firing.automationId)
+  const { automation } = change ? changeable(context, firing.automationId) : readable(context, firing.automationId)
   advance(context, firing)
   return { firing, automation }
 }
@@ -168,7 +168,7 @@ class SkippedStart extends Error {
 }
 
 async function startManual(context: Context): Promise<Response> {
-  const { person, automation } = readable(context)
+  const { person, automation } = changeable(context)
   const body = await readJson<{ values?: unknown }>(context).catch(() => ({ values: undefined }))
   requireFeatures(context, automation.groupId, ['automations'])
   if (automation.lifecycle !== 'active') return json({ error: 'automation must be active to start', code: 'Conflict' }, 409)
@@ -184,7 +184,7 @@ async function startManual(context: Context): Promise<Response> {
 }
 
 async function startKept(context: Context): Promise<Response> {
-  const { automation } = readable(context)
+  const { automation } = changeable(context)
   const body = await readJson<{ event_ids?: string[] }>(context)
   const ids = [...new Set(body.event_ids ?? [])]
   if (!ids.length) refuse(400, 'select at least one event_id')

@@ -55,9 +55,15 @@ export function workflowArea(state: SimState): WorkflowArea {
   return state.area('workflows', () => seedArea(state))
 }
 
-/** WRITE on the group's workflows: every member, as the node's admin and user roles grant it below meta. */
+/** READ on the group's workflows: every member, the viewer role included. */
 export function canWrite(person: Person, state: SimState, groupId: string): boolean {
   return Boolean(state.world.groups.find((group) => group.id === groupId)?.members.includes(person.id))
+}
+
+/** WRITE on the group's workflows: the node's admin and user roles grant it below meta. */
+export function canChange(person: Person, state: SimState, groupId: string): boolean {
+  const group = state.world.groups.find((entry) => entry.id === groupId)
+  return Boolean(group?.members.includes(person.id) && !group.viewers.includes(person.id))
 }
 
 export function canRead(person: Person, state: SimState, workflow: WorkflowEntry): boolean {

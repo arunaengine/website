@@ -29,7 +29,7 @@ export const publishRoutes: Record<string, Handler> = {
   'PUT /metadata/groups/{group_id}/repositories/{connector_id}': replaceConnector,
   'DELETE /metadata/groups/{group_id}/repositories/{connector_id}': deleteConnector,
   'GET /metadata/groups/{group_id}/repositories/{connector_id}/records': (context) => (connectorOf(context), refuse(503, UNAVAILABLE, 'Service unavailable')),
-  'POST /metadata/groups/{group_id}/repositories/{connector_id}/harvests': (context) => (connectorOf(context), refuse(503, UNAVAILABLE, 'Service unavailable')),
+  'POST /metadata/groups/{group_id}/repositories/{connector_id}/harvests': (context) => (connectorOf(context, true), refuse(503, UNAVAILABLE, 'Service unavailable')),
   'POST /metadata/repository/imports': (context) => remoteCall(context, null),
   'POST /metadata/{document_id}/repository/exports': (context) => remoteCall(context, 'repository'),
   'POST /metadata/{document_id}/repository/check': repositoryCheck,
@@ -79,12 +79,12 @@ function kinds(): RepositoryKind[] {
   }]
 }
 
-function groupOf(context: Context) {
+function groupOf(context: Context, change = false) {
   const person = signedIn(context)
   const groupId = context.params.group_id!
   if (!ULID.test(groupId)) refuse(400, 'Bad request')
   const store = datasetStore(context.state)
-  if (!store.isMember(groupId, person)) refuse(403, 'Forbidden')
+  if (!(change ? store.isWriter(groupId, person) : store.isMember(groupId, person))) refuse(403, 'Forbidden')
   return { store, groupId }
 }
 
@@ -93,8 +93,8 @@ function groupConnectors(context: Context): RepositoryConnector[] {
   return [...store.connectors.values()].filter((connector) => connector.group_id === groupId).sort((left, right) => (left.connector_id < right.connector_id ? -1 : 1))
 }
 
-function connectorOf(context: Context): RepositoryConnector {
-  const { store, groupId } = groupOf(context)
+function connectorOf(context: Context, change = false): RepositoryConnector {
+  const { store, groupId } = groupOf(context, change)
   const id = context.params.connector_id!
   if (!ULID.test(id)) refuse(400, 'Bad request')
   const connector = store.connectors.get(id)
@@ -116,7 +116,7 @@ function checkedRequest(body: Partial<RepositoryConnectorRequest>): RepositoryCo
 }
 
 async function createConnector(context: Context): Promise<Response> {
-  const { store, groupId } = groupOf(context)
+  const { store, groupId } = groupOf(context, true)
   const body = checkedRequest(await readJson<Partial<RepositoryConnectorRequest>>(context))
   const at = isoTime(context.state.now())
   const connector: RepositoryConnector = { connector_id: store.newId('connector'), group_id: groupId, name: body.name.trim(), kind: body.kind, endpoint: body.endpoint, community: body.community ?? null, has_secret_config: Boolean(body.secret_config?.token), created_at: at, updated_at: at }
@@ -126,7 +126,7 @@ async function createConnector(context: Context): Promise<Response> {
 }
 
 async function replaceConnector(context: Context): Promise<Response> {
-  const connector = connectorOf(context)
+  const connector = connectorOf(context, true)
   const body = checkedRequest(await readJson<Partial<RepositoryConnectorRequest>>(context))
   if (body.kind !== connector.kind) refuse(400, 'kind: a connector keeps its kind')
   if (body.endpoint !== connector.endpoint && connector.has_secret_config && body.secret_config === undefined) refuse(400, 'secret_config: a changed endpoint needs a new token or its removal')
@@ -137,7 +137,7 @@ async function replaceConnector(context: Context): Promise<Response> {
 }
 
 function deleteConnector(context: Context): Response {
-  const connector = connectorOf(context)
+  const connector = connectorOf(context, true)
   datasetStore(context.state).connectors.delete(connector.connector_id)
   context.state.changed()
   return new Response(null, { status: 204 })
@@ -152,7 +152,7 @@ async function remoteCall(context: Context, nested: string | null): Promise<Resp
   const store = datasetStore(context.state)
   const connector = store.connectors.get(request?.connector_id ?? '')
   if (!connector || connector.group_id !== request?.group_id) refuse(404, 'Not found')
-  if (!store.isMember(connector.group_id, person)) refuse(403, 'Forbidden')
+  if (!store.isWriter(connector.group_id, person)) refuse(403, 'Forbidden')
   return refuse(503, UNAVAILABLE, 'Service unavailable')
 }
 

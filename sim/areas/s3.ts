@@ -16,6 +16,9 @@ export async function handleS3(state: SimState, node: WorldNode, request: Reques
   const method = request.method
   if (!bucketName) return method === 'GET' ? listBuckets(state, node, grant) : s3Error(405, 'MethodNotAllowed', 'The method is not allowed.')
   const name = decodeURIComponent(bucketName)
+  // A member with only the viewer role receives a read-only session.
+  const readOnly = state.world.groups.find((group) => group.id === grant.groupId)?.viewers.includes(grant.userId)
+  if (readOnly && method !== 'GET' && method !== 'HEAD') return s3Error(403, 'AccessDenied', 'Access denied.')
   if (method === 'PUT' && !key && !url.searchParams.has('cors')) return createBucket(state, node, grant, name)
   const bucket = state.world.buckets.find((entry) => entry.name === name)
   if (!bucket) return s3Error(404, 'NoSuchBucket', 'The bucket does not exist.')

@@ -3,7 +3,7 @@ import { readJson, signedIn, type Context, type Handler } from '../context'
 import { createRandom, makeUlid } from '../random'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
-import type { Group, Person } from '../world'
+import { writersOf, type Group, type Person } from '../world'
 import { compile, run, type Value } from './cel'
 
 export const policyRoutes: Record<string, Handler> = {
@@ -77,7 +77,7 @@ function groupOf(context: Context, groupId: string): Group | null {
 
 /** Realm admins hold every grant; a group's admin config is readable by its admins and users. */
 function canRead(person: Person, group: Group | null): boolean {
-  return person.realmAdmin || Boolean(group?.members.includes(person.id))
+  return person.realmAdmin || Boolean(group && writersOf(group).includes(person.id))
 }
 
 function canWrite(person: Person, group: Group | null): boolean {
