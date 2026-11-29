@@ -24,7 +24,7 @@ import MountStep from '@/components/mounts/MountStep.vue'
 import NfsSteps from '@/components/mounts/NfsSteps.vue'
 import TunnelSteps from '@/components/mounts/TunnelSteps.vue'
 import { useListNodes } from '@/components/settings/nodeLists'
-import { featureInEffect, featureLoad, loadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { featureInEffect, featureLoad, loadFeatures, reloadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useAllBuckets } from '@/composables/useAllBuckets'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -104,11 +104,12 @@ watch(place, (value) => rememberPlace(storage, value))
 const system = computed<System | null>(() => (place.value === 'jupyter' ? null : place.value))
 const way = computed(() => (system.value ? wayOf(system.value) : null))
 // aruna-cli works from any network, so it comes first where the node takes the tunnel. The probe
-// stands on its own: a failed read of keys or computers never hides its answer.
+// stands on its own: a failed read of keys or computers never hides its answer. Cloud Files on
+// Windows reads S3 and needs no tunnel, so Windows has aruna-cli either way.
 const tunnel = ref<'checking' | 'on' | 'off' | 'failed' | null>(null)
 const method = ref<'tunnel' | 'direct'>('tunnel')
 const cliApi = computed(() => (node.value ? tunnelAddress(node.value.client.baseUrl ?? '', window.location.origin) : null))
-const tunnelShown = computed(() => tunnel.value === 'on' && Boolean(cliApi.value && node.value?.nodeId))
+const tunnelShown = computed(() => Boolean(cliApi.value && node.value?.nodeId) && (tunnel.value === 'on' || system.value === 'windows'))
 const viaTunnel = computed(() => tunnelShown.value && method.value === 'tunnel')
 const methods = computed(() => [{ value: 'tunnel', label: 'aruna-cli over HTTPS' }, { value: 'direct', label: way.value === 'smb' ? 'Direct SMB' : 'Direct NFS' }])
 
@@ -116,6 +117,9 @@ const methods = computed(() => [{ value: 'tunnel', label: 'aruna-cli over HTTPS'
 const keys = ref<S3CredentialSummary[] | null>(null)
 const hosts = ref<NfsHost[] | null>(null)
 const loadError = ref<string | null>(null)
+// Keys and computers are read apart, so one that fails or waits never holds back the other.
+const keyError = ref<string | null>(null)
+const hostError = ref<string | null>(null)
 // Whether the bucket is kept on this node alone; the automatic mount waits for the answer.
 const distribution = ref<'pending' | 'single' | 'failed'>('pending')
 // One read per opening, account, node address, bucket, folder and group; a newer one aborts it.
@@ -129,6 +133,8 @@ async function load(): Promise<void> {
   keys.value = null
   hosts.value = null
   loadError.value = null
+  keyError.value = null
+  hostError.value = null
   spread.value = false
   distribution.value = 'pending'
   tunnel.value = null
@@ -149,19 +155,35 @@ async function load(): Promise<void> {
     if (!current(mine, epoch, signal)) return
     if (distributed) return void (spread.value = true)
     distribution.value = 'single'
-    const [keyList, hostList] = await Promise.all([
-      listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token }),
-      readAll((cursor) => listHosts(at.client, cursor, signal)),
-    ])
-    if (!current(mine, epoch, signal)) return
-    keys.value = bucketKeys(keyList, groupId, Date.now())
-    hosts.value = hostList.filter((host) => !host.revoked_at_ms)
-    if (!keys.value.some((key) => key.access_key_id === keyId.value)) keyId.value = keys.value[0]?.access_key_id ?? ''
-    if (!hosts.value.some((host) => host.host_id === hostId.value)) hostId.value = hosts.value[0]?.host_id ?? ''
   } catch (cause) {
     if (!current(mine, epoch, signal)) return
     loadError.value = refusal(cause)
-    if (distribution.value === 'pending') distribution.value = 'failed'
+    distribution.value = 'failed'
+    return
+  }
+  void readKeys(at, groupId, mine, epoch, signal)
+  void readHosts(at, mine, epoch, signal)
+}
+
+async function readKeys(at: NonNullable<typeof node.value>, groupId: string, mine: number, epoch: number, signal: AbortSignal): Promise<void> {
+  try {
+    const list = await listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token })
+    if (!current(mine, epoch, signal)) return
+    keys.value = bucketKeys(list, groupId, Date.now())
+    if (!keys.value.some((key) => key.access_key_id === keyId.value)) keyId.value = keys.value[0]?.access_key_id ?? ''
+  } catch (cause) {
+    if (current(mine, epoch, signal)) keyError.value = refusal(cause)
+  }
+}
+
+async function readHosts(at: NonNullable<typeof node.value>, mine: number, epoch: number, signal: AbortSignal): Promise<void> {
+  try {
+    const list = await readAll((cursor) => listHosts(at.client, cursor, signal))
+    if (!current(mine, epoch, signal)) return
+    hosts.value = list.filter((host) => !host.revoked_at_ms)
+    if (!hosts.value.some((host) => host.host_id === hostId.value)) hostId.value = hosts.value[0]?.host_id ?? ''
+  } catch (cause) {
+    if (current(mine, epoch, signal)) hostError.value = refusal(cause)
   }
 }
 
@@ -195,19 +217,28 @@ const folderAccess = computed(() => {
   if (!at || !group.value || !realmId || !node.value?.nodeId) return 'unknown' as const
   return pathAccess(group.value.roles, probePath(realmId, at.groupId, node.value.nodeId, at.bucket, at.prefix))
 })
+// Writing needs WRITE confirmed on the folder; rights this page cannot read mount read only.
 const tunnelAccess = computed(() => {
-  if (folderAccess.value === 'unknown') return mountAccess(groupWrites.value, groupName.value, null)
-  return folderAccess.value === 'read' ? { readOnly: true, reason: `You may only read this folder of ${groupName.value}.` } : { readOnly: false, reason: null }
+  if (folderAccess.value === 'write') return { readOnly: false, reason: null }
+  if (folderAccess.value === 'unknown') return { readOnly: true, reason: `Your rights on this folder of ${groupName.value} are not known here, so it mounts read only.` }
+  return { readOnly: true, reason: `You may only read this folder of ${groupName.value}.` }
 })
 const keysFeature = computed(() => (target.value && node.value?.nodeId ? featureInEffect('s3-keys', target.value.groupId, node.value.nodeId) : 'unknown'))
 // Keys may be made here only where the node and group have S3 keys on; an older node does not say.
 const keysLoad = computed(() => (target.value && node.value?.nodeId ? featureLoad(target.value.groupId, node.value.nodeId) : 'idle'))
 const keysOffered = computed(() => Boolean(shown('s3-keys') && createKey.value && (keysFeature.value === 'on' || keysLoad.value === 'absent')))
 // The steps show once what decides them is read, so a command never shows and then goes away.
-const tunnelSettled = computed(() => distribution.value === 'single' && ['ready', 'failed', 'absent'].includes(keysLoad.value) && (keys.value !== null || loadError.value !== null))
+// Without the tunnel only Cloud Files remains, and it needs neither the key policy nor keys.
+const tunnelSettled = computed(() => distribution.value === 'single'
+  && (tunnel.value !== 'on' || (['ready', 'failed', 'absent'].includes(keysLoad.value) && (keys.value !== null || keyError.value !== null))))
 const autoBlocked = computed(() =>
-  target.value ? autoKeyBlock({ keys: keysFeature.value, access: folderAccess.value, bucket: target.value.bucket, prefix: target.value.prefix, groupName: groupName.value, nodeName: nodeName.value }) : null,
+  target.value
+    ? autoKeyBlock({ keys: keysFeature.value, legacy: keysLoad.value === 'absent', access: folderAccess.value, bucket: target.value.bucket, prefix: target.value.prefix, groupName: groupName.value, nodeName: nodeName.value })
+    : null,
 )
+function policyAgain(): void {
+  if (target.value && node.value?.nodeId) void reloadFeatures(target.value.groupId, node.value.nodeId)
+}
 const more = ref(false)
 const networks = ref('')
 const uid = ref('1000')
@@ -219,14 +250,26 @@ const modeShown = computed(() => mode.value || (readOnly.value ? '0555' : '0755'
 const fresh = ref<{ accessKeyId: string; secret: string } | null>(null)
 const keyOpen = ref(false)
 const enrollOpen = ref(false)
+// A new key and its secret belong to the account, node and group it was made in; a late answer
+// after any of them changed is dropped.
+const keyContext = () => JSON.stringify([sessionEpoch.value, node.value?.nodeId, node.value?.client.baseUrl, target.value?.groupId])
+let sentKey: { context: string; id: string; groupId: string } | null = null
 const createKey = computed(() => {
   const at = node.value
   if (!at) return undefined
-  return (groupId: string, seconds: number) => createDeviceCredential({ group_id: groupId, expires_in_seconds: seconds }, { baseUrl: at.client.baseUrl ?? '', token: at.client.token })
+  return async (groupId: string, seconds: number) => {
+    const context = keyContext()
+    const answer = await createDeviceCredential({ group_id: groupId, expires_in_seconds: seconds }, { baseUrl: at.client.baseUrl ?? '', token: at.client.token })
+    sentKey = { context, id: answer.access_key_id, groupId }
+    return answer
+  }
 })
 async function onKey(made: { accessKeyId: string; secret: string }): Promise<void> {
+  const sent = sentKey
+  sentKey = null
+  if (!sent || sent.id !== made.accessKeyId || sent.context !== keyContext()) return
   fresh.value = { accessKeyId: made.accessKeyId, secret: made.secret }
-  keyId.value = made.accessKeyId
+  if (sent.groupId === target.value?.groupId) keyId.value = made.accessKeyId
   await load()
 }
 async function onEnrolled(host: NfsHost): Promise<void> {
@@ -241,10 +284,14 @@ const unconfirmed = ref<{ sentAt: number; host: string; key: string } | null>(nu
 
 watch(
   () => [props.open, target.value?.bucket, target.value?.nodeId, target.value?.prefix, target.value?.groupId, node.value?.client.baseUrl, sessionEpoch.value] as const,
-  ([open, , , , , , epoch], before) => {
-    // Another account never sees the keys, computers or a secret of the one before.
-    if (before && before[6] !== epoch) {
+  ([open, , nodeId, , groupId, baseUrl, epoch], before) => {
+    // A secret is shown only for the account, node and group it was made in.
+    if (before && (before[2] !== nodeId || before[4] !== groupId || before[5] !== baseUrl || before[6] !== epoch)) {
       fresh.value = null
+      sentKey = null
+    }
+    // Another account never sees the keys or computers of the one before.
+    if (before && before[6] !== epoch) {
       keyId.value = ''
       hostId.value = ''
     }
@@ -393,6 +440,12 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 <Button variant="outline" size="sm" @click="load"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
               </div>
             </Notice>
+            <Notice v-else-if="keyError" tone="error">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>{{ keyError }} Your keys of {{ nodeName }} are unknown.</span>
+                <Button variant="outline" size="sm" @click="load"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+              </div>
+            </Notice>
 
             <!-- Windows and macOS: SMB, signed in with an S3 key of the bucket's node. -->
             <template v-if="way === 'smb' || way === 'nfs'">
@@ -401,7 +454,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 <OptionToggle v-if="tunnelShown" v-model="method" :options="methods" aria-label="Way to connect" />
                 <p v-else class="text-sm text-foreground">{{ way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
                 <p class="text-xs text-muted-foreground">
-                  {{ viaTunnel ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node. Whether ${nodeName} serves SMB directly is not checked here.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
+                  {{ viaTunnel ? (tunnel === 'on' ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : `From any network. Cloud Files reads through the HTTPS address of ${nodeName}.`) : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node. Whether ${nodeName} serves SMB directly is not checked here.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
                 </p>
                 <p v-if="tunnel === 'checking'" class="text-xs text-muted-foreground">Asking {{ nodeName }} whether it takes aruna-cli over HTTPS…</p>
                 <div v-else-if="tunnel === 'failed'" class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -412,7 +465,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
 
               <div v-if="!viaTunnel" class="space-y-1">
                 <p class="text-xs font-medium text-foreground">S3 key</p>
-                <p v-if="!keys && !loadError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
+                <p v-if="!keys && !loadError && !keyError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
                 <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
                   <Select v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
                   <Button v-if="keysOffered" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> Create a key</Button>
@@ -444,6 +497,12 @@ const userId = computed(() => currentUser.value?.id ?? '')
 
               <p v-if="viaTunnel && !tunnelSettled && distribution !== 'failed'" class="text-xs text-muted-foreground">Reading what {{ nodeName }} allows for this folder…</p>
               <template v-if="viaTunnel && tunnelSettled && system && cliApi">
+                <Notice v-if="tunnel === 'on' && keysLoad === 'failed'" tone="error">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span>The S3 key policy of {{ nodeName }} could not be read.</span>
+                    <Button variant="outline" size="sm" @click="policyAgain"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+                  </div>
+                </Notice>
                 <div class="space-y-1.5">
                   <p class="text-xs font-medium text-foreground">Access</p>
                   <template v-if="tunnelAccess.readOnly">
@@ -469,6 +528,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                   :key-options="keyOptions"
                   :blocked="autoBlocked"
                   :readable="folderAccess !== 'none'"
+                  :smb="tunnel === 'on'"
                   :offer-key="keysOffered"
                   @create-key="keyOpen = true"
                 />
@@ -515,7 +575,13 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 <template v-if="!created">
                   <div class="space-y-1">
                     <p class="text-xs font-medium text-foreground">Enrolled computer</p>
-                    <p v-if="!hosts && !loadError" class="text-xs text-muted-foreground">Reading your computers on {{ nodeName }}…</p>
+                    <p v-if="!hosts && !loadError && !hostError" class="text-xs text-muted-foreground">Reading your computers on {{ nodeName }}…</p>
+                    <Notice v-else-if="hostError" tone="error">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span>{{ hostError }} Your computers on {{ nodeName }} are unknown.</span>
+                        <Button variant="outline" size="sm" @click="load"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+                      </div>
+                    </Notice>
                     <div v-else-if="hosts?.length" class="flex flex-wrap items-center gap-2">
                       <Select v-model="hostId" :options="hostOptions" class="min-w-0 flex-1" aria-label="Enrolled computer" />
                       <Button variant="outline" @click="enrollOpen = true"><Plus class="h-4 w-4" /> Enroll a computer</Button>

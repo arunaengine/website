@@ -23,17 +23,20 @@ const props = withDefaults(defineProps<{
   blocked?: string | null
   /** The person may read the folder, so a Cloud Files session can open it. */
   readable?: boolean
+  /** The node takes SMB over its HTTPS tunnel; without it only Cloud Files on Windows is left. */
+  smb?: boolean
   offerKey?: boolean
-}>(), { blocked: null, readable: true, offerKey: false })
+}>(), { blocked: null, readable: true, smb: true, offerKey: false })
 const emit = defineEmits<{ (e: 'create-key'): void }>()
 const keyId = defineModel<string>('keyId', { default: '' })
 
 const lines = computed(() => tunnelLines(props.system, props.api, props.nodeId, props.bucket, props.prefix, props.readOnly, keyId.value || undefined))
 const cloud = computed(() => (props.system === 'windows' && props.readable ? lines.value.cloud : null))
+const smbAuto = computed(() => props.smb && !props.blocked)
 const steps = computed(() => [
   'login',
-  ...(!props.blocked || cloud.value ? ['mount'] : []),
-  ...(props.keyOptions.length ? ['manual'] : []),
+  ...(smbAuto.value || cloud.value ? ['mount'] : []),
+  ...(props.smb && props.keyOptions.length ? ['manual'] : []),
   'stop',
 ] as const)
 const where = computed(() => ({ windows: 'Your Windows computer, in PowerShell', mac: 'Your Mac, in Terminal', linux: 'Your Linux computer, in a terminal of your desktop session' })[props.system])
@@ -43,7 +46,7 @@ const result = computed(() => ({
   mac: `It mounts at ~/Aruna/${props.bucket}. ${temporary}`,
   linux: `It mounts with gio, as the file manager does, and prints where. ${temporary}`,
 })[props.system])
-const stop = computed(() => (props.system === 'windows'
+const stop = computed(() => (!props.smb ? 'Press Ctrl+C where the command runs.' : props.system === 'windows'
   ? 'Press Ctrl+C where the command runs. If an SMB drive is busy, press it again within 3 seconds to stop anyway.'
   : 'Press Ctrl+C where the command runs. If the folder is busy, press it again within 3 seconds to stop anyway.'))
 const keyNeeds = computed(() => `The secret of a long-lived S3 key, saved when you created it${props.system === 'windows' ? ', and Windows 11 24H2 or later for SMB on a custom port' : ''}`)
@@ -55,7 +58,8 @@ const fallback = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <Notice v-if="blocked" tone="warning">
+    <Notice v-if="!smb" tone="info">SMB over HTTPS is not on or not confirmed for this node. Cloud Files works without it.</Notice>
+    <Notice v-else-if="blocked" tone="warning">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span>{{ blocked }} {{ fallback }}</span>
         <Button v-if="!keyOptions.length && offerKey" variant="outline" size="sm" @click="emit('create-key')"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
@@ -67,8 +71,8 @@ const fallback = computed(() => {
           <CommandBox :text="lines.login" label="Copy the sign-in command" />
           <p class="text-xs text-muted-foreground">Paste a token from Settings, Access, Sign-ins when it asks.</p>
         </MountStep>
-        <MountStep v-else-if="kind === 'mount'" :number="index + 1" :title="blocked ? 'Mount with Cloud Files' : 'Mount'" where="The same computer" needs="Step 1">
-          <template v-if="!blocked">
+        <MountStep v-else-if="kind === 'mount'" :number="index + 1" :title="smbAuto ? 'Mount' : 'Mount with Cloud Files'" where="The same computer" needs="Step 1">
+          <template v-if="smbAuto">
             <CommandBox :text="lines.mount" label="Copy the mount command" />
             <p class="text-xs text-muted-foreground">{{ result }}</p>
           </template>

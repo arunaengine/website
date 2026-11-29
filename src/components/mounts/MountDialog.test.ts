@@ -14,9 +14,10 @@ const Plain = (tag: string) => defineComponent({
 const Empty = defineComponent(() => () => null)
 const Toggle = defineComponent({ props: ['modelValue', 'options'], setup: (props, { attrs }) => () => h('nav', attrs, (props.options as Array<{ label: string }>).map((option) => option.label).join('|')) })
 const shownSteps: Array<Record<string, unknown>> = []
-const handles: { askKey?: () => void; created?: (made: { accessKeyId: string; secret: string }) => void } = {}
+type Made = { access_key_id: string; access_secret: string }
+const handles: { askKey?: () => void; created?: (made: { accessKeyId: string; secret: string }) => void; create?: (groupId: string, seconds: number) => Promise<Made> } = {}
 const Tunnel = defineComponent({
-  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'readable', 'offerKey'],
+  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'readable', 'smb', 'offerKey'],
   emits: ['create-key'],
   setup: (props, { emit }) => {
     handles.askKey = () => emit('create-key')
@@ -28,6 +29,8 @@ const CreateKey = defineComponent({
   emits: ['created'],
   setup: (props, { emit }) => {
     handles.created = (made) => emit('created', made)
+    // The dialog makes the key through the function it is given, as CreateKeyDialog does.
+    handles.create = (groupId, seconds) => (props.create as (groupId: string, seconds: number) => Promise<Made>)(groupId, seconds)
     return () => h('dialog', { 'data-create-key': props.open ? 'open' : 'closed' })
   },
 })
@@ -35,6 +38,8 @@ const CreateKey = defineComponent({
 const smbTunnelEnabled = vi.fn()
 const listHosts = vi.fn()
 const listDeviceCredentials = vi.fn()
+const createDeviceCredential = vi.fn()
+const reloadFeatures = vi.fn(async () => {})
 const getBucketDistribution = vi.fn()
 const api = {
   ApiError,
@@ -77,7 +82,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/settings/nodeLists': {
     useListNodes: () => ref([{ nodeId: 'n2', label: 'Node B', local: false, client: { baseUrl: 'https://node-b.test/api/v1', token: 't' } }]),
   },
-  '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value },
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value, reloadFeatures },
   '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: ref([]), loading: ref(false), error: ref(null) }) },
   '@/composables/useAruna': {
     useAruna: () => ({
@@ -91,7 +96,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useWorkflowCatalog': { writesInGroup: () => true },
   '@/lib/api': api,
-  '@/lib/deviceApi': { createDeviceCredential: vi.fn(), listDeviceCredentials },
+  '@/lib/deviceApi': { createDeviceCredential, listDeviceCredentials },
   '@/lib/groupAdmin': { ownRolesWrite: () => false },
   '@/lib/mounts/commands': Commands,
   '@/lib/mounts/rules': Rules,
@@ -103,7 +108,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
 // The dialog under a host whose state the test changes, as the bucket page would.
 const state = reactive({ open: true, target: { bucket: 'plant-raw', nodeId: 'n2', groupId: 'g1', prefix: 'reads', distributed: false, locked: false } })
 const Host = defineComponent(() => () => h(Dialog, { ...state }))
-const key = (id: string) => ({ access_key_id: id, group_id: 'g1', status: 'active', path_restrictions: [], expires_at: null, issued_by: 'n2' })
+const key = (id: string, groupId = 'g1') => ({ access_key_id: id, group_id: groupId, status: 'active', path_restrictions: [], expires_at: null, issued_by: 'n2' })
 const settle = async () => {
   for (let index = 0; index < 10; index++) await flush()
 }
@@ -113,53 +118,74 @@ const deferred = <T,>() => {
   const promise = new Promise<T>((done) => (resolve = done))
   return { promise, resolve }
 }
+// Every dialog of a test ends with it, so a failed test never answers for the next one.
+const opened: Array<{ app: { unmount: () => void } }> = []
+async function open() {
+  const mounted = await mountApp(Host)
+  opened.push(mounted)
+  await settle()
+  return mounted
+}
+const tryAgain = (root: HostNode, text: string) => {
+  const notice = nodes(root).find((node) => node.tag === 'aside' && content(node).includes(text))!
+  return nodes(notice).find((node) => node.tag === 'button')!.props.onClick as () => void
+}
 
 beforeEach(() => {
   vi.stubGlobal('window', { location: { origin: 'https://portal.test' }, localStorage: undefined })
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })
   state.open = true
-  state.target = { ...state.target, prefix: 'reads' }
+  state.target = { ...state.target, groupId: 'g1', prefix: 'reads' }
   sessionEpoch.value = 1
   roles.value = [{ permissions: { '/r/g/g1/**': 'WRITE' } }]
   for (const name of Object.keys(features)) delete features[name]
+  features['s3-keys'] = 'on'
   featureRead.value = 'ready'
+  reloadFeatures.mockClear()
   getBucketDistribution.mockReset().mockRejectedValue(new ApiError(404, 'not distributed'))
   shownSteps.length = 0
   smbTunnelEnabled.mockReset().mockResolvedValue(true)
   listHosts.mockReset().mockResolvedValue({ items: [], next_cursor: null })
   listDeviceCredentials.mockReset().mockResolvedValue([])
+  createDeviceCredential.mockReset()
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  for (const mounted of opened.splice(0)) mounted.app.unmount()
+  vi.unstubAllGlobals()
+})
 
 describe('mount as folder', () => {
   it('offers aruna-cli over the HTTPS tunnel of the node that holds the bucket first, on Linux too', async () => {
-    const mounted = await mountApp(Host)
-    await settle()
-
+    const mounted = await open()
     expect(smbTunnelEnabled).toHaveBeenCalledWith({ baseUrl: 'https://node-b.test/api/v1', token: 't' }, expect.any(AbortSignal))
     expect(content(labelled(mounted.root, 'Way to connect')!)).toBe('aruna-cli over HTTPS|Direct NFS')
-    expect(shownSteps.at(-1)).toMatchObject({ system: 'linux', api: 'https://node-b.test/api/v1', nodeId: 'n2', bucket: 'plant-raw', prefix: 'reads', readOnly: false, blocked: null })
+    expect(shownSteps.at(-1)).toMatchObject({ system: 'linux', api: 'https://node-b.test/api/v1', nodeId: 'n2', bucket: 'plant-raw', prefix: 'reads', readOnly: false, blocked: null, smb: true })
     expect(content(mounted.root)).not.toContain('Enrolled computer')
     expect(content(mounted.root)).not.toContain('Create mount')
-    mounted.app.unmount()
   })
 
   it('leaves the tunnel out where the node does not take it, and keeps the direct way', async () => {
     smbTunnelEnabled.mockResolvedValue(false)
-    const mounted = await mountApp(Host)
-    await settle()
-
+    const mounted = await open()
     expect(labelled(mounted.root, 'Way to connect')).toBeUndefined()
     expect(nodes(mounted.root).some((node) => node.props['data-tunnel'])).toBe(false)
     expect(content(mounted.root)).toContain('Direct NFS')
     expect(content(mounted.root)).toContain('Enrolled computer')
-    mounted.app.unmount()
+  })
+
+  it('offers Cloud Files on Windows when the node does not take the SMB tunnel', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
+    smbTunnelEnabled.mockResolvedValue(false)
+    featureRead.value = 'loading'
+    const mounted = await open()
+    expect(content(labelled(mounted.root, 'Way to connect')!)).toBe('aruna-cli over HTTPS|Direct SMB')
+    expect(content(mounted.root)).toContain('Cloud Files reads through the HTTPS address of Node B.')
+    expect(shownSteps.at(-1)).toMatchObject({ system: 'windows', smb: false })
   })
 
   it('says an unanswered probe is not confirmed and asks again on request', async () => {
     smbTunnelEnabled.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(true)
-    const mounted = await mountApp(Host)
-    await settle()
+    const mounted = await open()
     expect(content(mounted.root)).toContain('Whether Node B takes aruna-cli over HTTPS is not confirmed.')
     expect(labelled(mounted.root, 'Way to connect')).toBeUndefined()
 
@@ -167,24 +193,28 @@ describe('mount as folder', () => {
     ;(again.props.onClick as () => void)()
     await settle()
     expect(content(labelled(mounted.root, 'Way to connect')!)).toBe('aruna-cli over HTTPS|Direct NFS')
-    mounted.app.unmount()
   })
 
-  it('keeps a confirmed tunnel when the computers of the node cannot be read', async () => {
+  it('shows the tunnel steps with the keys while the computers wait, and keeps the keys when they fail', async () => {
+    listDeviceCredentials.mockResolvedValue([key('AK1')])
+    listHosts.mockReturnValueOnce(new Promise(() => {}))
+    const waiting = await open()
+    expect(shownSteps.at(-1)).toMatchObject({ keyOptions: [expect.objectContaining({ value: 'AK1' })], blocked: null })
+    waiting.app.unmount()
+    opened.length = 0
+
     listHosts.mockRejectedValue(new ApiError(503, 'down'))
-    const mounted = await mountApp(Host)
-    await settle()
-    expect(content(mounted.root)).toContain('The keys and computers of Node B are unknown.')
-    expect(content(labelled(mounted.root, 'Way to connect')!)).toBe('aruna-cli over HTTPS|Direct NFS')
-    mounted.app.unmount()
+    shownSteps.length = 0
+    const failed = await open()
+    expect(shownSteps.at(-1)).toMatchObject({ keyOptions: [expect.objectContaining({ value: 'AK1' })] })
+    expect(content(failed.root)).not.toContain('Your keys of Node B are unknown.')
   })
 
   it('drops the answers of an older account and aborts its reads', async () => {
     const first = deferred<boolean>()
     smbTunnelEnabled.mockReturnValueOnce(first.promise).mockResolvedValueOnce(false)
     listDeviceCredentials.mockResolvedValueOnce([key('AK-OLD')]).mockResolvedValueOnce([])
-    const mounted = await mountApp(Host)
-    await settle()
+    const mounted = await open()
     expect((labelled(mounted.root, 'S3 key')!.props.options as Array<{ value: string }>).map((option) => option.value)).toEqual(['AK-OLD'])
 
     sessionEpoch.value = 2
@@ -199,78 +229,104 @@ describe('mount as folder', () => {
     state.open = false
     await settle()
     expect((smbTunnelEnabled.mock.calls[1]![1] as AbortSignal).aborted).toBe(true)
-    mounted.app.unmount()
   })
 
   it('leaves the automatic key out when S3 keys are off, and reads folder rights for read only', async () => {
     features['s3-keys'] = 'off'
     roles.value = [{ permissions: { '/r/g/g1/data/n2/plant-raw/**': 'READ' } }]
-    const mounted = await mountApp(Host)
-    await settle()
+    const mounted = await open()
     expect(shownSteps.at(-1)).toMatchObject({ readOnly: true, blocked: 'S3 keys are off for Lab on Node B, so aruna-cli cannot make its temporary key.' })
     expect(content(mounted.root)).toContain('You may only read this folder of Lab.')
-    mounted.app.unmount()
+  })
+
+  it('mounts read only while folder rights cannot be read here, whatever else the group allows', async () => {
+    roles.value = [{ permissions: { '/r/g/g1/**': 'WRITE', '/r/g/g1/data/n2/{plant-raw,other}/**': 'DENY' } }]
+    const mounted = await open()
+    expect(shownSteps.at(-1)).toMatchObject({ readOnly: true })
+    expect(content(mounted.root)).toContain('Your rights on this folder of Lab are not known here, so it mounts read only.')
+    expect(labelled(mounted.root, 'Access')).toBeUndefined()
+  })
+
+  it('says a key policy it could not read, keeps the automatic key out and reads it again on request', async () => {
+    featureRead.value = 'failed'
+    delete features['s3-keys']
+    const mounted = await open()
+    expect(content(mounted.root)).toContain('The S3 key policy of Node B could not be read.')
+    expect(shownSteps.at(-1)?.blocked).toBe('Whether Lab has S3 keys on Node B is not confirmed, so aruna-cli may not get its temporary key.')
+    tryAgain(mounted.root, 'could not be read')()
+    expect(reloadFeatures).toHaveBeenCalledWith('g1', 'n2')
+
+    featureRead.value = 'absent'
+    await settle()
+    expect(shownSteps.at(-1)?.blocked).toBeNull()
   })
 
   it('waits for the bucket and the key policy before it shows the automatic steps', async () => {
-    const answer = deferred<never>()
-    getBucketDistribution.mockReturnValueOnce(answer.promise)
+    getBucketDistribution.mockReturnValueOnce(new Promise(() => {}))
     featureRead.value = 'loading'
-    const mounted = await mountApp(Host)
-    await settle()
+    const mounted = await open()
     expect(content(labelled(mounted.root, 'Way to connect')!)).toBe('aruna-cli over HTTPS|Direct NFS')
     expect(content(mounted.root)).toContain('Reading what Node B allows for this folder…')
     expect(shownSteps).toEqual([])
-
-    answer.promise.catch(() => {})
-    getBucketDistribution.mockClear()
-    mounted.app.unmount()
   })
 
   it('shows the secret of a key made from the tunnel fallback, and offers a key only where S3 keys are on', async () => {
-    features['s3-keys'] = 'on'
     state.target = { ...state.target, prefix: 'QC [reviewed]' }
-    const mounted = await mountApp(Host)
-    await settle()
+    createDeviceCredential.mockResolvedValue({ access_key_id: 'AK9', access_secret: 'S3CRET-ONCE' })
+    const mounted = await open()
     expect(shownSteps.at(-1)).toMatchObject({ offerKey: true, readable: true })
 
     handles.askKey!()
     await settle()
     expect(nodes(mounted.root).find((node) => node.props['data-create-key'])!.props['data-create-key']).toBe('open')
     listDeviceCredentials.mockResolvedValue([key('AK9')])
-    handles.created!({ accessKeyId: 'AK9', secret: 'S3CRET-ONCE' })
+    const made = await handles.create!('g1', 60)
+    handles.created!({ accessKeyId: made.access_key_id, secret: made.access_secret })
     await settle()
     expect(content(mounted.root)).toContain('Your new key is ready. Copy the secret now.')
     expect(content(mounted.root)).toContain('S3CRET-ONCE')
     expect(shownSteps.at(-1)).toMatchObject({ keyId: 'AK9' })
-    mounted.app.unmount()
+
+    state.target = { ...state.target, groupId: 'g2' }
+    await settle()
+    expect(content(mounted.root)).not.toContain('S3CRET-ONCE')
+    state.target = { ...state.target, groupId: 'g1' }
+    await settle()
 
     features['s3-keys'] = 'unknown'
-    const unknown = await mountApp(Host)
     await settle()
     expect(shownSteps.at(-1)?.offerKey).toBe(false)
-    unknown.app.unmount()
     featureRead.value = 'absent'
-    const older = await mountApp(Host)
     await settle()
     expect(shownSteps.at(-1)?.offerKey).toBe(true)
-    older.app.unmount()
+  })
+
+  it('drops a key that comes back after the account changed', async () => {
+    state.target = { ...state.target, prefix: 'QC [reviewed]' }
+    const answer = deferred<{ access_key_id: string; access_secret: string }>()
+    createDeviceCredential.mockReturnValue(answer.promise)
+    const mounted = await open()
+    const making = handles.create!('g1', 60)
+    sessionEpoch.value = 2
+    await settle()
+    answer.resolve({ access_key_id: 'AK-LATE', access_secret: 'LATE-SECRET' })
+    const made = await making
+    handles.created!({ accessKeyId: made.access_key_id, secret: made.access_secret })
+    await settle()
+    expect(content(mounted.root)).not.toContain('LATE-SECRET')
+    expect(content(mounted.root)).not.toContain('Your new key is ready')
   })
 
   it('says that direct SMB is not checked on the node', async () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)' })
     smbTunnelEnabled.mockResolvedValue(false)
-    const mounted = await mountApp(Host)
-    await settle()
+    const mounted = await open()
     expect(content(mounted.root)).toContain('Whether Node B serves SMB directly is not checked here.')
-    mounted.app.unmount()
   })
 
   it('explains that a folder name outside the key scope needs a long-lived key', async () => {
     state.target = { ...state.target, prefix: 'QC [reviewed]' }
-    const mounted = await mountApp(Host)
-    await settle()
+    await open()
     expect(shownSteps.at(-1)?.blocked).toBe('aruna-cli cannot make a temporary key for a folder name with ?, *, [, ], { or }.')
-    mounted.app.unmount()
   })
 })
