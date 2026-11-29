@@ -3,7 +3,7 @@
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ChevronRight, Ellipsis, Globe, Pencil, RefreshCw, Server, SlidersHorizontal, UserRound, Users } from '@lucide/vue'
+import { ChevronRight, Ellipsis, Globe, Pencil, RefreshCw, Save, Server, SlidersHorizontal, Trash2, UserRound, Users } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -146,8 +146,8 @@ function confirmDiscard() {
         :info="readOnly ? 'The realm setting of each feature. Only realm admins change it.' : 'The realm setting of each feature. Groups and nodes can differ, and each row says where.'"
       >
         <template v-if="!readOnly" #actions>
-          <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
-          <Button size="sm" @click="saver?.openReview()">Save</Button>
+          <Button v-if="draft" size="sm" variant="outline" @click="discarding = true"><Trash2 class="size-3.5" /> Discard</Button>
+          <Button size="sm" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
         </template>
       </SectionHeading>
       <div class="surface">

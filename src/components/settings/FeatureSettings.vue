@@ -2,7 +2,7 @@
 // Settings, Appearance, Features: a person hides parts of the portal they do not use. Hiding only
 // hides what is on for their group; a feature that is off there has no switch and says why.
 import { computed, ref } from 'vue'
-import { Info, RefreshCw, ToggleRight } from '@lucide/vue'
+import { Info, RefreshCw, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -74,7 +74,7 @@ const sameEverywhere = computed(() => {
 
 <template>
   <section aria-labelledby="features-heading">
-    <SectionHeading id="features-heading" title="Features" :icon="ToggleRight" :level="3" info="Hide parts of the portal you do not use. Hiding stops nothing and changes nothing for others." />
+    <SectionHeading id="features-heading" title="Features" :icon="SlidersHorizontal" :level="3" info="Hide parts of the portal you do not use. Hiding stops nothing and changes nothing for others." />
     <Notice v-if="unknownNodes.length" tone="warning" class="mb-3" :title="`${unknownNodes.join(', ')}: not known right now.`">
       <p>The node cannot read the realm settings or did not answer. What it has on is not known.</p>
       <Button v-if="nodes.silent.value.length" size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>

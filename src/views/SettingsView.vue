@@ -240,7 +240,7 @@ const themeOptions: Array<{ id: ThemeMode; title: string; icon: unknown; preview
   { id: 'dark', title: 'Dark', icon: Moon, preview: 'linear-gradient(135deg, #0B0B0E 0%, #16161A 55%, #335DC6 130%)' },
   { id: 'system', title: 'System', icon: Monitor, preview: 'linear-gradient(90deg, #ffffff 0 50%, #0B0B0E 50% 100%)' },
 ]
-const { mode: appearance, setTheme } = useTheme()
+const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 </script>
 
 <template>
@@ -459,7 +459,7 @@ const { mode: appearance, setTheme } = useTheme()
         <section aria-labelledby="settings-appearance-heading">
           <SectionHeading id="settings-appearance-heading" title="Appearance" :icon="Palette" />
           <div class="surface grid gap-3 p-5 md:grid-cols-3">
-            <button v-for="option in themeOptions" :key="option.id" class="flex items-center gap-3 rounded-lg border border-border bg-background/70 p-3 text-left transition-colors hover:border-primary/40" :class="appearance === option.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="setTheme(option.id)"><span class="grid h-12 w-16 shrink-0 place-items-center rounded-md border border-border shadow-inner" :style="{ background: option.preview }"><component :is="option.icon" class="h-4 w-4 text-primary" /></span><div><div class="text-sm font-medium text-foreground">{{ option.title }}</div></div></button>
+            <button v-for="option in themeOptions" :key="option.id" class="flex items-center gap-3 rounded-lg border border-border bg-background/70 p-3 text-left transition-colors hover:border-primary/40" :class="appearance === option.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="setTheme(option.id)"><span class="grid h-12 w-16 shrink-0 place-items-center rounded-md border border-border shadow-inner" :style="{ background: option.preview }"><component :is="option.icon" class="h-4 w-4 text-primary" /></span><div><div class="text-sm font-medium text-foreground">{{ option.title }}</div><div v-if="option.id === 'system' && appearance === 'system'" class="text-xs text-muted-foreground">Follows your system setting, now {{ resolvedTheme }}.</div></div></button>
           </div>
         </section>
         <FeatureSettings />
