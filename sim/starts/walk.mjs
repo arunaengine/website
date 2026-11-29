@@ -213,6 +213,9 @@ async function adminOnStarts(session, label) {
 
 async function events(session, label) {
   const { page } = session
+  // The simulated node makes its applets, and the workflow an applet starts, on the first applet call.
+  await page.goto(`${base}/app/compute?tab=applets`)
+  await session.idle()
   await page.goto(`${base}/app/compute?tab=workflows`)
   await session.idle()
   await row(page, 'Ingest new reads').getByRole('button', { name: /Actions for/ }).click()
@@ -239,12 +242,27 @@ async function events(session, label) {
   await page.getByRole('option', { name: 'Last 24 hours' }).click()
   await session.idle()
   step(`${label} narrows the events to a period, and today's events stay`, periods.join('|') === 'Any time|Last 24 hours|Last 7 days|Last 30 days' && (await page.locator('tr[data-event-row]').count()) === rows, periods.join('|'))
-  await page.locator('tr[data-event-row="kept"] input[type="checkbox"]').first().check()
+  await page.getByRole('checkbox', { name: 'Choose every kept event shown' }).check()
   await page.locator('[data-start-kept]').click()
-  await page.getByText('1 run started.').waitFor()
+  await page.getByText('2 runs started.').waitFor()
   await session.idle()
   await shot(session, `${label}-events-started`)
-  step(`${label} starts a run for a kept event`, (await page.locator('tr[data-event-row="started"]').count()) === 1 && (await page.locator('tr[data-event-row="kept"]').count()) === 1)
+  const runs = page.locator('[data-events-said] [data-events-runs]')
+  step(`${label} starts runs for two kept events at once and is offered their runs`, (await page.locator('tr[data-event-row="started"]').count()) === 2 && (await page.locator('tr[data-event-row="kept"]').count()) === 0 && (await runs.count()) === 1)
+  const automationId = page.url().match(/workflow-events\/([0-9A-Z]{26})/)?.[1]
+  await runs.click()
+  await page.waitForURL(/tab=runs/)
+  step(`${label} opens the runs of that workflow from the notice`, new URL(page.url()).searchParams.get('workflow') === automationId, page.url())
+  await page.goBack()
+  await page.waitForURL(/workflow-events\//)
+  await session.idle()
+  await page.getByRole('combobox', { name: 'Workflow' }).click()
+  const choices = await page.getByRole('option').allInnerTexts()
+  await page.getByRole('option', { name: 'Sort leaf images' }).click()
+  await page.waitForURL((url) => url.pathname.includes('/workflow-events/') && !url.pathname.endsWith(automationId))
+  await session.idle()
+  await shot(session, `${label}-events-other`)
+  step(`${label} goes to the events of another workflow from the events page`, choices.includes('Ingest new reads') && (await page.getByRole('combobox', { name: 'Workflow' }).innerText()).includes('Sort leaf images') && !(await page.locator('[data-events-said]').count()), choices.join('|'))
 }
 
 async function startsOff(session, label, token, groupId) {

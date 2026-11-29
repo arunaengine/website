@@ -3,7 +3,7 @@
 // matched a trigger and what came of each, the starts they made and the events the node kept. Kept
 // events can be chosen and started while the workflow is on.
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -18,11 +18,12 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { KEPT_LIMIT, useWorkflowEvents } from '@/components/compute/starts/events'
+import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import { useStartNames } from '@/components/compute/starts/names'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
 import { useNow } from '@/composables/useNow'
 import type { TriggerEvent, TriggerKind } from '@/lib/api/automations'
-import { keptReason } from '@/lib/automations/listing'
+import { hasEvents, keptReason } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { mayResume, mayStartKept } from '@/lib/automations/rights'
 import { againLead } from '@/lib/automations/starting'
@@ -32,6 +33,7 @@ import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
 import { Archive, CircleCheck, FileUp, GitBranch, Send } from '@lucide/vue'
 
 const route = useRoute()
+const router = useRouter()
 const automationId = computed(() => String(route.params.automationId ?? ''))
 const nodeId = computed(() => (typeof route.query.node === 'string' && route.query.node ? route.query.node : null))
 const events = useWorkflowEvents(automationId, nodeId)
@@ -43,6 +45,14 @@ const rights = computed(() => (automation.value ? access(automation.value.group_
 const flags = computed(() => (automation.value ? features(automation.value.group_id, nodeId.value) : { automations: null, applets: null }))
 const canStart = computed(() => Boolean(automation.value && mayStartKept(automation.value, rights.value, flags.value)))
 const canResume = computed(() => Boolean(automation.value && mayResume(automation.value, rights.value, flags.value)))
+// The other workflows of the group that events start, to go to their events from here.
+const hosted = useHostedWorkflows(computed(() => automation.value?.group_id ?? ''))
+const others = computed(() => hosted.items.value.filter((entry) => entry.automation_id !== automationId.value && hasEvents(entry.spec)))
+const workflowOptions = computed(() => (automation.value ? [{ value: automation.value.automation_id, label: automation.value.name }, ...others.value.map((entry) => ({ value: entry.automation_id, label: entry.name }))] : []))
+function showWorkflow(id: string) {
+  const next = others.value.find((entry) => entry.automation_id === id)
+  if (next) void router.push({ name: 'workflow-events', params: { automationId: next.automation_id }, query: next.host_node ? { node: next.host_node } : {} })
+}
 const startsOff = computed(() => {
   const found = automation.value ? featureAnswer(automation.value.group_id, nodeId.value)?.features?.automations : null
   return found?.state === 'off' ? featureText('automations', found.reason) : null
@@ -97,16 +107,22 @@ function toggleAll(on: boolean) {
   picked.value = on ? [...shownKept.value] : []
 }
 
-const said = ref<{ ok: boolean; text: string; runId: string | null; skippedId: string | null } | null>(null)
+// One start leads to its run; several lead to the runs of this workflow, as do several skipped ones.
+const said = ref<{ ok: boolean; text: string; runId: string | null; skippedId: string | null; many: boolean } | null>(null)
 async function startChosen() {
   const result = await events.start(chosen.value)
-  said.value = { ok: result.ok && !result.skipped.length, text: result.text, runId: result.started.length === 1 ? result.started[0]!.firing_id : null, skippedId: !result.started.length && result.skipped.length === 1 ? result.skipped[0]!.firing_id : null }
+  const { started, skipped } = result
+  said.value = { ok: result.ok && !skipped.length, text: result.text, runId: started.length === 1 ? started[0]!.firing_id : null, skippedId: !started.length && skipped.length === 1 ? skipped[0]!.firing_id : null, many: started.length > 1 || (!started.length && skipped.length > 1) }
   if (result.ok) picked.value = []
 }
 async function resume() {
   const result = await events.resume()
-  said.value = { ...result, runId: null, skippedId: null }
+  said.value = { ...result, runId: null, skippedId: null, many: false }
 }
+watch(automationId, () => {
+  said.value = null
+  picked.value = []
+})
 // Run again of a start an event made opens the launch page while the node keeps that event.
 function againOf(runId: string | null) {
   const run = events.runs.value.find((entry) => entry.firing_id === runId)
@@ -115,6 +131,7 @@ function againOf(runId: string | null) {
 }
 // The launch page of the whole workflow for one kept event; it starts nothing until Start is pressed.
 const reviewRoute = (eventId: string) => ({ name: 'automation-launch', params: { automationId: automationId.value }, query: { ...(nodeId.value ? { node: nodeId.value } : {}), event: eventId } })
+const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workflow: automationId.value } }))
 const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId: id }, query: nodeId.value ? { node: nodeId.value } : {} })
 </script>
 
@@ -125,7 +142,11 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
       :description="automation ? `Files, submissions and runs that matched a trigger of ${automation.name}, and what came of each.` : undefined"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: automation?.name ?? 'Workflow' }, { label: 'Events' }]"
       :docs="{ topic: 'compute-run', section: 'Follow the run' }"
-    />
+    >
+      <template v-if="others.length" #actions>
+        <Select :model-value="automationId" :options="workflowOptions" label="Workflow" aria-label="Workflow" class="h-8 w-auto max-w-72 text-xs" data-events-workflow @update:model-value="showWorkflow" />
+      </template>
+    </PageHeader>
 
     <div class="w-full space-y-4 px-4 py-6 sm:px-6">
       <EmptyState v-if="events.loadState.value === 'missing'" title="No workflow with this ID" description="It may have been deleted, or it is hosted on another node.">
@@ -137,6 +158,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
           {{ said.text }}
           <RouterLink v-if="said.runId" :to="startRoute(said.runId)" class="ml-1 text-primary hover:underline">Open the run</RouterLink>
           <RouterLink v-if="said.skippedId" :to="startRoute(said.skippedId)" class="ml-1 text-primary hover:underline">Open the skipped start</RouterLink>
+          <RouterLink v-if="said.many" :to="runsRoute" class="ml-1 text-primary hover:underline" data-events-runs>Open the runs</RouterLink>
         </Notice>
         <Notice v-if="automation?.lifecycle === 'paused'" tone="warning" class="flex flex-wrap items-center gap-2">
           <span class="flex-1"><b>{{ automation.name }} is paused.</b> {{ canResume ? 'Resume it to start runs for kept events. Resuming does not start them by itself.' : 'Kept events wait until a member resumes it and starts them.' }}</span>
