@@ -24,6 +24,7 @@ import { useDeskLayouts } from './layouts'
 import { addLabel, READY_ENTRIES, type ReadyEntry } from './ready'
 import { placeOf } from './sources'
 import type { WindowKind } from './types'
+import AddStep from './windows/AddStep.vue'
 
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; added: [id: string] }>()
@@ -57,6 +58,9 @@ const query = ref('')
 const groupId = computed(() => activeGroupId.value || null)
 // The element being set up in the second step.
 const draft = ref<{ kind: WindowKind; settings: Settings; title: string | null } | null>(null)
+// The File view or Applet being chosen in its second step, and what was chosen.
+const picking = ref<'file' | 'applet' | null>(null)
+const picked = ref<Record<string, unknown> | null>(null)
 
 // The assistant only where it is on and can answer; an applet only where applets are on.
 const offered = (kind: WindowKind) => (kind !== 'assistant' || (shown('assistant') && assistantAvailable.value)) && (kind !== 'applet' || shown('applets'))
@@ -68,6 +72,11 @@ const kindEntry = (kind: WindowKind): Entry => ({
   icon: KINDS[kind].icon,
   there: KINDS[kind].tool && onLayout(kind),
   add: () => {
+    if (kind === 'file' || kind === 'applet') {
+      picking.value = kind
+      picked.value = null
+      return null
+    }
     if (!ELEMENTS[kind]) return desk.add(kind)
     draft.value = { kind, settings: KINDS[kind].defaults() as Settings, title: null }
     return null
@@ -106,7 +115,7 @@ const sections = computed(() => {
 
 function pick(entry: Entry) {
   const id = entry.add()
-  if (draft.value) return
+  if (draft.value || picking.value) return
   emit('update:open', false)
   if (id) emit('added', id)
 }
@@ -119,15 +128,26 @@ function addDraft() {
   if (id) emit('added', id)
 }
 
+function addPicked() {
+  const kind = picking.value
+  if (!kind || !picked.value) return
+  const id = desk.add(kind, { settings: JSON.parse(JSON.stringify(picked.value)) })
+  close()
+  if (id) emit('added', id)
+}
+
 function close() {
   query.value = ''
   draft.value = null
+  picking.value = null
+  picked.value = null
   emit('update:open', false)
 }
 
 watch(() => desk.currentId.value, () => {
   query.value = ''
   draft.value = null
+  picking.value = null
 })
 </script>
 
@@ -150,6 +170,20 @@ watch(() => desk.currentId.value, () => {
         <div class="flex flex-col-reverse gap-2 sm:flex-row">
           <Button variant="outline" @click="close">Cancel</Button>
           <Button data-add-go @click="addDraft">Add to Desk</Button>
+        </div>
+      </DialogFooter>
+    </DialogContent>
+    <DialogContent v-else-if="picking && groupId" class="max-w-5xl" data-add-step="2">
+      <DialogHeader>
+        <DialogTitle class="flex items-center gap-2"><component :is="KINDS[picking].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[picking].name) }}</DialogTitle>
+        <DialogDescription>{{ picking === 'file' ? 'Choose the file the window shows, in a bucket of this group.' : 'Choose a live applet of this group. It runs in a labeled frame on the Desk.' }}</DialogDescription>
+      </DialogHeader>
+      <AddStep v-model:settings="picked" :kind="picking" :group-id="groupId" />
+      <DialogFooter class="sm:justify-between">
+        <Button variant="outline" data-back @click="picking = null">Back</Button>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" @click="close">Cancel</Button>
+          <Button :disabled="!picked" data-add-go @click="addPicked">Add to Desk</Button>
         </div>
       </DialogFooter>
     </DialogContent>
