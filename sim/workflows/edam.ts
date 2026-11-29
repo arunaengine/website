@@ -1,5 +1,6 @@
 // The EDAM format terms the node serves for port authoring (routes/execution/workflow/edam.rs), a part
 // of the node's embedded list: id, label and parents. EDAM is CC BY-SA 4.0 (edamontology.org).
+import { hierarchyFrom } from '../../src/lib/workflows/portCompat'
 import { signedIn, type Handler } from '../context'
 import { json, refuse } from '../router'
 
@@ -46,6 +47,9 @@ const TERMS: ReadonlyArray<readonly [string, string, readonly string[]]> = [
   ['format_3752', 'CSV', ['format_3751']],
   ['format_3987', 'ZIP format', ['format_2333']],
 ]
+
+/** The terms the node's check knows: the same list it serves (coordinator lib.rs edam_parity). */
+export const EDAM = hierarchyFrom(TERMS)
 
 /** One page of terms sorted by id; the words of `q` match the id, URI or label in any case. */
 export const edamFormats: Handler = (context) => {

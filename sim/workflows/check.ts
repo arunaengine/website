@@ -3,6 +3,7 @@
 import type { SourceFile, ToolSummary, WorkflowCheck, WorkflowDiagnostic, WorkflowGraph, WorkflowGraphNode, WorkflowLanguage } from '../../src/lib/api/workflows'
 import { attachCards, checkModel, readWorkflowText, type ComposedModel, type ToolCard } from '../../src/lib/workflows/composedModel'
 import { toolSummary, type ToolRecord } from './catalog'
+import { EDAM } from './edam'
 import { readCode } from './languages'
 
 /** What a version stores with itself: its check, graph, input schema, tools and formats. */
@@ -50,7 +51,7 @@ export function inspectComposed(text: string, catalog: readonly ToolRecord[]): I
 
 function edgeFits(model: ComposedModel, diagnostics: WorkflowDiagnostic[]): Map<string, string> {
   const fits = new Map<string, string>()
-  const checked = checkModel(model)
+  const checked = checkModel(model, EDAM)
   for (const [id, connection] of checked.edges) {
     if (!connection) continue
     fits.set(id, connection.fit)

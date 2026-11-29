@@ -244,6 +244,41 @@ async function inputForm(session) {
   })
 }
 
+/** The node's check and the canvas judge a wire between two formats of the node's list. */
+async function knownFormats(session) {
+  const { page } = session
+  const list = await (await fetch(`${base}/api/v1/compute/workflows?group_id=${plant}`, { headers: { Authorization: session.token } })).json()
+  const variants = list.items.find((entry) => entry.name === 'Variant calls')
+  await open(session, `/app/compute/workflows/${variants.workflow_id}`)
+  await act(session, 'the FASTA reference wired into a GTF port is judged on the workflow page, never Unchecked', async () => {
+    const wire = page.locator('.vue-flow__edge[data-id^="input:reference/"]')
+    await wire.first().waitFor()
+    const classes = (await wire.first().getAttribute('class')) ?? ''
+    return (classes.includes('is-bad') && !classes.includes('is-unknown')) || (console.log(`  wire ${classes}`), false)
+  })
+  await open(session, '/app/compute/workflows/new')
+  await act(session, 'an HTML report wired into FASTQ reads is refused by the node without a not a term warning', async () => {
+    await page.getByRole('button', { name: 'Add fastp' }).click()
+    await page.getByRole('button', { name: 'Add FastQC' }).click()
+    await page.getByRole('button', { name: /Auto layout/ }).click()
+    await session.settle()
+    const from = await page.locator('[data-step="fastp"] li', { hasText: 'report' }).locator('.vue-flow__handle').boundingBox()
+    const to = await page.locator('[data-step="fastqc"] li', { hasText: 'reads' }).locator('.vue-flow__handle').boundingBox()
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+    await page.mouse.up()
+    await session.settle()
+    const before = (await page.locator('.vue-flow__edge[data-id^="fastp/report->"]').getAttribute('class')) ?? ''
+    await page.getByRole('button', { name: /^Check$/ }).click()
+    await session.settle()
+    const strip = page.getByRole('button', { name: /^Problems/ })
+    if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
+    const text = await page.locator('section[aria-label="Problems"]').innerText()
+    return (before.includes('is-bad') && !text.includes('is not a term') && text.includes('Checked on the node')) || (console.log(`  wire ${before}, problems ${text.replace(/\s+/g, ' ').slice(0, 300)}`), false)
+  })
+}
+
 /** Reads every page of one list on one node of the simulated realm. */
 async function readAll(session, slug, path) {
   const items = []
@@ -449,6 +484,9 @@ try {
     }).catch((error) => step(`storedWorkflows ran to its end for ${person}`, false, String(error).split('\n')[0].slice(0, 200)))
     await admin.context.close()
   }
+  const formats = await signIn(browser, 'Jonas Weber')
+  await knownFormats(formats).catch((error) => step('knownFormats ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
+  await formats.context.close()
   const forms = await signIn(browser, 'Jonas Weber')
   await inputForm(forms).catch((error) => step('inputForm ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
   await forms.context.close()
