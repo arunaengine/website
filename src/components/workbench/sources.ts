@@ -9,6 +9,7 @@ import { searchBuckets } from '@/composables/aruna/search'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { useHostNodes, askNodes, type AskedNode } from '@/components/compute/starts/nodes'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { featureEnabled } from '@/lib/config'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTes } from '@/composables/useTes'
 import { headObject, getObjectText } from '@/composables/s3/objects'
@@ -69,7 +70,7 @@ export interface ReadContext {
   listTasks: (params: { view: 'BASIC'; page_size: number; tag_key: string; tag_value: string }, base?: string) => Promise<TesListTasksResponse>
   /** The node that holds a bucket of the group, or null when the group has no such bucket. */
   findBucket: (bucket: string) => Promise<string | null>
-  /** Whether runs and workflows are on for the group. */
+  /** Whether runs are on for the group, and whether the portal has workflows, whose runs stay read while off. */
   runsOn: boolean
   workflowsOn: boolean
 }
@@ -651,7 +652,7 @@ export function useSourceRows(from: Ref<string | null>, groupId: Ref<string | nu
     listTasks: (params, base) => tes.listTasks(params, base),
     findBucket: (bucket) => findBucket(bucket, key.groupId),
     runsOn: features.shown('compute'),
-    workflowsOn: features.shown('workflows'),
+    workflowsOn: featureEnabled('workflows'),
   })
 
   const held = shallowRef<Entry | null>(null)

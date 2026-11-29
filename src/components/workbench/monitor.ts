@@ -49,10 +49,13 @@ export function useMonitorShown() {
   const { jobsEnabled } = useJobs()
   const { shown } = usePortalFeatures()
   const workflows = computed(() => featureEnabled('workflows') && shown('workflows'))
+  // Workflow runs stay listed while the portal has workflows at all; off or hidden takes only the ways to start.
+  const workflowRuns = computed(() => featureEnabled('workflows'))
   return {
     tes: tesEnabled,
     workflows,
-    runs: computed(() => tesEnabled.value || workflows.value),
+    workflowRuns,
+    runs: computed(() => tesEnabled.value || workflowRuns.value),
     notebooks: computed(() => tesEnabled.value && shown('notebooks')),
     applets: computed(() => shown('applets')),
     jobs: jobsEnabled,
@@ -195,7 +198,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
   const shown = useMonitorShown()
   const nodes = useHostNodes()
   const tasks = useGroupTasks(computed(() => (shown.tes.value ? groupId.value : '')))
-  const starts = useHostedStarts(computed(() => (shown.workflows.value ? groupId.value : '')))
+  const starts = useHostedStarts(computed(() => (shown.workflowRuns.value ? groupId.value : '')))
   const flows = shallowRef<WorkflowRun[] | null>(null)
   let generation = 0
 
@@ -203,7 +206,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
     const id = ++generation
     const group = groupId.value
     flows.value = null
-    if (!group || !shown.workflows.value) return
+    if (!group || !shown.workflowRuns.value) return
     try {
       const found = await askNodes(nodes.value, (client, cursor, signal) => listWorkflowRuns({ group_id: group, limit: 50, cursor }, client, signal), { epoch: sessionEpoch.value, signal: new AbortController().signal, pages: 1 })
       const seen = new Set<string>()
@@ -217,7 +220,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
     void starts.reload()
     void readFlows()
   }
-  watch([groupId, sessionEpoch, shown.workflows], () => void readFlows(), { immediate: true })
+  watch([groupId, sessionEpoch, shown.workflowRuns], () => void readFlows(), { immediate: true })
   const open = () => Boolean(reported.value)
   const stopFollow = follow(async () => reload(), () => 30_000, open)
   const stopWake = onWake(() => (open() ? undefined : reload()))
@@ -236,7 +239,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
       if (!tasks.loaded.value || tasks.failed.value.length) return null
       if (shown.runs.value) count += tasks.items.value.filter(({ task }) => sessionRuntime(task.tags) === null && isActiveTesState(task.state) && task.state !== undefined && task.state !== 'UNKNOWN').length
     }
-    if (shown.workflows.value) {
+    if (shown.workflowRuns.value) {
       if (!flows.value || !starts.loaded.value || starts.failed.value.length) return null
       const fired = new Set(starts.items.value.map((run) => run.firing_id))
       count += flows.value.filter((run) => isActiveRun(run.state) && !fired.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')).length

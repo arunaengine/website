@@ -116,6 +116,10 @@ describe('the count on the Monitor tab', () => {
     expect(count.value).toBe(5)
     features.value = { ...features.value, notebooks: false }
     expect(count.value).toBe(5)
+    // Workflows off or hidden takes the ways to start, never the runs that exist.
+    features.value = { ...features.value, workflows: false }
+    await settle()
+    expect(count.value).toBe(5)
     scope.stop()
   })
 
