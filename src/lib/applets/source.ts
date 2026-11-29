@@ -48,6 +48,19 @@ export function lockedPath(path: string): boolean {
   return METADATA.test(path)
 }
 
+// A version serves every file of the folder it is made from, also the Dataset's metadata files.
+const DATASET_FILES = ['ro-crate-metadata.json', 'aruna-metadata.json']
+
+/** The folder a version should serve: applet/ when it holds an index.html, else the top. */
+export function servedFolder(paths: Iterable<string>): string {
+  return [...paths].includes('applet/index.html') ? 'applet' : ''
+}
+
+/** Whether a folder, listed by paths below it, holds the Dataset's metadata files at its top. */
+export function servesMetadata(paths: Iterable<string>): boolean {
+  return [...paths].some((path) => DATASET_FILES.includes(path))
+}
+
 /** The edits that differ from the files read, each as new, changed or deleted. */
 export function editKinds(files: Map<string, SourceFile>, edits: Edits): Map<string, EditKind> {
   const kinds = new Map<string, EditKind>()

@@ -9,7 +9,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { mayEditSource } from '@/lib/applets/rights'
-import { editorLanguage, lockedPath, type EditKind } from '@/lib/applets/source'
+import { editorLanguage, lockedPath, servedFolder, type EditKind } from '@/lib/applets/source'
 import { cn, formatBytes, truncateMiddle } from '@/lib/utils'
 import { FileCode, GitCommitHorizontal, Plus, RefreshCw, Trash2, Undo2 } from '@lucide/vue'
 import { useWorkspace } from '../workspace'
@@ -31,7 +31,9 @@ const paths = computed(() => [...new Set([...(state.value.read?.files.keys() ?? 
 const changes = computed(() => source.kinds.value.size)
 const open = computed(() => (state.value.open ? { path: state.value.open, ...fileText(state.value, state.value.open) } : null))
 const writable = computed(() => editable.value && open.value?.exists === true && open.value.text !== null && !lockedPath(open.value.path))
-const foot = computed(() => [state.value.note, changes.value ? 'Your edits stay in this browser tab until you commit them.' : null, 'A commit makes no version. Build a draft or release the files for that.'].filter(Boolean).join(' '))
+// Said once when the applet's files are not at the top, beside the Dataset's own files.
+const served = computed(() => servedFolder(state.value.read?.files.keys() ?? []))
+const foot = computed(() => [served.value ? `The applet's files are in ${served.value}/; its versions serve that folder.` : null, state.value.note, changes.value ? 'Your edits stay in this browser tab until you commit them.' : null, 'A commit makes no version. Build a draft or release the files for that.'].filter(Boolean).join(' '))
 const KIND_WORDS: Record<EditKind, string> = { new: 'new', changed: 'changed', deleted: 'deleted' }
 
 function edit(text: string) {
