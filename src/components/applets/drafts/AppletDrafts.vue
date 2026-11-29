@@ -19,7 +19,7 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useAruna } from '@/composables/useAruna'
-import { localNodeId } from '@/composables/s3/endpoints'
+import { localNodeId, nodeApiBase } from '@/composables/s3/endpoints'
 import { useJobs } from '@/composables/useJobs'
 import type { AppletDraft } from '@/lib/api/applets'
 import { draftRights, failureText, JOB_WORDS, roomText } from '@/lib/applets/drafts'
@@ -37,9 +37,14 @@ const route = useRoute()
 const workspace = useWorkspace()
 const { applet, access, features, record } = workspace
 const list = useDrafts(workspace)
-// The Monitor opens the details of a system job of the connected node; a build on another node has none here.
+// The Monitor opens the details of the build's system job from the node that hosts the applet.
 const { jobsEnabled } = useJobs()
-const jobLink = (draft: AppletDraft) => (jobsEnabled.value && applet.value.host_node === localNodeId() ? { name: 'compute', query: { tab: 'monitor', job: draft.job_id }, hash: '#monitor-jobs' } : null)
+const jobLink = (draft: AppletDraft) => {
+  const host = applet.value.host_node
+  const local = !host || host === localNodeId()
+  if (!jobsEnabled.value || (!local && !nodeApiBase(host))) return null
+  return { name: 'compute', query: { tab: 'monitor', job: draft.job_id, ...(local ? {} : { node: host }) }, hash: '#monitor-jobs' }
+}
 const { names, want } = useStartNames()
 const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 

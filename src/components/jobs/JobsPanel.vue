@@ -48,8 +48,10 @@ function openJob(job: JobStatusResponse) {
   if (props.inPlace) void router.push({ query: { ...route.query, job: job.job_id } })
   else void router.push({ name: 'job', params: { jobId: job.job_id } })
 }
+// The node that holds the open job, as the address names it; none is the connected node.
+const openJobNode = computed(() => (props.inPlace && typeof route.query.node === 'string' && route.query.node ? route.query.node : null))
 function closeJob() {
-  if (props.inPlace) void router.push({ query: { ...route.query, job: undefined } })
+  if (props.inPlace) void router.push({ query: { ...route.query, job: undefined, node: undefined } })
   else void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-jobs' })
 }
 
@@ -259,7 +261,9 @@ onMounted(() => void list.load())
 
     <JobDetailPanel
       v-if="openJobId"
+      :key="`${openJobNode ?? ''}:${openJobId}`"
       :job-id="openJobId"
+      :node-id="openJobNode"
       :open="!!openJobId"
       @update:open="(v) => !v && closeJob()"
       @changed="reload"
