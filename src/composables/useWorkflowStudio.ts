@@ -232,6 +232,8 @@ export interface StudioOptions {
   node?: () => string | null
   /** A workflow to start from a copy of. */
   copyOf?: () => string | null
+  /** An automation without a workflow of tools to start from a copy of, read on `node`. */
+  copyAutomation?: () => string | null
   /** Where scope paths of a bucket point; the page knows the buckets and their nodes. */
   pathOf?: () => PathOf
 }
@@ -301,7 +303,7 @@ export function useWorkflowStudio(options: StudioOptions) {
   const editable = computed(() => language.value === 'uwe')
   const ownId = () => options.workflowId() ?? automation.value?.workflow_id ?? null
   const draftKey = computed(() => {
-    const id = options.workflowId() ?? (options.automationId?.() ? `a:${options.automationId()}` : options.copyOf?.() ? `copy:${options.copyOf()}` : 'new')
+    const id = options.workflowId() ?? (options.automationId?.() ? `a:${options.automationId()}` : options.copyOf?.() ? `copy:${options.copyOf()}` : options.copyAutomation?.() ? `copy:a:${options.copyAutomation()}` : 'new')
     return `aruna.workflow.draft:${userInfo.value?.user.user_id ?? ''}:${id}`
   })
   const toolsDirty = computed(() => (editable.value ? text.value !== savedText.value : JSON.stringify(files.value) !== savedFiles.value))
@@ -660,6 +662,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     const workflowId = options.workflowId()
     const automationId = options.automationId?.() ?? null
     const copyOf = options.copyOf?.() ?? null
+    const copyAutomation = options.copyAutomation?.() ?? null
     const kept = positions.value
     const current = () => id === loadGeneration && epoch === sessionEpoch.value
     loadState.value = 'loading'
@@ -681,12 +684,12 @@ export function useWorkflowStudio(options: StudioOptions) {
     reset(fresh, workflowText(fresh))
     try {
       if (!workflowId && !automationId) {
-        if (copyOf) await loadCopy(copyOf, epoch, current)
+        if (copyOf || copyAutomation) await loadCopy({ workflow: copyOf, automation: copyAutomation }, epoch, current)
         if (!current()) return
         takeDraft()
         loadState.value = 'ready'
         // The tools of a copy are known tools of the catalog, as when its source opens.
-        if (copyOf) void loadCards()
+        if (copyOf || copyAutomation) void loadCards()
         return
       }
       const client = await nodeClientReady(options.node?.() ?? null, epoch)
@@ -729,17 +732,23 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   // A copy keeps the tools, triggers, conditions, steps and limits; nobody approved it, so it starts nothing.
-  async function loadCopy(sourceId: string, epoch: number, current: () => boolean) {
+  async function loadCopy(source: { workflow: string | null; automation: string | null }, epoch: number, current: () => boolean) {
     const client = await nodeClientReady(options.node?.() ?? null, epoch)
-    const summary = await getWorkflow(sourceId, client)
+    let summary = source.workflow ? await getWorkflow(source.workflow, client) : null
     if (!current()) return
-    const found = summary.automation_id ? await readAutomation(summary.automation_id, summary.group_id, sourceId, epoch).catch(() => null) : null
+    let found: Automation | null = null
+    if (source.automation) found = await getAutomation(source.automation, client)
+    else if (summary?.automation_id) found = await readAutomation(summary.automation_id, summary.group_id, summary.workflow_id, epoch).catch(() => null)
     if (!current()) return
+    // An automation's own tools, where it has some that this person may read.
+    if (!summary && found?.workflow_id) summary = await getWorkflow(found.workflow_id, client).catch(() => null)
+    if (!current()) return
+    const sourceId = summary?.workflow_id ?? null
     const read = found ? planFrom(found.pending?.spec ?? found.spec, sourceId) : null
     const outer = read ? copyPlan(read.plan) : blankPlan()
     host.value = null
-    const version = read?.pinned != null ? String(read.pinned) : summary.latest_version ?? null
-    if (version) {
+    const version = read?.pinned != null ? String(read.pinned) : summary?.latest_version ?? null
+    if (sourceId && version) {
       const versionRead = await getWorkflowVersion(sourceId, version, client)
       if (!current()) return
       if (versionRead.uwe_yaml) {
@@ -753,10 +762,10 @@ export function useWorkflowStudio(options: StudioOptions) {
     language.value = 'uwe'
     plan.value = outer
     placeNew(model.value, outer)
-    copiedFrom.value = found?.name ?? summary.name
+    copiedFrom.value = found?.name ?? summary?.name ?? ''
   }
 
-  watch([options.workflowId, () => options.automationId?.(), () => options.copyOf?.(), sessionEpoch], () => void load(), { immediate: true })
+  watch([options.workflowId, () => options.automationId?.(), () => options.copyOf?.(), () => options.copyAutomation?.(), sessionEpoch], () => void load(), { immediate: true })
   // After a reload the account is known only later; its draft is taken then, before anything writes over it.
   watch(draftKey, () => {
     if (loadState.value === 'ready' && !dirty.value) takeDraft()

@@ -214,7 +214,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/composables/useStudioChoices': {
     copySources: () => [],
     useStudioChoices: () => ({
-      workflows: ref([]), workflowState: ref('ready'), bucketNames: ref(['results']), bucketState: ref('ready'), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
+      workflows: ref([]), workflowState: ref('ready'), automations: ref([]), automationState: ref('ready'), missingNodes: ref([]), bucketNames: ref(['results']), bucketState: ref('ready'), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
     }),
   },
   '@/composables/useWorkflowLifecycle': Lifecycle,

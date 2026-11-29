@@ -50,7 +50,7 @@ import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealm } from '@/composables/useRealm'
-import { copySources, useStudioChoices } from '@/composables/useStudioChoices'
+import { copySources, useStudioChoices, type CopySource } from '@/composables/useStudioChoices'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -91,7 +91,7 @@ const workflowId = () => param('workflowId')
 const automationId = () => param('automationId')
 const groupId = ref('')
 const choices = useStudioChoices(groupId, () => query('node'))
-const studio = useWorkflowStudio({ workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), pathOf: () => choices.pathOf.value })
+const studio = useWorkflowStudio({ workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), copyAutomation: () => query('copyAutomation'), pathOf: () => choices.pathOf.value })
 
 // A new workflow starts in the active group when the caller may write there.
 watch([() => activeGroupId.value, () => groups.writable.value.length], () => {
@@ -146,8 +146,8 @@ const workflowChoices = computed<WorkflowChoice[]>(() => choices.workflows.value
   .map((entry) => ({ id: entry.workflow_id, name: entry.name, latest: Number(entry.latest_version ?? 0) }))
   .filter((entry) => entry.latest > 0))
 // A copy may also start from a workflow with triggers and steps but no tools of its own.
-const copyChoices = computed<WorkflowChoice[]>(() => copySources(choices.workflows.value, studio.workflow.value?.workflow_id ?? null)
-  .map((entry) => ({ id: entry.workflow_id, name: entry.name, latest: Number(entry.latest_version ?? 0) })))
+const copyChoices = computed(() => copySources(choices.workflows.value, choices.automations.value, studio.workflow.value?.workflow_id ?? null))
+const copyState = computed(() => (choices.workflowState.value === 'ready' ? choices.automationState.value : choices.workflowState.value))
 const groupName = computed(() => userInfo.value?.groups.find((group) => group.group_id === groupId.value)?.display_name ?? '')
 
 // ── View mode in the URL ─────────────────────────────────────────────────────
@@ -494,8 +494,11 @@ async function store() {
 
 const reviewOpen = ref(false)
 const copyOpen = ref(false)
-function startCopy(id: string) {
-  void router.replace({ name: 'workflow-new', query: { copy: id } })
+function startCopy(source: CopySource) {
+  // An automation is read on the node that holds it; its copy is saved there too, beside the
+  // workflows its steps run.
+  const query = source.automation ? { copyAutomation: source.id, ...(source.node ? { node: source.node } : {}) } : { copy: source.id }
+  void router.replace({ name: 'workflow-new', query })
 }
 
 // The node's dry run of the saved steps, beside its check of the tools; nothing runs.
@@ -889,7 +892,7 @@ const runTarget = computed(() => {
     />
     <LimitsDialog v-model:open="limitsOpen" :limits="combinedLimits" :effective="effective" :editable="outerEditable" @apply="applyLimits" />
     <NameDialog v-model:open="nameOpen" :name="studio.name.value || (studio.copiedFrom.value ? `Copy of ${studio.copiedFrom.value}` : '')" :description="studio.description.value" @save="named" />
-    <CopyDialog v-model:open="copyOpen" :workflows="copyChoices" :state="choices.workflowState.value" @choose="startCopy" />
+    <CopyDialog v-model:open="copyOpen" :workflows="copyChoices" :state="copyState" :missing="choices.missingNodes.value" @choose="startCopy" />
     <ReviewDialog
       v-if="stored"
       v-model:open="reviewOpen"

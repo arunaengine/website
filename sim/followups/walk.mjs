@@ -182,6 +182,35 @@ async function copyStart(session) {
   })
 }
 
+/** The copy of a workflow with triggers and steps but no tools of its own, read on the node that holds it. */
+async function copyStarts(session, person) {
+  const { page } = session
+  await open(session, '/app/compute/workflows/new')
+  const writes = []
+  const count = (request) => {
+    if (request.method() !== 'GET' && /\/compute\/(automations|workflows)/.test(request.url())) writes.push(`${request.method()} ${request.url().replace(base, '')}`)
+  }
+  page.on('request', count)
+  await act(session, `${person}: Start from a copy offers Share checked reads once`, async () => {
+    await page.getByRole('button', { name: 'Start from a copy' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByRole('button', { name: 'Copy Share checked reads' }).waitFor()
+    const names = await form.locator('li span').allInnerTexts()
+    return names.filter((name) => name === 'Share checked reads').length === 1 && new Set(names).size === names.length || (console.log(`  offered ${names.join(' | ')}`), false)
+  })
+  await act(session, `${person}: the copy shows the triggers and steps of Share checked reads and saves nothing`, async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Copy Share checked reads' }).click()
+    await page.waitForURL(/copyAutomation=/)
+    await session.settle()
+    const body = await page.locator('main').innerText()
+    const triggers = await page.locator('[data-trigger]').count()
+    const steps = ['check', 'review', 'share', 'tell'].every((name) => body.includes(name))
+    const notice = body.includes('A copy of Share checked reads is open') && body.includes('starts nothing until a group admin approves it')
+    return (triggers > 0 && steps && notice && writes.length === 0) || (console.log(`  triggers ${triggers}, steps ${steps}, notice ${notice}, writes ${writes.join(' | ')}`), false)
+  })
+  page.off('request', count)
+}
+
 async function importedCode(session) {
   const { page } = session
   const list = await (await fetch(`${base}/api/v1/compute/workflows?group_id=${plant}`, { headers: { Authorization: session.token } })).json()
@@ -291,6 +320,12 @@ try {
     await part(jonas).catch((error) => step(`${part.name} ran to its end`, false, String(error).split('\n')[0].slice(0, 200)))
   }
   await jonas.context.close()
+  // A fresh sign-in each, so no draft of the steps above lies on the new workflow.
+  for (const person of ['Jonas Weber', 'Lena Fischer']) {
+    const session = await signIn(browser, person)
+    await copyStarts(session, person.split(' ')[0]).catch((error) => step(`copyStarts ran to its end for ${person}`, false, String(error).split('\n')[0].slice(0, 200)))
+    await session.context.close()
+  }
   await accessNarrow(browser).catch((error) => step('accessNarrow ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
 } finally {
   await browser.close()
