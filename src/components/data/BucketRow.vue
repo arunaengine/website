@@ -87,6 +87,9 @@ const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 
 const realmNodes = useRealmNodes()
 
+// A long name keeps its end in view, so a cut falls in the middle.
+const nameParts = computed(() => (props.bucket.length > 16 ? [props.bucket.slice(0, -8), props.bucket.slice(-8)] : [props.bucket, '']))
+
 // "A", "A and B", "A, B and C".
 const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? ''))
 
@@ -173,11 +176,11 @@ function onClick() {
             type="button"
             :role="option ? 'option' : undefined"
             :aria-selected="option ? highlighted : undefined"
-            class="min-w-0 truncate text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
+            class="flex min-w-0 text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
             :class="active ? 'font-medium' : ''"
             @mousedown="onMousedown"
             @click="onClick"
-          >{{ bucket }}</button>
+          ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
           <template #content><slot name="tooltip" /></template>
         </Tooltip>
         <button
@@ -185,11 +188,11 @@ function onClick() {
           type="button"
           :role="option ? 'option' : undefined"
           :aria-selected="option ? highlighted : undefined"
-          class="min-w-0 truncate text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
+          class="flex min-w-0 text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
           :class="active ? 'font-medium' : ''"
           @mousedown="onMousedown"
           @click="onClick"
-        >{{ bucket }}</button>
+        ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
         <BucketJobLabel v-if="job" :job="job" class="relative" />
         <TriangleAlert
           v-if="degraded"
