@@ -17,6 +17,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { useStartNames } from '@/components/compute/starts/names'
+import { valueInput } from '@/components/compute/starts/values'
 import { useWholeStart } from '@/components/compute/starts/whole'
 import { useAruna } from '@/composables/useAruna'
 import { useNow } from '@/composables/useNow'
@@ -66,13 +67,7 @@ const after = (when: string | undefined) => (when === 'failed' ? ' Only when a s
 
 // Each `{{trigger.<key>}}` of the steps is a required value, titled by the input it fills.
 const fields = computed(() => (automation.value && from.value === 'hand' ? startFields(automation.value.spec) : []))
-function inputOf(field: StartField): { title: string; hint: string; type: string } {
-  const schema = whole.schemas.value.get(`${field.workflowId}@${field.version}`)
-  const properties = (schema?.properties ?? {}) as Record<string, { title?: string; description?: string; type?: string }>
-  const found = properties[field.input]
-  const title = found?.title || field.key.charAt(0).toUpperCase() + field.key.slice(1).replace(/_/g, ' ')
-  return { title, hint: found?.description ?? '', type: found?.type ?? '' }
-}
+const inputOf = (field: StartField) => valueInput(field, whole.schemas.value)
 const values = ref<Record<string, string>>({})
 const touched = ref(false)
 // The earlier start by hand gives its values once it is read; nothing starts from them.
@@ -170,7 +165,6 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workf
               <p class="mt-3 text-sm">A start beyond one of its limits is refused, and you can try again later.</p>
               <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="line in limits" :key="line">{{ line }}</li></ul>
             </template>
-            <p v-if="nowLine" class="mt-2 text-xs text-amber-700 dark:text-amber-300" data-now>{{ nowLine }}</p>
           </section>
 
           <section v-if="from === 'event'" class="surface p-5" data-event>
@@ -228,6 +222,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workf
           </Notice>
           <Notice v-if="why" data-why>{{ why }}</Notice>
           <template v-else-if="canStart">
+            <p v-if="nowLine" class="text-xs text-amber-700 dark:text-amber-300" data-now>{{ nowLine }}</p>
             <p v-if="touched && missing.length" class="text-xs text-destructive" data-fill>Fill in {{ missing.map((field) => inputOf(field).title).join(', ') }} to start.</p>
             <Button class="w-full" :disabled="whole.sending.value" data-start @click="start">
               <Spinner v-if="whole.sending.value" label="Starting" class="text-current" />

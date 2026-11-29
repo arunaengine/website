@@ -15,10 +15,9 @@ import {
   type AutomationRun,
   type KeptEvent,
 } from '@/lib/api/automations'
-import { getWorkflowSchema } from '@/lib/api/workflows'
 import { failureOf } from '@/lib/automations/outcome'
 import { refusalText } from '@/lib/automations/refusals'
-import { startFields } from '@/lib/automations/starting'
+import { useValueSchemas } from './values'
 
 /** What a start came to: the run to open, a refusal in plain words, or no answer at all. */
 export type StartResult = { kind: 'opened'; run: AutomationRun } | { kind: 'refused'; text: string } | { kind: 'unconfirmed' }
@@ -34,8 +33,7 @@ export function useWholeStart(automationId: Ref<string>, nodeId: Ref<string | nu
   /** The kept events, null until read or when no event was asked for. */
   const kept = shallowRef<KeptEvent[] | null>(null)
   const recent = shallowRef<AutomationRun[] | null>(null)
-  /** Schemas per `<workflow>@<version>`; null when one could not be read. */
-  const schemas = ref(new Map<string, Record<string, unknown> | null>())
+  const { schemas, read: readSchemas } = useValueSchemas()
   const loadState = ref<'loading' | 'ready' | 'missing' | 'error'>('loading')
   const error = ref<string | null>(null)
   const sending = ref(false)
@@ -62,7 +60,7 @@ export function useWholeStart(automationId: Ref<string>, nodeId: Ref<string | nu
       earlierMissing.value = Boolean(againId.value) && !earlier.value
       loadState.value = 'ready'
       error.value = null
-      void readSchemas(found, epoch)
+      void readSchemas(found.spec, epoch)
     } catch (cause) {
       if (id !== generation) return
       const refusal = automationRefusal(cause)
@@ -72,20 +70,6 @@ export function useWholeStart(automationId: Ref<string>, nodeId: Ref<string | nu
         error.value = refusal ? refusalText(refusal, 'workflow') : 'The node that hosts this workflow did not answer.'
       }
     }
-  }
-
-  // The workflows of the steps are read where the catalog is, as the run page names them.
-  async function readSchemas(found: Automation, epoch: number) {
-    const wanted = [...new Set(startFields(found.spec).map((field) => `${field.workflowId}@${field.version}`))].filter((key) => !schemas.value.has(key))
-    await Promise.all(wanted.map(async (key) => {
-      const [workflow, version] = key.split('@') as [string, string]
-      try {
-        const schema = await getWorkflowSchema(workflow, version, await nodeClientReady(null, epoch))
-        if (epoch === sessionEpoch.value) schemas.value.set(key, schema)
-      } catch {
-        if (epoch === sessionEpoch.value) schemas.value.set(key, null)
-      }
-    }))
   }
 
   watch([automationId, nodeId, againId, eventId, sessionEpoch], () => {

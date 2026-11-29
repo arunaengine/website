@@ -20,6 +20,7 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { useKeptEvents } from '@/components/compute/starts/kept'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useStartRun } from '@/components/compute/starts/run'
+import { givenValues, useValueSchemas } from '@/components/compute/starts/values'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
 import { useAruna } from '@/composables/useAruna'
 import { useNow } from '@/composables/useNow'
@@ -54,6 +55,10 @@ const cancellable = computed(() => Boolean(run.value && mayCancelRun(run.value, 
 const resumable = computed(() => Boolean(run.value && mayResumeRun(run.value, rights.value, flags.value)))
 const schedule = computed(() => automation.value?.spec.triggers.find((trigger) => trigger.kind === 'schedule'))
 const started = computed(() => (run.value ? startedText(run.value, new Date(now.value), names, schedule.value) : ''))
+// What a start by hand was asked to process, labeled as the launch page labels it.
+const valueSchemas = useValueSchemas()
+watch(automation, (found) => found && void valueSchemas.read(found.spec), { immediate: true })
+const given = computed(() => (run.value ? givenValues(run.value, automation.value?.spec ?? null, valueSchemas.schemas.value) : []))
 const hasConditions = computed(() => Boolean(steps.value && automation.value?.spec.conditions.items.length))
 // Run again leads to a launch page by the one rule of every page; an event start needs its kept event.
 const { myGroups } = useAruna()
@@ -145,9 +150,10 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
           <StatusPill v-else :state="pill.label" :tone="pill.tone" />
           <span v-if="automation?.workflow_id" class="flex items-center gap-1.5">
             <span class="text-muted-foreground">Workflow</span>
-            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: automation.workflow_id } }" class="text-primary hover:underline">Open the workflow</RouterLink>
+            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: automation.workflow_id } }" class="text-primary hover:underline">{{ automation.name }}</RouterLink>
           </span>
           <span class="flex flex-wrap items-center gap-1.5"><span class="text-muted-foreground">Started because</span> {{ started }}</span>
+          <span v-for="value in given" :key="value.key" class="flex items-center gap-1.5" :data-value="value.key"><span class="text-muted-foreground">{{ value.label }}</span> <span :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</span></span>
           <span class="flex items-center gap-1.5"><span class="text-muted-foreground">Trigger</span> {{ TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated' }}</span>
           <span class="flex items-center gap-1.5"><span class="text-muted-foreground">Created</span> {{ formatDateTime(run.created_at) }}</span>
           <span v-if="run.state !== 'skipped'" class="flex items-center gap-1.5"><span class="text-muted-foreground">Ended</span> {{ run.finished_at ? formatDateTime(run.finished_at) : 'Not yet' }}</span>
