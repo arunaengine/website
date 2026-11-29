@@ -33,7 +33,8 @@ const facts = computed(() => {
   const data = metadata.value
   if (!data) return []
   const summary = current.value?.summary ?? {}
-  const count = (key: string) => (summary[key] !== undefined && Number.isFinite(Number(summary[key])) ? Number(summary[key]) : null)
+  // Summary values are decimal text; a count stays exact text, so no digit is lost.
+  const count = (key: string) => (/^\d+$/.test(summary[key] ?? '') ? summary[key] : null)
   const records = count('total-records')
   const files = count('total-data-files')
   const size = count('total-files-size')
@@ -42,7 +43,7 @@ const facts = computed(() => {
     ...(data['last-updated-ms'] ? [{ label: 'Last changed', value: formatDateTime(data['last-updated-ms']) }] : []),
     ...(records !== null ? [{ label: 'Rows', value: formatCount(records) }] : []),
     ...(files !== null ? [{ label: 'Data files', value: formatCount(files) }] : []),
-    ...(size !== null ? [{ label: 'Size', value: formatBytes(size) }] : []),
+    ...(size !== null ? [{ label: 'Size', value: formatBytes(Number(size)) }] : []),
     { label: 'Format version', value: String(data['format-version']) },
     { label: 'Table id', value: data['table-uuid'], mono: true },
     { label: 'Location', value: data.location, mono: true },
@@ -150,7 +151,7 @@ watch(() => [props.open, props.target], () => {
                     <td class="px-3 py-1.5 font-mono text-foreground">{{ snapshot['snapshot-id'] }}</td>
                     <td class="whitespace-nowrap px-3 py-1.5">{{ formatDateTime(snapshot['timestamp-ms']) }}</td>
                     <td class="px-3 py-1.5">{{ snapshot.summary?.operation ?? '' }}</td>
-                    <td class="px-3 py-1.5 text-right tabular-nums">{{ snapshot.summary?.['added-records'] !== undefined ? formatCount(Number(snapshot.summary['added-records'])) : '' }}</td>
+                    <td class="px-3 py-1.5 text-right tabular-nums">{{ snapshot.summary?.['added-records'] !== undefined ? formatCount(snapshot.summary['added-records']) : '' }}</td>
                     <td class="px-3 py-1.5 font-mono">{{ refsOf(snapshot['snapshot-id']) }}</td>
                     <td class="px-3 py-1.5 text-right">
                       <Button variant="ghost" size="sm" @click="sample(snapshot['snapshot-id'])"><Eye class="h-3.5 w-3.5" /> Sample</Button>

@@ -13,6 +13,7 @@ import {
   loadTable,
   parseExact,
   runSql,
+  stringifyExact,
   submitSqlJob,
   tabularFormat,
 } from './tables'
@@ -62,6 +63,17 @@ describe('catalog requests', () => {
     expect(catalogBase(node2)).toBe('https://node2.test/iceberg/v1')
     expect(catalogBase({ baseUrl: '/api/v1/' })).toBe('/iceberg/v1')
     expect(catalogBase({ baseUrl: 'https://proxy.test/aruna' })).toBe('https://proxy.test/iceberg/v1')
+    // A path prefix in front of /api/v1 stays in front of the catalog, also with stray slashes.
+    expect(catalogBase({ baseUrl: 'https://proxy.test/node2/api/v1//' })).toBe('https://proxy.test/node2/iceberg/v1')
+    expect(catalogBase({ baseUrl: '/node2//api/v1' })).toBe('/node2/iceberg/v1')
+  })
+
+  it('refuses a success answer that names no list instead of showing an empty catalog', async () => {
+    stubFetch([{ body: '{}' }, { body: '{"identifiers":[{"namespace":["lab"]}]}' }, { body: '{"metadata":{}}' }])
+
+    await expect(listNamespaces('lake', node2)).rejects.toThrow('The catalog answered without a list of namespaces.')
+    await expect(listTables('lake', 'lab', node2)).rejects.toThrow('The catalog answered without a list of tables.')
+    await expect(loadTable('lake', 'lab', 'samples', node2)).rejects.toThrow('The catalog answered without the table metadata.')
   })
 
   it('lists namespaces and tables and keeps 64-bit snapshot ids exact', async () => {
@@ -155,6 +167,35 @@ describe('exact parsing and formats', () => {
     expect(parseExact('{"a":"x\\"12345678901234567","b":1.5e3,"c":-12,"d":-12345678901234567,"e":[true,null]}')).toEqual({
       a: 'x"12345678901234567', b: 1500, c: -12, d: '-12345678901234567', e: [true, null],
     })
+  })
+
+  it('reads every valid number and refuses what is no JSON', () => {
+    const decimal = '0.' + '1'.repeat(60)
+    expect(parseExact(`{"long":${decimal},"safe":9007199254740991,"over":9007199254740992,"list":[ 1 , 2 ]}`)).toEqual({
+      long: Number(decimal), safe: 9007199254740991, over: '9007199254740992', list: [1, 2],
+    })
+    for (const bad of ['{"a":01}', '{"a":1.}', '[1,]', '{"a":1', 'nul', '{"a":"\\u12"}']) {
+      expect(() => parseExact(bad), bad).toThrow(SyntaxError)
+    }
+    expect(Object.keys(parseExact('{"__proto__":{"x":1}}') as object)).toEqual(['__proto__'])
+  })
+
+  it('sends only valid 64-bit snapshot ids as bare numbers', () => {
+    const body = {
+      sql: 'SELECT "snapshot_id":"5"',
+      tables: {
+        a: { table: 'lab.a', snapshot_id: '9223372036854775807' },
+        b: { table: 'lab.b', snapshot_id: '001' },
+        c: { table: 'lab.c', snapshot_id: '9223372036854775808' },
+        d: { key: 'aruna-exact-id-0', note: { snapshot_id: '-7' } },
+      },
+    }
+    const sent = stringifyExact(body)
+
+    expect(sent).toBe('{"sql":"SELECT \\"snapshot_id\\":\\"5\\"","tables":{"a":{"table":"lab.a","snapshot_id":9223372036854775807},'
+      + '"b":{"table":"lab.b","snapshot_id":"001"},"c":{"table":"lab.c","snapshot_id":"9223372036854775808"},'
+      + '"d":{"key":"aruna-exact-id-0","note":{"snapshot_id":-7}}}}')
+    expect(() => JSON.parse(sent)).not.toThrow()
   })
 
   it('reads the format from the extension as the node does', () => {

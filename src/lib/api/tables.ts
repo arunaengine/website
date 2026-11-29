@@ -29,11 +29,14 @@ export interface QueryColumn {
 
 export type SqlRow = Record<string, unknown>
 
+/** A count the node sends as a JSON integer; one beyond the safe range is kept as exact text. */
+export type ExactInt = number | string
+
 /** Inline rows: at most `inline_max_bytes` encoded bytes, `truncated` when the answer was longer. */
 export interface SqlRows {
   columns: QueryColumn[]
   rows: SqlRow[]
-  row_count: number
+  row_count: ExactInt
   truncated: boolean
 }
 
@@ -42,7 +45,7 @@ export interface SqlStored {
   query_id: string
   bucket: string
   key: string
-  row_count: number
+  row_count: ExactInt
   bytes: number
   expires_at_ms?: number | null
 }
@@ -133,16 +136,16 @@ export interface TableCompactRequest {
 }
 
 export interface RowGroupStats {
-  rows: number
+  rows: ExactInt
   bytes: number
-  columns: { column: string; null_count?: number | null; min?: string | null; max?: string | null }[]
+  columns: { column: string; null_count?: ExactInt | null; min?: string | null; max?: string | null }[]
 }
 
 export interface InspectReport {
   format: string
   compression: string
   columns: QueryColumn[]
-  row_count?: number | null
+  row_count?: ExactInt | null
   row_groups: RowGroupStats[]
   rows: SqlRow[]
 }
@@ -186,38 +189,90 @@ export interface LoadedTable {
 const QUERY_TIMEOUT_MS = 125_000
 const ID_KEYS = ['snapshot_id', 'snapshot-id', 'parent-snapshot-id', 'current-snapshot-id']
 
+const NUMBER = /-?(?:0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/y
+const STRING = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y
+const LITERAL = /true|false|null/y
+
 /**
- * `JSON.parse` that keeps every integer of 16 or more digits as its exact text, so 64-bit
- * snapshot ids and large Int64 cells are never rounded. Strings are copied as they are.
+ * `JSON.parse` that keeps every integer outside the safe range as its exact text, so 64-bit
+ * snapshot ids and large Int64 cells are never rounded. Anything that is not JSON is refused.
  */
 export function parseExact(text: string): unknown {
-  let out = ''
-  let index = 0
-  while (index < text.length) {
-    const char = text[index]
-    if (char === '"') {
-      let end = index + 1
-      while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1
-      out += text.slice(index, end + 1)
-      index = end + 1
-      continue
-    }
-    const number = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(text.slice(index, index + 40))
-    if (number && /[\d-]/.test(char)) {
-      const token = number[0]
-      out += !number[1] && !number[2] && token.replace('-', '').length >= 16 ? `"${token}"` : token
-      index += token.length
-      continue
-    }
-    out += char
-    index += 1
+  let at = 0
+  const fail = (): never => {
+    throw new SyntaxError(`The answer is no valid JSON at position ${at}.`)
   }
-  return JSON.parse(out)
+  const space = () => {
+    while (at < text.length && ' \t\n\r'.includes(text[at])) at++
+  }
+  const token = (pattern: RegExp) => {
+    pattern.lastIndex = at
+    const match = pattern.exec(text)
+    if (match) at += match[0].length
+    return match
+  }
+  const value = (): unknown => {
+    space()
+    const char = text[at]
+    if (char === '{' || char === '[') {
+      at++
+      const list: unknown[] = []
+      const object: Record<string, unknown> = {}
+      space()
+      if (text[at] === (char === '{' ? '}' : ']')) {
+        at++
+        return char === '{' ? object : list
+      }
+      for (;;) {
+        if (char === '{') {
+          space()
+          const key = token(STRING) ?? fail()
+          space()
+          if (text[at++] !== ':') fail()
+          // A key such as `__proto__` stays an own property, as `JSON.parse` keeps it.
+          Object.defineProperty(object, JSON.parse(key[0]), { value: value(), enumerable: true, writable: true, configurable: true })
+        } else list.push(value())
+        space()
+        const next = text[at++]
+        if (next === (char === '{' ? '}' : ']')) return char === '{' ? object : list
+        if (next !== ',') fail()
+      }
+    }
+    const string = token(STRING)
+    if (string) return JSON.parse(string[0])
+    const literal = token(LITERAL)
+    if (literal) return JSON.parse(literal[0])
+    const number = token(NUMBER) ?? fail()
+    const integer = !number[1] && !number[2]
+    return integer && !Number.isSafeInteger(Number(number[0])) ? number[0] : Number(number[0])
+  }
+  const result = value()
+  space()
+  if (at !== text.length) fail()
+  return result
 }
 
-/** A body with every snapshot id sent as a bare number again, exactly as it was read. */
+const I64 = [-(2n ** 63n), 2n ** 63n - 1n] as const
+const isI64 = (text: string) => /^-?(?:0|[1-9]\d*)$/.test(text) && BigInt(text) >= I64[0] && BigInt(text) <= I64[1]
+
+/**
+ * A body with every `snapshot_id` that holds a valid 64-bit integer as text sent as a bare
+ * number, exactly as it was read. Every other value, also a string that only looks like an id,
+ * is sent as `JSON.stringify` sends it.
+ */
 export function stringifyExact(body: unknown): string {
-  return JSON.stringify(body).replace(/"(snapshot_id)":"(-?\d+)"/g, '"$1":$2')
+  const plain = JSON.stringify(body)
+  // A marker no part of the body contains, so no other value can be taken for an id.
+  let marker = 'aruna-exact-id-'
+  while (plain.includes(marker)) marker += 'x'
+  const ids: string[] = []
+  const walk = (value: unknown, key?: string): unknown => {
+    if (key === 'snapshot_id' && typeof value === 'string' && isI64(value)) return `${marker}${ids.push(value) - 1}`
+    if (Array.isArray(value)) return value.map((entry) => walk(entry))
+    if (!value || typeof value !== 'object') return value
+    return Object.fromEntries(Object.entries(value).map(([name, entry]) => [name, walk(entry, name)]))
+  }
+  return JSON.stringify(walk(body)).replace(new RegExp(`"${marker}(\\d+)"`, 'g'), (_, index: string) => ids[Number(index)])
 }
 
 /** Snapshot ids read as numbers (small ones) or text (large ones) become text. */
@@ -247,11 +302,17 @@ export function createTableBucket(groupId: string, name: string, client: ApiClie
   return apiRequest(`/data/groups/${encodeURIComponent(groupId)}/table-buckets`, { method: 'POST', body }, client)
 }
 
-/** The catalog base of the node a REST client talks to: `/iceberg/v1` beside its `/api/v1`. */
+/**
+ * The catalog base of the node a REST client talks to: `/iceberg/v1` beside its `/api/v1`, below
+ * the same path prefix. A base without `/api/v1` has the catalog at its origin.
+ */
 export function catalogBase(client: ApiClientOptions): string {
-  const base = (client.baseUrl || '/api/v1').replace(/\/$/, '')
-  if (/\/api\/v1$/.test(base)) return base.replace(/\/api\/v1$/, '/iceberg/v1')
-  return new URL('/iceberg/v1', new URL(base, window.location.origin)).href
+  const base = client.baseUrl || '/api/v1'
+  const absolute = /^[a-z][a-z0-9+.-]*:/i.test(base)
+  const url = new URL(base, window.location.origin)
+  const path = url.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '')
+  const catalog = /\/api\/v1$/.test(path) ? path.replace(/\/api\/v1$/, '/iceberg/v1') : '/iceberg/v1'
+  return absolute ? `${url.origin}${catalog}` : catalog
 }
 
 // The catalog answers `{ error: { message, type, code } }`; its message is what the reader needs.
@@ -268,21 +329,32 @@ async function catalogRequest<T>(path: string, options: ApiRequestOptions, clien
 
 /** The namespaces of a table bucket; the bucket is the catalog's warehouse and prefix. */
 export async function listNamespaces(bucket: string, client: ApiClientOptions, signal?: AbortSignal): Promise<string[]> {
-  const answer = await catalogRequest<{ namespaces?: string[][] }>(`/${encodeURIComponent(bucket)}/namespaces`, { signal }, client)
-  return (answer.namespaces ?? []).map((parts) => parts.join('.'))
+  const answer = await catalogRequest<{ namespaces?: unknown }>(`/${encodeURIComponent(bucket)}/namespaces`, { signal }, client)
+  const names = answer?.namespaces
+  const valid = Array.isArray(names) && names.every((parts) => Array.isArray(parts) && parts.length > 0 && parts.every((part) => typeof part === 'string'))
+  if (!valid) throw new Error('The catalog answered without a list of namespaces.')
+  return (names as string[][]).map((parts) => parts.join('.'))
 }
 
 export async function listTables(bucket: string, namespace: string, client: ApiClientOptions, signal?: AbortSignal): Promise<string[]> {
   const path = `/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}/tables`
-  const answer = await catalogRequest<{ identifiers?: { name: string }[] }>(path, { signal }, client)
-  return (answer.identifiers ?? []).map((identifier) => identifier.name)
+  const answer = await catalogRequest<{ identifiers?: unknown }>(path, { signal }, client)
+  const identifiers = answer?.identifiers
+  const valid = Array.isArray(identifiers) && identifiers.every((entry) => typeof (entry as { name?: unknown })?.name === 'string')
+  if (!valid) throw new Error('The catalog answered without a list of tables.')
+  return (identifiers as { name: string }[]).map((identifier) => identifier.name)
 }
 
 /** The table's current metadata: schemas, snapshots with their summaries, and refs. */
 export async function loadTable(bucket: string, namespace: string, table: string, client: ApiClientOptions, signal?: AbortSignal): Promise<LoadedTable> {
   const path = `/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}/tables/${encodeURIComponent(table)}`
-  const answer = await catalogRequest<{ 'metadata-location': string; metadata: IcebergMetadata }>(path, { signal }, client)
-  return { metadataLocation: answer['metadata-location'], metadata: answer.metadata }
+  const answer = await catalogRequest<{ 'metadata-location'?: unknown; metadata?: unknown }>(path, { signal }, client)
+  const location = answer?.['metadata-location']
+  const metadata = answer?.metadata
+  if (typeof location !== 'string' || !metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw new Error('The catalog answered without the table metadata.')
+  }
+  return { metadataLocation: location, metadata: metadata as IcebergMetadata }
 }
 
 /** Columns and first rows of the current snapshot, or of `snapshotId` or a release, never both. */
