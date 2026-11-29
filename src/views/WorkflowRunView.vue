@@ -316,7 +316,7 @@ async function publish() {
             <span class="text-muted-foreground">Placement</span>
             <span v-if="local">This computer</span>
             <template v-else>
-              <NodeLabel v-for="id in nodes" :key="id" :node-id="id" />
+              <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-sm" data-placement-node />
               <span v-if="!nodes.length" class="text-muted-foreground">Not placed yet</span>
               <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
             </template>
