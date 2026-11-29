@@ -24,7 +24,7 @@ const nodeOf = (url: string) => {
 }
 // A pinned file of another node is asked about on the node that holds its bucket.
 const placeOf = (url: string) => {
-  const input = nativeInput({ url, type: 'FILE' })
+  const input = nativeInput({ url, path: '', type: 'FILE' })
   return { url: input.url ?? url, nodeId: input.source_node_id ?? null }
 }
 
