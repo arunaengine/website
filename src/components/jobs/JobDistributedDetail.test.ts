@@ -18,6 +18,7 @@ import * as Utils from '@/lib/utils'
 import type { JobAuditResponse, JobFamilyResponse, JobStatusResponse } from '@/lib/jobs'
 
 const PassThroughStub = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
+const DescriptionStub = defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))
 const OpenPassThroughStub = defineComponent({
   props: { open: Boolean },
   setup(props, { slots }) {
@@ -283,6 +284,7 @@ function panelModules(
     '@lucide/vue': icons,
     '@/components/ui/DetailDialog.vue': moduleDefault(OpenPassThroughStub),
     '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/DialogDescription.vue': moduleDefault(DescriptionStub),
     '@/components/ui/Notice.vue': moduleDefault(PassThroughStub),
     '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -913,6 +915,15 @@ describe('distributed job detail components', () => {
     expect(text).toContain('Distributed execution detail could not be loaded.')
     expect(text).not.toContain('native family detail')
     expect(text).not.toContain('ERROR:')
+    mounted.app.unmount()
+  })
+
+  it('describes the run for screen readers while it still loads', async () => {
+    const getTask = vi.fn(() => new Promise(() => undefined))
+    const mounted = await mount(taskPanel(getTask, vi.fn(() => new Promise(() => undefined))), { taskId: 'loading-run', open: true })
+
+    const [description] = findAll(mounted.root, (node) => 'data-description' in node.props)
+    expect(description && content(description)).toBe('Progress, inputs, results and execution of this run.')
     mounted.app.unmount()
   })
 

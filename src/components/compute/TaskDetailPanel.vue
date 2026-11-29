@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -951,6 +952,7 @@ async function confirmDelete() {
   <DetailDialog :open="props.open" content-class="max-w-4xl" fit @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle class="sr-only">Run details</DialogTitle>
+      <DialogDescription class="sr-only">Progress, inputs, results and execution of this run.</DialogDescription>
       <TaskHeader v-if="task" :title="headerTitle" :state="task.state" :subtitle="headerSubtitle" />
       <Skeleton v-else-if="loadState === 'loading'" class="h-6 w-2/3" />
     </template>
