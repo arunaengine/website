@@ -456,6 +456,21 @@ describe('what starts a workflow', () => {
     expect(has(admin.root, 'Review')).toBe(true)
   })
 
+  it('shows the tools and never an empty outer level when the starts cannot be read', async () => {
+    featureState.automations = 'on'
+    aruna.userInfo.value = { user: { user_id: 'u4' }, groups: [] }
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: false, automation_id: 'a1' })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
+    vi.mocked(AutomationApi.listAutomations).mockRejectedValue(new Error('Forbidden'))
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    expect(AutomationApi.getAutomation).not.toHaveBeenCalled()
+    expect(text(root)).toContain('You cannot read its triggers, conditions and steps')
+    expect(canvasNodes().map((node) => node.id)).toEqual(['input:reads', 'align'])
+    expect(has(root, 'Save version')).toBe(false)
+  })
+
   it('keeps the tools and says why the rest is not available while the feature is off', async () => {
     featureState.automations = 'off'
     const { root } = await mountStudio()

@@ -203,9 +203,12 @@ async function lifecycle(session, path) {
 
 async function readOnly(session, workflowId) {
   const { page } = session
-  await visit(session, `/app/compute/workflows/${workflowId}/edit`, 'realm-admin-read')
+  await visit(session, `/app/compute/workflows/${workflowId}/edit`, 'reader-public')
   const body = await text(page)
-  step('a person without WRITE sees no Save and no parts', !(await page.getByRole('button', { name: /Save version/ }).count()) && !(await page.getByRole('button', { name: 'Add Schedule' }).count()), body.slice(0, 80))
+  const steps = await page.locator('[data-step]').count()
+  step('a person who may only read sees the tools, no Save and no parts, and that the starts are not readable',
+    steps > 0 && body.includes('You cannot read its triggers') && !(await page.getByRole('button', { name: /Save version/ }).count()) && !(await page.getByRole('button', { name: 'Add Schedule' }).count()),
+    `${steps} tool cards`)
 }
 
 async function featureOff(session, token, groupId, workflowId) {
@@ -239,9 +242,11 @@ try {
   await attempt('member reads a waiting change', () => onlyLook(lena, `/app/compute/automations/${office.automation_id}/edit?node=${office.host_node}`))
   const hello = named('Say hello on demand')
   await attempt('member pauses, resumes and deletes', () => lifecycle(lena, `/app/compute/automations/${hello.automation_id}/edit?node=${hello.host_node}`))
+  const tom = await signIn(browser, 'Tom Becker')
+  await attempt('a person who may only look', () => readOnly(tom, workflows.find((entry) => entry.name === 'Read quality').workflow_id), tom)
+  await tom.context.close()
   const maria = await signIn(browser, 'Maria Keller')
   const adminToken = await tokenOf(maria)
-  await attempt('a person who may only look', () => readOnly(maria, workflows.find((entry) => entry.name === 'Read quality').workflow_id))
   await attempt('the Studio while automatic starts are off', () => featureOff(lena, adminToken, group.group_id, workflows.find((entry) => entry.name === 'Variant calls').workflow_id), lena)
   await maria.context.close()
   await lena.context.close()
