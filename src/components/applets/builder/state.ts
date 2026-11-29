@@ -6,7 +6,7 @@ import { sessionEpoch } from '@/composables/aruna/state'
 import { useS3 } from '@/composables/useS3'
 import { NOTHING_MADE, type Made } from '@/lib/applets/making'
 import { newSpec, type AppletSpec, type FileSource } from '@/lib/applets/spec'
-import type { BuilderState } from '@/lib/applets/steps'
+import { NEW_DATASET, type BuilderState } from '@/lib/applets/steps'
 import { MAX_FILE_BYTES, readTable, type FileTable } from '@/lib/applets/table'
 import { formatBinary } from '@/lib/utils'
 
@@ -29,7 +29,7 @@ export interface BuilderDraft extends BuilderState {
 const KEY = 'aruna.appletBuilder.'
 
 function fresh(): BuilderDraft {
-  return { spec: newSpec(), name: '', slug: '', dataset: null, node: null, way: 'hand', open: 0, reach: 0, slugTyped: false, chat: Math.random().toString(36).slice(2, 10), made: { ...NOTHING_MADE }, undo: [] }
+  return { spec: newSpec(), name: '', slug: '', dataset: NEW_DATASET, node: null, way: 'hand', open: 0, reach: 0, slugTyped: false, chat: Math.random().toString(36).slice(2, 10), made: { ...NOTHING_MADE }, undo: [] }
 }
 
 function stored(group: string): BuilderDraft {

@@ -2,7 +2,7 @@
 // A new applet (`/app/compute/applets/new`): built by hand in four parts or with the assistant, the
 // name asked last. Save makes it on its host node in three calls, each sent once; when one has no
 // answer the page says what exists and goes on from there only when the person asks.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
@@ -17,7 +17,7 @@ import BuilderParts from '@/components/applets/builder/BuilderParts.vue'
 import BuilderPreview from '@/components/applets/builder/BuilderPreview.vue'
 import { appletBridge } from '@/components/applets/builder/bridge'
 import { useBuilderChoices } from '@/components/applets/builder/choices'
-import { provideBuilderPage } from '@/components/applets/builder/page'
+import { provideBuilderPage, SAVE_MESSAGE } from '@/components/applets/builder/page'
 import { useBuilder, type BuildWay } from '@/components/applets/builder/state'
 import { assistantAvailable } from '@/composables/assistantState'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
@@ -26,11 +26,14 @@ import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { listMetadataPage } from '@/composables/aruna/catalog'
+import { createMetadata } from '@/composables/aruna/documents'
+import type { CreateMetadataRequest } from '@/lib/api'
 import { commitSource, createApplet, getApplet, getSource, listApplets, releaseVersion } from '@/lib/api/applets'
-import { makeApplet, madeWords, STEP_WORDS, type MakeFailure } from '@/lib/applets/making'
-import { appletFiles, commitBytes, encodedFiles, MAX_BODY } from '@/lib/applets/page'
+import { makeApplet, madeWords, STEP_WORDS, type MakeCalls, type MakeFailure } from '@/lib/applets/making'
+import { APPLET_ROOT, appletFiles, encodedFiles } from '@/lib/applets/page'
+import { datasetName, NEW_DATASET } from '@/lib/applets/steps'
 import { APPLET_PAGE } from '@/lib/assistant/prompt'
-import { formatBinary } from '@/lib/utils'
 import { AppWindow, Eye, Pencil, Save, Sparkles } from '@lucide/vue'
 
 const router = useRouter()
@@ -75,13 +78,39 @@ function setWay(way: string) {
 
 const making = ref(false)
 const failure = ref<MakeFailure | null>(null)
-const tooLarge = ref<string | null>(null)
 const ready = computed(() => page.done(0) && page.done(1))
 const locked = computed(() => Boolean(draft.made.applet))
+// No Dataset can be made or changed by this person, so Save would have nowhere to put the files.
+const nowhere = computed(() => choices.datasetState.value === 'ready' && !choices.mayCreateDataset.value && !choices.writable.value.length)
+// A person who may not create a Dataset starts without that choice.
+watch(() => [userInfo.value, choices.mayCreateDataset.value] as const, ([info, may]) => {
+  if (info && !may && draft.dataset === NEW_DATASET && !draft.made.dataset) draft.dataset = null
+}, { immediate: true })
+
+/** The Dataset made for an applet's files: the smallest valid document, private, below applets/. */
+function datasetRequest(name: string, slug: string) {
+  return {
+    group_id: groupId.value,
+    path: `applets/${slug}`,
+    name: datasetName(name),
+    description: `The files of the applet ${name}. The applet builder made this Dataset to keep them and their history.`,
+    date_published: new Date().toISOString().slice(0, 10),
+    public: false,
+    message: SAVE_MESSAGE,
+  }
+}
+
+const CALLS: MakeCalls = {
+  createDataset: (body) => createMetadata(body as CreateMetadataRequest),
+  async findDataset(group, path) {
+    const page = await listMetadataPage({ group_id: group, path_prefix: path, limit: 10 })
+    return page.documents.find((entry) => entry.group_id === group && entry.document_path === path)?.document_id ?? null
+  },
+  createApplet, listApplets, getApplet, getSource, commitSource, releaseVersion,
+}
 
 async function save() {
   failure.value = null
-  tooLarge.value = null
   // Once the applet exists, going on talks to the node that holds it, whatever the form says now.
   const made = draft.made.applet
   if (!made && !page.done(3)) {
@@ -90,22 +119,25 @@ async function save() {
     draft.reach = 3
     return
   }
+  if (page.size.value && !made) return
   const hostNode = made ? made.host_node : page.host.value?.nodeId ?? null
   const name = draft.name.trim()
   const files = appletFiles(draft.spec, name, builder.table.value)
-  const message = 'Made in the applet builder'
-  const bytes = commitBytes(files, message)
-  if (bytes > MAX_BODY) {
-    tooLarge.value = `The files of this applet take ${formatBinary(bytes)} with the rows it ships, and one save takes at most ${formatBinary(MAX_BODY)}. Choose fewer columns or a smaller file.`
-    return
-  }
+  const rooted = Object.fromEntries(Object.entries(encodedFiles(files)).map(([path, content]) => [`${APPLET_ROOT}/${path}`, content]))
+  const fresh = draft.dataset === NEW_DATASET
   const epoch = sessionEpoch.value
   making.value = true
   try {
     const client = await nodeClientReady(hostNode, epoch)
-    const input = { create: { group_id: groupId.value, name, slug: draft.slug, repository: draft.dataset }, files: encodedFiles(files), message }
-    const result = await makeApplet(draft.made, input, { createApplet, listApplets, getApplet, getSource, commitSource, releaseVersion }, client, (made) => {
-      if (epoch === sessionEpoch.value) draft.made = made
+    const input = {
+      dataset: fresh ? datasetRequest(name, draft.slug) : null,
+      create: { group_id: groupId.value, name, slug: draft.slug, repository: fresh ? null : draft.dataset },
+      files: rooted,
+      message: SAVE_MESSAGE,
+      root: APPLET_ROOT,
+    }
+    const result = await makeApplet(draft.made, input, CALLS, client, (next) => {
+      if (epoch === sessionEpoch.value) draft.made = next
     })
     if (epoch !== sessionEpoch.value) return
     if (result.failed) {
@@ -140,7 +172,7 @@ const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params
 <template>
   <div>
     <PageHeader title="New applet" :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'applets' } } }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
-      <template v-if="gate === 'open' && ready && !locked" #actions>
+      <template v-if="gate === 'open' && ready && !locked && !page.size.value && !nowhere" #actions>
         <Button size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
       </template>
     </PageHeader>
@@ -164,14 +196,14 @@ const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params
         <Notice v-else-if="failure || locked" :tone="failure ? 'error' : 'warning'" role="status" class="flex flex-wrap items-center gap-2" data-builder-made>
           <span class="flex-1">
             <template v-if="failure && !failure.taken && !failure.unconfirmed">{{ failure.text }} </template>
-            <template v-if="failure?.taken">This address is taken. Choose another one. Nothing was made.</template>
+            <template v-if="failure?.taken">This address is taken. Choose another one. {{ draft.made.dataset ? 'The Dataset made for its files is used when you save again.' : 'Nothing was made.' }}</template>
             <template v-else>{{ madeWords(draft.made, draft.name.trim()) }} Go on reads what exists first and sends only what is missing.</template>
           </span>
           <Button v-if="locked" variant="outline" size="sm" :disabled="making" data-builder-go-on @click="save">Go on</Button>
           <Button v-if="workspaceOf" variant="ghost" size="sm" as-child><RouterLink :to="workspaceOf">Open its workspace</RouterLink></Button>
           <Button v-if="locked && !making" variant="ghost" size="sm" data-builder-another @click="failure = null; builder.discard()">Start another applet</Button>
         </Notice>
-        <Notice v-if="tooLarge" tone="error" role="alert">{{ tooLarge }}</Notice>
+        <Notice v-if="page.size.value && !locked" tone="error" role="alert" data-builder-size>{{ page.size.value }} Nothing is made until it fits.</Notice>
 
         <div v-if="!locked" class="flex flex-wrap items-center gap-3">
           <span class="text-xs font-medium text-muted-foreground">How to build it</span>

@@ -25,6 +25,7 @@ export function appletBridge(page: BuilderPage): AppletBridge {
       names: page.names.value,
       host: host ? { peer: host.peer, name: host.name } : null,
       undoable: builder.draft.undo.length,
+      problems: page.size.value ? [page.size.value] : [],
     })
   }
 
@@ -37,7 +38,8 @@ export function appletBridge(page: BuilderPage): AppletBridge {
       files_per_upload: [1, 2],
       workflows_with_applet_trigger: listed(choices.startersState.value, choices.starters.value.map((entry) => ({ workflow_id: entry.automation_id, name: entry.name }))),
       access: Object.entries(accessWords(page.groupName.value)).map(([access, words]) => ({ access, words })),
-      datasets: listed(choices.datasetState.value, choices.datasets.value.map((entry) => ({ dataset_id: entry.id, name: entry.name }))),
+      new_dataset: choices.mayCreateDataset.value,
+      datasets: listed(choices.datasetState.value, choices.writable.value.map((entry) => ({ dataset_id: entry.id, name: entry.name }))),
       nodes: listed(choices.hostState.value, choices.hosts.value.map((entry) => ({ node_id: entry.peer, name: entry.name, applet_domain: entry.domain }))),
     }
   }

@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
-import { proposedNames } from '@/lib/applets/steps'
+import { datasetName, EXISTING_DATASET_LINE, NEW_DATASET, NEW_DATASET_WORDS, proposedNames } from '@/lib/applets/steps'
 import { slugOf } from '@/lib/applets/spec'
 import { useBuilderPage } from './page'
 
@@ -14,7 +14,9 @@ const { builder, choices, host, groupName, change } = useBuilderPage()
 const draft = builder.draft
 const problem = ref<string | null>(null)
 const placeholder = computed(() => proposedNames(draft.spec)[0] ?? '')
-const datasetOptions = computed(() => choices.datasets.value.map((entry) => ({ value: entry.id, label: entry.name })))
+const datasetOptions = computed(() => choices.writable.value.map((entry) => ({ value: entry.id, label: entry.name })))
+const keepsNew = computed(() => draft.dataset === NEW_DATASET)
+const nowhere = computed(() => !choices.mayCreateDataset.value && choices.datasetState.value === 'ready' && !datasetOptions.value.length)
 const hostOptions = computed(() => choices.hosts.value.map((entry) => ({ value: entry.peer, label: entry.name })))
 
 async function setName(value: string) {
@@ -44,12 +46,26 @@ const slugProblem = computed(() => (props.taken ? 'This address is taken. Choose
         </span>
         <span class="block font-normal" :class="slugProblem ? 'text-destructive' : 'text-muted-foreground'" :role="slugProblem ? 'alert' : undefined">{{ slugProblem ?? 'Lower case letters, digits and hyphens.' }}</span>
       </label>
-      <label class="space-y-1 text-xs font-medium text-foreground">
-        Source kept in<Select :model-value="draft.dataset ?? ''" :options="datasetOptions" placeholder="Choose a Dataset" aria-label="Source kept in" data-builder-dataset @update:model-value="(value: string) => set({ dataset: value })" />
-        <span v-if="choices.datasetState.value === 'failed'" class="block font-normal text-destructive">The Datasets of {{ groupName }} could not be read.</span>
-        <span v-else-if="choices.datasetState.value === 'ready' && !datasetOptions.length" class="block font-normal text-muted-foreground">{{ groupName }} has no Dataset yet. Create one first; its Git repository keeps the files.</span>
-        <span v-else class="block font-normal text-muted-foreground">A Dataset of {{ groupName }} whose Git repository keeps the applet's files.</span>
-      </label>
+      <fieldset class="space-y-2 sm:col-span-2" data-builder-source>
+        <legend class="text-xs font-medium text-foreground">Source kept in</legend>
+        <p v-if="nowhere" class="text-xs text-destructive" role="alert">You may not create a Dataset in {{ groupName }} and may change none of its Datasets, so the applet's files have nowhere to go. A group admin can give you write access to the group's metadata.</p>
+        <template v-else>
+          <label v-if="choices.mayCreateDataset.value" class="flex items-start gap-2 text-xs text-foreground">
+            <input type="radio" name="builder-source" :checked="keepsNew" class="mt-0.5" data-builder-keep="new" @change="set({ dataset: NEW_DATASET })" />
+            <span><span class="font-medium">{{ NEW_DATASET_WORDS }}</span><span class="block text-muted-foreground">Named {{ datasetName(draft.name || placeholder) }}, in {{ groupName }}. Nothing else changes.</span></span>
+          </label>
+          <p v-else class="text-xs text-muted-foreground">You may not create a Dataset in {{ groupName }}, so the files go to a Dataset you may change.</p>
+          <label class="flex items-start gap-2 text-xs text-foreground">
+            <input v-if="choices.mayCreateDataset.value" type="radio" name="builder-source" :checked="!keepsNew" class="mt-0.5" data-builder-keep="existing" @change="set({ dataset: null })" />
+            <span class="min-w-0 flex-1 space-y-1">
+              <span class="font-medium">A Dataset that exists</span>
+              <Select v-if="!keepsNew || !choices.mayCreateDataset.value" :model-value="keepsNew ? '' : draft.dataset ?? ''" :options="datasetOptions" placeholder="Choose a Dataset" aria-label="Source kept in" class="max-w-sm" data-builder-dataset @update:model-value="(value: string) => set({ dataset: value })" />
+              <span v-if="!keepsNew || !choices.mayCreateDataset.value" class="block text-muted-foreground">{{ EXISTING_DATASET_LINE }}</span>
+              <span v-if="choices.datasetState.value === 'failed'" class="block text-destructive">The Datasets of {{ groupName }} could not be read.</span>
+            </span>
+          </label>
+        </template>
+      </fieldset>
       <label v-if="hostOptions.length > 1" class="space-y-1 text-xs font-medium text-foreground">
         Node<Select :model-value="host?.peer ?? ''" :options="hostOptions" placeholder="Choose a node" aria-label="Node" data-builder-node @update:model-value="(value: string) => set({ node: value })" />
         <span class="block font-normal text-muted-foreground">The applet lives on this node.</span>

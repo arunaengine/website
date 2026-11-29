@@ -3,6 +3,7 @@
 // form takes an offer at once; the assistant's only after the person's go, measured again first.
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { FileSource } from '@/lib/applets/spec'
+import { appletFiles, sizeProblem } from '@/lib/applets/page'
 import { changed, changeLines, partDone, partWords, type BuilderState, type ChangeContext, type ChangePart, type PartNames } from '@/lib/applets/steps'
 import type { FileTable } from '@/lib/applets/table'
 import type { BuilderChoices, HostChoice } from './choices'
@@ -28,6 +29,8 @@ export interface BuilderPage {
   host: ComputedRef<HostChoice | null>
   names: ComputedRef<PartNames>
   done: (index: number) => boolean
+  /** Why the files would not fit one save, once there is something to save; null when they fit. */
+  size: ComputedRef<string | null>
   words: (index: number) => string
   /** The offer of a change, or why it cannot be made; a data change with a file reads the file first. */
   offer: (part: ChangePart, input: unknown) => Promise<Offer | string>
@@ -39,6 +42,7 @@ export interface BuilderPage {
 
 const KEY: InjectionKey<BuilderPage> = Symbol('applet builder')
 export const NOTHING = 'This changes nothing: the applet has this already.'
+export const SAVE_MESSAGE = 'Made in the applet builder'
 const MOVED = 'The form changed while the person decided, and the change would now be different. Nothing was applied. Read the draft again.'
 
 export function stateOf(builder: Builder): BuilderState {
@@ -61,7 +65,8 @@ export function provideBuilderPage(builder: Builder, choices: BuilderChoices, gr
       read,
       buckets: choices.bucketState.value === 'ready' ? choices.buckets.value.map((entry) => entry.bucket) : null,
       starters: choices.startersState.value === 'ready' ? choices.starters.value.map((entry) => entry.automation_id) : null,
-      datasets: choices.datasetState.value === 'ready' ? choices.datasets.value.map((entry) => entry.id) : null,
+      datasets: choices.datasetState.value === 'ready' ? choices.writable.value.map((entry) => entry.id) : null,
+      newDataset: choices.mayCreateDataset.value,
       hosts: choices.hosts.value.map((entry) => ({ nodeId: entry.nodeId, peer: entry.peer })),
       slugTyped: builder.draft.slugTyped,
     }
@@ -82,6 +87,13 @@ export function provideBuilderPage(builder: Builder, choices: BuilderChoices, gr
     host,
     names,
     done: (index) => partDone(stateOf(builder), index, builder.table.value) && (index < 3 || Boolean(host.value)),
+    size: computed(() => {
+      const draft = builder.draft
+      const table = builder.table.value
+      if (!partDone(stateOf(builder), 1, table)) return null
+      const file = draft.spec.source?.type === 'file' && table ? { key: draft.spec.source.key, bytes: table.bytes } : null
+      return sizeProblem(appletFiles(draft.spec, draft.name.trim() || 'New applet', table), SAVE_MESSAGE, file)
+    }),
     words: (index) => partWords(stateOf(builder), index, names.value),
     async offer(part, input) {
       const given = (input ?? {}) as { kind?: string; bucket?: string; key?: string }

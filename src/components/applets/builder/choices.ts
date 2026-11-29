@@ -6,7 +6,9 @@ import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import { listGroupMetadata } from '@/composables/aruna/catalog'
 import { mapMetadataDoc } from '@/composables/aruna/mapping'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { useAruna } from '@/composables/useAruna'
 import { useS3 } from '@/composables/useS3'
+import { ownRolesWrite } from '@/lib/groupAdmin'
 import { useStudioChoices, type ChoiceState } from '@/composables/useStudioChoices'
 import { useHosting } from './hosting'
 
@@ -27,7 +29,8 @@ export function useBuilderChoices(groupId: Ref<string>) {
   const studio = useStudioChoices(groupId, () => null)
   const flows = useHostedWorkflows(groupId)
 
-  const datasets = shallowRef<Array<{ id: string; name: string }>>([])
+  const { userInfo } = useAruna()
+  const datasets = shallowRef<Array<{ id: string; name: string; path: string }>>([])
   const datasetState = ref<ChoiceState>('loading')
   let generation = 0
 
@@ -39,11 +42,11 @@ export function useBuilderChoices(groupId: Ref<string>) {
     datasetState.value = 'loading'
     if (!group) return
     try {
-      const found: Array<{ id: string; name: string }> = []
+      const found: Array<{ id: string; name: string; path: string }> = []
       for (let offset = 0; ; offset += DATASET_PAGE) {
         const page = await listGroupMetadata(group, { limit: DATASET_PAGE, offset, summary: true })
         if (!current()) return
-        found.push(...page.documents.filter((entry) => entry.group_id === group).map((entry) => ({ id: entry.document_id, name: mapMetadataDoc(entry).title })))
+        found.push(...page.documents.filter((entry) => entry.group_id === group).map((entry) => ({ id: entry.document_id, name: mapMetadataDoc(entry).title, path: entry.document_path })))
         if (page.total_returned < DATASET_PAGE) break
       }
       datasets.value = found.sort((left, right) => left.name.localeCompare(right.name))
@@ -73,11 +76,21 @@ export function useBuilderChoices(groupId: Ref<string>) {
   const startersState = computed<ChoiceState>(() => (!flows.loaded.value ? 'loading' : flows.failed.value.length ? 'failed' : 'ready'))
   const workflowName = (id: string) => flows.items.value.find((entry) => entry.automation_id === id)?.name ?? null
   const datasetName = (id: string) => datasets.value.find((entry) => entry.id === id)?.name ?? null
+  // The node checks WRITE on the group's metadata path of a document, so the portal offers by the same path.
+  const writesMeta = (path: string) => {
+    const info = userInfo.value
+    const roles = info?.groups.find((entry) => entry.group_id === groupId.value)?.roles ?? []
+    return Boolean(info) && ownRolesWrite(roles, `/${info!.realm.realm_id}/g/${groupId.value}/meta/${path}`)
+  }
+  /** The Datasets this person may commit to, by the path their document has. */
+  const writable = computed(() => datasets.value.filter((entry) => writesMeta(entry.path)))
+  /** Whether this person may create the Dataset for an applet's files, which lives below applets/. */
+  const mayCreateDataset = computed(() => writesMeta('applets/new'))
 
   return {
     hosts: hosting.hosts, hostState: hosting.hostState, hostsUnread: hosting.hostsUnread, datasets, datasetState,
     buckets, bucketState: studio.bucketState, starters, startersState,
-    workflowName, datasetName, listFiles, reload,
+    workflowName, datasetName, listFiles, reload, writable, mayCreateDataset,
     client: (nodeId: string | null) => nodeClientReady(nodeId, sessionEpoch.value),
   }
 }
