@@ -3,9 +3,10 @@
 // of the top bar, with search, a chip per kind (`?kind=`), From and curation filters, pins first,
 // Details in a centered modal, and Run or Open. A kind a node did not answer for stays not known.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, CirclePlus, Ellipsis, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Star, Wrench } from '@lucide/vue'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Star, Trash2, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -21,10 +22,14 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { TileTone } from '@/components/ui/IconTile.vue'
 import FilterMenu from '@/components/compute/FilterMenu.vue'
 import KindTile from '@/components/compute/KindTile.vue'
+import NotebookPicker from '@/components/notebook/NotebookPicker.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRouteTab } from '@/composables/useRouteTab'
+import { useSavedRuns } from '@/composables/useSavedRuns'
 import { formatCount } from '@/lib/formatCount'
 import { onWake } from '@/lib/poll'
+import type { SavedRun } from '@/lib/savedRuns'
+import { errorMessage } from '@/lib/utils'
 import CatalogDetails from './CatalogDetails.vue'
 import CreateCards from './CreateCards.vue'
 import { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog, type CatalogItem, type CatalogKind } from './catalog'
@@ -39,9 +44,12 @@ const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
   template: { icon: Star, tone: 'royal' },
 }
 
+const props = defineProps<{ refreshRevision?: number }>()
+const route = useRoute()
 const router = useRouter()
 const groupId = computed(() => activeGroupId.value || null)
 const catalog = useCatalog(groupId)
+watch(() => props.refreshRevision, () => catalog.reload())
 const pins = usePins()
 const desk = useDeskLayouts()
 const creates = ref(0)
@@ -134,6 +142,47 @@ function showOnDesk() {
   void router.push({ name: 'workbench' })
 }
 
+// `?new=1` of the old Notebooks tab opens Create notebook once.
+const startNew = computed(() => (route.query.new === '1' ? 'notebook' : undefined))
+function newStarted() {
+  const query = { ...route.query }
+  delete query.new
+  void router.replace({ query, hash: route.hash })
+}
+
+// Run templates live in this browser: a file brings them in or takes them along, and Remove is final.
+const saved = useSavedRuns()
+const picker = ref<HTMLInputElement | null>(null)
+const opening = ref(false)
+const removing = ref<SavedRun | null>(null)
+const done = ref<string | null>(null)
+const failure = ref<string | null>(null)
+const templatesWord = (count: number) => `${formatCount(count)} ${count === 1 ? 'run template' : 'run templates'}`
+function exportAll() {
+  saved.exportFile()
+  done.value = `Exported ${templatesWord(saved.runs.value.length)} to my-runs.json.`
+}
+async function chosen(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  failure.value = null
+  done.value = null
+  const before = saved.runs.value.length
+  try {
+    await saved.importFile(file)
+    done.value = `Imported ${templatesWord(Math.max(0, saved.runs.value.length - before))}.`
+  } catch (cause) {
+    failure.value = errorMessage(cause)
+  }
+}
+function remove(run: SavedRun) {
+  saved.remove(run.id)
+  removing.value = null
+  done.value = `Removed ${run.name}.`
+}
+
 const stopWake = onWake(() => void pins.refresh())
 onBeforeUnmount(stopWake)
 </script>
@@ -147,11 +196,28 @@ onBeforeUnmount(stopWake)
           <Button v-if="desk.ready.value" variant="outline" size="sm" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-4" aria-hidden="true" />Show on the Desk</Button>
         </template>
       </SectionHeading>
-      <CreateCards @count="(value: number) => (creates = value)" />
+      <CreateCards :start="startNew" @count="(value: number) => (creates = value)" @started="newStarted" />
     </section>
 
     <section aria-labelledby="catalog-list">
-      <SectionHeading id="catalog-list" title="Catalog" :icon="Library" />
+      <SectionHeading id="catalog-list" title="Catalog" :icon="Library">
+        <template v-if="catalog.kinds.value.notebook || catalog.kinds.value.template" #actions>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="icon" class="h-8 w-8" title="More for the Catalog" aria-label="More for the Catalog" data-catalog-more><Ellipsis class="size-3.5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem v-if="catalog.kinds.value.notebook" class="cursor-pointer" @select="opening = true"><FolderOpen class="h-3.5 w-3.5" /> Open a notebook</DropdownMenuItem>
+              <template v-if="catalog.kinds.value.template">
+                <DropdownMenuItem class="cursor-pointer" @select="picker?.click()"><Upload class="h-3.5 w-3.5" /> Import run templates</DropdownMenuItem>
+                <DropdownMenuItem v-if="saved.runs.value.length" class="cursor-pointer" @select="exportAll"><Download class="h-3.5 w-3.5" /> Export run templates</DropdownMenuItem>
+              </template>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </template>
+      </SectionHeading>
+      <Notice v-if="failure || saved.failure.value" tone="error" class="mb-3">{{ failure || saved.failure.value }}</Notice>
+      <p v-else-if="done" role="status" class="mb-3 text-xs text-muted-foreground">{{ done }}</p>
       <Notice v-if="missing" tone="warning" class="mb-3 flex flex-wrap items-center gap-3" data-catalog-missing>
         <span class="flex-1">{{ missing }}</span>
         <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
@@ -228,6 +294,7 @@ onBeforeUnmount(stopWake)
                       <DropdownMenuItem v-for="entry in moreOf(item)" :key="entry.label" as-child>
                         <RouterLink :to="entry.to">{{ entry.label }}</RouterLink>
                       </DropdownMenuItem>
+                      <DropdownMenuItem v-if="item.kind === 'template' && item.saved" class="cursor-pointer text-destructive" @select="removing = item.saved"><Trash2 class="h-3.5 w-3.5" /> Remove</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -245,4 +312,14 @@ onBeforeUnmount(stopWake)
   </template>
 
   <CatalogDetails v-model:open="detailsOpen" :item="details" />
+  <input ref="picker" type="file" accept="application/json,.json" class="hidden" aria-label="Import run templates" @change="chosen" />
+  <NotebookPicker v-model:open="opening" />
+  <ConfirmDialog
+    :open="Boolean(removing)"
+    :title="`Remove ${removing?.name ?? 'run template'}`"
+    description="It is saved only on this computer. Without an exported file it cannot be restored."
+    confirm-label="Remove"
+    @update:open="(open: boolean) => { if (!open) removing = null }"
+    @confirm="removing && remove(removing)"
+  />
 </template>

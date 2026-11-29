@@ -7,6 +7,23 @@ function landingGuard(): RouteLocationRaw | true {
   return portalConfig().landing ? true : { name: 'dashboard' }
 }
 
+// The old tabs of the Compute page and where each lives on the Workbench.
+const OLD_TABS: Record<string, { query: Record<string, string>; hash?: string }> = {
+  runs: { query: { tab: 'monitor' }, hash: '#monitor-runs' },
+  workflows: { query: { tab: 'monitor' }, hash: '#monitor-workflows' },
+  applets: { query: { tab: 'monitor' }, hash: '#monitor-applets' },
+  jobs: { query: { tab: 'monitor' }, hash: '#monitor-jobs' },
+  notebooks: { query: { tab: 'catalog', kind: 'notebook' } },
+  templates: { query: { tab: 'catalog', kind: 'template' } },
+}
+
+/** An address with an old Compute tab becomes the Workbench's own form, once and in place. */
+export function workbenchGuard(to: { query: Record<string, unknown>; hash: string }): RouteLocationRaw | true {
+  const old = OLD_TABS[String(to.query.tab)]
+  if (!old) return true
+  return { name: 'compute', query: { ...to.query, ...old.query } as Record<string, string>, hash: old.hash ?? to.hash }
+}
+
 // Old /imprint and /terms links open the first document whose label names them, else the dashboard.
 function legalGuard(words: string[]) {
   return (): RouteLocationRaw | false => {
@@ -86,8 +103,8 @@ function desktopRoutes(): RouteRecordRaw[] {
     { path: 'activity', redirect: { name: 'device' } },
     { path: 'transfers', redirect: { name: 'device' } },
     { path: 'tools', redirect: { name: 'settings', query: { tab: 'access' } } },
-    { path: 'runs', redirect: { name: 'compute' } },
-    // A run's TES task id is its job id, so a local run opens in the Compute drawer.
+    { path: 'runs', redirect: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } },
+    // A run's TES task id is its job id, so a local run opens in the Monitor's run details.
     {
       path: 'runs/:jobId',
       name: 'run',
@@ -238,17 +255,15 @@ export function portalRoutes(): RouteRecordRaw[] {
           name: 'tutorial-profile',
           component: () => import('@/views/TutorialProfileView.vue'),
         },
-        // Compute: runs and durable system jobs in one surface
-        // (each half is feature-gated in-view)
-        { path: 'compute', name: 'compute', component: () => import('@/views/ComputeView.vue'), meta: { feature: 'compute' } },
-        // The Workbench is built here, beside Compute, until it takes Compute's place.
-        { path: 'workbench', name: 'workbench', component: () => import('@/views/WorkbenchView.vue'), meta: { feature: 'compute' } },
+        // The Workbench: the Desk, the Catalog and the Monitor, at the Compute page's old address.
+        { path: 'compute', name: 'compute', component: () => import('@/views/WorkbenchView.vue'), meta: { feature: 'compute' }, beforeEnter: workbenchGuard },
+        { path: 'workbench', name: 'workbench', redirect: (to) => ({ name: 'compute', query: to.query, hash: to.hash }) },
         // The quick run wizard is gone; its link opens the Python template.
         { path: 'compute/quick', redirect: { name: 'compute-new', query: { template: 'python' } } },
         { path: 'compute/new', name: 'compute-new', component: () => import('@/views/ComputeSubmitView.vue'), meta: { feature: 'compute' } },
-        // Notebooks are a tab of Compute; the old entry and its links land there.
-        { path: 'notebooks', name: 'notebooks', redirect: () => ({ name: 'compute', query: { tab: 'notebooks' } }) },
-        { path: 'compute/notebooks', redirect: () => ({ name: 'compute', query: { tab: 'notebooks' } }) },
+        // Notebooks are listed in the Catalog; the old entry and its links land there.
+        { path: 'notebooks', name: 'notebooks', redirect: () => ({ name: 'compute', query: { tab: 'catalog', kind: 'notebook' } }) },
+        { path: 'compute/notebooks', redirect: () => ({ name: 'compute', query: { tab: 'catalog', kind: 'notebook' } }) },
         // One notebook, named by the bucket it works in and its object key.
         {
           path: 'notebooks/:bucketId/:key(.*)',
@@ -256,11 +271,11 @@ export function portalRoutes(): RouteRecordRaw[] {
           component: () => import('@/views/NotebookView.vue'),
           meta: { feature: 'notebooks' },
         },
-        { path: 'compute/templates', redirect: { name: 'compute', query: { tab: 'templates' } } },
-        { path: 'compute/saved', redirect: { name: 'compute', query: { tab: 'templates' } } },
-        { path: 'compute/jobs', redirect: { name: 'compute', query: { tab: 'jobs' } } },
-        // The workflow catalog is a tab of Compute; the studio edits one composed workflow.
-        { path: 'compute/workflows', redirect: { name: 'compute', query: { tab: 'workflows' } } },
+        { path: 'compute/templates', redirect: { name: 'compute', query: { tab: 'catalog', kind: 'template' } } },
+        { path: 'compute/saved', redirect: { name: 'compute', query: { tab: 'catalog', kind: 'template' } } },
+        { path: 'compute/jobs', redirect: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-jobs' } },
+        // The workflows are a section of the Monitor; the studio edits one composed workflow.
+        { path: 'compute/workflows', redirect: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } },
         { path: 'compute/workflows/new', name: 'workflow-new', component: () => import('@/views/WorkflowStudioView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/workflows/import', name: 'workflow-import', component: () => import('@/views/WorkflowImportView.vue'), meta: { feature: 'workflows' } },
         {
@@ -282,18 +297,27 @@ export function portalRoutes(): RouteRecordRaw[] {
         { path: 'compute/workflow-starts/:startId', name: 'workflow-start', component: () => import('@/views/WorkflowStartView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/workflow-events/:automationId', name: 'workflow-events', component: () => import('@/views/WorkflowEventsView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/automations/:automationId/run', name: 'automation-launch', component: () => import('@/views/AutomationLaunchView.vue'), meta: { feature: 'workflows' } },
-        // One applet's workspace; the list is the Applets tab of Compute.
-        { path: 'compute/applets', redirect: { name: 'compute', query: { tab: 'applets' } } },
+        // One applet's workspace; the list is the Applets section of the Monitor.
+        { path: 'compute/applets', redirect: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' } },
         { path: 'compute/applets/new', name: 'applet-new', component: () => import('@/views/AppletBuilderView.vue'), meta: { feature: 'applets' } },
         { path: 'compute/applets/:appletId', name: 'applet', component: () => import('@/views/AppletView.vue'), meta: { feature: 'applets' } },
         {
           path: 'compute/jobs/:jobId',
           redirect: (to) => ({ name: 'job', params: { jobId: to.params.jobId } }),
         },
-        { path: 'compute/:taskId', name: 'task', component: () => import('@/views/ComputeView.vue'), meta: { feature: 'compute' } },
+        // A run and a system job open their details in place on the Monitor.
+        {
+          path: 'compute/:taskId',
+          name: 'task',
+          redirect: (to) => ({ name: 'compute', query: { tab: 'monitor', run: String(to.params.taskId) }, hash: '#monitor-runs' }),
+        },
         // Compatibility redirects from prior IA
-        { path: 'jobs', redirect: { name: 'compute', query: { tab: 'jobs' } } },
-        { path: 'jobs/:jobId', name: 'job', component: () => import('@/views/ComputeView.vue'), meta: { feature: 'compute' } },
+        { path: 'jobs', redirect: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-jobs' } },
+        {
+          path: 'jobs/:jobId',
+          name: 'job',
+          redirect: (to) => ({ name: 'compute', query: { tab: 'monitor', job: String(to.params.jobId) }, hash: '#monitor-jobs' }),
+        },
         { path: 'data', redirect: { name: 'buckets' } },
         { path: 'data/:bucketId', redirect: (to) => ({ name: 'bucket', params: { bucketId: to.params.bucketId } }) },
         { path: 'query', redirect: { name: 'datasets' } },

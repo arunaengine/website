@@ -39,6 +39,7 @@ import {
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
 
+const props = defineProps<{ refreshRevision?: number }>()
 const route = useRoute()
 const shown = useMonitorShown()
 const { myGroups } = useAruna()
@@ -147,7 +148,7 @@ onUnmounted(clearProgress)
 
     <section v-if="shown.runs.value" id="monitor-runs" class="scroll-mt-20" aria-labelledby="monitor-runs-heading">
       <SectionHeading id="monitor-runs-heading" title="Runs" :icon="Workflow" :count="known(runs) ? formatCount(runs!.total) : undefined" class="!mb-3" />
-      <TasksPanel in-place :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
+      <TasksPanel in-place :refresh-revision="props.refreshRevision" :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
     </section>
 
     <section v-if="shown.notebooks.value" id="monitor-notebooks" class="scroll-mt-20" aria-labelledby="monitor-notebooks-heading">
@@ -157,17 +158,17 @@ onUnmounted(clearProgress)
 
     <section v-if="shown.applets.value" id="monitor-applets" class="scroll-mt-20" aria-labelledby="monitor-applets-heading">
       <SectionHeading id="monitor-applets-heading" title="Applets" :icon="AppWindow" :count="known(applets) ? formatCount(inUse.length) : undefined" class="!mb-3" />
-      <AppletsPanel :heading="false" reviews :group-name="groupName" @listed="(value) => (applets = value)" />
+      <AppletsPanel :refresh-revision="props.refreshRevision" :heading="false" reviews :group-name="groupName" @listed="(value) => (applets = value)" />
     </section>
 
     <section v-if="shown.workflows.value" id="monitor-workflows" class="scroll-mt-20" aria-labelledby="monitor-workflows-heading">
       <SectionHeading id="monitor-workflows-heading" title="Workflows" :icon="GitBranch" :count="known(flows) ? formatCount(flows!.rows.length) : undefined" class="!mb-3" />
-      <WorkflowsPanel :heading="false" @listed="(value) => (flows = value)" />
+      <WorkflowsPanel :refresh-revision="props.refreshRevision" :heading="false" @listed="(value) => (flows = value)" />
     </section>
 
     <section v-if="shown.jobs.value" id="monitor-jobs" class="scroll-mt-20" aria-labelledby="monitor-jobs-heading">
       <SectionHeading id="monitor-jobs-heading" title="System jobs" :icon="Settings" class="!mb-3" />
-      <JobsPanel in-place :runs="false" />
+      <JobsPanel in-place :refresh-revision="props.refreshRevision" :runs="false" />
     </section>
   </div>
 </template>

@@ -16,9 +16,9 @@ import { mayCreate } from '@/lib/applets/rights'
 import { cn } from '@/lib/utils'
 import { useCatalogKinds } from './catalog'
 
-/** `compact`: the smaller cells of the Desk's Create window. */
-const props = defineProps<{ compact?: boolean }>()
-const emit = defineEmits<{ (e: 'count', value: number): void }>()
+/** `compact`: the smaller cells of the Desk's Create window. `start` opens that entry once it is offered. */
+const props = defineProps<{ compact?: boolean; start?: string }>()
+const emit = defineEmits<{ (e: 'count', value: number): void; (e: 'started'): void }>()
 
 interface Entry {
   key: 'workflow' | 'import' | 'applet' | 'notebook'
@@ -60,6 +60,12 @@ const entries = computed<Entry[]>(() => {
 
 // The parent hides its heading, or says so in its window, while nothing can be created.
 watch(() => entries.value.length, (value) => emit('count', value), { immediate: true })
+watch([() => props.start, entries], ([key, list]) => {
+  const entry = list.find((item) => item.key === key)
+  if (!entry) return
+  entry.open()
+  emit('started')
+}, { immediate: true })
 
 const gridClass = computed(() => cn(
   'grid gap-4',
