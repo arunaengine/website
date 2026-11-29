@@ -156,7 +156,7 @@ function readAgain() {
   <DetailDialog :open="open" fit content-class="max-w-3xl" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <h2 class="flex items-center gap-2 text-base font-semibold text-foreground"><ClipboardCheck class="size-4 text-muted-foreground" aria-hidden="true" />{{ mayDecide && !stale ? 'Review' : 'Changes to' }} {{ name }}</h2>
-      <p v-if="why" class="mt-0.5 text-xs text-muted-foreground">{{ why }}</p>
+      <p v-if="why && !stale" class="mt-0.5 text-xs text-muted-foreground">{{ why }}</p>
     </template>
     <SectionSkeleton v-if="state === 'loading'" :lines="4" :header="false" />
     <Notice v-else-if="state === 'error'" tone="error">{{ error }}</Notice>
