@@ -145,11 +145,13 @@ try {
       const query = tab === 'desk' ? '' : `?tab=${tab}`
       await lena.page.setViewportSize({ width: 1440, height: 1200 })
       await lena.page.emulateMedia({ colorScheme: 'light' })
+      await lena.page.evaluate(() => localStorage.setItem('aruna.theme', 'light'))
       await lena.page.goto(`${base}/app/compute${query}`)
       await lena.settle()
       await shot(lena, `${tab}-1440-light`)
       await lena.page.setViewportSize({ width: 1280, height: 800 })
       await lena.page.emulateMedia({ colorScheme: 'dark' })
+      await lena.page.evaluate(() => localStorage.setItem('aruna.theme', 'dark'))
       await lena.page.reload()
       await lena.settle()
       await shot(lena, `${tab}-1280-dark`)
