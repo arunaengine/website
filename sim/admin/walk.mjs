@@ -16,6 +16,9 @@ const ADMIN_PAGES = ['/app/admin/users', '/app/admin/onboarding', '/app/admin/qu
 const results = []
 await fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action: 'reset' }), redirect: 'manual' })
 const world = await (await fetch(`${base}/__sim/state.json`)).json()
+// The walk checks the portal without an assistant provider: the example assistant is off while it runs.
+const flip = () => fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action: 'assistant' }), redirect: 'manual' })
+if (world.scenario.scriptedAssistant) await flip()
 const patterns = world.table.map((route) => {
   const [method, path] = route.key.split(' ')
   return { method, area: route.area, pattern: new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`) }
@@ -151,6 +154,7 @@ try {
   }
 } finally {
   await browser.close()
+  if (world.scenario.scriptedAssistant) await flip()
 }
 const state = await (await fetch(`${base}/__sim/state.json`)).json()
 const own = state.missed.filter((entry) => OWN.has(entry.key ? areaOf(entry.method, `${base}/api/v1${entry.path}`) : ''))
