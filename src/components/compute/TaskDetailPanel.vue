@@ -1131,41 +1131,44 @@ async function confirmDelete() {
           <details v-if="outputRows.length" class="mt-3 text-sm">
             <summary class="cursor-pointer font-medium text-foreground">{{ outputSummary }}</summary>
             <div class="mt-2 space-y-1.5">
-              <div class="overflow-x-auto rounded-lg border border-border-subtle">
-                <table class="w-full min-w-[48rem] text-left text-xs">
+              <div class="@container overflow-hidden rounded-lg border border-border-subtle" data-output-table>
+                <table class="w-full text-left text-xs">
                   <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                       <th scope="col" class="px-3 py-2 font-medium">File</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Path in the container</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Destination</th>
-                      <th scope="col" class="px-3 py-2 text-right font-medium">Size</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Status</th>
+                      <th scope="col" class="hidden w-px whitespace-nowrap px-3 py-2 text-right font-medium @sm:table-cell">Size</th>
+                      <th scope="col" class="hidden w-px whitespace-nowrap px-3 py-2 font-medium @sm:table-cell">Status</th>
                       <th scope="col" class="px-3 py-2"><span class="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-border">
                     <tr v-for="(row, i) in outputsShown" :key="row.url + i">
-                      <td class="max-w-64 break-all px-3 py-2 font-mono text-foreground">
-                        {{ objectName(row.link.kind === 's3' ? row.link.objectKey : row.path) }}
+                      <td class="max-w-0 px-3 py-2">
+                        <p class="break-all font-mono text-foreground">{{ objectName(row.link.kind === 's3' ? row.link.objectKey : row.path) }}</p>
+                        <p class="mt-0.5"><span class="text-muted-foreground">Path in the container: </span><span class="break-all font-mono text-muted-foreground">{{ row.path }}</span></p>
+                        <p class="mt-0.5">
+                          <span class="text-muted-foreground">Destination: </span>
+                          <RouterLink v-if="row.link.kind === 's3'" class="break-all font-mono text-primary hover:underline" :to="bucketRoute(row.link.bucketId, row.link.prefix)">{{ row.url }}</RouterLink>
+                          <span v-else-if="row.link.kind === 'drs'" class="inline-flex items-center gap-1">
+                            <a class="font-mono text-primary hover:underline" :href="row.link.object" :title="row.url" target="_blank" rel="noopener noreferrer">{{ truncateMiddle(row.url, 24, 12) }}</a>
+                            <Tooltip label="Download this output">
+                              <a class="text-muted-foreground hover:text-foreground" :href="row.link.download" target="_blank" rel="noopener noreferrer" aria-label="Download this output"><Download class="h-3.5 w-3.5" /></a>
+                            </Tooltip>
+                          </span>
+                          <ExternalLink v-else :href="row.url" :label="row.url" class="break-all font-mono text-muted-foreground hover:text-primary" />
+                        </p>
+                        <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 @sm:hidden">
+                          <span v-if="row.size !== undefined && !Number.isNaN(row.size)"><span class="text-muted-foreground">Size: </span>{{ formatBytes(row.size) }}</span>
+                          <span class="inline-flex items-center gap-1"><span class="text-muted-foreground">Status: </span><Badge size="sm" :variant="row.captured ? 'success' : 'secondary'">{{ row.captured ? 'Captured' : 'Declared' }}</Badge></span>
+                        </p>
                       </td>
-                      <td class="px-3 py-2 font-mono text-muted-foreground">{{ row.path }}</td>
-                      <td class="px-3 py-2">
-                        <RouterLink v-if="row.link.kind === 's3'" class="break-all font-mono text-primary hover:underline" :to="bucketRoute(row.link.bucketId, row.link.prefix)">{{ row.url }}</RouterLink>
-                        <span v-else-if="row.link.kind === 'drs'" class="inline-flex items-center gap-1">
-                          <a class="font-mono text-primary hover:underline" :href="row.link.object" target="_blank" rel="noopener noreferrer">{{ truncateMiddle(row.url, 24, 12) }}</a>
-                          <Tooltip label="Download this output">
-                            <a class="text-muted-foreground hover:text-foreground" :href="row.link.download" target="_blank" rel="noopener noreferrer" aria-label="Download this output"><Download class="h-3.5 w-3.5" /></a>
-                          </Tooltip>
-                        </span>
-                        <ExternalLink v-else :href="row.url" :label="row.url" class="break-all font-mono text-muted-foreground hover:text-primary" />
-                      </td>
-                      <td class="whitespace-nowrap px-3 py-2 text-right text-foreground">
+                      <td class="hidden whitespace-nowrap px-3 py-2 text-right align-top text-foreground @sm:table-cell">
                         {{ row.size !== undefined && !Number.isNaN(row.size) ? formatBytes(row.size) : '' }}
                       </td>
-                      <td class="px-3 py-2">
+                      <td class="hidden w-px whitespace-nowrap px-3 py-2 align-top @sm:table-cell">
                         <Badge size="sm" :variant="row.captured ? 'success' : 'secondary'">{{ row.captured ? 'Captured' : 'Declared' }}</Badge>
                       </td>
-                      <td class="px-3 py-2 text-right">
+                      <td class="w-px px-3 py-2 text-right align-top">
                         <Button
                           v-if="row.captured && row.link.kind === 's3'"
                           variant="ghost"

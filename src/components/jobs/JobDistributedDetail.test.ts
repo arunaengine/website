@@ -1166,7 +1166,7 @@ describe('distributed job detail components', () => {
     const text = content(mounted.root).replace(/\s+/g, ' ')
 
     expect(text).toContain('/work/chart.png')
-    expect(findAll(mounted.root, (node) => node.tag === 'td' && content(node).trim() === 'chart.png')).toHaveLength(1)
+    expect(findAll(mounted.root, (node) => node.tag === 'p' && content(node).trim() === 'chart.png')).toHaveLength(1)
     await press(mounted.root, 'Preview')
     // The dialog is an async component, so it lands a few ticks later.
     for (let tick = 0; tick < 4; tick += 1) {
