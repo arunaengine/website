@@ -66,6 +66,8 @@ watch(() => props.refreshRevision, () => {
 })
 
 const canCreate = computed(() => groups.canWrite(groupId.value))
+// A run starts in the group of the top bar; a person who may only read there gets no Run.
+const mayRun = computed(() => access(groupId.value).write !== false)
 const canWrite = (workflow: WorkflowSummary) => workflow.can_write ?? groups.canWrite(workflow.group_id)
 // The name of a group the caller belongs to; another group's name is not known here.
 const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name || 'Another group'
@@ -281,7 +283,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
                   @reviewed="(line) => { said = line ?? said; void hosted.reload() }"
                 />
                 <div v-else-if="row.workflow" class="inline-flex items-center gap-1.5">
-                  <Button v-if="row.state" variant="outline" size="sm" as-child>
+                  <Button v-if="row.state && mayRun" variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'workflow-launch', params: { workflowId: row.workflow.workflow_id } }">Run</RouterLink>
                   </Button>
                   <Button v-if="canWrite(row.workflow) && row.workflow.language === 'uwe'" variant="outline" size="sm" as-child>

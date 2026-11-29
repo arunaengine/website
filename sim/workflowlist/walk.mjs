@@ -129,6 +129,15 @@ async function listAsOtherGroup(session) {
 async function listAsReader(session) {
   const { page } = session
   await openList(session)
+  await search(session, 'Soil')
+  const soil = row(page, 'Soil amplicons')
+  step('a person who may only read gets no Run and keeps View', (await soil.getByRole('link', { name: 'Run' }).count()) === 0 && (await soil.getByRole('link', { name: 'View' }).count()) === 1)
+  await soil.getByRole('link', { name: 'Soil amplicons', exact: true }).click()
+  await page.waitForURL(/\/compute\/workflows\/[^/]+$/)
+  await session.idle()
+  await page.locator('h1').waitFor()
+  step('a person who may only read gets no Run on the page of a workflow', (await page.getByRole('link', { name: 'Run', exact: true }).count()) === 0)
+  await openList(session)
   const link = row(page, 'Archive quality reports').getByRole('link', { name: 'Archive quality reports', exact: true })
   step('a person who may only read gets the title link and no Edit', (await link.count()) === 1 && (await row(page, 'Archive quality reports').getByRole('link', { name: 'Edit' }).count()) === 0)
   await link.click()

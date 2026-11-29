@@ -17,6 +17,8 @@ import { previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
+import { useStartAccess } from '@/components/compute/starts/access'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout } from '@/composables/useWorkflowStudio'
 import { apiErrorMessage } from '@/lib/api'
@@ -121,6 +123,9 @@ onScopeDispose(() => {
 
 const canWrite = computed(() => Boolean(workflow.value && (workflow.value.can_write ?? groups.canWrite(workflow.value.group_id))))
 const editable = computed(() => canWrite.value && workflow.value?.language === 'uwe')
+// A run starts in the group of the top bar; a person who may only read there gets no Run.
+const { access } = useStartAccess()
+const mayRun = computed(() => access(activeGroupId.value ?? '').write !== false)
 const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name || 'Another group'
 const versionOptions = computed(() => versions.value.map((entry) => ({ value: entry.version, label: entry.message ? `${entry.version}, ${entry.message}` : entry.version })))
 function chooseVersion(next: string) {
@@ -150,7 +155,7 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
         <Button v-if="canWrite && workflow.language !== 'uwe'" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-import', query: { into: workflowId } }">Import a newer version</RouterLink>
         </Button>
-        <Button v-if="version" size="sm" as-child>
+        <Button v-if="version && mayRun" size="sm" as-child>
           <RouterLink :to="runRoute"><Play class="size-3.5" /> Run</RouterLink>
         </Button>
       </template>

@@ -25,6 +25,7 @@ const readableItems = ref<Array<Record<string, unknown>>>([])
 const catalogOf = (items: typeof wholeItems) => ({ items, loaded: ref(true), error: ref(null), reload: vi.fn(), remove: vi.fn(), removing: ref(''), removeError: ref(null) })
 const change = vi.fn(async () => ({ ok: true, text: 'Nightly is paused. It starts nothing until it is resumed.' }))
 const features = ref<Record<string, { state: string; reason: string }>>({})
+const writes = ref(true)
 
 const Plain = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
 const Empty = defineComponent(() => () => null)
@@ -63,7 +64,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/ui/Badge.vue': moduleDefault(Plain),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/compute/starts/WorkflowActions.vue': moduleDefault(ActionsStub),
-  '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true, admin: false }), features: () => ({ automations: true, applets: true }) }) },
+  '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: writes.value, admin: false }), features: () => ({ automations: true, applets: true }) }) },
   '@/components/compute/starts/catalog': {
     useGroupCatalog: (_group: unknown, _enabled: unknown, everyGroup?: boolean) => catalogOf(everyGroup ? readableItems : wholeItems),
   },
@@ -96,6 +97,7 @@ beforeEach(() => {
   change.mockClear()
   hostedFailed.value = []
   features.value = {}
+  writes.value = true
   wholeItems.value = [
     { workflow_id: 'W1', group_id: 'g1', name: 'Nightly', language: 'uwe', automation_id: 'Nightly' },
     { workflow_id: 'W2', group_id: 'g1', name: 'Soil amplicons', language: 'snakemake' },
@@ -144,6 +146,20 @@ describe('the Workflows list', () => {
     expect(() => chip(mounted.root, 'All 5')).not.toThrow()
     expect(() => chip(mounted.root, 'Paused 1')).not.toThrow()
     mounted.app.unmount()
+  })
+
+  it('offers Run only to a person who may write in the group', async () => {
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    expect(rows(mounted.root).find((row) => row.includes('Soil amplicons'))).toContain('-Run View')
+    mounted.app.unmount()
+
+    writes.value = false
+    const reader = await mountApp(WorkflowsPanel)
+    await flush()
+    const soil = rows(reader.root).find((row) => row.includes('Soil amplicons'))!
+    expect(soil).toContain('-View Runs')
+    reader.app.unmount()
   })
 
   it('names the applet that starts a workflow, and its short ID when the name is not known', async () => {
