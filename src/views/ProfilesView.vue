@@ -20,6 +20,8 @@ import ExternalLink from '@/components/ui/ExternalLink.vue'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { profileRulesLoadState, useAruna } from '@/composables/useAruna'
+import { useGroupRights } from '@/composables/useRepository'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { Asterisk, ChevronDown, CircleDashed, FileJson2, Lightbulb, ListChecks, Pencil, Plus, Star, Lock, Download, Globe, Tag, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
@@ -48,7 +50,6 @@ const {
   profiles,
   profileItems,
   currentUser,
-  userInfo,
   loading,
   bootstrapped,
   updateUserProfile,
@@ -89,12 +90,12 @@ function select(profile: MetadataProfile) {
   router.push({ name: 'profile', params: { profileId: routeId(profile) } })
 }
 
-// Membership in the owning group is the same write heuristic the metadata
-// detail view uses; the backend still enforces the actual permission.
-const canEditSelected = computed(() => {
-  const item = profileItems.value.find((entry) => entry.document_id === selected.value?.documentId)
-  return Boolean(item && userInfo.value?.groups.some((group) => group.group_id === item.group_id))
-})
+// WRITE on the owning group's metadata, as the dataset page asks; the node still decides.
+const selectedGroup = computed(() => profileItems.value.find((entry) => entry.document_id === selected.value?.documentId)?.group_id ?? '')
+const { canWriteMeta } = useGroupRights(() => selectedGroup.value)
+const canEditSelected = computed(() => Boolean(selectedGroup.value) && canWriteMeta.value)
+// A new profile is written into a group, which a viewer may only read.
+const { writable } = useWorkflowGroups()
 
 function openEdit(profile: MetadataProfile) {
   router.push({ name: 'profile-edit', params: { profileId: routeId(profile) } })
@@ -326,7 +327,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
       :docs="{ topic: 'profiles-conformance', section: 'Profiles define minimum requirements' }"
     >
       <template #actions>
-        <Button size="sm" @click="openCreate" :disabled="!currentUser">
+        <Button v-if="writable.length" size="sm" @click="openCreate" :disabled="!currentUser">
           <Plus class="h-4 w-4" /> New profile
         </Button>
       </template>

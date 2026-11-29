@@ -81,6 +81,8 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/SectionSkeleton.vue': moduleDefault(EmptyStub),
   '@/components/metadata/profile-builder/LiftNotesPanel.vue': moduleDefault(EmptyStub),
   '@/composables/useFirstPaint': FirstPaint,
+  '@/composables/useRepository': { useGroupRights: (groupId: () => string) => ({ canWriteMeta: VueRuntime.computed(() => userInfo.value.groups.some((group) => group.group_id === groupId())) }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: VueRuntime.computed(() => userInfo.value.groups) }) },
   '@/composables/useAruna': {
     profileRulesLoadState: () => ruleState.value,
     useAruna: () => ({
