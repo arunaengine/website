@@ -13,7 +13,8 @@ import { findEntry, languageOf, type PickedFiles } from '@/lib/workflows/importF
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes } from '@/lib/utils'
 
-const props = defineProps<{ modelValue: PickedFiles | null; languages: { value: string; label: string }[] }>()
+// `fixed`: the language is the workflow's, as for a new version, so it is not asked.
+const props = defineProps<{ modelValue: PickedFiles | null; languages: { value: string; label: string }[]; fixed?: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', value: PickedFiles): void }>()
 
 const readError = ref<string | null>(null)
@@ -76,7 +77,7 @@ function choose(change: Partial<PickedFiles>) {
             @update:model-value="(entry: string) => choose({ entry, language: languageOf(entry) ?? modelValue?.language ?? '' })"
           />
         </label>
-        <label class="space-y-1 text-xs font-medium text-foreground">
+        <label v-if="!fixed" class="space-y-1 text-xs font-medium text-foreground">
           Language
           <Select :model-value="modelValue.language" :options="languages" placeholder="Choose a language" aria-label="Language" @update:model-value="(language: string) => choose({ language })" />
         </label>
