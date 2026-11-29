@@ -222,6 +222,19 @@ async function asGroupAdmin(session) {
   })
 }
 
+async function statusUsage(session) {
+  await act(session, 'maria', 'opens Status with no request answered 401 and asks each node for its usage (point 3)', async () => {
+    const before = session.answers.length
+    // The probes of the other nodes follow the realm list; the last node's usage answer ends them.
+    const probed = session.page.waitForResponse((response) => /\/__sim\/nodes\/n3\/api\/v1\/system\/usage$/.test(response.url()))
+    await open(session, '/app/status')
+    await probed
+    await session.settle()
+    const answers = session.answers.slice(before)
+    return !answers.some((answer) => answer.startsWith('401 ')) && answers.filter((answer) => /^200 GET .*\/system\/usage$/.test(answer)).length >= 3
+  })
+}
+
 async function statusMap(session) {
   await act(session, 'maria', 'reads Frankfurt compute as Compute on the Node map (finding 14)', async () => {
     await open(session, '/app/status')
@@ -338,6 +351,7 @@ try {
   // Last, as it changes the feature policy of Plant genomics.
   const maria = await signIn(browser, 'Maria Keller')
   await statusMap(maria)
+  await statusUsage(maria)
   await workflowsOff(maria)
   await notebooksOff(maria)
   await maria.context.close()
