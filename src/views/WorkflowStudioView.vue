@@ -772,6 +772,7 @@ const runTarget = computed(() => {
                 :accepts="accepts"
                 :focus="focus"
                 :outer="showOuter"
+                :readable="mode === 'split' ? 0.5 : undefined"
                 height="62dvh"
                 class="min-h-[420px]"
                 @connect="connectPorts"

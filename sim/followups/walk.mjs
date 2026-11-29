@@ -279,6 +279,34 @@ async function knownFormats(session) {
   })
 }
 
+/**
+ * Split view refits the workflow into its narrower pane, never below 50 %: Read quality is too wide
+ * for that at 1440 by 1200 (a full fit needs 16 %), so its start shows at 50 %.
+ */
+async function splitFit(session) {
+  const { page } = session
+  const list = await (await fetch(`${base}/api/v1/compute/workflows?group_id=${plant}`, { headers: { Authorization: session.token } })).json()
+  const quality = list.items.find((entry) => entry.name === 'Read quality')
+  await open(session, `/app/compute/workflows/${quality.workflow_id}/edit`)
+  await act(session, 'after switching to Split Read quality shows its start at 50 %, and Visual goes back to 85 %', async () => {
+    await page.locator('.vue-flow__node').first().waitFor()
+    await session.settle()
+    const pane = page.locator('.vue-flow').first()
+    const mode = (name) => page.getByRole('radio', { name }).or(page.getByRole('tab', { name })).or(page.getByRole('button', { name, exact: true })).first()
+    await mode('Split').click()
+    await session.settle()
+    // The fit follows the pane's new width on the next frames.
+    await page.getByText('50\u00a0%', { exact: true }).first().waitFor()
+    const box = await pane.boundingBox()
+    const start = await page.locator('[data-trigger]').first().boundingBox()
+    const inside = Boolean(start) && start.x >= box.x && start.x - box.x < 80 && start.x + start.width <= box.x + box.width && start.y >= box.y && start.y + start.height <= box.y + box.height
+    await mode('Visual').click()
+    await session.settle()
+    const back = await page.getByText('85\u00a0%', { exact: true }).first().waitFor().then(() => true, () => false)
+    return (inside && back) || (console.log(`  start ${JSON.stringify(start)} in ${JSON.stringify(box)}, back to 85 % ${back}`), false)
+  })
+}
+
 /** Reads every page of one list on one node of the simulated realm. */
 async function readAll(session, slug, path) {
   const items = []
@@ -486,6 +514,7 @@ try {
   }
   const formats = await signIn(browser, 'Jonas Weber')
   await knownFormats(formats).catch((error) => step('knownFormats ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
+  await splitFit(formats).catch((error) => step('splitFit ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
   await formats.context.close()
   const forms = await signIn(browser, 'Jonas Weber')
   await inputForm(forms).catch((error) => step('inputForm ran to its end', false, String(error).split('\n')[0].slice(0, 200)))

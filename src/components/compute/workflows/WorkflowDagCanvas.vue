@@ -34,8 +34,10 @@ const props = withDefaults(
     focus?: string | null
     /** The legend names the start and later-step wires too. */
     outer?: boolean
+    /** The smallest zoom a fit goes to before it shows the start instead. */
+    readable?: number
   }>(),
-  { mode: 'studio', accepts: undefined, height: '100%', focus: null, outer: false },
+  { mode: 'studio', accepts: undefined, height: '100%', focus: null, outer: false, readable: 0.85 },
 )
 const emit = defineEmits<{
   (e: 'connect', from: End, to: End): void
@@ -55,7 +57,6 @@ const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zo
 const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}\u00a0%`)
 // The Studio fits the cards, but never below a zoom where their text stays readable; then it starts
 // at the left end, where the triggers are.
-const READABLE = 0.85
 const pane = ref<HTMLElement | null>(null)
 async function fit() {
   if (props.mode !== 'studio' || !props.nodes.length || !pane.value) return fitView(FIT)
@@ -72,8 +73,8 @@ async function fit() {
   const margin = 32
   const { clientWidth: width, clientHeight: height } = pane.value
   const fitted = Math.min(1, (width - 2 * margin) / (right - left), (height - 2 * margin) / (bottom - top))
-  const zoom = Math.max(READABLE, fitted)
-  const x = fitted >= READABLE ? (width - (right - left) * zoom) / 2 - left * zoom : margin - left * zoom
+  const zoom = Math.max(props.readable, fitted)
+  const x = fitted >= props.readable ? (width - (right - left) * zoom) / 2 - left * zoom : margin - left * zoom
   const y = Math.max(margin, (height - (bottom - top) * zoom) / 2) - top * zoom
   await setViewport({ x, y, zoom })
 }
