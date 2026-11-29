@@ -354,6 +354,26 @@ async function readerPages(session, world) {
 }
 parts.push(['pages for a reader', readerPages, { person: 'Paul Schneider', early: true }])
 
+// Finding 37: a workflow Tom may not see leads back to the Workflows section.
+async function hiddenWorkflow(session, world) {
+  const { page } = session
+  await go(session, `/app/compute/workflows/${world.rnaseq.workflow_id}`)
+  const back = page.locator('main').getByRole('link', { name: 'All workflows' })
+  await shot(session, 'tom-hidden-workflow')
+  step('Tom: a workflow of another group leads back to all workflows', (await back.count()) === 1 && (await back.getAttribute('href')).includes('tab=monitor'), await text(page.locator('main')))
+}
+parts.push(['a workflow of another group', hiddenWorkflow, { person: 'Tom Becker' }])
+
+// The runs list opened with `workflow=` shows only that workflow's runs.
+async function oneWorkflow(session, world) {
+  const { page } = session
+  await go(session, `/app/compute?tab=monitor&workflow=${world.share.automation_id}#monitor-runs`)
+  const section = page.locator('#monitor-runs')
+  const names = await section.locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.innerText.replace(/\s+/g, ' ').trim()))
+  step('Jonas: the runs list opened for one workflow shows only its runs', names.length > 0 && names.every((name) => name.includes('Share checked reads')), names.join(' | ').slice(0, 200))
+}
+parts.push(['the runs of one workflow', oneWorkflow, 'jonas'])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
