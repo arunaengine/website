@@ -151,7 +151,7 @@ describe('the Workflows list', () => {
   it('offers Run only to a person who may write in the group', async () => {
     const mounted = await mountApp(WorkflowsPanel)
     await flush()
-    expect(rows(mounted.root).find((row) => row.includes('Soil amplicons'))).toContain('-Run View')
+    expect(rows(mounted.root).find((row) => row.includes('Soil amplicons'))).toContain('-RunView')
     mounted.app.unmount()
 
     writes.value = false
