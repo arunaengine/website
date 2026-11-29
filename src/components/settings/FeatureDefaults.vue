@@ -58,7 +58,20 @@ function parentLabel(info: FeatureInfo) {
 }
 
 function note(info: FeatureInfo) {
-  return switchNote(current.value, info.node, views.value, legacyCompute.value)
+  return [switchNote(current.value, info.node, views.value, legacyCompute.value), olderNote(info)].filter(Boolean).join('. ')
+}
+
+/** An older portal switch decides while the policy sets nothing: Runs off for all, others hidden from members. */
+function olderNote(info: FeatureInfo) {
+  if (settingOf(current.value, info.node)) return ''
+  if (info.node === 'runs') return legacyCompute.value === false ? 'Off by an older portal switch.' : ''
+  return older.value?.[info.key] === false ? 'Hidden from members by an older portal switch.' : ''
+}
+
+/** Puts the older switch into the policy as off, so the older entry no longer counts. */
+function takeOver(info: FeatureInfo) {
+  policy.setFeature(info.node, { mode: 'scoped', default: false, groups: {} })
+  saver.value?.openReview()
 }
 
 /** A needed feature that is off holds this one off; the switch keeps its own setting but looks inactive. */
@@ -73,7 +86,8 @@ function moved(info: FeatureInfo) {
 
 function sourceWord(info: FeatureInfo) {
   if (settingOf(current.value, info.node)) return ''
-  return info.node === 'runs' && typeof legacyCompute.value === 'boolean' ? 'Older Compute switch' : 'Built-in default'
+  const older = info.node === 'runs' ? typeof legacyCompute.value === 'boolean' : olderNote(info) !== ''
+  return older ? 'Older portal switch' : 'Built-in default'
 }
 
 // The plain switch: on or off for the realm; group settings stay. Off again restores a stored "off for all groups".
@@ -179,6 +193,7 @@ function confirmDiscard() {
                     <DropdownMenuContent align="end" class="w-56 p-1.5">
                       <DropdownMenuItem class="cursor-pointer" @click="details = info">Details</DropdownMenuItem>
                       <DropdownMenuItem v-if="changed.includes(info.node)" class="cursor-pointer" @click="policy.undo(info.node)">Undo this change</DropdownMenuItem>
+                      <DropdownMenuItem v-if="olderNote(info)" class="cursor-pointer" @click="takeOver(info)">Take over the older switch</DropdownMenuItem>
                       <DropdownMenuItem v-if="activeGroupId" as-child class="cursor-pointer">
                         <RouterLink :to="{ name: 'group', params: { id: activeGroupId }, query: { tab: 'features' } }">As your group sees it</RouterLink>
                       </DropdownMenuItem>

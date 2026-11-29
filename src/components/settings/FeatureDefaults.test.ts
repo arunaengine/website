@@ -7,6 +7,8 @@ import * as Features from '@/lib/features'
 import * as Policy from '@/lib/featurePolicy'
 
 const getFeaturePolicy = vi.fn<() => Promise<FeaturePolicy>>()
+const older = ref<Record<string, boolean>>({ compute: false })
+const openReview = vi.fn()
 const sessionEpoch = ref(1)
 const views = ref([
   { id: 'n1', name: 'Giessen main', off: [] as string[] | null },
@@ -33,7 +35,7 @@ beforeAll(async () => {
     ...(await vi.importActual<typeof import('@/lib/api')>('@/lib/api')),
     getFeaturePolicy,
     setFeaturePolicy: vi.fn(),
-    getPortalFeatures: vi.fn(async () => ({ features: { compute: false } })),
+    getPortalFeatures: vi.fn(async () => ({ features: older.value })),
     listGroupStatistics: vi.fn(async () => ({ groups: [] })),
   }))
   vi.doMock('@/composables/aruna/state', () => ({ sessionEpoch, refreshContext: () => ({ epoch: sessionEpoch.value, client: {} }) }))
@@ -53,9 +55,9 @@ beforeAll(async () => {
     '@/components/ui/DialogDescription.vue': stub(),
     '@/components/ui/DialogHeader.vue': stub(),
     '@/components/ui/DialogTitle.vue': stub(),
-    '@/components/ui/DropdownMenu.vue': moduleDefault(Empty),
+    '@/components/ui/DropdownMenu.vue': stub(),
     '@/components/ui/DropdownMenuContent.vue': stub(),
-    '@/components/ui/DropdownMenuItem.vue': stub(),
+    '@/components/ui/DropdownMenuItem.vue': stub('button'),
     '@/components/ui/DropdownMenuTrigger.vue': stub(),
     '@/components/ui/IconButton.vue': moduleDefault(Empty),
     '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
@@ -64,7 +66,7 @@ beforeAll(async () => {
     '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
     '@/components/settings/FeatureConsequences.vue': moduleDefault(Empty),
     '@/components/settings/FeatureEditDialog.vue': moduleDefault(Empty),
-    '@/components/settings/FeaturePolicySave.vue': moduleDefault(Empty),
+    '@/components/settings/FeaturePolicySave.vue': moduleDefault(defineComponent((_, { expose }) => (expose({ openReview }), () => null))),
     '@/composables/useFeatureNodes': { useFeatureNodes: () => ({ views, silent: ref([]), retry: vi.fn() }) },
     '@/composables/useFeaturePolicy': composable,
     '@/composables/useGroupSelection': { activeGroupId: ref('') },
@@ -76,6 +78,7 @@ beforeAll(async () => {
 beforeEach(() => {
   sessionEpoch.value++
   getFeaturePolicy.mockReset()
+  older.value = { compute: false }
 })
 
 async function mounted(props: Record<string, unknown> = {}) {
@@ -94,7 +97,8 @@ describe('realm feature switches', () => {
     expect(content(root)).toContain('Applets on for the realm:false')
     expect(content(root)).toContain('Vault on for the realm:true')
     expect(content(root)).toContain('Runs on for the realm:false')
-    expect(content(root)).toContain('Older Compute switch')
+    expect(content(root)).toContain('Older portal switch')
+    expect(content(root)).toContain('Off by an older portal switch.')
     expect(content(root)).toContain('Off for all groups. Group settings do not apply.')
     expect(content(root)).toContain('Off on 1 of 2 nodes')
   })
@@ -108,6 +112,19 @@ describe('realm feature switches', () => {
     expect(content(root)).toContain('Changes with Workflows')
     const held = element(root, (node) => node.tag === 'button' && content(node) === 'Automatic workflow starts on for the realm:true')
     expect(String(held.props.class)).toContain('opacity-50')
+  })
+
+  it('says where an older switch hides a feature from members and takes it over into the policy', async () => {
+    older.value = { watches: false, profiles: false }
+    getFeaturePolicy.mockResolvedValue({ features: { profiles: { mode: 'scoped', default: true, groups: {} } } })
+    const root = await mounted()
+    expect(content(root).match(/Hidden from members by an older portal switch\./g)).toHaveLength(1)
+    expect(content(root)).toContain('Watches on for the realm:true')
+    await click(button(root, 'Take over the older switch'))
+    expect(content(root)).toContain('Watches on for the realm:false')
+    expect(content(root)).toContain('Not saved')
+    expect(openReview).toHaveBeenCalled()
+    expect(content(root)).not.toContain('Hidden from members by an older portal switch.')
   })
 
   it('shows the policy as words to a person who may only read it', async () => {

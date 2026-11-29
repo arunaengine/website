@@ -31,7 +31,7 @@ const { isRealmAdmin } = useAruna()
 const policy = useFeaturePolicy()
 const { stored, current, draft, changed, legacyCompute, read } = policy
 const nodes = useFeatureNodes(() => props.groupId)
-const { hidden } = usePortalFeatures()
+const { hidden, olderMap } = usePortalFeatures()
 const saver = ref<InstanceType<typeof FeaturePolicySave> | null>(null)
 const inspecting = ref<FeatureInfo | null>(null)
 const discarding = ref(false)
@@ -65,6 +65,9 @@ function line(info: FeatureInfo, policyView: FeaturePolicy | null = current.valu
     const off = cells.flatMap((cell, index) => (cell?.reason === 'node' || (cell?.reason === 'dependency' && known.some((other) => other.state === 'on')) ? [names[index]] : []))
     if (off.length) parts.push(`Off on ${off.join(', ')}`)
   }
+  // While the policy sets nothing for it, an older portal switch still hides it from members.
+  const silent = admin.value ? !settingOf(policyView, info.node) : known.some((cell) => cell.reason === 'default')
+  if (info.key !== 'compute' && olderMap.value?.[info.key] === false && silent) parts.push('Hidden from members by an older portal switch')
   // Nodes that did not answer or cannot read the realm settings are named once, above the list.
   return parts.join('. ')
 }
