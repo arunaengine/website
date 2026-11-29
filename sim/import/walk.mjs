@@ -1,0 +1,262 @@
+// Walks the workflow import page of the real portal against `npm run sim` in headless Chrome. GitHub is
+// answered here from a small made-up repository; any request that leaves 127.0.0.1 otherwise fails the walk.
+// Usage: CHROME=/usr/bin/google-chrome-stable node sim/import/walk.mjs http://127.0.0.1:<port> [shots folder]
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
+
+const require = createRequire(new URL('../../package.json', import.meta.url))
+const { chromium } = require('playwright-core')
+const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
+if (shots) mkdirSync(resolve(shots), { recursive: true })
+const results = []
+const outside = []
+const github = []
+const fonts = new Set()
+
+function step(name, ok, detail = '') {
+  results.push({ name, ok })
+  console.log(`${ok ? 'ok' : 'FAILED'}: ${name}${detail ? `, ${detail}` : ''}`)
+}
+
+// ---- The made-up GitHub: two repositories of a lab, one too large, one behind the hourly limit. ----
+const HELLO = 'process HELLO {\n  script:\n  "echo hello"\n}\nworkflow {\n  HELLO()\n}\n'
+const REPOS = {
+  'lab/count-reads': { commit: '1'.repeat(40), files: { 'main.nf': HELLO, 'nextflow.config': 'process.cpus = 2\n', 'README.md': '# Count reads\n', 'docs/logo.png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00]) } },
+  'nf-core/demo': { commit: '2'.repeat(40), files: { 'main.nf': HELLO, 'nextflow.config': 'params.input = null\n' } },
+  'lab/huge': { commit: '3'.repeat(40), files: { 'main.nf': HELLO }, sizes: { 'assets/reference.fa': 70 << 20 } },
+}
+const ORG = [
+  { name: 'demo', full_name: 'nf-core/demo', description: 'A small made-up pipeline of this walk.', archived: false, fork: false, topics: ['pipeline'], license: { spdx_id: 'MIT' }, default_branch: 'master' },
+  { name: 'tools', full_name: 'nf-core/tools', description: 'Not a pipeline.', archived: false, fork: false, topics: ['python'], license: { spdx_id: 'MIT' }, default_branch: 'main' },
+]
+const CORS = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'X-RateLimit-Remaining, X-RateLimit-Reset' }
+
+function githubAnswer(url) {
+  const reply = (status, body, type = 'application/json', extra = {}) => ({ status, body, contentType: type, headers: { ...CORS, ...extra } })
+  if (url.hostname === 'api.github.com') {
+    if (url.pathname === '/orgs/nf-core/repos') return reply(200, JSON.stringify(url.searchParams.get('page') === '1' ? ORG : []))
+    const commit = /^\/repos\/([^/]+\/[^/]+)\/commits\/([^/]+)$/.exec(url.pathname)
+    if (commit) {
+      if (commit[1] === 'lab/limited') return reply(403, '{"message":"API rate limit exceeded"}', 'application/json', { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.UTC(2026, 10, 29, 15, 0) / 1000)) })
+      const repo = REPOS[commit[1]]
+      return repo ? reply(200, repo.commit, 'text/plain') : reply(404, '{"message":"Not Found"}')
+    }
+    const tree = /^\/repos\/([^/]+\/[^/]+)\/git\/trees\/([0-9a-f]{40})$/.exec(url.pathname)
+    const repo = tree && REPOS[tree[1]]
+    if (repo && repo.commit === tree[2]) {
+      const entries = Object.entries(repo.files).map(([path, body]) => ({ path, mode: '100644', type: 'blob', size: Buffer.byteLength(body) }))
+      for (const [path, size] of Object.entries(repo.sizes ?? {})) entries.push({ path, mode: '100644', type: 'blob', size })
+      return reply(200, JSON.stringify({ sha: 'tree', truncated: false, tree: entries }))
+    }
+    return reply(404, '{"message":"Not Found"}')
+  }
+  const raw = /^\/([^/]+\/[^/]+)\/([0-9a-f]{40})\/(.+)$/.exec(url.pathname)
+  const repo = raw && REPOS[raw[1]]
+  const body = repo && repo.commit === raw[2] ? repo.files[decodeURIComponent(raw[3])] : undefined
+  return body === undefined ? reply(404, '404: Not Found', 'text/plain') : reply(200, body, 'application/octet-stream')
+}
+
+async function guard(context) {
+  await context.route('**/*', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.protocol === 'data:' || url.protocol === 'blob:' || url.hostname === '127.0.0.1') return route.continue()
+    if (url.hostname === 'api.github.com' || url.hostname === 'raw.githubusercontent.com') {
+      const headers = request.headers()
+      github.push({ url: url.href, method: request.method(), credentials: Boolean(headers.authorization || headers.cookie), referer: headers.referer ?? '' })
+      return route.fulfill(githubAnswer(url))
+    }
+    // index.html loads its fonts from Google; blocked here and listed apart, as the portal's own request.
+    if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') fonts.add(url.hostname)
+    else outside.push(url.href)
+    return route.abort()
+  })
+}
+
+// ---- Signing in and pages, in the form of the other walks. ----
+async function signIn(browser, person) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1200 } })
+  await guard(context)
+  const page = await context.newPage()
+  const idle = watchRequests(page)
+  page.setDefaultTimeout(20_000)
+  const problems = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+  })
+  page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
+  page.on('response', (response) => {
+    if (response.status() >= 500) problems.push(`${response.status()} ${response.request().method()} ${response.url().replace(base, '')}`)
+  })
+  await page.goto(`${base}/`)
+  await page.getByRole('button', { name: /^Sign in$/ }).first().click()
+  await page.getByRole('button', { name: /Realm account/ }).click()
+  await page.waitForURL(/__sim\/idp\/authorize/)
+  await page.getByRole('button', { name: new RegExp(person) }).click()
+  await page.waitForURL(/\/app/)
+  await idle()
+  return { context, page, problems, idle }
+}
+
+async function shot(session, name) {
+  if (shots) await session.page.screenshot({ path: resolve(shots, `${name}.png`), fullPage: true })
+}
+
+async function attempt(name, part) {
+  try {
+    await part()
+  } catch (error) {
+    step(name, false, String(error.message ?? error).split('\n')[0].slice(0, 200))
+  }
+}
+
+async function open(session, name, query = '') {
+  const before = session.problems.length
+  await session.page.goto(`${base}/app/compute/workflows/import${query}`)
+  await session.page.getByRole('heading', { name: 'Import a workflow' }).waitFor()
+  await session.idle()
+  await shot(session, name)
+  const found = session.problems.slice(before)
+  step(`${name} opens the import page`, found.length === 0, found.slice(0, 4).join(' | '))
+}
+
+const source = (page, label) => page.getByRole('group', { name: 'Source' }).getByRole('button', { name: label })
+
+async function checkAndImport(session, label, name) {
+  const { page } = session
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  await page.getByText('Ready to import').waitFor()
+  await session.idle()
+  await shot(session, `${label}-checked`)
+  if (name) await page.getByPlaceholder('rnaseq', { exact: true }).fill(name)
+  const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: /^Import$/ }).click()
+  const answer = await created
+  await page.getByText(/is imported\./).waitFor()
+  await session.idle()
+  await shot(session, `${label}-imported`)
+  return answer
+}
+
+async function importFiles(session, label) {
+  await open(session, `${label}-files`, '?source=files')
+  const { page } = session
+  await page.locator('input[type=file]').setInputFiles([
+    { name: 'main.nf', mimeType: 'text/plain', buffer: Buffer.from(HELLO) },
+    { name: 'nextflow.config', mimeType: 'text/plain', buffer: Buffer.from('process.cpus = 2\n') },
+  ])
+  const answer = await checkAndImport(session, `${label}-files`, 'Hello from files')
+  step(`${label} imports uploaded files`, answer.status() === 201, String(answer.status()))
+}
+
+async function importBucket(session, label) {
+  await open(session, `${label}-bucket`, '?source=bucket')
+  const { page } = session
+  await page.getByRole('button', { name: 'Choose bucket' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /plant-genomics-raw/ }).first().click()
+  await page.getByPlaceholder('workflows/rnaseq/').fill('workflows/rnaseq-quant/')
+  await page.getByPlaceholder('Found from the files').fill('main.nf')
+  await session.idle()
+  await shot(session, `${label}-bucket-chosen`)
+  const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: /^Import$/ }).click()
+  const answer = await created
+  // The seeded main.nf of the bucket defines no process, so the node stores it with problems.
+  if (answer.status() === 201) await page.getByText(/is imported\.|Imported with problems/).waitFor()
+  await session.idle()
+  await shot(session, `${label}-bucket-imported`)
+  step(`${label} imports from a bucket`, answer.status() === 201, `${answer.status()} ${answer.status() === 201 ? '' : await answer.text()}`)
+}
+
+async function importGithub(session, label) {
+  await open(session, `${label}-git`, '?source=git')
+  const { page } = session
+  const before = github.length
+  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/lab/count-reads')
+  await session.idle()
+  step(`${label} reads nothing from GitHub before the check`, github.length === before, `${github.length - before} requests`)
+  const answer = await checkAndImport(session, `${label}-git`)
+  const body = JSON.parse(answer.request().postData() ?? '{}')
+  const sent = (body.upload?.files ?? []).map((file) => file.path).sort().join(', ')
+  step(`${label} imports a GitHub repository as uploaded files`, answer.status() === 201 && sent === 'README.md, docs/logo.png, main.nf, nextflow.config', `${answer.status()}, ${sent}`)
+  step(`${label} shows the commit it read`, await page.getByText(`commit ${'1'.repeat(12)}`).isVisible())
+}
+
+async function importNfcore(session, label) {
+  const { page } = session
+  await open(session, `${label}-nfcore`)
+  const listed = await page.getByRole('button', { name: 'nf-core/demo', exact: true }).isVisible()
+  const tools = await page.getByText('nf-core/tools').count()
+  step(`${label} lists the nf-core pipelines without other repositories`, listed && tools === 0)
+  await page.getByRole('button', { name: 'Choose nf-core/demo' }).click()
+  await shot(session, `${label}-nfcore-chosen`)
+  const answer = await checkAndImport(session, `${label}-nfcore`)
+  const body = JSON.parse(answer.request().postData() ?? '{}')
+  step(`${label} imports an nf-core pipeline`, answer.status() === 201 && body.name === 'nf-core/demo' && body.description === 'A small made-up pipeline of this walk.', `${answer.status()}, ${body.name}`)
+}
+
+async function refusals(session, label) {
+  const { page } = session
+  await open(session, `${label}-huge`, '?source=git')
+  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/lab/huge')
+  const before = github.length
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  const large = await page.getByText('These files hold 70 MiB. The node takes at most 64 MiB of workflow files.').waitFor().then(() => true, () => false)
+  await session.idle()
+  await shot(session, `${label}-huge`)
+  const fetched = github.slice(before).filter((entry) => entry.url.startsWith('https://raw.githubusercontent.com')).length
+  step(`${label} refuses a repository above the node limit before fetching a file`, large && fetched === 0, `${fetched} files fetched`)
+
+  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/lab/limited')
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  const limited = await page.getByText(/GitHub allows 60 reads an hour .* It lets the portal read again at /).waitFor().then(() => true, () => false)
+  await session.idle()
+  await shot(session, `${label}-limit`)
+  step(`${label} says the GitHub limit is reached, with its reset time`, limited)
+
+  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://git.example.org/plant/count-reads')
+  const other = await page.getByText('this node does not fetch from git.example.org yet').isVisible()
+  const disabled = await page.getByRole('button', { name: /^Check$/ }).isDisabled()
+  await source(page, 'WorkflowHub').click()
+  const hub = await page.getByText('WorkflowHub cannot be read from the portal').isVisible()
+  await shot(session, `${label}-workflowhub`)
+  step(`${label} says why WorkflowHub and other Git servers need the node`, other && disabled && hub)
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME })
+try {
+  const member = await signIn(browser, 'Lena Fischer')
+  step('member signs in', member.page.url().includes('/app'))
+  await attempt('member imports uploaded files', () => importFiles(member, 'member'))
+  await attempt('member imports from a bucket', () => importBucket(member, 'member'))
+  await attempt('member imports from a GitHub address', () => importGithub(member, 'member'))
+  await attempt('member imports from the nf-core list', () => importNfcore(member, 'member'))
+  await attempt('member sees the refusals', () => refusals(member, 'member'))
+  await attempt('member opens the import from the Workflows tab', async () => {
+    await member.page.goto(`${base}/app/compute?tab=workflows`)
+    await member.page.getByRole('button', { name: /^Import$/ }).click()
+    await member.page.waitForURL(/\/compute\/workflows\/import$/)
+    step('member opens the import from the Workflows tab', true)
+  })
+  await member.context.close()
+  for (const [person, label] of [['Jonas Weber', 'group-admin'], ['Maria Keller', 'realm-admin']]) {
+    const session = await signIn(browser, person)
+    await open(session, `${label}-nfcore`)
+    await open(session, `${label}-files`, '?source=files')
+    await session.context.close()
+  }
+} finally {
+  await browser.close()
+}
+step('no request leaves 127.0.0.1 except the answered GitHub ones', outside.length === 0, outside.slice(0, 4).join(' | '))
+if (fonts.size) console.log(`Blocked font requests of index.html: ${[...fonts].join(', ')}`)
+step('GitHub gets no credentials and no referrer', github.every((entry) => !entry.credentials && !entry.referer), `${github.length} GitHub requests`)
+const state = await (await fetch(`${base}/__sim/state.json`)).json()
+const ours = state.missed.filter((entry) => /^\/compute\/workflows/.test(entry.path))
+console.log(`501 answers of the workflow routes: ${ours.length}`)
+for (const entry of ours) console.log(`  ${entry.count}x ${entry.method} ${entry.path}`)
+console.log(`Calls to the wrong node: ${state.misdirected.length}`)
+for (const entry of state.misdirected) console.log(`  ${entry.path} asked ${entry.node}, held by ${entry.owner}`)
+console.log(`${results.filter((entry) => !entry.ok).length} of ${results.length} steps failed`)
