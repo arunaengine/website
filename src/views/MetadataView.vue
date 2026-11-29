@@ -63,7 +63,7 @@ import { resultsFolder, runState } from '@/lib/runCrate'
 import { folderRoute, parseDataIdentity } from '@/lib/crate/dataIdentity'
 import { soleNode } from '@/lib/linkedPart'
 import { useS3 } from '@/composables/useS3'
-import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget, type StorageLocation } from '@/lib/api'
+import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
 import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2 } from '@lucide/vue'
@@ -234,9 +234,6 @@ async function manageRepositories() {
   await nextTick()
   repositoryLinks.value?.$el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
 }
-// A storage location saved here, so the Git row does not show its cached one.
-const changedStorage = ref<StorageLocation | null>(null)
-watch([detailId, sessionEpoch], () => (changedStorage.value = null))
 const showDelete = ref(false)
 const deleteError = ref<string | null>(null)
 
@@ -394,6 +391,11 @@ function jumpTo(entityId: string) {
         />
 
         <template v-if="tab === 'overview'">
+          <Notice v-if="history.conflicts.value.length && historyShown" tone="warning">
+            <strong>{{ history.conflicts.value.length === 1 ? '1 unresolved change' : `${history.conflicts.value.length} unresolved changes` }}.</strong>
+            Another node saved at the same time.
+            <button type="button" class="text-primary hover:underline" @click="tab = 'history'">{{ canWrite ? 'Review' : 'View' }} them in History</button>
+          </Notice>
           <DatasetAbout :state="state" @open="openInfo" @cite="showCite = true" />
 
           <div class="hidden gap-6 has-[>:not(:empty)]:grid lg:grid-cols-2">
@@ -446,8 +448,6 @@ function jumpTo(entityId: string) {
                   ref="details"
                   :state="state"
                   :links="repositoryList"
-                  :changed="changedStorage"
-                  @changed="(value: StorageLocation) => (changedStorage = value)"
                 />
               </div>
               <div v-if="entityView === 'list'" :class="[cell, 'lg:col-span-2']">

@@ -11,13 +11,12 @@ import DatasetGitRow from '@/components/metadata/view/DatasetGitRow.vue'
 import DatasetStorageRow from '@/components/metadata/view/DatasetStorageRow.vue'
 import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
-import type { RepositoryLink, StorageLocation } from '@/lib/api'
+import type { RepositoryLink } from '@/lib/api'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
 import { Code2, List } from '@lucide/vue'
 
-const props = defineProps<{ state: DatasetViewState; links: RepositoryLink[] | null; changed: StorageLocation | null }>()
-const emit = defineEmits<{ (e: 'changed', value: StorageLocation): void }>()
+const props = defineProps<{ state: DatasetViewState; links: RepositoryLink[] | null }>()
 const { detailId, fetchedSummary, currentCrate, canWrite } = props.state
 const { currentUser, myGroups } = useAruna()
 
@@ -66,13 +65,12 @@ defineExpose({ reload: () => pidSection.value?.reload() })
       <div v-if="fetchedSummary" class="border-t border-border px-5 py-4">
         <PersistentIdSection ref="pidSection" :document-id="detailId" :is-public="fetchedSummary.public" :links="links" />
       </div>
-      <DatasetGitRow v-if="currentUser" :document-id="detailId" :group-id="fetchedSummary?.group_id" :changed="changed" />
+      <DatasetGitRow v-if="currentUser" :document-id="detailId" :can-write="canWrite" />
       <DatasetStorageRow
         v-if="currentUser && fetchedSummary"
         :document-id="detailId"
         :group-id="fetchedSummary.group_id"
         :can-write="canWrite"
-        @changed="(value: StorageLocation) => emit('changed', value)"
       />
     </div>
   </section>
