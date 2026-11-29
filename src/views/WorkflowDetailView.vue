@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -21,7 +22,7 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout } from '@/composables/useWorkflowStudio'
-import { apiErrorMessage } from '@/lib/api'
+import { ApiError, apiErrorMessage } from '@/lib/api'
 import {
   checkWorkflowVersion,
   getWorkflow,
@@ -59,6 +60,8 @@ const check = shallowRef<WorkflowCheck | null>(null)
 const graph = shallowRef<WorkflowGraph | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const error = ref<string | null>(null)
+// The node answered that it knows no such workflow for this person.
+const missing = ref(false)
 const graphError = ref<string | null>(null)
 // The stored files of the chosen version, read from the node; null while unknown.
 const files = shallowRef<VersionFiles | null>(null)
@@ -79,6 +82,7 @@ async function load() {
   const current = () => id === generation && epoch === sessionEpoch.value && target === workflowId.value
   state.value = 'loading'
   error.value = null
+  missing.value = false
   graphError.value = null
   check.value = null
   graph.value = null
@@ -113,6 +117,7 @@ async function load() {
     if (!current() || active.signal.aborted) return
     state.value = 'error'
     error.value = apiErrorMessage(cause)
+    missing.value = cause instanceof ApiError && cause.status === 404
   }
 }
 watch([workflowId, asked, sessionEpoch], () => void load(), { immediate: true })
@@ -163,6 +168,9 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
 
     <div class="w-full space-y-6 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="state === 'loading'" />
+      <EmptyState v-else-if="state === 'error' && missing" title="No workflow with this ID" description="It may belong to a group you cannot read, or it was deleted.">
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
+      </EmptyState>
       <ErrorPanel v-else-if="state === 'error'" :message="error || 'The workflow could not be read.'" @retry="load" />
       <template v-else-if="workflow">
         <section class="surface p-5">
