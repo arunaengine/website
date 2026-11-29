@@ -25,6 +25,7 @@ import * as ContentIdentity from '@/lib/contentIdentity'
 import * as ApiLib from '@/lib/api'
 import * as DistributionLib from '@/lib/distribution'
 import * as RunPaths from '@/lib/runPaths'
+import * as Builds from '@/lib/applets/builds'
 import * as FileGroups from '@/lib/fileGroups'
 import * as RunCrateLib from '@/lib/runCrate'
 import * as TesLib from '@/lib/tes'
@@ -370,6 +371,7 @@ const TaskDetailPanel = compileClientComponent(url('components/compute/TaskDetai
   '@/lib/poll': Poll,
   '@/lib/quickRuntimes': QuickRuntimes,
   '@/lib/jobs': JobsLib,
+  '@/lib/applets/builds': Builds,
   '@/lib/fileGroups': FileGroups,
   '@/lib/runCrate': RunCrateLib,
   '@/lib/tes': TesLib,
