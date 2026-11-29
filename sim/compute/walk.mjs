@@ -129,7 +129,12 @@ async function memberWalk(session) {
   await shot(session, 'script-run-done')
 
   await page.goto(`${base}/app/compute`)
-  await page.getByText('Assemble contigs').first().click()
+  // The runs list pages above ten rows: turn pages until the failed run shows.
+  const failedRun = page.getByText('Assemble contigs').first()
+  const nextPage = page.getByRole('button', { name: 'Next page' })
+  await page.getByRole('row').nth(1).waitFor()
+  while (!(await failedRun.isVisible()) && (await nextPage.isEnabled().catch(() => false))) await nextPage.click()
+  await failedRun.click()
   step('failed run shows its log', await shows(page.getByRole('dialog'), 'MemoryError', 20_000))
   await shot(session, 'failed-run')
 
