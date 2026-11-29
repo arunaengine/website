@@ -11,6 +11,7 @@ import ComputeNewMenu from '@/components/compute/ComputeNewMenu.vue'
 import RunTemplatesPanel from '@/components/compute/RunTemplatesPanel.vue'
 import NotebooksPanel from '@/components/notebook/NotebooksPanel.vue'
 import WorkflowsPanel from '@/components/compute/WorkflowsPanel.vue'
+import AppletsPanel from '@/components/applets/AppletsPanel.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import TasksPanel from '@/components/compute/TasksPanel.vue'
@@ -25,7 +26,7 @@ import type { PageContext } from '@/lib/assistant/prompt'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { featureEnabled } from '@/lib/config'
 import { isDesktop } from '@/lib/desktop'
-import { GitBranch, NotebookPen, Settings, Star, Workflow } from '@lucide/vue'
+import { AppWindow, GitBranch, NotebookPen, Settings, Star, Workflow } from '@lucide/vue'
 
 // The desktop shows whether this computer runs jobs; the web never loads it.
 const LocalCompute = defineAsyncComponent({
@@ -52,10 +53,11 @@ const { shown } = usePortalFeatures()
 const workflowsShown = computed(() => featureEnabled('workflows') && shown('workflows'))
 const workflowGroups = useWorkflowGroups()
 const workflowsWritable = computed(() => workflowsShown.value && workflowGroups.writable.value.length > 0)
-const anyEnabled = computed(() => tesEnabled.value || jobsEnabled.value || workflowsShown.value)
+const appletsShown = computed(() => shown('applets'))
+const anyEnabled = computed(() => tesEnabled.value || jobsEnabled.value || workflowsShown.value || appletsShown.value)
 
-// Runs, Notebooks, Workflows, Run templates and System jobs are tabs in ?tab=; job routes select System jobs.
-const TABS = ['runs', 'notebooks', 'workflows', 'templates', 'jobs'] as const
+// Runs, Notebooks, Workflows, Applets, Run templates and System jobs are tabs in ?tab=; job routes select System jobs.
+const TABS = ['runs', 'notebooks', 'workflows', 'applets', 'templates', 'jobs'] as const
 const notebooksShown = computed(() => tesEnabled.value && shown('notebooks'))
 const runsShown = computed(() => tesEnabled.value || workflowsShown.value)
 const available = computed(() => TABS.filter((entry) => {
@@ -63,9 +65,10 @@ const available = computed(() => TABS.filter((entry) => {
   if (entry === 'templates') return tesEnabled.value
   if (entry === 'notebooks') return notebooksShown.value
   if (entry === 'workflows') return workflowsShown.value
+  if (entry === 'applets') return appletsShown.value
   return jobsEnabled.value
 }))
-const tabbed = computed(() => tesEnabled.value || workflowsShown.value)
+const tabbed = computed(() => tesEnabled.value || workflowsShown.value || appletsShown.value)
 const tab = computed(() => {
   const first = available.value[0] ?? 'jobs'
   if (route.name === 'job') return jobsEnabled.value ? 'jobs' : first
@@ -122,6 +125,7 @@ function setTab(next: string) {
             <TabsTrigger v-if="runsShown" value="runs"><Workflow class="size-4" aria-hidden="true" />Runs</TabsTrigger>
             <TabsTrigger v-if="notebooksShown" value="notebooks"><NotebookPen class="size-4" aria-hidden="true" />Notebooks</TabsTrigger>
             <TabsTrigger v-if="workflowsShown" value="workflows"><GitBranch class="size-4" aria-hidden="true" />Workflows</TabsTrigger>
+            <TabsTrigger v-if="appletsShown" value="applets"><AppWindow class="size-4" aria-hidden="true" />Applets</TabsTrigger>
             <TabsTrigger v-if="tesEnabled" value="templates"><Star class="size-4" aria-hidden="true" />Run templates</TabsTrigger>
             <TabsTrigger v-if="jobsEnabled" value="jobs"><Settings class="size-4" aria-hidden="true" />System jobs</TabsTrigger>
           </TabsList>
@@ -130,6 +134,7 @@ function setTab(next: string) {
             <NotebooksPanel :refresh-revision="revision" :start-new="startNew" @started="newStarted" />
           </TabsContent>
           <TabsContent v-if="workflowsShown" value="workflows" class="mt-6"><WorkflowsPanel :refresh-revision="revision" /></TabsContent>
+          <TabsContent v-if="appletsShown" value="applets" class="mt-6"><AppletsPanel :refresh-revision="revision" /></TabsContent>
           <TabsContent v-if="tesEnabled" value="templates" class="mt-6"><RunTemplatesPanel /></TabsContent>
           <TabsContent v-if="jobsEnabled" value="jobs" class="mt-6"><JobsPanel :refresh-revision="revision" /></TabsContent>
         </Tabs>
