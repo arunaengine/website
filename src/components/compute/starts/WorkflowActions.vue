@@ -59,8 +59,8 @@ function reviewed(outcome: ReviewEnd) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem v-if="pausable" class="sm:hidden" :disabled="busy" @click="emit('pause')"><Pause class="h-3.5 w-3.5" /> Pause</DropdownMenuItem>
-        <DropdownMenuItem v-else-if="resumable" class="sm:hidden" :disabled="busy" @click="emit('resume')"><Play class="h-3.5 w-3.5" /> Resume</DropdownMenuItem>
+        <DropdownMenuItem v-if="pausable && !busy" class="sm:hidden" @click="emit('pause')"><Pause class="h-3.5 w-3.5" /> Pause</DropdownMenuItem>
+        <DropdownMenuItem v-else-if="resumable && !busy" class="sm:hidden" @click="emit('resume')"><Play class="h-3.5 w-3.5" /> Resume</DropdownMenuItem>
         <DropdownMenuItem v-if="editable" class="sm:hidden" as-child>
           <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }"><Pencil class="h-3.5 w-3.5" /> Edit</RouterLink>
         </DropdownMenuItem>
