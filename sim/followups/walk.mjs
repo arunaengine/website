@@ -229,6 +229,19 @@ async function inputForm(session) {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
     return (paged && shown.length === 2 && /FASTQ\s*format_1930/.test(shown[0]) && /FASTA\s*format_1929/.test(shown[1]) && kept === 2) || (console.log(`  paged ${paged}, shown ${JSON.stringify(shown)}, kept ${kept}`), false)
   })
+  await act(session, 'a tool step renamed in its form keeps its place and its wire', async () => {
+    const was = await page.locator('[data-step="fastp"]').boundingBox()
+    await page.locator('[data-step="fastp"]').getByRole('button', { name: 'Configure' }).click()
+    const form = page.getByRole('dialog')
+    await form.locator('label', { hasText: 'Step id' }).getByRole('textbox').fill('trim')
+    await form.getByRole('button', { name: 'Done' }).click()
+    await form.waitFor({ state: 'detached' })
+    await session.settle()
+    const now = await page.locator('[data-step="trim"]').boundingBox()
+    const kept = Boolean(was && now) && Math.abs(was.x - now.x) < 1 && Math.abs(was.y - now.y) < 1
+    const wired = await page.locator('.vue-flow__edge[data-id="input:reads/reads->trim/reads"]').count()
+    return (kept && wired === 1) || (console.log(`  wire ${wired}, card ${JSON.stringify(was)} then ${JSON.stringify(now)}`), false)
+  })
 }
 
 /** Reads every page of one list on one node of the simulated realm. */

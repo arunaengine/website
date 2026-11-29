@@ -222,8 +222,9 @@ function applyOutput(): ComposedModel | null {
 function done() {
   const next = step.value ? applyStep() : input.value ? applyInput() : applyOutput()
   if (!next) return
-  // A renamed input keeps its place on the canvas.
-  const moved = input.value && inputName.value.trim() !== input.value.name ? { from: input.value.id, to: inputId(inputName.value.trim()) } : undefined
+  // A renamed step or input keeps its place on the canvas.
+  const moved = step.value && stepId.value.trim() !== step.value.id ? { from: step.value.id, to: stepId.value.trim() }
+    : input.value && inputName.value.trim() !== input.value.name ? { from: input.value.id, to: inputId(inputName.value.trim()) } : undefined
   emit('apply', next, moved)
   emit('update:open', false)
 }

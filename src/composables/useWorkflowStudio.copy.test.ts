@@ -18,7 +18,7 @@ vi.mock('@/lib/api/automations', async (actual) => ({ ...(await actual<object>()
 vi.mock('@/lib/api/workflows', async (actual) => ({ ...(await actual<object>()), getWorkflow: api.getWorkflow, listEdamFormats: api.listEdamFormats }))
 
 const { NODE_WIDTH, useWorkflowStudio } = await import('./useWorkflowStudio')
-const { renameInput } = await import('@/lib/workflows/composedModel')
+const { addStep, renameInput, renameStep } = await import('@/lib/workflows/composedModel')
 
 const spec: AutomationSpec = {
   triggers: [{ kind: 'manual' }, { kind: 'schedule', every: 'day', at: '06:00', zone: 'Europe/Berlin' }],
@@ -94,6 +94,25 @@ describe('the place of a renamed input', () => {
     studio.apply(renameInput(studio.model.value, 'input:input', 'reads')!, { from: 'input:input', to: 'input:reads' })
     expect(studio.positions.value['input:reads']).toEqual({ x: 40, y: 320 })
     expect(studio.positions.value['input:input']).toBeUndefined()
+  })
+})
+
+describe('the place of a renamed step', () => {
+  it('stays where the card was, with its wires and settings', async () => {
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    const studio = useWorkflowStudio({ workflowId: () => null, groupId: ref('plant') })
+    await flush()
+    studio.addInput('reads')
+    const card = { id: 'fastp', version: '1', title: 'fastp', inputs: [{ name: 'reads', kind: 'file' as const }], outputs: [] }
+    studio.apply(addStep(studio.model.value, card).model)
+    expect(studio.connectPorts({ node: 'input:reads', port: 'reads' }, { node: 'fastp', port: 'reads' })).toBeNull()
+    studio.apply({ ...studio.model.value, steps: studio.model.value.steps.map((step) => ({ ...step, settings: { cpus: 4 } })) })
+    studio.moveNode('fastp', { x: 600, y: 80 })
+    studio.apply(renameStep(studio.model.value, 'fastp', 'trim')!, { from: 'fastp', to: 'trim' })
+    expect(studio.positions.value.trim).toEqual({ x: 600, y: 80 })
+    expect(studio.positions.value.fastp).toBeUndefined()
+    expect(studio.model.value.edges.map((edge) => edge.id)).toEqual(['input:reads/reads->trim/reads'])
+    expect(studio.model.value.steps[0]!.settings).toEqual({ cpus: 4 })
   })
 })
 

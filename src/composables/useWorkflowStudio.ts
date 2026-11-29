@@ -362,13 +362,18 @@ export function useWorkflowStudio(options: StudioOptions) {
     positions.value = placed
   }
 
+  /** A renamed card keeps the place it had under its old ID. */
+  function keepPlace(moved?: { from: string; to: string }) {
+    const place = moved ? positions.value[moved.from] : undefined
+    if (moved && place) positions.value = { ...Object.fromEntries(Object.entries(positions.value).filter(([id]) => id !== moved.from)), [moved.to]: place }
+  }
+
   /** Puts a new model in place as one undo step, and writes its text; a node renamed as `moved` keeps its place. */
   function apply(next: ComposedModel, moved?: { from: string; to: string }) {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
     future.value = []
     model.value = next
-    const place = moved ? positions.value[moved.from] : undefined
-    if (moved && place) positions.value = { ...Object.fromEntries(Object.entries(positions.value).filter(([id]) => id !== moved.from)), [moved.to]: place }
+    keepPlace(moved)
     placeNew(next)
     text.value = workflowText(next)
     syntaxError.value = null
@@ -377,10 +382,11 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   /** Puts a new outer level in place as one undo step. */
-  function applyPlan(next: Plan) {
+  function applyPlan(next: Plan, moved?: { from: string; to: string }) {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
     future.value = []
     plan.value = next
+    keepPlace(moved)
     placeNew(model.value, next)
   }
 

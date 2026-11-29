@@ -56,7 +56,7 @@ import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkf
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
-import { flowIds, flowWires, toolEnds } from '@/lib/automations/flow'
+import { flowIds, flowWires, stageId, toolEnds } from '@/lib/automations/flow'
 import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
 import { STUDIO_PAGE } from '@/lib/assistant/prompt'
@@ -269,12 +269,12 @@ const plan = computed(() => studio.plan.value)
 const firstBucket = computed(() => choices.bucketNames.value[0] ?? '')
 
 /** A change of the outer level as one undo step; the own tools get a results bucket when they need one. */
-function change(edit: (next: Plan) => void) {
+function change(edit: (next: Plan) => void, moved?: { from: string; to: string }) {
   // A copy by JSON: values from a form arrive as reactive objects, which structuredClone refuses.
   const next = JSON.parse(JSON.stringify(plan.value)) as Plan
   edit(next)
   if (!next.own.output_bucket && firstBucket.value) next.own.output_bucket = firstBucket.value
-  studio.applyPlan(next)
+  studio.applyPlan(next, moved)
 }
 
 function configure(id: string) {
@@ -355,7 +355,7 @@ function applyStage(stage: AutomationStage, previous: string | null) {
     else next.stages = next.stages.map((entry) => (entry.name === previous ? stage : entry))
     next.own.needs = next.own.needs.map(rename)
     next.stages = next.stages.map((entry) => ({ ...entry, needs: (entry.needs ?? []).map(rename), ...('from_stage' in entry ? { from_stage: rename(entry.from_stage) } : {}) }) as AutomationStage)
-  })
+  }, previous && previous !== stage.name ? { from: stageId(previous), to: stageId(stage.name) } : undefined)
 }
 function removeStage() {
   const name = stageForm.value?.stage?.name
