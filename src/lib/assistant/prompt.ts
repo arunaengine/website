@@ -181,6 +181,28 @@ const STUDIO = [
   'Wiring ports by hand and secrets are done on the canvas: say so when asked.',
 ]
 
+/** The page kind the applet builder registers; its rules join the prompt while it is open. */
+export const APPLET_PAGE = 'applet builder'
+
+const APPLET = [
+  'The applet builder is open. Build the new applet only with the applet tools: read_applet_draft first and '
+  + 'after each change, list_applet_choices for buckets, workflows, Datasets and nodes, find_applet_files for '
+  + 'the CSV and TSV files of a bucket.',
+  'Build with the person: ask one short question at a time with ask_question, with up to five answers taken '
+  + 'from what the tools answered, and free set when a typed answer fits. Go in the order of the form and skip '
+  + 'what the draft already has: what it does and its data, what people see, who may open it, the name last.',
+  'Turn each answer into one proposal with a set_applet tool. The person sees the places of the form it '
+  + 'changes and approves; then begin the reply with "Applied:" and the change in a few words, and ask the '
+  + 'next question.',
+  'To change an earlier part, read the draft, name what the part is now, ask its question again and propose '
+  + 'that part; the other parts stay as they are unless the builder says otherwise.',
+  'A chart or table ships the rows of its file as they are now; say so when the data is chosen. Who may open '
+  + 'it takes effect with the first approval.',
+  'Name only buckets, files, columns, workflows, Datasets and nodes a tool answered; never invent one. Never '
+  + 'make, save or request approval for an applet here, and do not call applet_create or other applet tools '
+  + 'of the node: the person saves with Save, and a group admin approves.',
+]
+
 const WEB =
   'A web_search tool, where the provider offers one, answers what this node cannot: documentation for a tool, a '
   + 'file format, a public identifier or a standard. Search when the answer needs it, name the source in the '
@@ -323,6 +345,7 @@ export function systemPrompt(context: PromptContext): string {
   if (context.identity) data.push(...identityData(context.identity))
   if (context.page) data.push(...pageData(context.page))
   if (context.page?.kind === STUDIO_PAGE) lines.push(...STUDIO)
+  if (context.page?.kind === APPLET_PAGE) lines.push(...APPLET)
   if (context.draft) {
     lines.push(...draftLines(context.draft))
     data.push(['draft name', context.draft.rootName], ['draft profile', context.draft.profileId])

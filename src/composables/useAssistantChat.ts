@@ -23,6 +23,7 @@ import { useAssistantProfileForm } from './useAssistantProfileForm'
 import { useAssistantRunForm } from './useAssistantRunForm'
 import { useAssistantNotebook } from './useAssistantNotebook'
 import { useAssistantStudio } from './useAssistantStudio'
+import { useAssistantApplet } from './useAssistantApplet'
 import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
@@ -633,7 +634,10 @@ async function nodeToolSet(turn: TurnContext, gate: ApprovalGate): Promise<ToolS
   const tagged = withRunProvenance(source, { model: turn.model, chatId: turn.chatId })
   // While the Studio builds a workflow, the node's tools that write automations are not offered.
   const offered = useAssistantStudio().bridge.value ? withoutAutomationWrites(descriptors) : descriptors
-  return nodeTools(offered, tagged, gate)
+  // While the applet builder is open, the node's tools that make or change applets are not offered.
+  const { withoutAppletWrites } = await import('@/lib/assistant/appletTools')
+  const shown = useAssistantApplet().bridge.value ? withoutAppletWrites(offered) : offered
+  return nodeTools(shown, tagged, gate)
 }
 
 /** The node serving the bucket: the given id, else the endpoint the output names. */
@@ -805,11 +809,13 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { bridge: profileForm } = useAssistantProfileForm()
   const { bridge: notebook } = useAssistantNotebook()
   const { bridge: studio } = useAssistantStudio()
+  const { bridge: applet } = useAssistantApplet()
   const { editorTools } = await import('@/lib/assistant/editorTools')
   const { runFormTools } = await import('@/lib/assistant/runFormTools')
   const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
   const { notebookTools } = await import('@/lib/assistant/notebookTools')
   const { studioTools } = await import('@/lib/assistant/studioTools')
+  const { appletTools } = await import('@/lib/assistant/appletTools')
   const { askTools } = await import('@/lib/assistant/askTools')
   const { watchTools } = await import('@/lib/assistant/watchTools')
   const { mergeTools } = await import('@/lib/assistant/tools')
@@ -823,6 +829,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     profileForm.value ? profileFormTools(profileForm.value, gate) : {},
     notebook.value ? notebookTools(notebook.value, gate) : {},
     studio.value ? studioTools(studio.value, gate) : {},
+    applet.value ? appletTools(applet.value, gate) : {},
     askTools(askPerson(turn)),
     await searchTools(search),
   )
