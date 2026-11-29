@@ -2,7 +2,7 @@
 // The Desk of one layout: windows stay where they are put, a held window makes the ones in its way give
 // way, and the page grows downward. Pointer and keyboard both drive the rules of grid.ts.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { arrange, aim, columnsFor, DWELL, guides as edgeGuides, INSET, keyStep, plainAt, pullEdges, settle, STEP, type Box, type Edges, type Placement, type Rect } from './grid'
+import { arrange, aim, columnsFor, DWELL, guides as edgeGuides, INSET, plainAt, pressKey, pullEdges, settle, STEP, type Box, type Edges, type KeySession, type Placement, type Rect } from './grid'
 import { boxOf, useDeskLayouts } from './layouts'
 import DeskWindow from './DeskWindow.vue'
 import type { LayoutSpec } from './types'
@@ -40,12 +40,8 @@ interface Held {
   hint: Rect | null
   last: PointerEvent | null
 }
-interface Keyed {
+interface Keyed extends KeySession {
   id: string
-  mode: 'move' | 'size'
-  base: Box[]
-  current: Box
-  result: Placement | null
 }
 const held = shallowRef<Held | null>(null)
 let drags = 0
@@ -181,7 +177,7 @@ function stopDrag(cancel: boolean) {
 }
 
 // Move and Resize from the window's menu: the arrow keys move the window or its right and lower edges.
-const keyHint = computed(() => (keyed.value ? `${keyed.value.mode === 'move' ? 'Move' : 'Resize'} with the arrow keys. Shift takes bigger steps. Enter ends.` : ''))
+const keyHint = computed(() => (keyed.value ? `${keyed.value.mode === 'move' ? 'Move' : 'Resize'} with the arrow keys. Shift takes bigger steps. Enter keeps it, Escape puts it back.` : ''))
 async function startKeys(id: string, mode: 'move' | 'size') {
   const current = arranged.value.find((box) => box.id === id)
   if (!current) return
@@ -196,7 +192,6 @@ function endKeys() {
   keyed.value = null
   if (keys.result) desk.place(keys.result.list)
 }
-const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape' && held.value) {
     event.preventDefault()
@@ -205,22 +200,18 @@ function onKey(event: KeyboardEvent) {
   }
   const keys = keyed.value
   if (keys) {
-    if (event.key === 'Enter' || event.key === 'Escape' || event.key === 'Tab') {
-      if (event.key !== 'Tab') {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-      }
+    if (event.key === 'Tab') {
       endKeys()
       return
     }
-    const arrow = ARROWS[event.key]
-    if (!arrow) return
+    const out = pressKey(keys, event.key, event.shiftKey, cols.value)
+    if (!out.taken) return
+    // The focus may rest on the window's menu button, which would open on an arrow key.
     event.preventDefault()
-    const out = keyStep(keys.base, keys.current, keys.mode, arrow[0], arrow[1], event.shiftKey, cols.value)
-    if (out) {
-      keyed.value = { ...keys, current: out.placed, result: out }
-      void nextTick(() => surface.value?.querySelector(`[data-window="${keys.id}"]`)?.scrollIntoView({ block: 'nearest' }))
-    }
+    event.stopImmediatePropagation()
+    keyed.value = out.session ? { ...out.session, id: keys.id } : null
+    if (out.keep) desk.place(out.keep)
+    if (out.session?.result && out.session !== keys) void nextTick(() => surface.value?.querySelector(`[data-window="${keys.id}"]`)?.scrollIntoView({ block: 'nearest' }))
     return
   }
   if (event.key === 'Escape' && focusedId.value) {

@@ -217,7 +217,7 @@ async function memberWalk(session) {
   await page.getByText('Resize with the arrow keys').waitFor()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
   const resized = await places(page)
   step('the arrow keys size a window', resized.runs.h === moved.runs.h + 2 && overlaps(resized).length === 0, `${moved.runs.h} to ${resized.runs.h}`)
   await page.keyboard.press('Control+z')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aim, arrange, columnsFor, firstFree, fitColumns, guides, isValid, keyStep, overlaps, pullEdges, room, settle, tidy, type Box } from './grid'
+import { aim, arrange, columnsFor, firstFree, fitColumns, guides, isValid, keyStep, overlaps, pressKey, pullEdges, room, settle, tidy, type Box } from './grid'
 
 const box = (id: string, x: number, y: number, w: number, h: number, minW = 4, minH = 3): Box => ({ id, x, y, w, h, minW, minH })
 const at = (list: Box[], id: string) => list.find((entry) => entry.id === id)!
@@ -172,6 +172,35 @@ describe('keyboard steps', () => {
     expect(place(keyStep(base, at(base, 'a'), 'size', 0, 1, false, 48)!.placed)).toEqual([0, 0, 8, 7])
     expect(keyStep(base, at(base, 'a'), 'move', -1, 0, false, 48)).toBeNull()
     expect(keyStep([box('a', 0, 0, 4, 3)], box('a', 0, 0, 4, 3), 'size', -1, 0, false, 48)).toBeNull()
+  })
+})
+
+describe('keyboard sessions', () => {
+  const near = [box('a', 11, 0, 8, 6), box('b', 20, 0, 8, 6, 8, 6)]
+  const start = () => ({ mode: 'move' as const, base: near, current: at(near, 'a'), result: null })
+
+  it('takes the arrow keys and keeps the places on Enter', () => {
+    const moved = pressKey(start(), 'ArrowRight', true, 48)
+    expect(moved.taken).toBe(true)
+    expect(place(moved.session!.current)).toEqual([15, 0, 8, 6])
+    const down = pressKey(moved.session!, 'ArrowDown', false, 48)
+    expect(place(down.session!.current)).toEqual([15, 1, 8, 6])
+    const kept = pressKey(down.session!, 'Enter', false, 48)
+    expect(kept.session).toBeNull()
+    expect(kept.keep).toEqual(down.session!.result!.list)
+  })
+
+  it('puts the window and the neighbor it pushed back on Escape', () => {
+    const moved = pressKey(start(), 'ArrowRight', true, 48)
+    expect(place(at(moved.session!.result!.list, 'b'))).not.toEqual([20, 0, 8, 6])
+    const back = pressKey(moved.session!, 'Escape', false, 48)
+    expect(back).toEqual({ taken: true, session: null, keep: null })
+    expect(near.map(place)).toEqual([[11, 0, 8, 6], [20, 0, 8, 6]])
+  })
+
+  it('leaves other keys to the page', () => {
+    const session = start()
+    expect(pressKey(session, 'a', false, 48)).toEqual({ taken: false, session, keep: null })
   })
 })
 

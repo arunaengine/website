@@ -345,6 +345,29 @@ export function keyStep(base: Box[], current: Box, mode: 'move' | 'size', dx: nu
   return null
 }
 
+/** A Move or Resize with the keyboard: the places when it began and where the window stands now. */
+export interface KeySession {
+  mode: 'move' | 'size'
+  base: Box[]
+  current: Box
+  result: Placement | null
+}
+
+const KEY_WAYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+/**
+ * One key during a keyboard Move or Resize. Enter ends and keeps the places; Escape ends and keeps
+ * nothing, so every window stands where it stood when the session began. Other keys are not taken.
+ */
+export function pressKey(session: KeySession, key: string, shift: boolean, cols: number): { taken: boolean; session: KeySession | null; keep: Box[] | null } {
+  if (key === 'Enter') return { taken: true, session: null, keep: session.result?.list ?? null }
+  if (key === 'Escape') return { taken: true, session: null, keep: null }
+  const way = KEY_WAYS[key]
+  if (!way) return { taken: false, session, keep: null }
+  const out = keyStep(session.base, session.current, session.mode, way[0], way[1], shift, cols)
+  return { taken: true, session: out ? { ...session, current: out.placed, result: out } : session, keep: null }
+}
+
 /** Tidy up, once and only when asked: windows slide up and then left until they meet another one. */
 export function tidy(list: Box[], cols: number): Box[] {
   const sorted = arrange(list, cols).sort((a, b) => a.y - b.y || a.x - b.x)
