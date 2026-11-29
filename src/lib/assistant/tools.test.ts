@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { dynamicTool, jsonSchema } from 'ai'
-import { isWriteTool, mergeTools, nodeTools, type McpToolDescriptor } from './tools'
+import { isWriteTool, mergeTools, nodeTools, withoutAutomationWrites, type McpToolDescriptor } from './tools'
 import { UNTRUSTED_TEXT_NOTE } from './untrusted'
 import { DENIAL_MESSAGE, type ApprovalGate } from './types'
 import { runTool } from '@/test/aiTool'
@@ -102,6 +102,24 @@ describe('nodeTools', () => {
 
     expect(approval.ask).not.toHaveBeenCalled()
     expect(transport.callTool).toHaveBeenCalledOnce()
+  })
+})
+
+describe('withoutAutomationWrites', () => {
+  it('drops the automation tools that change something and keeps reading ones and the rest', () => {
+    const read = { readOnlyHint: true }
+    const tools: McpToolDescriptor[] = [
+      { name: 'automation_create' },
+      { name: 'automation_update', annotations: { readOnlyHint: false } },
+      { name: 'automation_request_approval' },
+      { name: 'automation_pause' },
+      { name: 'automation_get', annotations: read },
+      { name: 'automation_check', annotations: read },
+      { name: 'list_buckets', annotations: read },
+      { name: 'run_script' },
+    ]
+
+    expect(withoutAutomationWrites(tools).map((entry) => entry.name)).toEqual(['automation_get', 'automation_check', 'list_buckets', 'run_script'])
   })
 })
 

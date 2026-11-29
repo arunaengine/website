@@ -584,14 +584,16 @@ async function nodeToolSet(turn: TurnContext, gate: ApprovalGate): Promise<ToolS
     connectionToken = token
     connectionUrl = url
   }
-  const { nodeTools } = await import('@/lib/assistant/tools')
+  const { nodeTools, withoutAutomationWrites } = await import('@/lib/assistant/tools')
   const { withRunProvenance } = await import('@/lib/assistant/runProvenance')
   const source = connection
   if (!source) throw abortError()
   const descriptors = await source.listTools()
   if (!isCurrentTurn(turn)) throw abortError()
   const tagged = withRunProvenance(source, { model: turn.model, chatId: turn.chatId })
-  return nodeTools(descriptors, tagged, gate)
+  // While the Studio builds a workflow, the node's tools that write automations are not offered.
+  const offered = useAssistantStudio().bridge.value ? withoutAutomationWrites(descriptors) : descriptors
+  return nodeTools(offered, tagged, gate)
 }
 
 /** The node serving the bucket: the given id, else the endpoint the output names. */
