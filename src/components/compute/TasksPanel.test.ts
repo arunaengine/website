@@ -2,6 +2,7 @@ import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Listing from '@/lib/automations/listing'
+import * as Starting from '@/lib/automations/starting'
 import * as States from '@/lib/automations/states'
 import * as Words from '@/lib/automations/words'
 import * as Tes from '@/lib/tes'
@@ -131,7 +132,9 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   },
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { person: (id: string) => (id === 'u1' ? 'Lena Fischer' : null) }, want: async () => {} }) },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: null, admin: null }), features: () => ({ automations: null, applets: null }) }) },
   '@/lib/automations/listing': Listing,
+  '@/lib/automations/starting': Starting,
   '@/lib/automations/states': States,
   '@/lib/automations/words': Words,
 })

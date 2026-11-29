@@ -36,8 +36,10 @@ import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
 import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import { useHostedStarts, type HeldStart } from '@/components/compute/starts/started'
 import { useStartNames } from '@/components/compute/starts/names'
+import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { progressText, startGroup } from '@/lib/automations/listing'
+import { againLead } from '@/lib/automations/starting'
 import { runEnded, runState } from '@/lib/automations/states'
 import { startedText } from '@/lib/automations/words'
 import { isActiveRun, isFinishedRun, runStateLabel } from '@/lib/workflows/runState'
@@ -269,6 +271,15 @@ function startDuration(run: HeldStart): string {
   const end = run.finished_at ? Date.parse(run.finished_at) : now.value
   const label = Number.isFinite(begin) && Number.isFinite(end) && end >= begin ? formatDuration(end - begin) : ''
   return label && !run.finished_at ? `${label} so far` : label
+}
+// Run again of a start opens a launch page by the one rule of every page; a row leaves it out when it
+// cannot go or is not known yet, such as a start made by an event, whose kept events the list does not read.
+const startAccess = useStartAccess()
+function againOf(run: HeldStart) {
+  const automation = hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id) ?? null
+  if (!automation) return null
+  const lead = againLead(run, automation, null, startAccess.access(run.group_id), startAccess.features(run.group_id, automation.host_node), '')
+  return lead && lead.kind !== 'why' ? lead.to : null
 }
 function openStart(run: HeldStart) {
   void router.push({ name: 'workflow-start', params: { startId: run.firing_id }, query: { node: run.holder ?? localNodeId.value ?? undefined } })
@@ -931,7 +942,10 @@ onUnmounted(() => {
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="formatDateTime(run.created_at)">{{ relativeTime(run.created_at) }}</td>
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ startDuration(run) || '-' }}</td>
               <td class="w-10 pr-4 sm:w-28">
-                <span class="flex items-center justify-end gap-1"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+                <span class="flex items-center justify-end gap-1">
+                  <IconButton v-if="againOf(run)" label="Run again" class="hidden sm:inline-flex" data-start-again @click.stop="router.push(againOf(run)!)"><RotateCcw class="h-4 w-4" /></IconButton>
+                  <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </span>
               </td>
             </tr>
             </template>

@@ -54,6 +54,7 @@ import { flowIds, flowWires, toolEnds } from '@/lib/automations/flow'
 import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
 import type { Access, Features } from '@/lib/automations/rights'
+import { runLead } from '@/lib/automations/starting'
 import { pauseText, waitingFor, workflowState } from '@/lib/automations/states'
 import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
@@ -592,7 +593,14 @@ const diagnostics = computed<StudioDiagnostic[]>(() => [
   ...planChecks.value.map((problem, index): StudioDiagnostic => ({ key: `plan:${index}`, severity: problem.severity, message: problem.message, source: 'check' })),
   ...studio.diagnostics.value,
 ])
-const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value && studio.hasTools.value ? { name: 'workflow-launch', params: { workflowId: studio.workflow.value.workflow_id } } : null))
+// A saved workflow that starts by itself runs by the rule of every page; tools alone open their launch page.
+const runTarget = computed(() => {
+  if (stored.value && !removed.value && !studio.dirty.value) {
+    const lead = runLead(stored.value, access.value, features.value, '')
+    return lead && lead.kind !== 'why' ? lead.to : null
+  }
+  return studio.workflow.value && !studio.dirty.value && studio.hasTools.value ? { name: 'workflow-launch', params: { workflowId: studio.workflow.value.workflow_id } } : null
+})
 </script>
 
 <template>

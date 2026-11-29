@@ -23,6 +23,7 @@ import type { TriggerEvent, TriggerKind } from '@/lib/api/automations'
 import { keptReason } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { mayResume, mayStartKept } from '@/lib/automations/rights'
+import { againLead } from '@/lib/automations/starting'
 import { TRIGGER_NAMES } from '@/lib/automations/words'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
@@ -97,6 +98,12 @@ async function startChosen() {
 async function resume() {
   const result = await events.resume()
   said.value = { ...result, runId: null, skippedId: null }
+}
+// Run again of a start an event made opens the launch page while the node keeps that event.
+function againOf(runId: string | null) {
+  const run = events.runs.value.find((entry) => entry.firing_id === runId)
+  const lead = run && automation.value ? againLead(run, automation.value, events.kept.value, rights.value, flags.value, '') : null
+  return lead && lead.kind !== 'why' ? lead.to : null
 }
 const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId: id }, query: nodeId.value ? { node: nodeId.value } : {} })
 </script>
@@ -176,6 +183,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                     <span class="mt-1 block text-xs text-muted-foreground">
                       <template v-if="row.outcome !== 'started'">{{ row.reason || 'No reason was recorded.' }}</template>
                       <RouterLink v-if="row.runId" :to="startRoute(row.runId)" class="ml-1 text-primary hover:underline">{{ row.outcome === 'skipped' ? 'Open the skipped start' : 'Open the run' }}</RouterLink>
+                      <RouterLink v-if="againOf(row.runId)" :to="againOf(row.runId)!" class="ml-2 text-primary hover:underline" data-again>Run again</RouterLink>
                     </span>
                   </td>
                   <td class="whitespace-nowrap text-right text-xs text-muted-foreground">{{ formatDateTime(row.at) }}</td>

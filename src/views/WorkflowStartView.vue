@@ -17,13 +17,17 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import StepCard from '@/components/compute/starts/StepCard.vue'
 import StepDialog, { type StepAsk } from '@/components/compute/starts/StepDialog.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
+import { useKeptEvents } from '@/components/compute/starts/kept'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useStartRun } from '@/components/compute/starts/run'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
+import { useAruna } from '@/composables/useAruna'
 import { useNow } from '@/composables/useNow'
 import { folderRoute } from '@/lib/crate/dataIdentity'
+import { fromEvent } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { mayCancelRun, mayResumeRun } from '@/lib/automations/rights'
+import { againLead } from '@/lib/automations/starting'
 import { runRejected, runState } from '@/lib/automations/states'
 import { copyFolder, runSteps, stepOf } from '@/lib/automations/steps'
 import { checkResult, SKIPPED_NOTE, startedText, TRIGGER_NAMES } from '@/lib/automations/words'
@@ -51,6 +55,14 @@ const resumable = computed(() => Boolean(run.value && mayResumeRun(run.value, ri
 const schedule = computed(() => automation.value?.spec.triggers.find((trigger) => trigger.kind === 'schedule'))
 const started = computed(() => (run.value ? startedText(run.value, new Date(now.value), names, schedule.value) : ''))
 const hasConditions = computed(() => Boolean(steps.value && automation.value?.spec.conditions.items.length))
+// Run again leads to a launch page by the one rule of every page; an event start needs its kept event.
+const { myGroups } = useAruna()
+const kept = useKeptEvents(computed(() => run.value?.automation_id ?? null), nodeId, computed(() => Boolean(run.value && fromEvent(run.value))))
+const again = computed(() => {
+  if (!run.value || (!automation.value && !start.automationGone.value)) return null
+  const group = myGroups.value.find((entry) => entry.id === run.value!.group_id)?.name ?? 'this group'
+  return againLead(run.value, automation.value, kept.value, rights.value, flags.value, group)
+})
 const startsOff = computed(() => {
   const found = run.value ? featureAnswer(run.value.group_id, nodeId.value)?.features?.automations : null
   return found?.state === 'off' ? featureText('automations', found.reason) : null
@@ -112,6 +124,9 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="cancellable" variant="outline" size="sm" :disabled="Boolean(start.acting.value)" @click="cancelOpen = true">Cancel run</Button>
           <Button v-if="resumable" size="sm" :disabled="Boolean(start.acting.value)" @click="resume">Resume</Button>
+          <Button v-if="again && again.kind !== 'why'" :variant="resumable ? 'outline' : 'default'" size="sm" as-child data-run-again>
+            <RouterLink :to="again.to">Run again</RouterLink>
+          </Button>
         </div>
       </template>
     </PageHeader>
@@ -148,6 +163,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
         <Notice v-else-if="run.state === 'failed' && run.stages.some((stage) => stage.state === 'needs_attention')">Resolve every step that needs attention before you resume.</Notice>
         <Notice v-if="run.state === 'cancelling'">Stopping. The node asked the running workflow runs to stop and waits for their answer.</Notice>
         <Notice v-if="startsOff">{{ startsOff }}</Notice>
+        <Notice v-else-if="again?.kind === 'why' && rights.write" data-again-why>{{ again.text }}</Notice>
 
         <section>
           <SectionHeading title="Conditions" :icon="Filter" />

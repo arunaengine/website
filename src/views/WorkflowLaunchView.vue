@@ -172,6 +172,7 @@ async function run() {
             </SectionHeading>
             <Notice v-if="launch.unknownVersion.value" tone="warning" class="mb-3">Version {{ launch.unknownVersion.value }} of this workflow is not known. The newest version shows instead.</Notice>
             <p v-if="launch.workflow.value?.description" class="text-sm text-foreground">{{ launch.workflow.value.description }}</p>
+            <Notice v-if="route.query.automation" tone="info" class="mt-3" data-on-its-own>{{ name }} runs on its own here, without the triggers, conditions and other steps of the workflow it belongs to.</Notice>
             <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
               <div>
                 <dt class="text-xs text-muted-foreground">Language</dt>

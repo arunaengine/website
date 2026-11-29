@@ -47,6 +47,7 @@ const Plan = await import('@/lib/automations/plan')
 const Flow = await import('@/lib/automations/flow')
 const Refusals = await import('@/lib/automations/refusals')
 const Rights = await import('@/lib/automations/rights')
+const Starting = await import('@/lib/automations/starting')
 const States = await import('@/lib/automations/states')
 const Words = await import('@/lib/automations/words')
 const GroupAdmin = await import('@/lib/groupAdmin')
@@ -207,6 +208,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/lib/automations/plan': Plan,
   '@/lib/automations/refusals': Refusals,
   '@/lib/automations/rights': Rights,
+  '@/lib/automations/starting': Starting,
   '@/lib/automations/states': States,
   '@/lib/automations/words': Words,
   '@/lib/groupAdmin': GroupAdmin,

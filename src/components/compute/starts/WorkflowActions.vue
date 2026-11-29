@@ -12,6 +12,7 @@ import type { Automation } from '@/lib/api/automations'
 import type { WorkflowSummary } from '@/lib/api/workflows'
 import { hasEvents } from '@/lib/automations/listing'
 import { mayDelete, mayPause, mayResume, type Access, type Features } from '@/lib/automations/rights'
+import { runLead } from '@/lib/automations/starting'
 import { Ellipsis, List, Radio, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean }>()
@@ -21,10 +22,18 @@ const node = computed(() => ({ node: props.automation.host_node }))
 const editable = computed(() => props.workflow?.language === 'uwe' && (props.workflow.can_write ?? props.access.write === true))
 const events = computed(() => hasEvents(props.automation.spec))
 const deletable = computed(() => mayDelete(props.automation, props.access))
+// Run opens a launch page by the one rule of every page; a row says no why, it leaves Run out.
+const run = computed(() => {
+  const lead = runLead(props.automation, props.access, props.features, '')
+  return lead && lead.kind !== 'why' ? lead.to : null
+})
 </script>
 
 <template>
   <div class="inline-flex items-center gap-1.5">
+    <Button v-if="run" variant="outline" size="sm" as-child>
+      <RouterLink :to="run">Run</RouterLink>
+    </Button>
     <Button v-if="mayPause(automation, access)" variant="outline" size="sm" :disabled="busy" @click="emit('pause')">Pause</Button>
     <Button v-else-if="mayResume(automation, access, features)" variant="outline" size="sm" :disabled="busy" @click="emit('resume')">Resume</Button>
     <Button v-if="workflow" variant="outline" size="sm" as-child>
