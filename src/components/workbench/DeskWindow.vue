@@ -98,12 +98,12 @@ function onTitle(event: PointerEvent) {
     tabindex="-1"
   >
     <header
-      class="flex h-[46px] shrink-0 select-none items-center gap-2 overflow-hidden rounded-t-xl pl-4 pr-2"
+      class="flex min-h-[46px] shrink-0 select-none items-center gap-2 overflow-hidden rounded-t-xl py-1.5 pl-4 pr-2"
       :class="focused ? 'cursor-default' : state === 'held' ? 'cursor-grabbing touch-none' : 'cursor-grab touch-none'"
       @pointerdown="onTitle"
     >
       <component :is="kind?.icon" v-if="kind" class="size-[17px] shrink-0 text-primary" aria-hidden="true" />
-      <h2 class="truncate font-display text-[15px] font-semibold leading-tight">{{ title }}</h2>
+      <h2 class="min-w-0 font-display text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]">{{ title }}</h2>
       <span v-if="context.subtitle.value" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ context.subtitle.value }}</span>
       <span class="grow" />
       <Button v-for="action in context.header.value" :key="action.label" variant="outline" size="sm" class="shrink-0" @click="action.run">
