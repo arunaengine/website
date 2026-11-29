@@ -107,6 +107,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
       title="Events"
       :description="automation ? `Files, submissions and runs that matched a trigger of ${automation.name}, and what came of each.` : undefined"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: automation?.name ?? 'Workflow' }, { label: 'Events' }]"
+      :docs="{ topic: 'compute-run', section: 'Follow the run' }"
     />
 
     <div class="w-full space-y-4 px-4 py-6 sm:px-6">
