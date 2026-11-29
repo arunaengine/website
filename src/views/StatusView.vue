@@ -38,7 +38,7 @@ import { useFirstPaint } from '@/composables/useFirstPaint'
 
 const route = useRoute()
 const router = useRouter()
-const { realm, realmInfo, nodeInfo, usageInfo, apiBaseUrl, currentUser, loadInfo, sessionEpoch, loadRealmView, isRealmAdmin } = useAruna()
+const { realm, realmInfo, nodeInfo, usageInfo, apiBaseUrl, authToken, currentUser, loadInfo, sessionEpoch, loadRealmView, isRealmAdmin } = useAruna()
 const { renameNode } = useNodeNames()
 const rename = computed(() => (isRealmAdmin.value ? renameNode : undefined))
 
@@ -110,7 +110,10 @@ async function probeRealmNodes() {
   // immediately instead of waiting out an offline node's timeout.
   await Promise.all(
     targets.map(async ({ id, base }) => {
-      const probe = await probeNode(base)
+      const epoch = sessionEpoch.value
+      const probe = await probeNode(base, authToken.value)
+      // A probe of an earlier sign-in carries that session's usage, so it is dropped.
+      if (epoch !== sessionEpoch.value) return
       probes.value = { ...probes.value, [id]: probe }
     }),
   )
