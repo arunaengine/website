@@ -68,7 +68,7 @@ describe('join dialog', () => {
 
   it('sends the range behaviour chosen in the advanced options', async () => {
     const root = await render()
-    await (element(root, (node) => node.props['data-select-option'] === 'Range request behaviour of this node:fill first').props.onClick as () => void)()
+    await (element(root, (node) => node.props['data-select-option'] === 'Range request behavior of this node:fill first').props.onClick as () => void)()
     await flush()
     await (button(root, 'Add node').props.onClick as () => Promise<void>)()
 

@@ -42,8 +42,8 @@ describe('dataset table', () => {
     expect(text).toContain('Coral run Process run Failed CC BY 4.0 Ana Lima')
     expect(text).not.toContain(USER)
     expect(resolveUsers).toHaveBeenCalledWith([USER])
-    expect(text).toContain('Remove from favourites')
-    expect(text).toContain('Add to favourites')
+    expect(text).toContain('Remove from favorites')
+    expect(text).toContain('Add to favorites')
   })
 
   it('adds size when a row has one and leaves the favourite column out for a guest', async () => {
@@ -51,6 +51,6 @@ describe('dataset table', () => {
     const text = await render([doc('a', 'Reef census'), doc('b', 'Coral survey', sized)], false)
     expect(text).toContain('Name Type Status License By Size Updated')
     expect(text).toContain('Coral survey Dataset CC BY 4.0 - 2.0 KiB')
-    expect(text).not.toContain('favourites')
+    expect(text).not.toContain('favorites')
   })
 })

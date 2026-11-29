@@ -115,7 +115,7 @@ async function join() {
       <details v-if="bucket.live" class="rounded-md border border-border px-4 py-3">
         <summary class="cursor-pointer text-sm font-medium text-foreground">Advanced options</summary>
         <div class="mt-3 space-y-1">
-          <Select v-model="behaviour" :options="behaviours" aria-label="Range request behaviour of this node" label="Range requests" />
+          <Select v-model="behaviour" :options="behaviours" aria-label="Range request behavior of this node" label="Range requests" />
           <p v-if="behaviourHint" class="text-xs text-muted-foreground">{{ behaviourHint }}</p>
         </div>
       </details>

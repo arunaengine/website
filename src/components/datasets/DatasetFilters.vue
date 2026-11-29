@@ -46,7 +46,7 @@ const filterFacets = computed<Facet[]>(() => {
     { key: 'profile', label: 'Profile', options: profileFacetOptions.value },
   ]
   facets.push({ key: 'group', label: 'Group', options: groupFacetOptions.value })
-  if (currentUser.value) facets.push({ key: 'favourites', label: 'Favourites', toggle: true, icon: Star })
+  if (currentUser.value) facets.push({ key: 'favourites', label: 'Favorites', toggle: true, icon: Star })
   return facets
 })
 </script>

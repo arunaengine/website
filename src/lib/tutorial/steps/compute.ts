@@ -16,7 +16,7 @@ export const computeTutorialSteps: TutorialStep[] = [
     target: 'run-name',
     title: 'Name the run',
     advanceOn: 'next',
-    body: 'A name is how you will recognise this run in the list later. Both fields are optional, and nothing here leaves your browser: this whole tutorial is a practice run.',
+    body: 'A name is how you will recognize this run in the list later. Both fields are optional, and nothing here leaves your browser: this whole tutorial is a practice run.',
   },
   {
     id: 'group',

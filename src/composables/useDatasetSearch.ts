@@ -371,7 +371,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   const favouriteProblem = computed(() => {
     const failed = favouritesOnly.value ? favouriteFailed.value : 0
     if (!failed) return null
-    return `${formatNumber(failed)} ${failed === 1 ? 'favourite' : 'favourites'} could not be loaded.`
+    return `${formatNumber(failed)} ${failed === 1 ? 'favorite' : 'favorites'} could not be loaded.`
   })
   // The outgoing page stays on screen while the next one loads, so it is dimmed
   // and marked busy instead of reading as the page that was just requested.

@@ -97,7 +97,7 @@ async function create(): Promise<void> {
       <DialogHeader>
         <DialogTitle>Create a key</DialogTitle>
         <DialogDescription>
-          Give it a name you will recognise later, for example the tool it is for.
+          Give it a name you will recognize later, for example the tool it is for.
         </DialogDescription>
       </DialogHeader>
 

@@ -182,8 +182,8 @@ async function toggleFav() {
     variant="outline"
     size="icon-sm"
     :disabled="favBusy"
-    :aria-label="isFav ? 'Remove from favourites' : 'Add to favourites'"
-    :title="isFav ? 'Remove from favourites' : 'Add to favourites'"
+    :aria-label="isFav ? 'Remove from favorites' : 'Add to favorites'"
+    :title="isFav ? 'Remove from favorites' : 'Add to favorites'"
     @click="toggleFav"
   >
     <Star class="h-4 w-4" :class="isFav ? 'text-aruna-royal dark:text-aruna-aqua' : ''" :fill="isFav ? 'currentColor' : 'none'" />

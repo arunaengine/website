@@ -9,7 +9,7 @@ const emit = defineEmits<{ (e: 'toggle'): void }>()
 
 <template>
   <IconButton
-    :label="favourite ? 'Remove from favourites' : 'Add to favourites'"
+    :label="favourite ? 'Remove from favorites' : 'Add to favorites'"
     variant="outline"
     size="icon"
     class="h-8 w-8"

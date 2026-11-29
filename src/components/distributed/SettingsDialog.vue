@@ -57,7 +57,7 @@ async function save() {
         </div>
         <div class="space-y-1">
           <span class="text-xs font-medium text-foreground">Range requests</span>
-          <OptionToggle :model-value="draft.mode" :options="MODES" aria-label="Range request behaviour" @update:model-value="set('mode', $event as RangeMode | 'member')" />
+          <OptionToggle :model-value="draft.mode" :options="MODES" aria-label="Range request behavior" @update:model-value="set('mode', $event as RangeMode | 'member')" />
           <p class="text-xs text-muted-foreground">{{ modeHint }}</p>
         </div>
         <label class="flex items-start gap-3 text-sm">

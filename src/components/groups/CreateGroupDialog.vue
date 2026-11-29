@@ -89,7 +89,7 @@ async function submit() {
       <div class="space-y-3">
         <div>
           <label class="text-xs font-medium text-foreground">Group name</label>
-          <Input v-model="name" class="mt-1" placeholder="e.g. Climate Modelling Lab" @keyup.enter="submit" />
+          <Input v-model="name" class="mt-1" placeholder="e.g. Climate Modeling Lab" @keyup.enter="submit" />
         </div>
         <Notice v-if="submitError" :tone="capReached ? 'warning' : 'error'">{{ submitError }}</Notice>
       </div>
