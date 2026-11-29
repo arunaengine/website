@@ -2,7 +2,7 @@
 // "Add to Desk", the one way to add a window: elements, tools and ready-made windows, with a search.
 // A window goes to the first free place from the top; a tool shows once per layout. An element that
 // shows data asks for its source and what to show in a second step, beside a preview.
-import { computed, ref, watch, type Component } from 'vue'
+import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { Blocks, LayoutTemplate, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -49,6 +49,8 @@ interface Entry {
   description: string
   icon: Component
   there: boolean
+  /** The name of its Add button where "Add a" does not fit, as for a ready-made window. */
+  label?: string
   add: () => string | null
 }
 
@@ -103,6 +105,7 @@ const sections = computed(() => {
         description: entry.description,
         icon: KINDS[entry.kind].icon,
         there: false,
+        label: `Add ${entry.name}`,
         add: () => desk.add(entry.kind, { title: entry.title, settings: structuredClone(entry.settings) }),
       })),
     },
@@ -113,9 +116,23 @@ const sections = computed(() => {
     .filter((section) => section.entries.length)
 })
 
+// The window just added takes the focus once the dialog has closed: a Note's editor, else the window.
+let landed: string | null = null
+function focusLanded(event: Event) {
+  const id = landed
+  landed = null
+  if (!id) return
+  event.preventDefault()
+  void nextTick(() => {
+    const frame = document.querySelector<HTMLElement>(`[data-window="${id}"]`)
+    ;(frame?.querySelector<HTMLElement>('[data-note-text]') ?? frame)?.focus({ preventScroll: true })
+  })
+}
+
 function pick(entry: Entry) {
   const id = entry.add()
   if (draft.value || picking.value) return
+  landed = id
   emit('update:open', false)
   if (id) emit('added', id)
 }
@@ -124,6 +141,7 @@ function addDraft() {
   const chosen = draft.value
   if (!chosen) return
   const id = desk.add(chosen.kind, { title: chosen.title, settings: JSON.parse(JSON.stringify(chosen.settings)) })
+  landed = id
   close()
   if (id) emit('added', id)
 }
@@ -132,6 +150,7 @@ function addPicked() {
   const kind = picking.value
   if (!kind || !picked.value) return
   const id = desk.add(kind, { settings: JSON.parse(JSON.stringify(picked.value)) })
+  landed = id
   close()
   if (id) emit('added', id)
 }
@@ -153,7 +172,7 @@ watch(() => desk.currentId.value, () => {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => (value ? emit('update:open', true) : close())">
-    <DialogContent v-if="draft" class="max-w-5xl" data-add-step="2">
+    <DialogContent v-if="draft" class="max-w-5xl" data-add-step="2" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><component :is="KINDS[draft.kind].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[draft.kind].name) }}</DialogTitle>
         <DialogDescription>First choose the source, then what to show from it. The sentence under the form says what the {{ KINDS[draft.kind].name }} will show.</DialogDescription>
@@ -173,7 +192,7 @@ watch(() => desk.currentId.value, () => {
         </div>
       </DialogFooter>
     </DialogContent>
-    <DialogContent v-else-if="picking && groupId" class="max-w-5xl" data-add-step="2">
+    <DialogContent v-else-if="picking && groupId" class="max-w-5xl" data-add-step="2" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><component :is="KINDS[picking].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[picking].name) }}</DialogTitle>
         <DialogDescription>{{ picking === 'file' ? 'Choose the file the window shows, in a bucket of this group.' : 'Choose a live applet of this group. It runs in a labeled frame on the Desk.' }}</DialogDescription>
@@ -187,7 +206,7 @@ watch(() => desk.currentId.value, () => {
         </div>
       </DialogFooter>
     </DialogContent>
-    <DialogContent v-else class="max-w-3xl">
+    <DialogContent v-else class="max-w-3xl" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle>Add to Desk</DialogTitle>
         <DialogDescription>Choose an element or a tool. Elements that show data ask for their source next. A window goes to the first free place on the Desk, where you can move it.</DialogDescription>
@@ -206,7 +225,7 @@ watch(() => desk.currentId.value, () => {
                 <p class="text-xs text-muted-foreground">{{ entry.description }}</p>
               </div>
               <span v-if="entry.there" class="shrink-0 text-xs text-muted-foreground">On this layout</span>
-              <Button v-else variant="outline" size="sm" class="shrink-0" :aria-label="addLabel(entry.name)" @click="pick(entry)">Add</Button>
+              <Button v-else variant="outline" size="sm" class="shrink-0" :aria-label="entry.label ?? addLabel(entry.name)" @click="pick(entry)">Add</Button>
             </li>
           </ul>
         </section>

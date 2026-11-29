@@ -97,7 +97,8 @@ export const KINDS: Record<WindowKind, KindInfo> = {
   note: {
     name: 'Note',
     icon: Type,
-    size: [12, 6, 8, 4],
+    // Room for the editor and its Save, or for the line that says why it cannot be saved.
+    size: [12, 10, 8, 4],
     tool: false,
     defaults: () => ({}),
     component: lazy(() => import('./windows/NoteWindow.vue')),
