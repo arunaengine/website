@@ -11,10 +11,11 @@ import { listAutomationRuns, listAutomations } from '@/lib/api/automations'
 import { listWorkflowRuns } from '@/lib/api/workflows'
 import { TES_GROUP_TAG, type TesState } from '@/lib/tes'
 // The engine first: it reads every element kind, the List among them.
-import { ELEMENTS } from './element'
+import { ELEMENTS, fitModel, readText } from './element'
 import { checkModel, evaluate, parseExpression, printExpression, type Fields, type Row } from './expression'
 import { CHIPS, chipCounts, pickedChip, rowsThatFit, withChip, withoutState } from './elements/list'
-import { readSource, thingOf, type ReadContext } from './sources'
+import { READY } from './presets'
+import { knownFields, readSource, thingOf, type ReadContext } from './sources'
 
 const GROUP = 'plant'
 const FIELDS: Fields = { name: 'text', kind: 'text', state: 'text', node: 'text', started: 'date', ended: 'date', minutes: 'minutes' }
@@ -53,6 +54,17 @@ describe('the state chips of a List of runs', () => {
     expect(ELEMENTS.list!.fits(read('select * from runs'))).toBeNull()
     expect(ELEMENTS.list!.fits(read('select name, state from runs'))).toMatch(/A List shows whole rows/)
     expect(ELEMENTS.list!.fits(read('select state, count() from runs group by state'))).toMatch(/select \* from runs/)
+  })
+})
+
+describe('the ready-made Charts and Lists', () => {
+  it('read and fit their kind, and each stores far less than one layout may hold', () => {
+    for (const entry of READY.filter((ready) => ready.kind === 'chart' || ready.kind === 'list')) {
+      const read = readText(String(entry.settings.expr))
+      expect(read.error, entry.name).toBeNull()
+      expect(fitModel(read.model!, entry.kind, knownFields(read.model!.from)!, 'runs', null).error, entry.name).toBeNull()
+      expect(JSON.stringify(entry.settings).length, entry.name).toBeLessThan(200)
+    }
   })
 })
 

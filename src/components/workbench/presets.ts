@@ -1,5 +1,5 @@
 // The ready-made elements of Add to Desk. Each one reads a named source of the group in the top bar,
-// so it works in every group; elements over files start from "Number" or "Table" with a chosen source.
+// so it works in every group; elements over files start from an element kind with a chosen source.
 import type { ReadyEntry } from './ready'
 
 export const READY: ReadyEntry[] = [
@@ -30,5 +30,40 @@ export const READY: ReadyEntry[] = [
     kind: 'table',
     title: 'Latest runs',
     settings: { expr: 'select name, state, ended\nfrom runs\nwhere ended is not empty\norder by ended desc\nlimit 10' },
+  },
+  {
+    name: 'Runs by state',
+    description: 'A Chart: bars of how many runs are in each state',
+    kind: 'chart',
+    title: 'Runs by state',
+    settings: { type: 'bars', expr: 'select state, count()\nfrom runs\ngroup by state\norder by count() desc' },
+  },
+  {
+    name: 'Duration of runs',
+    description: 'A Chart: points of how long each run took, by its start time',
+    kind: 'chart',
+    title: 'Duration of runs',
+    settings: { type: 'points', expr: "select started, minutes, state = 'Failed'\nfrom runs" },
+  },
+  {
+    name: 'Runs with their states',
+    description: 'A List of your runs and the workflow runs of the group, with the counts of their states',
+    kind: 'list',
+    title: 'Runs',
+    settings: { counts: true, steps: true, expr: 'select *\nfrom runs\norder by started desc' },
+  },
+  {
+    name: 'Workflows',
+    description: 'A List of the workflows of the group, each with Run',
+    kind: 'list',
+    title: 'Workflows',
+    settings: { expr: 'select *\nfrom workflows\norder by name' },
+  },
+  {
+    name: 'Applets',
+    description: 'A List of the applets of the group, each with Open',
+    kind: 'list',
+    title: 'Applets',
+    settings: { expr: 'select *\nfrom applets\norder by name' },
   },
 ]
