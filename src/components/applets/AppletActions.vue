@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The actions of one applet in the list: Open, which opens the applet itself in a new tab, and a
 // menu. A further action is one entry in `entries`: a link, an address or a step the list runs.
+// `review` puts Review first, for a waiting applet whose review the person may decide.
 import { computed, type Component } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -12,11 +13,11 @@ import type { Applet } from '@/lib/api/applets'
 import { addressOf } from '@/lib/applets/access'
 import { mayPause, mayResume, type Access } from '@/lib/applets/rights'
 import { copyToClipboard } from '@/lib/utils'
-import { AppWindow, Copy, Ellipsis, LayoutDashboard, Pause, Play } from '@lucide/vue'
+import { AppWindow, ClipboardCheck, Copy, Ellipsis, LayoutDashboard, Pause, Play } from '@lucide/vue'
 import type { RowChange } from './hosted'
 
-const props = defineProps<{ applet: Applet; access: Access; workspace: RouteLocationRaw }>()
-const emit = defineEmits<{ (e: 'change', what: RowChange): void; (e: 'copied'): void }>()
+const props = defineProps<{ applet: Applet; access: Access; workspace: RouteLocationRaw; review?: boolean }>()
+const emit = defineEmits<{ (e: 'change', what: RowChange): void; (e: 'copied'): void; (e: 'review'): void }>()
 
 interface Entry {
   key: string
@@ -28,6 +29,7 @@ interface Entry {
 
 const opens = computed(() => props.applet.serving === 'live')
 const entries = computed<Entry[]>(() => [
+  ...(props.review ? [{ key: 'review', label: 'Review', icon: ClipboardCheck, run: () => emit('review') }] : []),
   { key: 'workspace', label: 'Open the workspace', icon: LayoutDashboard, to: props.workspace },
   ...(mayPause(props.applet, props.access) ? [{ key: 'pause', label: 'Pause', icon: Pause, run: () => emit('change', 'pause') }] : []),
   ...(mayResume(props.applet, props.access) ? [{ key: 'resume', label: 'Resume', icon: Play, run: () => emit('change', 'resume') }] : []),

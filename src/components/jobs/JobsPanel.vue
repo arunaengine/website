@@ -31,7 +31,8 @@ import { ChevronRight, ListTodo } from '@lucide/vue'
 // System-jobs section of the unified Compute view. ComputeView gates the
 // feature flag and sign-in, but useJobsList tracks the session itself so a late
 // or lost login never strands the list in its pre-fetch state.
-const props = defineProps<{ refreshRevision?: number; inPlace?: boolean }>()
+// `runs` false leaves out tool runs and notebook sessions, for a page that lists them apart.
+const props = withDefaults(defineProps<{ refreshRevision?: number; inPlace?: boolean; runs?: boolean }>(), { refreshRevision: undefined, runs: true })
 const router = useRouter()
 const route = useRoute()
 
@@ -60,7 +61,7 @@ const list = useJobsList({
     .map((node) => ({ baseUrl: node.apiBase!, token: authToken.value })),
 })
 const {
-  jobs,
+  jobs: listed,
   listState,
   listError,
   hasMore,
@@ -69,6 +70,8 @@ const {
   moreError,
   lastPollError,
 } = list
+
+const jobs = computed(() => (props.runs ? listed.value : listed.value.filter((job) => job.kind !== 'execution')))
 
 // Grouped state chips over the loaded list (the tasks-panel treatment).
 type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled' | 'unknown'
@@ -185,9 +188,9 @@ onMounted(() => void list.load())
           <tr>
             <th class="px-5 py-2 text-left font-semibold">Kind</th>
             <th class="px-5 py-2 text-left font-semibold">State</th>
-            <th class="px-5 py-2 text-left font-semibold">Progress</th>
+            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Progress</th>
             <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Attempts</th>
-            <th class="px-5 py-2 text-left font-semibold">Created</th>
+            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Created</th>
             <th class="hidden px-5 py-2 text-left font-semibold md:table-cell">Updated</th>
             <th class="px-5 py-2"></th>
           </tr>
@@ -211,7 +214,7 @@ onMounted(() => void list.load())
                 <Badge v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">canceling</Badge>
               </div>
             </td>
-            <td class="px-5 py-2.5">
+            <td class="hidden px-5 py-2.5 sm:table-cell">
               <div class="min-w-[8rem] max-w-[14rem] space-y-1">
                 <Progress
                   v-if="jobProgressPercent(job.progress) !== null"
@@ -223,7 +226,7 @@ onMounted(() => void list.load())
               </div>
             </td>
             <td class="hidden px-5 py-2.5 text-xs text-muted-foreground sm:table-cell">{{ job.attempts }}</td>
-            <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="job.created_at">
+            <td class="hidden px-5 py-2.5 text-xs text-muted-foreground sm:table-cell" :title="job.created_at">
               {{ relativeTime(job.created_at) }}
             </td>
             <td class="hidden px-5 py-2.5 text-xs text-muted-foreground md:table-cell" :title="job.updated_at">

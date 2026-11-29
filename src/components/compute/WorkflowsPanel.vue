@@ -39,7 +39,10 @@ import { STATE_WORDS } from '@/lib/terms'
 import { formatDateTime } from '@/lib/utils'
 import { CircleCheck, GitBranch, Plus, Upload } from '@lucide/vue'
 
-const props = defineProps<{ refreshRevision?: number }>()
+// `heading` false leaves the heading to a page that draws its own; `listed` hands the group's rows up
+// to it, null until every host node answered or while the list cannot be read.
+const props = withDefaults(defineProps<{ refreshRevision?: number; heading?: boolean }>(), { refreshRevision: undefined, heading: true })
+const emit = defineEmits<{ (e: 'listed', value: { rows: ListRow[]; missing: string[] } | null): void }>()
 
 const route = useRoute()
 const router = useRouter()
@@ -119,6 +122,7 @@ const groupState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
   if (!whole.loaded.value || !hosted.loaded.value) return 'loading'
   return allRows.value.length ? 'ready' : 'empty'
 })
+watch(() => (groupState.value === 'loading' || groupState.value === 'error' ? null : { rows: allRows.value, missing: hosted.failed.value.map((node) => node.name) }), (value) => emit('listed', value), { immediate: true })
 
 const now = new Date()
 function searchText(row: ListRow): string {
@@ -187,7 +191,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
 
 <template>
   <section>
-    <SectionHeading title="Workflows" :icon="GitBranch" info="Workflows run tools in order. Build one visually or import Nextflow, Snakemake, CWL, WDL, Galaxy or Argo.">
+    <SectionHeading v-if="heading" title="Workflows" :icon="GitBranch" info="Workflows run tools in order. Build one visually or import Nextflow, Snakemake, CWL, WDL, Galaxy or Argo.">
       <template v-if="canCreate" #actions>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-import' })"><Upload class="h-3.5 w-3.5" /> Import</Button>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-new' })"><Plus class="h-3.5 w-3.5" /> New workflow</Button>

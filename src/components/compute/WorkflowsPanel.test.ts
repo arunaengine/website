@@ -151,6 +151,21 @@ describe('the Workflows list', () => {
     mounted.app.unmount()
   })
 
+  it('hands the rows of the group up, with the node that did not answer', async () => {
+    const listed = vi.fn()
+    const mounted = await mountApp(WorkflowsPanel, { props: { onListed: listed } })
+    await flush()
+    expect(listed.mock.lastCall?.[0]).toMatchObject({ missing: [] })
+    expect(listed.mock.lastCall?.[0].rows.map((row: { state: string | null }) => row.state).sort()).toEqual(['on', 'on', 'paused', 'waiting_for_approval'])
+    mounted.app.unmount()
+
+    hostedFailed.value = [{ nodeId: 'n3', name: 'Frankfurt compute' }]
+    const failed = await mountApp(WorkflowsPanel, { props: { onListed: listed } })
+    await flush()
+    expect(listed.mock.lastCall?.[0]).toMatchObject({ missing: ['Frankfurt compute'] })
+    failed.app.unmount()
+  })
+
   it('says once that automatic starts are off for the group, and still shows every state', async () => {
     features.value = { automations: { state: 'off', reason: 'group' } }
     const mounted = await mountApp(WorkflowsPanel)
