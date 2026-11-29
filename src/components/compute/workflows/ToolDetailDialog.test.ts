@@ -62,20 +62,29 @@ describe('the details of a catalog tool', () => {
     mounted.app.unmount()
   })
 
-  it('shows the command and its flags of a container tool, and no command row without one', async () => {
+  it('shows the command line as uwe builds it, and no command row without one', async () => {
     suggestTools.mockReset().mockResolvedValue([])
-    const sorter = tool('sorter', { command: { base: ['sort', 'a b'], bindings: { unique: { prefix: '-u', position: 2 }, threads: { prefix: '--parallel', position: 1 }, lines: {} } } })
-    const mounted = await mountApp(Detail, { props: { open: true, tool: sorter, groupId: 'g1', editable: false } })
-    await settle()
-    const find = (key: string) => nodes(mounted.root).find((node) => node.props[key] !== undefined)
-    expect(content(find('data-tool-command')!)).toBe('sort "a b"')
-    expect(content(find('data-tool-flags')!)).toBe('--parallel threads, -u unique')
-    mounted.app.unmount()
+    const shown = async (patch: Partial<ToolSummary>) => {
+      const mounted = await mountApp(Detail, { props: { open: true, tool: tool('sorter', patch), groupId: 'g1', editable: false } })
+      await settle()
+      const text = content(nodes(mounted.root).find((node) => node.props['data-tool-command'] !== undefined)!)
+      mounted.app.unmount()
+      return text
+    }
+    // Without a template, input and parameter bindings order by position, ties in declared order.
+    expect(await shown({
+      inputs: [{ name: 'lines', kind: 'file', binding: { position: 3 } } as ToolSummary['inputs'][number]],
+      command: { base: ['sort', 'a b'], bindings: { threads: { prefix: '--parallel', position: 1 }, sep: { prefix: '--sep=', separate: false, position: 2 } } },
+    })).toBe('sort "a b" --parallel <threads> --sep=<sep> <lines>')
+    // A template takes precedence; its own prefix and separate win over the binding.
+    expect(await shown({
+      inputs: [{ name: 'reads', kind: 'file', binding: { prefix: '-i' } } as ToolSummary['inputs'][number]],
+      command: { base: ['samtools'], arguments: ['sort', { input: 'threads', separate: false }, { input: 'reads', prefix: '-o' }], bindings: { threads: { prefix: '-@', position: 9 } } },
+    })).toBe('samtools sort -@<threads> -o <reads>')
 
     const plain = await mountApp(Detail, { props: { open: true, tool: tool('plain'), groupId: 'g1', editable: false } })
     await settle()
     expect(content(plain.root)).not.toContain('Command')
-    expect(content(plain.root)).not.toContain('Flags')
     plain.app.unmount()
   })
 

@@ -11,7 +11,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage } from '@/lib/api'
-import { languageLabel, suggestTools, type ToolSummary } from '@/lib/api/workflows'
+import { languageLabel, suggestTools, type CommandBinding, type ToolSummary } from '@/lib/api/workflows'
 import { formatLabel, type PortKind } from '@/lib/workflows/portCompat'
 import { truncateMiddle } from '@/lib/utils'
 import { Plus } from '@lucide/vue'
@@ -32,12 +32,29 @@ const parameters = computed(() => {
   const schema = props.tool?.parameters as { properties?: Record<string, { default?: unknown }> } | null | undefined
   return Object.entries(schema?.properties ?? {}).map(([name, part]) => (part?.default !== undefined ? `${name} (${JSON.stringify(part.default)})` : name))
 })
-// The fixed words of the command, quoted where a word holds a space, and the flags of its parameters.
-const command = computed(() => (props.tool?.command?.base ?? []).map((word) => (/\s/.test(word) || !word ? JSON.stringify(word) : word)).join(' '))
-const flags = computed(() => Object.entries(props.tool?.command?.bindings ?? {})
-  .filter(([, binding]) => binding?.prefix)
-  .sort(([, left], [, right]) => (left.position ?? 0) - (right.position ?? 0))
-  .map(([name, binding]) => `${binding.prefix} ${name}`))
+// The command line as uwe builds it (container.rs build_arguments), each input or parameter as <name>.
+const word = (text: string) => (/\s/.test(text) || !text ? JSON.stringify(text) : text)
+const placed = (name: string, binding: Partial<CommandBinding> | null | undefined) =>
+  !binding?.prefix ? `<${name}>` : binding.separate === false ? `${binding.prefix}<${name}>` : `${word(binding.prefix)} <${name}>`
+const command = computed(() => {
+  const spec = props.tool?.command
+  if (!spec?.base?.length) return ''
+  const ports = (props.tool?.inputs ?? []) as Array<{ name: string; binding?: CommandBinding | null }>
+  const own = (name: string) => ports.find((port) => port.name === name)?.binding ?? spec.bindings?.[name]
+  const parts = spec.arguments?.length
+    ? spec.arguments.map((part) => {
+      if (typeof part === 'string') return word(part)
+      const base = own(part.input)
+      return placed(part.input, { prefix: part.prefix ?? base?.prefix, separate: part.separate ?? base?.separate ?? true })
+    })
+    : [
+      ...ports.filter((port) => port.binding).map((port) => [port.name, port.binding!] as const),
+      ...Object.entries(spec.bindings ?? {}).filter(([name]) => !ports.some((port) => port.name === name && port.binding)),
+    ].map((entry, index) => ({ entry, index }))
+      .sort((left, right) => (left.entry[1].position ?? 0) - (right.entry[1].position ?? 0) || left.index - right.index)
+      .map(({ entry: [name, binding] }) => placed(name, binding))
+  return [...spec.base.map(word), ...parts].join(' ')
+})
 
 // Tools that read an output of this one, from the node's suggestions for each output port.
 const next = shallowRef<Array<{ tool: ToolSummary; port: string; from: string }>>([])
@@ -100,10 +117,6 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
         <template v-if="command">
           <dt class="text-muted-foreground">Command</dt>
           <dd class="min-w-0 break-words font-mono text-xs" data-tool-command>{{ command }}</dd>
-        </template>
-        <template v-if="flags.length">
-          <dt class="text-muted-foreground">Flags</dt>
-          <dd class="min-w-0 break-words font-mono text-xs" data-tool-flags>{{ flags.join(', ') }}</dd>
         </template>
         <dt class="text-muted-foreground">Parameters</dt>
         <dd class="min-w-0 break-words font-mono text-xs">{{ parameters.length ? parameters.join(', ') : 'None' }}</dd>

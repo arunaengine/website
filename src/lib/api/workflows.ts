@@ -337,13 +337,22 @@ export interface ToolSummary {
   operations?: string[]
 }
 
+/** How one input or parameter becomes arguments; `separate: false` joins the value onto the prefix. */
+export interface CommandBinding {
+  position?: number
+  prefix?: string
+  separate?: boolean
+  separator?: string
+}
+
 /** How a container tool builds its command line, as uwe's tool definition writes it. */
 export interface ToolCommand {
   /** The executable and fixed arguments, like `["samtools", "sort"]`. */
   base?: string[]
-  arguments?: unknown[]
+  /** The template after `base`; when absent, the bindings of inputs and parameters order by position. */
+  arguments?: Array<string | ({ input: string } & Partial<CommandBinding>)>
   /** Command line bindings of parameters, by parameter name. */
-  bindings?: Record<string, { position?: number; prefix?: string; separate?: boolean; separator?: string }>
+  bindings?: Record<string, CommandBinding>
   stdout?: string
   stderr?: string
 }
