@@ -24,6 +24,7 @@ import FederationSettings from '@/components/federation/FederationSettings.vue'
 import FeatureDefaults from '@/components/settings/FeatureDefaults.vue'
 import RealmAssistant from '@/components/settings/RealmAssistant.vue'
 import EffectivePolicies from '@/components/policies/EffectivePolicies.vue'
+import PluginRegistry from '@/components/plugins/PluginRegistry.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -47,7 +48,7 @@ import {
 } from '@/views/adminQuota'
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Cpu, Sparkles, Database, Files, Gauge, Globe, HardDrive, Layers, Link2, ListTodo, Boxes, MapPinned, Server, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, SlidersHorizontal, Users, UserCog, Workflow } from '@lucide/vue'
+import { ChevronDown, Cpu, Sparkles, Database, Files, Gauge, Globe, HardDrive, Layers, Link2, ListTodo, Boxes, MapPinned, Server, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, SlidersHorizontal, Users, UserCog, Workflow, Plug } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -65,7 +66,7 @@ const { busy: refreshBusy, refresh: onRefresh } = useRefresh(refresh)
 const placementAdminEnabled = featureEnabled('placementAdmin')
 const policiesEnabled = featureEnabled('policies')
 
-const tabs = adminTabs({ placement: placementAdminEnabled, policies: policiesEnabled, jobs: featureEnabled('jobs') })
+const tabs = adminTabs({ placement: placementAdminEnabled, policies: policiesEnabled, jobs: featureEnabled('jobs'), plugins: true })
 const TAB_ICONS: Record<string, unknown> = {
   realm: Gauge,
   groups: Users,
@@ -77,6 +78,7 @@ const TAB_ICONS: Record<string, unknown> = {
   policies: ShieldAlert,
   federation: Globe,
   'portal-features': SlidersHorizontal,
+  plugins: Plug,
 }
 const tab = useRouteTab(
   tabs.map((entry) => entry.id),
@@ -344,6 +346,8 @@ async function save() {
       <TabsContent value="federation" class="w-full px-4 sm:px-6 mt-0 py-8"><FederationSettings /></TabsContent>
 
       <TabsContent value="portal-features" class="w-full px-4 sm:px-6 mt-0 py-8"><FeatureDefaults /></TabsContent>
+
+      <TabsContent value="plugins" class="w-full px-4 sm:px-6 mt-0 py-8"><PluginRegistry mode="admin" /></TabsContent>
 
       <TabsContent value="realm" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
