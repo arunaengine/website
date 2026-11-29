@@ -25,7 +25,7 @@ import type { TaskSource } from '@/composables/useWorkflowRun'
 import { apiErrorMessage } from '@/lib/api'
 import type { WorkflowTask, WorkflowTaskFile, WorkflowWhyReport } from '@/lib/api/workflows'
 import { bytesText, isActiveRun, modeLabel, runStateLabel } from '@/lib/workflows/runState'
-import { formatDateTime, formatDuration } from '@/lib/utils'
+import { formatDateTime, formatDuration, truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{
   open: boolean
@@ -197,7 +197,7 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
         <StatusPill v-if="shown && !shown.cached && stateTone(shown.state ?? '') === 'done'" :state="runStateLabel(shown.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
         <StatusPill v-else-if="shown" :state="shown.cached && shown.state === 'succeeded' ? 'From cache' : runStateLabel(shown.state)" :tone="shown.cached ? 'info' : undefined" />
       </div>
-      <DialogDescription class="mt-0.5 truncate font-mono text-xs text-muted-foreground" :title="taskId ?? ''">{{ taskId }}</DialogDescription>
+      <DialogDescription class="mt-0.5 truncate font-mono text-xs text-muted-foreground" :title="taskId ?? ''">Task ID {{ taskId ? truncateMiddle(taskId, 10, 6) : '' }}</DialogDescription>
     </template>
 
     <Notice v-if="taskError" tone="error" class="mb-3">{{ taskError }}</Notice>
@@ -219,7 +219,7 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
             <dt class="text-muted-foreground">Deterministic</dt>
             <dd>{{ why.deterministic === null || why.deterministic === undefined ? 'Unknown' : why.deterministic ? 'Yes' : 'No' }}</dd>
             <dt class="text-muted-foreground">Cache key</dt>
-            <dd class="hash min-w-0 truncate text-xs" :title="why.cache_key ?? ''">{{ why.cache_key || 'None' }}</dd>
+            <dd class="hash min-w-0 truncate text-xs" :title="why.cache_key ?? ''">{{ why.cache_key ? truncateMiddle(why.cache_key, 12, 8) : 'None' }}</dd>
           </dl>
           <div v-if="why.changes.length" class="surface overflow-x-auto">
             <table class="data-table">

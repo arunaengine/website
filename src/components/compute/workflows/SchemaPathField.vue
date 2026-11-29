@@ -19,6 +19,7 @@ import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { isFastq } from '@/lib/workflows/sampleSheet'
 import type { FormField } from '@/lib/workflows/schemaForm'
+import { truncateMiddle } from '@/lib/utils'
 import { X } from '@lucide/vue'
 
 const props = defineProps<{
@@ -99,7 +100,7 @@ function remove(index: number) {
       <ul v-if="list.length" class="divide-y divide-border rounded-md border border-border text-xs">
         <li v-for="(pin, index) in list" :key="`${pin.bucket}/${pin.key}/${pin.version_id}`" class="flex items-start gap-2 px-3 py-1.5">
           <div class="min-w-0 flex-1 space-y-0.5">
-            <p class="truncate font-mono text-foreground" :title="`s3://${pin.bucket}/${pin.key}`">s3://{{ pin.bucket }}/{{ pin.key }}</p>
+            <p class="truncate font-mono text-foreground" :title="`s3://${pin.bucket}/${pin.key}`">{{ truncateMiddle(`s3://${pin.bucket}/${pin.key}`, 24, 28) }}</p>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span v-if="gone?.includes(`s3://${pin.bucket}/${pin.key}`)" class="text-destructive" data-gone>No longer found</span>
               <span v-else-if="pin.version_id" class="hash text-muted-foreground" :title="pin.version_id">version {{ pin.version_id.slice(0, 8) }}</span>
