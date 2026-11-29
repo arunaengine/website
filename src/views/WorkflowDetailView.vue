@@ -121,7 +121,7 @@ onScopeDispose(() => {
 
 const canWrite = computed(() => Boolean(workflow.value && (workflow.value.can_write ?? groups.canWrite(workflow.value.group_id))))
 const editable = computed(() => canWrite.value && workflow.value?.language === 'uwe')
-const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name ?? id
+const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name || 'Another group'
 const versionOptions = computed(() => versions.value.map((entry) => ({ value: entry.version, label: entry.message ? `${entry.version}, ${entry.message}` : entry.version })))
 function chooseVersion(next: string) {
   void router.replace({ query: { ...route.query, version: next === workflow.value?.latest_version ? undefined : next } })

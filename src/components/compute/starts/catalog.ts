@@ -10,7 +10,8 @@ export type GroupWorkflow = WorkflowSummary & { automation_id?: string | null }
 
 const PAGE = 200
 
-export function useGroupCatalog(groupId: Ref<string>, enabled: () => boolean) {
+// `everyGroup` lists every workflow the caller may read, the public ones of other groups too.
+export function useGroupCatalog(groupId: Ref<string>, enabled: () => boolean, everyGroup = false) {
   const items = shallowRef<GroupWorkflow[]>([])
   const loaded = ref(false)
   const error = ref<string | null>(null)
@@ -25,7 +26,7 @@ export function useGroupCatalog(groupId: Ref<string>, enabled: () => boolean) {
     const group = groupId.value
     const epoch = sessionEpoch.value
     error.value = null
-    if (!group || !enabled()) return
+    if ((!group && !everyGroup) || !enabled()) return
     const active = new AbortController()
     controller = active
     try {
@@ -33,7 +34,7 @@ export function useGroupCatalog(groupId: Ref<string>, enabled: () => boolean) {
       const found: GroupWorkflow[] = []
       let cursor: string | undefined
       do {
-        const page = await listWorkflows({ group_id: group, cursor, limit: PAGE }, client, active.signal)
+        const page = await listWorkflows({ group_id: everyGroup ? undefined : group, cursor, limit: PAGE }, client, active.signal)
         found.push(...page.items)
         cursor = page.next_cursor ?? undefined
       } while (cursor)

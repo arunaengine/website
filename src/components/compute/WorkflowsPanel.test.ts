@@ -21,6 +21,8 @@ const automation = (id: string, extra: Record<string, unknown>) => ({
 const hostedItems = ref<Array<Record<string, unknown>>>([])
 const hostedFailed = ref<Array<{ nodeId: string | null; name: string }>>([])
 const wholeItems = ref<Array<Record<string, unknown>>>([])
+const readableItems = ref<Array<Record<string, unknown>>>([])
+const catalogOf = (items: typeof wholeItems) => ({ items, loaded: ref(true), error: ref(null), reload: vi.fn(), remove: vi.fn(), removing: ref(''), removeError: ref(null) })
 const change = vi.fn(async () => ({ ok: true, text: 'Nightly is paused. It starts nothing until it is resumed.' }))
 const features = ref<Record<string, { state: string; reason: string }>>({})
 
@@ -49,6 +51,10 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/ui/Input.vue': moduleDefault(Empty),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/ListShell.vue': moduleDefault(ShellStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Plain),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Plain),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Plain),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Plain),
   '@/components/ui/Notice.vue': moduleDefault(Plain),
   '@/components/ui/Pagination.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
@@ -59,7 +65,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/WorkflowActions.vue': moduleDefault(ActionsStub),
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true, admin: false }), features: () => ({ automations: true, applets: true }) }) },
   '@/components/compute/starts/catalog': {
-    useGroupCatalog: () => ({ items: wholeItems, loaded: ref(true), error: ref(null), reload: vi.fn(), remove: vi.fn(), removing: ref(''), removeError: ref(null) }),
+    useGroupCatalog: (_group: unknown, _enabled: unknown, everyGroup?: boolean) => catalogOf(everyGroup ? readableItems : wholeItems),
   },
   '@/components/compute/starts/hosted': {
     useHostedWorkflows: () => ({ items: hostedItems, failed: hostedFailed, loaded: ref(true), loading: ref(false), acting: ref(''), reload: vi.fn(), change }),
@@ -67,10 +73,8 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: (id: string) => (id === 'A1' ? 'Leaf image upload' : null) }, want: vi.fn() }) },
   '@/composables/aruna/effectiveFeatures': { featureAnswer: () => ({ features: features.value }), loadFeatures: vi.fn() },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
-  '@/composables/useListPages': { PAGE_SIZES: [10, 25] },
   '@/composables/useWorkflowCatalog': {
-    useWorkflowCatalog: () => ({ items: ref([]), state: ref('ready'), error: ref(null), total: ref(0), page: ref(1), pageSize: ref(10), hasNext: ref(false), loading: ref(false), reload: vi.fn() }),
-    useWorkflowGroups: () => ({ groups: ref([]), canWrite: () => true }),
+    useWorkflowGroups: () => ({ groups: ref([{ group_id: 'g1', display_name: 'Plant genomics' }]), canWrite: () => true }),
   },
   '@/lib/api/workflows': { languageLabel: (value: string) => value, WORKFLOW_LANGUAGES: [] },
   '@/lib/automations/listing': Listing,
@@ -78,12 +82,12 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/lib/automations/states': States,
   '@/lib/automations/words': Words,
   '@/lib/formatCount': { formatCount: (value: number) => String(value) },
-  '@/lib/objectListing': { pageRange: () => '' },
   '@/lib/terms': Terms,
   '@/lib/utils': Utils,
 })
 
 const rows = (root: HostNode) => nodes(root).filter((node) => node.tag === 'tr' && node.props['data-workflow-row'] !== undefined).map((node) => content(node))
+const names = (root: HostNode) => nodes(root).filter((node) => node.tag === 'tr' && node.props['data-workflow-row'] !== undefined).map((node) => String(node.props['data-workflow-row']))
 const chip = (root: HostNode, label: string) => element(root, (node) => node.tag === 'button' && content(node).replace(/\s+/g, ' ').trim() === label)
 
 beforeEach(() => {
@@ -93,8 +97,13 @@ beforeEach(() => {
   hostedFailed.value = []
   features.value = {}
   wholeItems.value = [
-    { workflow_id: 'W1', group_id: 'g1', name: 'Read quality', language: 'uwe', automation_id: 'Nightly' },
+    { workflow_id: 'W1', group_id: 'g1', name: 'Nightly', language: 'uwe', automation_id: 'Nightly' },
     { workflow_id: 'W2', group_id: 'g1', name: 'Soil amplicons', language: 'snakemake' },
+  ]
+  readableItems.value = [
+    ...wholeItems.value,
+    { workflow_id: 'W3', group_id: 'g2', name: 'Leaf counts', language: 'uwe', visibility: 'public' },
+    { workflow_id: 'W4', group_id: 'g2', name: 'Private roots', language: 'uwe', visibility: 'group' },
   ]
   hostedItems.value = [
     automation('Nightly', { workflow_id: 'W1', spec: spec([{ kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }]) }),
@@ -110,13 +119,30 @@ describe('the Workflows list', () => {
 
     expect(rows(mounted.root)).toHaveLength(4)
     expect(rows(mounted.root).find((row) => row.includes('Nightly'))).toContain('Every day at 06:00')
-    expect(rows(mounted.root).some((row) => row.includes('Read quality'))).toBe(false)
+    expect(rows(mounted.root).filter((row) => row.includes('Nightly'))).toHaveLength(1)
     expect(rows(mounted.root).find((row) => row.includes('Office hours'))).toContain('Waits for its first approval')
     expect(rows(mounted.root).find((row) => row.includes('Soil amplicons'))).toContain('Someone starts it with the Run button')
     expect(() => chip(mounted.root, 'All 4')).not.toThrow()
     expect(() => chip(mounted.root, 'On 2')).not.toThrow()
     expect(() => chip(mounted.root, 'Paused 1')).not.toThrow()
     expect(() => chip(mounted.root, 'Waiting for approval 1')).not.toThrow()
+    mounted.app.unmount()
+  })
+
+  it('adds the public workflows of other groups with public, and keeps every row, chip and name of the group', async () => {
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    const before = names(mounted.root)
+    await click(chip(mounted.root, 'With public'))
+    await flush()
+
+    const after = rows(mounted.root)
+    expect(names(mounted.root).sort()).toEqual([...before, 'Leaf counts'].sort())
+    expect(after.find((row) => row.includes('Leaf counts'))).toContain('Another group')
+    expect(after.find((row) => row.includes('Soil amplicons'))).toContain('Plant genomics')
+    expect(after.some((row) => row.includes('Private roots'))).toBe(false)
+    expect(() => chip(mounted.root, 'All 5')).not.toThrow()
+    expect(() => chip(mounted.root, 'Paused 1')).not.toThrow()
     mounted.app.unmount()
   })
 
@@ -160,7 +186,7 @@ describe('the Workflows list', () => {
     await flush()
 
     expect(content(mounted.root)).toContain('Workflows on Frankfurt compute could not be read.')
-    expect(rows(mounted.root).find((row) => row.includes('Read quality'))).toContain('Unknown')
+    expect(rows(mounted.root).find((row) => row.includes('Nightly'))).toContain('Unknown')
     expect(() => chip(mounted.root, 'Paused')).not.toThrow()
     expect(() => chip(mounted.root, 'Paused 0')).toThrow()
     mounted.app.unmount()

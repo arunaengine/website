@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The Workflows tab of Compute: the workflows of the active group, or every workflow the
-// caller can read with the public ones of other groups, filtered by language and text. Write
-// actions show only where the caller may write. A workflow that starts by itself shows what
-// starts it and its state; in the group's list the state chips filter and follow `?state=`.
+// The Workflows tab of Compute: the workflows of the active group, and with "With public" the
+// public ones of other groups below them, filtered by language, text and the state chips, which
+// follow `?state=`. Write actions show only where the caller may write. A workflow that starts by
+// itself shows what starts it and its state.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -13,7 +13,6 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Notice from '@/components/ui/Notice.vue'
-import Pagination from '@/components/ui/Pagination.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -26,19 +25,21 @@ import { useHostedWorkflows, type HostedChange } from '@/components/compute/star
 import { useStartNames } from '@/components/compute/starts/names'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
-import { PAGE_SIZES } from '@/composables/useListPages'
-import { useWorkflowCatalog, useWorkflowGroups, type WorkflowScope } from '@/composables/useWorkflowCatalog'
+import { useWorkflowGroups, type WorkflowScope } from '@/composables/useWorkflowCatalog'
 import type { Automation } from '@/lib/api/automations'
 import { languageLabel, WORKFLOW_LANGUAGES, type WorkflowSummary } from '@/lib/api/workflows'
-import { LIST_STATES, listRows, listState, waitingLine, type ListRow, type ListState } from '@/lib/automations/listing'
+import { LIST_STATES, listRows, listState, publicRows, waitingLine, type ListRow, type ListState } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { pauseText, workflowState } from '@/lib/automations/states'
 import { triggerSummary } from '@/lib/automations/words'
 import { formatCount } from '@/lib/formatCount'
-import { pageRange } from '@/lib/objectListing'
 import { STATE_WORDS } from '@/lib/terms'
 import { formatDateTime } from '@/lib/utils'
-import { CircleCheck, GitBranch, Plus, Upload } from '@lucide/vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import { CircleCheck, Ellipsis, GitBranch, List, Plus, Trash2, Upload } from '@lucide/vue'
 
 // `heading` false leaves the heading to a page that draws its own; `listed` hands the group's rows up
 // to it, null until every host node answered or while the list cannot be read.
@@ -52,41 +53,33 @@ const groupId = computed(() => activeGroupId.value ?? '')
 const scope = ref<WorkflowScope>('group')
 const language = ref('')
 const text = ref('')
-const catalog = useWorkflowCatalog({ groupId, scope, language, text })
 const grouped = computed(() => scope.value === 'group')
-const whole = useGroupCatalog(groupId, () => grouped.value)
+const whole = useGroupCatalog(groupId, () => true)
+const readable = useGroupCatalog(groupId, () => !grouped.value, true)
 const hosted = useHostedWorkflows(groupId)
 const { access, features } = useStartAccess()
 const { names } = useStartNames()
 watch(() => props.refreshRevision, () => {
-  void catalog.reload()
   void whole.reload()
+  void readable.reload()
   void hosted.reload()
 })
 
 const canCreate = computed(() => groups.canWrite(groupId.value))
 const canWrite = (workflow: WorkflowSummary) => workflow.can_write ?? groups.canWrite(workflow.group_id)
-const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name ?? id
+// The name of a group the caller belongs to; another group's name is not known here.
+const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name || 'Another group'
 
 const SCOPES = [
   { value: 'group', label: 'This group' },
   { value: 'readable', label: 'With public' },
 ]
 const LANGUAGES = [{ value: '', label: 'All languages' }, ...WORKFLOW_LANGUAGES.map((entry) => ({ value: entry.value, label: entry.label }))]
-const SIZES = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: String(size), label: String(size) }))
 
-const rangeText = computed(() => {
-  const listed = catalog.items.value.length
-  const first = (catalog.page.value - 1) * catalog.pageSize.value + 1
-  const total = catalog.total.value
-  if (total !== null && listed) return `${formatCount(first)}-${formatCount(first + listed - 1)} of ${formatCount(total)}`
-  return pageRange(catalog.page.value, catalog.pageSize.value, listed, !catalog.hasNext.value)
-})
-const paged = computed(() => catalog.page.value > 1 || catalog.hasNext.value)
-
-// The group's list holds every workflow at once, so its chips count and filter without asking again.
+// Both lists hold every workflow at once, so the chips count and filter without asking again.
 const complete = computed(() => hosted.loaded.value && !hosted.failed.value.length)
-const allRows = computed(() => listRows(whole.items.value, hosted.loaded.value ? hosted.items.value : [], complete.value))
+const groupRows = computed(() => listRows(whole.items.value, hosted.loaded.value ? hosted.items.value : [], complete.value))
+const allRows = computed(() => (grouped.value ? groupRows.value : [...groupRows.value, ...publicRows(readable.items.value, groupId.value)]))
 const chip = ref<ListState | ''>(listState(route.query.state))
 watch(() => route.query.state, (value) => (chip.value = listState(value)))
 function setChip(value: string) {
@@ -114,28 +107,28 @@ function clearFilters() {
 }
 const page = ref(1)
 const pageSize = ref(10)
-watch([chip, text, language, groupId], () => (page.value = 1))
-const shownRows = computed<ListRow[]>(() => {
-  if (!grouped.value) return catalog.items.value.map(rowOf)
-  return filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value)
-})
+watch([chip, text, language, groupId, scope], () => (page.value = 1))
+const shownRows = computed<ListRow[]>(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const groupState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
+  if (!groupId.value) return 'empty'
   if (whole.error.value) return 'error'
   if (!whole.loaded.value || !hosted.loaded.value) return 'loading'
+  return groupRows.value.length ? 'ready' : 'empty'
+})
+const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
+  if (grouped.value || groupState.value === 'error' || groupState.value === 'loading') return groupState.value
+  if (readable.error.value) return 'error'
+  if (!readable.loaded.value) return 'loading'
   return allRows.value.length ? 'ready' : 'empty'
 })
-watch(() => (groupState.value === 'loading' || groupState.value === 'error' ? null : { rows: allRows.value, missing: hosted.failed.value.map((node) => node.name) }), (value) => emit('listed', value), { immediate: true })
+watch(() => (groupState.value === 'loading' || groupState.value === 'error' ? null : { rows: groupRows.value, missing: hosted.failed.value.map((node) => node.name) }), (value) => emit('listed', value), { immediate: true })
 
 const now = new Date()
 function searchText(row: ListRow): string {
   return [row.name, row.workflow?.description ?? '', row.automation?.description ?? '', ...startsWhen(row), rowNote(row) ?? ''].join(' ').toLowerCase()
 }
-// With public, a workflow of the group takes the state of the workflow that holds it.
-function rowOf(workflow: WorkflowSummary & { automation_id?: string | null }): ListRow {
-  const holder = hosted.items.value.find((automation) => automation.automation_id === workflow.automation_id || automation.workflow_id === workflow.workflow_id) ?? null
-  const unknown = Boolean(workflow.automation_id) && !holder && !complete.value
-  return { key: workflow.workflow_id, name: workflow.name, automation: holder, workflow, state: holder ? listRows([], [holder], true)[0]!.state : unknown ? null : 'on' }
-}
+// A workflow with triggers opens in the Studio on the node that hosts it, for reading or changing.
+const studioOf = (automation: Automation) => ({ name: 'automation-edit', params: { automationId: automation.automation_id }, query: { node: automation.host_node } })
 function startsWhen(row: ListRow): string[] {
   const triggers = row.automation ? row.automation.spec.triggers : row.state ? [{ kind: 'manual' as const }] : []
   return triggers.map((trigger) => triggerSummary(trigger, now, { applet: names.applet }))
@@ -168,10 +161,9 @@ const deleting = ref<WorkflowSummary | null>(null)
 async function confirmDelete() {
   const target = deleting.value
   if (!target) return
-  await (grouped.value ? whole.remove(target) : catalog.remove(target))
-  const failed = grouped.value ? whole.removeError.value : catalog.removeError.value
-  if (!failed) deleting.value = null
-  if (!failed && !grouped.value) void whole.reload()
+  await whole.remove(target)
+  if (!whole.removeError.value) deleting.value = null
+  if (!whole.removeError.value && !grouped.value) void readable.reload()
 }
 
 // Pause and resume act at once; Delete asks first. The answer stands above the list.
@@ -216,20 +208,19 @@ async function changeFlow(target: Automation, what: HostedChange) {
     <Notice v-if="scope === 'group' && !groupId" tone="info" title="No group chosen">Choose a group to see its workflows.</Notice>
     <ListShell
       v-else
-      :state="grouped ? groupState : catalog.state.value"
-      :error="(grouped ? whole.error.value : catalog.error.value) || 'The workflows could not be listed.'"
+      :state="shellState"
+      :error="whole.error.value || readable.error.value || 'The workflows could not be listed.'"
       :empty-title="text || language ? 'No workflows match' : 'No workflows yet'"
       :empty-description="canCreate ? 'Build one visually, or import one from Git or files.' : undefined"
-      @retry="grouped ? whole.reload() : catalog.reload()"
+      @retry="whole.error.value ? whole.reload() : readable.reload()"
     >
-      <template v-if="grouped" #filters>
+      <template #filters>
         <FilterChips :model-value="chip" :options="chipOptions" aria-label="Filter workflows by state" data-state-chips @update:model-value="setChip" />
       </template>
       <template v-if="canCreate && !text && !language" #empty-actions>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-new' })"><Plus class="h-3.5 w-3.5" /> New workflow</Button>
       </template>
-      <Notice v-if="!grouped && catalog.error.value" tone="warning" class="m-3">{{ catalog.error.value }}</Notice>
-      <EmptyState v-if="grouped && !filtered.length" compact class="rounded-none border-0 shadow-none" title="No workflow matches these filters.">
+      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No workflow matches these filters.">
         <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
       </EmptyState>
       <div v-else class="overflow-x-auto">
@@ -251,7 +242,8 @@ async function changeFlow(target: Automation, what: HostedChange) {
             <tr v-for="row in shownRows" :key="row.key" :data-workflow-row="row.name">
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="GitBranch" tone="aqua" label="Workflow" /></td>
               <td class="w-full max-w-0 pl-5">
-                <RouterLink v-if="row.workflow" :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
+                <RouterLink v-if="row.automation" :to="studioOf(row.automation)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
+                <RouterLink v-else-if="row.workflow" :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <span v-else class="line-clamp-2 break-words font-medium text-foreground" :title="row.name">{{ row.name }}</span>
                 <p v-if="rowNote(row)" class="mt-1 truncate text-xs text-muted-foreground" :title="rowNote(row) ?? undefined">{{ rowNote(row) }}</p>
               </td>
@@ -298,7 +290,21 @@ async function changeFlow(target: Automation, what: HostedChange) {
                   <Button v-else variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }">View</RouterLink>
                   </Button>
-                  <Button v-if="canWrite(row.workflow) && row.state" variant="ghost" size="sm" @click="deleting = row.workflow">Delete</Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <Button variant="outline" size="icon" class="h-8 w-8" :title="`Actions for ${row.name}`" :aria-label="`Actions for ${row.name}`">
+                        <Ellipsis class="size-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem as-child>
+                        <RouterLink :to="{ name: 'compute', query: { tab: 'runs', workflow: row.workflow.workflow_id } }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem v-if="canWrite(row.workflow) && row.state" class="text-destructive focus:text-destructive" @click="deleting = row.workflow">
+                        <Trash2 class="h-3.5 w-3.5" /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </td>
             </tr>
@@ -306,30 +312,9 @@ async function changeFlow(target: Automation, what: HostedChange) {
         </table>
       </div>
       <template #footer>
-        <div v-if="grouped" class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
           <ListPager v-if="filtered.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="filtered.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
           <span v-else>{{ formatCount(filtered.length) }} of {{ formatCount(allRows.length) }} {{ allRows.length === 1 ? 'workflow' : 'workflows' }}</span>
-        </div>
-        <div v-else class="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span class="tabular-nums">{{ rangeText }}</span>
-          <div v-if="paged" class="flex flex-wrap items-center gap-3">
-            <label class="flex items-center gap-2 max-sm:hidden">
-              Rows per page
-              <Select
-                :model-value="String(catalog.pageSize.value)"
-                :options="SIZES"
-                aria-label="Rows per page"
-                class="h-8 w-20 text-xs text-foreground"
-                @update:model-value="(value: string) => catalog.setPageSize(Number(value))"
-              />
-            </label>
-            <Pagination
-              :page="catalog.page.value"
-              :has-next="catalog.hasNext.value"
-              :disabled="catalog.loading.value"
-              @update:page="(next: number) => (next > catalog.page.value ? catalog.next() : catalog.previous())"
-            />
-          </div>
         </div>
       </template>
     </ListShell>
@@ -339,8 +324,8 @@ async function changeFlow(target: Automation, what: HostedChange) {
       :title="`Delete ${deleting?.name ?? 'workflow'}?`"
       description="This deletes the workflow and its versions. It cannot be undone."
       confirm-label="Delete"
-      :busy="Boolean(grouped ? whole.removing.value : catalog.removing.value)"
-      :error="grouped ? whole.removeError.value : catalog.removeError.value"
+      :busy="Boolean(whole.removing.value)"
+      :error="whole.removeError.value"
       @update:open="(open: boolean) => { if (!open) deleting = null }"
       @confirm="confirmDelete"
     />

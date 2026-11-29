@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Automation, AutomationRun } from '@/lib/api/automations'
-import { fromEvent, hasEvents, listRows, listState, progressText, rowState, startGroup, waitingLine } from './listing'
+import { fromEvent, hasEvents, listRows, listState, progressText, publicRows, rowState, startGroup, waitingLine } from './listing'
 
 const spec = { triggers: [{ kind: 'manual' as const }], conditions: { mode: 'all' as const, items: [] }, stages: [], scope: {} as Automation['spec']['scope'] }
 const automation = (id: string, extra: Partial<Automation> = {}): Automation => ({
@@ -45,5 +45,17 @@ describe('starts in the list of runs', () => {
     expect(hasEvents({ triggers: [{ kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }] })).toBe(false)
     expect(hasEvents({ triggers: [{ kind: 'data_uploaded', bucket: 'b' }] })).toBe(true)
     expect(fromEvent({ trigger_kind: 'manual' })).toBe(false)
+  })
+})
+
+describe('publicRows', () => {
+  it('keeps only the public workflows of other groups, with an unknown state when they start by themselves', () => {
+    const found = publicRows([
+      { workflow_id: 'W1', group_id: 'g1', name: 'Own', visibility: 'public' },
+      { workflow_id: 'W2', group_id: 'g2', name: 'Shared', visibility: 'public' },
+      { workflow_id: 'W3', group_id: 'g2', name: 'Hidden', visibility: 'group' },
+      { workflow_id: 'W4', group_id: 'g2', name: 'Nightly', visibility: 'public', automation_id: 'A1' },
+    ] as Parameters<typeof publicRows>[0], 'g1')
+    expect(found.map((row) => [row.name, row.state])).toEqual([['Shared', 'on'], ['Nightly', null]])
   })
 })

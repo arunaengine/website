@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The actions of a workflow that starts by itself in the Workflows list: Pause or Resume as the
-// node accepts them, the workflow it holds, and a menu with its events, its runs and Delete.
+// node accepts them, Edit in the Studio, and a menu with its events, its runs and Delete.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -23,7 +23,6 @@ const props = withDefaults(defineProps<{ automation: Automation; workflow: Workf
 const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'): void; (e: 'reviewed', said: { ok: boolean; text: string } | null): void }>()
 
 const node = computed(() => ({ node: props.automation.host_node }))
-const editable = computed(() => props.workflow?.language === 'uwe' && (props.workflow.can_write ?? props.access.write === true))
 const events = computed(() => hasEvents(props.automation.spec))
 const deletable = computed(() => props.changes && mayDelete(props.automation, props.access))
 // Run opens a launch page by the one rule of every page; a row says no why, it leaves Run out.
@@ -46,8 +45,8 @@ function reviewed(outcome: ReviewEnd) {
     </Button>
     <Button v-if="changes && mayPause(automation, access)" variant="outline" size="sm" :disabled="busy" @click="emit('pause')">Pause</Button>
     <Button v-else-if="changes && mayResume(automation, access, features)" variant="outline" size="sm" :disabled="busy" @click="emit('resume')">Resume</Button>
-    <Button v-if="workflow" variant="outline" size="sm" as-child>
-      <RouterLink :to="{ name: editable ? 'workflow-edit' : 'workflow-detail', params: { workflowId: workflow.workflow_id } }">{{ editable ? 'Edit' : 'View' }}</RouterLink>
+    <Button v-if="changes && (workflow?.can_write ?? access.write === true)" variant="outline" size="sm" as-child>
+      <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }">Edit</RouterLink>
     </Button>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>

@@ -75,6 +75,16 @@ export function listRows(workflows: ListRow['workflow'][], automations: Automati
   return rows.sort((left, right) => left.name.localeCompare(right.name))
 }
 
+/**
+ * The public workflows of other groups that "With public" adds below the group's own rows. A public
+ * workflow with triggers of another group keeps an unknown state: its automation is not readable here.
+ */
+export function publicRows(workflows: ListRow['workflow'][], groupId: string): ListRow[] {
+  return workflows
+    .filter((workflow): workflow is NonNullable<ListRow['workflow']> => Boolean(workflow) && workflow!.group_id !== groupId && workflow!.visibility === 'public')
+    .map((workflow) => ({ key: `public:${workflow.workflow_id}`, name: workflow.name, automation: null, workflow, state: workflow.automation_id ? null : 'on' }))
+}
+
 const EVENT_TRIGGERS: ReadonlySet<TriggerKind> = new Set(['data_uploaded', 'applet_submission', 'run_finished'])
 
 /** Whether something outside a person's hand starts it: a file, an applet or another run. */
