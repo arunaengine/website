@@ -59,8 +59,10 @@ const creates = ref(0)
 const offered = computed(() => CATALOG_KINDS.filter((entry) => catalog.kinds.value[entry.kind]))
 const kind = useRouteTab(['all', ...CATALOG_KINDS.map((entry) => entry.kind)], 'all', 'kind')
 // An address of a kind whose feature is off for the group says so, instead of an empty list.
-const KIND_FEATURES: Partial<Record<CatalogKind, PortalFeature>> = { workflow: 'workflows', notebook: 'notebooks', applet: 'applets' }
+const KIND_FEATURES: Partial<Record<CatalogKind, PortalFeature>> = { workflow: 'workflows', tool: 'workflows', notebook: 'notebooks', applet: 'applets' }
 const offWords = useOffWords(() => KIND_FEATURES[kind.value as CatalogKind] ?? null)
+// A kind that is off or hidden filters nothing: the list shows every kind that is on, not an empty list.
+const kindShown = computed(() => (offWords.value || (kind.value !== 'all' && !catalog.kinds.value[kind.value as CatalogKind]) ? 'all' : kind.value))
 const text = ref('')
 const from = ref<string[]>([])
 const levels = ref<string[]>([])
@@ -78,7 +80,7 @@ const searched = computed(() => {
     && (!from.value.length || from.value.includes(item.from))
     && (!levels.value.length || (item.curation !== null && levels.value.includes(item.curation))))
 })
-const rows = computed(() => searched.value.filter((item) => kind.value === 'all' || item.kind === kind.value))
+const rows = computed(() => searched.value.filter((item) => kindShown.value === 'all' || item.kind === kindShown.value))
 const shown = computed(() => rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 watch([kind, text, from, levels, groupId], () => (page.value = 1))
 watch(() => rows.value.length, (count) => {
@@ -92,7 +94,7 @@ const chips = computed(() => [
 ])
 const fromOptions = computed(() => [...new Set(catalog.items.value.map((item) => item.from))].sort().map((value) => ({ value, label: value })))
 const levelOptions = computed(() => (catalog.kinds.value.tool ? Object.entries(CURATION_WORDS).map(([value, label]) => ({ value, label })) : []))
-const filtered = computed(() => kind.value !== 'all' || Boolean(text.value.trim()) || from.value.length > 0 || levels.value.length > 0)
+const filtered = computed(() => kindShown.value !== 'all' || Boolean(text.value.trim()) || from.value.length > 0 || levels.value.length > 0)
 function clearFilters() {
   kind.value = 'all'
   text.value = ''
@@ -101,7 +103,7 @@ function clearFilters() {
 }
 
 // The parts the list depends on now: the chosen kind, or every kind offered.
-const relevant = computed(() => catalog.parts.value.filter((part) => kind.value === 'all' || part.kind === kind.value))
+const relevant = computed(() => catalog.parts.value.filter((part) => kindShown.value === 'all' || part.kind === kindShown.value))
 const shellState = computed<'loading' | 'error' | 'ready'>(() => {
   const parts = catalog.parts.value
   if (parts.length && parts.every((part) => part.state === 'failed')) return 'error'
@@ -237,7 +239,7 @@ onBeforeUnmount(stopWake)
       <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="catalog.reload()">
         <template #filters>
           <Input v-model="text" type="search" placeholder="Find by name, source or purpose" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-xs" />
-          <FilterChips :model-value="kind" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
+          <FilterChips :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
         </template>
         <template #tools>
           <FilterMenu v-model="from" label="From" :options="fromOptions" />
