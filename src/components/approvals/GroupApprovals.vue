@@ -1,0 +1,176 @@
+<script setup lang="ts">
+// A group's Approvals tab: one list of everything that waits for a decision, with search, a chip per
+// kind and the pager. Each row opens the review of its kind; a waiting step leads to its run page.
+// Who decides is said once per kind, and a kind that is off, not for this person or unknown says so.
+import { computed, ref, shallowRef, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { ClipboardCheck, GitBranch, Plug } from '@lucide/vue'
+import Button from '@/components/ui/Button.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import FilterChips from '@/components/ui/FilterChips.vue'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
+import KindTile from '@/components/compute/KindTile.vue'
+import { useStartAccess } from '@/components/compute/starts/access'
+import PluginReview from '@/components/plugins/PluginReview.vue'
+import { usePersonName } from '@/components/plugins/usePlugins'
+import type { Automation } from '@/lib/api/automations'
+import type { InstallView } from '@/lib/api/plugins'
+import { endLine, KINDS, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
+import { mayDecide } from '@/lib/automations/rights'
+import { groupPath } from '@/lib/plugins/rules'
+import { formatDateTime } from '@/lib/utils'
+import ReviewEntry from './ReviewEntry.vue'
+import type { Approvals } from './useApprovals'
+
+const props = defineProps<{ approvals: Approvals; groupId: string; groupName: string; realmId: string; groupAdmin: boolean }>()
+const { access, features } = useStartAccess()
+const personName = usePersonName()
+
+const parts = computed(() => props.approvals.parts.value)
+const all = computed(() => props.approvals.rows.value)
+const known = computed(() => KINDS.every((kind) => ['ready', 'off', 'refused'].includes(parts.value[kind.key].state)))
+const loading = computed(() => KINDS.some((kind) => parts.value[kind.key].state === 'loading') && !all.value.length)
+const unknown = computed(() => KINDS.filter((kind) => parts.value[kind.key].state === 'unknown'))
+const who = computed(() => whoLine(props.groupName, [...KINDS], props.groupAdmin || mayDecide(access(props.groupId))))
+const notes = computed(() => KINDS.flatMap((kind) => {
+  const part = parts.value[kind.key]
+  if (part.state === 'refused') return [`${kind.label} show only to a group admin.`]
+  if (part.state !== 'off') return []
+  const where = part.offBy === 'group' ? `for ${props.groupName}` : part.offBy === 'node' ? 'on this node' : 'in this realm'
+  return [`${kind.label} do not show here: ${kind.featureName} are turned off ${where}.`]
+}))
+const asked = computed(() => KINDS.filter((kind) => !['off', 'refused'].includes(parts.value[kind.key].state)))
+const emptyText = computed(() => {
+  const labels = asked.value.map((kind, index) => (index ? kind.label.toLowerCase() : kind.label))
+  const list = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` : labels[0] ?? ''
+  return list ? `${list} that wait in ${props.groupName} show here.` : ''
+})
+
+// ---- Search, a chip per kind and the pages.
+const text = ref('')
+const chip = ref<ApprovalKind | ''>('')
+const page = ref(1)
+const size = ref(10)
+const single = (kind: ApprovalKind) => KINDS.find((entry) => entry.key === kind)!.single
+const asker = (row: ApprovalRow) => (!row.by ? 'Not stated' : 'person' in row.by ? personName(row.by.person) : row.by.text)
+const chips = computed(() => [
+  { value: '', label: 'All', count: all.value.length },
+  ...KINDS.filter((kind) => kind.key === chip.value || all.value.some((row) => row.kind === kind.key)).map((kind) => ({ value: kind.key, label: kind.label, count: all.value.filter((row) => row.kind === kind.key).length })),
+])
+const hits = computed(() => {
+  const words = text.value.trim().toLowerCase()
+  return all.value.filter((row) => (!chip.value || row.kind === chip.value) && (!words || [row.name, row.what, asker(row), single(row.kind)].join(' ').toLowerCase().includes(words)))
+})
+const shownRows = computed(() => (hits.value.length > 10 ? hits.value.slice((page.value - 1) * size.value, page.value * size.value) : hits.value))
+watch([text, chip], () => (page.value = 1))
+watch(hits, (list) => {
+  const last = Math.max(1, Math.ceil(list.length / size.value))
+  if (page.value > last) page.value = last
+})
+
+// ---- After a review: one line, and the list follows at once.
+const said = ref<{ tone: 'success' | 'warning'; text: string } | null>(null)
+watch(() => props.groupId, () => (said.value = null))
+function ended(row: ApprovalRow, outcome: ReviewEnd, answer: Automation | InstallView | null) {
+  // A plugin review that could not confirm its decision asks to read again: no line, only the read.
+  const unconfirmed = row.subject === 'plugin' && outcome === 'decided' && !answer
+  said.value = (unconfirmed ? null : endLine(outcome, row.name)) ?? said.value
+  props.approvals.settle(outcome === 'approve' || outcome === 'reject' ? answer : null)
+}
+
+const reviewing = shallowRef<ApprovalRow | null>(null)
+const reviewOpen = ref(false)
+function reviewPlugin(row: ApprovalRow) {
+  said.value = null
+  reviewing.value = row
+  reviewOpen.value = true
+}
+const runRoute = (row: ApprovalRow) => (row.subject === 'step' ? { name: 'workflow-start', params: { startId: row.run.firing_id }, query: row.run.holder ? { node: row.run.holder } : {} } : '')
+function nameRoute(row: ApprovalRow) {
+  if (row.subject === 'workflow') return { name: 'automation-edit', params: { automationId: row.automation.automation_id }, query: { node: row.automation.host_node } }
+  if (row.subject === 'step') return runRoute(row)
+  return { query: { tab: 'plugins' } }
+}
+</script>
+
+<template>
+  <section class="space-y-4" aria-labelledby="approvals-heading">
+    <Notice v-if="said" :tone="said.tone" aria-live="polite" data-approvals-said>{{ said.text }}</Notice>
+    <div class="space-y-1.5">
+      <SectionHeading id="approvals-heading" title="Waiting for approval" :icon="ClipboardCheck" />
+      <p class="text-[13px] text-muted-foreground" data-approvals-who>{{ [who, ...notes].join(' ') }}</p>
+    </div>
+
+    <SectionSkeleton v-if="loading" :lines="4" />
+    <div v-else-if="all.length" class="surface overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+        <Input v-model="text" type="search" placeholder="Find a request" aria-label="Find a request" class="h-8 w-full max-w-xs text-xs" />
+        <FilterChips v-model="chip" :options="chips" aria-label="Filter by kind" data-approval-chips />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="data-table data-table-tall">
+          <thead>
+            <tr>
+              <th class="hidden w-12 pl-4 pr-0 sm:table-cell">Kind</th>
+              <th class="pl-4">Name</th>
+              <th class="hidden md:table-cell">Request</th>
+              <th class="hidden whitespace-nowrap lg:table-cell">Requested by</th>
+              <th class="hidden whitespace-nowrap lg:table-cell">Requested at</th>
+              <th class="text-right"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
+              <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : GitBranch" :tone="row.kind === 'plugin' ? 'royal' : 'aqua'" :label="single(row.kind)" /></td>
+              <td class="w-full max-w-0 pl-4 md:w-auto md:min-w-48 md:max-w-64">
+                <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
+                <p class="text-xs text-muted-foreground">{{ single(row.kind) }}</p>
+                <p class="mt-1 text-xs text-muted-foreground md:hidden">{{ row.what }}</p>
+              </td>
+              <td class="hidden min-w-64 text-[13px] md:table-cell">{{ row.what }}</td>
+              <td class="hidden text-xs lg:table-cell">{{ asker(row) }}</td>
+              <td class="hidden whitespace-nowrap text-xs tabular-nums lg:table-cell">{{ row.at ? formatDateTime(row.at) : 'Not stated' }}</td>
+              <td class="whitespace-nowrap pr-4 text-right">
+                <ReviewEntry
+                  v-if="row.subject === 'workflow'"
+                  :automation="row.automation"
+                  :access="access(groupId)"
+                  :features="features(groupId, row.automation.host_node)"
+                  @reviewed="(outcome, answer) => ended(row, outcome, answer)"
+                />
+                <Button v-else-if="row.subject === 'step'" variant="outline" size="sm" as-child>
+                  <RouterLink :to="runRoute(row)">{{ row.decides ? 'Review' : 'Open run' }}</RouterLink>
+                </Button>
+                <Button v-else variant="outline" size="sm" @click="reviewPlugin(row)">{{ row.decides ? 'Review' : 'Show changes' }}</Button>
+              </td>
+            </tr>
+            <tr v-if="!shownRows.length"><td colspan="6" class="py-6 text-center text-xs text-muted-foreground">Nothing matches. Clear the search or choose All.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="hits.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
+    </div>
+    <EmptyState v-else-if="known && emptyText" title="Nothing waits for approval" :description="emptyText">
+      <template #icon><ClipboardCheck class="size-6" /></template>
+    </EmptyState>
+
+    <Notice v-for="kind in unknown" :key="kind.key" tone="warning" class="flex items-center gap-2" data-approvals-unknown>
+      <span class="flex-1">{{ kind.label }} that wait for approval are not known here. {{ kind.key === 'workflow' && parts.workflow.failed.length ? `${parts.workflow.failed.join(', ')} did not answer.` : 'The node did not answer.' }}</span>
+      <Button variant="outline" size="sm" @click="approvals.reload()">Retry</Button>
+    </Notice>
+
+    <PluginReview
+      v-if="reviewing?.subject === 'plugin'"
+      v-model:open="reviewOpen"
+      :install-id="reviewing.install.id"
+      :group="groupPath(realmId, groupId)"
+      :group-name="groupName"
+      :may-decide="reviewing.decides"
+      @decided="(outcome, install) => ended(reviewing!, outcome, install)"
+    />
+  </section>
+</template>

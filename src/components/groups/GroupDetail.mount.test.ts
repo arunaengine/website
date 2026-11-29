@@ -96,6 +96,13 @@ const InboxStub = defineComponent({
   },
 })
 
+const approvalCount = ref<number | null>(null)
+const approvalScopes: Array<() => { groupId: string; groupAdmin: boolean }> = []
+const ApprovalsStub = defineComponent({
+  props: { groupId: String },
+  setup: (props) => () => h('div', { 'data-approvals': props.groupId }),
+})
+
 const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': RouterRuntime,
@@ -159,6 +166,13 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/groups/GroupAuditTrail.vue': moduleDefault(Empty),
   '@/components/settings/GroupFeatures.vue': moduleDefault(Empty),
   '@/components/plugins/GroupPlugins.vue': moduleDefault(Empty),
+  '@/components/approvals/GroupApprovals.vue': moduleDefault(ApprovalsStub),
+  '@/components/approvals/useApprovals': {
+    useApprovals: (scope: () => { groupId: string; groupAdmin: boolean }) => {
+      approvalScopes.push(scope)
+      return { count: approvalCount }
+    },
+  },
   '@/components/groups/RepositoriesSection.vue': moduleDefault(Empty),
   '@/components/groups/StorageSection.vue': moduleDefault(
     defineComponent({ props: { datasetBucket: String }, setup: (p) => () => h('div', { 'data-dataset-bucket': p.datasetBucket }) }),
@@ -480,5 +494,45 @@ describe('Group statistics and tokens', () => {
     const { root } = await mount('/app/groups/g1?tab=members')
     expect(getGroupStatistics).toHaveBeenCalledWith('g1', {})
     expect(nodes(root).some((node) => node.props['data-tokens'] === 'g1')).toBe(true)
+  })
+})
+
+describe('Group approvals tab', () => {
+  const tabOf = (root: Parameters<typeof nodes>[0]) => nodes(root).find((node) => node.props['data-tab'] === 'approvals')
+
+  beforeEach(() => {
+    canAdminGroups.value = false
+    approvalCount.value = null
+    approvalScopes.length = 0
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [ADMIN_ROLE] }
+  })
+
+  it('shows the waiting count once every kind answered, and none while unknown or zero', async () => {
+    const { root } = await mount('/app/groups/g1')
+    expect(approvalScopes.at(-1)!()).toEqual({ groupId: 'g1', groupAdmin: true })
+    expect(content(tabOf(root)!).trim()).toBe('Approvals')
+    approvalCount.value = 3
+    await flush()
+    expect(content(tabOf(root)!)).toContain('3')
+    approvalCount.value = 0
+    await flush()
+    expect(content(tabOf(root)!).trim()).toBe('Approvals')
+  })
+
+  it('opens the list from a deep link for a member who is no admin', async () => {
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [MEMBER_ROLE] }
+    const { root } = await mount('/app/groups/g1?tab=approvals')
+    expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('approvals')
+    expect(nodes(root).some((node) => node.props['data-approvals'] === 'g1')).toBe(true)
+    expect(approvalScopes.at(-1)!()).toEqual({ groupId: 'g1', groupAdmin: false })
+  })
+
+  it('reads nothing and shows no tab for a realm administrator who is no member', async () => {
+    canAdminGroups.value = true
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [] }
+    const { root } = await mount('/app/groups/g1?tab=approvals')
+    expect(tabOf(root)).toBeUndefined()
+    expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('stats')
+    expect(approvalScopes.at(-1)!().groupId).toBe('')
   })
 })

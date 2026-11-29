@@ -20,6 +20,8 @@ import GroupLocationSection from '@/components/groups/GroupLocationSection.vue'
 import GroupAuditTrail from '@/components/groups/GroupAuditTrail.vue'
 import GroupFeatures from '@/components/settings/GroupFeatures.vue'
 import GroupPlugins from '@/components/plugins/GroupPlugins.vue'
+import GroupApprovals from '@/components/approvals/GroupApprovals.vue'
+import { useApprovals } from '@/components/approvals/useApprovals'
 import PoliciesSection from '@/components/policies/PoliciesSection.vue'
 import EffectivePolicies from '@/components/policies/EffectivePolicies.vue'
 import GroupMembers from '@/components/groups/GroupMembers.vue'
@@ -39,7 +41,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
+import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, ClipboardCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -263,9 +265,11 @@ const sourcesVisible = computed(() => isMember.value && (shown('connectors') || 
 const connectorLinked = computed(() => typeof route.query.connector === 'string')
 // The node lets a member of the group or a realm admin read its features in effect.
 const featuresVisible = computed(() => isMember.value || isRealmAdmin.value)
+// What waits for approval is read with the group, so its tab shows the count before it opens.
+const approvals = useApprovals(() => ({ groupId: isMember.value ? props.groupId : '', groupAdmin: canAdminGroup.value }))
 
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
-const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins']
+const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins', 'approvals']
 const routeTab = useRouteTab(TAB_NAMES, 'stats')
 // The bare ?connector=<id> deep link is one-shot: picking any tab releases it so
 // the stats tab does not bounce back to sources.
@@ -281,6 +285,7 @@ const tab = computed({
     if (value === 'audit' && !canAdminGroup.value) return 'stats'
     if (value === 'features' && !featuresVisible.value) return 'stats'
     if (value === 'plugins' && !isMember.value) return 'stats'
+    if (value === 'approvals' && !isMember.value) return 'stats'
     return value
   },
   set(next: string) {
@@ -601,6 +606,10 @@ async function leave() {
             <TabsTrigger v-if="canAdminGroup" value="audit" class="gap-1.5">
               <ScrollText class="h-3.5 w-3.5" /> Audit trail
             </TabsTrigger>
+            <TabsTrigger v-if="isMember" value="approvals" class="gap-1.5">
+              <ClipboardCheck class="h-3.5 w-3.5" /> Approvals
+              <Badge v-if="approvals.count.value" variant="success" size="count" :aria-label="`${formatCount(approvals.count.value)} waiting`" data-approvals-count>{{ formatCount(approvals.count.value) }}</Badge>
+            </TabsTrigger>
             <TabsTrigger v-if="featuresVisible" value="features" class="gap-1.5">
               <SlidersHorizontal class="h-3.5 w-3.5" /> Features
             </TabsTrigger>
@@ -807,6 +816,10 @@ async function leave() {
 
         <TabsContent v-if="canAdminGroup" value="audit" class="mt-0">
           <GroupAuditTrail v-if="tab === 'audit'" :group-id="group.group_id" />
+        </TabsContent>
+
+        <TabsContent v-if="isMember" value="approvals" class="mt-0">
+          <GroupApprovals v-if="tab === 'approvals'" :approvals="approvals" :group-id="group.group_id" :group-name="group.display_name ?? group.group_id" :realm-id="group.realm_id" :group-admin="canAdminGroup" />
         </TabsContent>
 
         <TabsContent v-if="featuresVisible" value="features" class="mt-0">
