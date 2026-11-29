@@ -163,3 +163,33 @@ describe('the request body limit', () => {
     expect(small.status).toBe(201)
   })
 })
+
+describe('a new version into an existing workflow', () => {
+  const HELLO = 'process HELLO {\n  script:\n  "echo hello"\n}\nworkflow {\n  HELLO()\n}\n'
+  const workflowNamed = async (sim: ReturnType<typeof clockedSimulation>['sim'], token: string, name: string) =>
+    (await answer<{ items: WorkflowSummary[] }>(sim, '/compute/workflows', { token })).body.items.find((item) => item.name === name)!
+
+  it('adds the next version with its message for a writer, and refuses a reader with 403', async () => {
+    const { sim } = clockedSimulation()
+    const lena = tokenOf(sim, 'Lena Fischer')
+    const counts = await workflowNamed(sim, lena, 'RNA-seq counts')
+    const upload = { files: [{ path: 'main.nf', content: HELLO }], entrypoint: 'main.nf' }
+    const added = await answer<{ version: string }>(sim, `/compute/workflows/${counts.workflow_id}/versions`, { token: lena, ...post({ upload, message: 'Imported from release 1.2.0' }) })
+    expect(added.status).toBe(201)
+    expect(added.body.version).toBe(String(Number(counts.latest_version) + 1))
+    const versions = (await answer<{ items: Array<{ version: string; message: string | null }> }>(sim, `/compute/workflows/${counts.workflow_id}/versions`, { token: lena })).body.items
+    expect(versions.at(-1)).toMatchObject({ version: added.body.version, message: 'Imported from release 1.2.0' })
+
+    const tom = tokenOf(sim, 'Tom Becker')
+    const shared = await workflowNamed(sim, tom, 'Read quality')
+    expect((await answer(sim, `/compute/workflows/${shared.workflow_id}/versions`, { token: tom, ...post({ upload }) })).status).toBe(403)
+  })
+
+  it('refuses a version above the request body limit with 413', async () => {
+    const { sim } = clockedSimulation()
+    const lena = tokenOf(sim, 'Lena Fischer')
+    const counts = await workflowNamed(sim, lena, 'RNA-seq counts')
+    const big = { files: [{ path: 'main.nf', content: HELLO }, { path: 'big.txt', content: 'x'.repeat(1024 * 1024) }], entrypoint: 'main.nf' }
+    expect((await call(sim, `/compute/workflows/${counts.workflow_id}/versions`, { token: lena, ...post({ upload: big }) })).status).toBe(413)
+  })
+})

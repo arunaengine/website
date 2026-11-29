@@ -180,7 +180,9 @@ export function nextVersion(context: Context, person: Person, workflow: Workflow
 async function createVersion(context: Context): Promise<Response> {
   const person = signedIn(context)
   const workflow = readable(context)
-  const version = nextVersion(context, person, workflow, await readJson<SourceBody & { message?: string }>(context))
+  const body = await readLimited<SourceBody & { message?: string }>(context)
+  if (body instanceof Response) return body
+  const version = nextVersion(context, person, workflow, body)
   workflow.versions.push(version)
   workflow.updatedAtMs = version.createdAtMs
   context.state.changed()
