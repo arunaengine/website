@@ -145,6 +145,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/composables/useBucketCount': { listBuckets },
+  '@/composables/useWorkflowCatalog': { writesInGroup: (roles: { permissions: Record<string, string> }[]) => roles.some((role) => Object.values(role.permissions).some((value) => value.toLowerCase() === 'write')) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: () => true }) },
   '@/composables/useRealmSnapshot': { useRealmSnapshot: () => ({ realm: ref(null) }) },
   '@/composables/useRecentRuns': { useRecentRuns: () => ({ runs: ref([]), state: ref('off'), load: vi.fn(async () => undefined) }) },
@@ -249,6 +250,17 @@ describe('Group detail tabs', () => {
     const { root } = await mount('/app/groups/g1?tab=audit')
     expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('stats')
     expect(nodes(root).some((node) => node.props['data-tab'] === 'audit')).toBe(false)
+  })
+
+  it('names the role of a member who only reads', async () => {
+    const viewer = { ...MEMBER_ROLE, name: 'viewer' }
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [viewer] }
+    expect(content(element((await mount('/app/groups/g1')).root, (node) => node.tag === 'header'))).toContain('Viewer')
+    const user = { ...MEMBER_ROLE, name: 'user', permissions: { [`/${REALM}/g/g1/data/**`]: 'write' } }
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [user] }
+    const header = content(element((await mount('/app/groups/g1')).root, (node) => node.tag === 'header'))
+    expect(header).toContain('Member')
+    expect(header).not.toContain('Viewer')
   })
 
   it('opens the tab a deep link names', async () => {

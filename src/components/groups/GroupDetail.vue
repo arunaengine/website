@@ -46,6 +46,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { hasGroupWrite } from '@/lib/groupAdmin'
+import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -204,6 +205,11 @@ const canManage = computed(() =>
     ),
   ),
 )
+// A member whose roles grant no WRITE only reads; the header names those roles as Members does.
+const readRoles = computed(() => {
+  const own = group.value?.roles.filter((role) => role.assigned_users?.includes(currentUser.value?.id ?? '')) ?? []
+  return writesInGroup(own) ? '' : own.map((role) => role.name.charAt(0).toUpperCase() + role.name.slice(1)).join(', ')
+})
 // Group admins and realm group administrators see counts and tokens, never more data.
 const canSeeAccess = computed(() => canManage.value || canAdminGroups.value)
 const groupStats = ref<GroupStatistics | null>(null)
@@ -483,7 +489,7 @@ async function leave() {
       <template v-if="group" #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span v-if="canManage" class="inline-flex items-center gap-1.5"><ShieldCheck class="size-4" />Admin</span>
-          <span v-else-if="isMember" class="inline-flex items-center gap-1.5"><Users class="size-4" />Member</span>
+          <span v-else-if="isMember" class="inline-flex items-center gap-1.5"><Users class="size-4" />{{ readRoles || 'Member' }}</span>
           <span v-if="!membersHidden" class="inline-flex items-center gap-1.5"><Users class="size-4" /><b class="font-medium text-foreground">{{ formatCount(members.length) }}</b> {{ members.length === 1 ? 'member' : 'members' }}</span>
           <span class="inline-flex items-center gap-1.5 font-mono text-xs" :title="group.group_id">{{ group.group_id }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
         </span>
