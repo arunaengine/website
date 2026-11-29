@@ -81,7 +81,7 @@ providePageContext((): PageContext => {
             <TabsList aria-label="Workbench">
               <TabsTrigger value="desk"><LayoutDashboard class="size-4" aria-hidden="true" />Desk</TabsTrigger>
               <TabsTrigger value="catalog"><Library class="size-4" aria-hidden="true" />Catalog</TabsTrigger>
-              <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} in progress`" :aria-label="`${inProgress} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
+              <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
             </TabsList>
             <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
             <div id="workbench-tools" class="flex flex-wrap items-center gap-2" />

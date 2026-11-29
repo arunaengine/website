@@ -128,9 +128,9 @@ try {
     return !wrong.length || wrong.join(', ')
   })
 
-  await check('the count on the Monitor tab is the runs and sessions in progress of the overview', async () => {
-    const facts = await lena.page.locator('[data-monitor-cell="runs"], [data-monitor-cell="notebooks"]').allInnerTexts()
-    const sum = facts.map((text) => Number(text.match(/([\d,]+)\s+(in progress|running)/)?.[1] ?? 0) + Number(text.match(/([\d,]+)\s+starting/)?.[1] ?? 0)).reduce((a, b) => a + b, 0)
+  await check('the count on the Monitor tab is the runs in progress of the overview', async () => {
+    const facts = await lena.page.locator('[data-monitor-cell="runs"]').allInnerTexts()
+    const sum = facts.map((text) => Number(text.match(/([\d,]+)\s+in progress/)?.[1] ?? 0)).reduce((a, b) => a + b, 0)
     const shown = await badge(lena.page)
     return (shown === sum && sum > 0) || `tab ${shown}, overview ${sum}`
   })

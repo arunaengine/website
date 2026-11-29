@@ -539,7 +539,7 @@ const stats = computed(() => {
   }
 })
 // The figures of every listed run, null until each list answered; `missing` names the nodes that did not.
-interface RunTally { total: number; active: number; failed: number; completed: number; canceled: number; missing: string[]; partial: boolean }
+interface RunTally { total: number; active: number; failed: number; completed: number; canceled: number; other: Array<{ label: string; count: number }>; missing: string[]; partial: boolean }
 const tally = computed<RunTally | null>(() => {
   if (listState.value !== 'ready' || (listsWorkflows.value && !starts.loaded.value && !starts.failed.value.length)) return null
   const list = placedTasks.value
@@ -548,12 +548,23 @@ const tally = computed<RunTally | null>(() => {
   const count = (group: StateFilterGroup) => list.filter((task) => inGroup(task, group)).length
     + flows.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length
     + begun.filter((run) => startGroup(run.state) === group).length
+  // A run that is neither in progress nor failed, completed or canceled is counted by its own state;
+  // a run whose state is not known is not counted as in progress.
+  const working = (task: TesTask) => isActiveTesState(task.state) && task.state !== undefined && task.state !== 'UNKNOWN'
+  const going = (state: string) => !runEnded(state) && startGroup(state) !== 'unknown'
+  const ended: StateFilterGroup[] = ['failed', 'done', 'canceled']
+  const other = new Map<string, number>()
+  const add = (label: string) => other.set(label, (other.get(label) ?? 0) + 1)
+  for (const task of list) if (!working(task) && !ended.some((group) => inGroup(task, group))) add(stateLabel(task))
+  for (const run of flows) if (!isActiveRun(run.state) && !ended.some((group) => WORKFLOW_GROUP_STATES[group].includes(run.state))) add(GROUP_LABELS.unknown)
+  for (const run of begun) if (!going(run.state) && !ended.includes(startGroup(run.state))) add(GROUP_LABELS[startGroup(run.state)])
   return {
     total: list.length + flows.length + begun.length,
-    active: list.filter((task) => isActiveTesState(task.state)).length + flows.filter((run) => isActiveRun(run.state)).length + begun.filter((run) => !runEnded(run.state)).length,
+    active: list.filter(working).length + flows.filter((run) => isActiveRun(run.state)).length + begun.filter((run) => going(run.state)).length,
     failed: count('failed'),
     completed: count('done'),
     canceled: count('canceled'),
+    other: [...other].map(([label, value]) => ({ label, count: value })),
     missing: [...new Set([...otherNodes.value.failed, ...workflowFailed.value, ...starts.failed.value.map((node) => node.name)])],
     partial: Boolean(otherNodes.value.truncated.length || workflowTruncated.value.length || starts.truncated.value.length || moreListed.value),
   }

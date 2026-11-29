@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { IN_PROGRESS_WHERE } from './progress'
 
 vi.mock('@/composables/aruna/state', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -25,7 +26,8 @@ const read = (text: string) => checkModel(parseExpression(text), FIELDS, 'runs')
 
 describe('the state chips of a List of runs', () => {
   it('reads the default layout\'s Runs as In progress and writes each chip back as an expression', () => {
-    expect(pickedChip(read("select *\nfrom runs\nwhere state in ('Running', 'Queued')"))).toBe('progress')
+    expect(pickedChip(read(`select *\nfrom runs\n${IN_PROGRESS_WHERE}`))).toBe('progress')
+    expect(pickedChip(read("select *\nfrom runs\nwhere state in ('Running', 'Queued')"))).toBeNull()
     expect(pickedChip(read("select * from runs where state = 'failed'"))).toBe('failed')
     expect(pickedChip(read("select * from runs where state in ('Running', 'Failed')"))).toBeNull()
     for (const chip of CHIPS) {
@@ -47,7 +49,7 @@ describe('the state chips of a List of runs', () => {
       const listed = evaluate({ ...withChip(model, chip.key), limit: null }, rows, FIELDS)
       expect(listed.rows.length, chip.key).toBe(counted[chip.key])
     }
-    expect(counted.other).toBe(rows.filter((row) => ['Paused', 'Waiting for approval', 'Unknown'].includes(String(row.state)) && (row.minutes as number) >= 1).length)
+    expect(counted.other).toBe(rows.filter((row) => ['Unknown'].includes(String(row.state)) && (row.minutes as number) >= 1).length)
   })
 
   it('asks for whole rows and refuses columns or groups', () => {

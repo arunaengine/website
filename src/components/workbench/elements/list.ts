@@ -4,10 +4,11 @@ import type { ElementKind } from '../element'
 import { sourceText, type Condition, type Model, type Row } from '../expression'
 import ListFields from './ListFields.vue'
 import ListOptions from './ListOptions.vue'
+import { IN_PROGRESS, IN_PROGRESS_WHERE } from '../progress'
 
 export const ELEMENT: ElementKind = {
   kind: 'list',
-  start: "select *\nfrom runs\nwhere state in ('Running', 'Queued')",
+  start: `select *\nfrom runs\n${IN_PROGRESS_WHERE}`,
   fits: (model) => (!model.items && model.group === null ? null : `A List shows whole rows. Write: select * from ${sourceText(model.from)}.`),
   fields: ListFields,
   heading: ['What it shows', 'The order of the rows and how many of them show.'],
@@ -21,11 +22,11 @@ export type ChipKey = 'progress' | 'failed' | 'completed' | 'ended' | 'other'
 
 /** The chips of a List of runs; every state counts in exactly one of them, so they add up to the rows. */
 export const CHIPS: ReadonlyArray<{ key: ChipKey; label: string; states: readonly string[] }> = [
-  { key: 'progress', label: 'In progress', states: ['Queued', 'Running'] },
+  { key: 'progress', label: 'In progress', states: IN_PROGRESS },
   { key: 'failed', label: 'Failed', states: ['Failed'] },
   { key: 'completed', label: 'Completed', states: ['Completed'] },
-  { key: 'ended', label: 'Stopped or canceled', states: ['Canceling', 'Canceled', 'Stopped'] },
-  // "Other" holds every state the chips before it leave out, such as Paused or Waiting for approval.
+  { key: 'ended', label: 'Stopped or canceled', states: ['Canceled', 'Stopped'] },
+  // "Other" holds every state the chips before it leave out, such as Skipped or Unknown.
   { key: 'other', label: 'Other', states: [] },
 ]
 const NAMED_STATES = CHIPS.flatMap((chip) => chip.states)

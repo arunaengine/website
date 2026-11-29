@@ -8,6 +8,7 @@ import { useJobs } from '@/composables/useJobs'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useTes } from '@/composables/useTes'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
+import { startGroup } from '@/lib/automations/listing'
 import { runEnded } from '@/lib/automations/states'
 import { featureEnabled } from '@/lib/config'
 import { notebookName } from '@/lib/notebook/document'
@@ -24,6 +25,8 @@ export interface RunTally {
   failed: number
   completed: number
   canceled: number
+  /** Runs in no part above, by their state, so the parts add up to the total. */
+  other: Array<{ label: string; count: number }>
   /** Nodes that did not answer, so the figures are not known. */
   missing: string[]
   /** A node holds more runs than the list read. */
@@ -185,8 +188,8 @@ export function clearProgress() {
 }
 
 /**
- * Runs and notebook sessions in progress in a group, for the count on the Monitor tab: the open
- * Monitor's own figure, else a read of the same lists. Null while not known or partly read.
+ * Runs in progress in a group, for the count on the Monitor tab: the open Monitor's own figure, else
+ * a read of the same lists. Notebook sessions count under Notebooks only. Null while not known.
  */
 export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> {
   const shown = useMonitorShown()
@@ -227,18 +230,17 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
   })
 
   const own = computed<number | null>(() => {
-    if (!groupId.value || (!shown.runs.value && !shown.notebooks.value)) return null
+    if (!groupId.value || !shown.runs.value) return null
     let count = 0
     if (shown.tes.value) {
       if (!tasks.loaded.value || tasks.failed.value.length) return null
-      if (shown.runs.value) count += tasks.items.value.filter(({ task }) => sessionRuntime(task.tags) === null && isActiveTesState(task.state)).length
-      if (shown.notebooks.value) count += sessionRows(tasks.items.value, null).filter((row) => isActiveTesState(row.task.state)).length
+      if (shown.runs.value) count += tasks.items.value.filter(({ task }) => sessionRuntime(task.tags) === null && isActiveTesState(task.state) && task.state !== undefined && task.state !== 'UNKNOWN').length
     }
     if (shown.workflows.value) {
       if (!flows.value || !starts.loaded.value || starts.failed.value.length) return null
       const fired = new Set(starts.items.value.map((run) => run.firing_id))
       count += flows.value.filter((run) => isActiveRun(run.state) && !fired.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')).length
-      count += starts.items.value.filter((run) => !runEnded(run.state)).length
+      count += starts.items.value.filter((run) => !runEnded(run.state) && startGroup(run.state) !== 'unknown').length
     }
     return count
   })

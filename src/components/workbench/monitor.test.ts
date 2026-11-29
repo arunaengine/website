@@ -106,16 +106,16 @@ describe('the runs of a group from every node', () => {
 })
 
 describe('the count on the Monitor tab', () => {
-  it('counts runs and sessions in progress, a workflow run of a start once', async () => {
-    listTasks.mockResolvedValue({ tasks: [task('t1', 'RUNNING'), task('t2', 'COMPLETE'), task('s1', 'RUNNING', { name: 'nb' }, true)] })
+  it('counts runs in progress, a workflow run of a start once, and no notebook session or unknown state', async () => {
+    listTasks.mockResolvedValue({ tasks: [task('t1', 'RUNNING'), task('t2', 'COMPLETE'), task('t3', 'PAUSED'), task('t4', 'UNKNOWN'), task('s1', 'RUNNING', { name: 'nb' }, true)] })
     listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'r1', state: 'running' }, { run_id: 'r2', state: 'running', firing_id: 'f1' }, { run_id: 'r3', state: 'succeeded' }], next_cursor: null })
-    starts.items.value = [{ firing_id: 'f1', state: 'running' }, { firing_id: 'f2', state: 'succeeded' }]
+    starts.items.value = [{ firing_id: 'f1', state: 'running' }, { firing_id: 'f2', state: 'succeeded' }, { firing_id: 'f3', state: 'waiting_for_approval' }, { firing_id: 'f4', state: 'skipped' }, { firing_id: 'f5', state: 'mystery' }]
     const scope = effectScope()
     const count = scope.run(() => useInProgress(ref('g')))!
     await settle()
-    expect(count.value).toBe(4)
+    expect(count.value).toBe(5)
     features.value = { ...features.value, notebooks: false }
-    expect(count.value).toBe(3)
+    expect(count.value).toBe(5)
     scope.stop()
   })
 

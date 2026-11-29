@@ -75,13 +75,12 @@ const appletCount = (label: string) => inUse.value.filter((applet) => appletStat
 const flowCount = (state: string) => (flows.value?.rows ?? []).filter((row) => row.state === state).length
 const changesWaiting = computed(() => (flows.value?.rows ?? []).filter((row) => row.automation && waitingFor(row.automation) === 'change').length)
 
-// The tab's count is the overview's: runs and notebook sessions in progress, given only when known.
+// The tab's count is the overview's runs in progress, given only when known. Notebook sessions count
+// under Notebooks only.
 const inProgress = computed<number | null | undefined>(() => {
-  if (!groupId.value || (!shown.runs.value && !shown.notebooks.value)) return null
-  const parts = [shown.runs.value ? runs.value : null, shown.notebooks.value ? sessions.value : null]
-  if ((shown.runs.value && !runs.value) || (shown.notebooks.value && !sessions.value)) return undefined
-  if (parts.some((part) => part && part.missing.length)) return null
-  return (shown.runs.value ? runs.value!.active : 0) + (shown.notebooks.value ? sessions.value!.active : 0)
+  if (!groupId.value || !shown.runs.value) return null
+  if (!runs.value) return undefined
+  return runs.value.missing.length ? null : runs.value.active
 })
 watch([inProgress, groupId], ([value, group]) => (value === undefined ? clearProgress() : reportProgress(group, value)), { immediate: true })
 onUnmounted(clearProgress)
@@ -118,6 +117,7 @@ watch(settled, async (ready) => {
             <span><CircleX /><b>{{ formatCount(runs!.failed) }}</b> failed</span>
             <span><CircleCheck /><b>{{ formatCount(runs!.completed) }}</b> completed</span>
             <span v-if="runs!.canceled"><CircleSlash /><b>{{ formatCount(runs!.canceled) }}</b> canceled</span>
+            <span v-for="part in runs!.other" :key="part.label"><CircleDashed /><b>{{ formatCount(part.count) }}</b> {{ part.label.toLowerCase() }}</span>
           </template>
         </OverviewCell>
         <OverviewCell v-if="shown.notebooks.value" label="Notebooks" :icon="NotebookPen" tone="sky" :to="toSection('monitor-notebooks')" data-monitor-cell="notebooks">

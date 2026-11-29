@@ -1,5 +1,6 @@
 // The ready-made elements of Add to Desk. Each one reads a named source of the group in the top bar,
 // so it works in every group; elements over files start from an element kind with a chosen source.
+import { IN_PROGRESS_WHERE } from './progress'
 import type { ReadyEntry } from './ready'
 
 export const READY: ReadyEntry[] = [
@@ -12,10 +13,10 @@ export const READY: ReadyEntry[] = [
   },
   {
     name: 'Runs in progress',
-    description: 'A Number: how many runs are queued or running',
+    description: 'A Number: how many runs have not ended yet',
     kind: 'number',
     title: 'Runs in progress',
-    settings: { expr: "count() from runs\nwhere state in ('Queued', 'Running')", caption: true },
+    settings: { expr: `count() from runs\n${IN_PROGRESS_WHERE}`, caption: true },
   },
   {
     name: 'Live applets',

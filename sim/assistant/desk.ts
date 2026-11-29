@@ -2,6 +2,7 @@
 // tools and proposes one element or one change per request, as a model would: "count the failed runs",
 // "also count the canceled ones", "undo", a table of a file, a question when the request leaves it open.
 import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
+import { IN_PROGRESS as PROGRESS_STATES } from '../../src/components/workbench/progress'
 import type { DeskChoices, DeskFiles, DeskSource, DeskView } from '../../src/lib/assistant/deskTools'
 import type { Done, Step, Turn } from './script'
 
@@ -41,10 +42,10 @@ const result = (turn: Turn, name: string, input: Input): any => turn.done.find((
 const plain = (value: unknown) => String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/([`*_[\]()<>#|\\])/g, '\\$1').slice(0, 300)
 const quotedList = (values: string[]) => (values.length === 1 ? `= '${values[0]}'` : `in (${values.map((value) => `'${value}'`).join(', ')})`)
 const runsOf = (states: string[]) => `count() from runs\nwhere state ${quotedList(states)}`
-const titleOf = (states: string[]) => (same(states, ['Running', 'Queued']) ? 'Runs in progress' : `${states.join(' or ')} runs`.replace(/^(\w)(.*)$/, (_, first: string, rest: string) => first + rest.toLowerCase()))
+const titleOf = (states: string[]) => (same(states, [...PROGRESS_STATES]) ? 'Runs in progress' : `${states.join(' or ')} runs`.replace(/^(\w)(.*)$/, (_, first: string, rest: string) => first + rest.toLowerCase()))
 
 function statesIn(text: string): string[] {
-  if (IN_PROGRESS.test(text)) return ['Running', 'Queued']
+  if (IN_PROGRESS.test(text)) return [...PROGRESS_STATES]
   return STATES.filter(([words]) => words.test(text)).map(([, state]) => state)
 }
 
@@ -111,7 +112,7 @@ function fileTable(turn: Turn, path: string): Step {
 /** The answers of the question when a request leaves open what to show; each is a real request. */
 const ANSWERS: Array<[string, string[] | null]> = [
   ['How many runs failed', ['Failed']],
-  ['How many runs are in progress', ['Running', 'Queued']],
+  ['How many runs are in progress', [...PROGRESS_STATES]],
   ['How many runs completed', ['Completed']],
   ['The ten runs that ended last', null],
 ]

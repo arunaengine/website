@@ -248,7 +248,8 @@ const RUNS: NamedSource = {
   words: RUN_WORDS,
   feature: 'compute',
   every: 30,
-  read: async (context) => joined(await Promise.all([readTasks(context), readFlows(context)]), RUN_FIELDS),
+  // A notebook session is no run; the Monitor counts it under Notebooks only.
+  read: async (context) => joined(await Promise.all([readTasks(context).then((part) => ({ ...part, rows: part.rows.filter((row) => row.kind !== 'Notebook session') })), readFlows(context)]), RUN_FIELDS),
 }
 
 const FLOW_RUNS: NamedSource = {

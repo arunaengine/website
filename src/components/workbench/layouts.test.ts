@@ -117,7 +117,7 @@ describe('saving', () => {
     const id = store.add('note', { settings: { text: 'x'.repeat(5000) } })!
     await settled(store)
     expect(store.status.value).toMatchObject({ state: 'too-large' })
-    expect('message' in store.status.value && store.status.value.message).toBe('The layout Overview is too large to save: 5.5\u00a0KiB of 4\u00a0KiB. Remove a window or shorten its text.')
+    expect('message' in store.status.value && store.status.value.message).toBe('The layout Overview is too large to save: 5.6\u00a0KiB of 4\u00a0KiB. Remove a window or shorten its text.')
     expect(node.attributes['ui.desk.overview']).toBeUndefined()
     expect(store.current.value!.windows.find((spec) => spec.id === id)!.settings.text).toHaveLength(5000)
     expect(node.attributes['ui.desk.layouts']).toBeDefined()

@@ -2,6 +2,7 @@
 // portal sends it, and the Desk's real tools answer over a Desk in memory, approving each proposal.
 import { describe, expect, it } from 'vitest'
 import { deskTools } from '../../src/lib/assistant/deskTools'
+import { IN_PROGRESS_WHERE } from '../../src/components/workbench/progress'
 import type { ApprovalRequest } from '../../src/lib/assistant/types'
 import { deskBridge, type DeskPort } from '../../src/components/workbench/bridge'
 import type { LayoutSpec } from '../../src/components/workbench/types'
@@ -101,7 +102,7 @@ describe('the scripted assistant on the Desk', () => {
     expect(first.question).toEqual({ question: 'What should the new element show?', answers: ['How many runs failed', 'How many runs are in progress', 'How many runs completed', 'The ten runs that ended last'], free: false })
     expect(state.layout.windows).toEqual([])
     await answer('How many runs are in progress')
-    expect(state.layout.windows[0]).toMatchObject({ title: 'Runs in progress', settings: { expr: "count() from runs\nwhere state in ('Running', 'Queued')" } })
+    expect(state.layout.windows[0]).toMatchObject({ title: 'Runs in progress', settings: { expr: `count() from runs\n${IN_PROGRESS_WHERE}` } })
   })
 
   it('says plainly what the Desk cannot show, and passes the reader\'s message of an expression it cannot read', async () => {

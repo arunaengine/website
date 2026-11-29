@@ -14,6 +14,7 @@ import {
   Type,
 } from '@lucide/vue'
 import { asyncChunkError } from '@/lib/chunk-recovery'
+import { IN_PROGRESS_WHERE } from './progress'
 import type { WindowKind } from './types'
 
 /** One kind of window as the Desk, Add to Desk and the window frame read it. */
@@ -90,7 +91,7 @@ export const KINDS: Record<WindowKind, KindInfo> = {
     icon: List,
     size: [20, 12, 14, 6],
     tool: false,
-    defaults: () => ({ counts: true, expr: "select *\nfrom runs\nwhere state in ('Running', 'Queued')" }),
+    defaults: () => ({ counts: true, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` }),
     component: lazy(() => import('./windows/ListWindow.vue')),
   },
   note: {

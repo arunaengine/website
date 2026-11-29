@@ -7,6 +7,7 @@ import type { UserInfoResponse } from '@/lib/api'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import { arrange, firstFree, fitColumns, tidy as tidyBoxes, type Box } from './grid'
 import { KINDS } from './kinds'
+import { IN_PROGRESS_WHERE } from './progress'
 import type { LayoutSpec, WindowKind, WindowSpec } from './types'
 
 /** The key of the list of layouts, and the prefix of each layout's own key. */
@@ -29,7 +30,7 @@ function overview(): WindowSpec[] {
   return [
     { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: 15, settings: {} },
     { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: 15, settings: {} },
-    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: 15, w: 28, h: 13, settings: { counts: true, steps: false, expr: "select *\nfrom runs\nwhere state in ('Running', 'Queued')" } },
+    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: 15, w: 28, h: 13, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
     { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: 15, w: 20, h: 13, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
   ]
 }
