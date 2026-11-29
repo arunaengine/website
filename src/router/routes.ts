@@ -239,6 +239,8 @@ export function portalRoutes(): RouteRecordRaw[] {
         // Compute: runs and durable system jobs in one surface
         // (each half is feature-gated in-view)
         { path: 'compute', name: 'compute', component: () => import('@/views/ComputeView.vue'), meta: { feature: 'compute' } },
+        // The Workbench is built here, beside Compute, until it takes Compute's place.
+        { path: 'workbench', name: 'workbench', component: () => import('@/views/WorkbenchView.vue'), meta: { feature: 'compute' } },
         // The quick run wizard is gone; its link opens the Python template.
         { path: 'compute/quick', redirect: { name: 'compute-new', query: { template: 'python' } } },
         { path: 'compute/new', name: 'compute-new', component: () => import('@/views/ComputeSubmitView.vue'), meta: { feature: 'compute' } },

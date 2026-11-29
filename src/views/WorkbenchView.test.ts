@@ -1,0 +1,50 @@
+import { createSSRApp, defineComponent, h, ref, type Component } from 'vue'
+import { renderToString } from '@vue/server-renderer'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+
+const tab = (name: string) => ({ default: defineComponent(() => () => h('section', { 'data-tab': name })) })
+let WorkbenchView: Component
+
+beforeAll(async () => {
+  vi.doMock('@/components/dashboard/PageHeader.vue', () => ({
+    default: defineComponent({ props: ['title', 'description'], setup: (props) => () => h('header', `${props.title}: ${props.description}`) }),
+  }))
+  vi.doMock('@/components/compute/ComputeGates.vue', () => ({ default: defineComponent((_, { slots }) => () => slots.default?.()) }))
+  vi.doMock('@/components/workbench/DeskTab.vue', () => tab('desk'))
+  vi.doMock('@/components/workbench/CatalogTab.vue', () => tab('catalog'))
+  vi.doMock('@/components/workbench/MonitorTab.vue', () => tab('monitor'))
+  vi.doMock('@/composables/useAruna', () => ({ useAruna: () => ({ myGroups: ref([{ id: 'plant', name: 'Plant genomics' }]) }) }))
+  vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('plant') }))
+  WorkbenchView = (await import('./WorkbenchView.vue')).default
+})
+
+async function render(address: string): Promise<string> {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/app/workbench', component: WorkbenchView }] })
+  await router.push(address)
+  await router.isReady()
+  const app = createSSRApp({ render: () => h(WorkbenchView) })
+  app.use(router)
+  return renderToString(app)
+}
+
+const shown = (html: string) => ['desk', 'catalog', 'monitor'].filter((name) => html.includes(`data-tab="${name}"`))
+
+describe('the Workbench page', () => {
+  it('opens on the Desk when the address names no tab', async () => {
+    expect(shown(await render('/app/workbench'))).toEqual(['desk'])
+  })
+
+  it('opens the tab the address names', async () => {
+    expect(shown(await render('/app/workbench?tab=catalog'))).toEqual(['catalog'])
+    expect(shown(await render('/app/workbench?tab=monitor'))).toEqual(['monitor'])
+  })
+
+  it('reads an unknown tab as the Desk', async () => {
+    expect(shown(await render('/app/workbench?tab=runs'))).toEqual(['desk'])
+  })
+
+  it('names the group of the top bar under the title', async () => {
+    expect(await render('/app/workbench')).toContain('Workbench: Your Desk, the Catalog of what you can start, and the Monitor of what runs in Plant genomics.')
+  })
+})
