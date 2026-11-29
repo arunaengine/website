@@ -268,6 +268,114 @@ export interface SaveBundleResponse {
   identity_synced: boolean
 }
 
+// ── Runs ─────────────────────────────────────────────────────────────────────
+
+export type RunState = 'running' | 'waiting_for_approval' | 'needs_attention' | 'cancelling' | 'succeeded' | 'failed' | 'cancelled' | 'skipped'
+export type StageState = 'pending' | 'ready' | RunState
+
+export type TriggerEvent =
+  | { kind: 'manual'; actor: string; values: Record<string, unknown> }
+  /** `size_bytes` is null when the uploaded version could not be read. */
+  | { kind: 'data_uploaded'; bucket: string; key: string; version_id: string; path: string; size_bytes: number | null }
+  | { kind: 'run_finished'; workflow_id: string; run_id: string; status: string; outputs_count: number; applet_id?: string; outside_input: boolean; depth: number }
+  | { kind: 'applet_submission'; applet_id: string; version_id: string; pseudonym: string; guest: boolean; outside_input: boolean; bucket: string; key: string; files_count: number }
+  | { kind: 'schedule'; at: string }
+
+export interface CopiedFile {
+  source_key: string
+  source_version: string
+  dest_bucket: string
+  dest_key: string
+  dest_version: string
+  bytes: number
+}
+
+export interface StageReceipt {
+  workflow_run_id: string | null
+  outputs_count: number
+  copied: CopiedFile[]
+  dataset_id: string | null
+  notified: number | null
+  approved_by: string | null
+  rejected_by: string | null
+  expires_at: string | null
+  preview: string | null
+}
+
+export interface StageRun {
+  name: string
+  state: StageState
+  attempt: number
+  started_at: string | null
+  finished_at: string | null
+  error: string | null
+  receipt: StageReceipt
+}
+
+export interface StageResolution {
+  stage: string
+  done: boolean
+  actor: string
+  note: string | null
+  at: string
+}
+
+/** `starts` and `one_at_a_time` are limits the node checked. */
+export type CheckKind = ConditionKind | 'starts' | 'one_at_a_time'
+
+export interface ConditionCheck {
+  kind: CheckKind
+  text: string
+  held: boolean
+  why: string
+}
+
+/** One start of an automation (the node's firing). */
+export interface AutomationRun {
+  firing_id: string
+  automation_id: string
+  group_id: string
+  revision: number
+  attempt: number
+  state: RunState
+  trigger_kind: TriggerKind
+  trigger_event: TriggerEvent
+  stages: StageRun[]
+  resolutions: StageResolution[]
+  created_at: string
+  updated_at: string
+  finished_at: string | null
+  error: string | null
+  /** Why a start was skipped. */
+  reason: string | null
+  conditions_checked: ConditionCheck[]
+}
+
+export interface AutomationRunQuery {
+  group_id?: string
+  automation_id?: string
+  state?: RunState
+  cursor?: string
+  limit?: number
+}
+
+/** A matched event the node held while the automation was paused, waiting or at a limit. */
+export interface KeptEvent {
+  event_id: string
+  kind: TriggerKind
+  resource: string
+  revision: string
+  reason: string
+  kept_at: string
+  actor: string | null
+  event: TriggerEvent
+}
+
+/** A start by hand: started, or skipped because a condition did not hold (409 on the wire). */
+export type StartOutcome =
+  | { outcome: 'started'; run: AutomationRun }
+  | { outcome: 'skipped'; run: AutomationRun; message: string }
+
 // ── Refusals ─────────────────────────────────────────────────────────────────
 
 /** Why the node refused a call; `stale` means the record changed since it was read. */
@@ -404,4 +512,56 @@ export function getAutomationGraph(id: string, client: ApiClientOptions, signal?
 export function saveWorkflowBundle(body: SaveBundleRequest, client: ApiClientOptions): Promise<SaveBundleResponse> {
   const automation = { ...body.automation, spec: writable(body.automation.spec) }
   return apiRequest<SaveBundleResponse>('/compute/automations/save', send('POST', { ...body, automation }), client)
+}
+
+/** Starts it by hand once; a start the conditions stop comes back as `skipped`. */
+export async function startAutomation(id: string, values: Record<string, unknown> | null, client: ApiClientOptions): Promise<StartOutcome> {
+  try {
+    const run = await apiRequest<AutomationRun>(automationPath(id, '/start'), send('POST', values ? { values } : {}), client)
+    return { outcome: 'started', run }
+  } catch (error) {
+    const body = error instanceof ApiError && error.status === 409 ? error.details : undefined
+    if (body?.code !== 'conditions_not_met' || !body.firing) throw error
+    return { outcome: 'skipped', run: body.firing as AutomationRun, message: String(body.message ?? '') }
+  }
+}
+
+/** The matched events the node keeps, newest first; the node answers at most 100 and no cursor. */
+export async function listKeptEvents(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<KeptEvent[]> {
+  return (await apiRequest<KeptEvent[] | null>(automationPath(id, '/events'), { signal }, client)) ?? []
+}
+
+/** Starts the chosen kept events once each; the answer lists started and skipped runs. */
+export async function startKeptEvents(id: string, eventIds: string[], client: ApiClientOptions): Promise<AutomationRun[]> {
+  return (await apiRequest<AutomationRun[] | null>(automationPath(id, '/events/start'), send('POST', { event_ids: eventIds }), client)) ?? []
+}
+
+/** Runs newest first; the node needs `group_id` or `automation_id`. */
+export async function listAutomationRuns(query: AutomationRunQuery, client: ApiClientOptions, signal?: AbortSignal): Promise<CursorPage<AutomationRun>> {
+  return pageOf(await apiRequest<Partial<CursorPage<AutomationRun>>>('/compute/automation-runs', { query: { ...query }, signal }, client))
+}
+
+export function getAutomationRun(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<AutomationRun> {
+  return apiRequest<AutomationRun>(runPath(id), { signal }, client)
+}
+
+/** Cancels a run; an ended run comes back unchanged. */
+export function cancelAutomationRun(id: string, client: ApiClientOptions): Promise<AutomationRun> {
+  return apiRequest<AutomationRun>(runPath(id, '/cancel'), { method: 'POST' }, client)
+}
+
+/** Starts the failed steps again; completed steps keep their receipts. */
+export function resumeAutomationRun(id: string, client: ApiClientOptions): Promise<AutomationRun> {
+  return apiRequest<AutomationRun>(runPath(id, '/resume'), { method: 'POST' }, client)
+}
+
+/** A person's answer for a step that needs attention: `done` says whether it happened. */
+export function resolveRunStage(id: string, answer: { stage: string; done: boolean; note?: string | null }, client: ApiClientOptions): Promise<AutomationRun> {
+  return apiRequest<AutomationRun>(runPath(id, '/resolve'), send('POST', answer), client)
+}
+
+/** A group admin approves or rejects a step that waits for approval. */
+export function decideRunStage(id: string, stage: string, approve: boolean, note: string | null, client: ApiClientOptions): Promise<AutomationRun> {
+  const rest = `/stages/${encodeURIComponent(stage)}/${approve ? 'approve' : 'reject'}`
+  return apiRequest<AutomationRun>(runPath(id, rest), send('POST', note ? { note } : {}), client)
 }
