@@ -8,7 +8,7 @@ import Select from '@/components/ui/Select.vue'
 import type { AutomationTrigger, TriggerKind, Weekday } from '@/lib/api/automations'
 import { triggerProblem } from '@/lib/automations/plan'
 import { DAY_NAMES, DAYS, TRIGGER_LINES, TRIGGER_NAMES, triggerSummary } from '@/lib/automations/words'
-import { numberOf, ownZone, zoneOptions } from './fields'
+import { numberOf, ownZone, plainCopy, zoneOptions } from './fields'
 import { TRIGGER_ICONS } from './icons'
 import PartDialog from './PartDialog.vue'
 
@@ -46,7 +46,7 @@ const outsideDraft = ref(false)
 const tried = ref(false)
 watch(() => [props.open, props.kind, props.trigger] as const, ([open]) => {
   if (!open) return
-  draft.value = props.trigger ? structuredClone(props.trigger) : blank(props.kind)
+  draft.value = props.trigger ? plainCopy(props.trigger) : blank(props.kind)
   outsideDraft.value = props.outside
   tried.value = false
 }, { immediate: true })

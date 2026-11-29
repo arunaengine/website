@@ -27,3 +27,8 @@ export function numberOf(text: string | number): number | null {
   const value = Number(clean)
   return Number.isFinite(value) ? value : null
 }
+
+/** A plain copy of JSON data; also of reactive objects, which structuredClone refuses. */
+export function plainCopy<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}

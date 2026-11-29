@@ -418,7 +418,11 @@ export function useWorkflowStudio(options: StudioOptions) {
     const id = ++cardGeneration
     const epoch = sessionEpoch.value
     const missing = model.value.steps.filter((step) => !step.card && step.tool && step.version && !cards.value.has(`${step.tool}@${step.version}`))
-    if (!missing.length) return
+    // A reloaded model takes the cards this session already knows.
+    if (!missing.length) {
+      if (model.value.steps.some((step) => !step.card)) model.value = attachCards(model.value, [...cards.value.values()])
+      return
+    }
     try {
       const client = await nodeClientReady(null, epoch)
       const found = await Promise.all(missing.map((step) => getTool(step.tool, step.version, client).then(cardOf).catch(() => null)))

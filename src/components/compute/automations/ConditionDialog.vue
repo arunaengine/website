@@ -8,7 +8,7 @@ import Select from '@/components/ui/Select.vue'
 import type { AutomationCondition, CheckKind, EffectiveLimits, Weekday } from '@/lib/api/automations'
 import { conditionProblem, holdsNow } from '@/lib/automations/plan'
 import { CONDITION_LINES, CONDITION_NAMES, conditionSummary, DAY_NAMES, DAYS, limitConditionText, type LimitCondition } from '@/lib/automations/words'
-import { GIB, MIB, numberOf, ownZone, zoneOptions } from './fields'
+import { GIB, MIB, numberOf, ownZone, plainCopy, zoneOptions } from './fields'
 import { CONDITION_ICONS } from './icons'
 import PartDialog from './PartDialog.vue'
 import type { AnyCondition } from './parts'
@@ -40,7 +40,7 @@ const units = ref<{ min: number; max: number }>({ min: MIB, max: MIB })
 const tried = ref(false)
 watch(() => [props.open, props.kind, props.condition] as const, ([open]) => {
   if (!open) return
-  draft.value = props.condition ? structuredClone(props.condition) : blank(props.kind)
+  draft.value = props.condition ? plainCopy(props.condition) : blank(props.kind)
   const unitOf = (bytes?: number) => (bytes && bytes % GIB === 0 ? GIB : MIB)
   units.value = draft.value.kind === 'file' ? { min: unitOf(draft.value.min_bytes), max: unitOf(draft.value.max_bytes) } : { min: MIB, max: MIB }
   tried.value = false

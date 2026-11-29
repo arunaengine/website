@@ -8,7 +8,7 @@ import Textarea from '@/components/ui/Textarea.vue'
 import type { AutomationStage, StageWhen } from '@/lib/api/automations'
 import { OWN, stageProblem, type OwnRun, type Plan } from '@/lib/automations/plan'
 import { AUDIENCE_WORDS, STEP_NAMES, WHEN_WORDS } from '@/lib/automations/words'
-import { HOUR_MS, numberOf } from './fields'
+import { HOUR_MS, numberOf, plainCopy } from './fields'
 import { STEP_ICONS } from './icons'
 import PartDialog from './PartDialog.vue'
 import type { WorkflowChoice } from './parts'
@@ -38,7 +38,7 @@ const draft = ref<Draft>({ name: '', needs: [], when: 'passed' })
 const tried = ref(false)
 watch(() => [props.open, props.stage, props.own] as const, ([open]) => {
   if (!open) return
-  draft.value = structuredClone(props.own ?? props.stage ?? { name: '', needs: [], when: 'passed' }) as Draft
+  draft.value = plainCopy(props.own ?? props.stage ?? { name: '', needs: [], when: 'passed' }) as Draft
   draft.value.needs ??= []
   draft.value.when ??= 'passed'
   tried.value = false
@@ -97,6 +97,7 @@ function apply() {
   emit('update:open', false)
 }
 
+const HANDOVER = 'Default: {}. Use {{trigger.key}} or {{stages.<step>.<output>}} to hand files over.'
 const title = computed(() => (props.own ? 'Its tools' : STEP_NAMES[props.stage?.kind ?? 'notify']))
 const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?? 'notify']))
 </script>
@@ -214,7 +215,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
       <section v-if="kind === 'run' || kind === 'own'" class="space-y-2 border-t border-border pt-3">
         <label class="block space-y-1 text-xs font-medium text-foreground">
           Values (JSON)<Textarea class="font-mono" :model-value="text('values_json') || '{}'" @update:model-value="(value: string) => patch({ values_json: value })" />
-          <span class="block font-normal text-muted-foreground">Default: {}. Use {{ '{{trigger.key}}' }} or {{ '{{stages.<step>.<output>}}' }} to hand files over.</span>
+          <span class="block font-normal text-muted-foreground">{{ HANDOVER }}</span>
         </label>
         <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" :checked="draft.provenance_crate === true" @change="patch({ provenance_crate: !draft.provenance_crate })" />Write a provenance crate for each run</label>
       </section>
