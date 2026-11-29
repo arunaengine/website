@@ -70,7 +70,7 @@ const pageSteps = computed(() => steps.value.length > 10 ? steps.value.slice((pa
 
 <template>
   <section class="space-y-3" aria-label="Run plan">
-    <div v-if="placeable" class="flex flex-wrap items-center gap-2">
+    <div v-if="placeable && nodeOptions.length" class="flex flex-wrap items-center gap-2">
       <OptionToggle :model-value="mode" :options="MODES" aria-label="Placement" @update:model-value="setMode" />
       <Select
         v-if="mode === 'pinned'"

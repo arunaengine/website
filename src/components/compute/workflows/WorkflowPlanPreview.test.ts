@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it } from 'vitest'
 import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
@@ -23,6 +23,8 @@ const Notice = defineComponent({
   setup: (props, { slots }) => () => h('aside', [props.title, slots.default?.()]),
 })
 const Empty = defineComponent(() => () => null)
+const Toggle = defineComponent(() => () => h('div', { 'data-placement': '' }))
+const targets = ref<Array<{ nodeId: string }>>([])
 
 const Preview = compileClientComponent(new URL('./WorkflowPlanPreview.vue', import.meta.url), {
   vue: VueRuntime,
@@ -30,10 +32,10 @@ const Preview = compileClientComponent(new URL('./WorkflowPlanPreview.vue', impo
   '@/components/ui/ListPager.vue': moduleDefault(Pager),
   '@/components/ui/NodeLabel.vue': moduleDefault(NodeLabel),
   '@/components/ui/Notice.vue': moduleDefault(Notice),
-  '@/components/ui/OptionToggle.vue': moduleDefault(Empty),
+  '@/components/ui/OptionToggle.vue': moduleDefault(Toggle),
   '@/components/ui/Select.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: { value: [] }, displayName: (id: string) => id }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets, displayName: (id: string) => id }) },
   '@/composables/useWorkflowLaunch': {},
   '@/lib/api/workflows': {},
   '@/lib/formatCount': FormatCount,
@@ -55,6 +57,19 @@ async function render(shown: WorkflowRunPlan, earlier = '', startable = true) {
 }
 
 describe('the plan preview', () => {
+  it('offers the choice of a node only when there is a node to pick', async () => {
+    const placement = (root: Parameters<typeof nodes>[0]) => nodes(root).some((node) => node.props['data-placement'] !== undefined)
+    targets.value = []
+    const none = await render(plan([step('align')]))
+    expect(placement(none.mounted.root)).toBe(false)
+    none.mounted.app.unmount()
+    targets.value = [{ nodeId: 'node-2' }]
+    const one = await render(plan([step('align')]))
+    expect(placement(one.mounted.root)).toBe(true)
+    one.mounted.app.unmount()
+    targets.value = []
+  })
+
   it('is ready to start and says in plain words that the run stays next to its data', async () => {
     const { mounted, banner, sentence, text } = await render(plan([step('align'), step('count')]))
 
