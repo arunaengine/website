@@ -1,6 +1,7 @@
 // The scripted example assistant: it reads the last request and the tool results of this turn,
 // then answers with one prepared step. Tool results are data: only fields are read from them.
 import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
+import { studioStep, studioTurn } from './studio'
 
 type Input = Record<string, unknown>
 
@@ -20,6 +21,8 @@ export interface Turn {
   done: Done[]
   /** No assistant message came before, so this is the first reply of the chat. */
   first: boolean
+  /** What the assistant said last before this request. */
+  previous?: string
   tools: Set<string>
   now: number
 }
@@ -36,6 +39,7 @@ export const ABILITIES = [
   'how do I create a bucket',
   'how do I show this table to others',
   'how do I check my reads',
+  'in the Workflow Studio: check new reads every night',
 ]
 const STOP = new Set(['the', 'and', 'for', 'from', 'with', 'files', 'file', 'dataset', 'datasets', 'create', 'make', 'new', 'start', 'run', 'tool', 'on', 'my', 'all', 'some', 'please', 'bucket', 'folder', 'called', 'named', 'find', 'search', 'about', 'what', 'where', 'can', 'you', 'count', 'lines', 'of', 'in', 'a', 'an'])
 
@@ -336,7 +340,8 @@ const PLANS: Record<Intent, (plan: Plan) => Step> = {
 export function nextStep(turn: Turn): Step {
   const intent = intentOf(turn.asked)
   let step: Step
-  if (!intent) step = say(`This example assistant answers only prepared requests. It can answer:\n\n${ABILITIES.map((entry) => `- ${entry}`).join('\n')}`)
+  if (studioTurn(turn)) step = studioStep(turn)
+  else if (!intent) step = say(`This example assistant answers only prepared requests. It can answer:\n\n${ABILITIES.map((entry) => `- ${entry}`).join('\n')}`)
   else if (NEEDS[intent].some((name) => !turn.tools.has(name))) step = say('The node tools are not available in this chat, so this example cannot read or change the realm.')
   else step = PLANS[intent](new Plan(turn))
   if (!turn.first) return step
