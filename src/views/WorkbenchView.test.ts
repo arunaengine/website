@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 const tab = (name: string) => ({ default: defineComponent(() => () => h('section', { 'data-tab': name })) })
+const inProgress = ref<number | null>(null)
 let WorkbenchView: Component
 
 beforeAll(async () => {
@@ -14,6 +15,7 @@ beforeAll(async () => {
   vi.doMock('@/components/workbench/DeskTab.vue', () => tab('desk'))
   vi.doMock('@/components/workbench/CatalogTab.vue', () => tab('catalog'))
   vi.doMock('@/components/workbench/MonitorTab.vue', () => tab('monitor'))
+  vi.doMock('@/components/workbench/monitor', () => ({ useInProgress: () => inProgress }))
   vi.doMock('@/composables/useAruna', () => ({ useAruna: () => ({ myGroups: ref([{ id: 'plant', name: 'Plant genomics' }]) }) }))
   vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('plant') }))
   WorkbenchView = (await import('./WorkbenchView.vue')).default
@@ -46,5 +48,14 @@ describe('the Workbench page', () => {
 
   it('names the group of the top bar under the title', async () => {
     expect(await render('/app/workbench')).toContain('Workbench: Your Desk, the Catalog of what you can start, and the Monitor of what runs in Plant genomics.')
+  })
+
+  it('shows the count of what is in progress on the Monitor tab, and nothing while it is none or not known', async () => {
+    inProgress.value = 3
+    expect(await render('/app/workbench')).toContain('3 in progress')
+    for (const value of [0, null]) {
+      inProgress.value = value
+      expect(await render('/app/workbench')).not.toContain('in progress')
+    }
   })
 })
