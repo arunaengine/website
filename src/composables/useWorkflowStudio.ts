@@ -88,6 +88,8 @@ export interface StudioDiagnostic {
   message: string
   node?: string
   edge?: string
+  /** The field of the step the node's check names, such as `extra_args`. */
+  field?: string
   file?: string
   line?: number
   /** Where it came from: the YAML reader, the live check or the node. */
@@ -132,6 +134,7 @@ export function cardOf(tool: ToolSummary): ToolCard {
     inputs: tool.inputs ?? [],
     outputs: tool.outputs ?? [],
     parameters: tool.parameters,
+    runsCommand: Boolean(tool.command),
   }
 }
 
@@ -994,6 +997,7 @@ export function useWorkflowStudio(options: StudioOptions) {
         message: diagnostic.message,
         node: diagnostic.node ?? undefined,
         edge: diagnostic.edge ?? undefined,
+        field: diagnostic.code ?? undefined,
         file: diagnostic.file ?? undefined,
         line: diagnostic.line ?? undefined,
         source: 'node',

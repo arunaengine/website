@@ -37,4 +37,17 @@ describe('the problems bar', () => {
     expect(text).toContain('1 error')
     expect(text.indexOf('first message')).toBeLessThan(text.indexOf('late message'))
   })
+
+  it('names the line of an extra_args problem and hands it on whole when clicked', async () => {
+    const entry: StudioDiagnostic = { key: 'server:0', severity: 'error', message: 'step run: extra_args requires a container tool with a command', node: 'run', field: 'extra_args', line: 12, source: 'node' }
+    const jumped: StudioDiagnostic[] = []
+    const mounted = await mountApp(Strip, { props: { diagnostics: [entry], onJump: (value: StudioDiagnostic) => jumped.push(value) } })
+    await flush()
+    await click(button(mounted.root, 'Problems'))
+
+    const row = button(mounted.root, 'error')
+    expect(content(row)).toContain('line 12')
+    await click(row)
+    expect(jumped).toEqual([entry])
+  })
 })

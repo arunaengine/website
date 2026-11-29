@@ -121,6 +121,21 @@ describe('composed model round trip', () => {
     expect(document['x-owner']).toBe('lab-7')
   })
 
+  it('reads, edits and drops the extra arguments of a step, and keeps a value it cannot read', () => {
+    const source = 'uwe_version: "1"\nname: s\nsteps:\n  run:\n    tool: sorter\n    extra_args:\n      - "-u"\n    aruna:\n      later: true\n'
+    const { model } = readWorkflowText(source)
+    expect(model.steps[0].extraArgs).toEqual(['-u'])
+    const steps = (next: typeof model) => toDocument(next).steps as Record<string, Record<string, unknown>>
+    const edited = steps(updateStep(model, 'run', { extraArgs: ['-u', '--stable'] }))
+    expect(Object.keys(edited.run)).toEqual(['tool', 'extra_args', 'aruna'])
+    expect(edited.run.extra_args).toEqual(['-u', '--stable'])
+    expect(steps(updateStep(model, 'run', { extraArgs: [] })).run).not.toHaveProperty('extra_args')
+
+    const malformed = readWorkflowText('steps:\n  run:\n    tool: sorter\n    extra_args: "-u"\n').model
+    expect(malformed.steps[0].extraArgs).toBeUndefined()
+    expect(steps(malformed).run.extra_args).toBe('-u')
+  })
+
   it('lists what does not read as a composed workflow', () => {
     expect(readWorkflowText('uwe_version: "2"\nsteps:\n  a: {}\n').problems).toEqual([
       'uwe_version 2 is not known; this reader knows 1',

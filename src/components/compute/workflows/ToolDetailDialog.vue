@@ -32,6 +32,12 @@ const parameters = computed(() => {
   const schema = props.tool?.parameters as { properties?: Record<string, { default?: unknown }> } | null | undefined
   return Object.entries(schema?.properties ?? {}).map(([name, part]) => (part?.default !== undefined ? `${name} (${JSON.stringify(part.default)})` : name))
 })
+// The fixed words of the command, quoted where a word holds a space, and the flags of its parameters.
+const command = computed(() => (props.tool?.command?.base ?? []).map((word) => (/\s/.test(word) || !word ? JSON.stringify(word) : word)).join(' '))
+const flags = computed(() => Object.entries(props.tool?.command?.bindings ?? {})
+  .filter(([, binding]) => binding?.prefix)
+  .sort(([, left], [, right]) => (left.position ?? 0) - (right.position ?? 0))
+  .map(([name, binding]) => `${binding.prefix} ${name}`))
 
 // Tools that read an output of this one, from the node's suggestions for each output port.
 const next = shallowRef<Array<{ tool: ToolSummary; port: string; from: string }>>([])
@@ -91,6 +97,14 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
         <dd>{{ CURATION[tool.curation ?? 'unchecked'] }}</dd>
         <dt class="text-muted-foreground">Image</dt>
         <dd class="min-w-0 font-mono text-xs" :title="tool.image ?? undefined">{{ tool.image ? truncateMiddle(tool.image, 34, 20) : 'Not stated' }}</dd>
+        <template v-if="command">
+          <dt class="text-muted-foreground">Command</dt>
+          <dd class="min-w-0 break-words font-mono text-xs" data-tool-command>{{ command }}</dd>
+        </template>
+        <template v-if="flags.length">
+          <dt class="text-muted-foreground">Flags</dt>
+          <dd class="min-w-0 break-words font-mono text-xs" data-tool-flags>{{ flags.join(', ') }}</dd>
+        </template>
         <dt class="text-muted-foreground">Parameters</dt>
         <dd class="min-w-0 break-words font-mono text-xs">{{ parameters.length ? parameters.join(', ') : 'None' }}</dd>
       </dl>

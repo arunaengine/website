@@ -54,6 +54,9 @@ const stepId = ref('')
 const parameters = shallowRef<JsonObject>({})
 const parametersText = ref('{}')
 const parametersError = ref<string | null>(null)
+// Extra arguments, one per line; the step keeps what it read until the text here changes.
+const extraText = ref('')
+const extraStart = ref('')
 const settings = ref<StepSettings>({})
 const environment = ref<'container' | 'conda'>('container')
 const showHidden = ref(false)
@@ -87,6 +90,7 @@ watch(() => [props.open, props.nodeId], () => {
     stepId.value = step.value.id
     parameters.value = { ...(step.value.parameters ?? {}) }
     parametersText.value = JSON.stringify(step.value.parameters ?? {}, null, 2)
+    extraText.value = extraStart.value = (step.value.extraArgs ?? []).join('\n')
     settings.value = { ...step.value.settings }
     environment.value = step.value.settings.conda && !step.value.settings.container ? 'conda' : 'container'
   }
@@ -110,6 +114,8 @@ const schema = computed(() => {
 const fields = computed<FormField[]>(() => (schema.value ? leafFields(buildForm(schema.value, parameters.value)).filter((field) => field.pointer !== '') : []))
 const shownFields = computed(() => fields.value.filter((field) => showHidden.value || !field.hidden))
 const hiddenCount = computed(() => fields.value.filter((field) => field.hidden).length)
+const extraUnread = computed(() => Boolean(step.value && step.value.extraArgs === undefined && step.value.raw.extra_args !== undefined))
+const extraShown = computed(() => Boolean(step.value?.card?.runsCommand || step.value?.extraArgs?.length || extraUnread.value))
 
 function fieldText(field: FormField): string {
   const value = valueAt(parameters.value, field.pointer)
@@ -186,9 +192,10 @@ function applyStep(): ComposedModel | null {
   // The environment shown is the one kept; the other is cleared.
   const kept: StepSettings = { ...settings.value, ...(environment.value === 'container' ? { conda: undefined } : { container: undefined }) }
   const cleaned = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined)) as StepSettings
+  const extraArgs = extraText.value === extraStart.value ? step.value.extraArgs : extraText.value.split('\n').map((word) => word.trim()).filter(Boolean)
   next = {
     ...next,
-    steps: next.steps.map((entry) => (entry.id === step.value!.id ? { ...entry, parameters: Object.keys(parameters.value).length ? parameters.value : undefined, settings: cleaned } : entry)),
+    steps: next.steps.map((entry) => (entry.id === step.value!.id ? { ...entry, parameters: Object.keys(parameters.value).length ? parameters.value : undefined, extraArgs, settings: cleaned } : entry)),
   }
   const wanted = stepId.value.trim()
   if (wanted !== step.value.id) {
@@ -300,6 +307,11 @@ const title = computed(() => {
             <Textarea v-model="parametersText" class="min-h-40 font-mono text-xs" :invalid="parametersError ? 'error' : undefined" />
             <Notice v-if="parametersError" tone="error">{{ parametersError }}</Notice>
           </template>
+          <label v-if="extraShown" class="block max-w-xl space-y-1 text-xs font-medium text-foreground" data-extra-args>
+            Extra arguments
+            <Textarea v-model="extraText" class="min-h-20 font-mono text-xs" placeholder="--unique" aria-label="Extra arguments" />
+            <span class="block text-[11px] font-normal text-muted-foreground">{{ extraUnread ? 'The text holds them in another form. Typing here replaces it.' : 'One per line, added after the command of the tool.' }}</span>
+          </label>
         </TabsContent>
 
         <TabsContent value="environment" class="mt-4 space-y-3">

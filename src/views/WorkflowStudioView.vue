@@ -435,6 +435,11 @@ function jumpTo(entry: StudioDiagnostic) {
     if (edge) inspecting.value = edge
     return
   }
+  // Extra arguments are edited in the step's settings, so the problem opens them.
+  if (entry.field === 'extra_args' && entry.node && studio.editable.value && studio.model.value.steps.some((step) => step.id === entry.node)) {
+    configuring.value = entry.node
+    return
+  }
   if (entry.node) {
     if (!showCanvas.value) setMode('split')
     focus.value = null

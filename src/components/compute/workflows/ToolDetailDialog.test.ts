@@ -62,6 +62,23 @@ describe('the details of a catalog tool', () => {
     mounted.app.unmount()
   })
 
+  it('shows the command and its flags of a container tool, and no command row without one', async () => {
+    suggestTools.mockReset().mockResolvedValue([])
+    const sorter = tool('sorter', { command: { base: ['sort', 'a b'], bindings: { unique: { prefix: '-u', position: 2 }, threads: { prefix: '--parallel', position: 1 }, lines: {} } } })
+    const mounted = await mountApp(Detail, { props: { open: true, tool: sorter, groupId: 'g1', editable: false } })
+    await settle()
+    const find = (key: string) => nodes(mounted.root).find((node) => node.props[key] !== undefined)
+    expect(content(find('data-tool-command')!)).toBe('sort "a b"')
+    expect(content(find('data-tool-flags')!)).toBe('--parallel threads, -u unique')
+    mounted.app.unmount()
+
+    const plain = await mountApp(Detail, { props: { open: true, tool: tool('plain'), groupId: 'g1', editable: false } })
+    await settle()
+    expect(content(plain.root)).not.toContain('Command')
+    expect(content(plain.root)).not.toContain('Flags')
+    plain.app.unmount()
+  })
+
   it('says the fitting tools could not be read instead of claiming there are none', async () => {
     suggestTools.mockReset().mockRejectedValue(new Error('node down'))
     const mounted = await mountApp(Detail, { props: { open: true, tool: tool('fastp'), groupId: 'g1', editable: true } })

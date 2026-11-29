@@ -321,6 +321,45 @@ describe('workflow studio', () => {
     }
   })
 
+  it('adds extra arguments to a step of a command tool and saves them as extra_args', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', { ...tool('sorter', 'uwe'), command: { base: ['sort'] } })
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    canvas.emit?.('configure', 'fastqc')
+    await flush()
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Extra arguments')).toBe(false)
+    await click(button(root, 'Cancel'))
+
+    canvas.emit?.('configure', 'sorter')
+    await flush()
+    const field = nodes(root).find((node) => node.props['aria-label'] === 'Extra arguments')!
+    ;(field.props['onUpdate:modelValue'] as (value: string) => void)(' -u \n\n--stable')
+    await flush()
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Sort', '')
+    await flush()
+
+    const body = vi.mocked(Api.createWorkflow).mock.calls[0]![0] as { uwe_yaml?: string }
+    const steps = ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps
+    expect(steps.find((step) => step.id === 'sorter')?.extraArgs).toEqual(['-u', '--stable'])
+    expect(steps.find((step) => step.id === 'fastqc')?.raw).not.toHaveProperty('extra_args')
+  })
+
+  it('opens the step settings for a problem the node names in extra_args', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('plain', 'uwe'))
+    await flush()
+    const strip = nodes(root).find((node) => typeof node.props.onJump === 'function')!
+    ;(strip.props.onJump as (entry: unknown) => void)({ key: 'server:0', severity: 'error', message: 'step plain: extra_args requires a container tool', node: 'plain', field: 'extra_args', line: 12, source: 'node' })
+    await flush()
+
+    const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
+    expect(content(dialog)).toContain('Step plain')
+    expect(nodes(dialog).some((node) => node.props['aria-label'] === 'Extra arguments')).toBe(false)
+  })
+
   it('asks before leaving unsaved changes and leaves after discard', async () => {
     const { root } = await mountStudio()
     expect(leaveGuard.current?.({ fullPath: '/app/compute' })).toBe(true)

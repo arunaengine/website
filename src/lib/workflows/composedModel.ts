@@ -41,6 +41,8 @@ export interface ToolCard {
   outputs: OutputPortDef[]
   /** The JSON Schema of the tool's parameters. */
   parameters?: unknown
+  /** The tool builds its own container command, so a step may add extra arguments. */
+  runsCommand?: boolean
 }
 
 export interface End {
@@ -84,6 +86,8 @@ export interface ModelStep {
   tool: string
   version: string
   parameters?: JsonObject
+  /** The words added after the tool's command; unset while `extra_args` is absent or not a list of texts. */
+  extraArgs?: string[]
   settings: StepSettings
   raw: JsonObject
   card?: ToolCard
@@ -182,6 +186,7 @@ export function fromDocument(document: Json): ReadResult {
       tool: tool ?? '',
       version,
       parameters: isJsonObject(step.parameters) ? step.parameters : undefined,
+      extraArgs: Array.isArray(step.extra_args) && step.extra_args.every((word) => typeof word === 'string') ? (step.extra_args as string[]) : undefined,
       settings: readSettings(step[SETTINGS_KEY]),
       raw: step,
     })
@@ -365,6 +370,8 @@ function stepJson(step: ModelStep, model: ComposedModel): JsonObject {
     ['version', has(raw, 'version') && String(raw.version) === step.version ? raw.version : step.version || undefined],
     ['in', wired.length ? ordered(raw.in, wired) : undefined],
     ['parameters', parameters],
+    // A value that does not read as a list stays as written, so the node's check can name it.
+    ['extra_args', step.extraArgs === undefined ? raw.extra_args : step.extraArgs.length ? step.extraArgs : undefined],
     [SETTINGS_KEY, settingsJson(step.settings, raw[SETTINGS_KEY])],
   ])
 }

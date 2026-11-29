@@ -122,6 +122,7 @@ export interface WorkflowPatch {
 export interface WorkflowDiagnostic {
   severity: 'error' | 'warning' | 'info'
   message: string
+  /** The field of the step the message is about, such as `extra_args`. */
   code?: string | null
   file?: string | null
   line?: number | null
@@ -331,7 +332,20 @@ export interface ToolSummary {
   inputs: InputPortDef[]
   outputs: OutputPortDef[]
   parameters?: unknown
+  /** The container command template and its parameter bindings, when the tool defines one. */
+  command?: ToolCommand | null
   operations?: string[]
+}
+
+/** How a container tool builds its command line, as uwe's tool definition writes it. */
+export interface ToolCommand {
+  /** The executable and fixed arguments, like `["samtools", "sort"]`. */
+  base?: string[]
+  arguments?: unknown[]
+  /** Command line bindings of parameters, by parameter name. */
+  bindings?: Record<string, { position?: number; prefix?: string; separate?: boolean; separator?: string }>
+  stdout?: string
+  stderr?: string
 }
 
 export interface ToolDetail extends ToolSummary {
