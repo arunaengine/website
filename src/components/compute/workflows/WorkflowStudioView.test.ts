@@ -480,4 +480,28 @@ describe('what starts a workflow', () => {
     expect(canvasNodes().some((node) => node.id === 'trigger:0')).toBe(false)
     expect(nodes(root).some((node) => node.props['data-StudioParts'])).toBe(false)
   })
+
+  it('takes a new draft back once the account is known after a reload', async () => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal('window', {
+      sessionStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
+    try {
+      const blank = ComposedModel.workflowText(ComposedModel.blankModel('workflow'))
+      const plan = { ...Plan.blankPlan(), triggers: [{ kind: 'schedule', every: 'day', at: '02:00', zone: 'UTC' }] }
+      stored.set('aruna.workflow.draft:u1:new', JSON.stringify({ language: 'uwe', name: '', groupId: 'g1', text: blank, files: [], savedText: blank, positions: {}, plan, savedPlan: JSON.stringify(Plan.blankPlan()) }))
+      aruna.userInfo.value = null
+      const { root } = await mountStudio()
+      aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
+      await flush()
+
+      expect(text(root)).toContain('Your unsaved changes from this session are back.')
+      expect(stored.has('aruna.workflow.draft:u1:new')).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
+

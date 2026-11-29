@@ -679,6 +679,10 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   watch([options.workflowId, () => options.automationId?.(), () => options.copyOf?.(), sessionEpoch], () => void load(), { immediate: true })
+  // After a reload the account is known only later; its draft is taken then, before anything writes over it.
+  watch(draftKey, () => {
+    if (loadState.value === 'ready' && !dirty.value) takeDraft()
+  })
 
   // ── Saving ────────────────────────────────────────────────────────────────
 
