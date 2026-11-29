@@ -16,6 +16,7 @@ import { activeGroupId } from '@/composables/useGroupSelection'
 import type { Applet } from '@/lib/api/applets'
 import { appletState } from '@/lib/applets/states'
 import type { ListRow } from '@/lib/automations/listing'
+import type { PortalFeature } from '@/lib/features'
 import { waitingFor } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
 import {
@@ -38,6 +39,7 @@ import {
 } from '@lucide/vue'
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
+import { useOffWords } from './switched'
 
 const props = defineProps<{ refreshRevision?: number }>()
 const route = useRoute()
@@ -45,6 +47,9 @@ const shown = useMonitorShown()
 const { myGroups } = useAruna()
 const groupId = computed(() => activeGroupId.value ?? '')
 const groupName = computed(() => myGroups.value.find((group) => group.id === groupId.value)?.name ?? '')
+// An address of a section whose feature is off for the group says so, instead of showing nothing.
+const SECTION_FEATURES: Record<string, PortalFeature> = { '#monitor-notebooks': 'notebooks', '#monitor-applets': 'applets', '#monitor-workflows': 'workflows' }
+const offWords = useOffWords(() => SECTION_FEATURES[route.hash] ?? null)
 
 // What each section hands up; null while it loads or after the group changed.
 const runs = ref<RunTally | null>(null)
@@ -98,6 +103,7 @@ watch(settled, async (ready) => {
   <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group in the top bar to see what runs in it.</Notice>
   <!-- A scroll area holds its own hidden labels, which would otherwise widen the page. -->
   <div v-else class="space-y-10 [&_.overflow-x-auto]:relative" data-monitor>
+    <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
     <section aria-labelledby="monitor-overview">
       <SectionHeading id="monitor-overview" title="Overview" :icon="Gauge" class="!mb-2" />
       <p v-if="shown.tes.value" class="mb-4 text-[13px] text-muted-foreground">Workflow runs are those of {{ groupName || 'the group' }}. Tool runs and notebook sessions are only your own.</p>

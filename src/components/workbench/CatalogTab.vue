@@ -30,11 +30,13 @@ import { formatCount } from '@/lib/formatCount'
 import { onWake } from '@/lib/poll'
 import type { SavedRun } from '@/lib/savedRuns'
 import { errorMessage } from '@/lib/utils'
+import type { PortalFeature } from '@/lib/features'
 import CatalogDetails from './CatalogDetails.vue'
 import CreateCards from './CreateCards.vue'
 import { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog, type CatalogItem, type CatalogKind } from './catalog'
 import { useDeskLayouts } from './layouts'
 import { usePins } from './pins'
+import { useOffWords } from './switched'
 
 const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
   workflow: { icon: GitBranch, tone: 'aqua' },
@@ -56,6 +58,9 @@ const creates = ref(0)
 
 const offered = computed(() => CATALOG_KINDS.filter((entry) => catalog.kinds.value[entry.kind]))
 const kind = useRouteTab(['all', ...CATALOG_KINDS.map((entry) => entry.kind)], 'all', 'kind')
+// An address of a kind whose feature is off for the group says so, instead of an empty list.
+const KIND_FEATURES: Partial<Record<CatalogKind, PortalFeature>> = { workflow: 'workflows', notebook: 'notebooks', applet: 'applets' }
+const offWords = useOffWords(() => KIND_FEATURES[kind.value as CatalogKind] ?? null)
 const text = ref('')
 const from = ref<string[]>([])
 const levels = ref<string[]>([])
@@ -190,6 +195,7 @@ onBeforeUnmount(stopWake)
 <template>
   <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group in the top bar to see what you can start in it.</Notice>
   <template v-else>
+    <Notice v-if="offWords" tone="info" class="mb-4" data-feature-off>{{ offWords }}</Notice>
     <section v-show="creates > 0" class="mb-8" aria-labelledby="catalog-create">
       <SectionHeading id="catalog-create" title="Create" :icon="CirclePlus">
         <template #actions>
