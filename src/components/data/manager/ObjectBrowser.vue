@@ -28,6 +28,7 @@ import SelectionBar from '@/components/data/manager/SelectionBar.vue'
 import TransferDialog from '@/components/data/manager/TransferDialog.vue'
 import WatchButton from '@/components/watches/WatchButton.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
+import MountButton from '@/components/mounts/MountButton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { isDesktop, realmWebsite } from '@/lib/desktop'
@@ -681,6 +682,7 @@ async function onDrop(event: DragEvent) {
               </Button>
             </span>
           </Tooltip>
+          <MountButton v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" />
           <!-- The count of syncs and placement policies; the settings page names them. -->
           <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
             <Button variant="outline" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">

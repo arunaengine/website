@@ -268,6 +268,7 @@ export function objectBrowser(): Component {
       '@/components/data/manager/ArchiveDialog.vue': moduleDefault(Slotted('dialog')),
       '@/components/watches/WatchButton.vue': moduleDefault(Slotted('button')),
       '@/components/storage/KeyedReadNotice.vue': moduleDefault(Slotted('aside')),
+      '@/components/mounts/MountButton.vue': moduleDefault(Slotted('span')),
       '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
       '@/lib/desktop': { isDesktop: () => desktopMode.on, realmWebsite: () => desktopMode.website },
       '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false) }) },
