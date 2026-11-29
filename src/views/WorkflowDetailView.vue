@@ -121,6 +121,9 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
         <Button v-if="editable" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }">Edit</RouterLink>
         </Button>
+        <Button v-if="canWrite && workflow.language !== 'uwe'" variant="outline" size="sm" as-child>
+          <RouterLink :to="{ name: 'workflow-import', query: { into: workflowId } }">Import a newer version</RouterLink>
+        </Button>
         <Button v-if="version" size="sm" as-child>
           <RouterLink :to="runRoute"><Play class="size-3.5" /> Run</RouterLink>
         </Button>
