@@ -1,0 +1,83 @@
+// The lines a person copies to mount a bucket, as the node's docs/deployment.md gives them.
+// No secret is ever part of a line: SMB asks for the key's secret, NFS needs none.
+
+export type System = 'windows' | 'mac' | 'linux'
+
+/** The client side of NFS with mutual TLS, once per computer (ktls-utils). */
+export const TLS_SETUP = [
+  "sudo tee -a /etc/tlshd.conf <<'EOF'",
+  '[authenticate.client]',
+  'x509.certificate= /etc/aruna/host.crt',
+  'x509.private_key= /etc/aruna/host.key',
+  'EOF',
+  'sudo systemctl restart tlshd',
+].join('\n')
+
+const NFS_OPTIONS = 'nfsvers=4.1,xprtsec=mtls,hard'
+
+/** A local folder name for a bucket and folder, such as /mnt/lab-data-raw. */
+export function mountFolder(bucket: string, prefix?: string | null): string {
+  const name = `${bucket}${prefix ? `-${prefix}` : ''}`.replace(/[^a-z0-9]+/gi, '-').replace(/-+$/, '')
+  return `/mnt/${name}`
+}
+
+export function nfsLines(server: string, mountId: string, folder: string) {
+  const source = `${server}:/m/${mountId}`
+  return {
+    mount: `sudo mkdir -p ${folder}\nsudo mount -t nfs -o ${NFS_OPTIONS} ${source} ${folder}`,
+    fstab: `${source} ${folder} nfs ${NFS_OPTIONS},_netdev 0 0`,
+    unmount: `sudo umount ${folder}`,
+  }
+}
+
+function trimmed(prefix?: string | null): string {
+  return (prefix ?? '').replace(/^\/+|\/+$/g, '')
+}
+
+export function smbLines(system: Exclude<System, 'linux'>, server: string, bucket: string, accessKey: string, prefix?: string | null) {
+  const folder = trimmed(prefix)
+  if (system === 'windows') {
+    const share = `\\\\${server}\\${bucket}${folder ? `\\${folder.replace(/\//g, '\\')}` : ''}`
+    return { address: share, connect: `net use Z: ${share} /user:${accessKey} /persistent:no`, disconnect: 'net use Z: /delete' }
+  }
+  const local = `~/${bucket}`
+  return {
+    address: `smb://${server}/${bucket}${folder ? `/${folder}` : ''}`,
+    connect: `mkdir -p ${local}\nmount_smbfs //${accessKey}@${server}/${bucket} ${local}`,
+    disconnect: `umount ${local}`,
+  }
+}
+
+/** Key, certificate and the signed enrollment text, made on the computer; the key never leaves it. */
+export function enrollLines(userId: string, rotate: boolean) {
+  const base = rotate ? 'host-new' : 'host'
+  const make = [
+    'sudo mkdir -p /etc/aruna',
+    `sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/${base}.key`,
+    `sudo openssl req -new -x509 -key /etc/aruna/${base}.key -out /etc/aruna/${base}.crt -days 365 -subj "/CN=$(hostname)"`,
+    `cat /etc/aruna/${base}.crt`,
+  ].join('\n')
+  const sign = [
+    `FP=$(openssl x509 -in /etc/aruna/${base}.crt -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d" " -f1)`,
+    `printf "aruna-nfs-host-enroll-v1:${userId}:%s" "$FP" > ~/aruna-enroll.txt`,
+    `sudo openssl pkeyutl -sign -inkey /etc/aruna/${base}.key -rawin -in ~/aruna-enroll.txt | base64 -w0; echo`,
+  ].join('\n')
+  return { make, sign }
+}
+
+export const ROTATE_FINISH = [
+  'sudo mv /etc/aruna/host-new.key /etc/aruna/host.key',
+  'sudo mv /etc/aruna/host-new.crt /etc/aruna/host.crt',
+  'sudo systemctl restart tlshd',
+].join('\n')
+
+/** The notebook cell that lists the mounted folder. */
+export function notebookCell(folder: string | null, bucket: string): string {
+  const path = folder ? `Path("${folder}")` : `Path.home() / "Aruna" / "${bucket}"`
+  return ['from pathlib import Path', ...(folder ? [] : ['# Use the folder or drive from step 1']), `folder = ${path}`, 'sorted(p.name for p in folder.iterdir())'].join('\n')
+}
+
+/** The DockerSpawner volume that gives each user's server the folder the hub mounted. */
+export function hubVolume(hostFolder: string, bucket: string, readOnly: boolean): string {
+  return `c.DockerSpawner.volumes = {\n    "${hostFolder}": {"bind": "/home/jovyan/aruna/${bucket}", "mode": "${readOnly ? 'ro' : 'rw'}"},\n}`
+}

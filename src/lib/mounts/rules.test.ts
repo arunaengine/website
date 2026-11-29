@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { ApiError, type S3CredentialSummary } from '@/lib/api'
+import { badNetwork, blocker, bucketKeys, guessSystem, mountAccess, parseMode, refusal, rememberPlace, startPlace } from './rules'
+
+const key = (change: Partial<S3CredentialSummary> = {}): S3CredentialSummary => ({
+  access_key_id: 'AK1',
+  group_id: 'G1',
+  expires_at: '2027-01-01T00:00:00Z',
+  issued_by: 'n2',
+  path_restrictions: [],
+  status: 'active',
+  ...change,
+})
+
+const facts = { name: 'lab', distributed: false, locked: false, reachable: true, nodeName: 'Marburg storage' }
+
+describe('mount rules', () => {
+  it('starts on the remembered place, else on the system of the browser', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (name: string) => store.get(name) ?? null, setItem: (name: string, value: string) => void store.set(name, value) }
+    expect(startPlace(storage, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)')).toBe('mac')
+    rememberPlace(storage, 'jupyter')
+    expect(startPlace(storage, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)')).toBe('jupyter')
+    store.set('aruna:mount-place', 'amiga')
+    expect(startPlace(storage, 'Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux')
+    const broken = { getItem: () => { throw new Error('blocked') } }
+    expect(startPlace(broken, 'Something unknown')).toBe('windows')
+    expect(guessSystem('Mozilla/5.0 (Linux; Android 14)')).toBe('windows')
+  })
+
+  it('makes every mount of a person who may only read read only, with the reason', () => {
+    expect(mountAccess(false, 'Plant genomics', key())).toEqual({ readOnly: true, reason: 'You may only read in Plant genomics.' })
+    const reading = key({ path_restrictions: [{ pattern: '/r/g/G1/data/**', permission: 'Read' }] })
+    expect(mountAccess(true, 'Plant genomics', reading).readOnly).toBe(true)
+    expect(mountAccess(true, 'Plant genomics', key()).readOnly).toBe(false)
+    const mixed = key({ path_restrictions: [{ pattern: 'a/**', permission: 'read' }, { pattern: 'b/**', permission: 'WRITE' }] })
+    expect(mountAccess(true, 'Plant genomics', mixed).readOnly).toBe(false)
+  })
+
+  it('offers only live keys of the bucket group', () => {
+    const now = Date.parse('2026-11-29T00:00:00Z')
+    const keys = [key(), key({ access_key_id: 'AK2', status: 'revoked' }), key({ access_key_id: 'AK3', group_id: 'G2' }), key({ access_key_id: 'AK4', expires_at: '2026-11-01T00:00:00Z' })]
+    expect(bucketKeys(keys, 'G1', now).map((entry) => entry.access_key_id)).toEqual(['AK1'])
+  })
+
+  it('says why no file server serves a bucket', () => {
+    expect(blocker(facts)).toBeNull()
+    expect(blocker({ ...facts, distributed: true })).toMatch(/spread over several nodes/)
+    expect(blocker({ ...facts, locked: true })).toMatch(/locked by the vault/)
+    expect(blocker({ ...facts, reachable: false })).toMatch(/Marburg storage publishes no address/)
+  })
+
+  it('checks networks and permission bits as the node takes them', () => {
+    expect(badNetwork(['10.20.0.0/16', 'fd00::/8'])).toBe('')
+    expect(badNetwork(['10.20.0.0/16', '10.300.0.0/16'])).toBe('10.300.0.0/16')
+    expect(badNetwork(['10.0.0.0'])).toBe('10.0.0.0')
+    expect([parseMode('0755'), parseMode('555'), parseMode('0999'), parseMode('17777')]).toEqual([0o755, 0o555, null, null])
+  })
+
+  it('tells a lost answer from a refusal', () => {
+    expect(refusal(new TypeError('Failed to fetch'))).toMatch(/not confirmed/)
+    expect(refusal(new ApiError(422, 'x', 'distributed_bucket'))).toMatch(/spread over several nodes/)
+    expect(refusal(new ApiError(409, 'x'), { 409: 'Written again.' })).toBe('Written again.')
+  })
+})
