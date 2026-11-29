@@ -8,6 +8,10 @@ import {
   type ModelCheck,
 } from '@/lib/workflows/composedModel'
 import { formatLabel, parseKind, type Cardinality, type Fit, type Flow, type PortKind } from '@/lib/workflows/portCompat'
+import type { AutomationStage, CheckKind, StageWhen, TriggerKind } from '@/lib/api/automations'
+import { CONDITIONS_ID, flowWires, stageId, triggerId, type ToolGraph } from '@/lib/automations/flow'
+import { holdsNow, OWN, type Plan } from '@/lib/automations/plan'
+import { CONDITION_NAMES, conditionSummary, limitConditionText, STEP_NAMES, stepSummary, TRIGGER_NAMES, triggerSummary, type Names } from '@/lib/automations/words'
 
 export interface PortView {
   name: string
@@ -35,6 +39,8 @@ export interface StepNodeData {
   fit: Fit
   unknownTool: boolean
   editable: boolean
+  /** Starts and later steps wire into this card. */
+  flow?: boolean
 }
 
 export interface InputNodeData {
@@ -43,6 +49,7 @@ export interface InputNodeData {
   name: string
   port: PortView
   editable: boolean
+  flow?: boolean
 }
 
 export interface OutputNodeData {
@@ -51,6 +58,7 @@ export interface OutputNodeData {
   name: string
   connected: boolean
   editable: boolean
+  flow?: boolean
 }
 
 /** The live state of a step or task on the run graph; `cached` succeeded from the cache. */
@@ -75,12 +83,12 @@ export interface RunStepNodeData {
   nodeId: string | null
 }
 
-export type CanvasNodeData = StepNodeData | InputNodeData | OutputNodeData | RunStepNodeData
+export type CanvasNodeData = StepNodeData | InputNodeData | OutputNodeData | RunStepNodeData | OuterNodeData
 
 export interface CanvasNode {
   id: string
   /** Own names, so Vue Flow's built-in `input` and `output` nodes never take over. */
-  type: 'wf-input' | 'wf-step' | 'wf-subworkflow' | 'wf-output' | 'wf-run-step'
+  type: 'wf-input' | 'wf-step' | 'wf-subworkflow' | 'wf-output' | 'wf-run-step' | 'wf-trigger' | 'wf-conditions' | 'wf-stage'
   position: { x: number; y: number }
   data: CanvasNodeData
 }
@@ -92,11 +100,15 @@ export interface CanvasEdge {
   sourceHandle: string
   targetHandle: string
   class: string
-  /** The model wire, or the workflow output this wire feeds. */
-  data: { wire: string | null; output: string | null; flow: Flow; fit: Fit }
+  label?: string
+  /** The model wire, or the workflow output this wire feeds; `outer` marks a start or a later step. */
+  data: { wire: string | null; output: string | null; flow: Flow; fit: Fit; outer?: boolean }
 }
 
 export const handleIn = (port: string) => `in:${port}`
+/** The handles a start and a later step wire into; no port of a tool has them. */
+export const FLOW_IN = 'flow-in'
+export const FLOW_OUT = 'flow-out'
 export const handleOut = (port: string) => `out:${port}`
 export const portOf = (handle: string | null | undefined) => (handle ?? '').replace(/^(in|out):/, '')
 
@@ -380,5 +392,109 @@ export function runGraph(
   }
   const positions = place(nodes.map((node) => node.id), edges.map((edge) => ({ from: edge.source, to: edge.target })))
   for (const node of nodes) node.position = positions[node.id] ?? origin
+  return { nodes, edges }
+}
+
+// ── The outer level: triggers, conditions and the steps around the tools ──────
+
+export interface TriggerNodeData {
+  kind: 'trigger'
+  id: string
+  index: number
+  triggerKind: TriggerKind
+  title: string
+  line: string
+  editable: boolean
+}
+
+export interface ConditionRow {
+  /** `condition:<index>` or `start:<index>`, what Configure opens. */
+  key: string
+  conditionKind: CheckKind
+  title: string
+  line: string
+  test: { held: boolean; why: string } | null
+}
+
+export interface ConditionsNodeData {
+  kind: 'conditions'
+  id: string
+  mode: 'all' | 'any'
+  /** The mode shows once two or more conditions can decide one start. */
+  showMode: boolean
+  rows: ConditionRow[]
+  editable: boolean
+}
+
+export interface StageNodeData {
+  kind: 'stage'
+  id: string
+  name: string
+  stageKind: AutomationStage['kind']
+  title: string
+  line: string
+  warning: string | null
+  editable: boolean
+}
+
+export type OuterNodeData = TriggerNodeData | ConditionsNodeData | StageNodeData
+
+/** Rough card heights, so the layout leaves room for a tall conditions card. */
+export function flowHeights(plan: Plan): Record<string, number> {
+  return { [CONDITIONS_ID]: 120 + 64 * (plan.conditions.items.length + plan.starts.length) + (plan.conditions.items.length > 1 ? 40 : 0) }
+}
+
+export interface FlowOptions {
+  editable: boolean
+  now: Date
+  names?: Names
+  /** Why a step warns, such as a workflow that no longer exists. */
+  warn?: (stage: AutomationStage) => string | null
+}
+
+const WHEN_LABELS: Partial<Record<StageWhen, string>> = { failed: 'After a failure', always: 'Always' }
+
+/** The outer cards and the wires that join them to each other and to the tool cards. */
+export function flowGraph(plan: Plan, tools: ToolGraph, positions: Record<string, { x: number; y: number }>, options: FlowOptions): { nodes: CanvasNode[]; edges: CanvasEdge[] } {
+  const at = (id: string) => positions[id] ?? { x: 0, y: 0 }
+  const nodes: CanvasNode[] = plan.triggers.map((trigger, index) => ({
+    id: triggerId(index),
+    type: 'wf-trigger',
+    position: at(triggerId(index)),
+    data: { kind: 'trigger', id: triggerId(index), index, triggerKind: trigger.kind, title: TRIGGER_NAMES[trigger.kind] ?? 'Trigger', line: triggerSummary(trigger, options.now, options.names), editable: options.editable },
+  }))
+  const rows: ConditionRow[] = [
+    ...plan.conditions.items.map((item, index): ConditionRow => ({ key: `condition:${index}`, conditionKind: item.kind, title: CONDITION_NAMES[item.kind], line: conditionSummary(item, options.now), test: holdsNow(item, options.now) })),
+    ...plan.starts.map((item, index): ConditionRow => ({ key: `start:${index}`, conditionKind: item.kind, title: CONDITION_NAMES[item.kind], line: limitConditionText(item), test: null })),
+  ]
+  nodes.push({
+    id: CONDITIONS_ID,
+    type: 'wf-conditions',
+    position: at(CONDITIONS_ID),
+    data: { kind: 'conditions', id: CONDITIONS_ID, mode: plan.conditions.mode, showMode: plan.conditions.items.length > 1 || plan.conditions.mode === 'any', rows, editable: options.editable },
+  })
+  for (const stage of plan.stages) {
+    const shown = (stage.kind === 'copy' || stage.kind === 'dataset') && stage.from_stage === OWN ? { ...stage, from_stage: 'its tools' } : stage
+    nodes.push({
+      id: stageId(stage.name),
+      type: 'wf-stage',
+      position: at(stageId(stage.name)),
+      data: { kind: 'stage', id: stageId(stage.name), name: stage.name, stageKind: stage.kind, title: STEP_NAMES[stage.kind] ?? 'Step', line: stepSummary(shown, options.names), warning: options.warn?.(stage) ?? null, editable: options.editable },
+    })
+  }
+  const whenOf = (to: string) => (to.startsWith('stage:') ? plan.stages.find((stage) => stageId(stage.name) === to)?.when : plan.own.when) ?? 'passed'
+  const edges = flowWires(plan, tools).map((wire): CanvasEdge => {
+    const label = wire.kind === 'after' ? WHEN_LABELS[whenOf(wire.to)] : undefined
+    return {
+      id: `flow:${wire.from}->${wire.to}`,
+      source: wire.from,
+      target: wire.to,
+      sourceHandle: FLOW_OUT,
+      targetHandle: FLOW_IN,
+      class: `wf-edge ${wire.kind === 'start' ? 'is-start' : 'is-after'}`,
+      ...(label ? { label } : {}),
+      data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true },
+    }
+  })
   return { nodes, edges }
 }
