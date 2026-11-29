@@ -2,7 +2,7 @@
 // The Monitor of the group in the top bar: a cell per kind with the counts of its section, then the
 // runs, notebooks, applets, workflows and system jobs. Each section is the Compute page's own panel;
 // a feature that is off for the group leaves its cell and section out.
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -85,6 +85,14 @@ const inProgress = computed<number | null | undefined>(() => {
 })
 watch([inProgress, groupId], ([value, group]) => (value === undefined ? clearProgress() : reportProgress(group, value)), { immediate: true })
 onUnmounted(clearProgress)
+
+// An address that names a section scrolls there once the lists above it have their rows.
+const settled = computed(() => [[shown.runs.value, runs.value], [shown.notebooks.value, sessions.value], [shown.applets.value, applets.value], [shown.workflows.value, flows.value]].every(([on, part]) => !on || part))
+watch(settled, async (ready) => {
+  if (!ready || !route.hash.startsWith('#monitor-')) return
+  await nextTick()
+  document.getElementById(route.hash.slice(1))?.scrollIntoView()
+}, { immediate: true })
 </script>
 
 <template>
