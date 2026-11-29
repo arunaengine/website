@@ -27,6 +27,7 @@ async function signIn(browser, person) {
   const problems = []
   page.on('console', (message) => {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+    if (/requires a `DialogTitle`|Missing `Description`/.test(message.text())) problems.push(`dialog: ${message.text().slice(0, 120)}`)
   })
   page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
   page.on('response', (response) => {
@@ -148,6 +149,8 @@ async function launch(session, label, workflow, bucket) {
   await settle(session)
   await shot(session, `${label}-run-task`)
   step(`${label} reads the log of a task`, log?.status() === 200, log ? String(log.status()) : 'no request')
+  const missing = session.problems.filter((entry) => entry.startsWith('dialog:'))
+  step(`${label} sees the task dialog with its title and description`, (await page.getByRole('dialog').count()) === 1 && !missing.length, missing.join(' | '))
   await page.keyboard.press('Escape')
   await tab('Outputs').click()
   await settle(session)

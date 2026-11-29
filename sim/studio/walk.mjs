@@ -260,6 +260,39 @@ async function readable(session, path) {
   await page.setViewportSize({ width: 1440, height: 1200 })
 }
 
+// Opens a tool's details, a step's Configure, a wire and a trigger form; none may miss its title or description.
+async function dialogs(session, workflowId) {
+  const { page } = session
+  const before = session.problems.length
+  const opened = []
+  const close = async (name) => {
+    await dialog(page).first().waitFor()
+    opened.push(name)
+    await page.keyboard.press('Escape')
+    await dialog(page).first().waitFor({ state: 'detached' })
+  }
+  await visit(session, `/app/compute/workflows/${workflowId}/edit`, 'member-dialogs')
+  await page.locator('.vue-flow__edge').first().waitFor()
+  await page.locator('button[title]').filter({ hasText: /FastQC/ }).first().click()
+  await close('tool details')
+  await page.locator('.vue-flow__node').getByRole('button', { name: 'Configure' }).first().click()
+  await close('Configure')
+  const points = await page.evaluate(() => [...document.querySelectorAll('.vue-flow__edge path')].map((path) => {
+    const point = path.getPointAtLength(path.getTotalLength() / 2)
+    const matrix = path.getScreenCTM()
+    return { x: point.x * matrix.a + matrix.e, y: point.y * matrix.d + matrix.f }
+  }).filter((point) => point.x > 0 && point.y > 0 && point.x < 1440 && point.y < 1200))
+  for (const point of points) {
+    await page.mouse.click(point.x, point.y)
+    if (await dialog(page).count()) break
+  }
+  await close('wire')
+  await page.getByRole('button', { name: 'Add Schedule' }).click()
+  await close('trigger form')
+  const missing = session.problems.slice(before).filter((entry) => entry.startsWith('dialog:'))
+  step('no dialog of the Studio misses its title or description', opened.length === 4 && !missing.length, `${opened.join(', ')}${missing.length ? ` | ${missing.join(' | ')}` : ''}`)
+}
+
 await fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action: 'reset' }), redirect: 'manual' })
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 try {
@@ -284,6 +317,7 @@ try {
   await attempt('member pauses, resumes and deletes', () => lifecycle(lena, `/app/compute/automations/${hello.automation_id}/edit?node=${hello.host_node}`))
   const nightly = named('Nightly quality check')
   await attempt('member opens a workflow at a readable size', () => readable(lena, `/app/compute/automations/${nightly.automation_id}/edit?node=${nightly.host_node}`), lena)
+  await attempt('member opens the dialogs of the Studio', () => dialogs(lena, workflows.find((entry) => entry.name === 'Read quality').workflow_id), lena)
   const tom = await signIn(browser, 'Tom Becker')
   await attempt('a person who may only look', () => readOnly(tom, workflows.find((entry) => entry.name === 'Read quality').workflow_id), tom)
   await tom.context.close()
