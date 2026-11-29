@@ -91,8 +91,8 @@ const checkLabel = computed(() => {
 
     <ResultsHome :disabled="noOutputs" class="mb-2" @choose="sendOutputsTo" />
     <section v-if="dataView === 'tree'" data-tutorial="run-filesystem" class="surface-inline space-y-2.5 p-3.5">
-      <div class="flex items-center gap-2">
-        <p class="flex-1 text-xs text-muted-foreground">
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="min-w-56 flex-1 text-xs text-muted-foreground">
           What the run sees at run time. Use a folder's + menu to add things there.
           <DocsLink topic="compute-run" label="Docs" />
         </p>

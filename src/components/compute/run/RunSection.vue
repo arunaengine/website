@@ -22,14 +22,14 @@ const checkId = `check-${uid}`
 <template>
   <section :id="id" class="scroll-mt-20" :aria-labelledby="headingId" :aria-describedby="checkId">
     <div class="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div class="flex min-w-0 flex-1 items-center gap-2">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
         <component :is="icon" v-if="icon" class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
         <h2 :id="headingId" class="type-section-title shrink-0">{{ title }}</h2>
         <span :id="checkId" role="img" :aria-label="checkLabel" :title="checkLabel" class="inline-flex shrink-0">
           <CircleCheck v-if="complete" class="size-4 text-status-ok" aria-hidden="true" />
           <CircleDashed v-else class="size-4 text-status-warn" aria-hidden="true" />
         </span>
-        <p class="min-w-0 flex-1 truncate text-xs" :class="complete ? 'text-muted-foreground' : 'font-medium text-status-warn'">
+        <p class="min-w-0 flex-1 text-xs max-sm:basis-full sm:truncate" :class="complete ? 'text-muted-foreground' : 'font-medium text-status-warn'">
           <slot name="state" />
         </p>
       </div>
