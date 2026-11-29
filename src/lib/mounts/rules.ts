@@ -147,3 +147,29 @@ export interface MountTarget {
   distributed: boolean
   locked: boolean
 }
+
+/**
+ * Discards each write once, in turn. A node that does not answer would fail every other write too,
+ * so the run stops there and says it once; other refusals are named per file.
+ */
+export async function discardEach<T extends { key: string }>(list: readonly T[], send: (item: T) => Promise<void>, nodeName: string) {
+  const kept: string[] = []
+  let done = 0
+  let silent = false
+  for (const item of list) {
+    try {
+      await send(item)
+      done++
+    } catch (cause) {
+      if (!(cause instanceof ApiError) || cause.status === 503) {
+        silent = true
+        break
+      }
+      kept.push(`${item.key}: ${refusal(cause, { 404: 'already gone.', 409: 'written again since you looked, so it was kept.' })}`)
+    }
+  }
+  const failed = silent || kept.length > 0
+  const tone: 'success' | 'warning' | 'error' = !failed ? 'success' : done ? 'warning' : 'error'
+  const text = `Discarded ${done} of ${list.length} retained ${list.length === 1 ? 'write' : 'writes'}.${silent ? ` ${nodeName} did not answer.` : ''}${kept.length ? ` Not discarded: ${kept.join(' ')}` : ''}`
+  return { tone, text }
+}

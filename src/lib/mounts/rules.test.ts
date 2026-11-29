@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type S3CredentialSummary } from '@/lib/api'
-import { badNetwork, blocker, bucketKeys, guessSystem, mountAccess, parseMode, refusal, rememberPlace, startPlace } from './rules'
+import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, mountAccess, parseMode, refusal, rememberPlace, startPlace } from './rules'
 
 const key = (change: Partial<S3CredentialSummary> = {}): S3CredentialSummary => ({
   access_key_id: 'AK1',
@@ -61,5 +61,15 @@ describe('mount rules', () => {
     expect(refusal(new TypeError('Failed to fetch'))).toMatch(/not confirmed/)
     expect(refusal(new ApiError(422, 'x', 'distributed_bucket'))).toMatch(/spread over several nodes/)
     expect(refusal(new ApiError(409, 'x'), { 409: 'Written again.' })).toBe('Written again.')
+  })
+
+  it('stops a discard run at a node that does not answer and says it once', async () => {
+    const items = ['a', 'b', 'c', 'd'].map((key) => ({ key }))
+    let calls = 0
+    const lost = await discardEach(items, async () => { calls++; throw new TypeError('Failed to fetch') }, 'Marburg storage')
+    expect(lost).toEqual({ tone: 'error', text: 'Discarded 0 of 4 retained writes. Marburg storage did not answer.' })
+    expect(calls).toBe(1)
+    const mixed = await discardEach(items, async (item) => { if (item.key === 'b') throw new ApiError(409, 'changed') }, 'Marburg storage')
+    expect(mixed).toEqual({ tone: 'warning', text: 'Discarded 3 of 4 retained writes. Not discarded: b: written again since you looked, so it was kept.' })
   })
 })

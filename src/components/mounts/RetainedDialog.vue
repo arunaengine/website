@@ -36,7 +36,7 @@ import {
   type S3CredentialSummary,
 } from '@/lib/api'
 import { createDeviceCredential, listDeviceCredentials } from '@/lib/deviceApi'
-import { bucketKeys, REASONS, refusal, type MountTarget } from '@/lib/mounts/rules'
+import { bucketKeys, discardEach, REASONS, refusal, type MountTarget } from '@/lib/mounts/rules'
 import { formatBytes, formatDate, formatDateTime, truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; target: MountTarget | null }>()
@@ -203,21 +203,9 @@ async function discard(): Promise<void> {
   const target = props.target
   if (!list || !at || !target) return
   discardBusy.value = true
-  const kept: string[] = []
-  for (const item of list) {
-    try {
-      await discardRetained(target.bucket, item, keyId.value, at.client)
-    } catch (cause) {
-      kept.push(`${item.key}: ${refusal(cause, { 404: 'already gone.', 409: 'written again since you looked, so it was kept.' })}`)
-    }
-  }
+  note.value = await discardEach(list, (item) => discardRetained(target.bucket, item, keyId.value, at.client), nodeName.value)
   discardBusy.value = false
   discarding.value = null
-  const done = list.length - kept.length
-  note.value = {
-    tone: !kept.length ? 'success' : done ? 'warning' : 'error',
-    text: `Discarded ${done} of ${list.length} retained ${list.length === 1 ? 'write' : 'writes'}.${kept.length ? ` Not discarded: ${kept.join(' ')}` : ''}`,
-  }
   reason.value = ''
   await loadList()
 }
