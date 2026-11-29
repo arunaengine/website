@@ -244,6 +244,35 @@ async function assistantAsAdmin(session) {
   step('the change that waits for approval shows at the end of the conversation, in view', seen)
 }
 
+// Two pages of one group admin: the second decides while the review of the first is open.
+async function reviewTwice(session) {
+  const { page } = session
+  const name = 'Count genes in office hours'
+  await openList(session)
+  await row(page, name).getByRole('button', { name: 'Review' }).click()
+  const box = page.getByRole('dialog')
+  await box.getByRole('button', { name: 'Approve' }).waitFor()
+  await session.idle()
+
+  const other = await session.context.newPage()
+  const otherIdle = watchRequests(other)
+  await other.goto(`${base}/app/compute?tab=workflows`)
+  await otherIdle()
+  await other.locator(`tr[data-workflow-row="${name}"]`).getByRole('button', { name: 'Review' }).click()
+  await other.getByRole('dialog').getByRole('button', { name: 'Approve' }).click()
+  await other.getByRole('dialog').waitFor({ state: 'detached' })
+  await other.close()
+
+  await box.getByRole('button', { name: 'Approve' }).click()
+  await page.locator('[data-review-stale]').waitFor()
+  await shot(session, 'admin-review-decided-meantime')
+  const buttons = (await box.getByRole('button').allInnerTexts()).map((label) => label.trim()).filter(Boolean)
+  step('a review decided on another page stays open, says so and offers Close alone', (await box.innerText()).includes('This request was decided in the meantime') && !buttons.includes('Approve') && !buttons.includes('Reject') && buttons.includes('Close'), buttons.join(', '))
+  await box.getByRole('button', { name: 'Close', exact: true }).last().click()
+  await box.waitFor({ state: 'detached' })
+  await session.idle()
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome-stable', headless: true })
 try {
   const parts = [
@@ -251,6 +280,7 @@ try {
     ['Jonas Weber', 'group admin builds in the Studio', studioAsAdmin],
     ['Jonas Weber', 'group admin starts from a copy', copyAsAdmin],
     ['Jonas Weber', 'group admin builds with the assistant', assistantAsAdmin],
+    ['Jonas Weber', 'group admin reviews on two pages', reviewTwice],
     ['Tom Becker', 'a member of another group lists the public workflows', listAsOtherGroup],
     ['Paul Schneider', 'a reader opens a workflow with triggers', listAsReader],
   ]

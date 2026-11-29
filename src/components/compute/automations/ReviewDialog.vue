@@ -44,12 +44,14 @@ const reading = ref(false)
 const readError = ref<string | null>(null)
 const busy = ref<'approve' | 'reject' | null>(null)
 const error = ref<string | null>(null)
+// Decided elsewhere while this review was open: it stays open and says so, with Close alone.
+const stale = ref(false)
 let generation = 0
 
 const approve = computed(() => mayApprove(props.automation, props.access, props.features))
 const reject = computed(() => mayReject(props.automation, props.access))
 const decides = computed(() => approve.value || reject.value)
-const title = computed(() => `${decides.value ? 'Review' : 'Changes to'} ${props.automation.name}`)
+const title = computed(() => `${decides.value && !stale.value ? 'Review' : 'Changes to'} ${props.automation.name}`)
 const startsItself = computed(() => [...props.automation.spec.triggers, ...(props.automation.pending?.spec.triggers ?? [])].some((trigger) => trigger.kind !== 'manual'))
 const why = computed(() => `${startsItself.value ? 'It starts by itself, so a group admin approves it before it runs. ' : ''}It runs under its own account, with the rights below.${
   decides.value ? ' Reject keeps it as it was. The node keeps no note with a rejection yet.' : ' A group admin of this group decides.'}`)
@@ -66,6 +68,7 @@ async function read() {
   diff.value = null
   readError.value = null
   error.value = null
+  stale.value = false
   if (!waitingFor(subject)) {
     emit('decided', 'meantime', subject)
     emit('update:open', false)
@@ -83,6 +86,11 @@ async function read() {
   } finally {
     if (id === generation) reading.value = false
   }
+}
+// The list learns of a request decided meanwhile only on Close, so the dialog is not taken away first.
+function close() {
+  if (stale.value) emit('decided', 'stale', null)
+  emit('update:open', false)
 }
 watch(() => props.open, (open) => {
   if (open) void read()
@@ -102,8 +110,7 @@ async function decide(action: 'approve' | 'reject') {
   } catch (cause) {
     const refused = automationRefusal(cause)
     if (refused?.kind === 'stale') {
-      error.value = 'Someone changed this workflow since the review opened. Nothing was decided. Close and open the review again.'
-      emit('decided', 'stale', null)
+      stale.value = true
       return
     }
     // A decision without an answer is not sent again by itself.
@@ -115,7 +122,7 @@ async function decide(action: 'approve' | 'reject') {
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+  <Dialog :open="open" @update:open="(value: boolean) => (value ? emit('update:open', true) : close())">
     <DialogContent class="max-w-3xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><ClipboardCheck class="size-4 shrink-0" aria-hidden="true" />{{ title }}</DialogTitle>
@@ -133,14 +140,15 @@ async function decide(action: 'approve' | 'reject') {
         <Notice v-else-if="readError" tone="error">{{ readError }}</Notice>
         <ChangeList v-else-if="diff" :diff="diff" :automation="automation" :names="names" />
       </section>
+      <Notice v-if="stale" tone="warning" title="This request was decided in the meantime" data-review-stale>Nothing changed. Close this to see where it stands now.</Notice>
       <Notice v-if="error" tone="error" data-review-error>{{ error }}</Notice>
       <DialogFooter>
-        <template v-if="decides">
-          <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
+        <template v-if="decides && !stale">
+          <Button variant="outline" @click="close">Cancel</Button>
           <Button v-if="reject" variant="outline" :disabled="busy !== null" @click="decide('reject')"><Spinner v-if="busy === 'reject'" class="size-3.5" /> Reject</Button>
           <Button v-if="approve" :disabled="busy !== null || !diff" @click="decide('approve')"><Spinner v-if="busy === 'approve'" class="size-3.5" /> Approve</Button>
         </template>
-        <Button v-else variant="outline" @click="emit('update:open', false)">Close</Button>
+        <Button v-else variant="outline" @click="close">Close</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
