@@ -158,7 +158,7 @@ describe('importing from a GitHub repository', () => {
     expect(content(root)).toContain('These files hold 70 MiB.')
     expect(fetchFiles).not.toHaveBeenCalled()
     expect(validateWorkflow).not.toHaveBeenCalled()
-    expect(element(root, (node) => content(node).trim() === 'Import').props.disabled).toBe(true)
+    expect(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Import').props.disabled).toBe(true)
   })
 
   it('drops files that arrive after the group changed', async () => {
@@ -239,6 +239,6 @@ describe('who may import', () => {
     expect(text(root)).toContain('WorkflowHub cannot be read from the portal, and this node does not fetch from it yet.')
     await chooseGithub(root, 'https://git.example.org/plant/count-reads')
     expect(text(root)).toContain('this node does not fetch from git.example.org yet. Download the files and choose Upload files.')
-    expect(element(root, (node) => content(node).trim() === 'Check').props.disabled).toBe(true)
+    expect(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Check').props.disabled).toBe(true)
   })
 })
