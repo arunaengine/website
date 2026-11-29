@@ -149,7 +149,8 @@ function onlyNew(before, after, slug) {
 async function previewFits(page) {
   return page.locator('[data-builder-preview] iframe').evaluate((frame) => {
     const main = frame.contentDocument.querySelector('main')
-    return Math.abs(frame.clientHeight - main.getBoundingClientRect().bottom) <= 2 && frame.contentDocument.documentElement.scrollHeight <= frame.clientHeight + 2
+    const bottom = Math.ceil(main.getBoundingClientRect().bottom)
+    return frame.clientHeight >= bottom && frame.clientHeight - bottom <= 1 && frame.contentDocument.documentElement.scrollHeight <= frame.clientHeight
   })
 }
 

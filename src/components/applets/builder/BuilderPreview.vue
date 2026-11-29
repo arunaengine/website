@@ -23,7 +23,8 @@ const { width } = useElementSize(frame)
 function measure() {
   // The page's main column ends where its content ends, whatever height the frame has now.
   const main = frame.value?.contentDocument?.querySelector('main')
-  if (main) height.value = Math.ceil(main.getBoundingClientRect().bottom)
+  const border = frame.value ? frame.value.offsetHeight - frame.value.clientHeight : 0
+  if (main) height.value = Math.ceil(main.getBoundingClientRect().bottom) + border
 }
 watch(width, () => void nextTick(measure))
 </script>
