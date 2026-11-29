@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// One workflow: what it is, its versions, whether the chosen version checks, and its graph.
+// One workflow: what it is, its versions, whether the chosen version checks, its graph and its code.
 // Run starts it; Edit opens the studio for a composed workflow the caller may write.
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -15,22 +16,32 @@ import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.
 import { previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout } from '@/composables/useWorkflowStudio'
 import { apiErrorMessage } from '@/lib/api'
 import {
   checkWorkflowVersion,
   getWorkflow,
+  getVersionFiles,
   getWorkflowGraph,
   languageLabel,
   listWorkflowVersions,
   type WorkflowCheck,
   type WorkflowGraph,
   type WorkflowSummary,
+  type VersionFiles,
   type WorkflowVersion,
 } from '@/lib/api/workflows'
-import { formatDateTime } from '@/lib/utils'
-import { GitBranch, Play } from '@lucide/vue'
+import { asyncChunkError } from '@/lib/chunk-recovery'
+import { formatBytes, formatDateTime } from '@/lib/utils'
+import { FileCode, GitBranch, Play } from '@lucide/vue'
+
+// CodeMirror loads on its own chunk, only when a file is shown.
+const WorkflowCodeEditor = defineAsyncComponent({
+  loader: () => import('@/components/compute/workflows/WorkflowCodeEditor.vue'),
+  onError: asyncChunkError,
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -47,6 +58,10 @@ const graph = shallowRef<WorkflowGraph | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const error = ref<string | null>(null)
 const graphError = ref<string | null>(null)
+// The stored files of the chosen version, read from the node; null while unknown.
+const files = shallowRef<VersionFiles | null>(null)
+const filesError = ref<string | null>(null)
+const shownPath = ref('')
 let generation = 0
 let controller: AbortController | null = null
 
@@ -65,6 +80,8 @@ async function load() {
   graphError.value = null
   check.value = null
   graph.value = null
+  files.value = null
+  filesError.value = null
   try {
     const api = await nodeClientReady(null, epoch, active.signal)
     const [summary, page] = await Promise.all([getWorkflow(target, api, active.signal), listWorkflowVersions(target, { limit: 100 }, api, active.signal)])
@@ -74,8 +91,12 @@ async function load() {
     state.value = 'ready'
     const chosen = version.value
     if (!chosen) return
-    const [checked, shape] = await Promise.all([
+    const [checked, stored, shape] = await Promise.all([
       checkWorkflowVersion(target, chosen, api, active.signal).catch(() => null),
+      getVersionFiles(target, chosen, api, undefined, active.signal).catch((cause) => {
+        if (current()) filesError.value = apiErrorMessage(cause)
+        return null
+      }),
       getWorkflowGraph(target, chosen, api, active.signal).catch((cause) => {
         if (current()) graphError.value = apiErrorMessage(cause)
         return null
@@ -84,6 +105,8 @@ async function load() {
     if (!current() || chosen !== version.value) return
     check.value = checked
     graph.value = shape
+    files.value = stored
+    shownPath.value = stored?.entrypoint ?? ''
   } catch (cause) {
     if (!current() || active.signal.aborted) return
     state.value = 'error'
@@ -111,6 +134,9 @@ const canvas = computed(() => {
 })
 const errors = computed(() => check.value?.diagnostics.filter((entry) => entry.severity === 'error') ?? [])
 const warnings = computed(() => check.value?.diagnostics.filter((entry) => entry.severity !== 'error') ?? [])
+const fileList = computed(() => files.value?.files ?? [])
+const filePager = usePagedList(fileList)
+const shown = computed(() => fileList.value.find((file) => file.path === shownPath.value && file.encoding === 'utf8') ?? null)
 const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId: workflowId.value }, query: asked.value ? { version: asked.value } : {} }))
 </script>
 
@@ -166,6 +192,32 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
           <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
           <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
           <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="480px" />
+        </section>
+
+        <section v-if="version" class="space-y-3" data-version-files>
+          <SectionHeading title="Code" :icon="FileCode" />
+          <Notice v-if="filesError" tone="warning">The files could not be read: {{ filesError }}</Notice>
+          <SectionSkeleton v-else-if="!files" />
+          <div v-else class="surface overflow-hidden">
+            <ul class="divide-y divide-border text-xs">
+              <li v-for="file in filePager.shown.value" :key="file.path">
+                <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/40" :class="file.path === shownPath ? 'bg-muted/40' : ''" :aria-pressed="file.path === shownPath" @click="shownPath = file.path">
+                  <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
+                  <Badge v-if="file.path === files.entrypoint" variant="outline" size="sm">Entry file</Badge>
+                  <span class="shrink-0 tabular-nums text-muted-foreground">{{ formatBytes(file.size_bytes) }}</span>
+                </button>
+                <div v-else class="flex items-center gap-3 px-4 py-2">
+                  <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
+                  <span class="shrink-0 text-muted-foreground">Not text, not shown</span>
+                  <span class="shrink-0 tabular-nums text-muted-foreground">{{ formatBytes(file.size_bytes) }}</span>
+                </div>
+              </li>
+            </ul>
+            <ListPager v-if="filePager.paged.value" v-model:page="filePager.page.value" v-model:page-size="filePager.pageSize.value" :total="filePager.total.value" class="border-t border-border" />
+            <div v-if="shown" class="h-[480px] border-t border-border">
+              <WorkflowCodeEditor :files="[{ path: shown.path, content: shown.content }]" :active="shown.path" read-only />
+            </div>
+          </div>
         </section>
       </template>
     </div>

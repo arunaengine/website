@@ -152,6 +152,22 @@ export interface WorkflowVersion {
   uwe_yaml?: string | null
 }
 
+/** One stored source file of a version; `base64` holds bytes that are no UTF-8 text. */
+export interface VersionFile {
+  path: string
+  content: string
+  encoding: 'utf8' | 'base64'
+  executable: boolean
+  size_bytes: number
+}
+
+export interface VersionFiles {
+  workflow_id: string
+  version: string
+  entrypoint: string
+  files: VersionFile[]
+}
+
 export type GraphNodeKind = 'input' | 'step' | 'subworkflow' | 'output'
 
 export interface WorkflowGraphNode {
@@ -251,6 +267,11 @@ export function createWorkflowVersion(id: string, body: WorkflowSource & { messa
 
 export function getWorkflowVersion(id: string, version: string, client: ApiClientOptions, signal?: AbortSignal): Promise<WorkflowVersion> {
   return apiRequest<WorkflowVersion>(versionPath(id, version), { signal }, client)
+}
+
+/** The stored source files of a version, sorted by path; with `path`, only that file. */
+export function getVersionFiles(id: string, version: string, client: ApiClientOptions, path?: string, signal?: AbortSignal): Promise<VersionFiles> {
+  return apiRequest<VersionFiles>(versionPath(id, version, '/files'), { query: path ? { path } : {}, signal }, client)
 }
 
 export function checkWorkflowVersion(id: string, version: string, client: ApiClientOptions, signal?: AbortSignal): Promise<WorkflowCheck> {

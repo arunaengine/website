@@ -244,6 +244,27 @@ async function importGithub(session, label) {
   return created
 }
 
+// The workflow's page reads the stored files of the version from the node, the entry file marked.
+async function storedFiles(session, label, created) {
+  const { page } = session
+  const filesRead = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(`/compute/workflows/${created.workflow_id}/versions/${created.version}/files`))
+  await page.goto(`${base}/app/compute/workflows/${created.workflow_id}`)
+  const answer = await filesRead
+  const code = page.locator('[data-version-files]')
+  await code.getByText('process HELLO').first().waitFor()
+  await session.idle()
+  await code.scrollIntoViewIfNeeded()
+  await shot(session, `${label}-version-files`)
+  const rows = (await code.locator('li').allTextContents()).map((text) => text.replace(/\s+/g, ' ').trim())
+  const entry = rows.find((row) => row.startsWith('main.nf'))?.includes('Entry file')
+  const picture = rows.find((row) => row.startsWith('docs/logo.png'))?.includes('Not text, not shown')
+  const editable = await code.locator('[contenteditable="true"]').count()
+  step(`${label} sees the stored files of the imported version, the entry file marked, a picture not shown`, answer.status() === 200 && rows.length === 4 && entry && picture && editable === 0, rows.join(' | '))
+  await code.getByRole('button', { name: /^nextflow\.config/ }).click()
+  const config = await code.getByText('process.cpus = 2').first().waitFor().then(() => true, () => false)
+  step(`${label} opens one stored file's text, read only`, config)
+}
+
 async function importNfcore(session, label) {
   const { page } = session
   await open(session, `${label}-nfcore`)
@@ -378,7 +399,10 @@ try {
   step('member signs in', member.page.url().includes('/app'))
   await attempt('member imports uploaded files', () => importFiles(member, 'member'))
   await attempt('member imports from a bucket', () => importBucket(member, 'member'))
-  await attempt('member imports from a GitHub address', () => importGithub(member, 'member'))
+  await attempt('member imports from a GitHub address', async () => {
+    const created = await importGithub(member, 'member')
+    if (created?.workflow_id) await storedFiles(member, 'member', created)
+  })
   await attempt('member imports from the nf-core list', () => importNfcore(member, 'member'))
   await attempt('member sees the refusals', () => refusals(member, 'member'))
   await attempt('member imports a new version', () => newVersion(member, 'member'))

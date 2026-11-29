@@ -7,6 +7,7 @@ import {
   downloadRunReport,
   extractTools,
   getTool,
+  getVersionFiles,
   listTools,
   listWorkflows,
   publishLocalWorkflowRun,
@@ -81,6 +82,17 @@ describe('workflow registry requests', () => {
     expect(calls[0].body).toEqual({ language: 'nextflow', group_id: 'g1', git: { url: 'https://github.com/lab/count-reads', revision: 'v1', entrypoint: 'main.nf' } })
     expect(calls[1].url.origin).toBe('https://node-2.test')
     expect(calls[1].body).toEqual({ language: 'nextflow', group_id: 'g1', objects: { bucket: 'raw', prefix: 'wf/', node_id: 'n2' } })
+  })
+
+  it('reads the stored files of a version, or one of them by path', async () => {
+    const calls = stubFetch(() => json({ workflow_id: 'w1', version: '2', entrypoint: 'main.nf', files: [{ path: 'main.nf', content: 'x', encoding: 'utf8', executable: false, size_bytes: 1 }] }))
+    const all = await getVersionFiles('w1', '2', nodeTwo)
+    await getVersionFiles('w1', '2', nodeTwo, 'conf/base.config')
+    expect(all.entrypoint).toBe('main.nf')
+    expect(calls[0].url.pathname).toBe('/api/v1/compute/workflows/w1/versions/2/files')
+    expect(calls[0].url.search).toBe('')
+    expect(calls[1].url.searchParams.get('path')).toBe('conf/base.config')
+    expect(calls[1].headers.get('Authorization')).toBe('Bearer two')
   })
 
   it('validates unsaved code without storing it', async () => {
