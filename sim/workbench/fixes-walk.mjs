@@ -347,14 +347,19 @@ try {
   const phone = await signIn(browser, 'Lena Fischer', { width: 390, height: 844 })
   phone.label = 'lena-phone'
   sessions.push(phone)
-  await check('the Applets section fits a phone without scrolling sideways', async () => {
+  await check('every section of the Monitor fits a phone without scrolling sideways or cutting an action', async () => {
     await openMonitor(phone)
+    // Every section of the Monitor: nothing scrolls sideways and no button or link is cut at the right.
     const found = await phone.page.evaluate(() => ({
       page: document.documentElement.scrollWidth - window.innerWidth,
-      applets: [...document.querySelectorAll('#monitor-applets .overflow-x-auto')].map((node) => node.scrollWidth - node.clientWidth),
+      sections: [...document.querySelectorAll('[data-monitor] > section[id]')].flatMap((section) => {
+        const wide = [...section.querySelectorAll('*')].filter((node) => ['auto', 'scroll'].includes(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth + 1)
+        const cut = [...section.querySelectorAll('button, a')].filter((node) => { const box = node.getBoundingClientRect(); return box.width && box.right > Math.min(section.getBoundingClientRect().right, window.innerWidth) + 1 })
+        return wide.length || cut.length ? [`${section.id}: ${wide.length} wide, ${cut.length} cut`] : []
+      }),
     }))
     await shot(phone, 'monitor')
-    return (found.page <= 0 && found.applets.every((extra) => extra <= 0)) || JSON.stringify(found)
+    return (found.page <= 0 && !found.sections.length) || JSON.stringify(found)
   })
 
   // Finding 16: Review is a button on the row of a waiting applet, as on a waiting workflow.
@@ -411,6 +416,140 @@ try {
     await control('offline', '')
     const count = said.match(/\d+ of an unknown number of \w+/)?.[0] ?? ''
     return (/applets$/.test(count)) || `${count || said.slice(0, 200)}`
+  })
+
+  // Follow-up 1: Workflows off for the group, or hidden by the person, keeps the runs that exist listed.
+  const tokenOf = (session) => session.page.evaluate(() => Object.entries(localStorage).find(([key]) => key.startsWith('aruna.authToken:'))?.[1])
+  const callAs = async (token, path, init = {}) => {
+    const response = await fetch(`${base}/api/v1${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
+    return { status: response.status, body: await response.json().catch(() => null) }
+  }
+  const runsListed = async (session) => {
+    await openMonitor(session)
+    const cell = await session.page.locator('[data-monitor-cell="runs"]').count()
+    const section = await session.page.locator('#monitor-runs').count()
+    const workflowRows = section ? await session.page.locator('#monitor-runs tbody tr').filter({ hasText: 'Workflow run' }).count() : 0
+    const workflowsSection = await session.page.locator('#monitor-workflows').count()
+    return { cell, section, workflowRows, workflowsSection }
+  }
+  await check('with Workflows off for Plant genomics the Runs cell and section stay with the workflow runs', async () => {
+    const maria = sessions.find((entry) => entry.person === 'Maria Keller') ?? await signIn(browser, 'Maria Keller')
+    if (!sessions.includes(maria)) sessions.push(maria)
+    const token = await tokenOf(maria)
+    const groupId = ((await callAs(token, '/access/groups')).body?.groups ?? []).find((entry) => entry.display_name === 'Plant genomics')?.group_id
+    const current = (await callAs(token, '/system/realm/features')).body.features
+    const stored = await callAs(token, '/system/realm/features', { method: 'PUT', body: JSON.stringify({ features: { ...current, workflows: { mode: 'scoped', default: true, groups: { [groupId]: false } } } }) })
+    if (stored.status !== 200) return `the policy was not stored: ${stored.status}`
+    try {
+      const found = await runsListed(lena)
+      await shot(lena, 'workflows-off-runs')
+      return (found.cell === 1 && found.section === 1 && found.workflowRows > 0 && found.workflowsSection === 0) || JSON.stringify(found)
+    } finally {
+      await callAs(token, '/system/realm/features', { method: 'PUT', body: JSON.stringify({ features: current }) })
+    }
+  })
+  await check('with Workflows hidden in her own settings Lena keeps the Runs cell and section with the workflow runs', async () => {
+    const token = await tokenOf(lena)
+    await callAs(token, '/access/users/me', { method: 'PATCH', body: JSON.stringify({ set_attributes: { 'ui.feature.workflows': 'off' } }) })
+    try {
+      const found = await runsListed(lena)
+      return (found.cell === 1 && found.section === 1 && found.workflowRows > 0 && found.workflowsSection === 0) || JSON.stringify(found)
+    } finally {
+      await callAs(token, '/access/users/me', { method: 'PATCH', body: JSON.stringify({ remove_attributes: ['ui.feature.workflows'] }) })
+    }
+  })
+
+  // Follow-up 2: the job details read the job from the node the address names.
+  await check('a system job of Marburg storage opens from the Monitor with its node and is read there', async () => {
+    const token = await tokenOf(lena)
+    const marburg = (await (await fetch(`${base}/__sim/nodes/n2/api/v1/system/info`)).json()).node.peer_id
+    const listed = await fetch(`${base}/__sim/nodes/n2/api/v1/system/jobs?limit=5`, { headers: { Authorization: `Bearer ${token}` } })
+    const job = listed.ok ? (await listed.json()).jobs?.[0] : null
+    if (!job) return `Marburg storage lists no system job for Lena (${listed.status})`
+    const before = (await (await fetch(`${base}/__sim/state.json`)).json()).misdirected.length
+    await lena.page.goto(`${base}/app/compute?tab=monitor&job=${job.job_id}&node=${marburg}#monitor-jobs`)
+    await lena.settle()
+    const dialog = lena.page.getByRole('dialog')
+    await dialog.waitFor()
+    await lena.settle()
+    const words = await dialog.innerText()
+    const after = (await (await fetch(`${base}/__sim/state.json`)).json()).misdirected.length
+    await shot(lena, 'remote-job')
+    await lena.page.keyboard.press('Escape')
+    await lena.page.waitForFunction(() => !new URL(location.href).searchParams.has('node'))
+    return (words.includes(job.job_id.slice(0, 8)) && after === before && !/not found|could not/i.test(words)) || `${words.slice(0, 160)} | wrong node calls ${after - before}`
+  })
+
+  // Follow-up 3: a long run name shortens in the middle and never runs over the state pill.
+  await check('no name in a Desk list runs over its state, and a shortened name keeps the whole name in its title', async () => {
+    await openDesk(lena)
+    await lena.page.locator('[data-desk] [data-window] [data-list-row]').first().waitFor()
+    const found = await lena.page.evaluate(() => [...document.querySelectorAll('[data-desk] [data-list-row]')].flatMap((row) => {
+      const name = row.querySelector('[data-row-open]')
+      const pill = [...row.children].find((child) => child !== name && /Completed|Running|Queued|Failed|Canceled|Unknown|Skipped|Paused/.test(child.textContent ?? '') && child.getBoundingClientRect().width < 200)
+      if (!name || !pill) return []
+      const over = name.getBoundingClientRect().right > pill.getBoundingClientRect().left + 1
+      const shortened = name.textContent.includes('…') && !name.getAttribute('title')?.includes(name.textContent.split('…')[1])
+      return over || shortened ? [name.getAttribute('title') ?? name.textContent] : []
+    }))
+    const long = await lena.page.locator('[data-desk] [data-row-open][title^="applet-build-"]').count()
+    await shot(lena, 'desk-long-names')
+    return (!found.length && long > 0) || `over: ${found.join(', ')}; long names ${long}`
+  })
+
+  // Follow-up 5: Paul's Note says why it cannot be saved without scrolling.
+  await check('a new Note of Paul, who may only read, shows why it cannot be saved without scrolling', async () => {
+    const paul = await signIn(browser, 'Paul Schneider')
+    sessions.push(paul)
+    await openDesk(paul)
+    await paul.page.getByRole('button', { name: 'Add to Desk' }).first().click()
+    await paul.page.getByRole('button', { name: 'Add a Note' }).click()
+    await paul.page.getByRole('dialog').waitFor({ state: 'detached' })
+    const note = paul.page.locator('[data-desk] [data-window][data-kind="note"]').last()
+    const line = note.locator('[data-note-line="reader"]')
+    await line.waitFor()
+    const found = await note.evaluate((node) => {
+      const body = node.querySelector('[data-note]').parentElement
+      const reader = node.querySelector('[data-note-line="reader"]').getBoundingClientRect()
+      return { inner: body.scrollHeight - body.clientHeight, seen: reader.bottom <= body.getBoundingClientRect().bottom + 1 }
+    })
+    await shot(paul, 'note-reader')
+    return (found.inner <= 0 && found.seen) || JSON.stringify(found)
+  })
+
+  // Follow-up 5: an element attached to a message stays for the assistant's turn and goes after it.
+  await check('an attached Number stays attached while the assistant\'s turn runs and is gone after it', async () => {
+    if (!(await (await fetch(`${base}/__sim/state.json`)).json()).scenario.scriptedAssistant) await control('assistant')
+    await openDesk(lena)
+    const page = lena.page
+    const win = page.locator('[data-desk] [data-window][data-kind="assistant"]')
+    if (!(await win.count())) {
+      await page.getByRole('button', { name: 'Add to Desk' }).first().click()
+      await page.getByRole('dialog', { name: 'Add to Desk' }).getByRole('button', { name: 'Add an Assistant' }).click()
+      await win.waitFor()
+    }
+    const number = page.locator('[data-desk] [data-window][data-kind="number"]').filter({ has: page.locator('h2', { hasText: 'Failed runs' }) })
+    if (!(await number.count())) {
+      await page.getByRole('button', { name: 'Add to Desk' }).first().click()
+      await page.locator('[data-add^="ready:"]').filter({ hasText: 'Failed runs' }).first().getByRole('button').click()
+      await number.waitFor()
+    }
+    await lena.settle()
+    await number.getByRole('button', { name: 'Menu of Failed runs' }).click()
+    await page.getByRole('menuitem', { name: 'All settings', exact: true }).click()
+    await page.locator('[data-save]').waitFor()
+    await page.locator('[role="dialog"] [data-ask]').click()
+    await page.locator('[data-save]').waitFor({ state: 'hidden' })
+    await win.locator('[data-attached]').waitFor()
+    await win.getByRole('textbox', { name: 'Message' }).fill('Change what Failed runs shows: only the completed ones')
+    await win.getByRole('button', { name: 'Send' }).click()
+    await win.getByRole('button', { name: 'Approve' }).last().waitFor()
+    const during = await win.locator('[data-attached]').count()
+    await win.getByRole('button', { name: 'Abort' }).last().click()
+    await win.locator('[data-attached]').waitFor({ state: 'detached' })
+    await lena.settle()
+    const after = await win.locator('[data-attached]').count()
+    return (during === 1 && after === 0) || `during the turn ${during}, after it ${after}`
   })
 
   const state = await (await fetch(`${base}/__sim/state.json`)).json()
