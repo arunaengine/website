@@ -73,6 +73,39 @@ describe('own attributes', () => {
     expect([attributes['ui.feature.profiles'], attributes['ui.theme']]).toEqual([undefined, 'light'])
     expect((await patch({ set_attributes: { 'aruna-engine.org/deactivated': 'true' } })).status).toBe(400)
   })
+
+  it('keeps the node limits and writes nothing on a refusal', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const patch = (change: object) => call(sim, '/access/users/me', { method: 'PATCH', token, body: JSON.stringify(change) })
+    const status = async (change: object) => (await patch(change)).status
+    expect(await status({ set_attributes: { [`ui.desk.${'k'.repeat(121)}`]: 'x' } })).toBe(400)
+    expect(await status({ set_attributes: { [`ui.${'k'.repeat(125)}`]: 'x' } })).toBe(200)
+    expect(await status({ set_attributes: { 'ui desk': 'x' } })).toBe(400)
+    expect(await status({ set_attributes: { 'ui.desk.main': 'ü'.repeat(2049) } })).toBe(400)
+    expect(await status({ set_attributes: { 'ui.desk.main': 'ü'.repeat(2048) } })).toBe(200)
+    expect(await status({ set_attributes: { 'ui.note': 'line\nbreak' } })).toBe(400)
+    expect(await status({ set_attributes: { 'profile.visibility.email': 'everyone' } })).toBe(400)
+    const refused = await patch({ name: 'Lena F.', set_attributes: { 'ui.theme': 'dark', 'ui.desk.big': 'x'.repeat(4097) } })
+    expect(await refused.json()).toEqual({ error: 'Bad request', code: 'Bad request' })
+    const kept = (await body(call(sim, '/access/users/me', { token }))).user
+    expect([kept.name, kept.attributes['ui.theme']]).toEqual(['Lena Fischer', undefined])
+    // email, affiliation and the two attributes set above already count.
+    const many = Object.fromEntries(Array.from({ length: 124 }, (_, index) => [`ui.desk.${index}`, '{}']))
+    expect(await status({ set_attributes: many })).toBe(200)
+    expect(await status({ set_attributes: { 'ui.desk.extra': '{}' } })).toBe(400)
+    expect(await status({ remove_attributes: ['ui.desk.0'], set_attributes: { 'ui.desk.extra': '{}' } })).toBe(200)
+  })
+
+  it('applies the same limits to an admin update', async () => {
+    const sim = simulation()
+    const tom = personId(sim, 'Tom Becker')
+    const update = (change: object) => call(sim, `/access/users/${tom}`, { method: 'PATCH', token: tokenOf(sim, 'Maria Keller'), body: JSON.stringify(change) })
+    expect((await update({ set_attributes: { department: 'Soil' }, remove_attributes: ['affiliation'] })).status).toBe(200)
+    expect((await update({ set_attributes: { department: 'x'.repeat(4097) } })).status).toBe(400)
+    const read = await body(call(sim, `/access/users/${tom}`, { token: tokenOf(sim, 'Maria Keller') }))
+    expect([read.attributes.department, read.attributes.affiliation]).toEqual(['Soil', undefined])
+  })
 })
 
 describe('devices', () => {

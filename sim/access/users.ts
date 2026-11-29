@@ -25,11 +25,46 @@ export const userRoutes: Record<string, Handler> = {
 
 const USER_ID = /^[0-9A-HJKMNP-TV-Z]{26}@[A-Za-z0-9_-]+$/
 
+function storedAttributes(state: SimState): Map<string, Record<string, string>> {
+  return state.area('access-attributes', () => new Map<string, Record<string, string>>())
+}
+
 /** A user's attributes with the account status the node keeps beside them. */
 export function userAttributes(state: SimState, person: Person): Record<string, string> {
   const area = accessArea(state)
-  const extra = state.area('access-attributes', () => new Map<string, Record<string, string>>()).get(person.id) ?? {}
-  return { email: person.email, affiliation: person.affiliation, ...extra, ...(area.deactivated.has(person.id) ? { [DEACTIVATED_ATTRIBUTE]: 'true' } : {}) }
+  const own = storedAttributes(state).get(person.id) ?? { email: person.email, affiliation: person.affiliation }
+  return { ...own, ...(area.deactivated.has(person.id) ? { [DEACTIVATED_ATTRIBUTE]: 'true' } : {}) }
+}
+
+export interface AccountUpdate {
+  name?: string
+  set_attributes?: Record<string, string>
+  remove_attributes?: string[]
+}
+
+const RESERVED = 'aruna-engine.org/'
+const KEY = /^[A-Za-z0-9._:-]{1,128}$/
+// Rust's char::is_control: the C0 and C1 control characters.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
+
+/** The node's update_user.rs: removals before sets, then the limits; a refusal writes nothing. */
+export function applyUpdate(state: SimState, person: Person, body: AccountUpdate) {
+  const bytes = (text: string) => new TextEncoder().encode(text).length
+  const name = body.name == null ? person.name : String(body.name).trim()
+  if (!name || bytes(name) > 256) refuse(400, 'Bad request')
+  const sets = Object.entries(body.set_attributes ?? {})
+  const removals = body.remove_attributes ?? []
+  if ([...removals, ...sets.map(([key]) => key)].some((key) => key.startsWith(RESERVED) || !KEY.test(key))) refuse(400, 'Bad request')
+  const visibility = (key: string, value: string) => !key.startsWith('profile.visibility.') || value === 'public' || value === 'private'
+  if (sets.some(([key, value]) => typeof value !== 'string' || bytes(value) > 4096 || CONTROL.test(value) || !visibility(key, value))) refuse(400, 'Bad request')
+  const next = { ...userAttributes(state, person) }
+  delete next[DEACTIVATED_ATTRIBUTE]
+  for (const key of removals) delete next[key]
+  for (const [key, value] of sets) next[key] = value
+  if (Object.keys(next).filter((key) => !key.startsWith(RESERVED)).length > 128) refuse(400, 'Bad request')
+  person.name = name
+  storedAttributes(state).set(person.id, next)
+  state.changed()
 }
 
 /** When every token issued so far was cut off, per user; the simulated sign-in does not check it. */
@@ -58,19 +93,7 @@ async function updateUser(context: Context): Promise<Response> {
   const caller = signedIn(context)
   const target = userOf(context)
   if (target.id !== caller.id) administer(context)
-  const body = await readJson<{ name?: string; attributes?: Record<string, string> }>(context)
-  if (body.name !== undefined) {
-    const name = body.name.trim()
-    if (!name || name.length > 256) refuse(400, 'The name is out of range')
-    target.name = name
-  }
-  if (body.attributes) {
-    const stored = context.state.area('access-attributes', () => new Map<string, Record<string, string>>())
-    const merged = { ...(stored.get(target.id) ?? {}), ...body.attributes }
-    if (Object.keys(merged).length > 128 || Object.keys(body.attributes).some((key) => key.startsWith('aruna-engine.org/'))) refuse(400, 'An attribute key or value is rejected')
-    stored.set(target.id, merged)
-  }
-  context.state.changed()
+  applyUpdate(context.state, target, await readJson<AccountUpdate>(context))
   return json(view(context.state, target))
 }
 
