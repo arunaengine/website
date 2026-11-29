@@ -60,8 +60,10 @@ function line(info: FeatureInfo, policyView: FeaturePolicy | null = current.valu
   const known = cells.filter((cell): cell is FeatureState => Boolean(cell) && cell!.state !== 'unknown')
   const parts: string[] = []
   const needs = known.find((cell) => cell.reason === 'dependency')
+  // Once the group's or realm's setting turns it off, a node that also turns it off adds nothing.
+  const settingOff = known.some((cell) => cell.state === 'off' && ['group', 'realm', 'default'].includes(cell.reason))
   if (needs && known.every((cell) => cell.reason === 'dependency')) parts.push(`Off, needs ${featureInfo(nodeKey(needs.dependency))?.label}`)
-  else {
+  else if (!settingOff) {
     const off = cells.flatMap((cell, index) => (cell?.reason === 'node' || (cell?.reason === 'dependency' && known.some((other) => other.state === 'on')) ? [names[index]] : []))
     if (off.length) parts.push(`Off on ${off.join(', ')}`)
   }
