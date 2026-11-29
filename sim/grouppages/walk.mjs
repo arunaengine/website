@@ -158,6 +158,29 @@ async function asGroupAdmin(session) {
   })
 }
 
+/** Maria turns Workflows off for Plant genomics; the Features row then says no more than that. */
+async function workflowsOff(session) {
+  const { page } = session
+  await act(session, 'maria', 'turns Workflows off for Plant genomics and reads no node hint under it (finding 13)', async () => {
+    await open(session, `/app/groups/${plant}?tab=features`)
+    await page.getByRole('combobox', { name: 'Setting of Plant genomics for Workflows' }).click()
+    await page.getByRole('option', { name: 'Off', exact: true }).click()
+    await main(session).getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Save the feature policy' }).getByRole('button', { name: 'Save policy' }).click()
+    await page.getByText('The feature policy was saved.').waitFor()
+    await open(session, `/app/groups/${plant}?tab=features`)
+    const row = await page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Workflows', exact: true }) }).first().innerText()
+    return !row.includes('Off on')
+  })
+}
+
+async function approvalsOff(session) {
+  await act(session, 'jonas', 'reads that Workflows are off for Plant genomics on Approvals (finding 12)', async () => {
+    await open(session, `/app/groups/${plant}?tab=approvals`)
+    return (await seen(main(session).getByText('Workflows do not show here: workflows are turned off for Plant genomics.'))) && absent(main(session).getByText(/turned off in this realm/))
+  })
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, headless: true })
 try {
   const paul = await signIn(browser, 'Paul Schneider')
@@ -175,6 +198,13 @@ try {
   const phone = await signIn(browser, 'Jonas Weber', { width: 390, height: 844 })
   await asPhone(phone)
   await phone.context.close()
+  // Last, as it changes the feature policy of Plant genomics.
+  const maria = await signIn(browser, 'Maria Keller')
+  await workflowsOff(maria)
+  await maria.context.close()
+  const jonasLater = await signIn(browser, 'Jonas Weber')
+  await approvalsOff(jonasLater)
+  await jonasLater.context.close()
 } finally {
   await browser.close()
 }
