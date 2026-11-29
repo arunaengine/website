@@ -591,7 +591,7 @@ describe('Data Manager folders in table buckets', () => {
   it('makes a folder only in a bucket its node names as ordinary, checked again before the write', () => {
     const create = functionSource(dataManagerSource, 'createFolder')
     const kindCheck = create.indexOf("bucketKind.value !== 'ordinary'")
-    const reread = create.indexOf('await reloadBucketKind()')
+    const reread = create.indexOf('const confirmed = await reloadBucketKind()')
     const recheck = create.indexOf('if (!same()) return')
     const write = create.indexOf('await s3.createFolder(target.bucket, target.prefix, target.name, target.node)')
 
@@ -599,6 +599,8 @@ describe('Data Manager folders in table buckets', () => {
     expect(reread).toBeGreaterThan(kindCheck)
     expect(recheck).toBeGreaterThan(reread)
     expect(write).toBeGreaterThan(recheck)
+    // The write follows the kind that lookup confirmed, not a value another read left behind.
+    expect(create.indexOf("if (confirmed !== 'ordinary')")).toBeGreaterThan(recheck)
     // The write goes to the node, group, session and dialog it was asked in.
     for (const part of ['target.node === remoteNodeId.value', 'target.group === activeGroupId.value', 'target.epoch === sessionEpoch.value', 'target.run === folderRun', 'newFolderOpen.value']) {
       expect(create).toContain(part)

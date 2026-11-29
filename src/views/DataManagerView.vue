@@ -437,9 +437,9 @@ async function createFolder() {
   }
   try {
     // The kind is read again by the node right before the write, for the bucket the folder goes to.
-    await reloadBucketKind()
+    const confirmed = await reloadBucketKind()
     if (!same()) return
-    if (bucketKind.value !== 'ordinary') {
+    if (confirmed !== 'ordinary') {
       newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
       return
     }

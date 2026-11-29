@@ -218,6 +218,37 @@ describe('table bucket kinds', () => {
     expect(api.createTableBucket).not.toHaveBeenCalled()
   })
 
+  it('answers a check before a write with the kind of the read that landed', async () => {
+    let first: (value: unknown) => void = () => {}
+    let second: (value: unknown) => void = () => {}
+    api.listTableBuckets
+      .mockReturnValueOnce(new Promise((resolve) => (first = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (second = resolve)))
+    const tables = useTableBuckets()
+
+    const checking = tables.reloadBucket('lake', 'g1', 'node-2')
+    await vi.waitFor(() => expect(api.listTableBuckets).toHaveBeenCalledTimes(1))
+    // A refresh elsewhere starts a newer read, which supersedes the check's own.
+    const refresh = tables.reload('g1', 'node-2')
+    await vi.waitFor(() => expect(api.listTableBuckets).toHaveBeenCalledTimes(2))
+    first({ buckets: [] })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    second({ buckets: [view('lake')] })
+
+    expect(await checking).toBe('table')
+    await refresh
+    expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('table')
+  })
+
+  it('answers a check with the bucket question when the group list is refused, or null', async () => {
+    api.listTableBuckets.mockRejectedValue(new ApiError(403, 'Forbidden'))
+    api.probeBucketKind.mockResolvedValueOnce('ordinary').mockRejectedValueOnce(new Error('node-2 did not answer'))
+    const tables = useTableBuckets()
+
+    expect(await tables.reloadBucket('raw', 'g1', 'node-2')).toBe('ordinary')
+    expect(await tables.reloadBucket('raw', 'g1', 'node-2')).toBeNull()
+  })
+
   it('reads every known node again on a refresh', async () => {
     api.listTableBuckets.mockResolvedValue({ buckets: [] })
     const tables = useTableBuckets()

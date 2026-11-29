@@ -52,7 +52,14 @@ function next(key: string): number {
 
 const fresh = (epoch: number) => ([known]: [string, unknown]) => known.startsWith(`${epoch}|`)
 
-async function load(groupId: string, nodeId: string | null | undefined, now: () => number): Promise<void> {
+// The newest read of each key; a read superseded by a newer one answers with that one.
+const latest = new Map<string, Promise<unknown>>()
+
+/**
+ * Reads the group's table buckets on the node. Resolves with the answer that landed: its own,
+ * or, when a newer read superseded it, the newer one's. Null once the session changed.
+ */
+function load(groupId: string, nodeId: string | null | undefined, now: () => number): Promise<Answer | null> {
   const epoch = sessionEpoch.value
   const key = keyOf(groupId, nodeId, epoch)
   const generation = next(key)
@@ -61,48 +68,63 @@ async function load(groupId: string, nodeId: string | null | undefined, now: () 
   // A list that was read stays shown while it is read again.
   const known = answers.value.get(key)
   answers.value = new Map([...answers.value].filter(fresh(epoch))).set(key, known?.state === 'ready' ? known : { state: 'loading' })
-  const settle = (answer: Answer) => {
-    if (current()) answers.value = new Map(answers.value).set(key, answer)
+  const read = async (): Promise<Answer> => {
+    try {
+      const client = await nodeClientReady(nodeId, epoch)
+      const names = new Set<string>()
+      let cursor: string | null = null
+      do {
+        const page = await listTableBuckets(groupId, cursor, client)
+        for (const bucket of page.buckets) names.add(bucket.name)
+        const following = page.next_cursor ?? null
+        if (following !== null && following === cursor) throw new Error('The node answered the same page of table buckets twice.')
+        cursor = following
+      } while (cursor && current())
+      return { state: 'ready', names, at: now() }
+    } catch (error) {
+      // A 404 says nothing about why the list is missing, so the kinds stay unknown.
+      return { state: 'failed', error: errorMessage(error), status: error instanceof ApiError ? error.status : null, at: now() }
+    }
   }
-  try {
-    const client = await nodeClientReady(nodeId, epoch)
-    const names = new Set<string>()
-    let cursor: string | null = null
-    do {
-      const page = await listTableBuckets(groupId, cursor, client)
-      for (const bucket of page.buckets) names.add(bucket.name)
-      const following = page.next_cursor ?? null
-      if (following !== null && following === cursor) throw new Error('The node answered the same page of table buckets twice.')
-      cursor = following
-    } while (cursor && current())
-    if (!current()) return
-    const made = created.get(key)
-    for (const [name, before] of made ?? []) if (before < started) made!.delete(name)
-    settle({ state: 'ready', names, at: now() })
-  } catch (error) {
-    // A 404 says nothing about why the list is missing, so the kinds stay unknown.
-    settle({ state: 'failed', error: errorMessage(error), status: error instanceof ApiError ? error.status : null, at: now() })
-  }
+  const run = read().then(async (answer): Promise<Answer | null> => {
+    if (epoch !== sessionEpoch.value) return null
+    if (!current()) return ((await latest.get(key)) as Answer | null) ?? null
+    if (answer.state === 'ready') {
+      const made = created.get(key)
+      for (const [name, before] of made ?? []) if (before < started) made!.delete(name)
+    }
+    answers.value = new Map(answers.value).set(key, answer)
+    return answer
+  })
+  latest.set(key, run)
+  return run
 }
 
-async function probe(bucket: string, groupId: string, nodeId: string | null | undefined, now: () => number): Promise<void> {
+/** Asks the node's catalog about one bucket; resolves as `load` does. */
+function probe(bucket: string, groupId: string, nodeId: string | null | undefined, now: () => number): Promise<Probe | null> {
   const epoch = sessionEpoch.value
   const key = probeKey(bucket, nodeId, epoch)
   const generation = next(key)
   const started = ++stamp
   const known = probes.value.get(key)
   probes.value = new Map([...probes.value].filter(fresh(epoch))).set(key, known?.state === 'ready' ? known : { state: 'loading' })
-  const settle = (answer: Probe) => {
-    if (epoch === sessionEpoch.value && generations.get(key) === generation) probes.value = new Map(probes.value).set(key, answer)
+  const read = async (): Promise<Probe> => {
+    try {
+      return { state: 'ready', kind: await probeBucketKind(bucket, await nodeClientReady(nodeId, epoch)), at: now() }
+    } catch (error) {
+      return { state: 'failed', error: errorMessage(error), at: now() }
+    }
   }
-  try {
-    const kind = await probeBucketKind(bucket, await nodeClientReady(nodeId, epoch))
+  const run = read().then(async (answer): Promise<Probe | null> => {
+    if (epoch !== sessionEpoch.value) return null
+    if (generations.get(key) !== generation) return ((await latest.get(key)) as Probe | null) ?? null
     const made = created.get(keyOf(groupId, nodeId, epoch))
-    if (epoch === sessionEpoch.value && generations.get(key) === generation && (made?.get(bucket) ?? Infinity) < started) made!.delete(bucket)
-    settle({ state: 'ready', kind, at: now() })
-  } catch (error) {
-    settle({ state: 'failed', error: errorMessage(error), at: now() })
-  }
+    if (answer.state === 'ready' && (made?.get(bucket) ?? Infinity) < started) made!.delete(bucket)
+    probes.value = new Map(probes.value).set(key, answer)
+    return answer
+  })
+  latest.set(key, run)
+  return run
 }
 
 // A person with READ on single buckets only may not read the group's list.
@@ -129,17 +151,25 @@ export function useTableBuckets(now: () => number = Date.now) {
 
   /**
    * Reads the bucket's kind again before a write or on a refresh: the group's list, and when
-   * the node refuses it, the bucket's own question, both awaited.
+   * the node refuses it, the bucket's own question, both awaited. Resolves with the confirmed
+   * kind, or null when none could be confirmed.
    */
-  async function reloadBucket(bucket: string, groupId: string | null | undefined, nodeId: string | null | undefined): Promise<void> {
-    if (!groupId) return
-    await load(groupId, nodeId, now)
-    if (bucket && listRefused(answers.value.get(keyOf(groupId, nodeId)))) await probe(bucket, groupId, nodeId, now)
+  async function reloadBucket(bucket: string, groupId: string | null | undefined, nodeId: string | null | undefined): Promise<BucketKind | null> {
+    if (!groupId || !bucket) return null
+    const epoch = sessionEpoch.value
+    const answer = await load(groupId, nodeId, now)
+    // The kind comes from the answer that landed, never from a value another read left behind.
+    const made = () => (epoch === sessionEpoch.value && created.get(keyOf(groupId, nodeId, epoch))?.has(bucket)) || false
+    if (answer?.state === 'ready') return made() || answer.names.has(bucket) ? 'table' : 'ordinary'
+    if (!listRefused(answer ?? undefined)) return null
+    const probed = await probe(bucket, groupId, nodeId, now)
+    if (made()) return 'table'
+    return probed?.state === 'ready' ? probed.kind : null
   }
 
   /** Reads the node's table buckets again; an answer still on its way is dropped. */
   function reload(groupId: string | null | undefined, nodeId: string | null | undefined): Promise<void> {
-    return groupId ? load(groupId, nodeId, now) : Promise.resolve()
+    return groupId ? load(groupId, nodeId, now).then(() => undefined) : Promise.resolve()
   }
 
   /** Reads every node and group of this session again, as a refresh of the bucket list does. */
