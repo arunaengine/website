@@ -29,6 +29,14 @@ describe('run crate', () => {
     expect(run.inputs[0]).toMatchObject({ name: 'bakta-db', identifier: '10.5281/zenodo.14916843', version: '6.0 light' })
   })
 
+  it('reads the node that coordinated a workflow run', () => {
+    const graph: Record<string, unknown>[] = crate['@graph'].map((entity) => (entity['@id'] === '#run-01EXEC' ? { ...entity, additionalProperty: [{ '@id': '#node-id' }] } : entity))
+    graph.push({ '@id': '#node-id', '@type': 'PropertyValue', name: 'Coordinator node', propertyID: 'https://w3id.org/aruna/terms/node-id', value: 'node-3' })
+
+    expect(parseRunCrate({ '@graph': graph }, 'runs/01EXEC')!.coordinator).toBe('node-3')
+    expect(parseRunCrate(crate, 'runs/01EXEC')!.coordinator).toBeUndefined()
+  })
+
   it('reads the source that served an input', () => {
     const graph: Record<string, unknown>[] = crate['@graph'].map((entity) => (entity['@id'] === 'input-db' ? { ...entity, additionalProperty: [{ '@id': 'input-db#source-served-by' }] } : entity))
     graph.push({ '@id': 'input-db#source-served-by', '@type': 'PropertyValue', name: 'Served by', value: 'https://mirror.example/db.tar.xz' })

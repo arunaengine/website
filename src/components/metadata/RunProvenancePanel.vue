@@ -330,7 +330,7 @@ function groupSize(group: FileGroup): string {
       <SectionHeading id="run-ran-heading" title="What ran" :icon="Terminal">
         <template v-if="run.workflowRunId && shown('workflows')" #actions>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'workflow-run', params: { runId: run.workflowRunId } }"><ExternalLinkIcon class="h-4 w-4" /> View workflow run</RouterLink>
+            <RouterLink :to="{ name: 'workflow-run', params: { runId: run.workflowRunId }, query: run.coordinator && !isLocalNode(run.coordinator) ? { node: run.coordinator } : {} }"><ExternalLinkIcon class="h-4 w-4" /> View workflow run</RouterLink>
           </Button>
         </template>
         <template v-else-if="tesEnabled && run.runId && shown('compute')" #actions>

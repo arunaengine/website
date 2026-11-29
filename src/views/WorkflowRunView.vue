@@ -3,7 +3,7 @@
 // URL tabs, and each task in the centered task dialog. The run is read from the node that holds
 // it (?node=), or from this computer's node for a local run (?place=local). Run again opens the
 // launch page filled from this run; nothing starts from here without it.
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -41,6 +41,11 @@ import { runGraph, type RunStepNodeData } from '@/components/compute/workflows/n
 import { saveBlob } from '@/composables/useKeyedRead'
 import { PAGE_SIZES } from '@/composables/useListPages'
 import { useWorkflowRun } from '@/composables/useWorkflowRun'
+import { askNodes, useHostNodes } from '@/components/compute/starts/nodes'
+import { sessionEpoch } from '@/composables/aruna/state'
+import { useAruna } from '@/composables/useAruna'
+import { ApiError } from '@/lib/api'
+import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
 import { autoLayout } from '@/composables/useWorkflowStudio'
 import type { WorkflowRunState } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
@@ -54,7 +59,45 @@ const router = useRouter()
 const runId = computed(() => String(route.params.runId ?? ''))
 const node = computed(() => (typeof route.query.node === 'string' && route.query.node ? route.query.node : null))
 const local = computed(() => route.query.place === 'local')
-const run = useWorkflowRun({ runId, node, local })
+
+// A run lives on the node that made it. An address without ?node= asks every node that hosts
+// workflows, as the run lists do, and names the holder in the address once one has the run.
+const { realmInfo } = useAruna()
+const hosts = useHostNodes()
+const located = ref('')
+const unanswered = ref<string[]>([])
+let finding: AbortController | null = null
+async function locate() {
+  finding?.abort()
+  unanswered.value = []
+  const id = runId.value
+  if (!id || node.value || local.value) {
+    located.value = id
+    return
+  }
+  located.value = ''
+  if (!realmInfo.value) return
+  const control = (finding = new AbortController())
+  try {
+    const found = await askNodes(hosts.value, (client, _cursor, signal) => getWorkflowRunSnapshot(id, client, signal).then(
+      (snapshot) => ({ items: [snapshot] }),
+      (cause) => {
+        if (cause instanceof ApiError && cause.status === 404) return { items: [] }
+        throw cause
+      },
+    ), { epoch: sessionEpoch.value, signal: control.signal, pages: 1 })
+    if (control.signal.aborted) return
+    const holder = found.items[0]
+    if (holder?.nodeId) void router.replace({ query: { ...route.query, node: holder.nodeId } })
+    else if (holder || !found.failed.length) located.value = id
+    else unanswered.value = found.failed.map((entry) => entry.name)
+  } catch {
+    // The session ended or the address changed; the newer search answers.
+  }
+}
+watch([runId, node, local, sessionEpoch, () => Boolean(realmInfo.value), () => hosts.value.map((host) => host.nodeId).join()], () => void locate(), { immediate: true })
+onScopeDispose(() => finding?.abort())
+const run = useWorkflowRun({ runId: located, node, local })
 const snapshot = run.snapshot
 
 // ── URL state ────────────────────────────────────────────────────────────────
@@ -238,7 +281,8 @@ async function publish() {
     </PageHeader>
 
     <div class="w-full space-y-5 px-4 py-6 sm:px-6">
-      <SectionSkeleton v-if="run.loadState.value === 'loading'" />
+      <ErrorPanel v-if="unanswered.length" :message="`This run was not found on the nodes that answered. No answer from ${unanswered.join(', ')}.`" @retry="locate" />
+      <SectionSkeleton v-else-if="run.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'The run could not be read.'" @retry="run.reload" />
       <template v-else-if="snapshot">
         <Notice v-if="run.actionError.value" tone="error">{{ run.actionError.value }}</Notice>

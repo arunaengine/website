@@ -85,6 +85,8 @@ export interface RunCrateModel {
   outputs: RunCrateFileRef[]
   /** The workflow run the crate records, when it records one. */
   workflowRunId?: string
+  /** The node that coordinated the workflow run and holds its record. */
+  coordinator?: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -319,6 +321,7 @@ export function parseRunCrate(crate: unknown, documentPath: string): RunCrateMod
     inputs: refIdsOf(action.object).map((id) => fileRef(id, byId)),
     outputs: refIdsOf(action.result).map((id) => fileRef(id, byId)),
     workflowRunId: workflowRunIdOf(action, crate),
+    coordinator: propertyOf(action.additionalProperty, byId, `${ARUNA_TERMS}node-id`),
   }
 }
 
