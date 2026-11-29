@@ -1,0 +1,135 @@
+<script setup lang="ts">
+// The tables of a table bucket, read through the Iceberg catalog of the node that holds it.
+// A table opens its details; its menu starts the maintenance steps the node can take. Tools
+// create and change tables through the catalog, which Connect explains.
+import { computed, ref, toRef, watch } from 'vue'
+import Button from '@/components/ui/Button.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
+import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import Notice from '@/components/ui/Notice.vue'
+import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import Spinner from '@/components/ui/Spinner.vue'
+import CatalogDialog from '@/components/tables/CatalogDialog.vue'
+import TableActionDialog from '@/components/tables/TableActionDialog.vue'
+import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
+import { useRealmNodes } from '@/composables/useRealmNodes'
+import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
+import { formatCount } from '@/lib/formatCount'
+import { Ellipsis, Eraser, FileInput, Info, Plug, RotateCcw, Shrink, Table2, Tag } from '@lucide/vue'
+
+const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
+
+const realmNodes = useRealmNodes()
+const explorer = useTableExplorer(toRef(props, 'bucket'), toRef(props, 'nodeId'))
+const { state, error, namespaces, tables, partial } = explorer
+
+const page = ref(1)
+const pageSize = ref(10)
+watch(() => [props.bucket, props.nodeId], () => (page.value = 1))
+const shown = computed(() => tables.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const emptyNamespaces = computed(() => namespaces.value.filter((entry) => entry.tables?.length === 0).map((entry) => entry.name))
+const unread = computed(() => namespaces.value.filter((entry) => entry.tables === null).map((entry) => `${entry.name}: ${entry.error ?? 'not read'}`))
+const count = computed(() => (state.value === 'ready' && !partial.value ? formatCount(tables.value.length) : undefined))
+
+// A node that publishes its executors and has none runs no table job, so those steps are left out.
+const jobs = computed(() => {
+  const node = realmNodes.nodeById(props.nodeId ?? realmNodes.localNodeId.value)
+  return !(node?.info && node.executorKinds.length === 0)
+})
+const ACTIONS: { kind: TableActionKind; label: string; icon: typeof Info; job: boolean }[] = [
+  { kind: 'ingest', label: 'Ingest files', icon: FileInput, job: true },
+  { kind: 'compact', label: 'Compact', icon: Shrink, job: true },
+  { kind: 'release', label: 'Publish a release', icon: Tag, job: false },
+  { kind: 'collect', label: 'Collect unreferenced files', icon: Eraser, job: false },
+]
+const actions = computed(() => ACTIONS.filter((action) => !action.job || jobs.value))
+
+const catalogOpen = ref(false)
+const detailsOpen = ref(false)
+const actionOpen = ref(false)
+const actionKind = ref<TableActionKind>('ingest')
+const target = ref<TableRef | null>(null)
+const nameOf = (table: TableRef) => `${table.namespace}.${table.table}`
+
+function openDetails(table: TableRef) {
+  target.value = table
+  detailsOpen.value = true
+}
+function openAction(table: TableRef, kind: TableActionKind) {
+  target.value = table
+  actionKind.value = kind
+  actionOpen.value = true
+}
+</script>
+
+<template>
+  <section class="surface p-5" aria-label="Tables">
+    <SectionHeading title="Tables" :icon="Table2" :count="count">
+      <template #actions>
+        <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
+        <Button variant="outline" size="sm" @click="catalogOpen = true"><Plug class="h-4 w-4" /> Connect</Button>
+      </template>
+    </SectionHeading>
+
+    <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" />
+    <RefusalNote v-else-if="state === 'failed' && error" :message="error" />
+    <template v-else>
+      <p v-if="!tables.length && !partial" class="text-sm text-muted-foreground">
+        No tables yet. Create them through the catalog, as Connect shows.
+      </p>
+      <div v-else-if="tables.length" class="rounded-md border border-border">
+        <ul class="divide-y divide-border-subtle">
+          <li v-for="table in shown" :key="nameOf(table)" class="flex min-h-11 items-center gap-3 px-3 py-1.5">
+            <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
+              {{ nameOf(table) }}
+            </button>
+            <Button variant="ghost" size="sm" @click="openDetails(table)"><Info class="h-3.5 w-3.5" /> Details</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <Button variant="outline" size="icon" class="h-8 w-8" :title="`Actions for ${nameOf(table)}`" :aria-label="`Actions for ${nameOf(table)}`">
+                  <Ellipsis class="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel class="max-w-[14rem] truncate font-mono">{{ nameOf(table) }}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  v-for="action in actions"
+                  :key="action.kind"
+                  :class="action.kind === 'collect' ? 'text-destructive focus:text-destructive' : undefined"
+                  @click="openAction(table, action.kind)"
+                >
+                  <component :is="action.icon" class="h-4 w-4" /> {{ action.label }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        </ul>
+        <ListPager v-if="tables.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="tables.length" :partial="partial" class="border-t border-border" />
+      </div>
+      <p v-if="emptyNamespaces.length" class="mt-3 text-xs text-muted-foreground">
+        Namespaces without tables: <span class="font-mono">{{ emptyNamespaces.join(', ') }}</span>
+      </p>
+      <Notice v-if="unread.length" tone="warning" class="mt-3" title="Some namespaces could not be read, so tables may be missing." :lines="unread" />
+    </template>
+  </section>
+
+  <CatalogDialog v-model:open="catalogOpen" :bucket="bucket" :node-id="nodeId" />
+  <TableDetailsDialog v-model:open="detailsOpen" :bucket="bucket" :node-id="nodeId" :target="target" />
+  <TableActionDialog
+    v-model:open="actionOpen"
+    :kind="actionKind"
+    :bucket="bucket"
+    :node-id="nodeId"
+    :group-id="groupId"
+    :target="target"
+    @done="explorer.reload()"
+  />
+</template>

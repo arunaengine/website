@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
+import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -36,6 +37,7 @@ import DistributionBanner from '@/components/data/manager/DistributionBanner.vue
 import ObjectBrowser from '@/components/data/manager/ObjectBrowser.vue'
 import UploadPanel from '@/components/data/manager/UploadPanel.vue'
 import VisitorData from '@/components/data/VisitorData.vue'
+import TableBucketPanel from '@/components/tables/TableBucketPanel.vue'
 import NewNotebookDialog from '@/components/notebook/NewNotebookDialog.vue'
 import WorkflowPickerDialog from '@/components/compute/workflows/WorkflowPickerDialog.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -44,6 +46,7 @@ import { useDataManager } from '@/composables/useDataManager'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useS3, s3ErrorMessage } from '@/composables/useS3'
 import { folderNameProblem } from '@/lib/bucketName'
 import { isDesktop } from '@/lib/desktop'
@@ -327,6 +330,10 @@ const storedBucket = computed(() => distribution.view.value ?? undefined)
 const spreadNodes = computed(() => storedBucket.value?.members.map((member) => member.nodeId) ?? [])
 // The nodes named next to the bucket name: every node of a spread bucket, else its one node.
 const headerNodes = computed(() => (spreadNodes.value.length > 1 ? spreadNodes.value : requiredNodeId.value ? [requiredNodeId.value] : []))
+// A table bucket holds Iceberg tables: the node that holds it names it as one.
+const tableBuckets = useTableBuckets()
+watch([bucket, remoteNodeId, activeGroupId], () => tableBuckets.ensure(activeGroupId.value, remoteNodeId.value), { immediate: true })
+const tableBucket = computed(() => Boolean(bucket.value) && tableBuckets.kindOf(bucket.value, activeGroupId.value, remoteNodeId.value) === 'table')
 const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border-subtle px-2 py-0.5 font-sans text-xs font-normal tracking-normal text-muted-foreground hover:border-primary/40 hover:text-foreground'
 const bucketSetId = computed(() => distribution.view.value?.live?.setId ?? (distribution.state.value === 'ordinary' ? null : undefined))
 // The picker stands in for the list wherever the list itself would show.
@@ -430,6 +437,7 @@ async function createFolder() {
             <ChevronDown class="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
           <span v-else class="max-w-full truncate" :title="headerTitle">{{ headerTitle }}</span>
+          <Badge v-if="route.name === 'bucket' && !notebooksView && tableBucket" variant="secondary" class="font-sans tracking-normal">Table bucket</Badge>
           <!-- Up to two nodes by name; more collapse into one menu so the header stays short. -->
           <span v-if="route.name === 'bucket' && !notebooksView && headerNodes.length" class="inline-flex flex-wrap items-center gap-1.5" aria-label="Stored on">
             <template v-if="headerNodes.length <= 2">
@@ -567,6 +575,7 @@ async function createFolder() {
         >
           <template #header>
             <DistributionBanner v-if="storedBucket" :bucket="storedBucket" />
+            <TableBucketPanel v-if="tableBucket && !notebooksView" :bucket="bucket" :node-id="remoteNodeId" :group-id="activeGroupId" />
           </template>
           <UploadPanel :manager="manager" />
         </ObjectBrowser>
