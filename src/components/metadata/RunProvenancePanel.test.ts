@@ -130,7 +130,7 @@ describe('RunProvenancePanel', () => {
     expect(text).toContain('WhereGiessenKubernetes')
     expect(text).toContain('bakta-rs@sha256:2bf2…f32cc')
     expect(text).not.toContain('0'.repeat(55))
-    expect(text).toContain('Resources4\u00a0CPU, 2\u00a0GB memory')
+    expect(text).toContain('Resources4\u00a0CPU, 1.9\u00a0GiB memory')
     expect(text).not.toContain('Started by')
     mounted.app.unmount()
   })

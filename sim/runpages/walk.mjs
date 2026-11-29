@@ -151,6 +151,7 @@ async function toolPlace(session) {
   const after = await misdirected()
   step('Jonas: a Frankfurt file in the tool run form is placed without an error under it', !/cannot say where files are stored|needs an s3:\/\/ input|Checking where this file is/.test(main), main.match(/(This node cannot[^.]*\.|Locality needs[^.]*\.|not known right now)/)?.[0] ?? '')
   step('Jonas: its place is asked from Frankfurt', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
+  step('Jonas: the tool run form gives memory and disk in GiB', main.includes('2 GiB') && main.includes('10 GiB') && !/\bGB\b/.test(main), main.match(/RAM.{0,40}/)?.[0] ?? '')
 }
 parts.push(['a file of another node in the tool run form', toolPlace, 'jonas'])
 

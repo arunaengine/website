@@ -252,7 +252,7 @@ describe('systemPrompt', () => {
     const prompt = systemPrompt({ route: '/app/assistant' })
 
     expect(prompt).toContain(
-      'Set a quota or a resource limit to a round whole number in the unit a person uses (2 GiB, 8 GiB, 500 GB) '
+      'Set a quota or a resource limit to a round whole number in the unit a person uses (2 GiB, 8 GiB, 500 GiB) '
       + 'and convert that to its exact byte value; never set an odd derived byte count.',
     )
     expect(prompt).toContain(

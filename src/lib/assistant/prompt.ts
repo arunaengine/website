@@ -137,7 +137,7 @@ const COMPUTE = [
   + 'without any call, so answer a background update in a sentence rather than drawing the job again.',
   'A failed job\'s error and log tails are the evidence: report them instead of guessing what went wrong.',
   'A script has no network unless dependencies are declared, and it writes only into its workspace bucket.',
-  'Set a quota or a resource limit to a round whole number in the unit a person uses (2 GiB, 8 GiB, 500 GB) and '
+  'Set a quota or a resource limit to a round whole number in the unit a person uses (2 GiB, 8 GiB, 500 GiB) and '
   + 'convert that to its exact byte value; never set an odd derived byte count.',
   'Report a quota or a size as a rounded value with at most one decimal place and a unit, never a long decimal '
   + 'expansion.',

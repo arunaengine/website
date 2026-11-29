@@ -1350,7 +1350,7 @@ export const docsTopics: DocsTopic[] = [
             ['Replaces the text of the script the run executes', '`set_run_script`', 'Write a script that counts the reads per sample.'],
             ['Stages a stored file as an input of the run', '`add_run_input`', 'Take reads.fastq from the reef bucket as input.'],
             ['Captures a container path after the run, as one file or a whole folder', '`capture_run_output`', 'Keep everything the run writes to /out.'],
-            ['Sets what the node must offer the run, such as cores and memory', '`set_run_resources`', 'Give it four cores and 8 GB.'],
+            ['Sets what the node must offer the run, such as cores and memory', '`set_run_resources`', 'Give it four cores and 8 GiB.'],
             ['Sets where the run may execute: the realm, this computer, a pinned node or an executor', '`set_run_placement`', 'Run it on this computer.'],
             ['Puts the run form back as it was before the last change a tool applied', '`undo_run_change`', 'Undo that.'],
           ],

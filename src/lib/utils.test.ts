@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb } from './utils'
+import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb, gbToGib, gibToGb } from './utils'
 
 describe('formatDateTime', () => {
   it('reads day, short month, year and a 24 hour clock without seconds', () => {
@@ -20,13 +20,17 @@ describe('formatResourceGb', () => {
     expect(formatResourceGb(2.147483648)).toBe('2\u00a0GiB')
   })
 
-  it('names a whole number of GB in GB', () => {
-    expect(formatResourceGb(500)).toBe('500\u00a0GB')
+  it('reads decimal GB in binary units, one decimal at most', () => {
+    expect(formatResourceGb(500)).toBe('465.7\u00a0GiB')
+    expect(formatResourceGb(0.75)).toBe('715.3\u00a0MiB')
   })
+})
 
-  it('rounds anything else to one decimal in GB', () => {
-    expect(formatResourceGb(1.5)).toBe('1.5\u00a0GB')
-    expect(formatResourceGb(0.75)).toBe('0.8\u00a0GB')
+describe('gibToGb', () => {
+  it('turns a typed GiB amount into the decimal GB the node takes, and back', () => {
+    expect(gibToGb(2)).toBe(2.147483648)
+    expect(gbToGib(2.147483648)).toBe(2)
+    expect(gbToGib(gibToGb(0.5))).toBe(0.5)
   })
 })
 

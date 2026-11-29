@@ -518,7 +518,7 @@ describe('run page', () => {
       { url: 's3://results/runs/result.txt', path: '/work/out/result.txt', type: 'FILE' },
     ])
     expect(submitted.executors?.[0]).toMatchObject({ image: 'alpine:3.20', command: ['echo', 'hello'] })
-    expect(submitted.resources).toEqual({ cpu_cores: 1, ram_gb: 2, disk_gb: 10 })
+    expect(submitted.resources).toEqual({ cpu_cores: 1, ram_gb: 2.147483648, disk_gb: 10.73741824 })
     expect(mounted.router!.currentRoute.value.name).toBe('task')
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()

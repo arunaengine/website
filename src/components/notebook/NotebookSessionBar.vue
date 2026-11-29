@@ -253,10 +253,10 @@ const dependencies = computed(() => {
 
 const resources = computed(() => ({ ...meta.value?.resources, cpu_cores: meta.value?.resources?.cpu_cores ?? DEFAULT_KERNEL_CPU, ram_bytes: meta.value?.resources?.ram_bytes ?? DEFAULT_KERNEL_RAM }))
 const ramGb = computed({
-  get: () => (resources.value.ram_bytes ? String(resources.value.ram_bytes / 1_000_000_000) : ''),
+  get: () => (resources.value.ram_bytes ? String(Number((resources.value.ram_bytes / 1024 ** 3).toFixed(3))) : ''),
   set: (value: string) => {
-    const gb = Number(value)
-    setResources({ ram_bytes: value && Number.isFinite(gb) ? Math.floor(gb * 1_000_000_000) : undefined })
+    const gib = Number(value)
+    setResources({ ram_bytes: value && Number.isFinite(gib) ? Math.floor(gib * 1024 ** 3) : undefined })
   },
 })
 const cpuCores = computed({
@@ -501,7 +501,7 @@ defineExpose({ runNotebook, startKernel })
             <Input v-model="cpuCores" type="number" min="1" step="1" :disabled="session.running.value" />
           </label>
           <label class="space-y-1">
-            <span class="text-xs font-medium text-foreground">RAM in GB</span>
+            <span class="text-xs font-medium text-foreground">RAM in GiB</span>
             <Input v-model="ramGb" type="number" min="0" step="any" :disabled="session.running.value" />
           </label>
           <label class="space-y-1 sm:col-span-2">
