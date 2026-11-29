@@ -39,7 +39,7 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
     stages: [
       { name: 'check', kind: 'run', workflow_id: quality.id, version: 3, values_json: '{}', output_bucket: results.name, output_prefix: 'checked/', secrets: {}, provenance_crate: false },
       { name: 'review', kind: 'approval', message: 'Look at the quality report before the reads are shared.', timeout_ms: 2 * DAY_MS },
-      { name: 'share', kind: 'copy', from_stage: 'check', dest_bucket: results.name, dest_template: 'shared/{date}/{filename}' },
+      { name: 'share', kind: 'copy', needs: ['check', 'review'], from_stage: 'check', dest_bucket: results.name, dest_template: 'shared/{date}/{filename}' },
       { name: 'tell', kind: 'notify', audience: 'group_members', message: 'Checked reads are shared.' },
     ],
     scope: { read: [data(raw.name, 'n1', 'raw/')], write: [data(results.name, 'n3', 'checked/'), data(results.name, 'n3', 'shared/')], metadata: [], workflows: [{ workflow_id: quality.id, version: 3 }], audiences: ['group_members'], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: {} },

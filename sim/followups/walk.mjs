@@ -228,6 +228,58 @@ async function inputForm(session) {
   })
 }
 
+/** Reads every page of one list on one node of the simulated realm. */
+async function readAll(session, slug, path) {
+  const items = []
+  let cursor = ''
+  do {
+    const page = await (await fetch(`${base}/__sim/nodes/${slug}/api/v1${path}${cursor ? `&cursor=${cursor}` : ''}`, { headers: { Authorization: session.token } })).json()
+    items.push(...(page.items ?? []))
+    cursor = page.next_cursor ?? ''
+  } while (cursor)
+  return items
+}
+
+/** Opens each stored workflow of the groups this person administers and reads the Studio's Problems. */
+async function storedWorkflows(session, groups) {
+  const { page } = session
+  const found = []
+  for (const group of groups) {
+    // The simulated node keeps one store of workflows and lists it on each node; automations live on one node.
+    const workflows = await readAll(session, 'n1', `/compute/workflows?group_id=${group.id}`)
+    const linked = new Set(workflows.map((entry) => entry.automation_id).filter(Boolean))
+    found.push(...workflows.map((entry) => ({ group: group.name, name: entry.name, path: `/app/compute/workflows/${entry.workflow_id}/edit` })))
+    for (const slug of ['n1', 'n2', 'n3']) {
+      const automations = await readAll(session, slug, `/compute/automations?group_id=${group.id}`)
+      for (const entry of automations.filter((item) => !linked.has(item.automation_id) && item.lifecycle !== 'removed')) {
+        linked.add(entry.automation_id)
+        found.push({ group: group.name, name: entry.name, path: `/app/compute/automations/${entry.automation_id}/edit?node=${entry.host_node}` })
+      }
+    }
+  }
+  const shown = []
+  for (const entry of found) {
+    await open(session, entry.path)
+    const section = page.locator('section[aria-label="Problems"]')
+    if (!(await section.waitFor().then(() => true, () => false))) {
+      shown.push(`${entry.group} / ${entry.name}: no Problems at ${entry.path}, ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 160)}`)
+      continue
+    }
+    await session.settle()
+    // The bar's two counts, the error count first: "Problems 0 errors 0 warnings".
+    const counts = (await section.locator('span', { hasText: /^\d+ (errors?|warnings?)$/ }).allInnerTexts()).join(' ')
+    if (!/^0 errors 0 warnings$/.test(counts)) {
+      const strip = page.getByRole('button', { name: /^Problems/ })
+      if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
+      const text = `${entry.group} / ${entry.name}: ${(await section.innerText()).replace(/\s+/g, ' ').slice(0, 400)}`
+      // Variant calls is seeded on purpose with a tool the catalog does not hold (examples.ts).
+      if (entry.name === 'Variant calls') console.log(`  as seeded, ${text}`)
+      else shown.push(text)
+    }
+  }
+  return { count: found.length, shown }
+}
+
 /** The copy of a workflow with triggers and steps but no tools of its own, read on the node that holds it. */
 async function copyStarts(session, person) {
   const { page } = session
@@ -367,6 +419,20 @@ try {
   }
   await jonas.context.close()
   // A fresh sign-in each, so no draft of the steps above lies on the new workflow.
+  // Each group's stored workflows, opened by its group admin: none shows an error or a warning.
+  for (const [person, names] of [['Jonas Weber', ['Plant genomics']], ['Maria Keller', ['Soil microbiome', 'Imaging core', 'Climate models']]]) {
+    const admin = await signIn(browser, person)
+    // The simulated node names each group's buckets after the group.
+    const groups = names.map((name) => ({ name, id: world.buckets.find((bucket) => bucket.name.startsWith(`${name.toLowerCase().replace(' ', '-')}-`))?.group }))
+    if (groups.some((group) => !group.id)) console.log(`  no bucket names ${groups.filter((group) => !group.id).map((group) => group.name).join(', ')}`)
+    await act(admin, `${person}: every stored workflow of ${names.join(', ')} opens in the Studio without a problem`, async () => {
+      const { count, shown } = await storedWorkflows(admin, groups)
+      for (const line of shown) console.log(`  ${line}`)
+      console.log(`  ${count} opened, ${shown.length} with problems`)
+      return count > 0 && shown.length === 0
+    }).catch((error) => step(`storedWorkflows ran to its end for ${person}`, false, String(error).split('\n')[0].slice(0, 200)))
+    await admin.context.close()
+  }
   const forms = await signIn(browser, 'Jonas Weber')
   await inputForm(forms).catch((error) => step('inputForm ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
   await forms.context.close()
