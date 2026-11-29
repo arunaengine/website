@@ -120,6 +120,8 @@ const shownFields = computed(() => fields.value.filter((field) => showHidden.val
 const hiddenCount = computed(() => fields.value.filter((field) => field.hidden).length)
 const extraUnread = computed(() => Boolean(step.value && step.value.extraArgs === undefined && step.value.raw.extra_args !== undefined && !extraReplaced.value))
 const extraShown = computed(() => Boolean(step.value?.card?.runsCommand || step.value?.raw.extra_args !== undefined))
+// A known tool without its own command takes none; its imported ones may only be removed.
+const extraAddable = computed(() => !step.value?.card || Boolean(step.value.card.runsCommand))
 function setExtra(index: number, value: string) {
   extraRows.value = extraRows.value.map((word, at) => (at === index ? value : word))
 }
@@ -319,19 +321,22 @@ const title = computed(() => {
             <p class="font-medium text-foreground">Extra arguments</p>
             <template v-if="extraUnread">
               <Notice tone="warning">The text holds extra_args that is not a list of texts.</Notice>
-              <Button variant="outline" size="sm" @click="extraReplaced = true; extraRows = []">Replace with a list</Button>
+              <Button variant="outline" size="sm" @click="extraReplaced = true; extraRows = []">{{ extraAddable ? 'Replace with a list' : 'Remove extra_args' }}</Button>
             </template>
             <template v-else>
               <ul v-if="extraRows.length" class="space-y-1.5" aria-label="Extra arguments">
                 <li v-for="(word, index) in extraRows" :key="index" class="flex items-start gap-2">
-                  <Textarea v-if="word.includes('\n')" :model-value="word" class="min-h-16 flex-1 font-mono text-xs" :aria-label="`Extra argument ${index + 1}`" @update:model-value="(value: string) => setExtra(index, value)" />
-                  <Input v-else :model-value="word" class="flex-1 font-mono" :aria-label="`Extra argument ${index + 1}`" @update:model-value="(value: string | number) => setExtra(index, String(value))" />
+                  <Textarea v-if="extraAddable" :model-value="word" rows="1" class="min-h-9 flex-1 py-1.5 font-mono text-xs" :aria-label="`Extra argument ${index + 1}`" @update:model-value="(value: string) => setExtra(index, value)" />
+                  <span v-else class="min-w-0 flex-1 whitespace-pre-wrap break-words rounded-md border border-border px-3 py-1.5 font-mono" :aria-label="`Extra argument ${index + 1}`">{{ word }}</span>
                   <IconButton :label="`Remove extra argument ${index + 1}`" @click="extraRows = extraRows.filter((_, at) => at !== index)"><X class="size-3.5" /></IconButton>
                 </li>
               </ul>
               <p v-else class="text-muted-foreground">No extra arguments.</p>
-              <Button variant="outline" size="sm" @click="extraRows = [...extraRows, '']"><Plus class="size-3.5" /> Add argument</Button>
-              <p class="text-[11px] text-muted-foreground">Each row is one argument after the command of the tool, kept exactly as typed.</p>
+              <template v-if="extraAddable">
+                <Button variant="outline" size="sm" @click="extraRows = [...extraRows, '']"><Plus class="size-3.5" /> Add argument</Button>
+                <p class="text-[11px] text-muted-foreground">Each row is one argument after the command of the tool, kept exactly as typed. A row may hold several lines.</p>
+              </template>
+              <p v-else-if="extraRows.length" class="text-[11px] text-muted-foreground">This tool takes no extra arguments. Remove them before it runs.</p>
             </template>
           </div>
         </TabsContent>

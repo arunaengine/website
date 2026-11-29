@@ -378,6 +378,47 @@ describe('workflow studio', () => {
     expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].extraArgs).toEqual(['-u'])
   })
 
+  it('lets imported extra arguments of a CWL tool only be removed, never added to', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Sort', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: 'uwe_version: "1"\nname: Sort\nsteps:\n  run:\n    tool: cwl_sort\n    version: "1"\n    extra_args: ["-u", "two\\nlines"]\n' })
+    vi.mocked(Api.getTool).mockResolvedValueOnce({ ...tool('cwl_sort', 'cwl'), command: { base: ['sort'] }, definition: {} })
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    canvas.emit?.('configure', 'run')
+    await flush()
+    expect(content(root)).toContain('This tool takes no extra arguments. Remove them before it runs.')
+    expect(content(root)).not.toContain('Add argument')
+    expect(content(nodes(root).find((node) => node.props['aria-label'] === 'Extra argument 2')!)).toBe('two\nlines')
+
+    await click(nodes(root).find((node) => node.props.label === 'Remove extra argument 1')!)
+    await click(nodes(root).find((node) => node.props.label === 'Remove extra argument 1')!)
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    await flush()
+    const body = vi.mocked(Api.createWorkflowVersion).mock.calls[0]![1] as { uwe_yaml?: string }
+    expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].raw).not.toHaveProperty('extra_args')
+  })
+
+  it('takes a new extra argument of several lines in its row', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', { ...tool('sorter', 'container'), command: { base: ['sort'] } })
+    await flush()
+    canvas.emit?.('configure', 'sorter')
+    await flush()
+    await click(button(root, 'Add argument'))
+    const row = nodes(root).find((node) => node.props['aria-label'] === 'Extra argument 1')!
+    expect(row.tag).toBe('textarea')
+    expect(row.props.rows).toBe('1')
+    ;(row.props['onUpdate:modelValue'] as (value: string) => void)('line one\nline two')
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Sort', '')
+    await flush()
+    const body = vi.mocked(Api.createWorkflow).mock.calls[0]![0] as { uwe_yaml?: string }
+    expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].extraArgs).toEqual(['line one\nline two'])
+  })
+
   it('opens the step settings for a problem the node names in extra_args', async () => {
     const { root } = await mountStudio()
     palette.emit?.('add', tool('plain', 'uwe'))
