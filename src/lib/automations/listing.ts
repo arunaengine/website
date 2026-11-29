@@ -1,0 +1,122 @@
+// What the Workflows list and the list of runs show of a workflow that starts by itself: the state
+// chip each row counts in, what waits, the events it reacts to, and a start's progress in words.
+import type { Automation, AutomationRun, AutomationSpec, TriggerKind } from '@/lib/api/automations'
+import type { WorkflowSummary } from '@/lib/api/workflows'
+import { formatNumber } from '@/lib/utils'
+import { waitingFor } from './states'
+
+/** The state chips of the Workflows list; every row counts in exactly one, so they add up to All. */
+export type ListState = 'on' | 'paused' | 'draft' | 'waiting_for_approval'
+
+export const LIST_STATES: ReadonlyArray<{ value: ListState; label: string }> = [
+  { value: 'on', label: 'On' },
+  { value: 'paused', label: 'Paused' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'waiting_for_approval', label: 'Waiting for approval' },
+]
+
+/** The chip of `?state=`; an unknown value shows every row. */
+export function listState(value: unknown): ListState | '' {
+  return LIST_STATES.some((entry) => entry.value === value) ? (value as ListState) : ''
+}
+
+/** A workflow of tools has no lifecycle: it starts with Run whenever someone asks, so it is on. */
+export function rowState(automation: Pick<Automation, 'lifecycle'> | null): ListState | null {
+  if (!automation) return 'on'
+  switch (automation.lifecycle) {
+    case 'active':
+      return 'on'
+    case 'paused':
+    case 'draft':
+    case 'waiting_for_approval':
+      return automation.lifecycle
+    default:
+      return null
+  }
+}
+
+/** What waits for a group admin, as the line under the name; null while nothing waits. */
+export function waitingLine(automation: Pick<Automation, 'lifecycle' | 'pending' | 'approved_by'>): string | null {
+  const waits = waitingFor(automation)
+  if (waits === 'first_approval') return 'Waits for its first approval'
+  if (waits === 'change') return 'A change waits for approval'
+  return null
+}
+
+/** One row of the Workflows list: a workflow that starts by itself with the workflow it holds, or a workflow of tools. */
+export interface ListRow {
+  key: string
+  name: string
+  automation: Automation | null
+  workflow: (WorkflowSummary & { automation_id?: string | null }) | null
+  /** Null while the node that hosts its workflow did not answer. */
+  state: ListState | null
+}
+
+/**
+ * One row per saved workflow: a workflow held by one that starts by itself is part of that row. When
+ * a host node did not answer (`complete` false), a held workflow keeps an unknown state.
+ */
+export function listRows(workflows: ListRow['workflow'][], automations: Automation[], complete: boolean): ListRow[] {
+  const byId = new Map(automations.map((automation) => [automation.automation_id, automation]))
+  const held = new Set(automations.map((automation) => automation.workflow_id).filter(Boolean))
+  const rows: ListRow[] = automations.map((automation) => ({
+    key: `automation:${automation.automation_id}`,
+    name: automation.name,
+    automation,
+    workflow: workflows.find((workflow) => workflow?.workflow_id === automation.workflow_id || workflow?.automation_id === automation.automation_id) ?? null,
+    state: rowState(automation),
+  }))
+  for (const workflow of workflows) {
+    if (!workflow || held.has(workflow.workflow_id) || (workflow.automation_id && byId.has(workflow.automation_id))) continue
+    const unknown = Boolean(workflow.automation_id) && !complete
+    rows.push({ key: `workflow:${workflow.workflow_id}`, name: workflow.name, automation: null, workflow, state: unknown ? null : 'on' })
+  }
+  return rows.sort((left, right) => left.name.localeCompare(right.name))
+}
+
+const EVENT_TRIGGERS: ReadonlySet<TriggerKind> = new Set(['data_uploaded', 'applet_submission', 'run_finished'])
+
+/** Whether something outside a person's hand starts it: a file, an applet or another run. */
+export function hasEvents(spec: Pick<AutomationSpec, 'triggers'>): boolean {
+  return spec.triggers.some((trigger) => EVENT_TRIGGERS.has(trigger.kind))
+}
+
+/** Whether a start came from such an event, so the events page lists it. */
+export function fromEvent(run: Pick<AutomationRun, 'trigger_kind'>): boolean {
+  return EVENT_TRIGGERS.has(run.trigger_kind)
+}
+
+/** "2 of 3 steps completed"; a start without steps has no count to give. */
+export function progressText(run: Pick<AutomationRun, 'state' | 'stages' | 'reason'>): string {
+  if (run.state === 'skipped') return `Not started. ${run.reason || 'No reason was recorded.'}`
+  const total = run.stages.length
+  if (!total) return 'Not stated'
+  const done = run.stages.filter((stage) => stage.state === 'succeeded').length
+  return `${formatNumber(done)} of ${formatNumber(total)} ${total === 1 ? 'step' : 'steps'} completed`
+}
+
+/** The groups of the runs list a start counts in; starts add waiting, attention and skipped. */
+export type StartGroup = 'active' | 'done' | 'failed' | 'canceled' | 'waiting' | 'attention' | 'skipped' | 'unknown'
+
+export function startGroup(state: string): StartGroup {
+  switch (state) {
+    case 'running':
+    case 'cancelling':
+      return 'active'
+    case 'succeeded':
+      return 'done'
+    case 'failed':
+      return 'failed'
+    case 'cancelled':
+      return 'canceled'
+    case 'waiting_for_approval':
+      return 'waiting'
+    case 'needs_attention':
+      return 'attention'
+    case 'skipped':
+      return 'skipped'
+    default:
+      return 'unknown'
+  }
+}
