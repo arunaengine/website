@@ -22,6 +22,8 @@ const Sheet = compileClientComponent(new URL('./SampleSheetPreviewDialog.vue', i
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Dialog),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
   '@/components/ui/Input.vue': moduleDefault(Field),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
@@ -34,6 +36,7 @@ const Sheet = compileClientComponent(new URL('./SampleSheetPreviewDialog.vue', i
   '@/lib/formatCount': await import('@/lib/formatCount'),
   '@/lib/utils': await import('@/lib/utils'),
   '@/lib/workflows/sampleSheet': await import('@/lib/workflows/sampleSheet'),
+  '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
 })
 
 const SCHEMA = { type: 'array', items: { type: 'object', required: ['sample', 'fastq_1'], properties: { sample: { type: 'string' }, fastq_1: { type: 'string', format: 'file-path' }, fastq_2: { type: 'string', format: 'file-path' }, condition: { type: 'string', enum: ['control', 'drought'] } } } }
@@ -56,6 +59,35 @@ describe('the sample sheet review', () => {
     await flush()
 
     expect(['condition of row 1', 'condition of row 2', 'condition of row 3'].map((label) => byLabel(mounted.root, label).props.value)).toEqual(['drought', 'control', 'drought'])
+    mounted.app.unmount()
+  })
+
+  it('opens with one neutral line for blank required cells and lists them by row once a cell is edited', async () => {
+    const required = { ...SCHEMA, items: { ...SCHEMA.items, required: ['sample', 'fastq_1', 'condition'], properties: { ...SCHEMA.items.properties, condition: { type: 'string' } } } }
+    const mounted = await mountApp(Sheet, { props: { open: true, field: { title: 'Samples', sheetSchema: required }, files: FILES, groupId: 'g1' } })
+    await flush()
+    const write = () => nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('Write and use sheet'))!
+    const errors = () => nodes(mounted.root).filter((node) => node.tag === 'aside')
+    expect(content(nodes(mounted.root).find((node) => 'data-sheet-need' in node.props)!)).toBe('Fill in Condition for each row to write the sample sheet.')
+    expect(errors()).toHaveLength(0)
+    expect(write().props.disabled).toBe(true)
+    // Mounted open, as the launch page mounts it, its first reset runs without an error.
+    expect(mounted.errors).toEqual([])
+
+    await set(byLabel(mounted.root, 'condition of row 1'), 'control')
+    expect(nodes(mounted.root).some((node) => 'data-sheet-need' in node.props)).toBe(false)
+    expect(errors()[0]?.props.lines).toEqual(['Row 2: condition is required.', 'Row 3: condition is required.'])
+    expect(write().props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('lists the blanks by row once a required cell is left blank', async () => {
+    const required = { ...SCHEMA, items: { ...SCHEMA.items, required: ['sample', 'fastq_1', 'condition'], properties: { ...SCHEMA.items.properties, condition: { type: 'string' } } } }
+    const mounted = await mountApp(Sheet, { props: { open: true, field: { title: 'Samples', sheetSchema: required }, files: FILES, groupId: 'g1' } })
+    await flush()
+    ;(byLabel(mounted.root, 'condition of row 2').props.onBlur as () => void)()
+    await flush()
+    expect(nodes(mounted.root).filter((node) => node.tag === 'aside')[0]?.props.lines).toHaveLength(3)
     mounted.app.unmount()
   })
 })

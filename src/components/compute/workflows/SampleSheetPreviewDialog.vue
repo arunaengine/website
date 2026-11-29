@@ -5,6 +5,8 @@
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
@@ -17,8 +19,8 @@ import { useS3 } from '@/composables/useS3'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
 import { errorMessage } from '@/lib/utils'
-import { checkSheet, delimiterOf, pairReads, sheetColumns, sheetFiles, sheetText, type SheetRow } from '@/lib/workflows/sampleSheet'
-import type { FormField } from '@/lib/workflows/schemaForm'
+import { cellText, checkSheet, delimiterOf, pairReads, sheetColumns, sheetFiles, sheetText, type SheetProblem, type SheetRow } from '@/lib/workflows/sampleSheet'
+import { plainName, type FormField } from '@/lib/workflows/schemaForm'
 
 const props = defineProps<{
   open: boolean
@@ -41,6 +43,9 @@ const rows = ref<SheetRow[]>([])
 const fills = ref<Record<string, string>>({})
 const skipped = ref(0)
 const path = ref('')
+// Until the person changes a cell or leaves a required one blank, blanks get one neutral line.
+const edited = ref(false)
+const saveError = ref<string | null>(null)
 const first = computed(() => rows.value[0]?.first ?? null)
 
 function stamp(now = new Date()): string {
@@ -54,6 +59,7 @@ watch(() => [props.open, props.files] as const, ([open]) => {
   const paired = pairReads(props.files)
   rows.value = paired.rows
   fills.value = {}
+  edited.value = false
   skipped.value = paired.skipped.length
   const key = paired.rows[0]?.first.key ?? ''
   path.value = `${key.slice(0, key.lastIndexOf('/') + 1)}samplesheet-${stamp()}.csv`
@@ -62,12 +68,18 @@ watch(() => [props.open, props.files] as const, ([open]) => {
 
 const { page, pageSize, shown, total, paged } = usePagedList(rows)
 const problems = computed(() => checkSheet(rows.value, columns.value))
+const blank = (problem: SheetProblem) => problem.row !== null && extraColumns.value.some((column) => column.name === problem.column && column.required && !cellText(rows.value[problem.row!]!, column).trim())
+const shownProblems = computed(() => (edited.value ? problems.value : problems.value.filter((problem) => !blank(problem))))
+const gaps = computed(() => (edited.value ? [] : [...new Set(problems.value.filter(blank).map((problem) => plainName(problem.column!)))]))
+const gapText = computed(() => (gaps.value.length < 2 ? gaps.value.join('') : `${gaps.value.slice(0, -1).join(', ')} and ${gaps.value.at(-1)}`))
 const rowNumber = (row: SheetRow) => rows.value.indexOf(row)
 
 function setSample(row: SheetRow, value: string | number) {
+  edited.value = true
   row.sample = String(value).trim().replace(/\s+/g, '_')
 }
 function setCell(row: SheetRow, name: string, value: string | number) {
+  edited.value = true
   row.cells = { ...row.cells, [name]: String(value) }
 }
 // One value for every row that has none yet, column by column; filled rows keep theirs.
@@ -80,7 +92,6 @@ const choiceOptions = (choices: string[]) => choices.map((choice) => ({ value: c
 const fileName = (pin: PinnedInput | null) => (pin ? pin.key.split('/').pop() ?? pin.key : '')
 
 const saving = ref(false)
-const saveError = ref<string | null>(null)
 let generation = 0
 
 async function save() {
@@ -116,11 +127,11 @@ async function save() {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Sample sheet for {{ field.title }}</h2>
-      <p class="mt-0.5 text-xs text-muted-foreground">
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Sample sheet for {{ field.title }}</DialogTitle>
+      <DialogDescription class="mt-0.5 text-xs text-muted-foreground">
         {{ formatCount(rows.length) }} {{ rows.length === 1 ? 'row' : 'rows' }} from {{ formatCount(files.length - skipped) }} FASTQ {{ files.length - skipped === 1 ? 'file' : 'files' }}.
         <template v-if="skipped">{{ formatCount(skipped) }} other {{ skipped === 1 ? 'file is' : 'files are' }} left out.</template>
-      </p>
+      </DialogDescription>
     </template>
     <div class="space-y-4">
       <div class="overflow-x-auto rounded-md border border-border">
@@ -155,6 +166,7 @@ async function save() {
                   class="h-8 w-36 text-xs"
                   :aria-label="`${column.name} of row ${rowNumber(row) + 1}`"
                   @update:model-value="(value: string | number) => setCell(row, column.name, value)"
+                  @blur="edited = edited || (column.required && !cellText(row, column).trim())"
                 />
               </td>
             </tr>
@@ -183,7 +195,8 @@ async function save() {
           <Button v-if="(fills[column.name] ?? '').trim()" variant="outline" size="sm" @click="fillColumn(column.name)">Fill</Button>
         </div>
       </div>
-      <Notice v-if="problems.length" tone="error" :lines="problems.map((problem) => (problem.row === null ? problem.message : `Row ${problem.row + 1}: ${problem.message}`))" />
+      <p v-if="gaps.length" class="text-xs text-muted-foreground" data-sheet-need>Fill in {{ gapText }} for each row to write the sample sheet.</p>
+      <Notice v-if="shownProblems.length" tone="error" :lines="shownProblems.map((problem) => (problem.row === null ? problem.message : `Row ${problem.row + 1}: ${problem.message}`))" />
       <label class="grid gap-1 text-sm">
         <span class="text-muted-foreground">Write the sheet to</span>
         <span class="flex flex-wrap items-center gap-2">
