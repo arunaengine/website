@@ -1,0 +1,467 @@
+<script setup lang="ts">
+// "Mount as folder": a bucket or folder on the person's computer or for Jupyter, over SMB or NFS of
+// the node that holds the bucket. SMB needs nothing from Aruna but a key; NFS binds an enrolled
+// computer through a key. Every call goes to the bucket's node.
+import { computed, ref, watch } from 'vue'
+import { ChevronRight, HardDrive, Plus, RotateCw } from '@lucide/vue'
+import Button from '@/components/ui/Button.vue'
+import CopyButton from '@/components/ui/CopyButton.vue'
+import Dialog from '@/components/ui/Dialog.vue'
+import DialogContent from '@/components/ui/DialogContent.vue'
+import DialogFooter from '@/components/ui/DialogFooter.vue'
+import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
+import Input from '@/components/ui/Input.vue'
+import Notice from '@/components/ui/Notice.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
+import Select from '@/components/ui/Select.vue'
+import Spinner from '@/components/ui/Spinner.vue'
+import CreateKeyDialog from '@/components/desktop/CreateKeyDialog.vue'
+import CommandBox from '@/components/mounts/CommandBox.vue'
+import EnrollDialog from '@/components/mounts/EnrollDialog.vue'
+import JupyterSteps from '@/components/mounts/JupyterSteps.vue'
+import MountStep from '@/components/mounts/MountStep.vue'
+import NfsSteps from '@/components/mounts/NfsSteps.vue'
+import { useListNodes } from '@/components/settings/nodeLists'
+import { useAllBuckets } from '@/composables/useAllBuckets'
+import { useAruna } from '@/composables/useAruna'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { activeGroupId } from '@/composables/useGroupSelection'
+import { writesInGroup } from '@/composables/useWorkflowCatalog'
+import { ApiError, createMount, listHosts, listMounts, readAll, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
+import { createDeviceCredential, listDeviceCredentials } from '@/lib/deviceApi'
+import { ownRolesWrite } from '@/lib/groupAdmin'
+import { smbLines, type System } from '@/lib/mounts/commands'
+import {
+  badNetwork,
+  blocker,
+  bucketKeys,
+  mountAccess,
+  parseMode,
+  PLACES,
+  refusal,
+  rememberPlace,
+  serverName,
+  splitNetworks,
+  startPlace,
+  wayOf,
+  type MountTarget,
+  type Place,
+} from '@/lib/mounts/rules'
+import { formatDate } from '@/lib/utils'
+
+const props = defineProps<{ open: boolean; target: MountTarget | null }>()
+const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'retained', target: MountTarget): void }>()
+
+const { userInfo, myGroups, currentUser } = useAruna()
+const listNodes = useListNodes()
+const { shown } = usePortalFeatures()
+const storage = typeof window === 'undefined' ? undefined : window.localStorage
+
+// Without a bucket from the page, the person picks one of the current group's buckets.
+const picking = computed(() => !props.target)
+const picked = ref('')
+const pickedPrefix = ref('')
+const pickQuery = ref('')
+const pickGroup = computed(() => activeGroupId.value)
+const pickerOn = computed(() => props.open && picking.value)
+const all = useAllBuckets(pickQuery, pickGroup, pickerOn)
+const pickOptions = computed(() => all.hits.value.map((hit) => ({ value: hit.bucket, label: hit.bucket })))
+
+const target = computed<MountTarget | null>(() => {
+  if (props.target) return props.target
+  const hit = all.hits.value.find((entry) => entry.bucket === picked.value)
+  if (!hit) return null
+  const local = listNodes.value.find((node) => node.local)
+  return { bucket: hit.bucket, nodeId: hit.node_id === local?.nodeId ? null : hit.node_id, groupId: hit.group_id, prefix: pickedPrefix.value.trim(), distributed: Boolean(hit.set_id), locked: false }
+})
+const node = computed(() => {
+  const id = target.value?.nodeId
+  return (id ? listNodes.value.find((entry) => entry.nodeId === id) : listNodes.value.find((entry) => entry.local)) ?? null
+})
+const nodeName = computed(() => node.value?.label ?? 'its node')
+const group = computed(() => userInfo.value?.groups.find((entry) => entry.group_id === target.value?.groupId) ?? null)
+const groupName = computed(() => myGroups.value.find((entry) => entry.id === target.value?.groupId)?.name ?? 'this group')
+const groupWrites = computed(() => Boolean(group.value && writesInGroup(group.value.roles)))
+const bucketAdmin = computed(() => Boolean(group.value && ownRolesWrite(group.value.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.value.group_id}/admin/**`)))
+const why = computed(() =>
+  target.value ? blocker({ name: target.value.bucket, distributed: target.value.distributed, locked: target.value.locked, reachable: Boolean(node.value), nodeName: nodeName.value }) : null,
+)
+const server = computed(() => (node.value ? serverName(node.value.client.baseUrl ?? '', window.location.origin) : ''))
+
+const place = ref<Place>('windows')
+watch(place, (value) => rememberPlace(storage, value))
+const system = computed<System | null>(() => (place.value === 'jupyter' ? null : place.value))
+const way = computed(() => (system.value ? wayOf(system.value) : null))
+
+// The keys and computers of the bucket's node, read for each opening and bucket.
+const keys = ref<S3CredentialSummary[] | null>(null)
+const hosts = ref<NfsHost[] | null>(null)
+const loadError = ref<string | null>(null)
+let reads = 0
+async function load(): Promise<void> {
+  const mine = ++reads
+  keys.value = null
+  hosts.value = null
+  loadError.value = null
+  const at = node.value
+  if (!props.open || !target.value || why.value || !at) return
+  try {
+    const [keyList, hostList] = await Promise.all([
+      listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token }),
+      readAll((cursor) => listHosts(at.client, cursor)),
+    ])
+    if (mine !== reads) return
+    keys.value = bucketKeys(keyList, target.value.groupId, Date.now())
+    hosts.value = hostList.filter((host) => !host.revoked_at_ms)
+    if (!keys.value.some((key) => key.access_key_id === keyId.value)) keyId.value = keys.value[0]?.access_key_id ?? ''
+    if (!hosts.value.some((host) => host.host_id === hostId.value)) hostId.value = hosts.value[0]?.host_id ?? ''
+  } catch (cause) {
+    if (mine === reads) loadError.value = refusal(cause)
+  }
+}
+
+const keyId = ref('')
+const hostId = ref('')
+const key = computed(() => keys.value?.find((entry) => entry.access_key_id === keyId.value) ?? null)
+const access = computed(() => mountAccess(groupWrites.value, groupName.value, key.value))
+const wantReadOnly = ref(false)
+const readOnly = computed(() => access.value.readOnly || wantReadOnly.value)
+const more = ref(false)
+const networks = ref('')
+const uid = ref('1000')
+const gid = ref('1000')
+const mode = ref('')
+const modeShown = computed(() => mode.value || (readOnly.value ? '0555' : '0755'))
+
+// A key's secret is shown once, here, right after the node made it; closing the dialog forgets it.
+const fresh = ref<{ accessKeyId: string; secret: string } | null>(null)
+const keyOpen = ref(false)
+const enrollOpen = ref(false)
+const createKey = computed(() => {
+  const at = node.value
+  if (!at) return undefined
+  return (groupId: string, seconds: number) => createDeviceCredential({ group_id: groupId, expires_in_seconds: seconds }, { baseUrl: at.client.baseUrl ?? '', token: at.client.token })
+})
+async function onKey(made: { accessKeyId: string; secret: string }): Promise<void> {
+  fresh.value = { accessKeyId: made.accessKeyId, secret: made.secret }
+  keyId.value = made.accessKeyId
+  await load()
+}
+async function onEnrolled(host: NfsHost): Promise<void> {
+  hostId.value = host.host_id
+  await load()
+}
+
+const created = ref<NfsMount | null>(null)
+const busy = ref(false)
+const createError = ref<string | null>(null)
+const unconfirmed = ref<{ sentAt: number; host: string; key: string } | null>(null)
+
+watch(
+  () => [props.open, target.value?.bucket, target.value?.nodeId, target.value?.prefix] as const,
+  ([open], before) => {
+    if (open && !before?.[0]) {
+      place.value = startPlace(storage, navigator.userAgent)
+      picked.value = ''
+      pickedPrefix.value = ''
+      fresh.value = null
+      more.value = false
+      networks.value = ''
+      mode.value = ''
+      wantReadOnly.value = false
+    }
+    if (!open) fresh.value = null
+    created.value = null
+    createError.value = null
+    unconfirmed.value = null
+    void load()
+  },
+  { immediate: true },
+)
+
+const smb = computed(() =>
+  system.value && system.value !== 'linux' && target.value && keyId.value ? smbLines(system.value, server.value, target.value.bucket, keyId.value, target.value.prefix) : null,
+)
+
+function mountRequest() {
+  const t = target.value!
+  return {
+    host_id: hostId.value,
+    access_key: keyId.value,
+    group_id: t.groupId,
+    bucket: t.bucket,
+    ...(t.prefix ? { prefix: t.prefix } : {}),
+    read_only: readOnly.value,
+    allowed_networks: splitNetworks(networks.value),
+    display_uid: Number(uid.value),
+    display_gid: Number(gid.value),
+    mode: parseMode(modeShown.value) ?? -1,
+  }
+}
+
+async function create(): Promise<void> {
+  const at = node.value
+  if (!at || !target.value || busy.value) return
+  const request = mountRequest()
+  if (badNetwork(request.allowed_networks)) return void (createError.value = `${badNetwork(request.allowed_networks)} is no network in CIDR notation, such as 10.20.0.0/16.`)
+  if (![request.display_uid, request.display_gid].every((id) => Number.isInteger(id) && id >= 0)) return void (createError.value = 'File owner and group IDs are whole numbers.')
+  if (request.mode < 0) return void (createError.value = 'Permission bits are three or four octal digits, such as 0755.')
+  const mine = reads
+  busy.value = true
+  createError.value = null
+  unconfirmed.value = null
+  const sentAt = Date.now()
+  try {
+    const mount = await createMount(request, at.client)
+    if (mine === reads) created.value = mount
+  } catch (cause) {
+    if (mine !== reads) return
+    if (cause instanceof ApiError) createError.value = refusal(cause, { 404: 'The computer or the bucket is gone. Read the lists again.', 403: 'The node refused: the key must be yours, of this node, and allowed to list this folder.' })
+    else unconfirmed.value = { sentAt, host: request.host_id, key: request.access_key }
+  } finally {
+    if (mine === reads) busy.value = false
+  }
+}
+
+// After a lost answer the node's list tells whether the mount exists; it is never sent again by itself.
+async function readAgain(): Promise<void> {
+  const at = node.value
+  const sent = unconfirmed.value
+  if (!at || !sent || !target.value) return
+  busy.value = true
+  try {
+    const prefix = target.value.prefix ? target.value.prefix.replace(/\/?$/, '/') : null
+    const list = await readAll((cursor) => listMounts(at.client, cursor))
+    const found = list.find((mount) => mount.host_id === sent.host && mount.access_key === sent.key && mount.bucket === target.value?.bucket && (mount.prefix ?? null) === prefix && mount.created_at_ms >= sent.sentAt - 60_000)
+    if (found) created.value = found
+    else createError.value = 'The node lists no such mount. Nothing was created, so you can create it now.'
+    unconfirmed.value = null
+  } catch (cause) {
+    createError.value = refusal(cause)
+  } finally {
+    busy.value = false
+  }
+}
+
+const keyOptions = computed(() =>
+  (keys.value ?? []).map((entry) => ({
+    value: entry.access_key_id,
+    label: `${entry.access_key_id}${entry.path_restrictions.length ? `, only ${entry.path_restrictions.map((rule) => `${rule.pattern} (${rule.permission})`).join(', ')}` : ''}${entry.expires_at ? `, expires ${formatDate(new Date(entry.expires_at))}` : ''}`,
+  })),
+)
+const hostOptions = computed(() =>
+  (hosts.value ?? []).map((host) => ({
+    value: host.host_id,
+    label: `${host.allowed_networks.join(', ') || 'No network'}${host.worker_pool ? ', worker pool' : ''}, enrolled ${formatDate(new Date(host.created_at_ms))}, ID ${host.host_id}`,
+  })),
+)
+const canCreate = computed(() => way.value === 'nfs' && !created.value && !unconfirmed.value && Boolean(keyId.value && hostId.value) && !why.value)
+const userId = computed(() => currentUser.value?.id ?? '')
+</script>
+
+<template>
+  <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
+    <DialogContent class="max-w-2xl">
+      <DialogHeader>
+        <DialogTitle class="flex items-center gap-2"><HardDrive class="h-4 w-4 text-primary" /> Mount as folder</DialogTitle>
+      </DialogHeader>
+
+      <div class="space-y-5">
+        <div v-if="picking" class="grid gap-3 sm:grid-cols-2">
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-foreground">Bucket</span>
+            <Select v-model="picked" :options="pickOptions" placeholder="Choose a bucket" aria-label="Bucket" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-foreground">Folder</span>
+            <Input v-model="pickedPrefix" placeholder="The whole bucket" spellcheck="false" aria-label="Folder" />
+          </label>
+          <p v-if="all.loading.value && !pickOptions.length" class="text-xs text-muted-foreground sm:col-span-2">Reading the buckets of this group…</p>
+          <Notice v-else-if="all.error.value" tone="error" class="sm:col-span-2">{{ all.error.value }}</Notice>
+        </div>
+
+        <template v-if="target">
+          <p class="text-xs text-muted-foreground">
+            <span class="font-mono text-foreground">{{ target.bucket }}{{ target.prefix ? `/${target.prefix.replace(/^\/+|\/+$/g, '')}` : '' }}</span>,
+            served by {{ nodeName }}, the node that holds the bucket.
+          </p>
+          <Notice v-if="why" tone="warning">{{ why }} Nothing here would work for it.</Notice>
+
+          <template v-else>
+            <div class="space-y-1.5">
+              <p id="mount-place" class="text-xs font-medium text-foreground">Where you work</p>
+              <OptionToggle v-model="place" :options="PLACES.map((entry) => ({ ...entry }))" aria-label="Where you work" />
+            </div>
+
+            <Notice v-if="loadError" tone="error">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>{{ loadError }} The keys and computers of {{ nodeName }} are unknown.</span>
+                <Button variant="outline" size="sm" @click="load"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+              </div>
+            </Notice>
+
+            <!-- Windows and macOS: SMB, signed in with an S3 key of the bucket's node. -->
+            <template v-if="way === 'smb' || way === 'nfs'">
+              <div class="space-y-1">
+                <p class="text-xs font-medium text-foreground">Way to connect</p>
+                <p class="text-sm text-foreground">{{ way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
+                <p class="text-xs text-muted-foreground">
+                  {{ way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
+                </p>
+              </div>
+
+              <div class="space-y-1">
+                <p class="text-xs font-medium text-foreground">S3 key</p>
+                <p v-if="!keys && !loadError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
+                <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
+                  <Select v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
+                  <Button v-if="shown('s3-keys') && createKey" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> Create a key</Button>
+                </div>
+                <Notice v-else-if="keys" tone="info">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span>You have no active key of {{ groupName }} on {{ nodeName }}. Keys of other nodes do not work here.</span>
+                    <Button v-if="shown('s3-keys') && createKey" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
+                  </div>
+                </Notice>
+                <p v-if="keys?.length" class="text-xs text-muted-foreground">
+                  {{ way === 'nfs' ? 'The node checks each request against the rights of this key. NFS never needs its secret.' : 'Your user name is the key. The password is its secret.' }}
+                </p>
+              </div>
+
+              <Notice v-if="fresh" tone="success">
+                <p class="font-medium">Your new key is ready. Copy the secret now. It is not shown again.</p>
+                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                  <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
+                    <div class="min-w-0"><p class="text-xs text-muted-foreground">Key ID</p><p class="font-mono text-xs">{{ fresh.accessKeyId }}</p></div>
+                    <CopyButton :value="fresh.accessKeyId" label="Copy key ID" />
+                  </div>
+                  <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
+                    <div class="min-w-0"><p class="text-xs text-muted-foreground">Secret</p><p class="font-mono text-xs [overflow-wrap:anywhere]">{{ fresh.secret }}</p></div>
+                    <CopyButton :value="fresh.secret" label="Copy secret" />
+                  </div>
+                </div>
+              </Notice>
+
+              <!-- SMB: the rights of the key decide; a person who may only read gets read-only files. -->
+              <template v-if="way === 'smb' && smb">
+                <div class="space-y-1">
+                  <p class="text-xs font-medium text-foreground">Access</p>
+                  <p class="text-sm text-foreground">{{ access.readOnly ? 'Read only' : 'Read and write' }}</p>
+                  <p class="text-xs text-muted-foreground">{{ access.reason ?? 'The rights of the key decide what you can change.' }}</p>
+                </div>
+                <ol v-if="system === 'windows'" class="space-y-4">
+                  <MountStep :number="1" title="Connect the folder as drive Z:" where="Your Windows computer, in Command Prompt or PowerShell" needs="The secret of the key, saved when you created it">
+                    <CommandBox :text="smb.connect" label="Copy the connect command" />
+                    <p class="text-xs text-muted-foreground">Windows then asks for the password. Paste the secret of the key.</p>
+                  </MountStep>
+                  <MountStep :number="2" title="Or use File Explorer" where="The same computer">
+                    <p class="text-xs text-muted-foreground">This PC, Map network drive, then this folder. The user name is {{ keyId }}, the password the secret of this key.</p>
+                    <CommandBox :text="smb.address" label="Copy the folder address" />
+                  </MountStep>
+                  <MountStep :number="3" title="Disconnect when you are done" where="The same computer">
+                    <CommandBox :text="smb.disconnect" label="Copy the disconnect command" />
+                  </MountStep>
+                </ol>
+                <ol v-else class="space-y-4">
+                  <MountStep :number="1" title="Connect in Finder" where="Your Mac" needs="The secret of the key, saved when you created it">
+                    <p class="text-xs text-muted-foreground">Go, Connect to Server, then this address. The user name is {{ keyId }}, the password the secret of this key.</p>
+                    <CommandBox :text="smb.address" label="Copy the server address" />
+                  </MountStep>
+                  <MountStep :number="2" title="Or mount in Terminal" where="The same Mac">
+                    <CommandBox :text="smb.connect" label="Copy the mount command" />
+                    <p class="text-xs text-muted-foreground">Terminal asks for the password. Paste the secret of the key.</p>
+                  </MountStep>
+                  <MountStep :number="3" title="Unmount when you are done" where="The same Mac">
+                    <CommandBox :text="smb.disconnect" label="Copy the unmount command" />
+                  </MountStep>
+                </ol>
+                <p class="text-xs text-muted-foreground">Nothing is created in Aruna for SMB.</p>
+              </template>
+
+              <!-- Linux: NFS binds an enrolled computer of this node through the key. -->
+              <template v-if="way === 'nfs'">
+                <template v-if="!created">
+                  <div class="space-y-1">
+                    <p class="text-xs font-medium text-foreground">Enrolled computer</p>
+                    <p v-if="!hosts && !loadError" class="text-xs text-muted-foreground">Reading your computers on {{ nodeName }}…</p>
+                    <div v-else-if="hosts?.length" class="flex flex-wrap items-center gap-2">
+                      <Select v-model="hostId" :options="hostOptions" class="min-w-0 flex-1" aria-label="Enrolled computer" />
+                      <Button variant="outline" @click="enrollOpen = true"><Plus class="h-4 w-4" /> Enroll a computer</Button>
+                    </div>
+                    <Notice v-else-if="hosts" tone="info">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span>No computer is enrolled on {{ nodeName }} yet. Enroll this one first. It takes two commands.</span>
+                        <Button variant="outline" size="sm" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll a computer</Button>
+                      </div>
+                    </Notice>
+                    <p v-if="hosts?.length" class="text-xs text-muted-foreground">Computers enrolled on {{ nodeName }}. Each node keeps its own list.</p>
+                  </div>
+                  <div class="space-y-1.5">
+                    <p class="text-xs font-medium text-foreground">Access</p>
+                    <template v-if="access.readOnly">
+                      <p class="text-sm text-foreground">Read only</p>
+                      <p class="text-xs text-muted-foreground">{{ access.reason }}</p>
+                    </template>
+                    <template v-else>
+                      <OptionToggle
+                        :model-value="wantReadOnly ? 'read' : 'write'"
+                        :options="[{ value: 'write', label: 'Read and write' }, { value: 'read', label: 'Read only' }]"
+                        aria-label="Access"
+                        @update:model-value="(value: string) => (wantReadOnly = value === 'read')"
+                      />
+                      <p class="text-xs text-muted-foreground">Writes also need the rights of the key.</p>
+                    </template>
+                  </div>
+                  <div>
+                    <button type="button" class="flex items-center gap-1 text-xs font-medium text-foreground/80 hover:text-foreground" :aria-expanded="more" @click="more = !more">
+                      <ChevronRight :class="['h-3.5 w-3.5 transition-transform', more && 'rotate-90']" /> More settings
+                    </button>
+                    <div v-if="more" class="mt-3 grid gap-3 sm:grid-cols-3">
+                      <label class="block space-y-1 sm:col-span-3">
+                        <span class="text-xs font-medium text-foreground">Networks for this mount</span>
+                        <Input v-model="networks" placeholder="Any network of the computer" spellcheck="false" aria-label="Networks for this mount" />
+                        <span class="block text-xs text-muted-foreground">Optional. CIDR notation such as 10.20.0.0/16, separated by commas.</span>
+                      </label>
+                      <label class="block space-y-1"><span class="text-xs font-medium text-foreground">File owner ID</span><Input v-model="uid" inputmode="numeric" aria-label="File owner ID" /></label>
+                      <label class="block space-y-1"><span class="text-xs font-medium text-foreground">File group ID</span><Input v-model="gid" inputmode="numeric" aria-label="File group ID" /></label>
+                      <label class="block space-y-1"><span class="text-xs font-medium text-foreground">Permission bits</span><Input :model-value="modeShown" spellcheck="false" aria-label="Permission bits" @update:model-value="(value: string | number) => (mode = String(value))" /></label>
+                      <p class="text-xs text-muted-foreground sm:col-span-3">The IDs and bits only describe the files to the computer. The key decides what is allowed.</p>
+                    </div>
+                  </div>
+                  <Notice v-if="unconfirmed" tone="warning">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span>No answer came, so the mount is not confirmed. Read the list of mounts on {{ nodeName }} to see whether it exists.</span>
+                      <Button variant="outline" size="sm" :disabled="busy" @click="readAgain"><RotateCw class="h-3.5 w-3.5" /> Read again</Button>
+                    </div>
+                  </Notice>
+                  <Notice v-if="createError" tone="error">{{ createError }}</Notice>
+                </template>
+                <template v-else>
+                  <Notice tone="success">Mount created on {{ nodeName }}, {{ created.read_only ? 'read only' : 'read and write' }}. It is listed under Settings, Access.</Notice>
+                  <NfsSteps :server="server" :mount="created" />
+                </template>
+              </template>
+            </template>
+
+            <!-- Jupyter: the folder is mounted where Jupyter runs and opened from a notebook cell. -->
+            <template v-else>
+              <JupyterSteps :bucket="target.bucket" :prefix="target.prefix" :node-name="nodeName" :access="access" @system="(value: System) => (place = value)" />
+            </template>
+          </template>
+        </template>
+      </div>
+
+      <DialogFooter class="sm:justify-between">
+        <Button v-if="target && bucketAdmin && !target.distributed" variant="ghost" @click="emit('retained', target)">Retained writes</Button>
+        <span v-else />
+        <div class="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" @click="emit('update:open', false)">Close</Button>
+          <Button v-if="canCreate" :disabled="busy" @click="create"><Spinner v-if="busy" label="Creating the mount" class="text-current" /> Create mount</Button>
+        </div>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+  <CreateKeyDialog v-model:open="keyOpen" :create="createKey" @created="onKey" />
+  <EnrollDialog v-model:open="enrollOpen" :node="node" :user-id="userId" @done="onEnrolled" />
+</template>
