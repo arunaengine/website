@@ -1,38 +1,24 @@
-// Which portal features this user sees. Realm defaults load once per session and
-// user; the user's own choices are the ui.feature.<key> attributes.
+// Which portal features this person is offered: the features in effect for the group of the top
+// bar on the connected node, minus what the person hid (`ui.feature.<key>` set to `off`).
 import { effectScope, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
+import { featureAnswer, featureInEffect, featureLoad, loadFeatures, reloadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { reportGlobalError } from '@/composables/useGlobalErrors'
-import { getPortalFeatures, setPortalFeatures } from '@/lib/api'
-import { featureAttribute, featureShown, ownChoice, type PortalFeature } from '@/lib/features'
+import type { FeatureState } from '@/lib/api'
+import { featureAttribute, featureInfo, featureShown, hiddenByPerson, type PortalFeature } from '@/lib/features'
 import { errorMessage } from '@/lib/utils'
 
-const realmDefaults = ref<Record<string, boolean>>({})
-const defaultsLoading = ref(false)
-// Optimistic own choices while the PATCH runs; null stands for the realm default.
-const pending = ref<Partial<Record<PortalFeature, boolean | null>>>({})
+// Optimistic hide choices while the PATCH runs; false stands for "shown again".
+const pending = ref<Partial<Record<PortalFeature, boolean>>>({})
 // The latest save per feature; an older save must not clear a newer optimistic value.
 const latestSave = new Map<PortalFeature, number>()
 let saveCount = 0
 let saveQueue: Promise<unknown> = Promise.resolve()
 let installed = false
 
-function client() {
-  const { apiBaseUrl, authToken } = useAruna()
-  return { baseUrl: apiBaseUrl.value, token: authToken.value }
-}
-
-async function loadDefaults(epoch: number) {
-  const { sessionEpoch } = useAruna()
-  defaultsLoading.value = true
-  try {
-    const response = await getPortalFeatures(client())
-    if (epoch === sessionEpoch.value) realmDefaults.value = response.features ?? {}
-  } catch {
-    // Older nodes have no realm defaults: every feature stays on.
-  } finally {
-    if (epoch === sessionEpoch.value) defaultsLoading.value = false
-  }
+function group(): string | null {
+  return activeGroupId.value || null
 }
 
 function install() {
@@ -40,13 +26,14 @@ function install() {
   installed = true
   effectScope(true).run(() => {
     const { sessionEpoch, userInfo } = useAruna()
+    watch([sessionEpoch, () => userInfo.value?.user.user_id], () => {
+      pending.value = {}
+      latestSave.clear()
+    })
     watch(
-      [sessionEpoch, () => userInfo.value?.user.user_id],
-      ([epoch, userId]) => {
-        realmDefaults.value = {}
-        pending.value = {}
-        latestSave.clear()
-        if (userId) void loadDefaults(epoch)
+      [sessionEpoch, () => userInfo.value?.user.user_id, activeGroupId],
+      ([, userId, groupId]) => {
+        if (userId) void loadFeatures(groupId || null)
       },
       { immediate: true },
     )
@@ -55,45 +42,55 @@ function install() {
 
 export function usePortalFeatures() {
   install()
-  const { userInfo, isRealmAdmin, sessionEpoch, updateUserProfile } = useAruna()
+  const { userInfo, sessionEpoch, updateUserProfile } = useAruna()
 
   function attributes(): Record<string, string> {
     const stored = userInfo.value?.user.attributes ?? {}
-    const overlay = Object.entries(pending.value).map(([key, value]) => [
-      featureAttribute(key as PortalFeature),
-      value === null || value === undefined ? '' : value ? 'on' : 'off',
-    ])
+    const overlay = Object.entries(pending.value).map(([key, hide]) => [featureAttribute(key as PortalFeature), hide ? 'off' : ''])
     return { ...stored, ...Object.fromEntries(overlay) }
   }
 
+  /** The state for the group of the top bar on the connected node; `unknown` until it answers. */
+  function inEffect(key: PortalFeature) {
+    const info = featureInfo(key)
+    return info ? featureInEffect(info.node, group()) : 'unknown'
+  }
+
+  /** The node's answer for one feature, with the layer that decided it. */
+  function stateOf(key: PortalFeature): FeatureState | null {
+    const info = featureInfo(key)
+    return (info && featureAnswer(group())?.features[info.node]) || null
+  }
+
   function shown(key: PortalFeature): boolean {
-    return featureShown(key, {
-      attributes: attributes(),
-      isRealmAdmin: isRealmAdmin.value,
-      defaults: realmDefaults.value,
-    })
+    return featureShown(key, { attributes: attributes(), inEffect: inEffect(key) })
   }
 
-  function choice(key: PortalFeature): boolean | null {
-    return ownChoice(key, attributes())
+  function hidden(key: PortalFeature): boolean {
+    return hiddenByPerson(key, attributes())
   }
 
-  /** Stores the user's choice; null removes it so the realm default applies. */
-  async function setChoice(key: PortalFeature, value: boolean | null): Promise<void> {
+  /** Where the read for the group of the top bar stands. */
+  function loadState() {
+    return featureLoad(group())
+  }
+
+  function reload() {
+    return reloadFeatures(group())
+  }
+
+  /** Hides a feature from the person's menus, or shows it again by removing the choice. */
+  async function setHidden(key: PortalFeature, hide: boolean): Promise<void> {
     const attribute = featureAttribute(key)
     const save = ++saveCount
     const epoch = sessionEpoch.value
     latestSave.set(key, save)
-    pending.value = { ...pending.value, [key]: value }
+    pending.value = { ...pending.value, [key]: hide }
     // Saves run one after another so the node stores them in the order they were made.
     const run = saveQueue.then(() => {
       // A save queued in a session that has since ended must not reach the new one.
       if (epoch !== sessionEpoch.value) return
-      return updateUserProfile(
-        value === null
-          ? { remove_attributes: [attribute] }
-          : { set_attributes: { [attribute]: value ? 'on' : 'off' } },
-      )
+      return updateUserProfile(hide ? { set_attributes: { [attribute]: 'off' } } : { remove_attributes: [attribute] })
     })
     saveQueue = run.catch(() => undefined)
     try {
@@ -110,11 +107,5 @@ export function usePortalFeatures() {
     }
   }
 
-  async function saveDefaults(features: Record<string, boolean>): Promise<void> {
-    const epoch = sessionEpoch.value
-    const stored = await setPortalFeatures(features, client())
-    if (epoch === sessionEpoch.value) realmDefaults.value = stored.features ?? {}
-  }
-
-  return { realmDefaults, defaultsLoading, shown, choice, setChoice, saveDefaults }
+  return { shown, hidden, inEffect, stateOf, loadState, reload, setHidden, groupId: activeGroupId }
 }

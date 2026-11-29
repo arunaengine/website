@@ -126,10 +126,10 @@ watch(
         <RealmUnreachable v-if="unreachable" />
         <template v-else>
           <LinkOffer />
-          <FeatureHidden />
           <!-- Pages start once the stored sign-in is back, so their first load is not discarded. -->
           <Spinner v-if="bootRestoring" label="Signing in" class="m-6" />
-          <RouterView v-else />
+          <!-- A page whose feature is off for the group says why instead of opening. -->
+          <FeatureHidden v-else><RouterView /></FeatureHidden>
         </template>
       </main>
       <!-- One quiet line at the end of every page; on mobile its padding keeps it above the bottom bar. -->

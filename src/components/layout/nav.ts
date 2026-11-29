@@ -83,7 +83,7 @@ export function navEntries(options: NavOptions): NavEntry[] {
       || (featureEnabled('workflows') && shown('workflows'))
       ? [{ to: '/app/compute', icon: Workflow, label: 'Compute', match: ['/app/compute', '/app/notebooks'], primary: true }]
       : []),
-    ...(options.assistant ? [{ to: '/app/assistant', icon: MessageSquare, label: 'Assistant' }] : []),
+    ...(options.assistant && shown('assistant') ? [{ to: '/app/assistant', icon: MessageSquare, label: 'Assistant' }] : []),
     navSeparator,
     // A folder page belongs to This computer, where its folder is listed.
     ...(options.desktop

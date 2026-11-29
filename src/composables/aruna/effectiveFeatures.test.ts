@@ -4,7 +4,7 @@ import { ApiError, getEffectiveFeatures, type EffectiveFeatures } from '@/lib/ap
 vi.mock('@/lib/api', async (original) => ({ ...(await original<typeof import('@/lib/api')>()), getEffectiveFeatures: vi.fn() }))
 
 const state = await import('./state')
-const { featureAnswer, featureInEffect, loadFeatures, reloadFeatures } = await import('./effectiveFeatures')
+const { featureAnswer, featureInEffect, featureLoad, loadFeatures, reloadFeatures } = await import('./effectiveFeatures')
 
 const GROUP_A = '01JABCDEF0123456789ABCDEFG'
 const GROUP_B = '01JABCDEF0123456789ABCDEFH'
@@ -47,6 +47,25 @@ describe('features in effect', () => {
 
     expect(featureInEffect('runs', GROUP_A)).toBe('unknown')
     expect(featureAnswer(GROUP_A)).toBeNull()
+  })
+
+  it('tell a node without the route from one that did not answer', async () => {
+    const pending = deferred()
+    vi.mocked(getEffectiveFeatures).mockReturnValueOnce(pending.promise)
+    const load = loadFeatures(GROUP_A)
+    expect(featureLoad(GROUP_A)).toBe('loading')
+    pending.resolve(answer('on', GROUP_A))
+    await load
+    expect(featureLoad(GROUP_A)).toBe('ready')
+
+    vi.mocked(getEffectiveFeatures).mockRejectedValueOnce(new ApiError(404, 'Not found'))
+    await reloadFeatures(GROUP_A)
+    expect(featureLoad(GROUP_A)).toBe('absent')
+    vi.mocked(getEffectiveFeatures).mockRejectedValueOnce(new ApiError(502, 'Bad gateway'))
+    await reloadFeatures(GROUP_A)
+    expect([featureLoad(GROUP_A), featureInEffect('runs', GROUP_A)]).toEqual(['failed', 'unknown'])
+    state.sessionEpoch.value++
+    expect(featureLoad(GROUP_A)).toBe('idle')
   })
 
   it('keep the node\'s unknown, a missing key as unknown, and keys the portal does not know', async () => {

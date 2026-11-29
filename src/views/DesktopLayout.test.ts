@@ -38,6 +38,7 @@ const RouterLinkStub = defineComponent({
   },
 })
 const EmptyStub = defineComponent(() => () => null)
+const SlotStub = defineComponent((_, { slots }) => () => slots.default?.())
 const RouterViewStub = defineComponent(() => () => h('div', 'routed-view'))
 const NodeDownStub = defineComponent(() => () => h('div', 'node-down'))
 const UpdateStub = defineComponent({
@@ -91,7 +92,7 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
   '@/composables/aruna/restoreGate': { bootRestoring },
   '@/composables/useAruna': { useAruna: () => ({ ...permissions, bootstrapped: ref(true) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
-  '@/components/layout/FeatureHidden.vue': moduleDefault(EmptyStub),
+  '@/components/layout/FeatureHidden.vue': moduleDefault(SlotStub),
   '@/composables/assistantState': {
     assistantAvailable: ref(false),
     assistantOpen: ref(false),
@@ -130,7 +131,7 @@ beforeAll(async () => {
   }))
   vi.doMock('@/composables/useAruna', () => ({ useAruna: () => permissions }))
   vi.doMock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: () => true }) }))
-  vi.doMock('@/components/layout/FeatureHidden.vue', () => ({ default: EmptyStub }))
+  vi.doMock('@/components/layout/FeatureHidden.vue', () => ({ default: SlotStub }))
   vi.doMock('@/composables/assistantState', () => ({
     assistantAvailable: ref(false),
     assistantOpen: ref(false),
