@@ -23,6 +23,8 @@ const Add = compileClientComponent(new URL('./ToolAddDialog.vue', import.meta.ur
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Dialog),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
   '@/components/ui/IconButton.vue': moduleDefault(Plain('button')),
   '@/components/ui/Input.vue': moduleDefault(Field),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),

@@ -6,6 +6,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -182,8 +184,8 @@ const pager = usePagedList(tools)
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Extract steps as tools</h2>
-      <p class="mt-1 text-xs text-muted-foreground">Each step of the workflow becomes a tool with typed ports.</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Extract steps as tools</DialogTitle>
+      <DialogDescription class="mt-1 text-xs text-muted-foreground">Each step of the workflow becomes a tool with typed ports.</DialogDescription>
     </template>
 
     <div class="space-y-4">

@@ -6,6 +6,8 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -189,10 +191,10 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
   <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="min-w-0 break-words text-base font-semibold text-foreground">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></h2>
+        <DialogTitle class="font-sans tracking-normal min-w-0 break-words text-base font-semibold text-foreground">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></DialogTitle>
         <StatusPill v-if="shown" :state="shown.cached && shown.state === 'succeeded' ? 'From cache' : runStateLabel(shown.state)" :tone="shown.cached ? 'info' : undefined" />
       </div>
-      <p class="mt-0.5 truncate font-mono text-xs text-muted-foreground" :title="taskId ?? ''">{{ taskId }}</p>
+      <DialogDescription class="mt-0.5 truncate font-mono text-xs text-muted-foreground" :title="taskId ?? ''">{{ taskId }}</DialogDescription>
     </template>
 
     <Notice v-if="taskError" tone="error" class="mb-3">{{ taskError }}</Notice>

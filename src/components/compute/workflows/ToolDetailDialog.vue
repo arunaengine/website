@@ -5,6 +5,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -77,8 +79,8 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
 <template>
   <DetailDialog :open="open && Boolean(tool)" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">{{ tool?.title }}</h2>
-      <p v-if="tool" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">{{ tool?.title }}</DialogTitle>
+      <DialogDescription v-if="tool" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</DialogDescription>
     </template>
     <div v-if="tool" class="space-y-4 text-sm" data-tool-detail>
       <p v-if="tool.description" class="text-foreground">{{ tool.description }}</p>

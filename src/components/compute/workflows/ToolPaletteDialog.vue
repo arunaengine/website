@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // The tool palette in the shared centered modal, for windows narrower than 1024 px.
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import ToolPalette from './ToolPalette.vue'
 import type { ToolSummary } from '@/lib/api/workflows'
 
@@ -15,8 +17,8 @@ const emit = defineEmits<{
 <template>
   <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Tools</h2>
-      <p class="mt-1 text-xs text-muted-foreground">Add a tool as a step of the workflow.</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Tools</DialogTitle>
+      <DialogDescription class="mt-1 text-xs text-muted-foreground">Add a tool as a step of the workflow.</DialogDescription>
     </template>
     <ToolPalette
       :group-id="groupId"

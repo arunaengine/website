@@ -92,6 +92,8 @@ const Picker = compileClientComponent(new URL('./WorkflowPickerDialog.vue', impo
   'vue-router': { useRouter: () => router },
   '@/components/ui/Badge.vue': moduleDefault(Plain('b')),
   '@/components/ui/DetailDialog.vue': moduleDefault(DetailDialog),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/Input.vue': moduleDefault(Empty),

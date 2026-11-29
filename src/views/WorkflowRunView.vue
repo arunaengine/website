@@ -10,6 +10,8 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -438,8 +440,8 @@ async function publish() {
     />
     <DetailDialog :open="publishing" fit @update:open="(open: boolean) => (publishing = open)">
       <template #header>
-        <h2 class="text-base font-semibold text-foreground">Publish results to group</h2>
-        <p class="mt-0.5 text-xs text-muted-foreground">Copies the outputs into a realm bucket and writes the run crate there.</p>
+        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Publish results to group</DialogTitle>
+        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Copies the outputs into a realm bucket and writes the run crate there.</DialogDescription>
       </template>
       <div class="space-y-3">
         <div v-if="publishTarget" class="flex flex-wrap items-center gap-2 text-xs">

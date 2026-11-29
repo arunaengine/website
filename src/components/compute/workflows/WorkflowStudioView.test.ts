@@ -129,6 +129,8 @@ const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', impo
   ...Object.fromEntries([
     ui('Button', Stub('button')),
     ui('DetailDialog', DetailDialog),
+    ui('DialogDescription', Stub('p')),
+    ui('DialogTitle', Stub('h2')),
     ui('Input', Stub('input')),
     ui('NodeLabel'),
     ui('Notice', Stub('aside')),

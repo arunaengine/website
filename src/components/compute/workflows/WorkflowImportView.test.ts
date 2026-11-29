@@ -93,6 +93,8 @@ const View = compileClientComponent(new URL('../../../views/WorkflowImportView.v
   '@/components/compute/workflows/UploadedFiles.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Panel),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/DetailList.vue': moduleDefault(DetailList),

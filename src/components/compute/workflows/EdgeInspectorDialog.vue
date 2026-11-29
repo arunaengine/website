@@ -6,6 +6,8 @@ import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import Notice from '@/components/ui/Notice.vue'
 import {
@@ -93,8 +95,8 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Wire</h2>
-      <p v-if="source && target" class="mt-1 truncate font-mono text-xs text-muted-foreground">{{ source.label }} to {{ target.label }}</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Wire</DialogTitle>
+      <DialogDescription v-if="source && target" class="mt-1 truncate font-mono text-xs text-muted-foreground">{{ source.label }} to {{ target.label }}</DialogDescription>
     </template>
 
     <div class="space-y-5">

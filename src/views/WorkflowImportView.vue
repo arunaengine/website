@@ -12,6 +12,8 @@ import ReleasePicker from '@/components/compute/workflows/ReleasePicker.vue'
 import UploadedFiles from '@/components/compute/workflows/UploadedFiles.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DetailList from '@/components/ui/DetailList.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
@@ -624,8 +626,8 @@ const intoDetails = computed(() => [
 
     <DetailDialog :open="choosingBucket" fit @update:open="(open: boolean) => (choosingBucket = open)">
       <template #header>
-        <h2 class="text-base font-semibold text-foreground">Choose bucket</h2>
-        <p class="mt-1 text-xs text-muted-foreground">A bucket of {{ groupName }}; the node that holds it reads the files.</p>
+        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Choose bucket</DialogTitle>
+        <DialogDescription class="mt-1 text-xs text-muted-foreground">A bucket of {{ groupName }}; the node that holds it reads the files.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" @choose="(chosen) => { bucket = { bucket: chosen.bucket, nodeId: chosen.nodeId }; choosingBucket = false }" />
     </DetailDialog>

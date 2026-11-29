@@ -6,6 +6,8 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
@@ -68,8 +70,8 @@ function choose(workflow: WorkflowSummary) {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Run a workflow</h2>
-      <p class="mt-0.5 text-xs text-muted-foreground">On {{ picked || 'the picked data' }}. Workflows that take these formats come first.</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Run a workflow</DialogTitle>
+      <DialogDescription class="mt-0.5 text-xs text-muted-foreground">On {{ picked || 'the picked data' }}. Workflows that take these formats come first.</DialogDescription>
     </template>
     <div class="space-y-3">
       <Notice v-if="skipped?.length" tone="warning" :lines="skipped">

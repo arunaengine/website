@@ -5,6 +5,8 @@
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -108,8 +110,8 @@ async function add() {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Add a tool</h2>
-      <p class="mt-0.5 text-xs text-muted-foreground">The tool goes into the catalog of the group and can then be added as a step.</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Add a tool</DialogTitle>
+      <DialogDescription class="mt-0.5 text-xs text-muted-foreground">The tool goes into the catalog of the group and can then be added as a step.</DialogDescription>
     </template>
     <div class="space-y-4 text-sm">
       <div class="grid gap-3 sm:grid-cols-2">

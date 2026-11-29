@@ -24,6 +24,8 @@ const Detail = compileClientComponent(new URL('./ToolDetailDialog.vue', import.m
   '@/components/ui/Badge.vue': moduleDefault(Plain('b')),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Dialog),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://serving.test/api/v1' }) },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch: ref(1) }) },

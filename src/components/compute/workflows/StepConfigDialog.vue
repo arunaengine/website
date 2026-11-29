@@ -5,6 +5,8 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -208,11 +210,11 @@ const title = computed(() => {
 <template>
   <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="truncate text-base font-semibold text-foreground">{{ title }}</h2>
-      <p v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
+      <DialogTitle class="font-sans tracking-normal truncate text-base font-semibold text-foreground">{{ title }}</DialogTitle>
+      <DialogDescription v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
         {{ step.tool }}<template v-if="step.version">@{{ step.version }}</template>
         <template v-if="step.card?.language"> · {{ languageLabel(step.card.language) }}</template>
-      </p>
+      </DialogDescription>
     </template>
 
     <div v-if="step" class="space-y-4">

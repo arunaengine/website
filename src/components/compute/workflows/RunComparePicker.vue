@@ -4,6 +4,8 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
@@ -92,8 +94,8 @@ function choose(other: WorkflowRun) {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <h2 class="text-base font-semibold text-foreground">Compare with another run</h2>
-      <p class="mt-0.5 text-xs text-muted-foreground">Other runs of <span class="font-mono">{{ run.workflow_name || run.workflow_id }}</span>.</p>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Compare with another run</DialogTitle>
+      <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Other runs of <span class="font-mono">{{ run.workflow_name || run.workflow_id }}</span>.</DialogDescription>
     </template>
     <div class="space-y-3">
       <div v-if="loading && !runs.length" class="flex justify-center py-8"><Spinner label="Loading runs" /></div>

@@ -5,6 +5,8 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -79,8 +81,8 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
 
     <DetailDialog :open="choosing" fit @update:open="(value: boolean) => (choosing = value)">
       <template #header>
-        <h2 class="text-base font-semibold text-foreground">Choose where results go</h2>
-        <p class="mt-0.5 text-xs text-muted-foreground">A bucket of the run's group; the run writes there on the node that holds it.</p>
+        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Choose where results go</DialogTitle>
+        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
     </DetailDialog>
