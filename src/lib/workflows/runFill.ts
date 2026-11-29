@@ -1,7 +1,7 @@
 // Fills the launch form from an earlier run: its values where this version has the same field,
 // its pinned inputs exactly as the run had them, and the names of what fits nowhere.
 import type { PinnedInput } from '@/lib/api/workflows'
-import { fieldKind, formFields, joinPointer, setValue, type FieldKind, type FormField } from './schemaForm'
+import { fieldKind, formFields, joinPointer, plainName, setValue, type FieldKind, type FormField } from './schemaForm'
 
 const PATH_KINDS: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path', 'pattern', 'sample-sheet'])
 
@@ -42,7 +42,7 @@ export function fillFromRun(
   for (const [name, value] of Object.entries(run.values ?? {})) {
     const field = top.get(name)
     if (!field) {
-      lost.push(name)
+      lost.push(plainName(name))
       continue
     }
     if (takesData(field) && !withInputs) continue

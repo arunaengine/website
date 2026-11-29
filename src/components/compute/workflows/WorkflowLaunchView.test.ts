@@ -206,7 +206,7 @@ describe('Run again fills the launch page from the run', () => {
     expect(launch.values.value.threads).toBe(9)
     expect(launch.bindings.value).toEqual({ '/reads': READS })
     expect(launch.output.value).toEqual({ bucket: 'results', prefix: 'drought/', nodeId: 'node-5' })
-    expect(launch.filledFrom.value?.lost).toEqual(['retired'])
+    expect(launch.filledFrom.value?.lost).toEqual(['Retired'])
     // The input whose field this version lacks is named, never dropped silently.
     expect(launch.filledFrom.value?.left).toEqual(['s3://old/x.bam'])
     expect(launch.gone.value).toEqual([])
@@ -276,7 +276,7 @@ describe('versions on the launch page', () => {
 
     expect(launch.values.value.threads).toBe(12)
     expect(launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
-    expect(launch.versionNote.value).toEqual({ version: '1', lost: ['reference'], left: ['s3://refs/refs/sample.fastq.gz'] })
+    expect(launch.versionNote.value).toEqual({ version: '1', lost: ['Reference'], left: ['s3://refs/refs/sample.fastq.gz'] })
     scope.stop()
   })
 })

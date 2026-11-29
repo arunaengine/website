@@ -188,7 +188,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const asked = options.version.value
     const current = () => id === loadGeneration && epoch === sessionEpoch.value && workflowId === options.workflowId.value && asked === options.version.value
     // Another version of the same workflow keeps what still fits; a new workflow starts fresh.
-    const carried = schema.value && loadedFor === `${workflowId}#${epoch}` ? { values: values.value, inputs: bindings.value } : null
+    const carried = schema.value && loadedFor === `${workflowId}#${epoch}` ? { values: changedValues(schema.value), inputs: bindings.value } : null
     loadState.value = 'loading'
     loadError.value = null
     schema.value = null
@@ -263,6 +263,12 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     if (withInputs) bindings.value = { ...bindings.value, ...fill.bindings }
     filledFrom.value = { created: run.created_at ?? null, withInputs, kept: fill.kept, lost: fill.lost, left: fill.left }
     return fill
+  }
+
+  /** The values that differ from the defaults of `document`: what the person chose. */
+  function changedValues(document: Schema): Record<string, unknown> {
+    const defaults = schemaDefaults(document)
+    return Object.fromEntries(Object.entries(values.value).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(defaults[name])))
   }
 
   /** The current values of the data fields, which earlier settings leave as they are. */
