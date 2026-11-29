@@ -12,6 +12,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTes } from '@/composables/useTes'
 import { headObject, getObjectText } from '@/composables/s3/objects'
+import { s3ErrorMessage } from '@/composables/s3/errors'
 import { referenceForNode } from '@/composables/s3/session'
 import { listApplets } from '@/lib/api/applets'
 import { listAutomationRuns, listAutomations, type Automation, type AutomationRun } from '@/lib/api/automations'
@@ -469,6 +470,12 @@ export async function readSource(from: string, context: ReadContext): Promise<An
     return failed({}, place.message)
   } catch (error) {
     if (context.signal.aborted) throw error
+    if (place.type === 'folder' || place.type === 'file') {
+      // A node that does not answer is named; a refusal of the node is said in the portal's words.
+      const holder = context.nodes.find((node) => node.nodeId !== null && node.nodeId === context.node)?.name ?? `The node that holds ${place.bucket}`
+      const message = error instanceof TypeError ? `${holder} did not answer.` : place.type === 'file' ? s3ErrorMessage(error, place.bucket) : errorMessage(error)
+      return failed(knownFields(from) ?? {}, message)
+    }
     return failed(knownFields(from) ?? {}, errorMessage(error))
   }
 }
