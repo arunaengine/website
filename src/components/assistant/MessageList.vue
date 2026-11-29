@@ -13,13 +13,14 @@ import StatsCard from '@/components/assistant/cards/StatsCard.vue'
 import TableCard from '@/components/assistant/cards/TableCard.vue'
 import TimelineCard from '@/components/assistant/cards/TimelineCard.vue'
 import TreeCard from '@/components/assistant/cards/TreeCard.vue'
+import QuestionCard from '@/components/assistant/cards/QuestionCard.vue'
 import AssistantMarkdown from '@/components/assistant/AssistantMarkdown.vue'
 import FoldRow from '@/components/assistant/FoldRow.vue'
 import ToolCallDrawer from '@/components/assistant/ToolCallDrawer.vue'
 import WorkingDots from '@/components/assistant/WorkingDots.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Button from '@/components/ui/Button.vue'
-import type { ChatMessage } from '@/lib/assistant/types'
+import type { ChatMessage, QuestionView } from '@/lib/assistant/types'
 import { formatDateTime, relativeTime } from '@/lib/utils'
 import { ArrowDown, Radar, Sparkles } from '@lucide/vue'
 
@@ -55,7 +56,12 @@ const writing = computed(() => {
 })
 
 function shownCards(message: ChatMessage) {
-  return message.calls.filter((call) => call.view)
+  return message.calls.filter((call) => call.view && call.view.kind !== 'question')
+}
+
+// Questions follow the text, so the open one sits next to the message box.
+function questions(message: ChatMessage): Array<{ id: string; view: QuestionView }> {
+  return message.calls.flatMap((call) => (call.view?.kind === 'question' ? [{ id: call.id, view: call.view }] : []))
 }
 
 function foldedCalls(message: ChatMessage) {
@@ -213,6 +219,7 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
               :size="props.size"
               :has-card="shownCards(message).length > 0"
             />
+            <QuestionCard v-for="question in questions(message)" :key="question.id" :view="question.view" :call-id="question.id" />
             <div v-if="message.error" class="flex items-start gap-2">
               <Notice v-if="message.limited" tone="warning" title="Daily limit reached" class="min-w-0 flex-1">
                 {{ message.error }}

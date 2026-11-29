@@ -47,6 +47,7 @@ const vaultState = ref<'absent' | 'locked' | 'unlocked' | 'unsupported'>('absent
 
 const chat = {
   busy: ref(false),
+  pendingQuestion: ref<string | null>(null),
   draft: ref(''),
   toolsNote: ref<string | null>(null),
   provider: ref<AssistantProvider | null>(openai),
@@ -133,6 +134,7 @@ beforeEach(() => {
   chat.draft.value = ''
   chat.toolsNote.value = null
   chat.busy.value = false
+  chat.pendingQuestion.value = null
   chat.provider.value = openai
   chat.providerId.value = 'browser-1'
   chat.removed.value = null
@@ -257,6 +259,19 @@ describe('ChatComposer', () => {
     await click(control(root, 'Send'))
 
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('sends the typed text while the running turn waits on a question, as its answer', async () => {
+    chat.busy.value = true
+    chat.pendingQuestion.value = 'call-1'
+    chat.draft.value = 'Nightly read check'
+    const { root } = await mountApp(ChatComposer)
+
+    expect(control(root, 'Message').props.placeholder).toBe('Answer the assistant')
+    await click(control(root, 'Send'))
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0]![0]).toBe('Nightly read check')
   })
 
   it('lifts the settings over the floating panel', async () => {

@@ -30,6 +30,7 @@ const stubs = [
   '@/components/assistant/cards/TableCard.vue',
   '@/components/assistant/cards/TimelineCard.vue',
   '@/components/assistant/cards/TreeCard.vue',
+  '@/components/assistant/cards/QuestionCard.vue',
   '@/components/assistant/AssistantMarkdown.vue',
   '@/components/assistant/ToolCallDrawer.vue',
   '@/components/assistant/WorkingDots.vue',
