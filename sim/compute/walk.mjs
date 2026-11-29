@@ -135,7 +135,7 @@ async function memberWalk(session) {
   await page.goto(`${base}/app/compute?tab=monitor`)
   // The runs list pages above ten rows: turn pages until the failed run shows.
   const failedRun = page.getByText('Assemble contigs').first()
-  const nextPage = page.getByRole('button', { name: 'Next page' })
+  const nextPage = page.locator('#monitor-runs').getByRole('button', { name: 'Next page' })
   await page.getByRole('row').nth(1).waitFor()
   while (!(await failedRun.isVisible()) && (await nextPage.isEnabled().catch(() => false))) await nextPage.click()
   await failedRun.click()
