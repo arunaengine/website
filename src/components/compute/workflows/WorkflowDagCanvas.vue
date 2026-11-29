@@ -3,7 +3,7 @@
 // conditions and steps around them. Dragging from an output port to an input port wires them; a
 // wire that maps over a list is dashed, an unknown fit is amber and a wire that does not fit is red.
 // The zoom and the legend sit in a bar of their own, so they never cover a card.
-import { computed, nextTick, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useVueFlow, VueFlow, type Connection, type EdgeMouseEvent, type NodeDragEvent } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { MiniMap } from '@vue-flow/minimap'
@@ -51,10 +51,49 @@ const emit = defineEmits<{
 
 const MINIMAP_LIMIT = 20
 const FIT = { padding: 0.2, maxZoom: 1, duration: 0 }
-const { fitView, onNodesInitialized, viewport, zoomIn, zoomOut } = useVueFlow()
+const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zoomOut } = useVueFlow()
 const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}\u00a0%`)
-onNodesInitialized(() => void fitView(FIT))
-watch(() => props.nodes.length, () => void nextTick(() => fitView(FIT)))
+// The Studio fits the cards, but never below a zoom where their text stays readable; then it starts
+// at the left end, where the triggers are.
+const READABLE = 0.6
+const pane = ref<HTMLElement | null>(null)
+async function fit() {
+  if (props.mode !== 'studio' || !props.nodes.length || !pane.value) return fitView(FIT)
+  // Bounds from the places the caller gave and each card's measured size, or a card's usual size.
+  const sizes = new Map(getNodes.value.map((node) => [node.id, node.dimensions]))
+  const boxes = props.nodes.map((node) => {
+    const size = sizes.get(node.id)
+    return { x: node.position.x, y: node.position.y, width: size?.width || 260, height: size?.height || 150 }
+  })
+  const left = Math.min(...boxes.map((box) => box.x))
+  const top = Math.min(...boxes.map((box) => box.y))
+  const right = Math.max(...boxes.map((box) => box.x + box.width))
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height))
+  const margin = 32
+  const { clientWidth: width, clientHeight: height } = pane.value
+  const fitted = Math.min(1, (width - 2 * margin) / (right - left), (height - 2 * margin) / (bottom - top))
+  const zoom = Math.max(READABLE, fitted)
+  const x = fitted >= READABLE ? (width - (right - left) * zoom) / 2 - left * zoom : margin - left * zoom
+  const y = Math.max(margin, (height - (bottom - top) * zoom) / 2) - top * zoom
+  await setViewport({ x, y, zoom })
+}
+onNodesInitialized(() => void fit())
+// New cards are measured after they are drawn; the fit waits for that frame.
+const afterDraw = () => requestAnimationFrame(() => requestAnimationFrame(() => void fit()))
+watch(() => props.nodes.map((node) => node.id).join(' '), () => void nextTick(afterDraw))
+// The pane narrows when the page around it settles, such as a list of parts that appears.
+let resized: ResizeObserver | null = null
+let paneWidth = 0
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !pane.value) return
+  resized = new ResizeObserver(([entry]) => {
+    const next = Math.round(entry?.contentRect.width ?? 0)
+    if (paneWidth && next !== paneWidth) afterDraw()
+    paneWidth = next
+  })
+  resized.observe(pane.value)
+})
+onBeforeUnmount(() => resized?.disconnect())
 // Jumping to a node from a diagnostic centres it.
 watch(() => props.focus, (id) => {
   if (id) void nextTick(() => fitView({ ...FIT, nodes: [id], maxZoom: 1.2 }))
@@ -89,13 +128,13 @@ function moved(event: NodeDragEvent) {
 
 function relayout() {
   emit('layout')
-  void nextTick(() => fitView(FIT))
+  void nextTick(() => fit())
 }
 </script>
 
 <template>
   <div class="workflow-canvas surface flex flex-col overflow-hidden" :style="{ height }">
-    <div class="relative min-h-0 flex-1">
+    <div ref="pane" class="relative min-h-0 flex-1">
       <div class="absolute inset-0 bg-muted/30">
         <VueFlow
           :nodes="nodes"
