@@ -141,8 +141,13 @@ async function compareVersions(session) {
       range.selectNodeContents(cell)
       return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size
     }))
+    // Every heading on one line and the table inside its box: nothing is crushed or cut at the right (point 4).
+    const fits = await dialog.locator('table').first().evaluate((table) => {
+      const lineCount = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size }
+      return table.scrollWidth <= table.parentElement.clientWidth + 1 && [...table.querySelectorAll('th')].every((cell) => lineCount(cell) === 1)
+    })
     await page.keyboard.press('Escape')
-    return lines.length > 0 && lines.every((count) => count === 1)
+    return fits && lines.length > 0 && lines.every((count) => count === 1)
   })
 }
 
