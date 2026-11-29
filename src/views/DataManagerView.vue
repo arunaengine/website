@@ -39,6 +39,7 @@ import VisitorData from '@/components/data/VisitorData.vue'
 import NewNotebookDialog from '@/components/notebook/NewNotebookDialog.vue'
 import WorkflowPickerDialog from '@/components/compute/workflows/WorkflowPickerDialog.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useDataManager } from '@/composables/useDataManager'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { providePageContext } from '@/composables/usePageContext'
@@ -212,6 +213,8 @@ watch([bucket, remoteNodeId, sessionEpoch], () => {
 // ── Share links ─────────────────────────────────────────────────────────────
 const shareOpen = ref(false)
 const shareTarget = ref<ShareTarget | null>(null)
+const writableGroups = useWorkflowGroups()
+const shareWrites = computed(() => !activeGroupId.value || writableGroups.canWrite(activeGroupId.value))
 const shareName = computed(() => {
   const target = shareTarget.value
   if (!target || target.kind === 'dataset') return ''
@@ -639,7 +642,7 @@ async function createFolder() {
       :targets="publicTargets"
     />
 
-    <ShareLinkDialog v-model:open="shareOpen" :target="shareTarget" :node-id="remoteNodeId" :name="shareName" />
+    <ShareLinkDialog v-model:open="shareOpen" :target="shareTarget" :node-id="remoteNodeId" :name="shareName" :writes="shareWrites" />
 
     <FileDetailsDialog
       :open="Boolean(detailsKey)"

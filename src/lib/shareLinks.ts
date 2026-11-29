@@ -20,9 +20,9 @@ export const STATUS_LABELS: Record<ShareStatus, string> = {
   revoked: 'Revoked',
 }
 
-/** Upload modes need a bucket or folder; files and datasets are read only. */
-export function modesFor(target: ShareTarget): ShareMode[] {
-  return target.kind === 'bucket' || target.kind === 'folder' ? ['read', 'read_upload', 'upload'] : ['read']
+/** Upload modes need a bucket or folder and write in its group; files and datasets are read only. */
+export function modesFor(target: ShareTarget, writes = true): ShareMode[] {
+  return writes && (target.kind === 'bucket' || target.kind === 'folder') ? ['read', 'read_upload', 'upload'] : ['read']
 }
 
 export const EXPIRY_OPTIONS = [
