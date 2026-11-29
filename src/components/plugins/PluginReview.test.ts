@@ -75,6 +75,15 @@ describe('the review of a plugin update', () => {
     mounted.app.unmount()
   })
 
+  it('says what the dialog is for to a screen reader while the update loads', async () => {
+    reset()
+    api.getInstall.mockReturnValue(new Promise(() => undefined))
+    const mounted = await open(true)
+    const line = nodes(mounted.root).find((node) => node.tag === 'p' && node.props.class === 'sr-only')
+    expect(line && content(line)).toBe('A plugin update that asks for new rights and waits for a decision.')
+    mounted.app.unmount()
+  })
+
   it('moves back to the newest earlier version on Reject, once, and keeps narrowed rights on Approve', async () => {
     reset()
     api.getInstall.mockResolvedValue(waiting({ requested_by: 'U1@realm' }))
