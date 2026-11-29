@@ -276,7 +276,7 @@ async function events(session, label) {
   step(`${label} starts runs for two kept events at once and is offered their runs`, (await page.locator('tr[data-event-row="started"]').count()) === 2 && (await page.locator('tr[data-event-row="kept"]').count()) === 0 && (await runs.count()) === 1)
   const automationId = page.url().match(/workflow-events\/([0-9A-Z]{26})/)?.[1]
   await runs.click()
-  await page.waitForURL(/tab=runs/)
+  await page.waitForURL(/tab=monitor/)
   step(`${label} opens the runs of that workflow from the notice`, new URL(page.url()).searchParams.get('workflow') === automationId, page.url())
   await page.goBack()
   await page.waitForURL(/workflow-events\//)
