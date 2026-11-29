@@ -26,6 +26,7 @@ vi.mock('@/lib/api/automations', async (importOriginal) => ({
   updateAutomation: vi.fn(),
   changeAutomation: vi.fn(),
   deleteAutomation: vi.fn(),
+  checkAutomation: vi.fn(async () => ({ ok: true, diagnostics: [], outside_input: false, unsandboxed: false, copy_previews: [], workflows_checked: 1 })),
 }))
 vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/workflows')>()),
@@ -175,6 +176,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
     automation('StageDialog', ['apply', 'apply-own', 'remove']),
     automation('LimitsDialog', ['apply']),
     automation('NameDialog', ['save']),
+    automation('CopyDialog', ['choose']),
     automation('ReviewDialog', ['decided']),
     automation('StartsPanel', ['change']),
     automation('StudioParts', ['trigger', 'condition', 'stage']),
@@ -189,7 +191,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/compute/workflows/nodeData': NodeData,
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
-  '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureInEffect: (key: string) => featureState[key] ?? 'unknown' },
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureAnswer: () => null, featureInEffect: (key: string) => featureState[key] ?? 'unknown' },
   '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' }) },
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/composables/useRealm': { useRealm: () => ({ realmId: ref('realm') }) },

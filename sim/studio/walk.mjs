@@ -134,6 +134,19 @@ async function buildNew(session) {
   return page.url().replace(base, '')
 }
 
+async function copy(session) {
+  const { page } = session
+  await visit(session, '/app/compute/workflows/new', 'member-copy-start')
+  await page.getByRole('button', { name: 'Start from a copy' }).click()
+  await dialog(page).getByRole('button', { name: 'Copy Read quality' }).click()
+  await page.waitForURL(/copy=/)
+  await session.idle()
+  await shot(session, 'member-copy')
+  const body = await text(page)
+  const cards = await page.evaluate(() => ({ triggers: document.querySelectorAll('[data-trigger]').length, steps: document.querySelectorAll('[data-step]').length }))
+  step('a copy keeps the tools and conditions and starts with Manual', body.includes('A copy of Nightly quality check is open') && cards.triggers === 1 && cards.steps === 3 && body.includes('Monday to Friday'), JSON.stringify(cards))
+}
+
 async function review(session, path) {
   const { page } = session
   await visit(session, path, 'admin-waiting')
@@ -220,6 +233,7 @@ try {
     await attempt('group admin reviews it', () => review(jonas, built), jonas)
     await jonas.context.close()
   }
+  await attempt('member starts from a copy', () => copy(lena), lena)
   await attempt('member widens an approved workflow', () => widen(lena, workflows.find((entry) => entry.name === 'Read quality').workflow_id), lena)
   const office = named('Count genes in office hours')
   await attempt('member reads a waiting change', () => onlyLook(lena, `/app/compute/automations/${office.automation_id}/edit?node=${office.host_node}`))
