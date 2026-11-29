@@ -13,7 +13,7 @@ import { isoTime, nodeAddress, paging, readJson, signedIn, type Context, type Ha
 import { json, refuse } from '../router'
 import type { S3Grant, SimState } from '../state'
 import type { Person } from '../world'
-import { credentialRoutes } from '../access/credentials'
+import { credentialRoutes, sessionNode } from '../access/credentials'
 import { accessArea } from '../access/store'
 import { userAttributes, userRoutes } from '../access/users'
 import { groupRoles } from './groups'
@@ -47,9 +47,10 @@ export const accountRoutes: Record<string, Handler> = {
   'GET /access/users/join-requests': ownJoinRequests,
   ...credentialRoutes,
   ...userRoutes,
+  // The revocation is node-local, like the session it ends; another node's id changes nothing here.
   'DELETE /access/sessions/{session_id}': (context) => {
     signedIn(context)
-    context.state.revoked.add(context.params.session_id!)
+    if (sessionNode(context, context.params.session_id!) === context.node.slug) context.state.revoked.add(context.params.session_id!)
     return new Response(null, { status: 204 })
   },
   'POST /access/s3/sessions': createS3Session,

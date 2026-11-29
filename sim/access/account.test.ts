@@ -48,6 +48,20 @@ describe('sessions', () => {
   })
 })
 
+describe('sessions of several nodes', () => {
+  it('lists and revokes a session only on the node that made it', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const made = await body(onNode(sim, 'n2', '/access/sessions', { method: 'POST', token, body: JSON.stringify({ kind: 'api', label: 'Cluster script' }) }))
+    expect((await body(onNode(sim, 'n2', '/access/sessions', { token }))).sessions.map((entry: any) => entry.label)).toEqual(['Cluster script'])
+    expect((await body(onNode(sim, 'n1', '/access/sessions', { token }))).sessions.map((entry: any) => entry.label)).toEqual(['Portal sign-in'])
+    expect((await onNode(sim, 'n1', `/access/sessions/${made.session_id}`, { method: 'DELETE', token })).status).toBe(204)
+    expect((await body(onNode(sim, 'n2', '/access/sessions', { token }))).sessions[0].revoked).toBe(false)
+    expect((await onNode(sim, 'n2', `/access/sessions/${made.session_id}`, { method: 'DELETE', token })).status).toBe(204)
+    expect((await body(onNode(sim, 'n2', '/access/sessions', { token }))).sessions[0].revoked).toBe(true)
+  })
+})
+
 describe('own attributes', () => {
   it('removes before it sets and keeps the account status out of reach', async () => {
     const sim = simulation()

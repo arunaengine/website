@@ -12,6 +12,7 @@ export interface SimCredential extends S3CredentialSummary {
 
 export interface SimSession extends UserSession {
   userId: string
+  nodeSlug: string
 }
 
 export interface ServiceAccount {

@@ -98,16 +98,25 @@ function revokeCredential(context: Context): Response {
   return noContent()
 }
 
+/** The node a session lives on: the one that made it; the portal sign-in lives on the management node. */
+export function sessionNode(context: Context, sessionId: string): string {
+  return accessArea(context.state).sessions.find((session) => session.session_id === sessionId)?.nodeSlug ?? 'n1'
+}
+
+// Each node lists only the sessions it issued, as the node's list_sessions does.
 function listSessions(context: Context): Response {
   const person = signedIn(context)
   const token = (context.request.headers.get('Authorization') ?? '').slice(7)
   const claims = context.state.verify(token)!
-  const current: UserSession = { session_id: claims.sid ?? claims.jti, kind: 'portal', label: 'Portal sign-in', created_at: isoTime(claims.iat * 1000), expires_at: isoTime(claims.exp * 1000), revoked: false, current: true }
+  const sid = claims.sid ?? claims.jti
   const now = context.state.now()
+  const signIn: UserSession = { session_id: sid, kind: 'portal', label: 'Portal sign-in', created_at: isoTime(claims.iat * 1000), expires_at: isoTime(claims.exp * 1000), revoked: false, current: true }
+  const own = accessArea(context.state).sessions.some((session) => session.session_id === sid)
   const extra = accessArea(context.state).sessions
-    .filter((session) => session.userId === person.id && session.session_id !== current.session_id)
-    .map(({ userId: _user, ...session }) => ({ ...session, revoked: session.revoked || context.state.revoked.has(session.session_id) || Date.parse(session.expires_at) < now }))
-  return json({ sessions: [current, ...extra] } satisfies ListSessionsResponse)
+    .filter((session) => session.userId === person.id && session.nodeSlug === context.node.slug)
+    .map(({ userId: _user, nodeSlug: _node, ...session }) => ({ ...session, current: session.session_id === sid, revoked: session.revoked || context.state.revoked.has(session.session_id) || Date.parse(session.expires_at) < now }))
+  const listed = !own && context.node.slug === 'n1' ? [signIn, ...extra] : extra
+  return json({ sessions: listed } satisfies ListSessionsResponse)
 }
 
 const MAX_SESSION_SECONDS = 24 * 3600
@@ -125,7 +134,7 @@ async function createSession(context: Context): Promise<Response> {
   const iat = Math.floor(now / 1000)
   const token = context.state.sign({ sub: person.id, iss: claims.iss, iat, exp: iat + seconds, jti: context.state.nextId('jti'), sid: sessionId, session_kind: 'interactive', name: person.name })
   const label = body.label?.trim() || (body.kind === 'api' ? 'API token' : body.kind === 'assistant' ? 'Assistant' : 'Portal sign-in')
-  const session = { session_id: sessionId, kind: body.kind, label, created_at: isoTime(now), expires_at: isoTime((iat + seconds) * 1000), revoked: false, current: false, userId: person.id }
+  const session = { session_id: sessionId, kind: body.kind, label, created_at: isoTime(now), expires_at: isoTime((iat + seconds) * 1000), revoked: false, current: false, userId: person.id, nodeSlug: context.node.slug }
   accessArea(context.state).sessions.push(session)
   context.state.changed()
   return json({ session_id: sessionId, kind: body.kind, label, token, expires_at: session.expires_at } satisfies CreateSessionResponse, 201)
