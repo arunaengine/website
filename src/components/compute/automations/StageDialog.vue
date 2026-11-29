@@ -217,7 +217,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
           Values (JSON)<Textarea class="font-mono" :model-value="text('values_json') || '{}'" @update:model-value="(value: string) => patch({ values_json: value })" />
           <span class="block font-normal text-muted-foreground">{{ HANDOVER }}</span>
         </label>
-        <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" :checked="draft.provenance_crate === true" @change="patch({ provenance_crate: !draft.provenance_crate })" />Write a provenance crate for each run</label>
+        <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" :checked="draft.provenance_crate === true" @change="patch({ provenance_crate: !draft.provenance_crate })" />Write a run record for each run</label>
       </section>
     </fieldset>
   </PartDialog>
