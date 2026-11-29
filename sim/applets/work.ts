@@ -19,6 +19,7 @@ import {
   domainBody,
   digestOf,
   hostingOf,
+  hostSlug,
   MAX_DRAFTS,
   onHost,
   servingOf,
@@ -402,9 +403,21 @@ async function signinCode(context: Context): Promise<Response> {
   return json({ code, expires_in: CODE_MS / 1000 })
 }
 
-/** A stand-in page for each version, at /__sim/applets/{applet_id}/versions/{version}/. */
-export function standInPage(state: SimState, path: string): Response | null {
-  const found = /^\/__sim\/applets\/([0-9A-Z]{26})\/versions\/(\d+)(?:\/(.*))?$/.exec(path)
+// What an applet may load, as the gateway's policy.rs sets it; `frame-ancestors` follows the host decision.
+const CONTENT_POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+const EDGE_PAGE = /^\/__sim\/applets\/edge\/([a-z0-9.-]+)(\/.*)$/
+const VERSION_PAGE = /^\/__sim\/applets\/([0-9A-Z]{26})\/versions\/(\d+)(?:\/(.*))?$/
+const STAND_IN_SCRIPT = "document.body.dataset.ready = '1';document.querySelector('form')?.addEventListener('submit', (event) => { event.preventDefault(); document.querySelector('[data-sent]').textContent = 'Sent to the simulated node.' })"
+
+/**
+ * A stand-in page per version at /__sim/applets/{applet_id}/versions/{version}/, and an applet's own
+ * host as the node's edge serves it at /__sim/applets/edge/{host}/{path}, with the edge's framing
+ * headers: `frame-ancestors` holds the portal origin only for a live, non-private applet on its own host.
+ */
+export function standInPage(state: SimState, path: string, origin = ''): Response | null {
+  const edge = EDGE_PAGE.exec(path)
+  if (edge) return edgePage(state, edge[1]!, edge[2]!, origin)
+  const found = VERSION_PAGE.exec(path)
   if (!found) return null
   const applet = appletArea(state).applets.find((entry) => entry.id === found[1])
   const version = applet?.versions.find((entry) => entry.version === Number(found[2]))
@@ -422,3 +435,38 @@ export function standInPage(state: SimState, path: string): Response | null {
 
 const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json' }
 const contentTypeOf = (file: string) => TYPES[file.split('.').pop() ?? ''] ?? 'application/octet-stream'
+
+function edgePage(state: SimState, host: string, rest: string, origin: string): Response {
+  const own = appletArea(state).applets.find((entry) => entry.host === host)
+  const applet = own ?? appletArea(state).applets.find((entry) => entry.domains.some((domain) => domain.host === host && domain.state === 'active'))
+  if (!applet) return new Response('No applet serves this host.', { status: 404 })
+  const slug = hostSlug(state, applet)
+  if (state.scenario.offlineNode === slug) return new Response(null, { status: 503, headers: { 'x-sim-drop': '1' } })
+  const settings = hostingOf(state, slug, origin).hosting
+  const serving = servingOf({ state, node: { slug }, origin } as unknown as Context, applet)
+  // As edge.rs frame_ancestors(): a custom domain never admits the portal, the own host always does.
+  const portal = settings?.portal_origin ?? null
+  let ancestors: string[] = []
+  if (serving === 'live' && applet.access !== 'private') {
+    ancestors = applet.embedding.enabled && settings?.embedding ? [...applet.embedding.origins] : []
+    if (!own) ancestors = ancestors.filter((entry) => entry !== portal)
+    else if (portal && !ancestors.includes(portal)) ancestors.push(portal)
+  }
+  const headers: Record<string, string> = {
+    'Content-Security-Policy': `${CONTENT_POLICY}; frame-ancestors ${ancestors.length ? ancestors.join(' ') : "'none'"}`,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cache-Control': 'private, no-cache',
+  }
+  if (!ancestors.length) headers['X-Frame-Options'] = 'DENY'
+  const name = applet.name.replace(/[&<>"]/g, '')
+  if (serving !== 'live') return new Response(`<!doctype html><meta charset="utf-8"><title>${name}</title><p>${name} is not served now.</p>`, { status: 503, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
+  if (rest === '/app.js') return new Response(STAND_IN_SCRIPT, { status: 200, headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } })
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title></head>`
+    + `<body style="font:14px system-ui;margin:1.5rem"><h1 style="font-size:17px">${name}</h1><p>Version ${applet.live} on the simulated node.</p>`
+    + '<form><label>Sample name <input name="sample"></label> <button>Send</button></form><p data-sent></p>'
+    + '<script src="/app.js"></script></body></html>'
+  return new Response(html, { status: 200, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
+}

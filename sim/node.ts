@@ -78,7 +78,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const path = url.pathname
     if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
-    if (path.startsWith('/__sim/applets/')) return standInPage(state, path) ?? new Response('Not found', { status: 404 })
+    if (path.startsWith('/__sim/applets/')) return standInPage(state, path, url.origin) ?? new Response('Not found', { status: 404 })
     if (path.startsWith('/__sim/hosts/')) return standInHost(state, url)
     if (path === '/portal-config.json') return json({ apiBaseUrl: `${url.origin}/api/v1`, features: { workflows: true } })
     const api = API_PATH.exec(path)
