@@ -12,7 +12,7 @@ describe('registry', () => {
   it('publishes for realm admins only, the same bytes once', async () => {
     const { sim } = clockedSimulation()
     const bytes = artifact({ name: 'tiny-plugin', version: '0.0.1', title: 'Tiny', triggers: ['manual'], manual: {} })
-    const send = (name: string, body: Uint8Array) => answer<PluginView & { error?: string }>(sim, '/plugins', { method: 'POST', body: new Blob([body]), token: tokenOf(sim, name) })
+    const send = (name: string, body: Uint8Array<ArrayBuffer>) => answer<PluginView & { error?: string }>(sim, '/plugins', { method: 'POST', body: new Blob([body]), token: tokenOf(sim, name) })
     expect((await send('Jonas Weber', bytes)).status).toBe(403)
     const first = await send('Maria Keller', bytes)
     expect(first.status).toBe(201)
