@@ -14,7 +14,11 @@ const updateUserProfile = vi.fn(async (patch: Patch) => {
   for (const key of patch.remove_attributes ?? []) delete attributes[key]
   userInfo.value = { user: { user_id: 'u1', attributes } }
 })
+const older = ref<Record<string, boolean>>({})
 const aruna = {
+  apiBaseUrl: ref('https://api.test/api/v1'),
+  authToken: ref('bearer-1'),
+  isRealmAdmin: ref(false),
   sessionEpoch: ref(0),
   userInfo,
   myGroups: ref([{ id: 'G1', name: 'Plant genomics' }]),
@@ -56,6 +60,7 @@ beforeAll(async () => {
   vi.doMock('@/composables/useAruna', () => ({ useAruna: () => aruna }))
   vi.doMock('@/composables/useGlobalErrors', () => ({ reportGlobalError: vi.fn() }))
   vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('G1') }))
+  vi.doMock('@/lib/api', async () => ({ ...(await vi.importActual<typeof import('@/lib/api')>('@/lib/api')), getPortalFeatures: vi.fn(async () => ({ features: older.value })) }))
   vi.doMock('@/composables/aruna/effectiveFeatures', () => ({
     featureAnswer: () => null,
     featureInEffect: () => 'unknown',
@@ -91,6 +96,7 @@ const ON = { state: 'on', reason: 'default' } as const
 beforeEach(() => {
   userInfo.value = { user: { user_id: 'u1', attributes: {} } }
   updateUserProfile.mockClear()
+  aruna.isRealmAdmin.value = false
   answers.value = [
     { watches: ON, profiles: { state: 'on', reason: 'group' }, federation: { state: 'off', reason: 'realm' } },
     { watches: ON, profiles: { state: 'on', reason: 'group' }, federation: { state: 'off', reason: 'realm' } },
@@ -126,6 +132,31 @@ describe('settings features section', () => {
     expect(content(root)).not.toContain('Not known for 1 node')
     await click(button(root, 'Ask again'))
     expect(featureNodes.retry).toHaveBeenCalled()
+  })
+
+  it('keeps a feature an older switch hides from members off, and a stored own on shows it', async () => {
+    older.value = { watches: false }
+    aruna.sessionEpoch.value++
+    const { root } = await mountApp(FeatureSettings)
+    await vi.waitFor(() => expect(content(root)).toContain('Off by an older portal switch'))
+    expect(content(root)).not.toContain('Watches:')
+    await click(button(root, 'Why Watches are off'))
+    expect(content(root)).toContain('A realm admin hid Watches from members with an older portal switch.')
+
+    userInfo.value = { user: { user_id: 'u1', attributes: { 'ui.feature.watches': 'on' } } }
+    await flush()
+    await click(button(root, 'Watches:true'))
+    expect(updateUserProfile).toHaveBeenLastCalledWith({ set_attributes: { 'ui.feature.watches': 'off' } })
+    await click(button(root, 'Use realm default'))
+    expect(updateUserProfile).toHaveBeenLastCalledWith({ set_attributes: { 'ui.feature.watches': 'on' } })
+    await vi.waitFor(() => expect(content(root)).toContain('Watches:true'))
+
+    aruna.isRealmAdmin.value = true
+    userInfo.value = { user: { user_id: 'u1', attributes: {} } }
+    await flush()
+    expect(content(root)).toContain('Watches:true')
+    older.value = {}
+    aruna.sessionEpoch.value++
   })
 
   it('keeps the newest choice while an older save finishes', async () => {

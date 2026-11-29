@@ -22,7 +22,7 @@ import { endWords, groupSentence, reasonWords } from '@/lib/featurePolicy'
 import { FEATURE_GROUPS, featureAvailable, featureVerb, type FeatureInfo } from '@/lib/features'
 
 const { userInfo, myGroups } = useAruna()
-const { hidden, setHidden } = usePortalFeatures()
+const { hidden, olderHidden, setHidden } = usePortalFeatures()
 const nodes = useFeatureNodes(() => activeGroupId.value || null)
 const why = ref<FeatureInfo | null>(null)
 const groupName = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value)?.name ?? null)
@@ -39,7 +39,10 @@ const unknownNodes = computed(() =>
 
 const cells = (info: FeatureInfo) => nodes.cells(info.node)
 /** Off for the group where nodes answered, and on nowhere. */
-const offHere = (info: FeatureInfo) => cells(info).some((cell) => cell?.state === 'off') && !cells(info).some((cell) => cell?.state === 'on')
+const offByNodes = (info: FeatureInfo) => cells(info).some((cell) => cell?.state === 'off') && !cells(info).some((cell) => cell?.state === 'on')
+/** An older portal switch hides it from members while the policy sets nothing for it. */
+const olderOff = (info: FeatureInfo) => !offByNodes(info) && olderHidden(info.key) && !hidden(info.key)
+const offHere = (info: FeatureInfo) => offByNodes(info) || olderOff(info)
 
 // Nodes that are not known are named once above the list, so a row speaks of the nodes that answered.
 function differ(info: FeatureInfo): string {
@@ -52,6 +55,7 @@ function differ(info: FeatureInfo): string {
 }
 
 function offWords(info: FeatureInfo): string {
+  if (olderOff(info)) return 'Off by an older portal switch'
   return groupSentence(cells(info)).replace(' until a realm admin turns it on', ' until turned on')
 }
 
@@ -105,12 +109,13 @@ const sameEverywhere = computed(() => {
     </div>
 
     <Dialog :open="Boolean(why)" @update:open="(open: boolean) => !open && (why = null)">
-      <DialogContent v-if="why" :class="sameEverywhere ? 'max-w-md' : 'max-w-2xl'">
+      <DialogContent v-if="why" :class="sameEverywhere || olderOff(why) ? 'max-w-md' : 'max-w-2xl'">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2"><component :is="why.icon" class="h-4 w-4 text-primary" /> {{ why.label }} {{ featureVerb(why) }} off</DialogTitle>
           <DialogDescription>{{ why.description }}</DialogDescription>
         </DialogHeader>
-        <p v-if="sameEverywhere" class="text-sm text-foreground">{{ reasonWords(why, whyCells[0]!, nodes.list.value[0]?.name ?? 'This node', groupName) }}</p>
+        <p v-if="olderOff(why)" class="text-sm text-foreground">A realm admin hid {{ why.label }} from members with an older portal switch. Ask a realm admin to turn {{ featureVerb(why) === 'are' ? 'them' : 'it' }} on.</p>
+        <p v-else-if="sameEverywhere" class="text-sm text-foreground">{{ reasonWords(why, whyCells[0]!, nodes.list.value[0]?.name ?? 'This node', groupName) }}</p>
         <div v-else class="space-y-1 text-sm">
           <div v-for="(node, index) in nodes.list.value" :key="node.id" class="grid gap-x-4 md:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">
             <span class="font-medium text-foreground">{{ node.name }}</span>

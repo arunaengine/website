@@ -19,7 +19,7 @@ import {
   Workflow,
   Zap,
 } from '@lucide/vue'
-import type { FeatureKey, FeatureStateValue } from '@/lib/api/effectiveFeatures'
+import type { FeatureKey, FeatureReason, FeatureStateValue } from '@/lib/api/effectiveFeatures'
 import { featureEnabled } from '@/lib/config'
 
 /** The portal's name of a feature: the node's key, except `compute`, the older name of `runs`. */
@@ -126,6 +126,17 @@ export interface FeatureContext {
   attributes: Record<string, string>
   /** The state for the person's group on the connected node; `unknown` until it answers. */
   inEffect: FeatureStateValue
+  /** An older portal switch hides it from this person (`olderHides`). */
+  olderHidden?: boolean
+}
+
+export interface OlderContext {
+  /** The older flat map of /system/realm/portal-features; null while it is not known. */
+  older: Record<string, boolean> | null
+  attributes: Record<string, string>
+  isRealmAdmin: boolean
+  /** The layer that decided the feature on the node, when it answered. */
+  reason?: FeatureReason
 }
 
 export function featureInfo(key: PortalFeature): FeatureInfo | undefined {
@@ -159,5 +170,15 @@ export function hiddenByPerson(key: PortalFeature, attributes: Record<string, st
 
 /** Offered in menus: served here, not off for the person's group, and not hidden by them. */
 export function featureShown(key: PortalFeature, context: FeatureContext): boolean {
-  return featureAvailable(key) && context.inEffect !== 'off' && !hiddenByPerson(key, context.attributes)
+  return featureAvailable(key) && context.inEffect !== 'off' && !hiddenByPerson(key, context.attributes) && !context.olderHidden
+}
+
+/**
+ * The older flat map hides a feature from members while the policy sets nothing for it, as it did
+ * before the policy: realm admins see it, and a person's own stored `on` shows it.
+ */
+export function olderHides(key: PortalFeature, context: OlderContext): boolean {
+  if (context.isRealmAdmin || context.older?.[key] !== false) return false
+  if (context.attributes[featureAttribute(key)] === 'on') return false
+  return context.reason !== 'realm' && context.reason !== 'group'
 }

@@ -1,16 +1,19 @@
 // Which portal features this person is offered: the features in effect for the group of the top
-// bar on the connected node, minus what the person hid (`ui.feature.<key>` set to `off`).
+// bar on the connected node, minus what the person hid (`ui.feature.<key>` set to `off`), minus
+// what an older portal switch hides from members while the policy sets nothing for it.
 import { effectScope, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { featureAnswer, featureInEffect, featureLoad, loadFeatures, reloadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { reportGlobalError } from '@/composables/useGlobalErrors'
-import type { FeatureState } from '@/lib/api'
-import { featureAttribute, featureInfo, featureShown, hiddenByPerson, type PortalFeature } from '@/lib/features'
+import { getPortalFeatures, type FeatureState } from '@/lib/api'
+import { featureAttribute, featureInfo, featureShown, hiddenByPerson, olderHides, type PortalFeature } from '@/lib/features'
 import { errorMessage } from '@/lib/utils'
 
 // Optimistic hide choices while the PATCH runs; false stands for "shown again".
 const pending = ref<Partial<Record<PortalFeature, boolean>>>({})
+// The older flat map (/system/realm/portal-features), read once per session and person.
+const olderMap = ref<Record<string, boolean> | null>(null)
 // The latest save per feature; an older save must not clear a newer optimistic value.
 const latestSave = new Map<PortalFeature, number>()
 let saveCount = 0
@@ -21,15 +24,31 @@ function group(): string | null {
   return activeGroupId.value || null
 }
 
+async function loadOlder(epoch: number) {
+  const { sessionEpoch, apiBaseUrl, authToken } = useAruna()
+  try {
+    const response = await getPortalFeatures({ baseUrl: apiBaseUrl.value, token: authToken.value })
+    if (epoch === sessionEpoch.value) olderMap.value = response.features ?? {}
+  } catch {
+    // A node without the older map hides nothing through it.
+  }
+}
+
 function install() {
   if (installed) return
   installed = true
   effectScope(true).run(() => {
     const { sessionEpoch, userInfo } = useAruna()
-    watch([sessionEpoch, () => userInfo.value?.user.user_id], () => {
-      pending.value = {}
-      latestSave.clear()
-    })
+    watch(
+      [sessionEpoch, () => userInfo.value?.user.user_id],
+      ([epoch, userId]) => {
+        pending.value = {}
+        latestSave.clear()
+        olderMap.value = null
+        if (userId) void loadOlder(epoch)
+      },
+      { immediate: true },
+    )
     watch(
       [sessionEpoch, () => userInfo.value?.user.user_id, activeGroupId],
       ([, userId, groupId]) => {
@@ -42,11 +61,11 @@ function install() {
 
 export function usePortalFeatures() {
   install()
-  const { userInfo, sessionEpoch, updateUserProfile } = useAruna()
+  const { userInfo, sessionEpoch, updateUserProfile, isRealmAdmin } = useAruna()
 
   function attributes(): Record<string, string> {
     const stored = userInfo.value?.user.attributes ?? {}
-    const overlay = Object.entries(pending.value).map(([key, hide]) => [featureAttribute(key as PortalFeature), hide ? 'off' : ''])
+    const overlay = Object.entries(pending.value).map(([key, hide]) => [featureAttribute(key as PortalFeature), hide ? 'off' : showValue(key as PortalFeature)])
     return { ...stored, ...Object.fromEntries(overlay) }
   }
 
@@ -62,8 +81,18 @@ export function usePortalFeatures() {
     return (info && featureAnswer(group())?.features[info.node]) || null
   }
 
+  /** Under an older switch that hides it, only the person's own `on` shows it again, as before. */
+  function showValue(key: PortalFeature): string {
+    return olderHides(key, { older: olderMap.value, attributes: {}, isRealmAdmin: isRealmAdmin.value, reason: stateOf(key)?.reason }) ? 'on' : ''
+  }
+
+  /** An older portal switch hides the feature from this person while the policy says nothing. */
+  function olderHidden(key: PortalFeature): boolean {
+    return olderHides(key, { older: olderMap.value, attributes: attributes(), isRealmAdmin: isRealmAdmin.value, reason: stateOf(key)?.reason })
+  }
+
   function shown(key: PortalFeature): boolean {
-    return featureShown(key, { attributes: attributes(), inEffect: inEffect(key) })
+    return featureShown(key, { attributes: attributes(), inEffect: inEffect(key), olderHidden: olderHidden(key) })
   }
 
   function hidden(key: PortalFeature): boolean {
@@ -90,7 +119,8 @@ export function usePortalFeatures() {
     const run = saveQueue.then(() => {
       // A save queued in a session that has since ended must not reach the new one.
       if (epoch !== sessionEpoch.value) return
-      return updateUserProfile(hide ? { set_attributes: { [attribute]: 'off' } } : { remove_attributes: [attribute] })
+      if (hide) return updateUserProfile({ set_attributes: { [attribute]: 'off' } })
+      return updateUserProfile(showValue(key) ? { set_attributes: { [attribute]: 'on' } } : { remove_attributes: [attribute] })
     })
     saveQueue = run.catch(() => undefined)
     try {
@@ -107,5 +137,5 @@ export function usePortalFeatures() {
     }
   }
 
-  return { shown, hidden, inEffect, stateOf, loadState, reload, setHidden, groupId: activeGroupId }
+  return { shown, hidden, olderHidden, olderMap, inEffect, stateOf, loadState, reload, setHidden, groupId: activeGroupId }
 }

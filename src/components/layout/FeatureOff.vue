@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Why a feature is off for the person's group on this node, who can turn it on, what still works,
 // and where it is on. Through a needed feature, the level that turned that one off decides whom to ask.
+// With `older`, an older portal switch hides it from members while the policy sets nothing for it.
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
@@ -17,7 +18,7 @@ import type { FeatureState } from '@/lib/api'
 import { reasonWords } from '@/lib/featurePolicy'
 import { FEATURE_KEEPS, FEATURES, featureVerb, nodeFeature, type FeatureInfo } from '@/lib/features'
 
-const props = defineProps<{ info: FeatureInfo; state: FeatureState; canGoBack: boolean }>()
+const props = defineProps<{ info: FeatureInfo; state?: FeatureState; canGoBack: boolean; older?: boolean }>()
 
 const router = useRouter()
 const { isRealmAdmin, myGroups } = useAruna()
@@ -31,7 +32,7 @@ const nodes = useFeatureNodes(() => group.value)
 // The chain down to the feature that is off by itself.
 const chain = computed(() => {
   const answer = featureAnswer(group.value)?.features ?? {}
-  const steps: { info: FeatureInfo; state: FeatureState }[] = [{ info: props.info, state: props.state }]
+  const steps: { info: FeatureInfo; state: FeatureState }[] = [{ info: props.info, state: props.state ?? { state: 'off', reason: 'realm' } }]
   for (let step = steps[0]!; step.state.reason === 'dependency' && step.state.dependency && steps.length < 5; ) {
     const parent = nodeFeature(step.state.dependency)
     const parentState = answer[step.state.dependency]
@@ -42,8 +43,12 @@ const chain = computed(() => {
   return steps
 })
 const root = computed(() => chain.value[chain.value.length - 1]!)
-const why = computed(() => chain.value.map((step) => reasonWords(step.info, step.state, nodeName.value, groupName.value)).join(' '))
-const byPolicy = computed(() => ['realm', 'group', 'default'].includes(root.value.state.reason))
+const why = computed(() =>
+  props.older
+    ? `A realm admin hid ${props.info.label} from members with an older portal switch.`
+    : chain.value.map((step) => reasonWords(step.info, step.state, nodeName.value, groupName.value)).join(' '),
+)
+const byPolicy = computed(() => props.older || ['realm', 'group', 'default'].includes(root.value.state.reason))
 const ask = computed(() => {
   const label = root.value.info.label
   if (root.value.state.reason === 'node') return `Only the operator of ${nodeName.value} can turn ${label} on there.`
@@ -52,6 +57,8 @@ const ask = computed(() => {
 })
 const lines = computed(() => {
   const info = props.info
+  // Nothing is refused here: the older switch only kept the feature out of members' menus.
+  if (props.older) return []
   const out = [...FEATURE_KEEPS]
   if (info.still) out.push(info.still)
   out.push(`${info.stops} wait until ${info.label} ${featureVerb(info)} on again.${info.note ? ` ${info.note}` : ''}`)
@@ -72,7 +79,7 @@ const lines = computed(() => {
   <div class="w-full px-4 py-6 sm:px-6">
     <Notice :title="`${info.label} ${featureVerb(info)} off`">
       <p>{{ ask ? `${why} ${ask}` : why }}</p>
-      <ul class="mt-1 list-disc space-y-0.5 pl-4">
+      <ul v-if="lines.length" class="mt-1 list-disc space-y-0.5 pl-4">
         <li v-for="(line, index) in lines" :key="index">{{ line }}</li>
       </ul>
       <div class="mt-2 flex flex-wrap gap-2">
