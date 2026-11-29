@@ -70,6 +70,10 @@ export interface ApiRequestOptions extends RequestInit {
   query?: Record<string, string | number | boolean | null | undefined>
   /** Gets the headers of a successful answer, for example to read its `ETag`. */
   onHeaders?: (headers: Headers) => void
+  /** Reads a successful body instead of `JSON.parse`, for example to keep 64-bit ids exact. */
+  parse?: (body: string) => unknown
+  /** Waits this long for the answer instead of the default 30 seconds. */
+  timeoutMs?: number
 }
 
 /**
@@ -159,7 +163,7 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetchWithRetry(url, { ...options, headers }, DEFAULT_REQUEST_TIMEOUT_MS)
+  const response = await fetchWithRetry(url, { ...options, headers }, options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS)
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`
     let code: string | undefined
@@ -196,5 +200,5 @@ export async function apiRequest<T>(
   if (response.status === 204 || response.status === 205) return undefined as T
   const body = await response.text()
   if (!body) return undefined as T
-  return JSON.parse(body) as T
+  return (options.parse ? options.parse(body) : JSON.parse(body)) as T
 }

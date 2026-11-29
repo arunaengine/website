@@ -1,0 +1,164 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from './client'
+import {
+  catalogBase,
+  compactTable,
+  createTableBucket,
+  inspectObject,
+  inspectTable,
+  isStored,
+  listNamespaces,
+  listTableBuckets,
+  listTables,
+  loadTable,
+  parseExact,
+  runSql,
+  submitSqlJob,
+  tabularFormat,
+} from './tables'
+
+// The bucket lives on node 2; every call must reach node 2's own base, never the portal's node.
+const node2 = { baseUrl: 'https://node2.test/api/v1', token: 'tok' }
+
+interface Call { url: URL; method: string; body: string | null; auth: string | null }
+
+function stubFetch(answers: { status?: number; body: string }[]) {
+  const calls: Call[] = []
+  vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      calls.push({ url: new URL(String(input)), method: init?.method ?? 'GET', body: init?.body ? String(init.body) : null, auth: headers.get('Authorization') })
+      const answer = answers.shift() ?? { body: '{}' }
+      return new Response(answer.body, { status: answer.status ?? 200 })
+    }),
+  )
+  return calls
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('table bucket requests', () => {
+  it('lists and creates the table buckets of a group on the bucket node', async () => {
+    const view = { name: 'lake', group_id: 'g1', created_at_ms: 1, created_by: 'u1' }
+    const calls = stubFetch([{ body: JSON.stringify({ buckets: [view], next_cursor: 'c2' }) }, { status: 201, body: JSON.stringify(view) }])
+
+    expect((await listTableBuckets('g1', 'c1', node2)).next_cursor).toBe('c2')
+    expect((await createTableBucket('g1', 'lake', node2)).name).toBe('lake')
+
+    expect(calls.map((call) => [call.method, call.url.origin, call.url.pathname, call.url.search])).toEqual([
+      ['GET', 'https://node2.test', '/api/v1/data/groups/g1/table-buckets', '?cursor=c1'],
+      ['POST', 'https://node2.test', '/api/v1/data/groups/g1/table-buckets', ''],
+    ])
+    expect(calls[1].body).toBe('{"name":"lake"}')
+    expect(calls.every((call) => call.auth === 'Bearer tok')).toBe(true)
+  })
+})
+
+describe('catalog requests', () => {
+  it('reaches the catalog beside the node REST base', () => {
+    stubFetch([])
+    expect(catalogBase(node2)).toBe('https://node2.test/iceberg/v1')
+    expect(catalogBase({ baseUrl: '/api/v1/' })).toBe('/iceberg/v1')
+    expect(catalogBase({ baseUrl: 'https://proxy.test/aruna' })).toBe('https://proxy.test/iceberg/v1')
+  })
+
+  it('lists namespaces and tables and keeps 64-bit snapshot ids exact', async () => {
+    const metadata = '{"metadata-location":"s3://lake/m.json","metadata":{"format-version":2,"table-uuid":"u","location":"s3://lake/t",'
+      + '"current-snapshot-id":3051729675574597004,"snapshots":[{"snapshot-id":3051729675574597004,"timestamp-ms":5,"summary":{"total-records":"3"}},'
+      + '{"snapshot-id":7,"timestamp-ms":4}]}}'
+    const calls = stubFetch([
+      { body: '{"namespaces":[["lab"],["raw"]]}' },
+      { body: '{"identifiers":[{"namespace":["lab"],"name":"samples"}]}' },
+      { body: metadata },
+    ])
+
+    expect(await listNamespaces('lake', node2)).toEqual(['lab', 'raw'])
+    expect(await listTables('lake', 'lab', node2)).toEqual(['samples'])
+    const loaded = await loadTable('lake', 'lab', 'samples', node2)
+
+    expect(loaded.metadata['current-snapshot-id']).toBe('3051729675574597004')
+    expect(loaded.metadata.snapshots?.map((snapshot) => snapshot['snapshot-id'])).toEqual(['3051729675574597004', '7'])
+    expect(calls.map((call) => call.url.href)).toEqual([
+      'https://node2.test/iceberg/v1/lake/namespaces',
+      'https://node2.test/iceberg/v1/lake/namespaces/lab/tables',
+      'https://node2.test/iceberg/v1/lake/namespaces/lab/tables/samples',
+    ])
+  })
+
+  it('names the catalog refusal in its own words', async () => {
+    const refusal = { error: { message: 'namespace lab does not exist', type: 'NoSuchNamespaceException', code: 404 } }
+    stubFetch([{ status: 404, body: JSON.stringify(refusal) }])
+
+    const error = await listTables('lake', 'lab', node2).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 404, message: 'namespace lab does not exist', code: 'NoSuchNamespaceException' })
+  })
+})
+
+describe('table actions', () => {
+  it('inspects a snapshot by its exact id and compacts through the bucket node', async () => {
+    const report = '{"metadata_location":"s3://lake/m.json","snapshot_id":3051729675574597004,"columns":[],"rows":[],"row_count":0,"truncated":false}'
+    const accepted = { job_id: 'j1', state: 'queued', output_bucket: 'scratch', output_prefix: '_query_jobs/x/' }
+    const calls = stubFetch([{ body: report }, { status: 202, body: JSON.stringify(accepted) }])
+
+    const inspected = await inspectTable('lake', 'lab', 'samples', { rows: 20, snapshotId: '3051729675574597004' }, node2)
+    expect(inspected.snapshot_id).toBe('3051729675574597004')
+    expect((await compactTable('lake', 'lab', 'samples', { workspace: 'scratch' }, node2)).job_id).toBe('j1')
+
+    expect(calls[0].url.pathname).toBe('/api/v1/data/buckets/lake/tables/lab/samples/inspect')
+    expect(calls[0].url.searchParams.get('snapshot_id')).toBe('3051729675574597004')
+    expect(calls[0].url.searchParams.has('release')).toBe(false)
+    expect([calls[1].method, calls[1].url.pathname, calls[1].body]).toEqual(['POST', '/api/v1/data/buckets/lake/tables/lab/samples/compact', '{"workspace":"scratch"}'])
+  })
+})
+
+describe('SQL requests', () => {
+  it('sends a pinned snapshot id as a bare number and keeps large cells exact', async () => {
+    const rows = '{"columns":[{"name":"id","data_type":"Int64","nullable":false}],"rows":[{"id":9007199254740993,"note":"9007199254740993"},{"id":2}],"row_count":2,"truncated":true}'
+    const calls = stubFetch([{ body: rows }])
+    const tables = { r: { table: 'lab.samples', snapshot_id: '3051729675574597004' } }
+
+    const answer = await runSql('lake', { sql: 'SELECT * FROM r', tables }, node2)
+
+    expect(calls[0].body).toBe('{"sql":"SELECT * FROM r","tables":{"r":{"table":"lab.samples","snapshot_id":3051729675574597004}}}')
+    expect(isStored(answer)).toBe(false)
+    expect(answer).toMatchObject({ rows: [{ id: '9007199254740993', note: '9007199254740993' }, { id: 2 }], truncated: true })
+  })
+
+  it('recognizes a stored result and submits a job to the bucket node', async () => {
+    const stored = { query_id: 'q1', bucket: 'results', key: 'out.parquet', row_count: 3, bytes: 10, expires_at_ms: null }
+    const calls = stubFetch([{ body: JSON.stringify(stored) }, { status: 202, body: '{"job_id":"j2","state":"queued","output_bucket":"results","output_prefix":"p/"}' }])
+
+    expect(isStored(await runSql('lake', { sql: 'SELECT 1', tables: {}, output: { bucket: 'results', format: 'parquet' } }, node2))).toBe(true)
+    await submitSqlJob({ bucket: 'lake', sql: 'SELECT 1', tables: {}, output_bucket: 'results' }, node2)
+
+    expect(calls.map((call) => `${call.method} ${call.url.origin}${call.url.pathname}`)).toEqual([
+      'POST https://node2.test/api/v1/data/buckets/lake/sql',
+      'POST https://node2.test/api/v1/data/sql/jobs',
+    ])
+  })
+
+  it('inspects one file version by key', async () => {
+    const calls = stubFetch([{ body: '{"format":"csv","compression":"gzip","columns":[],"row_count":null,"row_groups":[],"rows":[]}' }])
+
+    expect((await inspectObject('raw data', { key: 'runs/a.csv.gz', versionId: 'v1' }, node2)).compression).toBe('gzip')
+    expect(calls[0].url.pathname).toBe('/api/v1/data/buckets/raw%20data/objects/inspect')
+    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({ key: 'runs/a.csv.gz', version_id: 'v1' })
+  })
+})
+
+describe('exact parsing and formats', () => {
+  it('leaves strings, decimals and small integers alone', () => {
+    expect(parseExact('{"a":"x\\"12345678901234567","b":1.5e3,"c":-12,"d":-12345678901234567,"e":[true,null]}')).toEqual({
+      a: 'x"12345678901234567', b: 1500, c: -12, d: '-12345678901234567', e: [true, null],
+    })
+  })
+
+  it('reads the format from the extension as the node does', () => {
+    expect(['a.parquet', 'a.csv.gz', 'b.tab', 'c.ndjson.zst', 'd.feather', 'a.parquet.gz', 'readme.md'].map(tabularFormat))
+      .toEqual(['parquet', 'csv', 'tsv', 'json_lines', 'arrow_ipc', null, null])
+  })
+})
