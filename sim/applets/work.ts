@@ -165,7 +165,7 @@ function addVersion(applet: AppletEntry, entry: Omit<VersionEntry, 'version'>): 
 const released = (version: VersionEntry) => ({ version: version.version, commit: version.commit, state: version.state })
 
 async function releaseVersion(context: Context): Promise<Response> {
-  const { person, applet } = accessible(context)
+  const { person, applet } = accessible(context, 'write')
   requireFeature(context, applet.groupId)
   const body = await readJson<{ revision?: string; root?: string }>(context)
   onHost(context, applet)

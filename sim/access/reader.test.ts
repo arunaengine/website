@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSimulation, type Simulation } from '../node'
 import { zipArchive } from '../data/zip'
+import { appletArea } from '../applets/store'
 import { datasetStore } from '../datasets/store'
 import { fileArea } from '../mounts/files'
 import { ROUTE_TABLE } from '../routes'
@@ -53,13 +54,11 @@ const READER_MAY: Record<string, string> = {
   'POST /metadata/{document_id}/rocrate/exports': 'READ on the document.',
   'POST /shares': 'READ on the target for a read share; WRITE only for uploads.',
   'DELETE /shares/{id}': 'Only the creator revokes.',
+  'POST /applets/{applet_id}/signin-code': 'Any realm bearer token; the sign-in host asks for the signed-in visitor.',
 }
 
 // Areas that change no group's things: the caller's own account, the realm, devices and visits.
 const OTHER_AREA = /^\/(access\/users|access\/sessions|access\/onboarding|access\/policies\/(dryrun|validate)|system\/(notifications|assistant)|federation|device|shares\/(open|visit)|git|plugin-hooks)\b/
-
-/** Applets belong to another builder; their findings are reported, not asserted here. */
-const APPLETS = /^\/applets\b/
 
 // The simulated node holds no repository links, and the node answers 404 for an unknown link.
 const NO_LINKS = /^\/metadata\/\{document_id\}\/repository\/links\/\{link_id\}/
@@ -109,6 +108,7 @@ async function fixture(sim: Simulation): Promise<Params> {
   const repository = await asAdmin(sim, 'n1', `/metadata/groups/${group.id}/repositories`, { name: 'Zenodo', kind: 'invenio', endpoint: 'https://zenodo.org' })
   const stage = fileArea(sim.state).stages.find((entry) => world.buckets.some((bucket) => bucket.name === entry.bucket && bucket.groupId === group.id))!
   const document = [...datasetStore(sim.state).documents.values()].find((entry) => entry.groupId === group.id)!
+  const applet = appletArea(sim.state).applets.find((entry) => entry.groupId === group.id && entry.hostNode === sim.state.node('n1').id)!
   return {
     group_id: group.id,
     bucket: bucketOn('n1'),
@@ -128,6 +128,7 @@ async function fixture(sim: Simulation): Promise<Params> {
     tool_id: tool.tool_id,
     tool_version: tool.version,
     document_id: document.id,
+    applet_id: applet.id,
     user_id: world.people.find((entry) => entry.name === 'Lena Fischer')!.id,
     access_key: key.access_key_id,
     stage_bucket: stage.bucket,
@@ -150,6 +151,7 @@ const crate = {
 
 // What a route needs beyond its path, so a refusal comes from the role and not from the body.
 const PREPARE: Record<string, (params: Params, sim: Simulation, bearer: string) => Prepared | Promise<Prepared>> = {
+  'POST /applets/{applet_id}/domains': () => ({ body: { host: 'reader.data.example.net' } }),
   'POST /compute/automations': (params) => ({ body: { group_id: params.group_id, name: 'Reader check', spec: { triggers: [{ kind: 'manual' }], stages: [{ name: 'tell', kind: 'notify', audience: 'group_admins', message: 'Hi' }], scope: { audiences: ['group_admins'] } } } }),
   'POST /compute/workflow-runs': (params) => ({ body: { group_id: params.group_id, workflow_id: params.workflow_id, version: params.version, values: {}, output: { bucket: params.results, prefix: 'reader/' } } }),
   'DELETE /compute/tools/{tool_id}/versions/{version}': (params) => ({ params: { version: params.tool_version! } }),
@@ -194,7 +196,7 @@ async function request(sim: Simulation, key: string, bearer: string) {
 }
 
 function changingRoutes(handled: Set<string>): string[] {
-  return ROUTE_TABLE.filter(([method, pattern]) => !['GET', 'HEAD'].includes(method) && !OTHER_AREA.test(pattern) && !APPLETS.test(pattern) && !NO_LINKS.test(pattern))
+  return ROUTE_TABLE.filter(([method, pattern]) => !['GET', 'HEAD'].includes(method) && !OTHER_AREA.test(pattern) && !NO_LINKS.test(pattern))
     .map(([method, pattern]) => `${method} ${pattern}`)
     .filter((key) => handled.has(key) && !(key in READER_MAY))
 }
@@ -221,6 +223,7 @@ describe('viewer role', () => {
     }
     expect(problems).toEqual([])
     expect(routes.length).toBeGreaterThan(150)
+    for (const key of ['POST /applets', 'PUT /applets/{applet_id}/automations', 'PUT /applets/{applet_id}/embedding', 'POST /applets/{applet_id}/pause', 'POST /applets/{applet_id}/takedown']) expect(routes).toContain(key)
   }, 300_000)
 
   it('reads the group', async () => {

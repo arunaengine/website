@@ -134,8 +134,15 @@ export function servingOf(context: Context, applet: AppletEntry): AppletServing 
 }
 
 /** READ and WRITE on the group's data: every member, as the node's user role grants them. */
-export function canWrite(person: Person, state: SimState, groupId: string): boolean {
+/** READ on the group's data: every member, a viewer too. */
+export function canRead(person: Person, state: SimState, groupId: string): boolean {
   return Boolean(state.world.groups.find((group) => group.id === groupId)?.members.includes(person.id))
+}
+
+/** WRITE on the group's data, which the node's admin and user roles grant and a viewer lacks. */
+export function canWrite(person: Person, state: SimState, groupId: string): boolean {
+  const group = state.world.groups.find((entry) => entry.id === groupId)
+  return Boolean(group?.members.includes(person.id) && !group.viewers.includes(person.id))
 }
 
 /** A group admin, or a realm admin through the realm's group administration path. */
@@ -150,7 +157,7 @@ export function accessible(context: Context, need: Need = 'read'): { person: Per
   const person = signedIn(context)
   const id = context.params.applet_id!
   const applet = appletArea(context.state).applets.find((entry) => entry.id === id)
-  if (!applet || !canWrite(person, context.state, applet.groupId)) refuse(404, 'applet not found')
+  if (!applet || !canRead(person, context.state, applet.groupId)) refuse(404, 'applet not found')
   if (need === 'write' && !canWrite(person, context.state, applet.groupId)) refuse(403, 'permission denied')
   return { person, applet }
 }

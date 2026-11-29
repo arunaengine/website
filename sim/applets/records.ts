@@ -13,6 +13,7 @@ import {
   appletArea,
   appletBody,
   appletsOn,
+  canRead,
   canWrite,
   fullGrants,
   hostingOf,
@@ -118,7 +119,7 @@ function readableGroup(context: Context, groupId: string | null) {
   const person = signedIn(context)
   if (!groupId || !ULID.test(groupId)) refuse(400, 'group_id is not a ULID')
   const group = context.state.world.groups.find((entry) => entry.id === groupId)
-  if (!group || !canWrite(person, context.state, group.id)) refuse(404, 'applet not found')
+  if (!group || !canRead(person, context.state, group.id)) refuse(404, 'applet not found')
   return { person, group }
 }
 
