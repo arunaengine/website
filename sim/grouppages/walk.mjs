@@ -158,6 +158,16 @@ async function asGroupAdmin(session) {
   })
 }
 
+async function statusMap(session) {
+  await act(session, 'maria', 'reads Frankfurt compute as Compute on the Node map (finding 14)', async () => {
+    await open(session, '/app/status')
+    const svg = main(session).locator('svg text')
+    if (!(await seen(svg.filter({ hasText: 'Frankfurt compute' })))) return false
+    const texts = await svg.evaluateAll((all) => all.map((text) => (text.textContent ?? '').trim()))
+    return texts.filter((text) => text === 'Compute').length === 1 && texts.filter((text) => text === 'Storage').length === 1
+  })
+}
+
 /** Maria turns Workflows off for Plant genomics; the Features row then says no more than that. */
 async function workflowsOff(session) {
   const { page } = session
@@ -200,6 +210,7 @@ try {
   await phone.context.close()
   // Last, as it changes the feature policy of Plant genomics.
   const maria = await signIn(browser, 'Maria Keller')
+  await statusMap(maria)
   await workflowsOff(maria)
   await maria.context.close()
   const jonasLater = await signIn(browser, 'Jonas Weber')
