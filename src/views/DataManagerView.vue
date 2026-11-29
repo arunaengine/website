@@ -572,6 +572,7 @@ async function createFolder() {
 
     <Sheet :open="pickerOpen" @update:open="(value: boolean) => (pickerOpen = value)">
       <SheetContent side="bottom" class="max-h-[85dvh] rounded-t-2xl p-0">
+        <DialogTitle class="sr-only">Buckets</DialogTitle>
         <DialogDescription class="sr-only">Pick a bucket to open, or create one.</DialogDescription>
         <BucketSidebar sheet :manager="manager" @sync-computer="openBindDialog" @new-bucket="newBucketFromPicker" />
       </SheetContent>
