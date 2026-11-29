@@ -268,18 +268,22 @@ function effective(context: Context): EffectiveFeatures {
   // The node lets a member of the group or a realm admin read a group's features.
   if (groupId && !person.realmAdmin) context.state.requireMember(person, context.state.group(groupId))
   const features: Record<string, FeatureState> = {}
-  for (const key of FEATURE_KEYS) features[key] = featureState(context.state, key, groupId)
+  for (const key of FEATURE_KEYS) features[key] = featureState(context.state, key, groupId, context.node.slug)
   return { node_id: context.node.id, group_id: groupId, features }
 }
 
 // Feature::parent of features.rs; a child is off while the feature it needs is off.
 const PARENT: Partial<Record<FeatureKey, FeatureKey>> = { workflows: 'runs', notebooks: 'runs', automations: 'workflows' }
 
-/** A feature in effect for a group or the realm, as resolve in features.rs. */
-export function featureState(state: SimState, key: FeatureKey, groupId: string | null): FeatureState {
+// What a node's own configuration turns off (disabled_features): Marburg storage runs no workflows.
+const NODE_OFF: Record<string, FeatureKey[]> = { n2: ['workflows'] }
+
+/** A feature in effect for a group or the realm, as resolve in features.rs; `node` is a node slug. */
+export function featureState(state: SimState, key: FeatureKey, groupId: string | null, node?: string): FeatureState {
+  if (node && NODE_OFF[node]?.includes(key)) return { state: 'off', reason: 'node' }
   const own = ownState(state, key, groupId)
   const parent = PARENT[key]
-  if (parent && own.state === 'on' && featureState(state, parent, groupId).state === 'off') return { state: 'off', reason: 'dependency', dependency: parent }
+  if (parent && own.state === 'on' && featureState(state, parent, groupId, node).state === 'off') return { state: 'off', reason: 'dependency', dependency: parent }
   return own
 }
 
