@@ -136,3 +136,14 @@ export function refusal(error: unknown, known: Partial<Record<number, string>> =
   if (error.status === 503) return 'The storage of the node is unavailable right now. Try again later.'
   return errorMessage(error)
 }
+
+/** The bucket "Mount as folder" opens with, as the bucket page knows it. */
+export interface MountTarget {
+  bucket: string
+  /** The node that holds the bucket; null for the connected node. */
+  nodeId: string | null
+  groupId: string
+  prefix: string
+  distributed: boolean
+  locked: boolean
+}
