@@ -6,6 +6,7 @@ import { seedTools, type ToolRecord } from './catalog'
 import { EXAMPLES } from './examples'
 import { seedAutomations } from './automated'
 import { seedRuns } from './history'
+import { seedStarts } from './started'
 import { inspectSource } from './sources'
 import { digestOf, type VersionEntry, type WorkflowArea, type WorkflowEntry } from './store'
 
@@ -15,7 +16,10 @@ export function seedArea(state: SimState): WorkflowArea {
   const { world } = state
   const tools = seedTools(world.groups.map((group) => group.id))
   const workflows = world.groups.flatMap((group, index) => groupWorkflows(state, group, index, tools.filter((tool) => tool.groupId === group.id)))
-  return { workflows, tools, runs: seedRuns(state, workflows), starts: new Map(), ...seedAutomations(state, workflows) }
+  const runs = seedRuns(state, workflows)
+  const automated = seedAutomations(state, workflows)
+  seedStarts(state, workflows, runs, automated)
+  return { workflows, tools, runs, starts: new Map(), ...automated }
 }
 
 function groupWorkflows(state: SimState, group: Group, at: number, catalog: ToolRecord[]): WorkflowEntry[] {
