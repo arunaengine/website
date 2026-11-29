@@ -168,7 +168,7 @@ onBeforeUnmount(stopWake)
           <FilterChips :model-value="kind" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
         </template>
         <template #tools>
-          <FilterMenu v-model="from" label="From" :options="fromOptions" data-from-filter />
+          <FilterMenu v-model="from" label="From" :options="fromOptions" />
           <FilterMenu v-if="levelOptions.length" v-model="levels" label="Curation level" :options="levelOptions" />
           <Button v-if="filtered" variant="ghost" size="sm" @click="clearFilters">Clear filters</Button>
         </template>
