@@ -94,7 +94,7 @@ vi.mock('./useStagingReferences', () => ({
 // The node names the kind of each bucket; a test sets the kind the open bucket has.
 const bucketKind = vi.hoisted(() => ({ value: 'ordinary' as 'ordinary' | 'table' | null }))
 vi.mock('./useTableBuckets', () => ({
-  useTableBuckets: () => ({ ensure: () => {}, reload: async () => {}, kindOf: () => bucketKind.value, failure: () => null }),
+  useTableBuckets: () => ({ ensure: () => {}, ensureBucket: () => {}, reload: async () => {}, kindOf: () => bucketKind.value, failure: () => null }),
 }))
 vi.mock('./useUploadQueue', () => ({ useUploadQueue: () => ({ enqueue: (...args: unknown[]) => enqueue(...args), lastCompleted: ref(null) }) }))
 

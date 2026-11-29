@@ -327,6 +327,21 @@ async function catalogRequest<T>(path: string, options: ApiRequestOptions, clien
   }
 }
 
+/**
+ * One bucket's kind, asked of its node's catalog with READ on the bucket alone: a table bucket
+ * names a warehouse, and an ordinary one is refused as no table bucket. Any other answer throws.
+ */
+export async function probeBucketKind(bucket: string, client: ApiClientOptions, signal?: AbortSignal): Promise<BucketKind> {
+  try {
+    await catalogRequest('/config', { query: { warehouse: bucket }, signal }, client)
+    return 'table'
+  } catch (error) {
+    const ordinary = error instanceof ApiError && error.status === 400 && error.code === 'BadRequestException' && error.message === `${bucket} is no table bucket`
+    if (ordinary) return 'ordinary'
+    throw error
+  }
+}
+
 /** The namespaces of a table bucket; the bucket is the catalog's warehouse and prefix. */
 export async function listNamespaces(bucket: string, client: ApiClientOptions, signal?: AbortSignal): Promise<string[]> {
   const answer = await catalogRequest<{ namespaces?: unknown }>(`/${encodeURIComponent(bucket)}/namespaces`, { signal }, client)

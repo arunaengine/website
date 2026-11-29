@@ -5,7 +5,7 @@ const state = vi.hoisted(() => ({
   sessionEpoch: { value: 1 },
   nodeClientReady: vi.fn(),
 }))
-const api = vi.hoisted(() => ({ listTableBuckets: vi.fn(), createTableBucket: vi.fn() }))
+const api = vi.hoisted(() => ({ listTableBuckets: vi.fn(), createTableBucket: vi.fn(), probeBucketKind: vi.fn() }))
 vi.mock('@/composables/aruna/state', () => ({
   sessionEpoch: state.sessionEpoch,
   nodeInfo: ref({ node: { peer_id: 'node-1' } }),
@@ -25,6 +25,7 @@ describe('table bucket kinds', () => {
     state.nodeClientReady.mockReset().mockImplementation(async (nodeId: string | null) => clientOf(nodeId))
     api.listTableBuckets.mockReset()
     api.createTableBucket.mockReset()
+    api.probeBucketKind.mockReset()
   })
 
   it('asks the node that holds the bucket for every page of the group', async () => {
@@ -107,22 +108,28 @@ describe('table bucket kinds', () => {
 
   it('keeps a bucket created during a read a table bucket, whatever that read answers', async () => {
     let older: (value: unknown) => void = () => {}
-    api.listTableBuckets.mockReturnValueOnce(new Promise((resolve) => (older = resolve))).mockResolvedValueOnce({ buckets: [] })
+    let newer: (value: unknown) => void = () => {}
+    api.listTableBuckets
+      .mockReturnValueOnce(new Promise((resolve) => (older = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (newer = resolve)))
     api.createTableBucket.mockResolvedValueOnce(view('lake'))
     const tables = useTableBuckets()
 
     tables.ensure('g1', 'node-2')
     await vi.waitFor(() => expect(api.listTableBuckets).toHaveBeenCalledTimes(1))
     await tables.create('g1', 'node-2', 'lake')
-    older({ buckets: [] })
     await vi.waitFor(() => expect(api.listTableBuckets).toHaveBeenCalledTimes(2))
+    older({ buckets: [] })
     await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('table')
 
+    newer({ buckets: [view('lake')] })
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('table')
     expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('ordinary')
   })
 
-  it('counts a node without the table bucket route as holding none, and refuses a stuck cursor', async () => {
+  it('keeps a bare 404 unknown, and refuses a stuck cursor', async () => {
     api.listTableBuckets
       .mockRejectedValueOnce(new ApiError(404, 'Not Found'))
       .mockResolvedValueOnce({ buckets: [], next_cursor: 'c1' })
@@ -130,10 +137,43 @@ describe('table bucket kinds', () => {
     const tables = useTableBuckets()
 
     await tables.reload('g1', 'node-2')
-    expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('ordinary')
+    expect(tables.kindOf('raw', 'g1', 'node-2')).toBeNull()
+    expect(tables.failure('g1', 'node-2')).toBe('Not Found')
     await tables.reload('g1', 'node-3')
     expect(tables.kindOf('raw', 'g1', 'node-3')).toBeNull()
     expect(tables.failure('g1', 'node-3')).toBe('The node answered the same page of table buckets twice.')
+  })
+
+  it('retires a created bucket once a later read no longer names it', async () => {
+    api.createTableBucket.mockResolvedValueOnce(view('lake'))
+    api.listTableBuckets.mockResolvedValueOnce({ buckets: [view('lake')] }).mockResolvedValueOnce({ buckets: [] })
+    const tables = useTableBuckets()
+
+    await tables.create('g1', 'node-2', 'lake')
+    await vi.waitFor(() => expect(api.listTableBuckets).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('table')
+
+    // Deleted elsewhere and made again as an ordinary bucket: the node's list is the truth.
+    await tables.reload('g1', 'node-2')
+    expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('ordinary')
+  })
+
+  it('asks the catalog about one bucket when the group list is refused', async () => {
+    api.listTableBuckets.mockRejectedValue(new ApiError(403, 'Forbidden'))
+    api.probeBucketKind.mockResolvedValueOnce('ordinary').mockRejectedValueOnce(new ApiError(403, 'No READ on the bucket'))
+    const tables = useTableBuckets()
+
+    tables.ensureBucket('raw', 'g1', 'node-2')
+    await vi.waitFor(() => expect(tables.failure('g1', 'node-2')).toBe('Forbidden'))
+    expect(tables.failure('g1', 'node-2', 'raw')).toBeNull()
+    tables.ensureBucket('raw', 'g1', 'node-2')
+    await vi.waitFor(() => expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('ordinary'))
+    expect(api.probeBucketKind).toHaveBeenCalledWith('raw', clientOf('node-2'))
+
+    tables.ensureBucket('other', 'g1', 'node-2')
+    await vi.waitFor(() => expect(tables.failure('g1', 'node-2', 'other')).toBe('No READ on the bucket'))
+    expect(tables.kindOf('other', 'g1', 'node-2')).toBeNull()
   })
 
   it('reads every known node again on a refresh', async () => {

@@ -1144,9 +1144,14 @@ export function useDataManager() {
   // Files are written only to a bucket its node names as ordinary: a table bucket changes through
   // its Iceberg catalog, and a bucket of no known kind takes no file write either.
   const tableBuckets = useTableBuckets()
-  watch([bucket, remoteNodeId, activeGroupId], () => tableBuckets.ensure(activeGroupId.value, remoteNodeId.value), { immediate: true })
+  // A refused group list, as for a person with READ on single buckets, asks about this bucket.
+  watch(
+    () => [bucket.value, remoteNodeId.value, activeGroupId.value, tableBuckets.failure(activeGroupId.value, remoteNodeId.value)],
+    () => tableBuckets.ensureBucket(bucket.value, activeGroupId.value, remoteNodeId.value),
+    { immediate: true },
+  )
   const bucketKind = computed(() => (bucket.value ? tableBuckets.kindOf(bucket.value, activeGroupId.value, remoteNodeId.value) : null))
-  const bucketKindFailure = computed(() => (bucket.value && !bucketKind.value ? tableBuckets.failure(activeGroupId.value, remoteNodeId.value) : null))
+  const bucketKindFailure = computed(() => (bucket.value && !bucketKind.value ? tableBuckets.failure(activeGroupId.value, remoteNodeId.value, bucket.value) : null))
   const kindWriteReason = computed(() => {
     if (!bucket.value || bucketKind.value === 'ordinary') return null
     if (bucketKind.value === 'table') return 'A table bucket changes through its Iceberg catalog, not by file.'

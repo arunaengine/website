@@ -13,6 +13,7 @@ import {
   listTables,
   loadTable,
   parseExact,
+  probeBucketKind,
   runSql,
   stringifyExact,
   submitSqlJob,
@@ -67,6 +68,17 @@ describe('catalog requests', () => {
     // A path prefix in front of /api/v1 stays in front of the catalog, also with stray slashes.
     expect(catalogBase({ baseUrl: 'https://proxy.test/node2/api/v1//' })).toBe('https://proxy.test/node2/iceberg/v1')
     expect(catalogBase({ baseUrl: '/node2//api/v1' })).toBe('/node2/iceberg/v1')
+  })
+
+  it('tells one bucket\'s kind from the catalog configuration it is asked for', async () => {
+    const refusal = (message: string) => ({ status: 400, body: JSON.stringify({ error: { message, type: 'BadRequestException', code: 400 } }) })
+    const calls = stubFetch([{ body: '{"overrides":{"prefix":"lake"}}' }, refusal('raw is no table bucket'), refusal('the warehouse names the table bucket'), { status: 403, body: '{"error":{"message":"no","type":"ForbiddenException","code":403}}' }])
+
+    expect(await probeBucketKind('lake', node2)).toBe('table')
+    expect(await probeBucketKind('raw', node2)).toBe('ordinary')
+    await expect(probeBucketKind('raw', node2)).rejects.toThrow('the warehouse names the table bucket')
+    await expect(probeBucketKind('raw', node2)).rejects.toMatchObject({ status: 403 })
+    expect(calls[0].url.href).toBe('https://node2.test/iceberg/v1/config?warehouse=lake')
   })
 
   it('refuses a success answer that names no list instead of showing an empty catalog', async () => {
