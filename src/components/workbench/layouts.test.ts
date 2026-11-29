@@ -1,0 +1,253 @@
+import { nextTick, ref, shallowRef } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UserInfoResponse } from '@/lib/api'
+
+// One account on a fake node: GET and PATCH of /access/users/me, with switches for refusals and lost answers.
+const node = {
+  attributes: {} as Record<string, string>,
+  patches: [] as Array<{ set_attributes?: Record<string, string>; remove_attributes?: string[] }>,
+  refuse: false,
+  hold: null as null | { release?: () => void; lose?: () => void },
+}
+const sessionEpoch = ref(1)
+const userInfo = shallowRef<UserInfoResponse | null>(null)
+const answer = () => ({ user: { user_id: 'lena', name: 'Lena Fischer', attributes: { ...node.attributes } } }) as unknown as UserInfoResponse
+
+async function request(path: string, options: { method?: string; body?: string } = {}) {
+  expect(path).toBe('/access/users/me')
+  if (options.method !== 'PATCH') return answer()
+  if (node.refuse) throw new Error('A user holds at most 128 attributes')
+  const body = JSON.parse(options.body ?? '{}')
+  const apply = () => {
+    node.patches.push(body)
+    for (const key of body.remove_attributes ?? []) delete node.attributes[key]
+    Object.assign(node.attributes, body.set_attributes ?? {})
+  }
+  if (node.hold) {
+    // The answer comes when the test says so; `lose` stores the change and drops the answer.
+    return new Promise((resolve, reject) => {
+      node.hold = { release: () => { apply(); resolve(answer()) }, lose: () => { apply(); reject(new Error('The node did not answer')) } }
+    })
+  }
+  apply()
+  return answer()
+}
+
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, userInfo }) }))
+vi.mock('@/composables/aruna/state', () => ({ request }))
+
+type Store = ReturnType<typeof import('./layouts')['useDeskLayouts']>
+
+async function open(attributes: Record<string, string> = {}): Promise<Store> {
+  vi.resetModules()
+  node.attributes = { ...attributes }
+  userInfo.value = answer()
+  const { useDeskLayouts } = await import('./layouts')
+  const store = useDeskLayouts()
+  await nextTick()
+  return store
+}
+
+async function settled(store: Store) {
+  for (let round = 0; round < 20 && store.status.value.state === 'saving'; round += 1) await Promise.resolve()
+  await store.save()
+}
+
+const places = (store: Store) => store.current.value!.windows.map((spec) => `${spec.id} ${spec.x},${spec.y} ${spec.w}x${spec.h}`)
+const boxes = (store: Store) => store.current.value!.windows.map((spec) => ({ id: spec.id, x: spec.x, y: spec.y, w: spec.w, h: spec.h, minW: 4, minH: 3 }))
+
+beforeEach(() => {
+  node.patches = []
+  node.refuse = false
+  node.hold = null
+  sessionEpoch.value = 1
+})
+
+describe('the default layout', () => {
+  it('shows Files, Start, Runs and Latest results and stores nothing', async () => {
+    const store = await open()
+    expect(store.layouts.value.map((layout) => layout.name)).toEqual(['Overview'])
+    expect(store.current.value!.windows.map((spec) => [spec.kind, spec.title])).toEqual([['files', null], ['start', null], ['list', 'Runs'], ['list', 'Latest results']])
+    store.setColumns(40)
+    await settled(store)
+    expect(node.patches).toEqual([])
+    expect(places(store)).toEqual(['files 0,0 23x15', 'start 23,0 17x15', 'runs 0,15 23x13', 'latest 23,15 17x13'])
+  })
+
+  it('stores the list and the layout on the first change and reads them back', async () => {
+    const store = await open()
+    store.setColumns(48)
+    store.place([{ ...boxes(store)[0], x: 4, y: 30 }])
+    await settled(store)
+    expect(Object.keys(node.attributes).sort()).toEqual(['ui.desk.layouts', 'ui.desk.overview'])
+    const again = await open(node.attributes)
+    expect(places(again)[0]).toBe('files 4,30 28x15')
+  })
+})
+
+describe('undo', () => {
+  it('restores the layout exactly after any sequence of changes', async () => {
+    const store = await open()
+    store.setColumns(48)
+    let seed = 7
+    const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed % n)
+    for (let sequence = 0; sequence < 40; sequence += 1) {
+      const snapshots: string[] = []
+      for (let step = 0; step < 8; step += 1) {
+        snapshots.push(JSON.stringify(store.current.value!.windows))
+        const windows = store.current.value!.windows
+        const action = rnd(4)
+        if (action === 0 || !windows.length) store.add('note')
+        else if (action === 1) store.removeWindow(windows[rnd(windows.length)].id)
+        else if (action === 2) store.tidy()
+        else store.place([{ ...boxes(store)[rnd(windows.length)], x: rnd(30), y: rnd(40) }])
+      }
+      while (snapshots.length) {
+        store.undo()
+        expect(JSON.stringify(store.current.value!.windows)).toBe(snapshots.pop())
+      }
+      expect(store.canUndo.value).toBe(false)
+    }
+  })
+})
+
+describe('saving', () => {
+  it('does not cut or send a layout over 4096 bytes and says so', async () => {
+    const store = await open()
+    const id = store.add('note', { settings: { text: 'x'.repeat(5000) } })!
+    await settled(store)
+    expect(store.status.value).toMatchObject({ state: 'too-large' })
+    expect('message' in store.status.value && store.status.value.message).toBe('The layout Overview is too large to save: 5.5\u00a0KiB of 4\u00a0KiB. Remove a window or shorten its text.')
+    expect(node.attributes['ui.desk.overview']).toBeUndefined()
+    expect(store.current.value!.windows.find((spec) => spec.id === id)!.settings.text).toHaveLength(5000)
+    expect(node.attributes['ui.desk.layouts']).toBeDefined()
+  })
+
+  it('keeps a refused layout on screen and saves it when asked again', async () => {
+    const store = await open()
+    node.refuse = true
+    store.add('note')
+    await settled(store)
+    expect(store.status.value).toMatchObject({ state: 'failed', message: 'The layout could not be saved: A user holds at most 128 attributes. It stays here as it is.' })
+    expect(store.current.value!.windows).toHaveLength(5)
+    node.refuse = false
+    await store.save()
+    expect(store.status.value.state).toBe('saved')
+    expect(JSON.parse(node.attributes['ui.desk.overview']).windows).toHaveLength(5)
+  })
+
+  it('takes a save whose answer was lost as its own when saving again', async () => {
+    const store = await open()
+    node.hold = {}
+    store.add('note')
+    await vi.waitFor(() => expect(node.hold?.lose).toBeTypeOf('function'))
+    node.hold!.lose!()
+    await vi.waitFor(() => expect(store.status.value.state).toBe('failed'))
+    node.hold = null
+    store.add('note')
+    await settled(store)
+    expect(store.status.value.state).toBe('saved')
+    expect(JSON.parse(node.attributes['ui.desk.overview']).windows).toHaveLength(6)
+  })
+
+  it('never lets an older save replace a newer layout', async () => {
+    const store = await open()
+    store.setColumns(48)
+    store.place([{ ...boxes(store)[0], x: 1, y: 40 }])
+    store.place([{ ...boxes(store)[0], x: 2, y: 50 }])
+    await settled(store)
+    await settled(store)
+    expect(places(store)[0]).toBe('files 2,50 28x15')
+    expect(JSON.parse(node.attributes['ui.desk.overview']).windows[0]).toMatchObject({ x: 2, y: 50 })
+  })
+
+  it('refuses a new layout when the account holds 128 attributes', async () => {
+    const full = Object.fromEntries(Array.from({ length: 128 }, (_, index) => [`other.${index}`, 'x']))
+    const store = await open(full)
+    store.create('Results')
+    await settled(store)
+    expect(store.status.value).toMatchObject({ state: 'failed', message: 'Your account holds as many settings as it can. Delete a layout to save this one.' })
+    expect(node.patches).toEqual([])
+  })
+})
+
+describe('another tab', () => {
+  async function changedElsewhere() {
+    const store = await open()
+    store.setColumns(48)
+    store.place([{ ...boxes(store)[0], x: 3, y: 40 }])
+    await settled(store)
+    const theirs = JSON.parse(node.attributes['ui.desk.overview'])
+    theirs.windows[0].x = 9
+    node.attributes['ui.desk.overview'] = JSON.stringify(theirs)
+    return store
+  }
+
+  it('does not overwrite a change of the other tab silently', async () => {
+    const store = await changedElsewhere()
+    const before = node.patches.length
+    store.place([{ ...boxes(store)[1], x: 30, y: 40 }])
+    await settled(store)
+    expect(store.status.value).toMatchObject({ state: 'conflict', message: 'This layout was changed in another tab or window.' })
+    expect(node.patches).toHaveLength(before)
+    expect(places(store)[1]).toBe('start 30,40 20x15')
+  })
+
+  it('shows the other version on request, and Undo brings this one back', async () => {
+    const store = await changedElsewhere()
+    store.place([{ ...boxes(store)[1], x: 30, y: 40 }])
+    await settled(store)
+    store.takeTheirs()
+    expect(places(store)[0]).toBe('files 9,40 28x15')
+    store.undo()
+    expect(places(store)[1]).toBe('start 30,40 20x15')
+  })
+
+  it('keeps this version on request', async () => {
+    const store = await changedElsewhere()
+    store.place([{ ...boxes(store)[1], x: 30, y: 40 }])
+    await settled(store)
+    store.keepMine()
+    await settled(store)
+    expect(store.status.value.state).toBe('saved')
+    expect(JSON.parse(node.attributes['ui.desk.overview']).windows[0].x).toBe(3)
+  })
+
+  it('shows a change of the other tab on refresh while nothing here waits to be saved', async () => {
+    const store = await changedElsewhere()
+    await store.refresh()
+    expect(places(store)[0]).toBe('files 9,40 28x15')
+  })
+})
+
+describe('layouts and the session', () => {
+  it('creates, renames and deletes layouts, keeps names apart and keeps the last one', async () => {
+    const store = await open()
+    const id = store.create('Results')!
+    expect(store.create('results')).toBeNull()
+    store.rename(id, 'Drought trial')
+    await settled(store)
+    expect(JSON.parse(node.attributes['ui.desk.layouts'])).toEqual([{ id: 'overview', name: 'Overview' }, { id, name: 'Drought trial' }])
+    store.remove(id)
+    await settled(store)
+    expect(node.attributes[`ui.desk.${id}`]).toBeUndefined()
+    expect(node.patches.at(-1)!.remove_attributes).toEqual([`ui.desk.${id}`])
+    store.remove('overview')
+    expect(store.layouts.value).toHaveLength(1)
+  })
+
+  it('forgets layouts and Undo when the session changes, and an old save never reaches the new one', async () => {
+    const store = await open()
+    node.hold = {}
+    store.add('note')
+    await vi.waitFor(() => expect(node.hold?.release).toBeTypeOf('function'))
+    store.add('note')
+    sessionEpoch.value = 2
+    await nextTick()
+    expect(store.canUndo.value).toBe(false)
+    node.hold!.release!()
+    await vi.waitFor(() => expect(node.patches).toHaveLength(1))
+    for (let round = 0; round < 10; round += 1) await Promise.resolve()
+    expect(node.patches).toHaveLength(1)
+  })
+})
