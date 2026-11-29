@@ -141,7 +141,7 @@ async function copy(session) {
   const { page } = session
   await visit(session, '/app/compute/workflows/new', 'member-copy-start')
   await page.getByRole('button', { name: 'Start from a copy' }).click()
-  await dialog(page).getByRole('button', { name: 'Copy Read quality' }).click()
+  await dialog(page).getByRole('button', { name: 'Copy Nightly quality check' }).click()
   await page.waitForURL(/copy=/)
   await session.idle()
   await shot(session, 'member-copy')

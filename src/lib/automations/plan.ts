@@ -336,7 +336,10 @@ export function planProblems(plan: Plan, hasOwn: boolean): Problem[] {
 
 /** A copy of a plan for "Start from a copy": the steps and limits, Manual as its only trigger. */
 export function copyPlan(plan: Plan): Plan {
-  return { ...(JSON.parse(JSON.stringify(plan)) as Plan), triggers: [{ kind: 'manual' }] }
+  const copy = JSON.parse(JSON.stringify(plan)) as Plan
+  // A copy holds no saved tools yet, so it pins no version of them.
+  delete copy.own.version
+  return { ...copy, triggers: [{ kind: 'manual' }] }
 }
 
 /** The days of a weekly schedule or a weekday condition, in the node's order. */

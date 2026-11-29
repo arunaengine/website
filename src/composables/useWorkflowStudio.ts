@@ -157,6 +157,16 @@ export function graphWires(model: ComposedModel, plan: Plan): Array<{ from: stri
 
 const planHeights = (plan: Plan) => ({ conditions: 120 + 64 * (plan.conditions.items.length + plan.starts.length) })
 
+/** How tall a tool card draws: its head, a line per port and Configure, so the layout leaves room (WorkflowStepNode). */
+export function cardHeights(model: ComposedModel): Record<string, number> {
+  return Object.fromEntries(model.steps.map((step) => {
+    const inputs = step.card ? step.card.inputs.length : new Set(model.edges.filter((edge) => edge.to.node === step.id).map((edge) => edge.to.port)).size
+    const outputs = step.card ? step.card.outputs.length : new Set(model.edges.filter((edge) => edge.from.node === step.id).map((edge) => edge.from.port)).size
+    return [step.id, Math.max(NODE_HEIGHT, 140 + 22 * (inputs + outputs))]
+  }))
+}
+const heightsOf = (model: ComposedModel, plan: Plan) => ({ ...cardHeights(model), ...planHeights(plan) })
+
 export function modelNodeIds(model: ComposedModel): string[] {
   return [...model.inputs.map((input) => input.id), ...model.steps.map((step) => step.id), ...model.outputs.map((output) => output.id)]
 }
@@ -289,7 +299,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     const ids = graphIds(next, outer)
     const missing = ids.filter((id) => !positions.value[id])
     if (!missing.length) return
-    const laid = autoLayout(ids, graphWires(next, outer), planHeights(outer))
+    const laid = autoLayout(ids, graphWires(next, outer), heightsOf(next, outer))
     // Nodes the user placed keep their place; only new ones take the layout's.
     positions.value = { ...positions.value, ...Object.fromEntries(missing.map((id) => [id, laid[id]])) }
   }
@@ -423,7 +433,7 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   function layout() {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
-    positions.value = autoLayout(graphIds(model.value, plan.value), graphWires(model.value, plan.value), planHeights(plan.value))
+    positions.value = autoLayout(graphIds(model.value, plan.value), graphWires(model.value, plan.value), heightsOf(model.value, plan.value))
   }
 
   // ── Tool cards of the steps ───────────────────────────────────────────────
@@ -622,6 +632,8 @@ export function useWorkflowStudio(options: StudioOptions) {
         if (!current()) return
         takeDraft()
         loadState.value = 'ready'
+        // The tools of a copy are known tools of the catalog, as when its source opens.
+        if (copyOf) void loadCards()
         return
       }
       const client = await nodeClientReady(options.node?.() ?? null, epoch)
@@ -879,6 +891,10 @@ export function useWorkflowStudio(options: StudioOptions) {
           if (finding.fit === 'fits') return
           found.push({ key: `node:${node.id}:${index}`, severity: finding.fit === 'does_not_fit' ? 'error' : 'warning', message: `${node.id}: ${finding.reason}`, node: node.id, source: 'check' })
         })
+      }
+      // The text keeps no output without a source, so saving would leave it out.
+      for (const output of model.value.outputs) {
+        if (!output.from) found.push({ key: `output:${output.id}`, severity: 'warning', message: `Output ${output.name} is not wired to a step. Saving leaves it out.`, node: output.id, source: 'check' })
       }
       for (const [edge, result] of check.value.edges) {
         result.findings.forEach((finding, index) => {

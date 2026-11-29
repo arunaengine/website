@@ -139,10 +139,62 @@ async function listAsReader(session) {
   step('the Studio shows it to a reader without Save', (await page.getByRole('button', { name: /^Save/ }).count()) === 0)
 }
 
+const boxes = (page) => page.evaluate(() => [...document.querySelectorAll('.workflow-canvas .vue-flow__node')].map((node) => {
+  const box = node.getBoundingClientRect()
+  return { id: node.getAttribute('data-id'), left: box.left, right: box.right, top: box.top, bottom: box.bottom }
+}))
+function overlaps(found) {
+  const hits = []
+  for (const [index, a] of found.entries()) for (const b of found.slice(index + 1)) {
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hits.push(`${a.id} on ${b.id}`)
+  }
+  return hits
+}
+
+async function studioAsAdmin(session) {
+  const { page } = session
+  await page.goto(`${base}/app/compute/workflows/new`)
+  await session.idle()
+  await page.getByRole('button', { name: 'Add input' }).click()
+  await page.getByRole('button', { name: 'Add fastp' }).click()
+  await page.getByRole('button', { name: 'Add FastQC' }).click()
+  await page.getByRole('button', { name: 'Add output' }).click()
+  await session.idle()
+  await page.getByRole('button', { name: 'Auto layout' }).click()
+  await session.idle()
+  await page.getByRole('button', { name: 'Fit view' }).click()
+  await session.idle()
+  await shot(session, 'admin-studio-layout')
+  const hits = overlaps(await boxes(page))
+  step('auto layout puts no card on another', hits.length === 0, hits.join(', '))
+  await page.getByRole('button', { name: /^Problems/ }).click()
+  step('an output without a wire is named before saving', (await page.locator('body').innerText()).includes('Output output is not wired to a step. Saving leaves it out.'))
+
+}
+
+// A fresh session: the Studio offers a copy only while the new workflow is empty.
+async function copyAsAdmin(session) {
+  const { page } = session
+  await page.goto(`${base}/app/compute/workflows/new`)
+  await session.idle()
+  await page.getByRole('button', { name: 'Start from a copy' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Copy Read quality' }).click()
+  await page.waitForURL(/copy=/)
+  await session.idle()
+  await page.locator('[data-step]').first().waitFor()
+  await session.idle()
+  const body = await page.locator('body').innerText()
+  await shot(session, 'admin-studio-copy')
+  step('a copy names its source and knows its tools', body.includes('A copy of Read quality is open') && !body.includes('Unknown tool'), body.match(/A copy of [^\n]+/)?.[0] ?? '')
+  step('a copy lays its cards out apart', overlaps(await boxes(page)).length === 0, overlaps(await boxes(page)).join(', '))
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome-stable', headless: true })
 try {
   const parts = [
     ['Jonas Weber', 'group admin lists the workflows', listAsAdmin],
+    ['Jonas Weber', 'group admin builds in the Studio', studioAsAdmin],
+    ['Jonas Weber', 'group admin starts from a copy', copyAsAdmin],
     ['Tom Becker', 'a member of another group lists the public workflows', listAsOtherGroup],
     ['Paul Schneider', 'a reader opens a workflow with triggers', listAsReader],
   ]

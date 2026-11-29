@@ -165,6 +165,7 @@ it('copies a plan with Manual as its only trigger', () => {
   const copy = copyPlan(plan)
   expect(copy.triggers).toEqual([{ kind: 'manual' }])
   expect(copy.conditions).toEqual(plan.conditions)
+  expect(copy.own.version).toBeUndefined()
   expect(templateFolder('qc/{date}/{filename}')).toBe('qc/')
   expect(templateFolder('{date}/{filename}')).toBe('')
 })
