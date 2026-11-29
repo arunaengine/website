@@ -3,7 +3,7 @@
 // the node that holds the bucket. SMB needs nothing from Aruna but a key; NFS binds an enrolled
 // computer through a key. Every call goes to the bucket's node.
 import { computed, ref, watch } from 'vue'
-import { ChevronRight, HardDrive, Plus, RotateCw } from '@lucide/vue'
+import { ArchiveRestore, ChevronRight, HardDrive, Plus, RotateCw } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -462,7 +462,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
       </div>
 
       <DialogFooter class="sm:justify-between">
-        <Button v-if="target && bucketAdmin && !target.distributed" variant="ghost" @click="emit('retained', target)">Retained writes</Button>
+        <Button v-if="target && bucketAdmin && !target.distributed" variant="ghost" @click="emit('retained', target)"><ArchiveRestore class="h-4 w-4" /> Retained writes</Button>
         <span v-else />
         <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="emit('update:open', false)">Close</Button>
