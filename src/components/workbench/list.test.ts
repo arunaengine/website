@@ -13,7 +13,7 @@ import { TES_GROUP_TAG, type TesState } from '@/lib/tes'
 // The engine first: it reads every element kind, the List among them.
 import { ELEMENTS, fitModel, readText } from './element'
 import { checkModel, evaluate, parseExpression, printExpression, type Fields, type Row } from './expression'
-import { CHIPS, chipCounts, pickedChip, rowsThatFit, withChip, withoutState } from './elements/list'
+import { CHIPS, chipCounts, pickedChip, withChip, withoutState } from './elements/list'
 import { READY } from './presets'
 import { knownFields, readSource, thingOf, type ReadContext } from './sources'
 
@@ -65,15 +65,6 @@ describe('the ready-made Charts and Lists', () => {
       expect(fitModel(read.model!, entry.kind, knownFields(read.model!.from)!, 'runs', null).error, entry.name).toBeNull()
       expect(JSON.stringify(entry.settings).length, entry.name).toBeLessThan(200)
     }
-  })
-})
-
-describe('as many rows as fit', () => {
-  it('keeps the rows whose heights fit the room, and always one', () => {
-    expect(rowsThatFit([60, 60, 60, 60], 200)).toBe(3)
-    expect(rowsThatFit([60, 60], 200)).toBe(2)
-    expect(rowsThatFit([80, 60], 50)).toBe(1)
-    expect(rowsThatFit([], 50)).toBe(0)
   })
 })
 

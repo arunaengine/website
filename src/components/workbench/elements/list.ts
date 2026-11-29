@@ -73,13 +73,3 @@ export function chipCounts(rows: Row[]): Record<ChipKey, number> {
   for (const row of rows) counts[chipOf(row.state)]++
   return counts
 }
-
-/** How many rows a window of `room` pixels holds after the room above and below, given each row's height. */
-export function rowsThatFit(heights: number[], room: number): number {
-  let used = 0
-  for (let index = 0; index < heights.length; index++) {
-    used += heights[index]!
-    if (used > room) return Math.max(1, index)
-  }
-  return heights.length
-}

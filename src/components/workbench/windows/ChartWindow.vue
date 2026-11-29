@@ -3,7 +3,7 @@
 // for every bar shows the first ones and says so; its full screen shows all. "Show the values" lists what
 // it draws, so every value reads without a pointer.
 import { computed, ref, watch } from 'vue'
-import { Settings2, Table2 } from '@lucide/vue'
+import { Table2 } from '@lucide/vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
@@ -13,20 +13,17 @@ import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { formatCount } from '@/lib/formatCount'
 import { formatDateTime } from '@/lib/utils'
-import { useElementView, type ElementSettings } from '../element'
+import { useElementWindow } from '../element'
 import { chartType } from '../elements/chart'
 import { GRAY, TONES, plotNotes, plotOf, type Plot } from '../elements/plot'
-import { useDeskWindow } from '../frame'
 import { useBoxSize } from '../measure'
-import SettingsDialog from '../elements/SettingsDialog.vue'
+import ElementTools from '../elements/ElementTools.vue'
 import StageNote from '../elements/StageNote.vue'
 import BarChart from '../BarChart.vue'
 import PointChart from '../PointChart.vue'
 
-const win = useDeskWindow()
-const settings = computed(() => win.spec.value.settings as ElementSettings)
-const view = useElementView('chart', settings, win.groupId)
-const editing = ref(false)
+const element = useElementWindow('chart')
+const { win, view, settings } = element
 const listing = ref(false)
 
 const type = computed(() => chartType(settings.value))
@@ -40,10 +37,7 @@ const drawn = computed<Plot | { error: string } | null>(() => {
 const plot = computed(() => (drawn.value && 'marks' in drawn.value ? drawn.value : null))
 const sentence = view.sentence
 
-win.menu.value = [
-  { label: 'Settings', icon: Settings2, run: () => (editing.value = true) },
-  { label: 'Show the values', icon: Table2, run: () => (listing.value = true) },
-]
+win.menu.value = [...win.menu.value, { label: 'Show the values', icon: Table2, run: () => (listing.value = true) }]
 // A card shows its title and its plot; the source and its file stay in the settings.
 watch(sentence, (text) => (win.fallback.value = text || null), { immediate: true })
 
@@ -80,11 +74,6 @@ const valueRows = computed(() => {
   }))
 })
 const pagedValues = computed(() => (valueRows.value.length > 10 ? valueRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value) : valueRows.value))
-
-function save(next: ElementSettings, title: string | null) {
-  win.setSettings(next)
-  if (title !== win.spec.value.title) win.setTitle(title)
-}
 </script>
 
 <template>
@@ -120,7 +109,7 @@ function save(next: ElementSettings, title: string | null) {
     </template>
     <StageNote v-else-if="view.stage.value.stage !== 'shown'" :stage="view.stage.value" />
   </div>
-  <SettingsDialog v-model:open="editing" kind="chart" :settings="settings" :title="win.spec.value.title" :group-id="win.groupId.value" @save="save" />
+  <ElementTools :element="element" />
   <Dialog v-model:open="listing">
     <DialogContent class="max-w-2xl">
       <DialogHeader>

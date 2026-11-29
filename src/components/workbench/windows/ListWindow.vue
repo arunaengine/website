@@ -4,7 +4,7 @@
 // A List of runs can show the counts of their states as chips that filter it, and the steps of a run.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Settings2 } from '@lucide/vue'
+import { useMediaQuery } from '@vueuse/core'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -17,22 +17,19 @@ import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
 import { progressText } from '@/lib/automations/listing'
 import { formatCount } from '@/lib/formatCount'
 import { formatNumber } from '@/lib/utils'
-import { useElementView, type ElementSettings } from '../element'
+import { replacing, useElementWindow } from '../element'
 import { evaluate, printExpression, type Row } from '../expression'
-import { CHIPS, RUN_SOURCES, chipCounts, chipOf, pickedChip, rowsThatFit, withChip, withoutState, type ChipKey } from '../elements/list'
-import { useDeskWindow } from '../frame'
+import { CHIPS, RUN_SOURCES, chipCounts, chipOf, pickedChip, withChip, withoutState, type ChipKey } from '../elements/list'
+import { rowsThatFit } from '../elements/fit'
 import { useBoxSize } from '../measure'
 import { thingOf, useSourceRows, type RowThing } from '../sources'
-import SettingsDialog from '../elements/SettingsDialog.vue'
+import ElementTools from '../elements/ElementTools.vue'
 import StageNote from '../elements/StageNote.vue'
 import ListItem from '../ListItem.vue'
 
-const win = useDeskWindow()
+const element = useElementWindow('list')
+const { win, view, settings } = element
 const router = useRouter()
-const settings = computed(() => win.spec.value.settings as ElementSettings)
-const view = useElementView('list', settings, win.groupId)
-const editing = ref(false)
-win.menu.value = [{ label: 'Settings', icon: Settings2, run: () => (editing.value = true) }]
 watch(() => view.naming.value.label, (label) => (win.fallback.value = label), { immediate: true })
 
 const result = computed(() => (view.stage.value.stage === 'shown' ? view.stage.value.result : null))
@@ -66,11 +63,13 @@ const chipOptions = computed(() => {
 })
 // A condition on the state that no chip stands for leaves every chip off.
 const chipValue = computed(() => picked.value ?? (view.checked.value?.where.some((condition) => condition.field === 'state') ? 'written' : ''))
-// A chip sets the condition on the state; All takes it away.
+// A chip sets the condition on the state; All takes it away. With the panel open it is one more change there.
 function pick(key: string) {
   const model = view.checked.value
   if (!model) return
-  win.setSettings({ expr: printExpression(withChip(model, (key || null) as ChipKey | null)) })
+  const next = { ...settings.value, expr: printExpression(withChip(model, (key || null) as ChipKey | null)) }
+  if (element.panel.value) element.change(next)
+  else win.setSettings(replacing(win.spec.value.settings, next))
 }
 
 // ---- As many rows as fit ----
@@ -93,15 +92,19 @@ watch([() => rows.value.length, box.width, box.height, bounded, () => settings.v
   chipsLeft.value = false
   const heights = async () => {
     await nextTick()
-    return run === measure && area.value ? [...area.value.querySelectorAll<HTMLElement>('[data-list-row]')].map((item) => item.offsetHeight) : null
+    if (run !== measure || !area.value) return null
+    // The lower edge of each row, from the top of the first.
+    const items = [...area.value.querySelectorAll<HTMLElement>('[data-list-row]')]
+    const top = items[0]?.offsetTop ?? 0
+    return items.map((item) => item.offsetTop - top + item.offsetHeight)
   }
   let found = await heights()
-  if (found && chipsShown.value && found.length && found[0]! > area.value!.clientHeight) {
+  if (found && chipsShown.value && found.length && rowsThatFit(area.value!.clientHeight, found).scroll) {
     chipsLeft.value = true
     found = await heights()
   }
   if (!found) return
-  fitted.value = rowsThatFit(found, area.value!.clientHeight)
+  fitted.value = rowsThatFit(area.value!.clientHeight, found).rows
   measuring.value = false
 }, { flush: 'post' })
 const page = ref(1)
@@ -113,14 +116,18 @@ const shown = computed(() => {
   return rows.value.slice(0, Math.min(fitted.value, MEASURED))
 })
 const cut = computed(() => (bounded.value || preview.value) && !measuring.value && shown.value.length < rows.value.length)
-// The count beside the title, so a title stays whole in a narrow window; the source is in the settings.
-watch([cut, () => shown.value.length, () => rows.value.length], () => {
-  win.subtitle.value = cut.value ? `${formatNumber(shown.value.length)} of ${many(rows.value.length)}` : null
-}, { immediate: true })
+// "3 of 6 runs" beside the title; where the title row has no room for it, the foot says it.
+const wide = useMediaQuery('(min-width: 640px)')
+/** The least width of a window, in px, whose title row has room for the count beside the title. */
+const ROOMY = 420
+const beside = computed(() => wide.value && box.width.value >= ROOMY)
+const count = computed(() => (cut.value ? `${formatNumber(shown.value.length)} of ${many(rows.value.length)}` : ''))
+watch([count, beside], () => (win.subtitle.value = count.value && beside.value ? count.value : null), { immediate: true })
 const foot = computed(() => {
   const found = result.value
   if (!found || !found.rows.length) return ''
-  return found.count > found.rows.length ? `The first ${formatCount(found.rows.length)} of ${many(found.count)}` : ''
+  const limited = found.count > found.rows.length ? `The first ${formatCount(found.rows.length)} of ${many(found.count)}.` : ''
+  return [count.value && !beside.value ? `${count.value} show here.` : '', limited].filter(Boolean).join(' ')
 })
 const partialLine = computed(() => (view.missing.value.length ? `${view.missing.value.join(', ')} did not answer. These are the rows of the nodes that answered.` : (view.note.value ?? 'Not every row could be read.')))
 
@@ -173,11 +180,6 @@ async function openRecord(id: string) {
     recordError.value = 'The run record could not be found.'
   }
 }
-
-function save(next: ElementSettings, title: string | null) {
-  win.setSettings(next)
-  if (title !== win.spec.value.title) win.setTitle(title)
-}
 </script>
 
 <template>
@@ -212,7 +214,7 @@ function save(next: ElementSettings, title: string | null) {
     </template>
     <StageNote v-else-if="view.stage.value.stage !== 'shown'" :stage="view.stage.value" />
   </div>
-  <SettingsDialog v-model:open="editing" kind="list" :settings="settings" :title="win.spec.value.title" :group-id="win.groupId.value" @save="save" />
+  <ElementTools :element="element" />
   <TaskDetailPanel v-if="task" :task-id="task.id" :api-base="task.apiBase" :open="Boolean(task)" @update:open="(open: boolean) => !open && (task = null)" @resolved="(id: string) => task && (task = { ...task, id })" />
   <PreviewPane v-if="file" :open="Boolean(file)" :bucket="file.bucket" :object-key="file.key" :name="file.key.split('/').pop() ?? file.key" :node-id="file.nodeId" @update:open="(open: boolean) => !open && (file = null)" />
 </template>
