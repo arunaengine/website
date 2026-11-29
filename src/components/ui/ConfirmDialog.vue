@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import { DialogDescription as MessageDescription } from 'radix-vue'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -44,7 +45,9 @@ const ready = computed(() => !props.busy && !props.blocked && (!props.typed || a
       </DialogHeader>
 
       <div class="space-y-3">
-        <slot />
+        <!-- Without a description the message below the title describes the dialog for screen readers. -->
+        <MessageDescription v-if="!props.description && $slots.default" as="div" class="space-y-3"><slot /></MessageDescription>
+        <slot v-else />
         <div v-if="props.typed" class="space-y-1.5">
           <label class="text-xs font-medium text-foreground" for="confirm-typed">
             Type <span class="font-mono">{{ props.typed }}</span> to confirm
