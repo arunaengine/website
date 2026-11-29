@@ -277,6 +277,36 @@ async function personalHide(session) {
   }
 }
 
+/** Maria also turns Notebooks off for Plant genomics. */
+async function notebooksOff(session) {
+  const { page } = session
+  await act(session, 'maria', 'turns Notebooks off for Plant genomics (point 2)', async () => {
+    await open(session, `/app/groups/${plant}?tab=features`)
+    await page.getByRole('combobox', { name: 'Setting of Plant genomics for Notebooks' }).click()
+    await page.getByRole('option', { name: 'Off', exact: true }).click()
+    await main(session).getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Save the feature policy' }).getByRole('button', { name: 'Save policy' }).click()
+    return page.getByText('The feature policy was saved.').waitFor().then(() => true)
+  })
+}
+
+/** An address that names a kind or section that is off says so and shows what is on. */
+async function offAddresses(session) {
+  for (const [path, what] of [['/app/compute?tab=notebooks', 'notebooks'], ['/app/compute?tab=catalog&kind=workflow', 'workflows'], ['/app/compute?tab=catalog&kind=tool', 'tools']]) {
+    await act(session, 'jonas', `opens the Catalog address of ${what}, which are off, and sees the line and every kind that is on (point 2)`, async () => {
+      await open(session, path)
+      if (!(await seen(main(session).locator('[data-feature-off]')))) return false
+      return (await seen(main(session).locator('tr[data-catalog-row]'))) && absent(main(session).getByText('Nothing in the Catalog matches'))
+    })
+  }
+  for (const section of ['notebooks', 'workflows']) {
+    await act(session, 'jonas', `opens the Monitor address of ${section}, which are off, and reads the line (point 2)`, async () => {
+      await open(session, `/app/compute?tab=monitor#monitor-${section}`)
+      return seen(main(session).locator('[data-feature-off]'))
+    })
+  }
+}
+
 async function approvalsOff(session) {
   await act(session, 'jonas', 'reads that Workflows are off for Plant genomics on Approvals (finding 12)', async () => {
     await open(session, `/app/groups/${plant}?tab=approvals`)
@@ -309,10 +339,12 @@ try {
   const maria = await signIn(browser, 'Maria Keller')
   await statusMap(maria)
   await workflowsOff(maria)
+  await notebooksOff(maria)
   await maria.context.close()
   const jonasLater = await signIn(browser, 'Jonas Weber')
   await approvalsOff(jonasLater)
   await noRunAgain(jonasLater, 'jonas', 'Workflows are off for Plant genomics')
+  await offAddresses(jonasLater)
   await jonasLater.context.close()
 } finally {
   await browser.close()
