@@ -187,6 +187,16 @@ async function againVersion(session, world, token) {
 }
 parts.push(['Run again', againVersion, 'jonas'])
 
+// Finding 24: one line under a sample sheet input says how to fill it.
+async function sheetHint(session, world) {
+  const { page } = session
+  await go(session, `/app/compute/workflows/${world.rnaseq.workflow_id}/run`)
+  const field = page.locator('[data-pointer]').filter({ has: page.locator('[data-sheet-hint]') }).first()
+  const said = await text(field)
+  step('Jonas: the sample sheet input says once how to fill it', said.includes('Pick a sample sheet, or pick FASTQ files to build one.') && !said.includes('A sample sheet with one row per sample'), said.slice(0, 160))
+}
+parts.push(['the sample sheet input', sheetHint, 'jonas'])
+
 // Finding 13: at 390 px no page and no table runs off the side, and every action stays reachable.
 async function narrowPages(session, world, token) {
   const { page } = session
