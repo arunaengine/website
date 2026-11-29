@@ -1,0 +1,186 @@
+// Walks the group, data, settings, mount, plugin, version and status pages against `npm run sim`
+// for the faults of the use review of 29 Nov 2026, each as the person the review names.
+// Usage: CHROME=/usr/bin/google-chrome-stable node sim/grouppages/walk.mjs http://127.0.0.1:<port> [shots folder]
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
+
+const require = createRequire(new URL('../../package.json', import.meta.url))
+const { chromium } = require('playwright-core')
+const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
+if (shots) mkdirSync(resolve(shots), { recursive: true })
+const results = []
+const control = (action, value = '') => fetch(`${base}/__sim`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `action=${action}&value=${value}` })
+for (const action of ['reset', 'clear']) await control(action)
+const world = await (await fetch(`${base}/__sim/state.json`)).json()
+const bucketNamed = (name) => world.buckets.find((bucket) => bucket.name === name)
+const images = bucketNamed('plant-genomics-images')
+const raw = bucketNamed('plant-genomics-raw')
+const plant = images.group
+const peers = {}
+for (const slug of ['n1', 'n2', 'n3']) peers[slug] = (await (await fetch(`${base}/__sim/nodes/${slug}/api/v1/system/info`)).json()).node.peer_id
+
+function step(name, ok, detail = '') {
+  results.push({ name, ok })
+  console.log(`${ok ? 'ok' : 'FAILED'}: ${name}${detail ? `, ${detail}` : ''}`)
+}
+
+async function signIn(browser, person, viewport = { width: 1440, height: 1200 }) {
+  const context = await browser.newContext({ viewport })
+  // No request leaves the machine: every address outside the simulated node gets a small local page.
+  await context.route((url) => !url.href.startsWith(base), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Outside page</p>' }))
+  const page = await context.newPage()
+  page.setDefaultTimeout(15_000)
+  const problems = []
+  const answers = []
+  const session = { context, page, problems, answers, settle: watchRequests(page) }
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+  })
+  page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
+  page.on('response', (response) => {
+    const method = response.request().method()
+    answers.push(`${response.status()} ${method} ${new URL(response.url()).pathname}${new URL(response.url()).search}`)
+    if (response.status() >= 500) problems.push(`${response.status()} ${method} ${response.url().replace(base, '')}`)
+  })
+  await page.goto(`${base}/`)
+  await page.getByRole('button', { name: /^Sign in$/ }).first().click()
+  await page.getByRole('button', { name: /Realm account/ }).click()
+  await page.waitForURL(/__sim\/idp\/authorize/)
+  await page.getByRole('button', { name: new RegExp(person) }).click()
+  await page.waitForURL(/\/app/)
+  await session.settle()
+  return session
+}
+
+/** Runs one check; a timeout or a problem it caused fails the step instead of the walk. */
+async function act(session, label, name, work) {
+  const before = session.problems.length
+  const ok = await work().then((value) => value !== false, (error) => (session.problems.push(String(error).split('\n')[0].slice(0, 240)), false))
+  await session.settle()
+  if (shots) await session.page.screenshot({ path: resolve(shots, `${label}-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 80)}.png`), fullPage: true })
+  const found = session.problems.slice(before)
+  step(`${label} ${name}`, ok && found.length === 0, found.slice(0, 6).join(' | '))
+}
+
+async function open(session, path) {
+  await session.page.goto(`${base}${path}`)
+  await session.settle()
+}
+
+const main = (session) => session.page.locator('main')
+const seen = async (locator) => locator.first().waitFor().then(() => true, () => false)
+// Absent once the page settled: an action that would show did so before the last answer.
+const absent = async (locator) => (await locator.count()) === 0
+const bucketPath = (bucket, tail = '') => `/app/buckets/${bucket.name}${tail}?group=${bucket.group}&node=${peers[bucket.node]}`
+
+async function asReader(session) {
+  const label = 'paul'
+  const { page } = session
+  await act(session, label, 'gets no Make public and no Run workflow in a file menu (finding 3)', async () => {
+    await open(session, `/app/buckets/${images.name}?group=${plant}`)
+    await main(session).getByRole('button', { name: 'Actions for README.txt' }).click()
+    const items = (await page.getByRole('menuitem').allInnerTexts()).map((text) => text.trim())
+    await page.keyboard.press('Escape')
+    return items.includes('Preview') && items.includes('Download') && !items.includes('Make public') && !items.includes('Run workflow')
+  })
+  await act(session, label, 'is offered only Read only in Share bucket (finding 4)', async () => {
+    await main(session).getByRole('button', { name: /^Share bucket$/ }).click()
+    const dialog = page.getByRole('dialog')
+    if (!(await seen(dialog.getByRole('button', { name: /^Create link$/ })))) return false
+    const text = await dialog.innerText()
+    await page.keyboard.press('Escape')
+    return !text.includes('Download and upload') && !text.includes('Upload only')
+  })
+}
+
+async function asOutsider(session) {
+  const label = 'tom'
+  await act(session, label, 'gets no Delete bucket on the settings of a Plant genomics bucket (finding 5)', async () => {
+    await open(session, bucketPath(images, '/storage'))
+    return absent(session.page.getByText('Delete bucket'))
+  })
+}
+
+async function asPhone(session) {
+  await act(session, 'jonas-phone', `scrolls every control of the group features clear of the assistant button (finding 9)`, async () => {
+    await open(session, `/app/groups/${plant}?tab=features`)
+    return clearOfAssistant(session)
+  })
+  await act(session, 'jonas-phone', 'reads Settings Access at 390 px without a page wider than the screen (finding 8)', async () => {
+    await open(session, '/app/settings?tab=access')
+    if (!(await seen(main(session).getByText('S3 access keys')))) return false
+    return session.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+  })
+}
+
+/** True when no button, switch or link of the page lies under the assistant button once scrolled to the end. */
+async function clearOfAssistant(session) {
+  await session.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  return session.page.evaluate(() => {
+    const launcher = document.querySelector('button[data-assistant-layer]')?.getBoundingClientRect()
+    if (!launcher) return false
+    const hit = (box) => box.width > 0 && box.left < launcher.right && box.right > launcher.left && box.top < launcher.bottom && box.bottom > launcher.top
+    return ![...document.querySelectorAll('main button, main [role=switch], main a')].some((control) => hit(control.getBoundingClientRect()))
+  })
+}
+
+async function asLaptop(session) {
+  for (const path of ['/app/settings?tab=appearance', '/app/compute', `/app/groups/${plant}?tab=approvals`, '/app/settings?tab=access']) {
+    await act(session, 'jonas-1280', `scrolls every control of ${path} clear of the assistant button (finding 9)`, async () => {
+      await open(session, path)
+      return clearOfAssistant(session)
+    })
+  }
+}
+
+async function asGroupAdmin(session) {
+  const label = 'jonas'
+  const { page } = session
+  await act(session, label, 'opens Published plugins without asking the node for install checks (finding 11)', async () => {
+    await open(session, `/app/groups/${plant}?tab=plugins`)
+    const before = session.answers.length
+    await page.getByRole('button', { name: 'Published plugins' }).click()
+    await session.settle()
+    if (!(await seen(page.locator('tr[data-plugin]')))) return false
+    return !session.answers.slice(before).some((answer) => /POST .*\/installs\?preview=true/.test(answer))
+  })
+  await act(session, label, 'reads the Attempts heading of a plugin run list on one line (finding 10)', async () => {
+    await open(session, `/app/groups/${plant}?tab=plugins`)
+    await page.locator('tr[data-install="dataset-announcer"]').getByRole('button', { name: 'Announce new datasets', exact: true }).click()
+    await page.getByRole('dialog').getByRole('tab', { name: /^Runs/ }).click()
+    const heading = page.getByRole('dialog').getByRole('columnheader', { name: 'Attempts' })
+    if (!(await seen(heading))) return false
+    const box = await heading.boundingBox()
+    await page.keyboard.press('Escape')
+    return box.height < 40
+  })
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, headless: true })
+try {
+  const paul = await signIn(browser, 'Paul Schneider')
+  await asReader(paul)
+  await paul.context.close()
+  const tom = await signIn(browser, 'Tom Becker')
+  await asOutsider(tom)
+  await tom.context.close()
+  const jonas = await signIn(browser, 'Jonas Weber')
+  await asGroupAdmin(jonas)
+  await jonas.context.close()
+  const laptop = await signIn(browser, 'Jonas Weber', { width: 1280, height: 800 })
+  await asLaptop(laptop)
+  await laptop.context.close()
+  const phone = await signIn(browser, 'Jonas Weber', { width: 390, height: 844 })
+  await asPhone(phone)
+  await phone.context.close()
+} finally {
+  await browser.close()
+}
+const state = await (await fetch(`${base}/__sim/state.json`)).json()
+console.log(`Calls to the wrong node: ${state.misdirected.length}`)
+for (const missed of state.missed) console.log(`unanswered route: ${missed}`)
+const failed = results.filter((entry) => !entry.ok)
+console.log(`${results.length - failed.length} of ${results.length} steps passed`)
+process.exit(failed.length || state.misdirected.length ? 1 : 0)
