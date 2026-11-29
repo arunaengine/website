@@ -50,12 +50,12 @@ describe('node details', () => {
 
   it('shows the node id itself with a copy button, never the display name', async () => {
     const html = await renderToString(createSSRApp({ render: () => h(NodeDetailPanel, { node: { ...node, node_id: 'b4f1c0de9a7e44d1a3c5f0e2b7d9c8a1f3e5d7c9b1a3f5e7d9c1b3a5f7e9d1c3', display_name: 'Giessen storage 1' }, hideName: true }) }))
-    const box = html.slice(html.indexOf('>Node id<'))
+    const box = html.slice(html.indexOf('>Node ID<'))
     // The id is the text people read and copy, not only a tooltip.
     const shown = box.replace(/<[^>]+>/g, ' ')
     expect(shown).toContain('b4f1c0de9a7e44d1a3c5f0e2b7d9c8a1f3e5d7c9b1a3f5e7d9c1b3a5f7e9d1c3')
     expect(shown).not.toContain('Giessen storage 1')
-    expect(box).toContain('aria-label="Copy node id"')
+    expect(box).toContain('aria-label="Copy node ID"')
   })
 
   it('names the node status only when it is a problem, and hides a "default" location', async () => {

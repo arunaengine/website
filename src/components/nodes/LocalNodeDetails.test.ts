@@ -78,6 +78,8 @@ describe('node interfaces', () => {
     expect(text).toContain('https://s3.node-2.example.org')
     expect(text).toContain('https://api.node-2.example.org/api/v1/oai')
     expect(text).not.toContain('127.0.0.1')
+    const copied = nodes(published.root).map((node) => node.props['data-copy']).filter(Boolean)
+    expect(copied).toEqual(expect.arrayContaining(['https://api.node-2.example.org/api/v1', 'https://s3.node-2.example.org']))
     published.app.unmount()
 
     const bare = await mountApp(details, { props: { info: info() } })

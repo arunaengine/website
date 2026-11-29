@@ -122,12 +122,10 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
           <span class="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted-foreground" :title="iface.url">
             {{ iface.url || '-' }}
           </span>
-          <template v-if="'oai' in iface && iface.url">
-            <CopyButton :value="iface.url" label="Copy OAI-PMH base URL" />
-            <Button variant="outline" size="sm" class="h-7 shrink-0" as-child>
-              <a :href="`${iface.url}?verb=Identify`" target="_blank" rel="noopener"><ExternalLink class="size-3.5" /> Identify</a>
-            </Button>
-          </template>
+          <CopyButton v-if="iface.url" :value="iface.url" :label="'oai' in iface ? 'Copy OAI-PMH base URL' : `Copy the ${iface.label} address`" />
+          <Button v-if="'oai' in iface && iface.url" variant="outline" size="sm" class="h-7 shrink-0" as-child>
+            <a :href="`${iface.url}?verb=Identify`" target="_blank" rel="noopener"><ExternalLink class="size-3.5" /> Identify</a>
+          </Button>
         </li>
       </ul>
     </div>

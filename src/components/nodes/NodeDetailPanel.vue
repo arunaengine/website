@@ -78,10 +78,10 @@ defineProps<{
     </details>
 
     <div>
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Node id</h2>
+      <h2 class="font-display text-sm font-semibold text-aruna-navy">Node ID</h2>
       <div class="mt-1 flex items-start gap-2 rounded-md border border-border/70 bg-background/60 px-2.5 py-1.5">
         <span class="hash min-w-0 flex-1 break-all text-xs text-foreground/90">{{ node.node_id }}</span>
-        <CopyButton :value="node.node_id" label="Copy node id" />
+        <CopyButton :value="node.node_id" label="Copy node ID" />
       </div>
     </div>
 
