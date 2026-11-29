@@ -72,7 +72,7 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
     const version = makeUlid(keptAtMs, state.seed, 'kept-version', group.id, key)
     seeded.kept.push({
       id: makeUlid(keptAtMs, state.seed, 'kept', group.id, key), automationId: ingest.id, kind: 'data_uploaded', resource: `${raw.name}/${key}`, revision: version,
-      reason: 'automation paused', keptAtMs, actor: author, started: false,
+      reason: 'paused', keptAtMs, actor: author, started: false,
       event: { kind: 'data_uploaded', bucket: raw.name, key, version_id: version, path: `/${state.world.realmId}/g/${group.id}/data/${state.node(raw.nodeSlug).id}/${raw.name}/${key}`, size_bytes: 180_000 + turn * 4096 },
     })
   }

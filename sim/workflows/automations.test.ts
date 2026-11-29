@@ -86,7 +86,7 @@ describe('kept events', () => {
     const ingest = named('Ingest new reads')
     const kept = (await answer<Array<{ event_id: string; reason: string }>>(sim, `/compute/automations/${ingest.automation_id}/events`, { token })).body
     expect(kept).toHaveLength(2)
-    expect(kept[0]!.reason).toBe('automation paused')
+    expect(kept[0]!.reason).toBe('paused')
     expect((await answer(sim, `/compute/automations/${ingest.automation_id}/events/start`, { token, ...post({ event_ids: [kept[0]!.event_id] }) })).status).toBe(409)
     await answer(sim, `/compute/automations/${ingest.automation_id}/resume`, { token, ...post({}) })
     const started = await answer<Array<{ trigger_kind: string; state: string }>>(sim, `/compute/automations/${ingest.automation_id}/events/start`, { token, ...post({ event_ids: [kept[0]!.event_id] }) })
