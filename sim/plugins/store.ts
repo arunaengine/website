@@ -47,12 +47,15 @@ export interface Install {
   revision: number
   activeSinceMs: number | null
   failed: string | null
+  /** The group admin who asked for an update that waits for the approval of its rights, and when. */
+  requestedBy?: string | null
+  requestedAtMs?: number | null
 }
 
 export interface PluginWorld {
   published: Published[]
   installs: Install[]
-  runs: Array<RunView & { finishAtMs?: number; outcome?: 'succeeded' | 'failed' }>
+  runs: Array<RunView & { finishAtMs?: number; outcome?: 'succeeded' | 'failed'; logState?: string }>
   work: WorkView[]
   delivery: Record<string, { waiting: number; oldestMs: number | null; gaps: Array<{ kind: string; reason: string; count: number; unknown: boolean; earliest_ms: number; latest_ms: number }> }>
   /** Group secrets by group id: name and kind only, as the node lists them. */
@@ -162,7 +165,13 @@ export function installView(state: SimState, world: PluginWorld, install: Instal
   return {
     id: install.id, plugin: install.plugin, version: manifest.version, digest: install.digest, group: install.groupId, account: `${install.id}@${state.world.realmId}`,
     receiver: install.receiver, status: install.state, blocked_reason: null, paused: install.paused, settings: install.settings, granted_by: install.grantedBy,
+    requested_by: install.requestedBy ?? null, requested_at: install.requestedAtMs == null ? null : rfc3339(install.requestedAtMs),
     revision: install.revision, active_since_ms: install.activeSinceMs, failed: install.failed,
     webhook: manifest.triggers.includes('webhook') ? `/api/v1/plugin-hooks/${install.id}` : null, summary,
   }
+}
+
+/** chrono's `to_rfc3339`: an offset instead of Z, and milliseconds only when there are any. */
+function rfc3339(ms: number): string {
+  return new Date(ms).toISOString().replace('.000Z', 'Z').replace(/Z$/, '+00:00')
 }

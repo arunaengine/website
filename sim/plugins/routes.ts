@@ -48,7 +48,7 @@ export const pluginRoutes: Record<string, Handler> = {
     settled(entry)
     const manifest = manifestOf(world, entry.digest)!
     entry.grants = narrow(context, manifest, entry.groupId, body.grants ?? {})
-    if (entry.state === 'blocked') entry.state = entry.paused ? 'paused' : 'active'
+    if (entry.state === 'blocked') Object.assign(entry, { state: entry.paused ? 'paused' : 'active', requestedBy: null, requestedAtMs: null })
     return changed(context, world, entry)
   },
   'PUT /plugin-installs/{id}/version': async (context) => {
@@ -64,6 +64,8 @@ export const pluginRoutes: Record<string, Handler> = {
     const missing = target.manifest.writes && !grants.write ? ['write'] : []
     Object.assign(entry, { digest: target.digest, settings, secrets, grants })
     entry.state = missing.length ? 'blocked' : entry.paused ? 'paused' : 'active'
+    // UpdateInstall: an update that waits for rights names who asked for it and when.
+    Object.assign(entry, missing.length ? { requestedBy: signedIn(context).id, requestedAtMs: context.state.now() } : { requestedBy: null, requestedAtMs: null })
     const view = changed(context, world, entry, false)
     return json({ install: view, missing })
   },
@@ -105,7 +107,9 @@ export const pluginRoutes: Record<string, Handler> = {
     const body = await readJson<{ done?: boolean }>(context)
     const run = runsOf(context, world, entry.id).find((other) => other.id === context.params.run) ?? refuse(404, 'Not found')
     if (run.state !== 'needs-attention') refuse(409, 'the run does not need attention')
-    Object.assign(run, { state: body.done ? 'succeeded' : 'failed', finished_ms: context.state.now(), message: `${signedIn(context).id} resolved it as ${body.done ? 'done' : 'not done'}` })
+    // The run keeps the log it had; only a retry clears it.
+    Object.assign(run, { state: body.done ? 'succeeded' : 'failed', logState: run.logState ?? run.state, finished_ms: context.state.now(), message: `${signedIn(context).id} resolved it as ${body.done ? 'done' : 'not done'}` })
+    if (body.done) for (const work of world.work) if (work.waits_for === run.id) work.waits_for = null
     context.state.changed()
     return json(publicRun(run))
   },
@@ -115,7 +119,7 @@ export const pluginRoutes: Record<string, Handler> = {
     if (run.state !== 'failed' && run.state !== 'cancelled') refuse(409, 'the run is not failed or canceled')
     if (unfinished(world, entry.id) >= RUN_LIMIT) return json({ error: 'the install has its limit of unfinished and unresolved runs', code: 'runs_queued' }, 429, { 'Retry-After': '60' })
     const now = context.state.now()
-    Object.assign(run, { state: 'queued', finished_ms: null, message: null, due_ms: now, attempts: run.attempts + 1, finishAtMs: now + 1500, outcome: 'succeeded' })
+    Object.assign(run, { state: 'queued', finished_ms: null, message: null, output: null, logState: undefined, due_ms: now, attempts: 0, finishAtMs: now + 1500, outcome: 'succeeded' })
     for (const work of world.work) if (work.waits_for === run.id) work.waits_for = null
     context.state.changed()
     return json(publicRun(run))
@@ -310,7 +314,7 @@ function runsOf(context: Context, world: PluginWorld, installId: string) {
 }
 
 function publicRun(run: PluginWorld['runs'][number]) {
-  const { finishAtMs: _finish, outcome: _outcome, ...rest } = run
+  const { finishAtMs: _finish, outcome: _outcome, logState: _log, ...rest } = run
   return rest
 }
 
@@ -320,5 +324,5 @@ function logOf(run: PluginWorld['runs'][number]) {
     failed: [['info', 'read the dataset'], ['warn', 'the catalog answered 502, retrying'], ['error', 'the catalog answered 502 three times']],
     'needs-attention': [['info', 'read the dataset'], ['warn', 'the catalog call timed out after sending']],
   }
-  return (lines[run.state] ?? []).map(([level, message], index) => ({ at_ms: run.created_ms + index * 20_000, level: level!, message: message! }))
+  return (lines[run.logState ?? run.state] ?? []).map(([level, message], index) => ({ at_ms: run.created_ms + index * 20_000, level: level!, message: message! }))
 }

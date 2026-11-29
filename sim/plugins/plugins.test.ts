@@ -69,9 +69,12 @@ describe('installs', () => {
     const updated = await answer<UpdateView>(sim, `/plugin-installs/${announcer.id}/version`, { token: jonas, method: 'PUT', body: JSON.stringify({ version: newer.digest }) })
     expect(updated.body.missing).toEqual(['write'])
     expect(updated.body.install.status).toBe('blocked')
+    expect(updated.body.install.requested_by).toBe(list.find((install) => install.plugin === 'fastq-qc')!.granted_by)
+    expect(updated.body.install.requested_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?\+00:00$/)
+    expect(list.find((install) => install.plugin === 'fastq-qc')).toMatchObject({ status: 'blocked', requested_by: null, requested_at: null })
     expect((await answer(sim, `/plugin-installs/${announcer.id}/runs`, { token: jonas, ...post({ input: { dataset: 'x' } }) })).status).toBe(409)
     const approved = await answer<InstallView>(sim, `/plugin-installs/${announcer.id}/grants`, { token: jonas, method: 'PUT', body: JSON.stringify({ grants: {} }) })
-    expect(approved.body.status).toBe('active')
+    expect(approved.body).toMatchObject({ status: 'active', requested_by: null, requested_at: null })
     const back = await answer<UpdateView>(sim, `/plugin-installs/${announcer.id}/version`, { token: jonas, method: 'PUT', body: JSON.stringify({ version: versions.find((plugin) => plugin.version === '0.1.0')!.digest }) })
     expect(back.body.install).toMatchObject({ version: '0.1.0', status: 'active' })
     expect(back.body.install.summary.permissions.map((line) => line.permission)).toEqual(['read'])
@@ -94,7 +97,22 @@ describe('runs', () => {
     expect(read.body.log.length).toBeGreaterThan(0)
     const runs = (await answer<{ runs: RunView[] }>(sim, `/plugin-installs/${announcer.id}/runs`, { token: jonas })).body.runs
     const failed = runs.find((run) => run.state === 'failed')!
-    expect((await answer<RunView>(sim, `/plugin-installs/${announcer.id}/runs/${failed.id}/retry`, { token: jonas, method: 'POST' })).body.state).toBe('queued')
+    expect((await answer<RunView>(sim, `/plugin-installs/${announcer.id}/runs/${failed.id}/retry`, { token: jonas, method: 'POST' })).body).toMatchObject({ state: 'queued', attempts: 0 })
+    expect((await answer<RunView>(sim, `/plugin-installs/${announcer.id}/runs/${failed.id}`, { token: jonas })).body.log).toEqual([])
     expect((await call(sim, `/plugin-installs/${announcer.id}/delivery`, { token: tokenOf(sim, 'Lena Fischer') })).status).toBe(403)
+  })
+
+  it('keeps the log of a run resolved as not done', async () => {
+    const { sim } = clockedSimulation()
+    const plant = groupId(sim, 'Plant genomics')
+    const jonas = tokenOf(sim, 'Jonas Weber')
+    const announcer = (await answer<{ installs: InstallView[] }>(sim, `/plugin-installs?group=${plant}`, { token: jonas })).body.installs.find((install) => install.plugin === 'dataset-announcer')!
+    const open = (await answer<{ runs: RunView[] }>(sim, `/plugin-installs/${announcer.id}/runs`, { token: jonas })).body.runs.find((run) => run.state === 'needs-attention')!
+    const path = `/plugin-installs/${announcer.id}/runs/${open.id}`
+    const before = (await answer<RunView>(sim, path, { token: jonas })).body.log
+    expect((await answer<RunView>(sim, `${path}/resolve`, { token: jonas, ...post({ done: false }) })).body.state).toBe('failed')
+    const after = (await answer<RunView>(sim, path, { token: jonas })).body
+    expect([after.state, after.log]).toEqual(['failed', before])
+    expect(after).not.toHaveProperty('logState')
   })
 })
