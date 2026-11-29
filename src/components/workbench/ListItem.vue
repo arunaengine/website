@@ -26,6 +26,8 @@ const applets = useAppletAccess()
 
 const text = (field: string) => (props.row[field] === null || props.row[field] === undefined ? '' : String(props.row[field]))
 const name = computed(() => text('name') || text(Object.keys(props.fields)[0] ?? '') || 'Untitled')
+// A word as long as an ID shortens in the middle, so it never runs over the state; the title keeps it whole.
+const shortName = computed(() => name.value.split(' ').map((word) => (word.length > 24 ? truncateMiddle(word, 12, 8) : word)).join(' '))
 const state = computed(() => (props.fields.state && props.thing ? text('state') : ''))
 const session = computed(() => props.thing?.kind === 'task' && (text('kind') === 'Notebook session' || props.naming.unit[0] === 'session'))
 
@@ -91,9 +93,9 @@ const again = computed<RouteLocationRaw | null>(() => {
   <li class="flex min-w-0 items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-0" data-list-row :data-thing="thing?.kind ?? 'row'" :data-state="state || undefined">
     <KindTile v-if="tile" :icon="tile.icon" :tone="tile.tone" :label="tile.label" class="hidden shrink-0 sm:inline-flex" />
     <div class="min-w-0 flex-1">
-      <RouterLink v-if="to" :to="to" class="break-words font-medium text-foreground hover:underline" data-row-open>{{ name }}</RouterLink>
-      <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="break-words text-left font-medium text-foreground hover:underline" data-row-open @click="open">{{ name }}</button>
-      <span v-else class="break-words font-medium text-foreground">{{ name }}</span>
+      <RouterLink v-if="to" :to="to" class="break-words font-medium text-foreground hover:underline" :title="name" data-row-open>{{ shortName }}</RouterLink>
+      <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="max-w-full break-words text-left font-medium text-foreground hover:underline" :title="name" data-row-open @click="open">{{ shortName }}</button>
+      <span v-else class="break-words font-medium text-foreground" :title="name">{{ shortName }}</span>
       <span v-if="line" class="block break-words text-xs text-muted-foreground">{{ line }}</span>
       <span v-if="steps" class="block text-xs text-muted-foreground" data-steps>{{ steps }}</span>
     </div>
