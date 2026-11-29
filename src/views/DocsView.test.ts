@@ -69,6 +69,7 @@ describe('versioned in-portal Docs', () => {
       'build-a-profile',
       'compute-run',
       'notebooks',
+      'applets',
       'storage-backend',
       'cli-access-key',
       'encrypted-buckets',
