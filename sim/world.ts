@@ -21,6 +21,8 @@ export interface Group {
   name: string
   admins: string[]
   members: string[]
+  /** Members with the node's `viewer` role: READ on the group's data and metadata only. */
+  viewers: string[]
   createdAtMs: number
 }
 
@@ -67,6 +69,9 @@ const CORE_PEOPLE = [
   { name: 'Tom Becker', role: 'Member of Soil microbiome', realmAdmin: false },
 ] as const
 
+// After the bulk people, so no seeded person or membership moves; its index is unused by them.
+const READER = { name: 'Paul Schneider', role: 'Viewer in Plant genomics, may only read', index: 410 }
+
 const CORE_GROUPS = [
   { name: 'Plant genomics', admins: [1], members: [2] },
   { name: 'Soil microbiome', admins: [0], members: [1, 3] },
@@ -96,6 +101,7 @@ export function buildWorld(seed: number, size: WorldSize): World {
     const name = `${random.pick(FIRST_NAMES)} ${random.pick(LAST_NAMES)}`
     people.push(person(seed, realmId, CORE_PEOPLE.length + index, name, 'Member', false, false))
   }
+  people.push(person(seed, realmId, READER.index, READER.name, READER.role, false, true))
   const groups = size === 'empty' ? [] : buildGroups(seed, size, people)
   const buckets = groups.flatMap((group) => buildBuckets(seed, size, group, nodes))
   return { seed, size, realmId, realmName: 'Example research realm', epochMs: WORLD_EPOCH_MS, nodes, people, groups, buckets }
@@ -123,13 +129,14 @@ function buildGroups(seed: number, size: WorldSize, people: Person[]): Group[] {
     admins: core.admins.map((at) => people[at]!.id),
     members: [...core.admins, ...core.members].map((at) => people[at]!.id),
     createdAtMs: WORLD_EPOCH_MS - (300 - index) * DAY_MS,
+    viewers: [],
   }))
   const extra = size === 'large' ? 40 : 0
   for (let index = 0; index < extra; index++) {
     const at = CORE_GROUPS.length + index
     const topic = GROUP_TOPICS[index % GROUP_TOPICS.length]!
     const createdAtMs = WORLD_EPOCH_MS - (250 - index) * DAY_MS
-    groups.push({ id: makeUlid(createdAtMs, seed, 'group', at), name: `${topic} ${Math.floor(index / GROUP_TOPICS.length) + 1}`, admins: [people[0]!.id], members: [people[0]!.id], createdAtMs })
+    groups.push({ id: makeUlid(createdAtMs, seed, 'group', at), name: `${topic} ${Math.floor(index / GROUP_TOPICS.length) + 1}`, admins: [people[0]!.id], members: [people[0]!.id], viewers: [], createdAtMs })
   }
   // Bulk people join groups by their own hash, so membership is stable per person.
   for (const someone of people.filter((entry) => !entry.example)) {
@@ -140,6 +147,9 @@ function buildGroups(seed: number, size: WorldSize, people: Person[]): Group[] {
       if (!group.members.includes(someone.id)) group.members.push(someone.id)
     }
   }
+  const reader = people.find((entry) => entry.name === READER.name)!
+  groups[0]!.members.push(reader.id)
+  groups[0]!.viewers.push(reader.id)
   return groups
 }
 
@@ -165,6 +175,11 @@ function buildBuckets(seed: number, size: WorldSize, group: Group, nodes: WorldN
     })
   }
   return buckets
+}
+
+/** The members who may change the group's things; seeds pick authors and submitters from them. */
+export function writersOf(group: Group): string[] {
+  return group.members.filter((id) => !group.viewers.includes(id))
 }
 
 export function findPerson(world: World, userId: string): Person | undefined {

@@ -2,7 +2,7 @@
 import type { PinnedInput } from '../../src/lib/api/workflows'
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
-import type { Group } from '../world'
+import { writersOf, type Group } from '../world'
 import { computeNode, outputNames, stepOrder } from './launch'
 import type { RunEntry, StepPlan } from './runs'
 import type { WorkflowEntry } from './store'
@@ -72,7 +72,7 @@ function exampleRun(state: SimState, group: Group, workflow: WorkflowEntry, exam
     nodeSlug: compute.slug,
     copies: example.copies ?? [],
     createdAtMs,
-    createdBy: group.members[group.members.length - 1] ?? group.admins[0]!,
+    createdBy: writersOf(group).at(-1) ?? group.admins[0]!,
     values: valuesOf(workflow, raw?.name ?? 'raw'),
     inputs: raw ? inputsOf(state, raw.name, workflow) : null,
     output: results ? { bucket: results.name, prefix: `runs/${example.key}/`, node_id: compute.id } : null,

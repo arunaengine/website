@@ -93,6 +93,7 @@ async function decideJoin(context: Context): Promise<Response> {
   if (body.approve && !group.members.includes(request.user_id)) {
     group.members.push(request.user_id)
     if (body.role_ids?.includes(roleId(group, 'admin'))) group.admins.push(request.user_id)
+    else if (body.role_ids?.length && body.role_ids.every((id) => id === roleId(group, 'viewer'))) group.viewers.push(request.user_id)
   }
   context.state.notify({ userId: request.user_id, kind: body.approve ? 'member_added' : 'join_denied', category: 'groups', groupId: group.id, actorUserId: person.id })
   return json({ request })

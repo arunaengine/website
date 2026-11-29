@@ -2,7 +2,7 @@
 // Every value comes from the seed and the thing's id, so a dataset reads the same after a restart.
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
-import type { Group, World } from '../world'
+import { writersOf, type Group, type World } from '../world'
 import { Builder, createdAt, type Template } from './builder'
 import type { Crate, Entity } from './crate'
 import { commitId, GRAPH_PREFIX, type KeptChange, type Revision, type SimDocument } from './model'
@@ -70,7 +70,7 @@ function build(state: SimState, group: Group, template: Template, index: number,
       parents,
       crate: step.crate,
       atMs,
-      by: turn === 0 ? author : group.members[turn % group.members.length] ?? author,
+      by: turn === 0 ? author : writersOf(group)[turn % writersOf(group).length] ?? author,
       message: step.message,
     })
   })
@@ -99,7 +99,7 @@ function sideLines(state: SimState, group: Group, id: string, line: Revision[]) 
     const atMs = head.atMs + ++turn * 3_600_000
     const crate = structuredClone(parent.crate)
     change(crate['@graph'][1]!)
-    const by = group.members[turn % group.members.length] ?? parent.by
+    const by = writersOf(group)[turn % writersOf(group).length] ?? parent.by
     return { event: makeUlid(atMs, state.world.seed, 'event', id, turn), commit: commitId(id, 'side', parent.commit, atMs, turn), parents: [parent.commit], crate, atMs, by, message }
   }
   const kept = (branch: string | null, tag: string | null, revision: Revision): KeptChange =>

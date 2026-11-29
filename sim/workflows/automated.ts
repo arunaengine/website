@@ -2,7 +2,7 @@
 // one with tight limits and one with a change that waits, each with the scope its stages need.
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
-import type { Group } from '../world'
+import { writersOf, type Group } from '../world'
 import type { AutomationEntry } from './automations'
 import type { FiringEntry, KeptEntry } from './firings'
 import { normalSpec, type Spec } from './rules'
@@ -34,7 +34,7 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const run = (name: string, workflow: WorkflowEntry, version: number, prefix: string, values: object = {}) => ({ name, kind: 'run', workflow_id: workflow.id, version, values_json: JSON.stringify(values), output_bucket: results.name, output_prefix: prefix, secrets: {}, provenance_crate: false })
   const scope = (workflow: WorkflowEntry, version: number, prefix: string, extra: Partial<Spec['scope']> = {}) => ({ read: [data(raw.name, 'raw/')], write: [data(results.name, prefix)], metadata: [], workflows: [{ workflow_id: workflow.id, version }], audiences: ['group_admins'], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: {}, ...extra })
   const admin = group.admins[0]!
-  const author = group.members[group.members.length - 1] ?? admin
+  const author = writersOf(group).at(-1) ?? admin
   const make = (key: string, name: string, description: string, lifecycle: AutomationEntry['lifecycle'], spec: Partial<Spec>, link: WorkflowEntry | null, agoMs: number): AutomationEntry => {
     const created = now - agoMs
     const approved = lifecycle === 'active' || lifecycle === 'paused'

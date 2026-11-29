@@ -2,7 +2,7 @@
 import { createRandom, hashParts, makeUlid } from '../random'
 import type { SimState } from '../state'
 import type { ObjectVersion } from '../storage'
-import type { Bucket, Group, Person, World } from '../world'
+import { writersOf, type Bucket, type Group, type Person, type World } from '../world'
 import { CRATE_CONTEXT, CRATE_SPEC, DESCRIPTOR_ID, type Crate, type Entity } from './crate'
 import { PROFILE_PREFIX } from './model'
 import { PROFILE_TEXTS } from './profile'
@@ -49,7 +49,7 @@ export class Builder {
     const run = template.kind === 'run-ok' || template.kind === 'run-failed'
     // Run records and Profiles name no people, and the invalid example lacks its author on purpose.
     const credited = !run && template.kind !== 'profile'
-    const people = this.group.members.map((member) => this.state.world.people.find((entry) => entry.id === member)!).filter(Boolean)
+    const people = writersOf(this.group).map((member) => this.state.world.people.find((entry) => entry.id === member)!).filter(Boolean)
     const author = people.find((entry) => this.group.admins.includes(entry.id)) ?? people[0]
     const contributors = credited ? people.filter((entry) => entry !== author).slice(0, 2) : []
     const license = template.public ? CC_ZERO : CC_BY
@@ -162,7 +162,7 @@ export class Builder {
     const [raw, results] = [this.buckets()[0], this.buckets()[2] ?? this.buckets()[0]]
     const jobId = makeUlid(createdAt(this.state.world, this.group, 1), this.state.seed, 'job', this.id)
     const actionId = `#run-${jobId}`
-    const agent = this.state.world.people.find((entry) => entry.id === this.group.members[this.group.members.length - 1])
+    const agent = this.state.world.people.find((entry) => entry.id === writersOf(this.group).at(-1))
     const inputs = this.files(raw, 'raw/').slice(0, 4).concat(this.files(raw, 'metadata/samples.csv'))
     const outputs = succeeded ? this.files(results, 'processed/').slice(0, 3) : []
     for (const version of inputs) this.extra.push(this.exact(raw!, version))

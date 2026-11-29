@@ -2,7 +2,7 @@
 // in the states a person acts on: waiting for approval, needing attention, and rejected.
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
-import type { Group } from '../world'
+import { writersOf, type Group } from '../world'
 import type { AutomationEntry, FiringEntry, KeptEntry } from './automations'
 import type { StageRun } from './firings'
 import { normalSpec } from './rules'
@@ -31,7 +31,7 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
   const host = state.node('n3')
   const data = (bucket: string, slug: string, prefix: string) => `/${state.world.realmId}/g/${group.id}/data/${state.node(slug).id}/${bucket}/${prefix}**`
   const admin = group.admins[0]!
-  const author = group.members[group.members.length - 1] ?? admin
+  const author = writersOf(group).at(-1) ?? admin
   const created = now - 30 * DAY_MS
   const spec = normalSpec({
     triggers: [{ kind: 'manual' }],

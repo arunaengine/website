@@ -202,6 +202,11 @@ export class SimState {
     if (!group.members.includes(person.id)) refuse(403, 'Forbidden')
   }
 
+  /** WRITE on the group's data and metadata: the admin and user roles, never the viewer role. */
+  requireWriter(person: Person, group: Group) {
+    if (!group.members.includes(person.id) || group.viewers.includes(person.id)) refuse(403, 'Forbidden')
+  }
+
   requireGroupAdmin(person: Person, group: Group) {
     if (!group.admins.includes(person.id)) refuse(403, 'Forbidden')
   }

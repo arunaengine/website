@@ -9,7 +9,7 @@ import { noContent } from '../data/access'
 import { makeUlid } from '../random'
 import { json, Refusal, refuse } from '../router'
 import type { SimState } from '../state'
-import type { Bucket, Person } from '../world'
+import { writersOf, type Bucket, type Person } from '../world'
 
 interface SimHost extends NfsHost {
   owner: string
@@ -73,7 +73,7 @@ function seedStages(state: SimState): SimStage[] {
         key,
         generation: 1 + index,
         logical_size: 512 * (index + 1),
-        owner: group.members[index % group.members.length]!,
+        owner: writersOf(group)[index % writersOf(group).length]!,
         reason: reasons[index]!,
         foreign_life: reasons[index] === 'lost_life' ? makeUlid(updated, state.seed, 'life', key) : null,
         updated_at_ms: updated,

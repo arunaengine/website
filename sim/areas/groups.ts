@@ -41,7 +41,7 @@ export const groupRoutes: Record<string, Handler> = {
 export function groupRoles(state: SimState, group: Group, viewer: Person | null): ApiRole[] {
   const base = `/${state.world.realmId}/g/${group.id}`
   const member = viewer ? group.members.includes(viewer.id) : false
-  const users = group.members.filter((id) => !group.admins.includes(id))
+  const users = group.members.filter((id) => !group.admins.includes(id) && !group.viewers.includes(id))
   const role = (name: string, permissions: Record<string, string>, assigned: string[]): ApiRole => ({
     role_id: roleId(group, name),
     name,
@@ -51,7 +51,7 @@ export function groupRoles(state: SimState, group: Group, viewer: Person | null)
   return [
     role('admin', { [`${base}/**`]: 'Write' }, group.admins),
     role('user', { [`${base}/meta/**`]: 'Write', [`${base}/data/**`]: 'Write', [`${base}/admin/**`]: 'Read' }, users),
-    role('viewer', { [`${base}/meta/**`]: 'Read', [`${base}/data/**`]: 'Read' }, []),
+    role('viewer', { [`${base}/meta/**`]: 'Read', [`${base}/data/**`]: 'Read' }, group.viewers),
     ...customRoles(state, group, member),
   ]
 }
@@ -90,7 +90,7 @@ async function createGroup(context: Context): Promise<Response> {
   const name = body.name?.trim()
   if (!name) refuse(400, 'Bad request')
   const createdAtMs = context.state.now()
-  const group: Group = { id: context.state.nextId('group'), name, admins: [person.id], members: [person.id], createdAtMs }
+  const group: Group = { id: context.state.nextId('group'), name, admins: [person.id], members: [person.id], viewers: [], createdAtMs }
   context.state.world.groups.push(group)
   context.state.changed()
   return json(groupDetail(context.state, group, person), 201)
@@ -119,7 +119,7 @@ function listMembers(context: Context): Response {
   const { group } = memberGroup(context)
   const members = group.members.map((userId) => {
     const admin = group.admins.includes(userId)
-    const name = admin ? 'admin' : 'user'
+    const name = admin ? 'admin' : group.viewers.includes(userId) ? 'viewer' : 'user'
     return { user_id: userId, name: context.state.world.people.find((entry) => entry.id === userId)?.name, roles: [{ role_id: roleId(group, name), name }], admin }
   })
   return json({ members } satisfies GroupMembersResponse)
@@ -132,6 +132,7 @@ async function addMember(context: Context): Promise<Response> {
   const added = context.state.world.people.find((entry) => entry.id === body.user_id) ?? refuse(404, 'Not found')
   if (!group.members.includes(added.id)) group.members.push(added.id)
   if (body.role_ids?.includes(roleId(group, 'admin')) && !group.admins.includes(added.id)) group.admins.push(added.id)
+  setViewer(group, added.id, Boolean(body.role_ids?.length) && body.role_ids!.every((id) => id === roleId(group, 'viewer')))
   context.state.notify({ userId: added.id, kind: 'member_added', category: 'groups', groupId: group.id, actorUserId: person.id })
   return json({ roles: groupRoles(context.state, group, person) })
 }
@@ -143,6 +144,7 @@ function removeMember(context: Context): Response {
   if (group.admins.length === 1 && group.admins[0] === userId) refuse(409, 'A group keeps at least one admin.', 'Conflict')
   group.members = group.members.filter((id) => id !== userId)
   group.admins = group.admins.filter((id) => id !== userId)
+  setViewer(group, userId, false)
   context.state.changed()
   return new Response(null, { status: 204 })
 }
@@ -152,8 +154,15 @@ function leaveGroup(context: Context): Response {
   if (group.admins.length === 1 && group.admins[0] === person.id) refuse(409, 'A group keeps at least one admin.', 'Conflict')
   group.members = group.members.filter((id) => id !== person.id)
   group.admins = group.admins.filter((id) => id !== person.id)
+  setViewer(group, person.id, false)
   context.state.changed()
   return new Response(null, { status: 204 })
+}
+
+/** A member granted only the viewer role reads; any other role lets them write. */
+export function setViewer(group: Group, userId: string, viewer: boolean) {
+  group.viewers = group.viewers.filter((id) => id !== userId)
+  if (viewer) group.viewers.push(userId)
 }
 
 // The answering node's share of the group, as the node counts only what it holds.

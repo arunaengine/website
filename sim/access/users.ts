@@ -107,11 +107,13 @@ async function mergeAccount(context: Context): Promise<Response> {
       if (!group.members.includes(other.id)) continue
       if (!group.members.includes(primary.id)) {
         group.members.push(primary.id)
+        if (group.viewers.includes(other.id)) group.viewers.push(primary.id)
         groups++
       }
       if (group.admins.includes(other.id) && !group.admins.includes(primary.id)) group.admins.push(primary.id)
       group.members = group.members.filter((id) => id !== other.id)
       group.admins = group.admins.filter((id) => id !== other.id)
+      group.viewers = group.viewers.filter((id) => id !== other.id)
     }
     const devices = area.devices.get(other.id) ?? []
     area.devices.set(primary.id, [...(area.devices.get(primary.id) ?? []), ...devices])
