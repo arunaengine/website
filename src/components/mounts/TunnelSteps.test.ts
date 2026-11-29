@@ -47,17 +47,38 @@ describe('the aruna-cli mount steps', () => {
     mounted.app.unmount()
   })
 
-  it('keeps the SMB key lifetime and busy-drive advice away from Cloud Files on Windows', async () => {
+  it('names the SMB and Cloud Files drivers apart on Windows, the SMB advice only for SMB', async () => {
     const mounted = await mountApp(Steps, { props: { ...base, system: 'windows', keyOptions: key, keyId: 'AK1' } })
     await flush()
+    expect(numbers(mounted.root)).toEqual([1, 2, 3, 4])
     const mount = content(step(mounted.root, 2))
+    expect(mount).toContain("aruna-cli mount 'plant-raw/reads' --node 'n2' --driver smb")
     expect(mount).toMatch(/Windows 11 24H2 and later connect the next free drive over SMB\. Its temporary key lasts 12 hours/)
-    expect(mount).toContain('Older Windows syncs Aruna\\plant-raw in your user folder with Cloud Files instead, on a session the CLI renews.')
-    expect(mount.split('Older Windows')[1]).not.toContain('12 hours')
-    expect(content(step(mounted.root, 3))).toContain('If an SMB drive is busy')
-    expect(step(mounted.root, 4).props['data-needs']).toContain('Windows 11 24H2 or later for SMB on a custom port')
-    expect(content(step(mounted.root, 4))).toContain("aruna-cli mount 'plant-raw/reads' --node 'n2' --driver smb --no-mount")
+    expect(mount).toContain("aruna-cli mount 'plant-raw/reads' --node 'n2' --driver cloud-files")
+    expect(mount).toContain('Any Windows: Cloud Files syncs Aruna\\plant-raw in your user folder, on a session the CLI renews.')
+    expect(mount.split('Any Windows')[1]).not.toContain('12 hours')
+    expect(step(mounted.root, 3).props['data-needs']).toContain('Windows 11 24H2 or later for SMB on a custom port')
+    expect(content(step(mounted.root, 3))).toContain("--driver smb --no-mount")
+    expect(content(step(mounted.root, 4))).toContain('If an SMB drive is busy')
     mounted.app.unmount()
+  })
+
+  it('keeps Cloud Files on Windows when the temporary SMB key is blocked', async () => {
+    const blocked = 'S3 keys are off for Lab on Node B, so aruna-cli cannot make its temporary key.'
+    const mounted = await mountApp(Steps, { props: { ...base, system: 'windows', blocked, keyOptions: [] } })
+    await flush()
+    expect(numbers(mounted.root)).toEqual([1, 2, 3])
+    expect(content(mounted.root)).toContain(`${blocked} Cloud Files still works.`)
+    expect(content(step(mounted.root, 2))).toContain('Mount with Cloud Files')
+    expect(content(step(mounted.root, 2))).toContain('--driver cloud-files')
+    expect(content(mounted.root)).not.toContain('--driver smb')
+    mounted.app.unmount()
+
+    const unreadable = await mountApp(Steps, { props: { ...base, system: 'windows', blocked: 'You may not read this folder of Lab.', readable: false, keyOptions: [] } })
+    await flush()
+    expect(numbers(unreadable.root)).toEqual([])
+    expect(content(unreadable.root)).not.toContain('cloud-files')
+    unreadable.app.unmount()
   })
 
   it('starts only the tunnel with the picked long-lived key, the secret asked for and never written', async () => {
@@ -65,6 +86,7 @@ describe('the aruna-cli mount steps', () => {
     const mounted = await mountApp(Steps, { props: { ...base, readOnly: true, keyOptions: key, keyId: '', 'onUpdate:keyId': (value: string) => picked.push(value) } })
     await flush()
     expect(numbers(mounted.root)).toEqual([1, 2, 3, 4])
+    expect(content(step(mounted.root, 3))).toContain('Or start only the tunnel')
     expect(content(mounted.root)).not.toContain('--no-mount')
     const select = nodes(mounted.root).find((node) => node.tag === 'select')!
     ;(select.props['onUpdate:modelValue'] as (value: string) => void)('AK1')
@@ -72,13 +94,14 @@ describe('the aruna-cli mount steps', () => {
     mounted.app.unmount()
   })
 
-  it('offers only the long-lived key way when the CLI cannot make its own key', async () => {
+  it('offers only the long-lived key way on macOS and Linux when the CLI cannot make its own key', async () => {
     const blocked = 'aruna-cli cannot make a temporary key for a folder name with ?, *, [, ], { or }.'
     const withKey = await mountApp(Steps, { props: { ...base, prefix: 'QC [reviewed]', blocked, keyOptions: key, keyId: 'AK1' } })
     await flush()
     expect(numbers(withKey.root)).toEqual([1, 2, 3])
     expect(content(withKey.root)).toContain(`${blocked} Start the tunnel with a long-lived S3 key instead.`)
     expect(content(withKey.root)).not.toContain('Copy the mount command')
+    expect(content(step(withKey.root, 2))).toContain('Start the tunnel with a long-lived key')
     expect(content(step(withKey.root, 2))).toContain("aruna-cli mount 'plant-raw/QC [reviewed]' --node n2 --no-mount")
     withKey.app.unmount()
 

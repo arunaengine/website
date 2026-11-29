@@ -14,20 +14,32 @@ const Plain = (tag: string) => defineComponent({
 const Empty = defineComponent(() => () => null)
 const Toggle = defineComponent({ props: ['modelValue', 'options'], setup: (props, { attrs }) => () => h('nav', attrs, (props.options as Array<{ label: string }>).map((option) => option.label).join('|')) })
 const shownSteps: Array<Record<string, unknown>> = []
+const handles: { askKey?: () => void; created?: (made: { accessKeyId: string; secret: string }) => void } = {}
 const Tunnel = defineComponent({
-  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'offerKey'],
-  setup: (props) => () => (shownSteps.push({ ...props }), h('ol', { 'data-tunnel': '1' })),
+  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'readable', 'offerKey'],
+  emits: ['create-key'],
+  setup: (props, { emit }) => {
+    handles.askKey = () => emit('create-key')
+    return () => (shownSteps.push({ ...props }), h('ol', { 'data-tunnel': '1' }))
+  },
+})
+const CreateKey = defineComponent({
+  props: ['open', 'create'],
+  emits: ['created'],
+  setup: (props, { emit }) => {
+    handles.created = (made) => emit('created', made)
+    return () => h('dialog', { 'data-create-key': props.open ? 'open' : 'closed' })
+  },
 })
 
 const smbTunnelEnabled = vi.fn()
 const listHosts = vi.fn()
 const listDeviceCredentials = vi.fn()
+const getBucketDistribution = vi.fn()
 const api = {
   ApiError,
   createMount: vi.fn(),
-  getBucketDistribution: vi.fn(async () => {
-    throw new ApiError(404, 'not distributed')
-  }),
+  getBucketDistribution,
   listHosts,
   listMounts: vi.fn(async () => ({ items: [], next_cursor: null })),
   readAll: async <T,>(read: (cursor?: string) => Promise<{ items: T[] }>) => (await read()).items,
@@ -36,6 +48,7 @@ const api = {
 const sessionEpoch = ref(1)
 const roles = ref<Array<{ permissions: Record<string, string> }>>([])
 const features = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
+const featureRead = ref<'idle' | 'loading' | 'ready' | 'failed' | 'absent'>('ready')
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
 const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.url), {
@@ -54,7 +67,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
     ui('Select', Plain('select')),
     ui('Spinner', Empty),
   ]),
-  '@/components/desktop/CreateKeyDialog.vue': moduleDefault(Empty),
+  '@/components/desktop/CreateKeyDialog.vue': moduleDefault(CreateKey),
   '@/components/mounts/CommandBox.vue': moduleDefault(Empty),
   '@/components/mounts/EnrollDialog.vue': moduleDefault(Empty),
   '@/components/mounts/JupyterSteps.vue': moduleDefault(Empty),
@@ -64,7 +77,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/settings/nodeLists': {
     useListNodes: () => ref([{ nodeId: 'n2', label: 'Node B', local: false, client: { baseUrl: 'https://node-b.test/api/v1', token: 't' } }]),
   },
-  '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown' },
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value },
   '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: ref([]), loading: ref(false), error: ref(null) }) },
   '@/composables/useAruna': {
     useAruna: () => ({
@@ -109,6 +122,8 @@ beforeEach(() => {
   sessionEpoch.value = 1
   roles.value = [{ permissions: { '/r/g/g1/**': 'WRITE' } }]
   for (const name of Object.keys(features)) delete features[name]
+  featureRead.value = 'ready'
+  getBucketDistribution.mockReset().mockRejectedValue(new ApiError(404, 'not distributed'))
   shownSteps.length = 0
   smbTunnelEnabled.mockReset().mockResolvedValue(true)
   listHosts.mockReset().mockResolvedValue({ items: [], next_cursor: null })
@@ -194,6 +209,60 @@ describe('mount as folder', () => {
     await settle()
     expect(shownSteps.at(-1)).toMatchObject({ readOnly: true, blocked: 'S3 keys are off for Lab on Node B, so aruna-cli cannot make its temporary key.' })
     expect(content(mounted.root)).toContain('You may only read this folder of Lab.')
+    mounted.app.unmount()
+  })
+
+  it('waits for the bucket and the key policy before it shows the automatic steps', async () => {
+    const answer = deferred<never>()
+    getBucketDistribution.mockReturnValueOnce(answer.promise)
+    featureRead.value = 'loading'
+    const mounted = await mountApp(Host)
+    await settle()
+    expect(content(labelled(mounted.root, 'Way to connect')!)).toBe('aruna-cli over HTTPS|Direct NFS')
+    expect(content(mounted.root)).toContain('Reading what Node B allows for this folder…')
+    expect(shownSteps).toEqual([])
+
+    answer.promise.catch(() => {})
+    getBucketDistribution.mockClear()
+    mounted.app.unmount()
+  })
+
+  it('shows the secret of a key made from the tunnel fallback, and offers a key only where S3 keys are on', async () => {
+    features['s3-keys'] = 'on'
+    state.target = { ...state.target, prefix: 'QC [reviewed]' }
+    const mounted = await mountApp(Host)
+    await settle()
+    expect(shownSteps.at(-1)).toMatchObject({ offerKey: true, readable: true })
+
+    handles.askKey!()
+    await settle()
+    expect(nodes(mounted.root).find((node) => node.props['data-create-key'])!.props['data-create-key']).toBe('open')
+    listDeviceCredentials.mockResolvedValue([key('AK9')])
+    handles.created!({ accessKeyId: 'AK9', secret: 'S3CRET-ONCE' })
+    await settle()
+    expect(content(mounted.root)).toContain('Your new key is ready. Copy the secret now.')
+    expect(content(mounted.root)).toContain('S3CRET-ONCE')
+    expect(shownSteps.at(-1)).toMatchObject({ keyId: 'AK9' })
+    mounted.app.unmount()
+
+    features['s3-keys'] = 'unknown'
+    const unknown = await mountApp(Host)
+    await settle()
+    expect(shownSteps.at(-1)?.offerKey).toBe(false)
+    unknown.app.unmount()
+    featureRead.value = 'absent'
+    const older = await mountApp(Host)
+    await settle()
+    expect(shownSteps.at(-1)?.offerKey).toBe(true)
+    older.app.unmount()
+  })
+
+  it('says that direct SMB is not checked on the node', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)' })
+    smbTunnelEnabled.mockResolvedValue(false)
+    const mounted = await mountApp(Host)
+    await settle()
+    expect(content(mounted.root)).toContain('Whether Node B serves SMB directly is not checked here.')
     mounted.app.unmount()
   })
 

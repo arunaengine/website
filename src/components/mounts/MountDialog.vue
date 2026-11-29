@@ -24,7 +24,7 @@ import MountStep from '@/components/mounts/MountStep.vue'
 import NfsSteps from '@/components/mounts/NfsSteps.vue'
 import TunnelSteps from '@/components/mounts/TunnelSteps.vue'
 import { useListNodes } from '@/components/settings/nodeLists'
-import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { featureInEffect, featureLoad, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useAllBuckets } from '@/composables/useAllBuckets'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -116,6 +116,8 @@ const methods = computed(() => [{ value: 'tunnel', label: 'aruna-cli over HTTPS'
 const keys = ref<S3CredentialSummary[] | null>(null)
 const hosts = ref<NfsHost[] | null>(null)
 const loadError = ref<string | null>(null)
+// Whether the bucket is kept on this node alone; the automatic mount waits for the answer.
+const distribution = ref<'pending' | 'single' | 'failed'>('pending')
 // One read per opening, account, node address, bucket, folder and group; a newer one aborts it.
 let reads = 0
 let controller: AbortController | null = null
@@ -128,6 +130,7 @@ async function load(): Promise<void> {
   hosts.value = null
   loadError.value = null
   spread.value = false
+  distribution.value = 'pending'
   tunnel.value = null
   const at = node.value
   if (!props.open || !target.value || why.value || !at) return
@@ -145,6 +148,7 @@ async function load(): Promise<void> {
     )
     if (!current(mine, epoch, signal)) return
     if (distributed) return void (spread.value = true)
+    distribution.value = 'single'
     const [keyList, hostList] = await Promise.all([
       listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token }),
       readAll((cursor) => listHosts(at.client, cursor, signal)),
@@ -155,7 +159,9 @@ async function load(): Promise<void> {
     if (!keys.value.some((key) => key.access_key_id === keyId.value)) keyId.value = keys.value[0]?.access_key_id ?? ''
     if (!hosts.value.some((host) => host.host_id === hostId.value)) hostId.value = hosts.value[0]?.host_id ?? ''
   } catch (cause) {
-    if (current(mine, epoch, signal)) loadError.value = refusal(cause)
+    if (!current(mine, epoch, signal)) return
+    loadError.value = refusal(cause)
+    if (distribution.value === 'pending') distribution.value = 'failed'
   }
 }
 
@@ -194,6 +200,11 @@ const tunnelAccess = computed(() => {
   return folderAccess.value === 'read' ? { readOnly: true, reason: `You may only read this folder of ${groupName.value}.` } : { readOnly: false, reason: null }
 })
 const keysFeature = computed(() => (target.value && node.value?.nodeId ? featureInEffect('s3-keys', target.value.groupId, node.value.nodeId) : 'unknown'))
+// Keys may be made here only where the node and group have S3 keys on; an older node does not say.
+const keysLoad = computed(() => (target.value && node.value?.nodeId ? featureLoad(target.value.groupId, node.value.nodeId) : 'idle'))
+const keysOffered = computed(() => Boolean(shown('s3-keys') && createKey.value && (keysFeature.value === 'on' || keysLoad.value === 'absent')))
+// The steps show once what decides them is read, so a command never shows and then goes away.
+const tunnelSettled = computed(() => distribution.value === 'single' && ['ready', 'failed', 'absent'].includes(keysLoad.value) && (keys.value !== null || loadError.value !== null))
 const autoBlocked = computed(() =>
   target.value ? autoKeyBlock({ keys: keysFeature.value, access: folderAccess.value, bucket: target.value.bucket, prefix: target.value.prefix, groupName: groupName.value, nodeName: nodeName.value }) : null,
 )
@@ -390,7 +401,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 <OptionToggle v-if="tunnelShown" v-model="method" :options="methods" aria-label="Way to connect" />
                 <p v-else class="text-sm text-foreground">{{ way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
                 <p class="text-xs text-muted-foreground">
-                  {{ viaTunnel ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
+                  {{ viaTunnel ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node. Whether ${nodeName} serves SMB directly is not checked here.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
                 </p>
                 <p v-if="tunnel === 'checking'" class="text-xs text-muted-foreground">Asking {{ nodeName }} whether it takes aruna-cli over HTTPS…</p>
                 <div v-else-if="tunnel === 'failed'" class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -399,7 +410,40 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 </div>
               </div>
 
-              <template v-if="viaTunnel && system && cliApi">
+              <div v-if="!viaTunnel" class="space-y-1">
+                <p class="text-xs font-medium text-foreground">S3 key</p>
+                <p v-if="!keys && !loadError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
+                <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
+                  <Select v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
+                  <Button v-if="keysOffered" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> Create a key</Button>
+                </div>
+                <Notice v-else-if="keys" tone="info">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span>Only a long-lived S3 key of {{ groupName }} on {{ nodeName }} works here, and you have none.</span>
+                    <Button v-if="keysOffered" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
+                  </div>
+                </Notice>
+                <p v-if="keys?.length" class="text-xs text-muted-foreground">
+                  {{ way === 'nfs' ? 'The node checks each request against the rights of this key. NFS never needs its secret.' : 'Your user name is the key. The password is its secret.' }}
+                </p>
+              </div>
+
+              <Notice v-if="fresh" tone="success">
+                <p class="font-medium">Your new key is ready. Copy the secret now. It is not shown again.</p>
+                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                  <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
+                    <div class="min-w-0"><p class="text-xs text-muted-foreground">Key ID</p><p class="font-mono text-xs">{{ fresh.accessKeyId }}</p></div>
+                    <CopyButton :value="fresh.accessKeyId" label="Copy key ID" />
+                  </div>
+                  <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
+                    <div class="min-w-0"><p class="text-xs text-muted-foreground">Secret</p><p class="font-mono text-xs [overflow-wrap:anywhere]">{{ fresh.secret }}</p></div>
+                    <CopyButton :value="fresh.secret" label="Copy secret" />
+                  </div>
+                </div>
+              </Notice>
+
+              <p v-if="viaTunnel && !tunnelSettled && distribution !== 'failed'" class="text-xs text-muted-foreground">Reading what {{ nodeName }} allows for this folder…</p>
+              <template v-if="viaTunnel && tunnelSettled && system && cliApi">
                 <div class="space-y-1.5">
                   <p class="text-xs font-medium text-foreground">Access</p>
                   <template v-if="tunnelAccess.readOnly">
@@ -424,42 +468,11 @@ const userId = computed(() => currentUser.value?.id ?? '')
                   :read-only="tunnelAccess.readOnly || wantReadOnly"
                   :key-options="keyOptions"
                   :blocked="autoBlocked"
-                  :offer-key="Boolean(shown('s3-keys') && createKey)"
+                  :readable="folderAccess !== 'none'"
+                  :offer-key="keysOffered"
                   @create-key="keyOpen = true"
                 />
               </template>
-
-              <div v-if="!viaTunnel" class="space-y-1">
-                <p class="text-xs font-medium text-foreground">S3 key</p>
-                <p v-if="!keys && !loadError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
-                <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
-                  <Select v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
-                  <Button v-if="shown('s3-keys') && createKey" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> Create a key</Button>
-                </div>
-                <Notice v-else-if="keys" tone="info">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span>Only a long-lived S3 key of {{ groupName }} on {{ nodeName }} works here, and you have none.</span>
-                    <Button v-if="shown('s3-keys') && createKey" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
-                  </div>
-                </Notice>
-                <p v-if="keys?.length" class="text-xs text-muted-foreground">
-                  {{ way === 'nfs' ? 'The node checks each request against the rights of this key. NFS never needs its secret.' : 'Your user name is the key. The password is its secret.' }}
-                </p>
-              </div>
-
-              <Notice v-if="fresh && !viaTunnel" tone="success">
-                <p class="font-medium">Your new key is ready. Copy the secret now. It is not shown again.</p>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                  <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
-                    <div class="min-w-0"><p class="text-xs text-muted-foreground">Key ID</p><p class="font-mono text-xs">{{ fresh.accessKeyId }}</p></div>
-                    <CopyButton :value="fresh.accessKeyId" label="Copy key ID" />
-                  </div>
-                  <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
-                    <div class="min-w-0"><p class="text-xs text-muted-foreground">Secret</p><p class="font-mono text-xs [overflow-wrap:anywhere]">{{ fresh.secret }}</p></div>
-                    <CopyButton :value="fresh.secret" label="Copy secret" />
-                  </div>
-                </div>
-              </Notice>
 
               <!-- SMB: the rights of the key decide; a person who may only read gets read-only files. -->
               <template v-if="way === 'smb' && smb && !viaTunnel">
@@ -564,7 +577,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
 
             <!-- Jupyter: the folder is mounted where Jupyter runs and opened from a notebook cell. -->
             <template v-else>
-              <JupyterSteps :bucket="target.bucket" :prefix="target.prefix" :node-name="nodeName" :access="access" :offer-key="Boolean(keys && !keys.length && createKey && shown('s3-keys'))" @system="(value: System) => (place = value)" @create-key="keyOpen = true" />
+              <JupyterSteps :bucket="target.bucket" :prefix="target.prefix" :node-name="nodeName" :access="access" :offer-key="Boolean(keys && !keys.length && keysOffered)" @system="(value: System) => (place = value)" @create-key="keyOpen = true" />
             </template>
           </template>
         </template>
