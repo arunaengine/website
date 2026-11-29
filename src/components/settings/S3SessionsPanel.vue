@@ -186,7 +186,7 @@ async function revoke(row: KeyRow) {
         </div>
       </Notice>
       <div class="relative min-w-0 overflow-x-auto">
-        <table class="data-table min-w-max">
+        <table class="data-table data-table-stack min-w-max">
           <thead>
             <tr>
               <th class="px-5 py-2 text-left font-semibold">Access key</th>
@@ -199,20 +199,20 @@ async function revoke(row: KeyRow) {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border">
-              <td v-if="row.kind === 'Key' && names[row.id]" class="px-5 py-2.5 text-xs text-foreground" :title="row.id">
+              <td data-label="Access key" v-if="row.kind === 'Key' && names[row.id]" class="px-5 py-2.5 text-xs text-foreground" :title="row.id">
                 {{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span>
               </td>
-              <td v-else class="px-5 py-2.5 font-mono text-xs text-foreground">{{ row.id }}</td>
-              <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.groupId">
+              <td data-label="Access key" v-else class="px-5 py-2.5 font-mono text-xs text-foreground">{{ row.id }}</td>
+              <td data-label="Group" class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>
                 <template v-else>{{ row.group }}</template>
               </td>
-              <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td class="px-5 py-2.5 text-xs text-muted-foreground">
+              <td data-label="Node" class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
+              <td data-label="Kind" class="px-5 py-2.5 text-xs text-muted-foreground">
                 {{ row.kind }}
                 <Badge v-if="row.status !== 'active'" size="sm" :variant="row.status === 'revoked' ? 'destructive' : 'secondary'" class="ml-1.5">{{ row.status }}</Badge>
               </td>
-              <td class="px-5 py-2.5 text-xs" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
+              <td data-label="Expires" class="px-5 py-2.5 text-xs" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
                 {{ !row.expires ? '-' : expired(row.expires) ? `expired ${relativeTime(row.expires)}` : relativeTime(row.expires) }}
               </td>
               <td class="px-5 py-2.5 text-right">

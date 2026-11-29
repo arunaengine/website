@@ -49,7 +49,7 @@ import {
   type MountTarget,
   type Place,
 } from '@/lib/mounts/rules'
-import { formatDate } from '@/lib/utils'
+import { formatDate, truncateMiddle } from '@/lib/utils'
 import { keyNames } from '@/lib/keyNames'
 
 const props = defineProps<{ open: boolean; target: MountTarget | null }>()
@@ -269,7 +269,7 @@ const keyOptions = computed(() =>
 const hostOptions = computed(() =>
   (hosts.value ?? []).map((host) => ({
     value: host.host_id,
-    label: `${host.allowed_networks.join(', ') || 'No network'}${host.worker_pool ? ', worker pool' : ''}, enrolled ${formatDate(new Date(host.created_at_ms))}, ID ${host.host_id}`,
+    label: `${host.allowed_networks.join(', ') || 'No network'}${host.worker_pool ? ', worker pool' : ''}, enrolled ${formatDate(new Date(host.created_at_ms))}, ID ${truncateMiddle(host.host_id, 6, 4)}`,
   })),
 )
 const canCreate = computed(() => way.value === 'nfs' && !created.value && !unconfirmed.value && Boolean(keyId.value && hostId.value) && !why.value)

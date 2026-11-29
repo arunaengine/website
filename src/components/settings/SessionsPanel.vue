@@ -144,7 +144,7 @@ function tryAgain() {
         </div>
       </Notice>
       <div class="relative min-w-0 overflow-x-auto">
-        <table class="data-table min-w-max">
+        <table class="data-table data-table-stack min-w-max">
           <thead>
             <tr>
               <th class="px-5 py-2 text-left font-semibold">Where</th>
@@ -156,16 +156,16 @@ function tryAgain() {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border">
-              <td class="px-5 py-2.5 text-[12px] text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
+              <td data-label="Where" class="px-5 py-2.5 text-[12px] text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                 <span v-if="row.session.label" class="block text-xs text-muted-foreground">{{ row.session.label }}</span>
               </td>
-              <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="formatDateTime(row.session.created_at)">
+              <td data-label="Node" class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
+              <td data-label="Signed in" class="px-5 py-2.5 text-xs text-muted-foreground" :title="formatDateTime(row.session.created_at)">
                 {{ relativeTime(row.session.created_at) }}
               </td>
-              <td
+              <td data-label="Expires"
                 class="px-5 py-2.5 text-xs"
                 :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'"
                 :title="formatDateTime(row.session.expires_at)"

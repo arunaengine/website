@@ -165,7 +165,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
         </Notice>
         <template v-else>
           <div class="relative min-w-0 overflow-x-auto">
-            <table class="data-table min-w-max">
+            <table class="data-table data-table-stack min-w-max">
               <thead>
                 <tr>
                   <th class="px-5 py-2 text-left font-semibold">Folder</th>
@@ -177,13 +177,13 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
               </thead>
               <tbody>
                 <tr v-for="mount in mountRows" :key="mount.mount_id" class="border-t border-border">
-                  <td class="px-5 py-2.5">
+                  <td data-label="Folder" class="px-5 py-2.5">
                     <p class="font-mono text-xs text-foreground">{{ targetOf(mount) }}</p>
                     <p class="text-xs text-muted-foreground">{{ kindOf(mount) }}, {{ mount.read_only ? 'read only' : 'read and write' }}</p>
                   </td>
-                  <td class="px-5 py-2.5 font-mono text-xs text-muted-foreground">{{ mount.host_id }}</td>
-                  <td class="px-5 py-2.5 font-mono text-xs text-muted-foreground">{{ mount.access_key }}</td>
-                  <td class="px-5 py-2.5 text-xs" :title="stateOf(mount).why">
+                  <td data-label="Computer" class="px-5 py-2.5 font-mono text-xs text-muted-foreground" :title="mount.host_id">{{ truncateMiddle(mount.host_id, 6, 4) }}</td>
+                  <td data-label="S3 key" class="px-5 py-2.5 font-mono text-xs text-muted-foreground">{{ mount.access_key }}</td>
+                  <td data-label="State" class="px-5 py-2.5 text-xs" :title="stateOf(mount).why">
                     <span v-if="stateOf(mount).ready" class="inline-flex items-center gap-1.5"><StatusMark label="Ready" size="sm" />Ready</span>
                     <StatusPill v-else :state="stateOf(mount).label" tone="attention" />
                   </td>
@@ -226,7 +226,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
       </SectionHeading>
       <div class="surface overflow-hidden">
         <div class="relative min-w-0 overflow-x-auto">
-          <table class="data-table min-w-max">
+          <table class="data-table data-table-stack min-w-max">
             <thead>
               <tr>
                 <th class="px-5 py-2 text-left font-semibold">Computer</th>
@@ -240,17 +240,17 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
             </thead>
             <tbody>
               <tr v-for="host in hostRows" :key="host.host_id" class="border-t border-border">
-                <td class="px-5 py-2.5">
-                  <p class="font-mono text-xs text-foreground">{{ host.host_id }}</p>
+                <td data-label="Computer" class="px-5 py-2.5">
+                  <p class="font-mono text-xs text-foreground" :title="host.host_id">{{ truncateMiddle(host.host_id, 6, 4) }}</p>
                   <p v-if="host.worker_pool" class="text-xs text-muted-foreground">Worker pool</p>
                 </td>
-                <td class="px-5 py-2.5 font-mono text-xs text-muted-foreground" :title="host.fingerprints.join(', ')">
+                <td data-label="Key fingerprint" class="px-5 py-2.5 font-mono text-xs text-muted-foreground" :title="host.fingerprints.join(', ')">
                   {{ truncateMiddle(host.fingerprints[0] ?? '', 8, 6) }}<span v-if="host.fingerprints.length > 1" class="block font-sans">and {{ host.fingerprints.length - 1 }} more</span>
                 </td>
-                <td class="px-5 py-2.5 text-xs text-muted-foreground">{{ host.allowed_networks.join(', ') || 'No network' }}</td>
-                <td class="px-5 py-2.5 text-right text-xs tabular-nums text-muted-foreground">{{ mountCount(host) }}</td>
-                <td class="px-5 py-2.5 text-xs text-muted-foreground">{{ formatDate(new Date(host.created_at_ms)) }}</td>
-                <td class="px-5 py-2.5 text-xs">
+                <td data-label="Networks" class="px-5 py-2.5 text-xs text-muted-foreground">{{ host.allowed_networks.join(', ') || 'No network' }}</td>
+                <td data-label="Mounts" class="px-5 py-2.5 text-right text-xs max-sm:text-left tabular-nums text-muted-foreground">{{ mountCount(host) }}</td>
+                <td data-label="Enrolled" class="px-5 py-2.5 text-xs text-muted-foreground">{{ formatDate(new Date(host.created_at_ms)) }}</td>
+                <td data-label="State" class="px-5 py-2.5 text-xs">
                   <StatusPill v-if="host.revoked_at_ms" state="Revoked" tone="attention" />
                   <span v-else class="inline-flex items-center gap-1.5"><StatusMark label="Active" size="sm" />Active</span>
                 </td>
@@ -289,7 +289,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
     <ConfirmDialog
       :open="Boolean(removing)"
       title="Delete this mount"
-      :description="removing ? `${targetOf(removing)} on computer ${removing.host_id}. The computer can no longer reach it.` : ''"
+      :description="removing ? `${targetOf(removing)} on computer ${truncateMiddle(removing.host_id, 6, 4)}. The computer can no longer reach it.` : ''"
       confirm-label="Delete"
       :busy="changeBusy"
       :error="changeError"
@@ -299,7 +299,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
     <ConfirmDialog
       :open="Boolean(revoking)"
       title="Revoke this computer"
-      :description="revoking ? `Computer ${revoking.host_id} on ${node?.label}. Every connection and mount of it stops at once.` : ''"
+      :description="revoking ? `Computer ${truncateMiddle(revoking.host_id, 6, 4)} on ${node?.label}. Every connection and mount of it stops at once.` : ''"
       confirm-label="Revoke"
       :busy="changeBusy"
       :error="changeError"
