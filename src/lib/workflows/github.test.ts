@@ -186,3 +186,12 @@ describe('the releases of a repository', () => {
     await expect(listReleases(where, fetcher)).rejects.toMatchObject({ failure: 'limit' })
   })
 })
+
+describe('a GitHub answer that is no list', () => {
+  it('names what could not be read in plain words, never the parser text', async () => {
+    const page = { body: '<!doctype html><title>Sign in to the network</title>', headers: { 'Content-Type': 'text/html' } }
+    const { fetcher } = fakeFetch({ 'https://api.github.com/orgs/nf-core/repos?per_page=100&page=1': page, 'https://api.github.com/repos/lab/count/releases?per_page=100': { body: '{"message":"x"}' } })
+    await expect(nfcorePipelines(fetcher)).rejects.toThrow('The list of nf-core pipelines could not be read: GitHub sent another page. Try again later, or give the Git address or upload the files.')
+    await expect(listReleases(where, fetcher)).rejects.toThrow('The releases of lab/count could not be read: GitHub sent another page.')
+  })
+})

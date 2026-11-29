@@ -74,7 +74,7 @@ export async function nfcorePipelines(fetcher: Fetcher = fetch, signal?: AbortSi
   const found: Pipeline[] = []
   for (let page = 1; page <= 10; page++) {
     const answer = await read(fetcher, `${API}/orgs/nf-core/repos?per_page=100&page=${page}`, signal, 'nf-core')
-    const repos = (await answer.json()) as GithubRepo[]
+    const repos = await listOf<GithubRepo>(answer, 'The list of nf-core pipelines')
     for (const repo of repos) {
       if (repo.archived || repo.fork || !repo.topics?.includes('pipeline')) continue
       found.push({ name: repo.full_name, repo: repo.name, description: repo.description ?? '', license: repo.license?.spdx_id ?? null, branch: repo.default_branch })
@@ -94,7 +94,7 @@ export interface Release {
 export async function listReleases(where: Repository, fetcher: Fetcher = fetch, signal?: AbortSignal): Promise<Release[]> {
   const named = `${where.owner}/${where.repo}`
   const answer = await read(fetcher, `${API}/repos/${named}/releases?per_page=100`, signal, named)
-  const releases = (await answer.json()) as { tag_name: string; draft?: boolean; prerelease?: boolean }[]
+  const releases = await listOf<{ tag_name: string; draft?: boolean; prerelease?: boolean }>(answer, `The releases of ${named}`)
   return releases.filter((release) => !release.draft && release.tag_name).map((release) => ({ tag: release.tag_name, prerelease: Boolean(release.prerelease) }))
 }
 
@@ -181,6 +181,13 @@ interface TreeEntry {
   mode: string
   type: 'blob' | 'tree' | 'commit'
   size?: number
+}
+
+// A page that is no JSON list (a proxy or sign-in page in between) is named plainly, never as parser text.
+async function listOf<T>(answer: Response, what: string): Promise<T[]> {
+  const list: unknown = await answer.json().catch(() => null)
+  if (Array.isArray(list)) return list as T[]
+  throw new GithubError('refused', `${what} could not be read: GitHub sent another page. Try again later, or give the Git address or upload the files.`)
 }
 
 async function read(fetcher: Fetcher, url: string, signal: AbortSignal | undefined, named: string, ref = '', headers: Record<string, string> = {}): Promise<Response> {
