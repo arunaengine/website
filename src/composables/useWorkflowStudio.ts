@@ -25,6 +25,7 @@ import {
   createWorkflowVersion,
   getTool,
   getWorkflow,
+  getVersionFiles,
   getWorkflowGraph,
   getWorkflowVersion,
   listEdamFormats,
@@ -635,10 +636,21 @@ export function useWorkflowStudio(options: StudioOptions) {
         language.value = 'uwe'
       } }
     }
-    const graph = await getWorkflowGraph(workflowId, read.version, client)
+    // Imported code shows its stored files, as the workflow page's Code section does.
+    const [graph, stored] = await Promise.all([
+      getWorkflowGraph(workflowId, read.version, client),
+      getVersionFiles(workflowId, read.version, client).catch((cause) => apiErrorMessage(cause)),
+    ])
     return { version: read.version, apply: () => {
       reset(blankModel('workflow'), workflowText(blankModel('workflow')), kept, outer)
       serverGraph.value = graph
+      if (typeof stored === 'string') {
+        problems.value = [`The stored files could not be read. ${stored}`]
+        return
+      }
+      files.value = stored.files.map(({ path, content, encoding }) => ({ path, content, encoding }))
+      savedFiles.value = JSON.stringify(files.value)
+      activeFile.value = stored.entrypoint
     } }
   }
 
