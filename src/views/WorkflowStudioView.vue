@@ -740,7 +740,7 @@ const runTarget = computed(() => {
               @condition="(kind: CheckKind) => (conditionForm = { kind, index: null, start: kind === 'starts' || kind === 'one_at_a_time' })"
               @stage="addStage"
             />
-            <div v-if="canEdit" class="surface h-[62dvh] min-h-[420px] p-2">
+            <div v-if="canEdit" class="surface p-2">
               <ToolPalette :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
             </div>
           </aside>

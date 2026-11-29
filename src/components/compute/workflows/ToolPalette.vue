@@ -53,13 +53,13 @@ function showTool(tool: ToolSummary) {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col gap-2">
+  <div class="flex flex-col gap-2">
     <Input v-model="text" type="search" placeholder="Search tools" aria-label="Search tools" class="h-8 text-xs" />
-    <div class="grid grid-cols-2 gap-2">
+    <div class="grid gap-2">
       <Select v-model="language" :options="LANGUAGES" aria-label="Language" class="h-8 text-xs" />
       <Select v-model="curation" :options="CURATIONS" aria-label="Curation" class="h-8 text-xs" />
     </div>
-    <div class="min-h-0 flex-1 overflow-y-auto">
+    <div>
       <ListShell
         :state="catalog.state.value"
         compact
@@ -113,9 +113,9 @@ function showTool(tool: ToolSummary) {
         </template>
       </ListShell>
     </div>
-    <div v-if="editable" class="grid grid-cols-2 gap-2">
-      <Button variant="outline" size="sm" class="text-xs" @click="adding = true">Add a tool</Button>
-      <Button variant="outline" size="sm" class="text-xs" @click="emit('extract')">Extract from a workflow</Button>
+    <div v-if="editable" class="flex flex-wrap gap-2">
+      <Button variant="outline" size="sm" class="grow text-xs" @click="adding = true">Add a tool</Button>
+      <Button variant="outline" size="sm" class="grow text-xs" @click="emit('extract')">Extract from a workflow</Button>
     </div>
     <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />
     <ToolDetailDialog
