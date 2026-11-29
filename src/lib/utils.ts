@@ -89,7 +89,7 @@ export function formatDateTime(at: string | number | Date, utc = false): string 
   return date && `${date}, ${formatClock(at, utc)}`
 }
 
-// Compact elapsed-time label ("42s", "3m 10s", "2h 05m") for run durations.
+// Compact elapsed-time label ("42s", "3m 10s", "2h 05m", "28\u00a0d 0\u00a0h") for run durations.
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return ''
   const s = Math.round(ms / 1000)
@@ -97,7 +97,8 @@ export function formatDuration(ms: number): string {
   const m = Math.floor(s / 60)
   if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`
   const h = Math.floor(m / 60)
-  return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  if (h < 24) return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  return `${Math.floor(h / 24)}\u00a0d ${h % 24}\u00a0h`
 }
 
 export function truncateMiddle(s: string, head = 8, tail = 6) {

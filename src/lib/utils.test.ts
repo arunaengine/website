@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDate, formatDateTime, formatResourceGb } from './utils'
+import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb } from './utils'
 
 describe('formatDateTime', () => {
   it('reads day, short month, year and a 24 hour clock without seconds', () => {
@@ -34,5 +34,19 @@ describe('formatBytes', () => {
   it('keeps the figure and its unit on one line', () => {
     expect(formatBytes(39 * 1024 ** 4)).toBe('39\u00a0TiB')
     expect(formatBytes(0)).toBe('0\u00a0B')
+  })
+})
+
+describe('formatDuration', () => {
+  it('keeps short durations as they were', () => {
+    expect(formatDuration(42_000)).toBe('42s')
+    expect(formatDuration(190_000)).toBe('3m 10s')
+    expect(formatDuration((23 * 60 + 5) * 60_000)).toBe('23h 05m')
+  })
+
+  it('names a wait of a day and more in days and hours', () => {
+    expect(formatDuration(2_421_514_400)).toBe('28\u00a0d 0\u00a0h')
+    expect(formatDuration(24 * 3_600_000)).toBe('1\u00a0d 0\u00a0h')
+    expect(formatDuration((2 * 24 + 5) * 3_600_000 + 59 * 60_000)).toBe('2\u00a0d 5\u00a0h')
   })
 })
