@@ -19,6 +19,7 @@ import { applyUpdate, publicFields, userAttributes, userRoutes, type AccountUpda
 import { groupRoles } from './groups'
 
 const S3_SESSION_MS = 3600_000
+const MAX_S3_SESSIONS = 4
 
 export const accountRoutes: Record<string, Handler> = {
   'POST /access/users/register': (context) => {
@@ -130,6 +131,9 @@ async function createS3Session(context: Context): Promise<Response> {
     expiresAtMs: now + S3_SESSION_MS,
   }
   context.state.s3.set(grant.accessKeyId, grant)
+  // The node keeps at most four sessions per user and group and evicts the oldest.
+  const kept = [...context.state.s3.values()].filter((entry) => entry.userId === person.id && entry.groupId === group.id && entry.nodeSlug === context.node.slug)
+  for (const old of kept.slice(0, Math.max(0, kept.length - MAX_S3_SESSIONS))) context.state.s3.delete(old.accessKeyId)
   return json(s3Session(context, grant), 201)
 }
 

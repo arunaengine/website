@@ -8,6 +8,18 @@ function personId(sim: ReturnType<typeof simulation>, name: string): string {
 }
 
 describe('S3 keys', () => {
+  it('keeps four S3 sessions per user and group on a node and drops the oldest', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const make = async (slug: string, group: string) => (await body(onNode(sim, slug, '/access/s3/sessions', { method: 'POST', token, body: JSON.stringify({ group_id: groupId(sim, group) }) }))).access_key_id as string
+    const made: string[] = []
+    for (let count = 0; count < 5; count++) made.push(await make('n1', 'Plant genomics'))
+    const other = await make('n2', 'Plant genomics')
+    const listed = (await body(onNode(sim, 'n1', '/access/s3/sessions', { token }))).sessions.map((entry: { access_key_id: string }) => entry.access_key_id)
+    expect(listed.sort()).toEqual(made.slice(1).sort())
+    expect((await body(onNode(sim, 'n2', '/access/s3/sessions', { token }))).sessions.map((entry: { access_key_id: string }) => entry.access_key_id)).toEqual([other])
+  })
+
   it('keeps a key on its node until revoked or reset', async () => {
     const sim = simulation()
     const token = tokenOf(sim, 'Lena Fischer')
