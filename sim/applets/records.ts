@@ -7,12 +7,14 @@ import { readJson, signedIn, type Context, type Handler } from '../context'
 import { makeUlid } from '../random'
 import { json, refuse, Refusal } from '../router'
 import { workflowArea } from '../workflows/store'
+import { datasetStore } from '../datasets/store'
 import {
   accessible,
   appletArea,
   appletBody,
   appletsOn,
   canWrite,
+  digestOf,
   fullGrants,
   hostingOf,
   isEmpty,
@@ -155,6 +157,12 @@ async function createApplet(context: Context): Promise<Response> {
     createdBy: person.id, createdAtMs: now, revision: 1, automations: [],
   }
   area.applets.push(applet)
+  // A Dataset of the group keeps its Git repository from its creation; this area holds it from first use.
+  const kept = body.repository ? datasetStore(context.state).documents.get(body.repository) : undefined
+  if (kept && kept.groupId === body.group_id && !area.sources.has(kept.id)) {
+    const head = digestOf(kept.id, 'main')
+    area.sources.set(kept.id, { head, commits: new Map([[head, { 'ro-crate-metadata.json': btoa('{}\n') }]]) })
+  }
   return json(appletBody(context, applet), 201)
 }
 
