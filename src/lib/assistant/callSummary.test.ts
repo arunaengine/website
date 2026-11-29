@@ -32,7 +32,7 @@ describe('callSummary', () => {
   })
 
   it('survives an input that is not an object', () => {
-    expect(callSummary('cancel_job', 'j-1')).toBe('Cancelling job')
+    expect(callSummary('cancel_job', 'j-1')).toBe('Canceling job')
   })
 
   it('treats an inherited object key as no verb', () => {

@@ -108,7 +108,7 @@ async function memberWalk(session) {
   step('run again runs', await page.waitForFunction(started, null, { timeout: 60_000 }).then(() => true, () => false))
   await page.getByRole('button', { name: 'Cancel run' }).click()
   await page.getByRole('button', { name: 'Confirm cancel' }).click()
-  step('cancel stops the run', await shows(page.getByRole('dialog'), 'Cancelled', 30_000))
+  step('cancel stops the run', await shows(page.getByRole('dialog'), 'Canceled', 30_000))
   await shot(session, 'cancelled')
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('button', { name: 'Confirm delete' }).click()

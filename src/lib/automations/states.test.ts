@@ -31,7 +31,7 @@ describe('run states', () => {
   it('uses the words of the run list and reads a rejected step as Rejected', () => {
     const run = (state: AutomationRun['state'], stages: StageRun[]) => ({ state, stages })
     expect(runState(run('succeeded', []))).toEqual({ label: 'Completed', tone: 'done' })
-    expect(runState(run('cancelled', [])).label).toBe('Cancelled')
+    expect(runState(run('cancelled', [])).label).toBe('Canceled')
     expect(runState(run('skipped', []))).toEqual({ label: 'Skipped', tone: 'idle' })
     expect(runState(run('failed', [stage('failed', 'u2')]))).toEqual({ label: 'Rejected', tone: 'failed' })
     expect(runState(run('failed', [stage('failed')])).label).toBe('Failed')

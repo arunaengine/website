@@ -181,7 +181,7 @@ try {
     await attempt(`${label} cancels and repeats a run`, async () => {
       await session.page.getByRole('button', { name: /^Cancel$/ }).click()
       await session.page.getByRole('button', { name: /Cancel run/ }).click()
-      const cancelled = await session.page.getByText(/Cancelled/).first().waitFor({ timeout: 20_000 }).then(() => true, () => false)
+      const cancelled = await session.page.getByText(/Cancell?ed/).first().waitFor({ timeout: 20_000 }).then(() => true, () => false)
       await shot(session, `${label}-run-cancelled`)
       step(`${label} cancels a running run`, cancelled)
       await session.page.getByRole('button', { name: /^Repeat$/ }).click()

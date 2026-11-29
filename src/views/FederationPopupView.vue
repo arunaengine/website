@@ -149,7 +149,7 @@ function errorCode(error: unknown): string | undefined {
 }
 
 function cancel() {
-  if (link.value && request.value) link.value.refuse(request.value, 'Cancelled.')
+  if (link.value && request.value) link.value.refuse(request.value, 'Canceled.')
   window.close()
 }
 

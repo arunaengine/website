@@ -537,14 +537,14 @@ const summary = computed<Summary | null>(() => {
     case 'PAUSED':
       return { tone: 'warning', headline: 'Paused' }
     case 'CANCELING':
-      return { tone: 'warning', headline: 'Cancelling' }
+      return { tone: 'warning', headline: 'Canceling' }
     case 'COMPLETE':
       return { tone: 'success', headline: duration ? `Completed in ${duration}` : 'Completed' }
     case 'EXECUTOR_ERROR':
     case 'SYSTEM_ERROR':
       return { tone: 'error', headline: duration ? `Failed after ${duration}` : 'Failed' }
     case 'CANCELED':
-      return { tone: 'warning', headline: 'Cancelled' }
+      return { tone: 'warning', headline: 'Canceled' }
     case 'PREEMPTED':
       return { tone: 'warning', headline: 'Preempted' }
     default:
