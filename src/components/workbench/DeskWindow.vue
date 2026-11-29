@@ -36,7 +36,7 @@ const emit = defineEmits<{
 
 const desk = useDeskLayouts()
 const kind = computed(() => KINDS[props.spec.kind] ?? null)
-const title = computed(() => props.spec.title ?? kind.value?.name ?? 'Window')
+const title = computed(() => props.spec.title ?? context.fallback.value ?? kind.value?.name ?? 'Window')
 const EDGES: Edges[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
 const context = provideDeskWindow({

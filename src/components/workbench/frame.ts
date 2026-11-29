@@ -23,6 +23,8 @@ export interface WindowContext {
   setTitle: (title: string | null) => void
   /** One short line beside the title, such as "My files"; null shows none. */
   subtitle: Ref<string | null>
+  /** The name shown while the window has no title of its own, such as an element's sentence; null shows the kind's name. */
+  fallback: Ref<string | null>
   /** The content's own entries of the "..." menu, shown above the frame's Move, Resize and Remove. */
   menu: Ref<WindowAction[]>
   /** Buttons beside the title, such as "Add files". Keep them to one or two. */
@@ -38,7 +40,7 @@ const KEY: InjectionKey<WindowContext> = Symbol('desk window')
 
 /** Called by the Desk's window frame: gives its content the window and returns what the content sets. */
 export function provideDeskWindow(frame: WindowFrame): WindowContext {
-  const context: WindowContext = { ...frame, subtitle: ref(null), menu: ref([]), header: ref([]) }
+  const context: WindowContext = { ...frame, subtitle: ref(null), fallback: ref(null), menu: ref([]), header: ref([]) }
   provide(KEY, context)
   return context
 }

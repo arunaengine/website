@@ -66,7 +66,7 @@ export const KINDS: Record<WindowKind, KindInfo> = {
     icon: Hash,
     size: [16, 6, 8, 5],
     tool: false,
-    defaults: () => ({}),
+    defaults: () => ({ expr: "count() from runs\nwhere state = 'Failed'" }),
     component: lazy(() => import('./windows/NumberWindow.vue')),
   },
   chart: {
@@ -82,7 +82,7 @@ export const KINDS: Record<WindowKind, KindInfo> = {
     icon: Table2,
     size: [22, 14, 12, 7],
     tool: false,
-    defaults: () => ({}),
+    defaults: () => ({ expr: 'select name, state, ended\nfrom runs\norder by ended desc\nlimit 10' }),
     component: lazy(() => import('./windows/TableWindow.vue')),
   },
   list: {
