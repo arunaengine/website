@@ -263,8 +263,8 @@ describe('desktop shell', () => {
     expect(portal).not.toContain('Quit Aruna Desktop')
   })
 
-  it('ends every portal page with one line of legal links above the mobile bar', async () => {
-    expect(await renderToString(createSSRApp(AppLayout))).toMatch(/<main[^>]*class="[^"]*pb-20/)
+  it('ends every portal page with one line of legal links above the mobile bar and the assistant button', async () => {
+    expect(await renderToString(createSSRApp(AppLayout))).toMatch(/<main[^>]*class="[^"]*pb-32 md:pb-20/)
 
     legal = [
       { label: 'Imprint', href: 'https://uni.example.org/imprint', external: true },
@@ -275,7 +275,8 @@ describe('desktop shell', () => {
       const line = html.match(/<\/main>(?:<!--.*?-->)?<nav aria-label="Legal" class="([^"]*)">(.*?)<\/nav>/s)
 
       expect(html).not.toMatch(/<main[^>]*class="[^"]*pb-20/)
-      expect(line?.[1]).toContain('pb-20')
+      expect(line?.[1]).toContain('pb-32')
+      expect(line?.[1]).toContain('md:pb-20')
       expect(line?.[2]).toMatch(/href="https:\/\/uni\.example\.org\/imprint"[^>]*>Imprint<\/a>/)
       expect(line?.[2]).toMatch(/href="\/legal\/1"[^>]*>Terms<\/a>/)
     } finally {

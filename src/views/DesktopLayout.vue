@@ -159,7 +159,7 @@ watch(
     <div class="flex min-w-0 flex-1 flex-col">
       <TopBar variant="desktop" />
       <GlobalErrorBanner />
-      <main id="main-content" ref="mainEl" tabindex="-1" class="flex-1 overflow-x-hidden outline-none">
+      <main id="main-content" ref="mainEl" tabindex="-1" class="flex-1 overflow-x-hidden pb-32 outline-none md:pb-20">
         <RealmUnreachable v-if="unreachable" />
         <NodeDown v-else-if="nodeDown" />
         <template v-else>

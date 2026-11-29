@@ -122,8 +122,8 @@ watch(
         id="main-content"
         ref="mainEl"
         tabindex="-1"
-        class="flex-1 overflow-x-hidden outline-none md:pb-0"
-        :class="{ 'pb-20': !legal.length }"
+        class="flex-1 overflow-x-hidden outline-none"
+        :class="{ 'pb-32 md:pb-20': !legal.length }"
       >
         <RealmUnreachable v-if="unreachable" />
         <template v-else>
@@ -134,8 +134,9 @@ watch(
           <FeatureHidden v-else><RouterView /></FeatureHidden>
         </template>
       </main>
-      <!-- One quiet line at the end of every page; on mobile its padding keeps it above the bottom bar. -->
-      <nav v-if="legal.length" aria-label="Legal" class="flex flex-wrap justify-end gap-x-3 px-4 pb-20 pt-6 text-[11px] sm:px-6 md:pb-3">
+      <!-- One quiet line at the end of every page. The room below the content keeps every control
+           clear of the assistant button and, on mobile, of the bottom bar. -->
+      <nav v-if="legal.length" aria-label="Legal" class="flex flex-wrap justify-end gap-x-3 px-4 pb-32 pt-6 text-[11px] sm:px-6 md:pb-20">
         <template v-for="(link, index) in legal" :key="index">
           <a v-if="link.external" :href="link.href" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-muted-foreground/75 hover:underline">{{ link.label }}</a>
           <RouterLink v-else :to="link.href" class="whitespace-nowrap text-muted-foreground/75 hover:underline">{{ link.label }}</RouterLink>
