@@ -278,6 +278,9 @@ export function portalRoutes(): RouteRecordRaw[] {
         { path: 'compute/workflow-starts/:startId', name: 'workflow-start', component: () => import('@/views/WorkflowStartView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/workflow-events/:automationId', name: 'workflow-events', component: () => import('@/views/WorkflowEventsView.vue'), meta: { feature: 'workflows' } },
         { path: 'compute/automations/:automationId/run', name: 'automation-launch', component: () => import('@/views/AutomationLaunchView.vue'), meta: { feature: 'workflows' } },
+        // One applet's workspace; the list is the Applets tab of Compute.
+        { path: 'compute/applets', redirect: { name: 'compute', query: { tab: 'applets' } } },
+        { path: 'compute/applets/:appletId', name: 'applet', component: () => import('@/views/AppletView.vue'), meta: { feature: 'applets' } },
         {
           path: 'compute/jobs/:jobId',
           redirect: (to) => ({ name: 'job', params: { jobId: to.params.jobId } }),
