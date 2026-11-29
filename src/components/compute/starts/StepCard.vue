@@ -53,7 +53,10 @@ const expired = computed(() => waits.value && Boolean(receipt.value.expires_at) 
 // The node's preview is the step's message with its values filled in, as the approver should read it.
 const message = computed(() => receipt.value.preview || (props.step?.kind === 'approval' ? props.step.message : null) || 'A group admin decides whether the next steps run.')
 // A rejection without a note is said by the pill and "Rejected by" already.
-const failure = computed(() => (props.stage.receipt.rejected_by && props.stage.error === 'rejected by approver' ? null : stepError(props.stage)))
+// A step resolved as done keeps the node's old error, but it did not fail.
+const failure = computed(() => (props.stage.state === 'succeeded' || (props.stage.receipt.rejected_by && props.stage.error === 'rejected by approver') ? null : stepError(props.stage)))
+// How a person resolved a step that needed attention; an approval says it by "Approved by".
+const resolved = computed(() => (props.step?.kind === 'approval' ? null : [...props.run.resolutions].reverse().find((entry) => entry.stage === props.stage.name) ?? null))
 const resolvable = computed(() => mayResolveStage(props.run, props.stage, props.access))
 const attention = computed(() => props.stage.state === 'needs_attention')
 const failedTask = useFailedTask(() => (props.stage.state === 'failed' && receipt.value.workflow_run_id ? { runId: receipt.value.workflow_run_id, nodeId: props.hostNode } : null))
@@ -104,6 +107,11 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
       <div v-if="receipt.notified !== null"><dt class="text-xs text-muted-foreground">People notified</dt><dd class="tabular-nums">{{ formatCount(receipt.notified) }}</dd></div>
       <div v-if="receipt.approved_by"><dt class="text-xs text-muted-foreground">Approved by</dt><dd>{{ person(receipt.approved_by) }}</dd></div>
       <div v-if="receipt.rejected_by"><dt class="text-xs text-muted-foreground">Rejected by</dt><dd>{{ person(receipt.rejected_by) }}</dd></div>
+      <div v-if="resolved" data-step-resolved>
+        <dt class="text-xs text-muted-foreground">Resolved</dt>
+        <dd>{{ resolved.done ? 'It happened' : 'It did not happen' }}, by {{ person(resolved.actor) }}, <span class="whitespace-nowrap">{{ formatDateTime(resolved.at) }}</span></dd>
+      </div>
+      <div v-if="resolved?.note" class="min-w-0"><dt class="text-xs text-muted-foreground">Note</dt><dd class="break-words">{{ resolved.note }}</dd></div>
       <div v-if="stage.attempt > 1"><dt class="text-xs text-muted-foreground">Attempt</dt><dd class="tabular-nums">{{ stage.attempt }}</dd></div>
       <div v-if="planned" class="sm:col-span-2 xl:col-span-4"><dt class="text-xs text-muted-foreground">Planned</dt><dd>{{ planned }}</dd></div>
     </dl>

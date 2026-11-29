@@ -209,14 +209,17 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
           <SectionHeading title="Decisions" :icon="Stamp" :count="String(run.resolutions.length)" />
           <div class="surface overflow-x-auto">
             <table class="data-table">
-              <thead><tr><th class="pl-5">Step</th><th>Decision</th><th>By</th><th>Note</th><th class="pr-5">When</th></tr></thead>
+              <thead><tr><th class="pl-5">Step</th><th>Decision</th><th class="hidden sm:table-cell">By</th><th>Note</th><th class="hidden pr-5 sm:table-cell">When</th></tr></thead>
               <tbody>
                 <tr v-for="(entry, index) in run.resolutions" :key="index">
                   <td class="pl-5 text-[13px]">{{ entry.stage }}</td>
-                  <td class="text-[13px]">{{ resolutionWord(entry.stage, entry.done) }}</td>
-                  <td class="text-[13px]">{{ person(entry.actor) }}</td>
+                  <td class="text-[13px]">
+                    {{ resolutionWord(entry.stage, entry.done) }}
+                    <span class="block text-xs text-muted-foreground sm:hidden">By {{ person(entry.actor) }}, {{ formatDateTime(entry.at) }}</span>
+                  </td>
+                  <td class="hidden text-[13px] sm:table-cell">{{ person(entry.actor) }}</td>
                   <td class="text-[13px]"><span v-if="entry.note">{{ entry.note }}</span><span v-else class="text-muted-foreground">No note</span></td>
-                  <td class="whitespace-nowrap pr-5 text-[13px]">{{ formatDateTime(entry.at) }}</td>
+                  <td class="hidden whitespace-nowrap pr-5 text-[13px] sm:table-cell">{{ formatDateTime(entry.at) }}</td>
                 </tr>
               </tbody>
             </table>
