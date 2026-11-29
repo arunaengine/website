@@ -56,6 +56,23 @@ export function rowsThatFit(room: number, bottoms: readonly number[]): { rows: n
   return rows ? { rows, scroll: false } : { rows: 1, scroll: true }
 }
 
+/**
+ * How many cards of `total` fit a window of this size, in px, with `gap` between them; when not all
+ * fit, a line of `more` px says how many are left out.
+ */
+export function cardsThatFit(width: number, height: number, card: { width: number; height: number }, gap: number, more: number, total: number): number {
+  const columns = Math.max(1, Math.floor((width + gap) / (card.width + gap)))
+  const rows = (room: number) => Math.max(0, Math.floor((room + gap) / (card.height + gap)))
+  if (rows(height) * columns >= total) return total
+  return Math.min(total, Math.max(1, rows(height - more) * columns))
+}
+
+/** The rows that fit when a cut list also needs `foot` px for the line that says how many show. */
+export function rowsWithFoot(room: number, bottoms: readonly number[], foot: number): { rows: number; scroll: boolean } {
+  const all = rowsThatFit(room, bottoms)
+  return all.rows < bottoms.length && foot > 0 ? rowsThatFit(room - foot, bottoms) : all
+}
+
 /** "Marburg storage did not answer.", a short form, and the least form under "Not known": the names alone. */
 export function missingLines(missing: readonly string[]): { full: string; short: string; least: string } {
   if (!missing.length) return { full: '', short: '', least: '' }

@@ -20,7 +20,7 @@ import { formatNumber } from '@/lib/utils'
 import { replacing, useElementWindow } from '../element'
 import { evaluate, printExpression, type Row } from '../expression'
 import { CHIPS, RUN_SOURCES, chipCounts, chipOf, pickedChip, withChip, withoutState, type ChipKey } from '../elements/list'
-import { rowsThatFit } from '../elements/fit'
+import { rowsThatFit, rowsWithFoot } from '../elements/fit'
 import { useBoxSize } from '../measure'
 import { thingOf, useSourceRows, type RowThing } from '../sources'
 import ElementTools from '../elements/ElementTools.vue'
@@ -79,6 +79,8 @@ const area = ref<HTMLElement | null>(null)
 const box = useBoxSize(area)
 /** Rows drawn at most while the window measures them; a window never holds more. */
 const MEASURED = 60
+/** The height of the foot line, in px. */
+const FOOT = 32
 const fitted = ref(MEASURED)
 const measuring = ref(false)
 // A window too low for one row under the chips leaves the chips out first.
@@ -104,7 +106,8 @@ watch([() => rows.value.length, box.width, box.height, bounded, () => settings.v
     found = await heights()
   }
   if (!found) return
-  fitted.value = rowsThatFit(area.value!.clientHeight, found).rows
+  // A cut list on a narrow window says how many show in its foot, which is not there yet.
+  fitted.value = rowsWithFoot(area.value!.clientHeight, found, !beside.value && !foot.value && !recordError.value ? FOOT : 0).rows
   measuring.value = false
 }, { flush: 'post' })
 const page = ref(1)

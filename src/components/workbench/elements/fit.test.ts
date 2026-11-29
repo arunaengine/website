@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitNumber, missingLines, rowsThatFit, type NumberParts } from './fit'
+import { cardsThatFit, fitNumber, missingLines, rowsThatFit, rowsWithFoot, type NumberParts } from './fit'
 
 const parts = (over: Partial<NumberParts> = {}): NumberParts => ({ value: 36, line: 32, shortLine: 32, leastLine: 16, guard: true, sentence: 32, gap: 4, padding: 16, ...over })
 
@@ -53,5 +53,26 @@ describe('the line of nodes that did not answer', () => {
   it('names every node, and the first one in its short form', () => {
     expect(missingLines(['Marburg storage'])).toEqual({ full: 'Marburg storage did not answer.', short: 'Marburg storage did not answer.', least: 'Marburg storage' })
     expect(missingLines(['A', 'B', 'C'])).toEqual({ full: 'A, B and C did not answer.', short: 'A and 2 more did not answer.', least: 'A and 2 more' })
+  })
+})
+
+describe('a cut list with its foot', () => {
+  it('keeps room for the line that says how many rows show', () => {
+    const bottoms = [50, 100, 150, 200]
+    expect(rowsWithFoot(160, bottoms, 32)).toEqual({ rows: 2, scroll: false })
+    expect(rowsWithFoot(200, bottoms, 32)).toEqual({ rows: 4, scroll: false })
+    expect(rowsWithFoot(160, bottoms, 0)).toEqual({ rows: 3, scroll: false })
+  })
+})
+
+describe('the Create window', () => {
+  const card = { width: 192, height: 54 }
+  it('shows every card that fits and leaves room for the line that counts the rest', () => {
+    expect(cardsThatFit(420, 200, card, 8, 24, 4)).toBe(4)
+    expect(cardsThatFit(420, 116, card, 8, 24, 4)).toBe(4)
+    expect(cardsThatFit(420, 100, card, 8, 24, 4)).toBe(2)
+    expect(cardsThatFit(200, 116, card, 8, 24, 4)).toBe(1)
+    expect(cardsThatFit(200, 148, card, 8, 24, 4)).toBe(2)
+    expect(cardsThatFit(200, 30, card, 8, 24, 4)).toBe(1)
   })
 })

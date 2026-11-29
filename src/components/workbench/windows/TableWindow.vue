@@ -87,10 +87,11 @@ const aside = computed(() => cut.value && roomy.value && wide.value)
 watch([cut, fitted, result, aside], () => {
   win.subtitle.value = aside.value ? `${formatCount(fitted.value!)} of ${rowsWord(result.value!.rows.length)}` : null
 }, { immediate: true })
+// One count of rows per window: beside the title when the window cuts its rows, else in the foot.
 const foot = computed(() => {
   const found = result.value
-  if (!found) return ''
-  if (cut.value && !aside.value) return `${formatCount(fitted.value!)} of ${rowsWord(found.rows.length)} shown`
+  if (!found || aside.value) return ''
+  if (cut.value) return `${formatCount(fitted.value!)} of ${rowsWord(found.rows.length)} shown`
   const shownRows = found.rows.length < found.count ? `${formatCount(found.rows.length)} of ${rowsWord(found.count)}` : rowsWord(found.count)
   return found.matched < found.total && view.checked.value?.group === null ? `${shownRows}, from ${formatCount(found.total)}` : shownRows
 })
@@ -126,7 +127,7 @@ const partialLine = computed(() => (view.missing.value.length ? `${missingLines(
         </tbody>
       </table>
       <ListPager v-if="full && result.rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="result.rows.length" />
-      <p class="px-4 py-2 text-xs text-muted-foreground" data-foot>{{ foot }}</p>
+      <p v-if="foot" class="px-4 py-2 text-xs text-muted-foreground" data-foot>{{ foot }}</p>
     </template>
     <StageNote v-else-if="view.stage.value.stage !== 'shown'" :stage="view.stage.value" />
   </div>

@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 import { useCatalogKinds } from './catalog'
 
 /** `compact`: the smaller cells of the Desk's Create window. `start` opens that entry once it is offered. */
-const props = defineProps<{ compact?: boolean; start?: string }>()
+const props = defineProps<{ compact?: boolean; start?: string; limit?: number }>()
 const emit = defineEmits<{ (e: 'count', value: number): void; (e: 'started'): void }>()
 
 interface Entry {
@@ -79,7 +79,7 @@ const solo = (index: number) => !props.compact && index === entries.value.length
   <div v-if="entries.length" class="@container">
     <div :class="gridClass" :style="{ '--cells': entries.length }" data-create-cards>
       <button
-        v-for="(entry, index) in entries"
+        v-for="(entry, index) in entries.slice(0, limit ?? entries.length)"
         :key="entry.key"
         type="button"
         :data-create="entry.key"
