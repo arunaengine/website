@@ -379,6 +379,21 @@ export function advance(context: Context, firing: FiringEntry) {
   firing.updatedAtMs = now
 }
 
+/** `{{trigger.<key>}}` of a start by hand, as run_stage.rs renders it: a whole string keeps the value's type. */
+function rendered(raw: string, event: Record<string, unknown>): Record<string, unknown> {
+  const vars = (event.kind === 'manual' && event.values && typeof event.values === 'object' ? event.values : {}) as Record<string, unknown>
+  const text = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
+  const swap = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(swap)
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, swap(inner)]))
+    if (typeof value !== 'string') return value
+    const whole = /^\{\{trigger\.(\w+)\}\}$/.exec(value)
+    if (whole && whole[1]! in vars) return vars[whole[1]!]
+    return value.replace(/\{\{trigger\.(\w+)\}\}/g, (found, key: string) => (key in vars ? text(vars[key]) : found))
+  }
+  return swap(JSON.parse(raw)) as Record<string, unknown>
+}
+
 function startStage(context: Context, firing: FiringEntry, stage: StageRun, spec: Spec['stages'][number]) {
   const { state } = context
   const automation = workflowArea(state).automations.find((entry) => entry.id === firing.automationId)!
@@ -387,7 +402,7 @@ function startStage(context: Context, firing: FiringEntry, stage: StageRun, spec
       group_id: firing.groupId,
       workflow_id: String(spec.workflow_id),
       version: String(spec.version),
-      values: JSON.parse(String(spec.values_json ?? '{}')),
+      values: rendered(String(spec.values_json ?? '{}'), firing.triggerEvent),
       output: { bucket: String(spec.output_bucket), prefix: spec.output_prefix ? String(spec.output_prefix) : undefined },
     }
     try {

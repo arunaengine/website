@@ -56,6 +56,16 @@ describe('kept events', () => {
 })
 
 describe('runs', () => {
+  it('fills the values of a start by hand into its run step', async () => {
+    const view = world()
+    const hello = await named(view, 'Say hello on demand')
+    const stored = workflowArea(view.sim.state).automations.find((entry) => entry.id === hello.automation_id)!
+    Object.assign(stored.spec.stages[0]!, { values_json: JSON.stringify({ message: '{{trigger.greeting}}', note: 'For {{trigger.count}} people', missing: '{{trigger.other}}' }) })
+    const run = (await view.on(`/compute/automations/${hello.automation_id}/start`, { token: view.lena, ...post({ values: { greeting: 'Good morning', count: 3 } }) })).body as Run & { stages: Array<{ receipt: { workflow_run_id: string } }> }
+    const started = workflowArea(view.sim.state).runs.find((entry) => entry.id === run.stages[0]!.receipt.workflow_run_id)
+    expect(started?.values).toEqual({ message: 'Good morning', note: 'For 3 people', missing: '{{trigger.other}}' })
+  })
+
   it('rejects a step with the node text, resumes the rejected run and asks again', async () => {
     const view = world()
     const review = await named(view, 'Count genes in office hours')
