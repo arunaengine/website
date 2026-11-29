@@ -38,6 +38,7 @@ const s3 = useS3()
 const columns = computed(() => sheetColumns(props.field.sheetSchema))
 const extraColumns = computed(() => columns.value.filter((column) => column.role === 'text'))
 const rows = ref<SheetRow[]>([])
+const fills = ref<Record<string, string>>({})
 const skipped = ref(0)
 const path = ref('')
 const first = computed(() => rows.value[0]?.first ?? null)
@@ -52,6 +53,7 @@ watch(() => [props.open, props.files] as const, ([open]) => {
   if (!open) return
   const paired = pairReads(props.files)
   rows.value = paired.rows
+  fills.value = {}
   skipped.value = paired.skipped.length
   const key = paired.rows[0]?.first.key ?? ''
   path.value = `${key.slice(0, key.lastIndexOf('/') + 1)}samplesheet-${stamp()}.csv`
@@ -67,6 +69,12 @@ function setSample(row: SheetRow, value: string | number) {
 }
 function setCell(row: SheetRow, name: string, value: string | number) {
   row.cells = { ...row.cells, [name]: String(value) }
+}
+// One value for every row that has none yet, column by column; filled rows keep theirs.
+function fillColumn(name: string) {
+  const value = (fills.value[name] ?? '').trim()
+  if (!value) return
+  for (const row of rows.value) if (!(row.cells[name] ?? '').trim()) setCell(row, name, value)
 }
 const choiceOptions = (choices: string[]) => choices.map((choice) => ({ value: choice, label: choice }))
 const fileName = (pin: PinnedInput | null) => (pin ? pin.key.split('/').pop() ?? pin.key : '')
@@ -153,6 +161,27 @@ async function save() {
           </tbody>
         </table>
         <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
+      </div>
+      <div v-if="rows.length > 1 && extraColumns.length" class="space-y-2" data-fill-columns>
+        <div v-for="column in extraColumns" :key="column.name" class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-muted-foreground">{{ column.name }} for every row without one</span>
+          <Select
+            v-if="column.choices"
+            :model-value="fills[column.name] ?? ''"
+            :options="choiceOptions(column.choices)"
+            :aria-label="`${column.name} for every row without one`"
+            class="h-8 w-36 text-xs"
+            @update:model-value="(value: string) => (fills = { ...fills, [column.name]: value })"
+          />
+          <Input
+            v-else
+            :model-value="fills[column.name] ?? ''"
+            class="h-8 w-36 text-xs"
+            :aria-label="`${column.name} for every row without one`"
+            @update:model-value="(value: string | number) => (fills = { ...fills, [column.name]: String(value) })"
+          />
+          <Button v-if="(fills[column.name] ?? '').trim()" variant="outline" size="sm" @click="fillColumn(column.name)">Fill</Button>
+        </div>
       </div>
       <Notice v-if="problems.length" tone="error" :lines="problems.map((problem) => (problem.row === null ? problem.message : `Row ${problem.row + 1}: ${problem.message}`))" />
       <label class="grid gap-1 text-sm">
