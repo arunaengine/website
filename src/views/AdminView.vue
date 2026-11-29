@@ -29,6 +29,8 @@ import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { useRouteTab } from '@/composables/useRouteTab'
+import { hasRealmGrant } from '@/composables/aruna/identity'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { adminTabs } from '@/views/adminTabs'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAruna } from '@/composables/useAruna'
@@ -80,6 +82,7 @@ const tab = useRouteTab(
   tabs.map((entry) => entry.id),
   'realm',
 )
+const activeGroup = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value))
 // The docs button follows the open tab; a tab without a fitting topic shows none.
 const TAB_DOCS: Record<string, { topic: string; section?: string }> = {
   groups: { topic: 'realm-nodes-groups', section: 'Groups own your work' },
@@ -286,6 +289,16 @@ async function save() {
         <Skeleton class="mx-auto h-4 w-44" />
         <Skeleton class="mx-auto h-3 w-64" />
       </section>
+    </div>
+
+    <!-- The feature policy reads with READ on the realm configuration; others see their group's features. -->
+    <div v-else-if="!isRealmAdmin && isAuthenticated && tab === 'portal-features'" class="w-full px-4 sm:px-6 py-8">
+      <FeatureDefaults v-if="hasRealmGrant('admin/config', 'Read')" read-only />
+      <EmptyState v-else title="Only realm admins set the feature policy" description="You can see what is on for your group on each node, and why.">
+        <Button v-if="activeGroup" as-child>
+          <RouterLink :to="{ name: 'group', params: { id: activeGroup.id }, query: { tab: 'features' } }">Features of {{ activeGroup.name }}</RouterLink>
+        </Button>
+      </EmptyState>
     </div>
 
     <div v-else-if="!isRealmAdmin" class="w-full px-4 sm:px-6 py-8">
