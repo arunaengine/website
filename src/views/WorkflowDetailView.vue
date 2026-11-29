@@ -22,7 +22,7 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout } from '@/composables/useWorkflowStudio'
-import { ApiError, apiErrorMessage } from '@/lib/api'
+import { ApiError, failureText } from '@/lib/api'
 import {
   checkWorkflowVersion,
   getWorkflow,
@@ -100,11 +100,11 @@ async function load() {
     const [checked, stored, shape] = await Promise.all([
       checkWorkflowVersion(target, chosen, api, active.signal).catch(() => null),
       getVersionFiles(target, chosen, api, undefined, active.signal).catch((cause) => {
-        if (current()) filesError.value = apiErrorMessage(cause)
+        if (current()) filesError.value = failureText(cause)
         return null
       }),
       getWorkflowGraph(target, chosen, api, active.signal).catch((cause) => {
-        if (current()) graphError.value = apiErrorMessage(cause)
+        if (current()) graphError.value = failureText(cause)
         return null
       }),
     ])
@@ -116,7 +116,7 @@ async function load() {
   } catch (cause) {
     if (!current() || active.signal.aborted) return
     state.value = 'error'
-    error.value = apiErrorMessage(cause)
+    error.value = failureText(cause)
     missing.value = cause instanceof ApiError && cause.status === 404
   }
 }
