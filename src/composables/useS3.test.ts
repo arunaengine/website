@@ -19,6 +19,7 @@ const realmInfo = ref({
     },
   ],
 })
+const userInfo = ref({ groups: [{ group_id: 'group-a', roles: [{ role_id: 'user', name: 'user', permissions: { '/realm-a/g/group-a/data/**': 'Write' } }] }] })
 const apiRequest = vi.fn()
 
 let sessionModule: typeof import('./useS3')
@@ -80,7 +81,7 @@ beforeAll(async () => {
     value: { localStorage: startupLocal, sessionStorage: startupSession },
   })
   vi.doMock('./useAruna', () => ({
-    useAruna: () => ({ nodeInfo, realmInfo, authToken, apiBaseUrl, currentUser }),
+    useAruna: () => ({ nodeInfo, realmInfo, authToken, apiBaseUrl, currentUser, userInfo }),
   }))
   vi.doMock('@/lib/api', () => ({ apiRequest }))
   sessionModule = await import('./useS3')
@@ -484,6 +485,21 @@ describe('session restrictions', () => {
 
     expect(s3.canWrite('bucket-a', 'ordinary.txt', null)).toBe(true)
     expect(s3.canDeletePrefix('bucket-a', '', null)).toBe(false)
+  })
+
+  it('reads only for a viewer, whose session the node leaves unrestricted', async () => {
+    await s3.activateContext(null, 'group-a')
+    expect(s3.canWritePrefix('bucket-a', '', null)).toBe(true)
+    const writer = userInfo.value
+    userInfo.value = { groups: [{ group_id: 'group-a', roles: [{ role_id: 'viewer', name: 'viewer', permissions: { '/realm-a/g/group-a/data/**': 'Read' } }] }] }
+    try {
+      expect(s3.canRead('bucket-a', 'object.txt', null)).toBe(true)
+      expect(s3.canWrite('bucket-a', 'object.txt', null)).toBe(false)
+      expect(s3.canWritePrefix('bucket-a', '', null)).toBe(false)
+      expect(s3.canDeletePrefix('bucket-a', 'folder/', null)).toBe(false)
+    } finally {
+      userInfo.value = writer
+    }
   })
 })
 
