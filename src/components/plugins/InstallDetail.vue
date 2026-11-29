@@ -29,6 +29,7 @@ import { sessionEpoch } from '@/composables/aruna/state'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { dropJob, getDelivery, getInstall, listRuns, listWork, retryRun, type InstallView, type RunView, type WorkView } from '@/lib/api/plugins'
 import { formatCount } from '@/lib/formatCount'
+import { belowGroup } from '@/lib/plugins/rules'
 import { gapReason, INSTALL_STATES, installKey, refusalText, runState, RUN_CHIPS, slotName, triggerList, triggerWord, uncertain, workKind } from '@/lib/plugins/words'
 import { toneVariant } from '@/lib/stateBadge'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
@@ -238,7 +239,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
                     <p v-if="entry.waits_for" class="text-xs text-muted-foreground">Its job finished, but run {{ truncateMiddle(entry.waits_for, 6, 4) }} did not succeed, so the follow-up run waits. Retry that run, or skip the follow-up.</p>
                   </td>
                   <td class="whitespace-nowrap"><Badge :variant="toneVariant(runState(entry.state).tone)" size="sm">{{ runState(entry.state).label }}</Badge></td>
-                  <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell" :title="entry.target ?? undefined">{{ entry.target ? truncateMiddle(entry.target, 14, 18) : 'Not stated' }}</td>
+                  <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell" :title="entry.target ?? undefined">{{ entry.target ? truncateMiddle(belowGroup(entry.target, group), 14, 18) : 'Not stated' }}</td>
                   <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ formatDateTime(entry.created_ms) }}</td>
                   <td class="whitespace-nowrap pr-3 text-right">
                     <ActionMenu :name="`work ${truncateMiddle(entry.id, 6, 4)}`" :groups="[[{ key: 'run', label: 'Open the run', icon: Play }], entry.waits_for ? [{ key: 'skip', label: 'Skip the follow-up run', icon: SkipForward }] : []]" @pick="(key) => (key === 'skip' ? (skipping = entry) : showRun(entry.run))" />

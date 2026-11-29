@@ -133,7 +133,7 @@ async function install(session, plant) {
   await dialog(page).getByRole('button', { name: 'Install in Plant genomics' }).click()
   await idle()
   const form = dialog(page)
-  step('the install asks for the setting the node names', await form.locator('[data-setting="channel"]').isVisible() && await form.getByText('Enter a value for Channel.').isVisible())
+  step('the install asks for the setting the node names, without an error before any input', await form.locator('[data-setting="channel"]').isVisible() && (await form.locator('[data-problem]').count()) === 0)
   await form.locator('[data-setting="channel"]').fill('#plant-data')
   await form.getByRole('button', { name: /^Check$/ }).click()
   await idle()

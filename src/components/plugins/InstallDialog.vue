@@ -81,7 +81,7 @@ function start() {
   slots.value = resume ? Object.fromEntries(resume.summary.secrets.map((line) => [line.slot, line.kind])) : {}
   digest.value ||= versions.value.get(name.value)?.[0]?.digest ?? ''
   reset()
-  void check()
+  void check(true)
 }
 
 async function readSecrets() {
@@ -112,13 +112,13 @@ function pickPlugin(value: string) {
   chosen.value = {}
   slots.value = {}
   reset()
-  void check()
+  void check(true)
 }
 
 function pickVersion(value: string) {
   digest.value = value
   reset()
-  void check()
+  void check(true)
 }
 
 function body(): InstallBody {
@@ -140,7 +140,8 @@ const secretFields = computed(() => Object.entries(slots.value).map(([slot, kind
   return { slot, kind, fitting, value, help, missing: secrets.value !== null && !fitting.length }
 }))
 
-async function check() {
+/** `quiet`: the check on opening only reveals the fields the node asks for, without an error. */
+async function check(quiet = false) {
   const mine = ++round
   const epoch = sessionEpoch.value
   if (!name.value || !digest.value) return
@@ -163,7 +164,8 @@ async function check() {
     }
   } catch (cause) {
     if (mine !== round || epoch !== sessionEpoch.value) return
-    if (refuseSetting(cause)) return void check()
+    if (refuseSetting(cause)) return void check(quiet)
+    if (quiet && settingRefusal(cause)?.why === 'missing') return
     bad.value = badField(cause)
     // A slot without its secret says so once, under its field.
     const unbound = bad.value !== null && bad.value in slots.value && !chosen.value[bad.value]
@@ -297,7 +299,7 @@ function readAgain() {
         <Button variant="outline" size="sm" @click="emit('update:open', false)">Cancel</Button>
         <Button v-if="unconfirmed" size="sm" @click="readAgain">Read again</Button>
         <template v-else>
-          <Button v-if="!checked" variant="outline" size="sm" :disabled="busy || !name" @click="check"><Spinner v-if="busy" class="size-3.5" /> Check</Button>
+          <Button v-if="!checked" variant="outline" size="sm" :disabled="busy || !name" @click="check()"><Spinner v-if="busy" class="size-3.5" /> Check</Button>
           <Button v-if="checked" size="sm" :disabled="!canInstall" @click="install"><Spinner v-if="busy" class="size-3.5" /> Install</Button>
         </template>
       </div>
