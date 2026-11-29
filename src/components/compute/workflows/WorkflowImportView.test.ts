@@ -1,0 +1,244 @@
+import { defineComponent, h, ref } from 'vue'
+import * as VueRuntime from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
+import * as PagedList from '@/composables/usePagedList'
+import { ApiError } from '@/lib/api/client'
+import * as Github from '@/lib/workflows/github'
+import * as ImportFiles from '@/lib/workflows/importFiles'
+import * as Utils from '@/lib/utils'
+
+const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
+const Empty = defineComponent(() => () => null)
+const Field = (tag: string) => defineComponent({
+  props: { modelValue: [String, Number] },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => h(tag, { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+const OptionToggle = defineComponent({
+  props: { modelValue: String, options: Array },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('div', (props.options as { value: string; label: string }[]).map((option) => h('button', { onClick: () => emit('update:modelValue', option.value) }, option.label))),
+})
+const DetailList = defineComponent({
+  props: { items: Array },
+  setup: (props) => () => h('dl', (props.items as { label: string; value: string }[]).map((item) => h('div', `${item.label}: ${item.value}`))),
+})
+const Panel = defineComponent({ props: { open: Boolean }, setup: (props, { slots }) => () => (props.open ? h('section', [slots.default?.()]) : null) })
+const pipeline = { name: 'nf-core/demo', repo: 'demo', description: 'A small demo pipeline.', license: 'MIT', branch: 'master' }
+const NfcorePicker = defineComponent({ emits: ['pick'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('pick', pipeline) }, 'Pick demo') })
+let chosenBucket: { bucket: string; nodeId: string; groupId: string } | null = null
+const BucketChooser = defineComponent({ emits: ['choose'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('choose', chosenBucket) }, 'Pick bucket') })
+
+const COMMIT = 'c'.repeat(40)
+const groupId = ref<string | null>('g1')
+const sessionEpoch = ref(1)
+const writable = ref(true)
+const features = ref<Record<string, { state: string; reason: string }>>({})
+const route = { query: {} as Record<string, string> }
+const nodeClientReady = vi.fn(async (node: string | null) => ({ node }))
+const createWorkflow = vi.fn(async (..._args: unknown[]) => ({ workflow_id: 'wf-1', version: '1' }))
+const checkWorkflowVersion = vi.fn(async (..._args: unknown[]) => ({ ok: true, diagnostics: [] }))
+const validateWorkflow = vi.fn(async (..._args: unknown[]) => ({ check: { ok: true, diagnostics: [] }, graph: { nodes: [{ id: 'a', kind: 'step', label: 'FASTQC' }], edges: [], complete: true } }))
+const listFiles = vi.fn(async (..._args: unknown[]): Promise<Github.FileList> => ({ commit: COMMIT, files: [{ path: 'main.nf', size: 30 }, { path: 'conf/base.config', size: 10 }], bytes: 40 }))
+const fetchFiles = vi.fn(async (_where: unknown, _list: unknown, _folder: unknown, progress: (done: number) => void) => {
+  progress(1)
+  progress(2)
+  return [{ path: 'main.nf', content: 'workflow {}' }, { path: 'conf/base.config', content: 'x' }]
+})
+
+const Outcome = compileClientComponent(new URL('./ImportOutcome.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': { RouterLink: Plain('a') },
+  '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/DetailList.vue': moduleDefault(DetailList),
+  '@/components/ui/ExternalLink.vue': moduleDefault(Empty),
+  '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) })),
+  '@/lib/formatCount': { formatCount: (count: number) => String(count) },
+  '@lucide/vue': { Workflow: Empty },
+})
+
+const View = compileClientComponent(new URL('../../../views/WorkflowImportView.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': { RouterLink: Plain('a'), useRoute: () => route },
+  '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/BucketChooser.vue': moduleDefault(BucketChooser),
+  '@/components/compute/workflows/ImportOutcome.vue': moduleDefault(Outcome),
+  '@/components/compute/workflows/NfcorePicker.vue': moduleDefault(NfcorePicker),
+  '@/components/compute/workflows/UploadedFiles.vue': moduleDefault(Empty),
+  '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/DetailDialog.vue': moduleDefault(Panel),
+  '@/components/ui/DetailList.vue': moduleDefault(DetailList),
+  '@/components/ui/ExternalLink.vue': moduleDefault(Empty),
+  '@/components/ui/Input.vue': moduleDefault(Field('input')),
+  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/OptionToggle.vue': moduleDefault(OptionToggle),
+  '@/components/ui/Progress.vue': moduleDefault(Empty),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) })),
+  '@/components/ui/Select.vue': moduleDefault(Field('select')),
+  '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/components/ui/Textarea.vue': moduleDefault(Field('textarea')),
+  '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(), featureAnswer: () => ({ features: features.value }) },
+  '@/composables/aruna/state': { nodeClientReady },
+  '@/composables/useAruna': { useAruna: () => ({ sessionEpoch, myGroups: ref([{ id: 'g1', name: 'Plant genomics' }, { id: 'g2', name: 'Soil' }]) }) },
+  '@/composables/useGroupSelection': { activeGroupId: groupId },
+  '@/composables/usePagedList': PagedList,
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-1' }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: (id: string) => writable.value && Boolean(id) }) },
+  '@/composables/useWorkflowStudio': { ENTRYPOINTS: { nextflow: 'main.nf' } },
+  '@/lib/api': { ApiError, apiErrorMessage: (cause: Error) => cause.message },
+  '@/lib/api/workflows': { checkWorkflowVersion, createWorkflow, validateWorkflow, languageLabel: (language: string) => language, WORKFLOW_LANGUAGES: [{ value: 'nextflow', label: 'Nextflow' }] },
+  '@/lib/workflows/github': { ...Github, listFiles, fetchFiles },
+  '@/lib/workflows/importFiles': ImportFiles,
+  '@/lib/formatCount': { formatCount: (count: number) => String(count) },
+  '@/lib/utils': Utils,
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+})
+
+const text = (root: Parameters<typeof content>[0]) => content(root).replace(/\s+/g, ' ')
+const has = (root: Parameters<typeof content>[0], label: string) => nodes(root).some((node) => node.tag === 'button' && content(node).trim().startsWith(label))
+
+async function chooseGithub(root: Parameters<typeof content>[0], url = 'https://github.com/lab/count-reads') {
+  await click(button(root, 'Git URL'))
+  await typeValue(element(root, (node) => node.props.placeholder === 'https://github.com/nf-core/rnaseq'), url)
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  groupId.value = 'g1'
+  sessionEpoch.value = 1
+  writable.value = true
+  features.value = { workflows: { state: 'on', reason: 'default' } }
+  route.query = {}
+  chosenBucket = null
+})
+
+describe('importing from a GitHub repository', () => {
+  it('reads the files, has the node check them, pins the commit and sends the import once as uploaded files', async () => {
+    const { root, errors } = await mountApp(View)
+    await chooseGithub(root)
+    await click(button(root, 'Check'))
+    await flush()
+
+    expect(listFiles).toHaveBeenCalledWith({ owner: 'lab', repo: 'count-reads' }, '', '', fetch, expect.any(AbortSignal))
+    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', files: expect.any(Array), entrypoint: 'main.nf' }, { node: null }, expect.any(AbortSignal))
+    expect(text(root)).toContain(`Commit: ${COMMIT}`)
+    expect(text(root)).toContain('Ready to import')
+    expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('Count reads')
+
+    await click(button(root, 'Import'))
+    await flush()
+    expect(createWorkflow).toHaveBeenCalledTimes(1)
+    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ group_id: 'g1', name: 'Count reads', language: 'nextflow', upload: { files: expect.any(Array), entrypoint: 'main.nf' } }), { node: null })
+    expect(text(root)).toContain('Count reads is imported.')
+    expect(text(root)).toContain(`From: github.com/lab/count-reads, commit ${COMMIT.slice(0, 12)}`)
+    expect(errors).toEqual([])
+  })
+
+  it('takes nf-core pipelines from their list, with the description as it states it', async () => {
+    const { root } = await mountApp(View)
+    await click(button(root, 'Pick demo'))
+    await typeValue(element(root, (node) => node.props.placeholder === 'Newest release'), '1.2.0')
+    await click(button(root, 'Check'))
+    await flush()
+    expect(listFiles).toHaveBeenCalledWith({ owner: 'nf-core', repo: 'demo' }, '1.2.0', '', fetch, expect.any(AbortSignal))
+    expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('nf-core/demo')
+    expect(element(root, (node) => node.props.placeholder === 'Not stated').props.value).toBe('A small demo pipeline.')
+  })
+
+  it('shows a refusal of GitHub as it is and fetches nothing more', async () => {
+    listFiles.mockRejectedValueOnce(new Github.GithubError('large', 'These files hold 70 MiB. The node takes at most 64 MiB of workflow files.'))
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await click(button(root, 'Check'))
+    await flush()
+    expect(content(root)).toContain('These files hold 70 MiB.')
+    expect(fetchFiles).not.toHaveBeenCalled()
+    expect(validateWorkflow).not.toHaveBeenCalled()
+    expect(element(root, (node) => content(node).trim() === 'Import').props.disabled).toBe(true)
+  })
+
+  it('drops files that arrive after the group changed', async () => {
+    let release: (files: { path: string; content: string }[]) => void = () => {}
+    fetchFiles.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    void click(button(root, 'Check'))
+    await flush()
+    groupId.value = 'g2'
+    await flush()
+    release([{ path: 'main.nf', content: 'workflow {}' }])
+    await flush()
+    expect(validateWorkflow).not.toHaveBeenCalled()
+    expect(text(root)).not.toContain('Ready to import')
+  })
+
+  it('says the node refused a request above its body limit', async () => {
+    validateWorkflow.mockRejectedValueOnce(new ApiError(413, '413 Payload Too Large'))
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await click(button(root, 'Check'))
+    await flush()
+    expect(text(root)).toContain('The node takes fewer bytes in one request than these files hold.')
+  })
+})
+
+describe('the outcome of an import', () => {
+  it('shows an answer that did not come as not confirmed and never sends it again', async () => {
+    createWorkflow.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await click(button(root, 'Check'))
+    await flush()
+    await click(button(root, 'Import'))
+    await flush()
+    expect(createWorkflow).toHaveBeenCalledTimes(1)
+    expect(text(root)).toContain('The node did not confirm the import of Count reads. It may be stored, or not.')
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Import')).toBe(false)
+  })
+
+  it('sends a bucket import to the node that holds the bucket, checked there', async () => {
+    chosenBucket = { bucket: 'pipelines', nodeId: 'node-3', groupId: 'g1' }
+    const { root } = await mountApp(View)
+    await click(button(root, 'From a bucket'))
+    await click(button(root, 'Choose bucket'))
+    await click(button(root, 'Pick bucket'))
+    await typeValue(element(root, (node) => node.props.placeholder === 'workflows/rnaseq/'), 'count-reads/')
+    expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('Count reads')
+    await click(button(root, 'Import'))
+    await flush()
+    expect(nodeClientReady).toHaveBeenCalledWith('node-3', 1)
+    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ objects: { bucket: 'pipelines', prefix: 'count-reads/', entrypoint: undefined } }), { node: 'node-3' })
+    expect(validateWorkflow).not.toHaveBeenCalled()
+  })
+})
+
+describe('who may import', () => {
+  it('offers no import and reads nothing from GitHub without write access', async () => {
+    writable.value = false
+    const { root } = await mountApp(View)
+    expect(text(root)).toContain('You need write access in Plant genomics to import workflows.')
+    expect(has(root, 'Pick demo')).toBe(false)
+    expect(has(root, 'Check')).toBe(false)
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Import')).toBe(false)
+  })
+
+  it('says when workflows are off for the group', async () => {
+    features.value = { workflows: { state: 'off', reason: 'group' } }
+    const { root } = await mountApp(View)
+    expect(text(root)).toContain('Workflows are turned off for Plant genomics. Nothing can be imported or started.')
+    expect(has(root, 'Check')).toBe(false)
+  })
+
+  it('says in one line why WorkflowHub and other Git servers need the node', async () => {
+    const { root } = await mountApp(View)
+    await click(button(root, 'WorkflowHub'))
+    expect(text(root)).toContain('WorkflowHub cannot be read from the portal, and this node does not fetch from it yet.')
+    await chooseGithub(root, 'https://git.example.org/plant/count-reads')
+    expect(text(root)).toContain('this node does not fetch from git.example.org yet. Download the files and choose Upload files.')
+    expect(element(root, (node) => content(node).trim() === 'Check').props.disabled).toBe(true)
+  })
+})

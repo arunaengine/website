@@ -3,7 +3,7 @@ import { fetchFiles, GithubError, listFiles, MAX_SOURCE_BYTES, nfcorePipelines, 
 import { findEntry, languageOf, readableName } from './importFiles'
 
 const COMMIT = 'a'.repeat(40)
-type Answer = { status?: number; body?: string | Uint8Array; headers?: Record<string, string> }
+type Answer = { status?: number; body?: string | Uint8Array<ArrayBuffer>; headers?: Record<string, string> }
 
 // A fetch that answers from a table by URL and records each call with its options.
 function fakeFetch(table: Record<string, Answer>) {
