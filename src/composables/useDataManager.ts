@@ -324,7 +324,8 @@ export function useDataManager() {
         return router.replace({ query: { ...route.query, group: selectedGroupId.value } })
       })
     } catch (err) {
-      contextError.value = s3ErrorMessage(err)
+      // fetch rejects with a TypeError when no answer came at all; the heading names the node.
+      contextError.value = err instanceof TypeError ? 'The node did not answer. Retry when it is back.' : s3ErrorMessage(err)
     } finally {
       contextBusy.value = false
       failedContextKey = contextReady.value ? null : key
