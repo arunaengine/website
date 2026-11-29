@@ -1,0 +1,129 @@
+import { defineComponent, h, ref } from 'vue'
+import * as VueRuntime from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as FormatCount from '@/lib/formatCount'
+import { ApiError, failureText } from '@/lib/api/client'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
+
+const Slotted = (tag: string) =>
+  defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
+const ButtonStub = defineComponent({
+  inheritAttrs: false,
+  props: { disabled: Boolean },
+  setup: (props, { attrs, slots }) => () => h('button', { ...attrs, disabled: props.disabled }, slots.default?.()),
+})
+const InputStub = defineComponent({
+  props: { modelValue: { type: String, default: '' }, invalid: String },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () =>
+    h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+const SelectStub = defineComponent({
+  props: { modelValue: String, options: Array },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () =>
+    h('select', { ...attrs, value: props.modelValue, onChange: (value: string) => emit('update:modelValue', value) }, (props.options as { label: string }[]).map((option) => option.label).join('|')),
+})
+
+const runTableAction = vi.fn()
+const bucketNames = ref<string[] | null>(['raw', 'scratch'])
+const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()) }) },
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DetailList.vue': moduleDefault(defineComponent({ props: { items: Array }, setup: (props) => () => h('dl', (props.items as { label: string; value: string }[]).map((item) => `${item.label}: ${item.value}`).join('; ')) })),
+  '@/components/ui/Dialog.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DialogClose.vue': moduleDefault(Slotted('span')),
+  '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
+  '@/components/ui/DialogFooter.vue': moduleDefault(Slotted('footer')),
+  '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('header')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
+  '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
+  '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: String }, setup: (props) => () => h('p', { role: 'alert' }, props.message) })),
+  '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
+  '@/composables/aruna/state': { sessionEpoch: ref(1) },
+  '@/composables/useTableExplorer': { runTableAction, useNodeBuckets: () => ({ names: bucketNames, error: ref(null) }) },
+  '@/lib/api/client': { ApiError, failureText },
+  '@/lib/formatCount': FormatCount,
+})
+
+const target = { namespace: 'lab', table: 'samples' }
+
+async function mount(kind: string) {
+  const { root } = await mountApp(defineComponent(() => () =>
+    h(Dialog, { open: true, kind, bucket: 'lake', nodeId: 'node-2', groupId: 'g1', target })))
+  await flush()
+  const field = (label: string) => element(root, (node) => node.props['aria-label'] === label)
+  const choose = async (label: string, value: string) => {
+    ;(field(label).props.onChange as (value: string) => void)(value)
+    await flush()
+  }
+  const submit = (label: string) => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === label).at(-1) as HostNode
+  return { root, field, choose, submit }
+}
+
+describe('table maintenance steps', () => {
+  beforeEach(() => {
+    runTableAction.mockReset()
+    bucketNames.value = ['raw', 'scratch']
+  })
+
+  it('ingests the Parquet files below a folder through a job on the table node', async () => {
+    runTableAction.mockResolvedValueOnce({ job_id: 'j1', state: 'queued', output_bucket: 'scratch', output_prefix: '_query_jobs/x/' })
+    const { root, field, choose, submit } = await mount('ingest')
+    await choose('Source bucket', 'raw')
+    await typeValue(field('Folder'), 'readings/2026-11/')
+    await typeValue(field('Sort by columns'), 'sensor_id, time')
+    await choose('Workspace bucket', 'scratch')
+    await typeValue(field('File size in MiB'), '256')
+    await click(submit('Ingest files'))
+
+    expect(runTableAction).toHaveBeenCalledWith({ bucket: 'lake', nodeId: 'node-2' }, target, {
+      kind: 'ingest',
+      body: {
+        source_bucket: 'raw',
+        source: { prefix: 'readings/2026-11/', format: 'parquet' },
+        sort_by: ['sensor_id', 'time'],
+        lookup: [],
+        workspace: 'scratch',
+        target_bytes: 256 * 1024 * 1024,
+      },
+    })
+    expect(content(root)).toContain('The job is queued.')
+    expect(element(root, (node) => node.tag === 'a').props['data-to']).toBe(JSON.stringify({ name: 'task', params: { taskId: 'j1' } }))
+  })
+
+  it('says a compact without an answer may have run and does not send it again', async () => {
+    runTableAction.mockRejectedValueOnce(new ApiError(502, 'Bad gateway'))
+    const { root, choose, submit } = await mount('compact')
+    await choose('Workspace bucket', 'scratch')
+    await click(submit('Compact the table'))
+
+    expect(content(element(root, (node) => node.props.role === 'alert'))).toBe('The node did not answer.\nCheck the table before you send it again.')
+    expect(runTableAction).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the node\'s refusal of a release in its own words', async () => {
+    runTableAction.mockRejectedValueOnce(new ApiError(403, 'No permission to release'))
+    const { root, field, submit } = await mount('release')
+    await typeValue(field('Release label'), '../v2')
+    expect(submit('Publish a release').props.disabled).toBe(true)
+    await typeValue(field('Release label'), 'v2')
+    await click(submit('Publish a release'))
+
+    expect(runTableAction).toHaveBeenCalledWith({ bucket: 'lake', nodeId: 'node-2' }, target, { kind: 'release', label: 'v2' })
+    expect(content(root)).toContain('No permission to release')
+  })
+
+  it('offers no job step without an ordinary bucket of the group on the node', async () => {
+    bucketNames.value = []
+    const { root, submit } = await mount('compact')
+
+    expect(content(root)).toContain('The group has no ordinary bucket on this node to work in.')
+    expect(submit('Compact the table').props.disabled).toBe(true)
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Workspace bucket')).toBe(false)
+  })
+})
