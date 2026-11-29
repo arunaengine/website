@@ -78,7 +78,7 @@ describe('studio tools', () => {
     const result = await call(studioTools(api, approvals.value), 'set_workflow_trigger', SCHEDULE)
 
     expect(api.propose).toHaveBeenCalledWith('trigger', SCHEDULE)
-    expect(approvals.asked).toEqual([{ request: { id: 'call-1', name: 'set_workflow_trigger', input: SCHEDULE, changes: ['Every day at 02:00 CET.'] }, always: true }])
+    expect(approvals.asked).toEqual([{ request: { id: 'call-1', name: 'set_workflow_trigger', input: SCHEDULE, changes: ['Every day at 02:00 CET.'], title: 'Trigger' }, always: true }])
     expect(apply).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ applied: ['Every day at 02:00 CET.'], draft: SUMMARY })
   })

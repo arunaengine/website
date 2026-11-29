@@ -33,7 +33,7 @@ function preview(value: unknown): string {
 }
 
 // The row reads as what the call does; the tool's own name waits inside.
-const title = computed(() => callSummary(props.call.name, props.call.input))
+const title = computed(() => props.call.title ?? callSummary(props.call.name, props.call.input))
 const input = computed(() => preview(props.call.input))
 const output = computed(() => preview(props.call.output))
 const question = computed(() => {
@@ -65,7 +65,7 @@ const hasBody = computed(() =>
       <Badge size="sm" :variant="STATE_VARIANT[call.state]" class="ml-auto">{{ call.state }}</Badge>
     </button>
     <div v-if="open && hasBody" class="space-y-1.5 px-2.5 py-2">
-      <p v-if="title !== call.name" class="font-mono text-xs text-muted-foreground">{{ call.name }}</p>
+      <p v-if="title !== call.name && !call.title" class="font-mono text-xs text-muted-foreground">{{ call.name }}</p>
       <ul v-if="call.changes?.length" class="list-disc space-y-0.5 pl-4 text-foreground">
         <li v-for="(line, index) in call.changes" :key="index" class="break-words">{{ line }}</li>
       </ul>
@@ -87,7 +87,7 @@ const hasBody = computed(() =>
       </div>
       <p v-else-if="call.state === 'denied'" class="text-muted-foreground">Aborted, nothing ran.</p>
       <p v-else-if="call.error" class="break-words text-destructive">{{ call.error }}</p>
-      <pre v-else-if="output" class="scrollbar-thin max-h-40 overflow-auto font-mono text-xs text-foreground/80">{{ output }}</pre>
+      <pre v-else-if="output && !call.changes?.length" class="scrollbar-thin max-h-40 overflow-auto font-mono text-xs text-foreground/80">{{ output }}</pre>
     </div>
   </div>
 </template>

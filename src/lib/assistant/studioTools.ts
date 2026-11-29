@@ -70,6 +70,19 @@ export interface StudioBridge {
   propose: (part: StudioPart, input: Record<string, unknown>) => Promise<StudioOffer | string>
 }
 
+/** The card title of each change, in place of the tool's own name. */
+const TITLES: Record<StudioPart, string> = {
+  trigger: 'Trigger',
+  condition: 'Condition',
+  tool: 'Tool step',
+  step: 'Step',
+  limits: 'Limits',
+  results: 'Where results go',
+  name: 'Name',
+  remove: 'Remove a part',
+  undo: 'Undo',
+}
+
 function schema<INPUT>(properties: Record<string, unknown>, required: string[] = []) {
   return jsonSchema<INPUT>({ type: 'object', properties, required } as JSONSchema7)
 }
@@ -86,7 +99,7 @@ export function studioTools(bridge: StudioBridge, gate: ApprovalGate): ToolSet {
   async function change(name: string, toolCallId: string, part: StudioPart, input: Record<string, unknown>) {
     const offer = await bridge.propose(part, input)
     if (typeof offer === 'string') return { error: refused(offer) }
-    const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines }, true)
+    const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: TITLES[part] }, true)
     if (!approved) return denied()
     const stale = offer.apply()
     if (stale) return { error: refused(stale) }
