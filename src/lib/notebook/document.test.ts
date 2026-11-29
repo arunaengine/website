@@ -179,7 +179,7 @@ describe('sessionSubmitRequest', () => {
   })
 
   it('defaults kernel budgets and preserves explicit overrides', () => {
-    expect(sessionSubmitRequest(draft)).toMatchObject({ cpu_cores: 2, ram_bytes: 4_000_000_000 })
+    expect(sessionSubmitRequest(draft)).toMatchObject({ cpu_cores: 2, ram_bytes: 4 * 1024 ** 3 })
     expect(sessionSubmitRequest({ ...draft, resources: { cpu_cores: 8, ram_bytes: 16_000_000_000 } })).toMatchObject({ cpu_cores: 8, ram_bytes: 16_000_000_000 })
   })
 

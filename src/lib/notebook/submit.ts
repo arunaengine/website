@@ -9,7 +9,7 @@ import { STORED_MOUNT, dependencyKey, notebookMount } from './document'
 import { dependencyFileName, dependencyKind, sessionRuntimeById } from './runtimes'
 
 export const DEFAULT_KERNEL_CPU = 2
-export const DEFAULT_KERNEL_RAM = 4_000_000_000
+export const DEFAULT_KERNEL_RAM = 4 * 1024 ** 3
 
 /** Marks the job as the session behind one notebook. */
 export const SESSION_TAG = 'aruna-engine.org/session'
