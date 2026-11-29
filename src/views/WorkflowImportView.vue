@@ -406,7 +406,7 @@ const backToList = { name: 'compute', query: { tab: 'workflows' } }
                 <span class="text-xs" data-check-state>
                   <span v-if="checked?.ok" class="text-emerald-700 dark:text-emerald-300">Ready to import</span>
                   <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
-                  <span v-else-if="!reading && !checkError && mayImport" class="text-muted-foreground">{{ readyToCheck ? (repository ? 'Check reads the files from GitHub, then the node checks them.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
+                  <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub' && !otherHost" class="text-muted-foreground">{{ readyToCheck ? (repository ? 'Check reads the files from GitHub, then the node checks them.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
                 </span>
               </div>
               <div v-if="reading" class="space-y-2 text-xs" data-reading>
