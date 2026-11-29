@@ -452,3 +452,233 @@ export function resultColumns(model: Model, fields: Fields): Array<{ name: strin
   }))
 }
 
+// ---- Working out a result ----
+
+export interface Result {
+  columns: Array<{ name: string; type: FieldType | 'yes' }>
+  rows: Array<Array<Value | boolean | null>>
+  /** The source row behind each result row, where there is one (no summary, no group). */
+  sources: Row[] | null
+  /** Result rows before the limit. */
+  count: number
+  /** Source rows that meet the conditions. */
+  matched: number
+  /** Source rows read. */
+  total: number
+}
+
+const lower = (value: Value) => String(value).toLowerCase()
+
+/** Whether a row meets one condition; text compares without regard to case, an empty value meets only "is empty". */
+export function meets(row: Row, condition: Condition): boolean {
+  let found = row[condition.field] ?? null
+  if (isBare(condition.op)) return (found === null || found === '') === (condition.op === 'is empty')
+  if (found === null || found === '') return false
+  const list = Array.isArray(condition.value) ? condition.value : null
+  const first = list ? list[0] : (condition.value as Value | null)
+  if (typeof first === 'number' && typeof found === 'number') {
+    const scale = condition.unit ? UNITS[condition.unit] : 1
+    if (condition.abs) found = Math.abs(found)
+    if (list) return list.some((entry) => found === (entry as number) * scale) === (condition.op === 'in')
+    return compare(found, (first as number) * scale, condition.op)
+  }
+  if (typeof first === 'number') return false
+  const text = lower(found)
+  if (list) return list.some((entry) => lower(entry) === text) === (condition.op === 'in')
+  const wanted = lower(first ?? '')
+  if (condition.op === 'contains') return text.includes(wanted)
+  if (condition.op === 'starts with') return text.startsWith(wanted)
+  if (condition.op === 'ends with') return text.endsWith(wanted)
+  return compare(text, wanted, condition.op)
+}
+
+function compare<T extends string | number>(left: T, right: T, op: Compare): boolean {
+  if (op === '=') return left === right
+  if (op === '!=') return left !== right
+  if (op === '<') return left < right
+  if (op === '<=') return left <= right
+  if (op === '>') return left > right
+  return left >= right
+}
+
+function columnValue(row: Row, item: Extract<Item, { kind: 'column' }>): Value | null {
+  const found = row[item.field] ?? null
+  if (!item.change || found === null) return found
+  if (typeof found !== 'number') return null
+  const changed = Math[item.change](found)
+  if (!Number.isFinite(changed)) return null
+  return item.negate ? -changed : changed
+}
+
+function itemValue(row: Row, item: Item): Value | boolean | null {
+  if (item.kind === 'match') return item.conditions.every((condition) => meets(row, condition))
+  if (item.kind === 'summary') return null
+  return columnValue(row, item)
+}
+
+function summarize(rows: Row[], item: Extract<Item, { kind: 'summary' }>): Value | null {
+  const field = item.field
+  if (item.summary === 'count') return field === null ? rows.length : rows.filter((row) => row[field] !== null && row[field] !== undefined && row[field] !== '').length
+  const values = rows.map((row) => row[field ?? ''] ?? null).filter((entry): entry is Value => entry !== null && entry !== '')
+  if (item.summary === 'distinct') return new Set(values.map(String)).size
+  if (item.summary === 'min' || item.summary === 'max') {
+    if (!values.length) return null
+    return values.reduce((best, entry) => ((item.summary === 'min' ? entry < best : entry > best) ? entry : best))
+  }
+  const numbers = values.filter((entry): entry is number => typeof entry === 'number')
+  if (item.summary === 'sum') return numbers.reduce((total, entry) => total + entry, 0)
+  if (!numbers.length) return null
+  if (item.summary === 'mean') return numbers.reduce((total, entry) => total + entry, 0) / numbers.length
+  const sorted = [...numbers].sort((a, b) => a - b)
+  const middle = sorted.length >> 1
+  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+}
+
+/** Orders two values: numbers by size, text without regard to case; an empty value always last. */
+export function orderValues(left: Value | boolean | null, right: Value | boolean | null, descending: boolean): number {
+  if (left === null || right === null) return left === null ? (right === null ? 0 : 1) : -1
+  const a = typeof left === 'string' ? left.toLowerCase() : Number(left)
+  const b = typeof right === 'string' ? right.toLowerCase() : Number(right)
+  if (a === b || typeof a !== typeof b) return 0
+  return (a < b ? -1 : 1) * (descending ? -1 : 1)
+}
+
+/** Works out a checked model over the rows of its source. */
+export function evaluate(model: Model, rows: Row[], fields: Fields): Result {
+  const hit = model.where.length ? rows.filter((row) => model.where.every((condition) => meets(row, condition))) : rows
+  const columns = resultColumns(model, fields)
+  const items: Item[] = model.items ?? Object.keys(fields).map((field) => ({ kind: 'column', field, change: null, negate: false }))
+  let out: Array<Array<Value | boolean | null>>
+  let sources: Row[] | null = null
+  if (model.group !== null) {
+    const group = model.group
+    const groups = new Map<string, Row[]>()
+    for (const row of hit) {
+      const key = row[group] === null || row[group] === undefined ? '\u0000' : `${typeof row[group]}:${row[group]}`
+      groups.set(key, [...(groups.get(key) ?? []), row])
+    }
+    out = [...groups.values()].map((members) => items.map((item) => (item.kind === 'summary' ? summarize(members, item) : (members[0]![group] ?? null))))
+  } else if (items.some((item) => item.kind === 'summary')) {
+    out = [items.map((item) => summarize(hit, item as Extract<Item, { kind: 'summary' }>))]
+  } else {
+    sources = hit
+    out = hit.map((row) => items.map((item) => itemValue(row, item)))
+  }
+  if (model.order) {
+    const order = model.order
+    const at = columns.findIndex((column) => column.name === itemText(order.item))
+    const keys = out.map((row, index) => (at >= 0 ? row[at]! : itemValue(sources![index]!, order.item)))
+    const places = out.map((_, index) => index)
+    places.sort((a, b) => orderValues(keys[a]!, keys[b]!, order.descending) || a - b)
+    out = places.map((index) => out[index]!)
+    if (sources) sources = places.map((index) => sources![index]!)
+  }
+  const count = out.length
+  if (model.limit !== null && count > model.limit) {
+    out = out.slice(0, model.limit)
+    if (sources) sources = sources.slice(0, model.limit)
+  }
+  return { columns, rows: out, sources, count, matched: hit.length, total: rows.length }
+}
+
+// ---- Saying what it shows ----
+
+/** How a source is named to a person: its label, the word for each column, and its rows. */
+export interface Naming {
+  /** "Runs in Plant genomics", "Rows of results.tsv in plant-results/deseq2/". */
+  label: string
+  /** "duration" for minutes; a column of a file keeps its name with spaces for underscores. */
+  word: (field: string) => string
+  /** "run" and "runs". */
+  unit: [string, string]
+}
+
+export const SUMMARY_WORDS: Record<Summary, string> = {
+  count: 'How many',
+  sum: 'Total',
+  mean: 'Mean',
+  median: 'Median',
+  min: 'Smallest',
+  max: 'Largest',
+  distinct: 'How many different',
+}
+
+const OP_WORDS: Record<Compare, string> = {
+  '=': 'is',
+  '!=': 'is not',
+  '<': 'is below',
+  '<=': 'is at most',
+  '>': 'is above',
+  '>=': 'is at least',
+  contains: 'contains',
+  'starts with': 'starts with',
+  'ends with': 'ends with',
+  in: 'is',
+  'not in': 'is neither',
+  'is empty': 'is empty',
+  'is not empty': 'is not empty',
+}
+
+const startCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+const lowerStart = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+
+function valueWords(value: Value | Value[] | null, unit: Unit | null, joiner: string): string {
+  const one = (entry: Value) => (typeof entry === 'number' ? `${entry}${unit ? ` ${unit}` : ''}` : entry)
+  if (!Array.isArray(value)) return one(value ?? '')
+  return value.length < 3 ? value.map(one).join(` ${joiner} `) : `${value.slice(0, -1).map(one).join(', ')} ${joiner} ${one(value.at(-1)!)}`
+}
+
+/** One condition in words: "whose state is Running or Queued", "whose padj is below 0.05". */
+export function conditionWords(condition: Condition, naming: Naming): string {
+  const field = condition.abs ? `absolute ${naming.word(condition.field)}` : naming.word(condition.field)
+  const joiner = condition.op === 'not in' ? 'nor' : 'or'
+  const tail = isBare(condition.op) ? '' : ` ${valueWords(condition.value, condition.unit, joiner)}`
+  return `whose ${field} ${OP_WORDS[condition.op]}${tail}`
+}
+
+/** A column or summary in words: "duration", "-log10 of padj", "number of runs". */
+export function itemWords(item: Item, naming: Naming): string {
+  if (item.kind === 'match') return `whether ${item.conditions.map((condition) => conditionWords(condition, naming).replace(/^whose /, '')).join(' and ')}`
+  if (item.kind === 'summary') {
+    if (item.summary === 'count') return item.field === null ? `number of ${naming.unit[1]}` : `number of ${naming.unit[1]} with a ${naming.word(item.field)}`
+    if (item.summary === 'distinct') return `number of different ${naming.word(item.field ?? '')} values`
+    return `${SUMMARY_WORDS[item.summary].toLowerCase()} ${naming.word(item.field ?? '')}`
+  }
+  return item.change ? `${item.negate ? '-' : ''}${item.change} of ${naming.word(item.field)}` : naming.word(item.field)
+}
+
+/** The conditions after "where" in words, joined by "and". */
+export function whereWords(model: Model, naming: Naming): string {
+  return model.where.map((condition) => conditionWords(condition, naming)).join(' and ')
+}
+
+/** "by end time, newest first" and the like. */
+export function orderWords(model: Model, naming: Naming, fields: Fields): string {
+  if (!model.order) return ''
+  const item = model.order.item
+  const date = item.kind === 'column' && !item.change && fields[item.field] === 'date'
+  const way = date ? (model.order.descending ? 'newest first' : 'oldest first') : model.order.descending ? 'largest first' : 'smallest first'
+  return `by ${itemWords(item, naming)}, ${way}`
+}
+
+/** One plain sentence that says what a Number, Table or List shows; it is also the title of a window without one. */
+export function describe(model: Model, kind: string, naming: Naming, fields: Fields): string {
+  const source = lowerStart(naming.label)
+  const where = whereWords(model, naming)
+  const tail = where ? ` ${where}` : ''
+  if (kind === 'number' && model.items?.length === 1 && model.items[0]!.kind === 'summary') {
+    const item = model.items[0]!
+    if (item.summary === 'count') return `${item.field === null ? 'Number' : `Number with a ${naming.word(item.field)}`} of ${source}${tail}`
+    if (item.summary === 'distinct') return `Number of different ${naming.word(item.field ?? '')} values among ${source}${tail}`
+    return `${SUMMARY_WORDS[item.summary]} ${naming.word(item.field ?? '')} of ${source}${tail}`
+  }
+  const parts = [
+    model.items ? `${startCase(model.items.map((item) => itemWords(item, naming)).join(', '))} of ${source}` : startCase(source),
+  ]
+  if (model.group !== null) parts[0] += ` per ${naming.word(model.group)}`
+  parts[0] += tail
+  const order = orderWords(model, naming, fields)
+  if (order) parts.push(order)
+  if (model.limit !== null) parts.push(`at most ${model.limit.toLocaleString('en-US')}`)
+  return parts.join(', ')
+}
