@@ -36,6 +36,16 @@ export function userAttributes(state: SimState, person: Person): Record<string, 
   return { ...own, ...(area.deactivated.has(person.id) ? { [DEACTIVATED_ATTRIBUTE]: 'true' } : {}) }
 }
 
+const VISIBILITY = 'profile.visibility.'
+
+/** The node's profile.rs: names are public by default, attributes only when marked public. */
+export function publicFields(state: SimState, person: Person): { name: string; attributes: Record<string, string> } {
+  const all = userAttributes(state, person)
+  const shown = (key: string) => !key.startsWith(VISIBILITY) && (all[`${VISIBILITY}${key}`] ?? (key === 'name' ? 'public' : 'private')) === 'public'
+  const attributes = Object.fromEntries(Object.entries(all).filter(([key]) => shown(key)))
+  return { name: shown('name') && person.name ? person.name : person.id, attributes }
+}
+
 export interface AccountUpdate {
   name?: string
   set_attributes?: Record<string, string>

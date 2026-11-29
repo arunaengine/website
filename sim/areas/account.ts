@@ -15,7 +15,7 @@ import type { S3Grant, SimState } from '../state'
 import type { Person } from '../world'
 import { credentialRoutes, sessionNode } from '../access/credentials'
 import { accessArea } from '../access/store'
-import { applyUpdate, userAttributes, userRoutes, type AccountUpdate } from '../access/users'
+import { applyUpdate, publicFields, userAttributes, userRoutes, type AccountUpdate } from '../access/users'
 import { groupRoles } from './groups'
 
 const S3_SESSION_MS = 3600_000
@@ -55,10 +55,12 @@ export const accountRoutes: Record<string, Handler> = {
   },
   'GET /access/users/search': searchUsers,
   'POST /access/users/resolve': resolveUsers,
+  // The complete document goes to the person and to READ on user administration, the rest is public.
   'GET /access/users/{id}': (context) => {
-    signedIn(context)
+    const caller = signedIn(context)
     const person = context.state.world.people.find((entry) => entry.id === context.params.id) ?? refuse(404, 'Not found')
-    return json(apiUser(context.state, person))
+    if (caller.id === person.id || caller.realmAdmin) return json(apiUser(context.state, person))
+    return json({ user_id: person.id, subject_ids: [], ...publicFields(context.state, person) })
   },
   'GET /access/users': (context) => {
     const person = signedIn(context)
@@ -171,9 +173,10 @@ function searchUsers(context: Context): Response {
   const term = (context.url.searchParams.get('q') ?? '').trim().toLowerCase()
   const { limit } = paging(context.url, 20, 100)
   const users = context.state.world.people
-    .filter((person) => !term || person.name.toLowerCase().includes(term) || person.email.includes(term))
+    .map((person) => ({ user_id: person.id, ...publicFields(context.state, person) }))
+    .filter((entry) => !term || [entry.name === entry.user_id ? '' : entry.name, ...Object.values(entry.attributes)].some((text) => text.toLowerCase().includes(term)))
     .slice(0, limit)
-    .map((person) => ({ user_id: person.id, name: person.name }))
+    .map((entry) => ({ user_id: entry.user_id, name: entry.name }))
   return json({ users, next_start_after: null } satisfies UserSearchResponse)
 }
 
@@ -184,7 +187,7 @@ async function resolveUsers(context: Context): Promise<Response> {
   if (ids.length > 100) refuse(400, 'Bad request')
   const found = ids.flatMap((id): ResolveUserResult[] => {
     const person = context.state.world.people.find((entry) => entry.id === id)
-    return person ? [{ user_id: person.id, name: person.name, attributes: {} }] : []
+    return person ? [{ user_id: person.id, ...publicFields(context.state, person) }] : []
   })
   return json(found)
 }

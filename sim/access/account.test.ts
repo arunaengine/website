@@ -97,6 +97,21 @@ describe('own attributes', () => {
     expect(await status({ remove_attributes: ['ui.desk.0'], set_attributes: { 'ui.desk.extra': '{}' } })).toBe(200)
   })
 
+  it('shows another person only what they made public', async () => {
+    const sim = simulation()
+    const jonas = personId(sim, 'Jonas Weber')
+    const read = async (name: string) => body(call(sim, `/access/users/${jonas}`, { token: tokenOf(sim, name) }))
+    expect(await read('Lena Fischer')).toEqual({ user_id: jonas, name: 'Jonas Weber', subject_ids: [], attributes: {} })
+    expect((await read('Maria Keller')).attributes.email).toBe('jonas.weber@example.org')
+    expect((await read('Jonas Weber')).attributes.email).toBe('jonas.weber@example.org')
+    const search = async () => (await body(call(sim, '/access/users/search?q=jonas.weber@', { token: tokenOf(sim, 'Lena Fischer') }))).users
+    expect(await search()).toEqual([])
+    const patch = (change: object) => call(sim, '/access/users/me', { method: 'PATCH', token: tokenOf(sim, 'Jonas Weber'), body: JSON.stringify({ set_attributes: change }) })
+    await patch({ 'profile.visibility.email': 'public', 'profile.visibility.name': 'private' })
+    expect(await read('Lena Fischer')).toEqual({ user_id: jonas, name: jonas, subject_ids: [], attributes: { email: 'jonas.weber@example.org' } })
+    expect(await search()).toEqual([{ user_id: jonas, name: jonas }])
+  })
+
   it('applies the same limits to an admin update', async () => {
     const sim = simulation()
     const tom = personId(sim, 'Tom Becker')
