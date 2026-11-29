@@ -18,9 +18,11 @@ import Spinner from '@/components/ui/Spinner.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartNames } from '@/components/compute/starts/names'
+import { useAruna } from '@/composables/useAruna'
 import type { AppletDraft } from '@/lib/api/applets'
 import { draftRights, failureText, JOB_WORDS, roomText } from '@/lib/applets/drafts'
-import { mayBuild } from '@/lib/applets/rights'
+import { DRAFT_NO_PREVIEW } from '@/lib/applets/preview'
+import { mayBuild, mayPreview } from '@/lib/applets/rights'
 import { draftState } from '@/lib/applets/states'
 import { copyToClipboard, formatDateTime, truncateMiddle } from '@/lib/utils'
 import { CircleCheck, Copy, Ellipsis, Hammer, PackageCheck, PackageOpen, Trash2 } from '@lucide/vue'
@@ -48,6 +50,9 @@ const rows = computed(() => [...(list.drafts.value?.drafts ?? [])].sort((a, b) =
 const room = computed(() => list.drafts.value?.remaining ?? null)
 const canBuild = computed(() => mayBuild(applet.value, access.value, features.value, record.settings.value, room.value))
 const full = computed(() => access.value.write === true && room.value === 0)
+// A preview session cannot pick a draft from a new tab, so a ready draft says so instead of Preview.
+const { userInfo } = useAruna()
+const draftWhy = computed(() => (rows.value.some((draft) => draft.state === 'ready') && mayPreview(applet.value, userInfo.value?.user.user_id ?? null, access.value, record.settings.value) ? DRAFT_NO_PREVIEW : null))
 const rights = (draft: AppletDraft) => draftRights(draft, list.jobs.value[draft.job_id], applet.value, access.value, features.value)
 const jobText = (draft: AppletDraft) => (draft.state === 'building' ? JOB_WORDS[list.jobs.value[draft.job_id] ?? 'unknown'] : 'Ended')
 const busy = (key: string) => record.acting.value === key
@@ -154,6 +159,7 @@ async function copyJob(draft: AppletDraft) {
           </div>
         </div>
         <p class="mt-2 text-xs text-muted-foreground">{{ roomText(list.drafts.value, canBuild) }}</p>
+        <p v-if="draftWhy" class="mt-1 text-xs text-muted-foreground" data-drafts-no-preview>{{ draftWhy }}</p>
       </template>
     </section>
     <BuilderCard v-if="building" :building="building" />

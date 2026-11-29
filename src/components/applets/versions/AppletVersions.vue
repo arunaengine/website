@@ -3,7 +3,7 @@
 // files and Request approval above, and a menu per version to show its changes, ask for it, roll back
 // to it or take it down. A person who may only read sees the list without any changing step.
 import { computed, ref, watch } from 'vue'
-import { Ban, CircleCheck, Ellipsis, GitCommitHorizontal, GitCompare, Pencil, RotateCcw, Send, Tag } from '@lucide/vue'
+import { Ban, CircleCheck, Ellipsis, Eye, GitCommitHorizontal, GitCompare, Pencil, RotateCcw, Send, Tag } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -17,8 +17,10 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { usePersonName } from '@/components/plugins/usePlugins'
+import { useAruna } from '@/composables/useAruna'
 import { rollbackVersion, takeDown, type AppletVersion } from '@/lib/api/applets'
-import { mayRelease, mayRequest } from '@/lib/applets/rights'
+import { noPreviewWhy, previewAddress, previewedVersion } from '@/lib/applets/preview'
+import { mayPreview, mayRelease, mayRequest } from '@/lib/applets/rights'
 import { versionState } from '@/lib/applets/states'
 import { askedVersion, commitText, KEPT_TEXT, REQUEST_LABELS, takeDownText, versionActions, type VersionActions } from '@/lib/applets/versions'
 import { formatDateTime } from '@/lib/utils'
@@ -46,6 +48,15 @@ watch(() => ordered.value.length, (count) => {
 const steps = (version: AppletVersion): VersionActions => versionActions(applet.value, version, access.value, features.value, hosting.value)
 const anyStep = (version: AppletVersion) => Object.values(steps(version)).some(Boolean)
 const state = (version: AppletVersion) => versionState(version, applet.value)
+
+// Preview opens the applet's own address in a new tab, on the one version a preview shows there.
+const { userInfo } = useAruna()
+const previewer = computed(() => mayPreview(applet.value, userInfo.value?.user.user_id ?? null, access.value, record.settings.value))
+const previewed = computed(() => (previewer.value ? previewedVersion(applet.value) : null))
+const previewWhy = computed(() => {
+  const other = previewer.value ? applet.value.versions.find((entry) => entry.state === 'private' && entry.version !== previewed.value) : null
+  return other ? noPreviewWhy(applet.value, other.version) : null
+})
 
 const releasing = ref(false)
 const asking = ref(false)
@@ -131,6 +142,9 @@ const confirmText = computed(() => {
               <td class="hidden whitespace-nowrap text-[13px] tabular-nums lg:table-cell">{{ formatDateTime(version.created_at) }}</td>
               <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ version.approved_by ? personName(version.approved_by) : 'Not approved' }}</td>
               <td class="whitespace-nowrap pr-4 text-right">
+                <Button v-if="version.version === previewed" variant="outline" size="sm" class="mr-1.5" as-child>
+                  <a :href="previewAddress(applet)" target="_blank" rel="noopener noreferrer" :aria-label="`Preview version ${version.version} in a new tab`" data-version-preview><Eye class="h-3.5 w-3.5" /> Preview</a>
+                </Button>
                 <DropdownMenu v-if="anyStep(version)">
                   <DropdownMenuTrigger as-child>
                     <Button variant="outline" size="icon" class="h-8 w-8" :title="`More for version ${version.version}`" :aria-label="`More for version ${version.version}`" data-version-menu><Ellipsis class="size-3.5" /></Button>
@@ -153,6 +167,7 @@ const confirmText = computed(() => {
       <div v-if="ordered.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="ordered.length" /></div>
     </div>
     <p class="mt-3 text-xs text-muted-foreground">{{ KEPT_TEXT }}</p>
+    <p v-if="previewWhy" class="mt-1 text-xs text-muted-foreground" data-versions-no-preview>{{ previewWhy }}</p>
 
     <ReleaseDialog v-model:open="releasing" />
     <RequestDialog v-model:open="asking" :version="askedFor" />

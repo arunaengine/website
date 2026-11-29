@@ -3,7 +3,7 @@
 // facts, what changes, then Cancel, Reject (Withdraw for the person who asked) and Approve as DECIDES
 // allows. It reads the applet again on its host node when it opens and again before each decision.
 import { computed, ref, shallowRef, watch } from 'vue'
-import { ClipboardCheck, GitCompare } from '@lucide/vue'
+import { ClipboardCheck, Eye, GitCompare } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -16,13 +16,15 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { useStartNames } from '@/components/compute/starts/names'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
-import { appletRefusal, approveVersion, changeApplet, getApplet, getVersionDiff, type Applet, type VersionDiff } from '@/lib/api/applets'
+import { appletRefusal, approveVersion, changeApplet, getApplet, getAppletSettings, getVersionDiff, type Applet, type AppletSettings, type VersionDiff } from '@/lib/api/applets'
 import { DECIDES, type ReviewEnd } from '@/lib/approvals/rules'
 import { diffSections, requestSections } from '@/lib/applets/changes'
 import { approveLine, ownRequest, reviewWhy, samePending } from '@/lib/applets/deciding'
 import { appletFailure } from '@/lib/applets/outcome'
+import { noPreviewWhy, previewAddress, previewedVersion } from '@/lib/applets/preview'
 import { refusalText } from '@/lib/applets/refusals'
 import { reviewWarnings } from '@/lib/applets/review'
+import { mayPreview } from '@/lib/applets/rights'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
 import { useAppletAccess } from '../access'
 import ChangeList from './ChangeList.vue'
@@ -61,12 +63,19 @@ const pending = computed(() => shown.value.pending)
 const sections = computed(() => (diff.value ? diffSections(diff.value, names) : access.value.write === true ? [] : requestSections(shown.value, names)))
 const warnings = computed(() => (diff.value ? reviewWarnings(diff.value) : []))
 
+// The reviewer sees what they approve where the host's preview shows that very version.
+const settings = shallowRef<AppletSettings | null>(null)
+const previewer = computed(() => Boolean(pending.value) && mayPreview(shown.value, userInfo.value?.user.user_id ?? null, access.value, settings.value))
+const previewHere = computed(() => previewer.value && pending.value?.version === previewedVersion(shown.value))
+const previewWhy = computed(() => (previewer.value && !previewHere.value ? noPreviewWhy(shown.value, pending.value!.version) : null))
+
 async function read() {
   const id = ++generation
   const epoch = sessionEpoch.value
   const asked = props.applet
   subject.value = null
   diff.value = null
+  settings.value = null
   readError.value = null
   error.value = null
   stale.value = false
@@ -83,6 +92,7 @@ async function read() {
       return
     }
     subject.value = found
+    void getAppletSettings(found.group_id, client).then((answer) => void (current() && (settings.value = answer)), () => undefined)
     void want([found.pending.requested_by], [found.pending.grants.start?.kind === 'workflow' ? found.pending.grants.start.workflow_id : null])
     // The node shows files and packages only to a member who writes; others read the request itself.
     if (rights.access(found.group_id).write !== true) return
@@ -165,7 +175,13 @@ function readAgain() {
         <div><dt class="text-xs text-muted-foreground">Group</dt><dd>{{ groupName || 'Not stated' }}</dd></div>
       </dl>
       <section class="space-y-2">
-        <h3 class="flex items-center gap-2 text-sm font-semibold text-foreground"><GitCompare class="size-4" aria-hidden="true" />What changes</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="flex flex-1 items-center gap-2 text-sm font-semibold text-foreground"><GitCompare class="size-4" aria-hidden="true" />What changes</h3>
+          <Button v-if="previewHere" variant="outline" size="sm" as-child>
+            <a :href="previewAddress(shown)" target="_blank" rel="noopener noreferrer" :aria-label="`Preview version ${pending?.version} in a new tab`" data-review-preview><Eye class="h-3.5 w-3.5" /> Preview</a>
+          </Button>
+        </div>
+        <p v-if="previewWhy" class="text-xs text-muted-foreground" data-review-no-preview>{{ previewWhy }}</p>
         <p v-if="reading" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Reading the changes</p>
         <Notice v-else-if="readError" tone="error">{{ readError }}</Notice>
         <ChangeList v-else-if="sections.length" :sections="sections" :warnings="warnings" :note="diff ? undefined : 'File and package changes show to members who may write the group\'s data.'" />
