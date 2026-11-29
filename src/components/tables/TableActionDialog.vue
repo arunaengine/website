@@ -2,7 +2,7 @@
 // One maintenance step on an Iceberg table, sent once to the table's node: ingest Parquet files,
 // compact the current snapshot, collect unreferenced files or publish a release. Ingest and
 // compact run as jobs whose files wait in an ordinary bucket of the group on the same node.
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
@@ -116,6 +116,7 @@ function action(): TableAction {
 
 // Bumped on every open and close, so an answer for a closed dialog is never shown.
 let generation = 0
+onBeforeUnmount(() => generation++)
 // What a step is sent for; any change of it closes the dialog, so a form never targets another.
 const scopeKey = () => `${props.bucket}|${props.nodeId ?? ''}|${props.groupId ?? ''}|${props.target?.namespace}|${props.target?.table}`
 async function submit() {
@@ -150,7 +151,8 @@ async function submit() {
   }
 }
 
-watch(scopeKey, () => {
+// Another account closes it too.
+watch(() => [scopeKey(), sessionEpoch.value], () => {
   generation++
   if (props.open) emit('update:open', false)
 })

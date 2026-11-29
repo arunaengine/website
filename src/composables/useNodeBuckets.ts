@@ -1,7 +1,7 @@
 // The ordinary buckets of a group on one node: a table job's workspace, an ingest's source and a
 // SQL result must be one. They come from that node's own S3 bucket list, every page of it,
 // through a session of that node and group; only buckets the node names as ordinary count.
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { sessionEpoch } from '@/composables/aruna/state'
 import { listGroupBuckets } from '@/composables/s3/buckets'
 import { referenceForNode } from '@/composables/s3/session'
@@ -14,6 +14,14 @@ export function useNodeBuckets(groupId: Ref<string | null>, nodeId: Ref<string |
   const listError = ref<string | null>(null)
   const tableBuckets = useTableBuckets()
   const start = guard(() => `${groupId.value}|${nodeId.value ?? ''}`)
+  // Bumped by every list read and by disposal; a confirmation of an older one writes nothing.
+  let reads = 0
+  let disposed = false
+  if (getCurrentScope()) onScopeDispose(() => {
+    disposed = true
+    reads++
+    start()
+  })
 
   async function read(group: string, node: string | null): Promise<string[]> {
     const reference = await referenceForNode(node, group)
@@ -21,6 +29,7 @@ export function useNodeBuckets(groupId: Ref<string | null>, nodeId: Ref<string |
   }
 
   async function load() {
+    reads++
     const current = start()
     listed.value = null
     listError.value = null
@@ -55,15 +64,19 @@ export function useNodeBuckets(groupId: Ref<string | null>, nodeId: Ref<string |
   async function confirm(name: string): Promise<string | null> {
     const group = groupId.value
     const node = nodeId.value
+    const [epoch, asked] = [sessionEpoch.value, reads]
     if (!group) return 'No group is chosen.'
+    // Another account, group or node, a newer list or a closed owner: nothing of it is used.
+    const current = () => !disposed && epoch === sessionEpoch.value && asked === reads && group === groupId.value && node === nodeId.value
     try {
       const [fresh] = await Promise.all([read(group, node), tableBuckets.reload(group, node)])
-      if (group === groupId.value && node === nodeId.value) listed.value = [...new Set(fresh)].sort()
+      if (!current()) return 'The session or the bucket changed meanwhile.'
+      listed.value = [...new Set(fresh)].sort()
       if (!fresh.includes(name)) return `${name} is no longer a bucket of the group on this node.`
       if (tableBuckets.kindOf(name, group, node) !== 'ordinary') return `${name} is not known as an ordinary bucket on this node.`
       return null
     } catch (cause) {
-      return failureText(cause)
+      return current() ? failureText(cause) : 'The session or the bucket changed meanwhile.'
     }
   }
 

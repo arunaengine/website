@@ -1,7 +1,7 @@
 // One SQL statement over a bucket's files or tables, run by the node that holds the bucket:
 // inline rows, a result stored as a file, or a compute job. A new run, a cancel, another
 // bucket or another session drops the answer still on its way; nothing is sent again by itself.
-import { ref, watch, type Ref } from 'vue'
+import { getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { guard, stepFailure } from '@/composables/useTableExplorer'
 import { ApiError, failureText } from '@/lib/api/client'
@@ -113,6 +113,8 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
     clear()
     running.value = false
   })
+  // A disposed owner, such as an unmounted dialog, takes no answer and sends nothing more.
+  if (getCurrentScope()) onScopeDispose(reset)
 
   return { running, rows, stored, job, error, canceled, elapsedMs, run, cancel, submit, reset }
 }

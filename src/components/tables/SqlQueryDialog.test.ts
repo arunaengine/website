@@ -39,6 +39,8 @@ const query = {
   cancel: vi.fn(),
   reset: vi.fn(),
 }
+const epoch = ref(1)
+const confirm = vi.fn(async (_name: string): Promise<string | null> => null)
 const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: defineComponent((_, { slots }) => () => h('a', slots.default?.())) },
@@ -59,7 +61,8 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/components/ui/Textarea.vue': moduleDefault(InputStub),
   '@/components/tables/ResultGrid.vue': moduleDefault(defineComponent({ props: { rows: Array }, setup: (props) => () => h('table', `${props.rows?.length} result rows`) })),
   '@/composables/useSqlQuery': { useSqlQuery: () => query },
-  '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: ref(['results']), error: ref(null), confirm: async () => null }) },
+  '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: ref(['results']), error: ref(null), confirm }) },
+  '@/composables/aruna/state': { sessionEpoch: epoch },
   '@/lib/formatCount': FormatCount,
   '@/lib/sqlSources': SqlSources,
   '@/lib/utils': Utils,
@@ -67,12 +70,12 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
 
 async function mount(seed: SqlSources.SqlSeed) {
   const props = reactive({ open: true, bucket: 'raw', nodeId: 'node-2', groupId: 'g1', seed })
-  const { root } = await mountApp(defineComponent(() => () =>
+  const { root, app } = await mountApp(defineComponent(() => () =>
     h(Dialog, { ...props, 'onUpdate:open': (value: boolean) => (props.open = value) })))
   await flush()
   const field = (label: string) => element(root, (node) => node.props['aria-label'] === label)
   const runButton = () => nodes(root).filter((node) => node.tag === 'button' && ['Run', 'Submit job'].includes(content(node).trim())).at(-1) as HostNode
-  return { root, props, field, runButton }
+  return { root, app, props, field, runButton }
 }
 
 describe('SQL dialog', () => {
@@ -97,6 +100,30 @@ describe('SQL dialog', () => {
 
     const csv = await mount({ alias: 't1', source: { key: 'a.csv' } })
     expect(content(csv.field('Answer'))).toBe('inline|stored')
+  })
+
+  it('submits no job for another account or a dialog that is gone', async () => {
+    for (const leave of ['account', 'unmount'] as const) {
+      let answer: (value: string | null) => void = () => {}
+      confirm.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      const { app, field, runButton } = await mount({ alias: 't1', source: { key: 'a.parquet' } })
+      ;(field('Answer').props.onChange as (value: string) => void)('job')
+      await flush()
+      ;(field('Into bucket').props.onChange as (value: string) => void)('results')
+      await flush()
+      void click(runButton())
+      await flush()
+
+      if (leave === 'account') epoch.value += 1
+      else app.unmount()
+      await flush()
+      answer(null)
+      await flush()
+
+      expect(confirm).toHaveBeenCalledWith('results')
+      expect(query.submit).not.toHaveBeenCalled()
+      confirm.mockClear()
+    }
   })
 
   it('closes when another bucket opens and starts empty when it opens again', async () => {

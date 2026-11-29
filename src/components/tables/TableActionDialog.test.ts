@@ -27,6 +27,7 @@ const SelectStub = defineComponent({
 })
 
 const runTableAction = vi.fn()
+const epoch = ref(1)
 // The node names each chosen bucket again before a step is sent; a refusal stops the step.
 const confirm = vi.fn(async (_name: string): Promise<string | null> => null)
 const bucketNames = ref<string[] | null>(['raw', 'scratch'])
@@ -47,7 +48,7 @@ const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.
   '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: String }, setup: (props) => () => h('p', { role: 'alert' }, props.message) })),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
-  '@/composables/aruna/state': { sessionEpoch: ref(1) },
+  '@/composables/aruna/state': { sessionEpoch: epoch },
   '@/composables/useTableExplorer': { runTableAction, stepFailure },
   '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: bucketNames, error: ref(null), confirm }) },
   '@/lib/formatCount': FormatCount,
@@ -57,7 +58,7 @@ const target = { namespace: 'lab', table: 'samples' }
 
 async function mount(kind: string, bucket = ref('lake')) {
   const open = ref(true)
-  const { root } = await mountApp(defineComponent(() => () =>
+  const { root, app } = await mountApp(defineComponent(() => () =>
     h(Dialog, { open: open.value, kind, bucket: bucket.value, nodeId: 'node-2', groupId: 'g1', target, 'onUpdate:open': (value: boolean) => (open.value = value) })))
   await flush()
   const field = (label: string) => element(root, (node) => node.props['aria-label'] === label)
@@ -66,7 +67,7 @@ async function mount(kind: string, bucket = ref('lake')) {
     await flush()
   }
   const submit = (label: string) => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === label).at(-1) as HostNode
-  return { root, field, choose, submit, open }
+  return { root, app, field, choose, submit, open }
 }
 
 describe('table maintenance steps', () => {
@@ -146,6 +147,38 @@ describe('table maintenance steps', () => {
     await flush()
 
     bucket.value = 'sensors'
+    await flush()
+    answer(null)
+    await flush()
+
+    expect(open.value).toBe(false)
+    expect(runTableAction).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing once the dialog is gone while the bucket is confirmed', async () => {
+    let answer: (value: string | null) => void = () => {}
+    confirm.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const { app, choose, submit } = await mount('compact')
+    await choose('Workspace bucket', 'scratch')
+    void click(submit('Compact the table'))
+    await flush()
+
+    app.unmount()
+    answer(null)
+    await flush()
+
+    expect(runTableAction).not.toHaveBeenCalled()
+  })
+
+  it('closes and sends nothing when the account changes while the bucket is confirmed', async () => {
+    let answer: (value: string | null) => void = () => {}
+    confirm.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const { choose, submit, open } = await mount('compact')
+    await choose('Workspace bucket', 'scratch')
+    void click(submit('Compact the table'))
+    await flush()
+
+    epoch.value += 1
     await flush()
     answer(null)
     await flush()

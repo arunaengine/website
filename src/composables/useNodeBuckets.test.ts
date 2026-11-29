@@ -87,6 +87,35 @@ describe('ordinary buckets of a node', () => {
     scope.stop()
   })
 
+  it('lets a confirmation of another account neither pass nor change the list', async () => {
+    s3.listGroupBuckets.mockResolvedValueOnce(listed('raw', 'scratch'))
+    const { buckets, scope } = start()
+    await vi.waitFor(() => expect(buckets.names.value).toEqual(['raw', 'scratch']))
+
+    let answer: (value: unknown) => void = () => {}
+    s3.listGroupBuckets.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const confirming = buckets.confirm('raw')
+    state.sessionEpoch.value += 1
+    s3.listGroupBuckets.mockResolvedValueOnce(listed('theirs'))
+    await vi.waitFor(() => expect(buckets.names.value).toEqual(['theirs']))
+    answer(listed('raw'))
+
+    expect(await confirming).toBe('The session or the bucket changed meanwhile.')
+    expect(buckets.names.value).toEqual(['theirs'])
+    scope.stop()
+  })
+
+  it('lets no confirmation pass once its owner is disposed', async () => {
+    s3.listGroupBuckets.mockResolvedValue(listed('raw'))
+    const { buckets, scope } = start()
+    await vi.waitFor(() => expect(buckets.names.value).toEqual(['raw']))
+
+    const confirming = buckets.confirm('raw')
+    scope.stop()
+
+    expect(await confirming).toBe('The session or the bucket changed meanwhile.')
+  })
+
   it('reads nothing while the dialog that needs it is closed', async () => {
     const { buckets, scope } = start(ref(false))
     await settle()

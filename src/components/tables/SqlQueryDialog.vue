@@ -2,7 +2,7 @@
 // One read-only SQL statement over a bucket, run by the bucket's node with Apache DataFusion.
 // Each table name stands for an Iceberg table of a table bucket, one file, or every file below
 // a folder. The answer shows inline, is stored as one file, or is written by a compute job.
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
@@ -19,6 +19,7 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
+import { sessionEpoch } from '@/composables/aruna/state'
 import { useSqlQuery } from '@/composables/useSqlQuery'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
 import type { TableRef } from '@/composables/useTableExplorer'
@@ -92,14 +93,19 @@ const current = computed(() => sentKey.value === formKey.value)
 // The result bucket is named again by the node right before the request names it.
 const confirming = ref(false)
 const confirmError = ref<string | null>(null)
+// Bumped on every open, close, change of bucket and unmount: a run that started in another
+// lifetime of the dialog, or for another account, sends nothing.
+let lifetime = 0
+onBeforeUnmount(() => lifetime++)
 async function run() {
   if (!ready.value || confirming.value) return
   confirmError.value = null
   const sent = formKey.value
+  const [ticket, epoch] = [lifetime, sessionEpoch.value]
   if (mode.value !== 'inline') {
     confirming.value = true
     const refusal = await buckets.confirm(outputBucket.value).finally(() => (confirming.value = false))
-    if (!props.open || sent !== formKey.value) return
+    if (ticket !== lifetime || epoch !== sessionEpoch.value || !props.open || sent !== formKey.value) return
     if (refusal) return void (confirmError.value = refusal)
   }
   sentKey.value = sent
@@ -113,12 +119,14 @@ async function run() {
 }
 
 // Another bucket, node or group closes the dialog, so no statement goes to a bucket left behind.
-watch(() => [props.bucket, props.nodeId, props.groupId], () => {
+watch(() => [props.bucket, props.nodeId, props.groupId, sessionEpoch.value], () => {
+  lifetime++
   if (props.open) emit('update:open', false)
 })
 
 // Closing drops every answer and request on its way, so a reopened dialog starts empty.
 watch(() => props.open, (open) => {
+  lifetime++
   query.reset()
   sentKey.value = null
   confirmError.value = null
