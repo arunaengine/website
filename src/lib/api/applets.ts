@@ -1,7 +1,7 @@
 // Applets: small hosted pages of a group, under /applets and /system/applets. Every call names its
 // client: reads answer on any node that holds the group's applet records, every change goes to the
 // applet's `host_node`. The node takes no idempotency key here, so nothing is sent twice.
-import { ApiError } from './client'
+import { ApiError, apiRequest, type ApiClientOptions } from './client'
 import { retrySeconds } from './automations'
 import type { CursorPage } from './workflows'
 
@@ -374,4 +374,150 @@ export function appletRefusal(error: unknown): AppletRefusal | null {
   if (error.status === 400) return refusal('invalid')
   if (error.status === 503) return refusal(code === 'applet_paused' ? 'paused' : 'unavailable')
   return refusal('failed')
+}
+
+// ── Requests ─────────────────────────────────────────────────────────────────
+
+const appletPath = (id: string, rest = '') => `/applets/${encodeURIComponent(id)}${rest}`
+const send = (method: string, body: unknown = {}) => ({ method, body: JSON.stringify(body) })
+const revision = (expected: number | null) => (expected === null ? {} : { expected_revision: expected })
+
+/** Whether this node hosts and builds applets; with a group, whether applets are on for it. */
+export function getAppletSettings(groupId: string | null, client: ApiClientOptions, signal?: AbortSignal): Promise<AppletSettings> {
+  return apiRequest<AppletSettings>('/system/applets', { query: { group_id: groupId }, signal }, client)
+}
+
+/** One page of a group's applets, paged by applet id; the node counts no total. */
+export async function listApplets(query: AppletListQuery, client: ApiClientOptions, signal?: AbortSignal): Promise<CursorPage<Applet>> {
+  const answer = await apiRequest<Partial<CursorPage<Applet>>>('/applets', { query: { ...query }, signal }, client)
+  return { items: answer?.items ?? [], next_cursor: answer?.next_cursor ?? null, total: null }
+}
+
+/** A new private applet, hosted on the node the client names. */
+export function createApplet(body: CreateAppletRequest, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>('/applets', send('POST', body), client)
+}
+
+export function getApplet(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id), { signal }, client)
+}
+
+/** Asks for approval of a version; a new request replaces the one that waits. */
+export function requestApproval(id: string, body: ApprovalRequest, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/request-approval'), send('POST', { ...body, ...revision(expectedRevision) }), client)
+}
+
+/** Puts the waiting version live; grants need a group admin. A paused applet stays paused. */
+export function approveVersion(id: string, version: number, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/approve'), send('POST', { version, ...revision(expectedRevision) }), client)
+}
+
+/** Rejects what waits, or pauses or resumes a live applet. A reject takes no note. */
+export function changeApplet(id: string, action: AppletAction, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, `/${action}`), send('POST', revision(expectedRevision)), client)
+}
+
+/** Serves an earlier approved version that was not taken down. */
+export function rollbackVersion(id: string, version: number, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/rollback'), send('POST', { version, ...revision(expectedRevision) }), client)
+}
+
+/** Takes one version down, or the whole applet for good when `version` is null. */
+export function takeDown(id: string, version: number | null, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/takedown'), send('POST', { ...(version === null ? {} : { version }), ...revision(expectedRevision) }), client)
+}
+
+/** Switches embedding and keeps only approved origins; a new origin needs a request for approval. */
+export function setEmbedding(id: string, embedding: AppletEmbedding, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/embedding'), send('PUT', { ...embedding, ...revision(expectedRevision) }), client)
+}
+
+/** Guest submissions on with their caps, or off with null; a group admin sets them. */
+export function setGuests(id: string, guests: GuestPolicy | null, expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/guests'), send('PUT', { guests, ...revision(expectedRevision) }), client)
+}
+
+/** The automations of the group that submissions start; an empty list unlinks them all. */
+export function linkAutomations(id: string, automationIds: string[], expectedRevision: number | null, client: ApiClientOptions): Promise<Applet> {
+  return apiRequest<Applet>(appletPath(id, '/automations'), send('PUT', { automation_ids: automationIds, ...revision(expectedRevision) }), client)
+}
+
+/** What approving a version changes against the version that serves now. */
+export function getVersionDiff(id: string, version: number, client: ApiClientOptions, signal?: AbortSignal): Promise<VersionDiff> {
+  return apiRequest<VersionDiff>(appletPath(id, `/versions/${version}/diff`), { signal }, client)
+}
+
+export function getSource(id: string, query: SourceQuery, client: ApiClientOptions, signal?: AbortSignal): Promise<SourceTree> {
+  return apiRequest<SourceTree>(appletPath(id, '/source'), { query: { ...query }, signal }, client)
+}
+
+/** One commit on main by the node; answers the new head, or the base when nothing changed. */
+export async function commitSource(id: string, body: CommitRequest, client: ApiClientOptions): Promise<string> {
+  return (await apiRequest<{ commit: string }>(appletPath(id, '/source/commits'), send('POST', body), client)).commit
+}
+
+/** The static files of one revision folder as a new private version; no build runs. */
+export function releaseVersion(id: string, body: ReleaseRequest, client: ApiClientOptions): Promise<ReleasedVersion> {
+  return apiRequest<ReleasedVersion>(appletPath(id, '/versions'), send('POST', body), client)
+}
+
+/** Starts the builder on one revision folder; the build counts as a draft at once. */
+export function startBuild(id: string, body: ReleaseRequest, client: ApiClientOptions): Promise<AppletDraft> {
+  return apiRequest<AppletDraft>(appletPath(id, '/builds'), send('POST', body), client)
+}
+
+export function listDrafts(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<AppletDrafts> {
+  return apiRequest<AppletDrafts>(appletPath(id, '/drafts'), { signal }, client)
+}
+
+/** Takes in a finished build: `ready`, or `failed` with its reason. A running build is refused. */
+export function captureDraft(id: string, buildId: string, client: ApiClientOptions): Promise<AppletDraft> {
+  return apiRequest<AppletDraft>(appletPath(id, '/drafts'), send('POST', { build_id: buildId }), client)
+}
+
+/** Drops a draft; a 404 means it is gone already. A running build is not cancelled. */
+export async function deleteDraft(id: string, buildId: string, client: ApiClientOptions): Promise<void> {
+  try {
+    await apiRequest<void>(appletPath(id, `/drafts/${encodeURIComponent(buildId)}`), { method: 'DELETE' }, client)
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) throw error
+  }
+}
+
+/** Turns a ready draft into the next private version without building again. */
+export function keepDraft(id: string, buildId: string, client: ApiClientOptions): Promise<ReleasedVersion> {
+  return apiRequest<ReleasedVersion>(appletPath(id, `/drafts/${encodeURIComponent(buildId)}/keep`), { method: 'POST' }, client)
+}
+
+export async function listDomains(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<CustomDomain[]> {
+  return (await apiRequest<CustomDomain[] | null>(appletPath(id, '/domains'), { signal }, client)) ?? []
+}
+
+/** A custom domain that waits for its DNS check. */
+export function addDomain(id: string, host: string, client: ApiClientOptions): Promise<CustomDomain> {
+  return apiRequest<CustomDomain>(appletPath(id, '/domains'), send('POST', { host }), client)
+}
+
+/** Removes a custom domain; a 404 means it is gone already. */
+export async function removeDomain(id: string, host: string, client: ApiClientOptions): Promise<void> {
+  try {
+    await apiRequest<void>(appletPath(id, `/domains/${encodeURIComponent(host)}`), { method: 'DELETE' }, client)
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) throw error
+  }
+}
+
+/** Checks a custom domain in DNS now and answers it after the check. */
+export function verifyDomain(id: string, host: string, client: ApiClientOptions): Promise<CustomDomain> {
+  return apiRequest<CustomDomain>(appletPath(id, `/domains/${encodeURIComponent(host)}/verify`), { method: 'POST' }, client)
+}
+
+/** The facts the sign-in page shows before a visitor confirms; only the host node answers. */
+export function getSigninInfo(id: string, host: string, client: ApiClientOptions, signal?: AbortSignal): Promise<SigninInfo> {
+  return apiRequest<SigninInfo>(appletPath(id, '/signin-info'), { query: { host }, signal }, client)
+}
+
+/** A one-use code the applet's host trades for a session; `preview` for the creator or an approver. */
+export function signinCode(id: string, host: string, preview: boolean, client: ApiClientOptions): Promise<SigninCode> {
+  return apiRequest<SigninCode>(appletPath(id, '/signin-code'), send('POST', { host, preview }), client)
 }
