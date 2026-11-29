@@ -14,6 +14,7 @@ import type {
 import { nodeAddress, readJson, signedIn, type Context, type Handler } from '../context'
 import { runningOn } from '../compute/store'
 import { documentCounts } from '../datasets/store'
+import { listedKind, promoteNode } from './promotion'
 import { json, Refusal, refuse } from '../router'
 import type { SimState } from '../state'
 import type { WorldNode } from '../world'
@@ -35,6 +36,7 @@ export const realmRoutes: Record<string, Handler> = {
   'PUT /system/realm/portal-features': putPortalFeatures,
   'PUT /system/realm/quota': putQuota,
   'PUT /system/realm/merge-coordinator': putCoordinator,
+  'POST /system/realm/nodes/{node_id}/promote': promoteNode,
 }
 
 type FeatureSetting = { mode: 'scoped'; default: boolean; groups: Record<string, boolean> } | { mode: 'forced_off' }
@@ -215,7 +217,7 @@ function realmNode(state: SimState, node: WorldNode, origin: string): RealmNodeI
   const now = state.now()
   return {
     node_id: node.id,
-    kind: node.kind,
+    kind: listedKind(state, node),
     owner: null,
     configured: true,
     present: !offline,

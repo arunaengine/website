@@ -1,5 +1,6 @@
 // The tool page at /__sim: seed, reset, scenario switches, the route table with counts and the 501s.
 import { setScripted } from './areas/assistant'
+import { PROMOTION_ANSWERS, promotions, restartNode, type PromotionAnswer } from './areas/promotion'
 import type { Handler } from './context'
 import type { Router } from './router'
 import type { SimState } from './state'
@@ -25,6 +26,8 @@ export async function handleControl(state: SimState, router: Router<Handler>, re
     if (action === 'limit') state.scenario.rateLimitNext = true
     if (action === 'slow') state.scenario.slowMs = state.scenario.slowMs ? 0 : SLOW_MS
     if (action === 'assistant') setScripted(state, !state.scenario.scriptedAssistant)
+    if (action === 'promotion' && PROMOTION_ANSWERS.includes(value as PromotionAnswer)) promotions(state).next = value as PromotionAnswer
+    if (action === 'restart') restartNode(state, value)
     if (action === 'clear') router.clearCounts()
     state.changed()
     return new Response(null, { status: 303, headers: { Location: '/__sim' } })
@@ -51,6 +54,10 @@ function page(state: SimState, router: Router<Handler>): string {
   const { scenario } = state
   const button = (action: string, label: string, value = '') =>
     `<form method="post"><input type="hidden" name="action" value="${action}"><input type="hidden" name="value" value="${escape(value)}"><button>${escape(label)}</button></form>`
+  const promoted = promotions(state)
+  const answers: Record<PromotionAnswer, string> = { normal: 'Normal', waiting: 'Not ready to restart', lost: 'Answer lost', refused: 'Node refuses the key', deletion: 'Group deletion pending' }
+  const promotion = PROMOTION_ANSWERS.map((answer) => button('promotion', promoted.next === answer ? `Next promotion: ${answers[answer]}` : answers[answer], answer)).join('')
+  const restarts = state.world.nodes.filter((node) => promoted.reached.has(node.slug)).map((node) => button('restart', `Restart ${node.name} on its server`, node.slug)).join('')
   const nodes = state.world.nodes.map((node) => button('offline', scenario.offlineNode === node.slug ? `${node.name} is offline` : `Take ${node.name} offline`, scenario.offlineNode === node.slug ? '' : node.slug)).join('')
   const missed = data.missed.length
     ? `<table><tr><th>Method and path</th><th>Route</th><th>Count</th></tr>${data.missed.map((entry) => `<tr><td><code>${escape(entry.method)} ${escape(entry.path)}</code></td><td>${entry.key ? `<code>${escape(entry.key)}</code>` : 'Not in the route table'}</td><td>${entry.count}</td></tr>`).join('')}</table>`
@@ -66,6 +73,7 @@ function page(state: SimState, router: Router<Handler>): string {
 <div class="row">${SIZES.map((size) => button('size', size === scenario.size ? `Realm size: ${size}` : `Use the ${size} realm`, size)).join('')}</div>
 <div class="row">${nodes}</div>
 <div class="row">${button('limit', scenario.rateLimitNext ? 'The next request answers 429' : 'Answer the next request with 429')}${button('slow', scenario.slowMs ? `Answers wait ${scenario.slowMs} ms` : 'Make answers slow')}</div>
+<div class="row"><span>The next promotion answers:</span>${promotion}${restarts}</div>
 <div class="row">${button('assistant', scenario.scriptedAssistant ? 'Turn the example assistant off' : 'Turn the example assistant on')}<span>${scenario.scriptedAssistant ? 'The scripted example assistant is on.' : 'No assistant is set up.'}</span></div>
 <h2>501 answers so far</h2>${missed}
 <h2>Calls to the wrong node</h2>${misdirected}

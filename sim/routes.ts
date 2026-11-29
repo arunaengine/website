@@ -477,6 +477,7 @@ export const ROUTE_TABLE: ReadonlyArray<readonly [method: string, pattern: strin
   ['PUT', '/system/realm/federation', 'realm'],
   ['PUT', '/system/realm/merge-coordinator', 'realm'],
   ['PATCH', '/system/realm/nodes/{node_id}', 'admin'],
+  ['POST', '/system/realm/nodes/{node_id}/promote', 'realm'],
   ['DELETE', '/system/realm/oidc-providers/{id}', 'admin'],
   ['PUT', '/system/realm/oidc-providers/{id}', 'admin'],
   ['GET', '/system/realm/placement', 'admin'],
