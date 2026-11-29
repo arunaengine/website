@@ -291,7 +291,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
               <span class="flex-1" />
               <Button v-if="shown.length > 1" variant="outline" size="sm" @click="discarding = shown"><Trash2 class="h-3.5 w-3.5" /> Discard {{ shown.length }} shown</Button>
             </div>
-            <div class="min-w-0 overflow-x-auto">
+            <div class="relative min-w-0 overflow-x-auto">
               <table class="data-table w-full">
                 <thead>
                   <tr>

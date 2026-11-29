@@ -143,7 +143,7 @@ function tryAgain() {
           <Button variant="outline" size="sm" @click="tryAgain"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
         </div>
       </Notice>
-      <div class="min-w-0 overflow-x-auto">
+      <div class="relative min-w-0 overflow-x-auto">
         <table class="data-table min-w-max">
           <thead>
             <tr>

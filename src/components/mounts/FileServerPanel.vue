@@ -164,7 +164,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
           </div>
         </Notice>
         <template v-else>
-          <div class="min-w-0 overflow-x-auto">
+          <div class="relative min-w-0 overflow-x-auto">
             <table class="data-table min-w-max">
               <thead>
                 <tr>
@@ -225,7 +225,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
         </template>
       </SectionHeading>
       <div class="surface overflow-hidden">
-        <div class="min-w-0 overflow-x-auto">
+        <div class="relative min-w-0 overflow-x-auto">
           <table class="data-table min-w-max">
             <thead>
               <tr>
