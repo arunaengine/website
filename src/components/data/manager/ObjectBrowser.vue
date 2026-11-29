@@ -30,6 +30,7 @@ import WatchButton from '@/components/watches/WatchButton.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
 import MountButton from '@/components/mounts/MountButton.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { isDesktop, realmWebsite } from '@/lib/desktop'
 import type { BindSource } from '@/lib/bindSource'
@@ -321,10 +322,11 @@ function openObject(object: ObjectEntry) {
   })
 }
 
-// One entry for everything this bucket stores: its settings page. The dot says
-// the bucket carries syncs or placement policies, which only a viewer the node
-// lets read bucket placement pays a request for.
-const showStorageButton = computed(() => Boolean(bucket.value))
+const writableGroups = useWorkflowGroups()
+// One entry for everything this bucket stores: its settings page, left out for a group's
+// viewer, who may change nothing there. The count says the bucket carries syncs or
+// placement policies, which only a person the node lets read bucket placement asks for.
+const showStorageButton = computed(() => Boolean(bucket.value) && (!activeGroupId.value || writableGroups.canWrite(activeGroupId.value)))
 const bucketPolicyCount = ref(0)
 const storageCount = computed(() => bucketSyncCount.value + bucketPolicyCount.value)
 const storageLink = computed(() => ({

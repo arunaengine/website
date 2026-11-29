@@ -50,6 +50,7 @@ const loadMore = vi.fn()
 // The realm's databases, by bucket and the node that holds them.
 const databaseRows = ref<unknown[]>([])
 let canDelete = true
+let groupWrites = true
 const desktopMode = { on: false }
 
 // What the cross-group search answered for the typed name.
@@ -165,6 +166,7 @@ const sidebarModules = {
   vue: VueRuntime,
   '@lucide/vue': icons,
   '@/composables/useS3': { useS3: () => ({ canDeletePrefix: () => canDelete, clearSessions: vi.fn() }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites }) },
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
@@ -374,6 +376,16 @@ describe('Bucket sidebar new bucket', () => {
     expect(() => field(root)).toThrow()
     await click(button(root, 'New bucket'))
     expect(onNewBucket).toHaveBeenCalled()
+  })
+
+  it('leaves New bucket out for a viewer of the chosen group', async () => {
+    groupWrites = false
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
+      expect(() => button(root, 'New bucket')).toThrow()
+    } finally {
+      groupWrites = true
+    }
   })
 })
 

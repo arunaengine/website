@@ -78,6 +78,8 @@ export const folderOrigin = {
 
 /** The usage the browser under test reads for the open bucket. */
 export const bucketUsage = { value: ref<{ objects: number } | null>(null) }
+/** Whether the person's roles in the bucket's group grant WRITE; a viewer's do not. */
+export const groupWrites = { on: true }
 
 /** Whether the browser under test runs inside Aruna Desktop. */
 export const desktopMode = { on: false, website: null as string | null }
@@ -272,6 +274,7 @@ export function objectBrowser(): Component {
       '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
       '@/lib/desktop': { isDesktop: () => desktopMode.on, realmWebsite: () => desktopMode.website },
       '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false) }) },
+      '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites.on }) },
       '@/composables/useBrokenFiles': {
         useBrokenFiles: () => ({ reasonOf: (key: string) => brokenFiles.reasons[key] ?? null }),
       },

@@ -17,6 +17,7 @@ import {
   bucketUsage,
   folderOrigin,
   debounceHold,
+  groupWrites,
   desktopMode,
   fakeManager,
   listedFolder,
@@ -304,6 +305,16 @@ describe('object browser toolbar', () => {
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'bucket-storage', params: { bucketId: 'reef' } }),
     )
+  })
+
+  it('leaves the bucket settings out for a viewer of the group', async () => {
+    groupWrites.on = false
+    try {
+      const root = await render()
+      expect(nodes(root).some((node) => node.props['aria-label'] === 'Bucket settings')).toBe(false)
+    } finally {
+      groupWrites.on = true
+    }
   })
 })
 

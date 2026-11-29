@@ -23,6 +23,7 @@ import { useListedUsage } from '@/composables/useBucketUsage'
 import { useDatabases } from '@/composables/useDatabases'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DataManager } from '@/composables/useDataManager'
 import type { BucketSearchHit } from '@/lib/api'
 import type { ListedBucket } from '@/lib/distribution'
@@ -130,6 +131,9 @@ const otherNodes = computed(() => {
   const ids = searchList.value ? all.hits.value.map((hit) => hit.node_id) : [remoteNodeId.value]
   return [...new Set(ids.filter((id): id is string => Boolean(id) && !realmNodes.isLocalNode(id)))]
 })
+// A new bucket is written into the chosen group, which a viewer of it may only read.
+const writableGroups = useWorkflowGroups()
+const mayCreate = computed(() => !selectedGroupId.value || writableGroups.canWrite(selectedGroupId.value))
 const jobs = useBucketJobs(selectedGroupId, computed(() => [buckets.value, listings.value]), otherNodes)
 const jobOf = (name: string, nodeId: string | null) => jobs.value.get(nodeId && !realmNodes.isLocalNode(nodeId) ? `${nodeId}/${name}` : name)
 const nodeBuckets = computed(() => {
@@ -441,12 +445,12 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
       <template #actions>
         <!-- Background revalidation only: the cached list stays readable behind it. -->
         <Spinner v-if="bucketsRefreshing" label="Refreshing buckets…" />
-        <Button size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
+        <Button v-if="mayCreate" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
       </template>
     </SectionHeading>
     <div v-else class="flex min-h-9 items-center justify-between gap-2 pb-1 pl-4 pr-16 pt-4">
       <DialogTitle class="type-section-title">Buckets <span class="text-sm font-normal tabular-nums text-muted-foreground">{{ bucketCount }}</span></DialogTitle>
-      <Button size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
+      <Button v-if="mayCreate" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
     </div>
     <div data-tour="bucket-list" :class="sheet ? '' : 'surface'" :aria-busy="bucketsRefreshing">
       <div class="sticky top-0 z-10 flex items-center gap-2 bg-card px-3.5 pb-1 pt-3" :class="sheet ? 'bg-background' : ''">
