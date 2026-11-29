@@ -10,6 +10,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
@@ -228,6 +229,7 @@ function spreadCreated(outcome: AdmissionResponse) {
     <DialogContent class="max-w-xl">
       <DialogHeader>
         <DialogTitle>New bucket</DialogTitle>
+        <DialogDescription class="sr-only">Name the bucket and choose where its files live.</DialogDescription>
       </DialogHeader>
 
       <div class="space-y-4">

@@ -5,6 +5,7 @@ import CreateResults from '@/components/distributed/CreateResults.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -67,6 +68,7 @@ function update(open: boolean) {
 <template>
   <Dialog :open="open" @update:open="update">
     <DialogContent class="max-w-3xl">
+      <DialogDescription class="sr-only">Which nodes created the bucket.</DialogDescription>
       <CreateResults v-if="outcome" :name="name" :outcome="outcome" :busy="busy" :failure="failure" @retry="retry" @done="done" />
       <template v-else>
         <DialogHeader><DialogTitle>Creating {{ name }}</DialogTitle></DialogHeader>

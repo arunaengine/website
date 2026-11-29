@@ -48,6 +48,7 @@ const Dialog = compileClientComponent(new URL('./CreateBucketDialog.vue', import
   '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('header')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/ui/DialogFooter.vue': moduleDefault(Slotted('footer')),
   '@/components/ui/DialogClose.vue': moduleDefault(Slotted('span')),
   '@/components/data/BucketCreateResults.vue': moduleDefault(ResultsStub),
@@ -90,6 +91,7 @@ beforeEach(() => routings.clear())
 describe('new bucket dialog', () => {
   it('names the rule under the name and refuses a broken name', async () => {
     const { root, name, create } = await mount()
+    expect(content(element(root, (node) => 'data-description' in node.props))).toBe('Name the bucket and choose where its files live.')
     expect(content(root)).toContain(BucketName.BUCKET_NAME_REQUIREMENT)
     await typeValue(name(), 'b1')
     expect(content(root)).toContain('Bucket names must contain at least 3 characters.')

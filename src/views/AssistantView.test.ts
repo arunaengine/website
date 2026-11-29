@@ -83,6 +83,7 @@ const AssistantView = compileClientComponent(new URL('./AssistantView.vue', impo
   '@/components/ui/Sheet.vue': moduleDefault(SheetStub),
   '@/components/ui/SheetContent.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/assistant/AssistantHistory.vue': moduleDefault(HistoryStub),
   '@/components/assistant/AssistantSettings.vue': moduleDefault(SettingsStub),
   '@/components/ui/DocsLink.vue': moduleDefault(PassthroughStub),
@@ -171,6 +172,7 @@ describe('AssistantView', () => {
 
     const drawer = element(root, (node) => 'data-sheet' in node.props)
     expect(content(drawer)).toContain('New chat')
+    expect(content(element(drawer, (node) => 'data-description' in node.props))).toBe('Your chats with the assistant.')
     expect(stored.size).toBe(0)
     vi.unstubAllGlobals()
   })
