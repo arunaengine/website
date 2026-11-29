@@ -1018,10 +1018,10 @@ async function onDrop(event: DragEvent) {
                     :name="`${folder.name}/`"
                     folder
                     :change-reason="folderReason(folder.prefix)"
-                    :access="Boolean(activeGroupId)"
+                    :access="Boolean(activeGroupId) && !groupReads"
                     :links="linksShown"
                     :link-reason="linkReason"
-                    :workflows="workflows"
+                    :workflows="workflows && !groupReads"
                     :copy="writableGroups.writable.value.length > 0"
                     @pick="(action: RowAction) => onFolderAction(folder, action)"
                   />
@@ -1104,10 +1104,10 @@ async function onDrop(event: DragEvent) {
                   <RowMenu
                     :name="object.name"
                     :change-reason="objectReason(object.key)"
-                    :access="Boolean(activeGroupId)"
+                    :access="Boolean(activeGroupId) && !groupReads"
                     :links="linksShown"
                     :link-reason="linkReason"
-                    :workflows="workflows"
+                    :workflows="workflows && !groupReads"
                     :copy="writableGroups.writable.value.length > 0"
                     @pick="(action: RowAction) => onObjectAction(object, action)"
                   />

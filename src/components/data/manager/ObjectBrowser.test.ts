@@ -319,6 +319,20 @@ describe('object browser toolbar', () => {
       groupWrites.on = true
     }
   })
+
+  it('leaves Make public and Run workflow out of a file menu for a viewer of the group', async () => {
+    groupWrites.on = false
+    try {
+      const manager = fakeManager({ openDetails, download, requestDelete, router: { push }, activeGroupId: ref('g1') })
+      const { root } = await mountApp(defineComponent({ setup: () => () => h(browser, { manager, workflows: true }) }))
+      const items = nodes(root).filter((node) => node.props.role === 'menuitem').map((node) => content(node).trim())
+      expect(items).toContain('Preview')
+      expect(items).not.toContain('Make public')
+      expect(items).not.toContain('Run workflow')
+    } finally {
+      groupWrites.on = true
+    }
+  })
 })
 
 describe('object browser upload', () => {
