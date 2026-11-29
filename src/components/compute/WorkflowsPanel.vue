@@ -280,6 +280,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
                   @pause="changeFlow(row.automation, 'pause')"
                   @resume="changeFlow(row.automation, 'resume')"
                   @delete="removeFlowError = null; removingFlow = row.automation"
+                  @reviewed="(line) => { said = line ?? said; void hosted.reload() }"
                 />
                 <div v-else-if="row.workflow" class="inline-flex items-center gap-1.5">
                   <Button v-if="row.state" variant="outline" size="sm" as-child>

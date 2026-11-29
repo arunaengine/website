@@ -8,15 +8,18 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import ReviewEntry from '@/components/approvals/ReviewEntry.vue'
 import type { Automation } from '@/lib/api/automations'
 import type { WorkflowSummary } from '@/lib/api/workflows'
+import { endLine, type ReviewEnd } from '@/lib/approvals/rules'
 import { hasEvents } from '@/lib/automations/listing'
 import { mayDelete, mayPause, mayResume, type Access, type Features } from '@/lib/automations/rights'
 import { runLead } from '@/lib/automations/starting'
+import { waitingFor } from '@/lib/automations/states'
 import { Ellipsis, List, Radio, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean }>()
-const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'): void }>()
+const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'): void; (e: 'reviewed', said: { ok: boolean; text: string } | null): void }>()
 
 const node = computed(() => ({ node: props.automation.host_node }))
 const editable = computed(() => props.workflow?.language === 'uwe' && (props.workflow.can_write ?? props.access.write === true))
@@ -27,10 +30,16 @@ const run = computed(() => {
   const lead = runLead(props.automation, props.access, props.features, '')
   return lead && lead.kind !== 'why' ? lead.to : null
 })
+// The line the list shows after a review; it confirms, so it is never shown as an error.
+function reviewed(outcome: ReviewEnd) {
+  const line = endLine(outcome, props.automation.name)
+  emit('reviewed', line && { ok: true, text: line.text })
+}
 </script>
 
 <template>
   <div class="inline-flex items-center gap-1.5">
+    <ReviewEntry v-if="waitingFor(automation)" :automation="automation" :access="access" :features="features" @reviewed="reviewed" />
     <Button v-if="run" variant="outline" size="sm" as-child>
       <RouterLink :to="run">Run</RouterLink>
     </Button>
