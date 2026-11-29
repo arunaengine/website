@@ -192,6 +192,12 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/compute/workflows/WorkflowTaskDialog.vue': moduleDefault(TaskDialog),
   '@/components/compute/workflows/nodeData': NodeData,
+  // Without a node in its address the page asks the nodes that host workflows; here the connected one holds the run.
+  '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null, name: 'Giessen main' }]), askNodes: vi.fn(async () => ({ items: [{ item: { run_id: 'R1' }, nodeId: null }], failed: [], truncated: [] })) },
+  '@/composables/aruna/state': { sessionEpoch: ref(0) },
+  '@/composables/useAruna': { useAruna: () => ({ realmInfo: ref({ realm_id: 'realm' }) }) },
+  '@/lib/api': { ApiError: class extends Error { status = 0 } },
+  '@/lib/api/workflows': { getWorkflowRunSnapshot: vi.fn() },
   '@/composables/useKeyedRead': { saveBlob },
   '@/composables/useListPages': { PAGE_SIZES: [10, 25, 50, 100] },
   '@/composables/useWorkflowRun': { useWorkflowRun },
