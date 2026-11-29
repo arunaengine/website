@@ -53,6 +53,8 @@ const children = [
   'data/VisitorData',
   'notebook/NewNotebookDialog',
   'compute/workflows/WorkflowPickerDialog',
+  'ui/Badge',
+  'tables/TableBucketPanel',
 ]
 
 let manager: Record<string, unknown> = {}
@@ -78,6 +80,7 @@ const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', 
     usePortalFeatures: () => ({ shown: () => true }),
   },
   '@/composables/useDataManager': { useDataManager: () => manager },
+  '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensure: () => {}, kindOf: () => null }) },
   '@/composables/useBucketDistribution': {
     useBucketDistribution: () => ({ view: ref(null), state: ref('unavailable') }),
   },

@@ -409,7 +409,7 @@ describe('Data Manager versions and restore', () => {
   it('keeps the open file and its section in the route', () => {
     expect(functionSource(managerSource, 'openDetails')).toContain('object: object.key')
     expect(functionSource(managerSource, 'openDetails')).toContain('query.tab = tab')
-    expect(managerSource).toContain("const DETAIL_TABS = ['general', 'preview', 'versions', 'storage']")
+    expect(managerSource).toContain("const DETAIL_TABS = ['general', 'preview', 'versions', 'storage', 'table']")
     // Preview is a mode of the same dialog, so it is not one of the tabs.
     expect(details.template).toContain('<TabsTrigger value="general">General</TabsTrigger>')
     expect(details.template).toContain('<TabsTrigger value="versions">Versions</TabsTrigger>')
