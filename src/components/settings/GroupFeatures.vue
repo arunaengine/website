@@ -165,9 +165,10 @@ function confirmDiscard() {
           <div v-for="group in FEATURE_GROUPS" :key="group.label">
             <h4 class="text-xs font-semibold text-muted-foreground">{{ group.label }}</h4>
             <ul class="mt-1 divide-y divide-border">
-              <li v-for="info in group.features" :key="info.key" class="flex items-center gap-4 py-2.5">
+              <!-- On a narrow screen the controls move below the text instead of past the right edge. -->
+              <li v-for="info in group.features" :key="info.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                 <component :is="info.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 basis-48">
                   <button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="inspecting = info">{{ info.label }}</button>
                   <div class="text-xs text-muted-foreground">{{ info.description }}</div>
                   <div v-if="line(info)" class="mt-0.5 text-xs text-foreground">{{ line(info) }}</div>
@@ -175,6 +176,7 @@ function confirmDiscard() {
                   <div v-else-if="moved(info)" class="text-xs font-medium text-primary">Changes with {{ featureInfo(info.needs!)?.label }}</div>
                   <RouterLink v-if="hidden(info.key)" :to="{ name: 'settings', query: { tab: 'appearance' } }" class="text-xs text-primary hover:underline">Hidden by you</RouterLink>
                 </div>
+                <div class="ml-auto flex shrink-0 items-center gap-4">
                 <template v-if="admin">
                   <span v-if="ownValue(info, current) === null" class="whitespace-nowrap text-xs text-muted-foreground">Off for all groups</span>
                   <Select
@@ -188,6 +190,7 @@ function confirmDiscard() {
                 </template>
                 <span v-else-if="settingWord(info)" class="whitespace-nowrap text-xs text-muted-foreground">{{ settingWord(info) }}</span>
                 <IconButton :label="`Each node for ${info.label}`" @click="inspecting = info"><Server class="size-4" /></IconButton>
+                </div>
               </li>
             </ul>
           </div>
