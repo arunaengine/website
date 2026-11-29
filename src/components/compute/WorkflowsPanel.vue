@@ -234,10 +234,10 @@ async function changeFlow(target: Automation, what: HostedChange) {
               <th class="pl-5">Workflow</th>
               <th class="hidden md:table-cell">Starts when</th>
               <th>State</th>
-              <th class="hidden lg:table-cell">Language</th>
+              <th class="hidden xl:table-cell">Language</th>
               <th v-if="!grouped" class="hidden md:table-cell">Group</th>
-              <th class="hidden xl:table-cell">Version</th>
-              <th class="hidden text-right xl:table-cell">Updated</th>
+              <th class="hidden 2xl:table-cell">Version</th>
+              <th class="hidden text-right 2xl:table-cell">Updated</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -257,7 +257,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                 <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
               </td>
-              <td class="hidden whitespace-nowrap text-[13px] lg:table-cell">
+              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">
                 <Badge v-if="row.workflow" variant="outline" size="sm">{{ languageLabel(row.workflow.language) }}</Badge>
                 <span v-else class="text-muted-foreground">-</span>
               </td>
@@ -265,8 +265,8 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 {{ groupName(row.workflow?.group_id ?? row.automation?.group_id ?? '') }}
                 <Badge v-if="row.workflow?.visibility === 'public'" variant="sky" size="sm" class="ml-1">Public</Badge>
               </td>
-              <td class="hidden whitespace-nowrap font-mono text-xs xl:table-cell">{{ row.workflow?.latest_version ?? '-' }}</td>
-              <td class="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground xl:table-cell">
+              <td class="hidden whitespace-nowrap font-mono text-xs 2xl:table-cell">{{ row.workflow?.latest_version ?? '-' }}</td>
+              <td class="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground 2xl:table-cell">
                 {{ (row.automation?.updated_at ?? row.workflow?.updated_at) ? formatDateTime((row.automation?.updated_at ?? row.workflow?.updated_at)!) : '-' }}
               </td>
               <td class="whitespace-nowrap pr-4 text-right">
