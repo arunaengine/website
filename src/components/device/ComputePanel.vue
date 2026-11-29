@@ -214,8 +214,8 @@ const chosenMissing = computed(() => {
         <div class="flex flex-wrap items-center gap-3">
           <Button :disabled="saving" @click="save">{{ saving ? 'Saving…' : 'Save' }}</Button>
           <span v-if="saved" class="text-xs text-muted-foreground">Saved.</span>
-          <RouterLink :to="{ name: 'compute' }" class="ml-auto text-xs font-medium text-primary hover:underline">
-            See runs in Compute
+          <RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }" class="ml-auto text-xs font-medium text-primary hover:underline">
+            See runs in the Workbench
           </RouterLink>
         </div>
       </template>

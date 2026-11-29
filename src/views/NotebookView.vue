@@ -104,7 +104,7 @@ onUnmounted(() => {
 })
 watch([bucket, key, notebook.scope], () => void open())
 watch(activeGroupId, (group, previous) => {
-  if (previous && group !== previous) void router.push({ name: 'compute', query: { tab: 'notebooks' } })
+  if (previous && group !== previous) void router.push({ name: 'compute', query: { tab: 'catalog', kind: 'notebook' } })
 })
 // Groups can load after the page did; without one the first read is refused.
 watch(myGroups, () => {

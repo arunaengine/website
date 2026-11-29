@@ -124,7 +124,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 
 <template>
   <div>
-    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'runs' } } }, { label: `Run ${shortId}` }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
+    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: `Run ${shortId}` }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="run" #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="cancellable" variant="outline" size="sm" :disabled="Boolean(start.acting.value)" @click="cancelOpen = true">Cancel run</Button>
@@ -139,7 +139,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
     <div class="w-full space-y-5 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="start.loadState.value === 'loading'" />
       <EmptyState v-else-if="start.loadState.value === 'missing'" title="No run with this ID" description="It may belong to a group you cannot read, or to another node.">
-        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'runs' } }">All runs</RouterLink></Button>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>
       </EmptyState>
       <ErrorPanel v-else-if="start.loadState.value === 'error'" :message="start.error.value || 'The run could not be read.'" @retry="start.reload" />
       <template v-else-if="run && pill">

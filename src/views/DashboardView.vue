@@ -404,7 +404,7 @@ const pageDescription = computed(() =>
               label="Runs"
               :icon="Workflow"
               tone="ok"
-              :to="{ name: 'compute' }"
+              :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
               info="Runs of your groups. The realm counts no runs of its own."
             >
               <template #value>{{ groupsUsage.processRuns != null ? formatCount(groupsUsage.processRuns) : 'Unknown' }}</template>

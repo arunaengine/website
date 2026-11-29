@@ -235,7 +235,7 @@ async function resume() {
   void router.push({ name: 'workflow-run', params: { runId: next.run_id }, query: { ...(holder ? { node: holder } : {}), ...(local.value ? { place: 'local' } : {}) } })
 }
 async function confirmDelete() {
-  if (await run.remove()) void router.push({ name: 'compute' })
+  if (await run.remove()) void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' })
 }
 async function saveReport() {
   const file = await run.report()
@@ -259,7 +259,7 @@ async function publish() {
 
 <template>
   <div>
-    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
+    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>

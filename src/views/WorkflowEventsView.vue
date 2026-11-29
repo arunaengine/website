@@ -140,7 +140,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
     <PageHeader
       title="Events"
       :description="automation ? `Files, submissions and runs that matched a trigger of ${automation.name}, and what came of each.` : undefined"
-      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: automation?.name ?? 'Workflow' }, { label: 'Events' }]"
+      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: automation?.name ?? 'Workflow' }, { label: 'Events' }]"
       :docs="{ topic: 'compute-run', section: 'Follow the run' }"
     >
       <template v-if="others.length" #actions>
@@ -150,7 +150,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
 
     <div class="w-full space-y-4 px-4 py-6 sm:px-6">
       <EmptyState v-if="events.loadState.value === 'missing'" title="No workflow with this ID" description="It may have been deleted, or it is hosted on another node.">
-        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'workflows' } }">All workflows</RouterLink></Button>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
       <ErrorPanel v-else-if="events.loadState.value === 'error'" :message="events.error.value || 'The events could not be read.'" @retry="events.reload" />
       <template v-else>

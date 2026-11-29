@@ -170,7 +170,7 @@ const totalsRows = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Compare runs" :crumbs="[{ label: 'Runs', to: { name: 'compute' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
+    <PageHeader title="Compare runs" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
 
     <div class="w-full space-y-5 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="state === 'loading'" />

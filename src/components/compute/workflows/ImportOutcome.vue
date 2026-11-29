@@ -28,7 +28,7 @@ export interface ImportDone {
 const props = defineProps<{ done: ImportDone | null; lost: { name: string; workflowId: string | null } | null; groupName: string }>()
 const emit = defineEmits<{ (e: 'again'): void }>()
 
-const backToList = { name: 'compute', query: { tab: 'workflows' } }
+const backToList = { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }
 const where = (entry: WorkflowDiagnostic) => [entry.file, entry.line ? `line ${entry.line}` : ''].filter(Boolean).join(', ')
 const details = computed(() => {
   const result = props.done

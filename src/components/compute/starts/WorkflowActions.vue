@@ -57,7 +57,7 @@ function reviewed(outcome: ReviewEnd) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem as-child>
-          <RouterLink :to="{ name: 'compute', query: { tab: 'runs', workflow: automation.automation_id } }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
+          <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: automation.automation_id }, hash: '#monitor-runs' }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="events" as-child>
           <RouterLink :to="{ name: 'workflow-events', params: { automationId: automation.automation_id }, query: node }"><Radio class="h-3.5 w-3.5" /> Events</RouterLink>

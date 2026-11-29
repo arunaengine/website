@@ -119,7 +119,7 @@ async function start() {
   if (result.kind === 'unconfirmed') unconfirmed.value = true
   else said.value = { tone: 'error', text: result.text }
 }
-const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workflow: automationId.value } }))
+const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', workflow: automationId.value }, hash: '#monitor-runs' }))
 </script>
 
 <template>
@@ -127,14 +127,14 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workf
     <PageHeader
       :title="`Run ${name}`"
       :description="automation?.description || undefined"
-      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: name, to: { name: 'automation-edit', params: { automationId } } }, { label: 'Run' }]"
+      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'automation-edit', params: { automationId } } }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'One page, six sections' }"
     />
 
     <div class="w-full px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="whole.loadState.value === 'loading'" />
       <EmptyState v-else-if="whole.loadState.value === 'missing'" title="No workflow with this ID" description="It may have been deleted, or it belongs to a group you cannot read.">
-        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'workflows' } }">All workflows</RouterLink></Button>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
       <ErrorPanel v-else-if="whole.loadState.value === 'error'" :message="whole.error.value || 'The workflow could not be read.'" @retry="whole.reload" />
       <div v-else-if="automation" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">

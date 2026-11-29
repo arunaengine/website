@@ -528,7 +528,7 @@ async function remove() {
   deleteOpen.value = false
   studio.discardDraft()
   leaving = true
-  void router.push({ name: 'compute', query: { tab: 'workflows' } })
+  void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' })
 }
 
 function reviewed(outcome: ReviewOutcome, answer: Automation | null) {
@@ -596,7 +596,7 @@ onBeforeUnmount(() => {
 })
 
 const title = computed(() => studio.name.value || (isNew.value ? 'New workflow' : 'Workflow'))
-const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: title.value }])
+const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: title.value }])
 const diagnostics = computed<StudioDiagnostic[]>(() => [
   ...(outerCheck.value?.lines ?? []).map((line, index): StudioDiagnostic => ({ key: `steps:${index}`, severity: outerCheck.value!.ok ? 'warning' : 'error', message: `Saved steps: ${line}`, source: 'node' })),
   ...planChecks.value.map((problem, index): StudioDiagnostic => ({ key: `plan:${index}`, severity: problem.severity, message: problem.message, source: 'check' })),

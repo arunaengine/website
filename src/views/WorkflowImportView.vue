@@ -465,7 +465,7 @@ function again() {
   fillMessage()
 }
 
-const backToList = { name: 'compute', query: { tab: 'workflows' } }
+const backToList = { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }
 const backTo = computed(() => (into.value ? { name: 'workflow-detail', params: { workflowId: into.value.workflow_id } } : backToList))
 const crumbs = computed(() => (into.value ? [{ label: 'Workflows', to: backToList }, { label: into.value.name, to: backTo.value }, { label: 'New version' }] : [{ label: 'Workflows', to: backToList }, { label: 'Import' }]))
 const intoDetails = computed(() => [
