@@ -5,6 +5,7 @@ import { button, click, compileClientComponent, content, element, flush, moduleD
 import * as PagedList from '@/composables/usePagedList'
 import { ApiError } from '@/lib/api/client'
 import * as Github from '@/lib/workflows/github'
+import * as GitSource from '@/lib/workflows/gitSource'
 import * as ImportFiles from '@/lib/workflows/importFiles'
 import * as Utils from '@/lib/utils'
 
@@ -60,16 +61,9 @@ const route = { query: {} as Record<string, string> }
 const nodeClientReady = vi.fn(async (node: string | null) => ({ node }))
 const getWorkflow = vi.fn(async (..._args: unknown[]): Promise<Record<string, unknown>> => ({ workflow_id: 'wf-9', group_id: 'g1', name: 'nf-core/demo', language: 'nextflow', latest_version: '2', version_count: 2, can_write: true }))
 const createWorkflowVersion = vi.fn(async (..._args: unknown[]) => ({ workflow_id: 'wf-9', version: '3' }))
-const createWorkflow = vi.fn(async (..._args: unknown[]) => ({ workflow_id: 'wf-1', version: '1' }))
+const createWorkflow = vi.fn(async (..._args: unknown[]): Promise<Record<string, unknown>> => ({ workflow_id: 'wf-1', version: '1', commit: COMMIT }))
 const checkWorkflowVersion = vi.fn(async (..._args: unknown[]) => ({ ok: true, diagnostics: [] }))
 const validateWorkflow = vi.fn(async (..._args: unknown[]) => ({ check: { ok: true, diagnostics: [] }, graph: { nodes: [{ id: 'a', kind: 'step', label: 'FASTQC' }], edges: [], complete: true } }))
-const listFiles = vi.fn(async (..._args: unknown[]): Promise<Github.FileList> => ({ commit: COMMIT, files: [{ path: 'main.nf', size: 30 }, { path: 'conf/base.config', size: 10 }], bytes: 40 }))
-const fetchFiles = vi.fn(async (_where: unknown, _list: unknown, _folder: unknown, progress: (done: number) => void) => {
-  progress(1)
-  progress(2)
-  return [{ path: 'main.nf', content: 'workflow {}' }, { path: 'conf/base.config', content: 'x' }]
-})
-
 const Outcome = compileClientComponent(new URL('./ImportOutcome.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain('a') },
@@ -119,7 +113,8 @@ const View = compileClientComponent(new URL('../../../views/WorkflowImportView.v
   '@/composables/useWorkflowStudio': { ENTRYPOINTS: { nextflow: 'main.nf' } },
   '@/lib/api': { ApiError, apiErrorMessage: (cause: Error) => cause.message },
   '@/lib/api/workflows': { checkWorkflowVersion, createWorkflow, createWorkflowVersion, getWorkflow, validateWorkflow, languageLabel: (language: string) => language, WORKFLOW_LANGUAGES: [{ value: 'nextflow', label: 'Nextflow' }] },
-  '@/lib/workflows/github': { ...Github, listFiles, fetchFiles },
+  '@/lib/workflows/github': Github,
+  '@/lib/workflows/gitSource': GitSource,
   '@/lib/workflows/importFiles': ImportFiles,
   '@/lib/formatCount': { formatCount: (count: number) => String(count) },
   '@/lib/utils': Utils,
@@ -144,35 +139,51 @@ beforeEach(() => {
   chosenBucket = null
 })
 
-describe('importing from a GitHub repository', () => {
-  it('reads the files, has the node check them, pins the commit and sends the import once as uploaded files', async () => {
+const gitOf = (url: string, revision?: string) => ({ url, revision, path: undefined, entrypoint: undefined })
+const language = (root: Parameters<typeof content>[0], value: string) => typeValue(element(root, (node) => node.tag === 'select' && node.props['aria-label'] === 'Language'), value)
+const importButton = (root: Parameters<typeof content>[0]) => element(root, (node) => node.tag === 'button' && content(node).trim() === 'Import')
+
+describe('importing from a Git repository, which the node fetches', () => {
+  it('imports an address of no known language once, and the node finds the language and checks it', async () => {
     const { root, errors } = await mountApp(View)
     await chooseGithub(root)
-    await click(button(root, 'Check'))
-    await flush()
-
-    expect(listFiles).toHaveBeenCalledWith({ owner: 'lab', repo: 'count-reads' }, '', '', fetch, expect.any(AbortSignal))
-    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', files: expect.any(Array), entrypoint: 'main.nf' }, { node: null }, expect.any(AbortSignal))
-    expect(text(root)).toContain(`Commit: ${COMMIT}`)
-    expect(text(root)).toContain('Ready to import')
+    expect(text(root)).toContain('The node fetches the repository and checks it when you import.')
+    expect(has(root, 'Check')).toBe(false)
     expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('Count reads')
 
-    await click(button(root, 'Import'))
+    await click(importButton(root))
     await flush()
+    expect(validateWorkflow).not.toHaveBeenCalled()
     expect(createWorkflow).toHaveBeenCalledTimes(1)
-    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ group_id: 'g1', name: 'Count reads', language: 'nextflow', upload: { files: expect.any(Array), entrypoint: 'main.nf' } }), { node: null })
-    expect(text(root)).toContain('Count reads is imported.')
+    const body = createWorkflow.mock.calls[0]![0] as Record<string, unknown>
+    expect(body).toMatchObject({ group_id: 'g1', name: 'Count reads', git: gitOf('https://github.com/lab/count-reads') })
+    expect(body.upload).toBeUndefined()
+    expect(body.language).toBeUndefined()
     expect(text(root)).toContain(`From: github.com/lab/count-reads, commit ${COMMIT.slice(0, 12)}`)
     expect(errors).toEqual([])
   })
 
-  it('takes nf-core pipelines from their list, with the description as it states it', async () => {
+  it('has the node check an address of a chosen language, then sends the same source', async () => {
+    const { root } = await mountApp(View)
+    await chooseGithub(root, 'https://git.example.org/plant/count-reads.git')
+    await language(root, 'nextflow')
+    await click(button(root, 'Check'))
+    await flush()
+    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', git: gitOf('https://git.example.org/plant/count-reads.git') }, { node: null }, expect.any(AbortSignal))
+    expect(text(root)).toContain('Ready to import')
+    await click(importButton(root))
+    await flush()
+    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ language: 'nextflow', git: gitOf('https://git.example.org/plant/count-reads.git') }), { node: null })
+    expect(text(root)).toContain('From: git.example.org/plant/count-reads')
+  })
+
+  it('sends an nf-core pipeline at the chosen release, with the description as it states it', async () => {
     const { root } = await mountApp(View)
     await click(button(root, 'Pick demo'))
     await click(button(root, 'Choose release of Release of nf-core/demo'))
     await click(button(root, 'Check'))
     await flush()
-    expect(listFiles).toHaveBeenCalledWith({ owner: 'nf-core', repo: 'demo' }, '1.2.0', '', fetch, expect.any(AbortSignal))
+    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', git: gitOf('https://github.com/nf-core/demo', '1.2.0') }, { node: null }, expect.any(AbortSignal))
     expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('nf-core/demo')
     expect(element(root, (node) => node.props.placeholder === 'Not stated').props.value).toBe('A small demo pipeline.')
   })
@@ -183,48 +194,63 @@ describe('importing from a GitHub repository', () => {
     await click(button(root, 'Start reading Release of nf-core/demo'))
     await click(button(root, 'Check'))
     await flush()
-    expect(listFiles).not.toHaveBeenCalled()
+    expect(validateWorkflow).not.toHaveBeenCalled()
     await click(button(root, 'Finish reading Release of nf-core/demo'))
     await flush()
-    expect(listFiles).toHaveBeenCalledTimes(1)
-    expect(listFiles).toHaveBeenCalledWith({ owner: 'nf-core', repo: 'demo' }, '1.2.0', '', fetch, expect.any(AbortSignal))
+    expect(validateWorkflow).toHaveBeenCalledTimes(1)
+    expect(validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ git: gitOf('https://github.com/nf-core/demo', '1.2.0') }), { node: null }, expect.any(AbortSignal))
     expect(text(root)).toContain('Ready to import')
   })
 
-  it('shows a refusal of GitHub as it is and fetches nothing more', async () => {
-    listFiles.mockRejectedValueOnce(new Github.GithubError('large', 'These files hold 70 MiB. The node takes at most 64 MiB of workflow files.'))
+  it('shows the node refusal in plain words and imports nothing', async () => {
+    validateWorkflow.mockRejectedValueOnce(new ApiError(400, 'Git repository requires authentication'))
     const { root } = await mountApp(View)
     await chooseGithub(root)
+    await language(root, 'nextflow')
     await click(button(root, 'Check'))
     await flush()
-    expect(content(root)).toContain('These files hold 70 MiB.')
-    expect(fetchFiles).not.toHaveBeenCalled()
-    expect(validateWorkflow).not.toHaveBeenCalled()
-    expect(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Import').props.disabled).toBe(true)
+    expect(text(root)).toContain('The repository is not public. The node fetches public repositories only.')
+    expect(importButton(root).props.disabled).toBe(true)
+    expect(has(root, 'Upload files instead')).toBe(false)
   })
 
-  it('drops files that arrive after the group changed', async () => {
-    let release: (files: { path: string; content: string }[]) => void = () => {}
-    fetchFiles.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+  it('offers the upload when the node does not take the Git source', async () => {
+    createWorkflow.mockRejectedValueOnce(new ApiError(400, 'Git imports need a staging job that fetches the repository', 'not_supported'))
     const { root } = await mountApp(View)
     await chooseGithub(root)
+    await click(importButton(root))
+    await flush()
+    expect(text(root)).toContain('This node does not fetch Git repositories yet. Download the files and choose Upload files.')
+    await click(button(root, 'Upload files instead'))
+    expect(nodes(root).some((node) => node.props.placeholder === 'https://github.com/nf-core/rnaseq')).toBe(false)
+    expect(createWorkflow).toHaveBeenCalledTimes(1)
+  })
+
+  it('says a check without an answer is not confirmed and does not send it again', async () => {
+    validateWorkflow.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await language(root, 'nextflow')
+    await click(button(root, 'Check'))
+    await flush()
+    expect(text(root)).toContain('The node did not answer. The check is not confirmed.')
+    expect(validateWorkflow).toHaveBeenCalledTimes(1)
+    expect(importButton(root).props.disabled).toBe(true)
+  })
+
+  it('drops a check that answers after the group changed', async () => {
+    let answer: (value: unknown) => void = () => {}
+    validateWorkflow.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)) as never)
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await language(root, 'nextflow')
     void click(button(root, 'Check'))
     await flush()
     groupId.value = 'g2'
     await flush()
-    release([{ path: 'main.nf', content: 'workflow {}' }])
+    answer({ check: { ok: true, diagnostics: [] }, graph: null })
     await flush()
-    expect(validateWorkflow).not.toHaveBeenCalled()
     expect(text(root)).not.toContain('Ready to import')
-  })
-
-  it('says the node refused a request above its body limit', async () => {
-    validateWorkflow.mockRejectedValueOnce(new ApiError(413, '413 Payload Too Large'))
-    const { root } = await mountApp(View)
-    await chooseGithub(root)
-    await click(button(root, 'Check'))
-    await flush()
-    expect(text(root)).toContain('The node takes fewer bytes in one request than these files hold.')
   })
 })
 
@@ -233,16 +259,14 @@ describe('the outcome of an import', () => {
     createWorkflow.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const { root } = await mountApp(View)
     await chooseGithub(root)
-    await click(button(root, 'Check'))
-    await flush()
-    await click(button(root, 'Import'))
+    await click(importButton(root))
     await flush()
     expect(createWorkflow).toHaveBeenCalledTimes(1)
     expect(text(root)).toContain('The node did not confirm the import of Count reads. It may be stored, or not.')
     expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Import')).toBe(false)
   })
 
-  it('sends a bucket import to the node that holds the bucket, checked there', async () => {
+  it('sends a bucket import of no known language to the node that holds the bucket', async () => {
     chosenBucket = { bucket: 'pipelines', nodeId: 'node-3', groupId: 'g1' }
     const { root } = await mountApp(View)
     await click(button(root, 'From a bucket'))
@@ -250,11 +274,26 @@ describe('the outcome of an import', () => {
     await click(button(root, 'Pick bucket'))
     await typeValue(element(root, (node) => node.props.placeholder === 'workflows/rnaseq/'), 'count-reads/')
     expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('Count reads')
-    await click(button(root, 'Import'))
+    await click(importButton(root))
     await flush()
     expect(nodeClientReady).toHaveBeenCalledWith('node-3', 1)
-    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ objects: { bucket: 'pipelines', prefix: 'count-reads/', entrypoint: undefined } }), { node: 'node-3' })
+    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ objects: { bucket: 'pipelines', prefix: 'count-reads/', entrypoint: undefined, node_id: 'node-3' } }), { node: 'node-3' })
     expect(validateWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('has the node that holds the bucket check its files when the entry file names the language', async () => {
+    chosenBucket = { bucket: 'pipelines', nodeId: 'node-3', groupId: 'g1' }
+    const { root } = await mountApp(View)
+    await click(button(root, 'From a bucket'))
+    await click(button(root, 'Choose bucket'))
+    await click(button(root, 'Pick bucket'))
+    await typeValue(element(root, (node) => node.props.placeholder === 'Found from the files'), 'main.nf')
+    await click(button(root, 'Check'))
+    await flush()
+    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', objects: { bucket: 'pipelines', prefix: undefined, entrypoint: 'main.nf', node_id: 'node-3' } }, { node: 'node-3' }, expect.any(AbortSignal))
+    await click(importButton(root))
+    await flush()
+    expect(createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ language: 'nextflow', objects: expect.objectContaining({ entrypoint: 'main.nf' }) }), { node: 'node-3' })
   })
 })
 
@@ -275,13 +314,10 @@ describe('who may import', () => {
     expect(has(root, 'Check')).toBe(false)
   })
 
-  it('says in one line why WorkflowHub and other Git servers need the node', async () => {
+  it('says how a WorkflowHub entry that names a Git repository is imported', async () => {
     const { root } = await mountApp(View)
     await click(button(root, 'WorkflowHub'))
-    expect(text(root)).toContain('WorkflowHub cannot be read from the portal, and this node does not fetch from it yet.')
-    await chooseGithub(root, 'https://git.example.org/plant/count-reads')
-    expect(text(root)).toContain('this node does not fetch from git.example.org yet. Download the files and choose Upload files.')
-    expect(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Check').props.disabled).toBe(true)
+    expect(text(root)).toContain('If the entry names a Git repository, choose Git URL and give that address: the node fetches it.')
   })
 })
 
@@ -300,13 +336,13 @@ describe('a new version into an existing workflow', () => {
     await click(button(root, 'Choose release of Release of nf-core/demo'))
     await click(button(root, 'Check'))
     await flush()
-    expect(validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ language: 'nextflow' }), { node: null }, expect.any(AbortSignal))
+    expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', git: gitOf('https://github.com/nf-core/demo', '1.2.0') }, { node: null }, expect.any(AbortSignal))
     expect(element(root, (node) => node.props.placeholder === 'What this version brings').props.value).toBe('Imported from release 1.2.0')
 
     await click(button(root, 'Import version 3'))
     await flush()
     expect(createWorkflowVersion).toHaveBeenCalledTimes(1)
-    expect(createWorkflowVersion).toHaveBeenCalledWith('wf-9', { upload: { files: expect.any(Array), entrypoint: 'main.nf' }, message: 'Imported from release 1.2.0' }, { node: null })
+    expect(createWorkflowVersion).toHaveBeenCalledWith('wf-9', { git: gitOf('https://github.com/nf-core/demo', '1.2.0'), message: 'Imported from release 1.2.0' }, { node: null })
     expect(createWorkflow).not.toHaveBeenCalled()
     expect(text(root)).toContain('Version 3 of nf-core/demo is imported.')
     expect(errors).toEqual([])
@@ -314,14 +350,13 @@ describe('a new version into an existing workflow', () => {
 
   it('refuses a source of another language before anything is sent', async () => {
     route.query = { into: 'wf-9', source: 'git' }
-    listFiles.mockResolvedValueOnce({ commit: COMMIT, files: [{ path: 'Snakefile', size: 30 }], bytes: 30 })
     const { root } = await mountApp(View)
     await flush()
     await chooseGithub(root)
+    await typeValue(element(root, (node) => node.props.placeholder === 'main.nf'), 'Snakefile')
     await click(button(root, 'Check'))
     await flush()
     expect(text(root)).toContain('nf-core/demo is a nextflow workflow. A new version must be one too, and this source holds a snakemake workflow.')
-    expect(fetchFiles).not.toHaveBeenCalled()
     expect(validateWorkflow).not.toHaveBeenCalled()
   })
 
