@@ -74,7 +74,7 @@ export const KINDS: Record<WindowKind, KindInfo> = {
     icon: ChartScatter,
     size: [24, 16, 14, 10],
     tool: false,
-    defaults: () => ({}),
+    defaults: () => ({ type: 'bars', expr: 'select state, count()\nfrom runs\ngroup by state' }),
     component: lazy(() => import('./windows/ChartWindow.vue')),
   },
   table: {
@@ -90,7 +90,7 @@ export const KINDS: Record<WindowKind, KindInfo> = {
     icon: List,
     size: [20, 12, 14, 6],
     tool: false,
-    defaults: () => ({}),
+    defaults: () => ({ counts: true, expr: "select *\nfrom runs\nwhere state in ('Running', 'Queued')" }),
     component: lazy(() => import('./windows/ListWindow.vue')),
   },
   note: {
