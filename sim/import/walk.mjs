@@ -37,6 +37,13 @@ function githubAnswer(url) {
   const reply = (status, body, type = 'application/json', extra = {}) => ({ status, body, contentType: type, headers: { ...CORS, ...extra } })
   if (url.hostname === 'api.github.com') {
     if (url.pathname === '/orgs/nf-core/repos') return reply(200, JSON.stringify(url.searchParams.get('page') === '1' ? ORG : []))
+    // nf-core/demo has two releases; the releases of lab/count-reads cannot be read; others have none.
+    const releases = /^\/repos\/([^/]+\/[^/]+)\/releases$/.exec(url.pathname)
+    if (releases) {
+      if (releases[1] === 'nf-core/demo') return reply(200, JSON.stringify([{ tag_name: '1.2.0', prerelease: false }, { tag_name: '1.1.0', prerelease: false }]))
+      if (releases[1] === 'lab/count-reads') return reply(502, '{"message":"Server Error"}')
+      return reply(200, '[]')
+    }
     const commit = /^\/repos\/([^/]+\/[^/]+)\/commits\/([^/]+)$/.exec(url.pathname)
     if (commit) {
       if (commit[1] === 'lab/limited') return reply(403, '{"message":"API rate limit exceeded"}', 'application/json', { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.UTC(2026, 10, 29, 15, 0) / 1000)) })
@@ -175,8 +182,13 @@ async function importGithub(session, label) {
   const { page } = session
   const before = github.length
   await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/lab/count-reads')
+  const unread = await page.getByText('The releases could not be read. GitHub did not answer as expected (502).').waitFor().then(() => true, () => false)
+  const field = await page.getByPlaceholder('Default branch').isVisible()
   await session.idle()
-  step(`${label} reads nothing from GitHub before the check`, github.length === before, `${github.length - before} requests`)
+  await shot(session, `${label}-git-releases-unread`)
+  step(`${label} says the releases of a repository could not be read, with the text field left`, unread && field)
+  const early = github.slice(before).filter((entry) => !entry.url.endsWith('/releases?per_page=100'))
+  step(`${label} reads only the releases from GitHub before the check`, early.length === 0, `${early.length} other requests`)
   const answer = await checkAndImport(session, `${label}-git`)
   const body = JSON.parse(answer.request().postData() ?? '{}')
   const sent = (body.upload?.files ?? []).map((file) => file.path).sort().join(', ')
@@ -191,8 +203,16 @@ async function importNfcore(session, label) {
   const tools = await page.getByText('nf-core/tools').count()
   step(`${label} lists the nf-core pipelines without other repositories`, listed && tools === 0)
   await page.getByRole('button', { name: 'Choose nf-core/demo' }).click()
+  const release = page.getByRole('combobox', { name: 'Release of nf-core/demo' })
+  await release.waitFor()
+  await session.idle()
   await shot(session, `${label}-nfcore-chosen`)
+  const shown = (await release.textContent())?.trim() ?? ''
+  step(`${label} sees the releases of an nf-core pipeline, the newest chosen`, shown.startsWith('1.2.0, newest'), shown)
+  const commits = github.length
   const answer = await checkAndImport(session, `${label}-nfcore`)
+  const pinned = github.slice(commits).some((entry) => entry.url.endsWith('/repos/nf-core/demo/commits/1.2.0'))
+  step(`${label} reads the chosen release`, pinned)
   const body = JSON.parse(answer.request().postData() ?? '{}')
   step(`${label} imports an nf-core pipeline`, answer.status() === 201 && body.name === 'nf-core/demo' && body.description === 'A small made-up pipeline of this walk.', `${answer.status()}, ${body.name}`)
 }
@@ -225,6 +245,56 @@ async function refusals(session, label) {
   step(`${label} says why WorkflowHub and other Git servers need the node`, other && disabled && hub)
 }
 
+/** The realm token the page sends, to look up workflow ids as the page does. */
+async function tokenOf(session) {
+  const seen = session.page.waitForRequest((request) => Boolean(request.headers().authorization))
+  await session.page.goto(`${base}/app/compute?tab=workflows`)
+  return (await seen).headers().authorization
+}
+
+async function workflowNamed(session, name) {
+  const answer = await fetch(`${base}/api/v1/compute/workflows`, { headers: { Authorization: await tokenOf(session) } })
+  return (await answer.json()).items.find((entry) => entry.name === name)
+}
+
+async function newVersion(session, label) {
+  const { page } = session
+  const counts = await workflowNamed(session, 'RNA-seq counts')
+  await page.goto(`${base}/app/compute/workflows/${counts.workflow_id}`)
+  await page.getByRole('link', { name: 'Import a newer version' }).click()
+  await page.getByRole('heading', { name: 'Import a new version' }).waitFor()
+  await session.idle()
+  await shot(session, `${label}-version`)
+  const next = String(Number(counts.latest_version) + 1)
+  await page.getByRole('button', { name: 'Choose nf-core/demo' }).click()
+  await page.getByRole('combobox', { name: 'Release of nf-core/demo' }).waitFor()
+  await session.idle()
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  await page.getByText('Ready to import').waitFor()
+  await session.idle()
+  await shot(session, `${label}-version-checked`)
+  const added = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(`/compute/workflows/${counts.workflow_id}/versions`) && response.request().method() === 'POST')
+  await page.getByRole('button', { name: `Import version ${next}` }).click()
+  const answer = await added
+  await page.getByText(`Version ${next} of RNA-seq counts is imported.`).waitFor()
+  await session.idle()
+  await shot(session, `${label}-version-imported`)
+  const body = JSON.parse(answer.request().postData() ?? '{}')
+  step(`${label} imports version ${next} into an existing workflow`, answer.status() === 201 && body.message === 'Imported from release 1.2.0' && Boolean(body.upload), `${answer.status()}, ${body.message}`)
+}
+
+async function versionRefused(session, label) {
+  const { page } = session
+  const quality = await workflowNamed(session, 'Read quality')
+  await page.goto(`${base}/app/compute/workflows/${quality.workflow_id}`)
+  await page.getByRole('heading', { name: 'Read quality' }).first().waitFor()
+  await session.idle()
+  const offered = await page.getByRole('link', { name: 'Import a newer version' }).count()
+  await open(session, `${label}-version-refused`, `?into=${quality.workflow_id}`)
+  const said = await page.getByText('You may not add versions to Read quality. This imports a new workflow.').isVisible()
+  step(`${label} may not add a version to a workflow of another group, and is told so`, offered === 0 && said)
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 try {
   const member = await signIn(browser, 'Lena Fischer')
@@ -234,6 +304,7 @@ try {
   await attempt('member imports from a GitHub address', () => importGithub(member, 'member'))
   await attempt('member imports from the nf-core list', () => importNfcore(member, 'member'))
   await attempt('member sees the refusals', () => refusals(member, 'member'))
+  await attempt('member imports a new version', () => newVersion(member, 'member'))
   await attempt('member opens the import from the Workflows tab', async () => {
     await member.page.goto(`${base}/app/compute?tab=workflows`)
     await member.page.getByRole('button', { name: /^Import$/ }).click()
@@ -241,6 +312,9 @@ try {
     step('member opens the import from the Workflows tab', true)
   })
   await member.context.close()
+  const reader = await signIn(browser, 'Tom Becker')
+  await attempt('reader is refused a new version', () => versionRefused(reader, 'reader'))
+  await reader.context.close()
   for (const [person, label] of [['Jonas Weber', 'group-admin'], ['Maria Keller', 'realm-admin']]) {
     const session = await signIn(browser, person)
     await open(session, `${label}-nfcore`)
