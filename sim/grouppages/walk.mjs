@@ -227,6 +227,19 @@ async function asGroupAdmin(session) {
   })
 }
 
+async function featuresPhone(session) {
+  for (const path of ['/app/admin?tab=portal-features', `/app/groups/${plant}?tab=features`]) {
+    await act(session, 'maria-phone', `reads every control of ${path} inside the screen at 390 px (point 5)`, async () => {
+      await open(session, path)
+      if (!(await seen(main(session).getByRole('switch').or(main(session).getByRole('combobox'))))) return false
+      return session.page.evaluate(() => [...document.querySelectorAll('main button, main [role=switch], main [role=combobox]')].every((control) => {
+        const box = control.getBoundingClientRect()
+        return box.width === 0 || box.right <= innerWidth
+      }))
+    })
+  }
+}
+
 async function statusUsage(session) {
   await act(session, 'maria', 'opens Status with no request answered 401 and asks each node for its usage (point 3)', async () => {
     const before = session.answers.length
@@ -354,6 +367,9 @@ try {
   await asPhone(phone)
   await phone.context.close()
   // Last, as it changes the feature policy of Plant genomics.
+  const mariaPhone = await signIn(browser, 'Maria Keller', { width: 390, height: 844 })
+  await featuresPhone(mariaPhone)
+  await mariaPhone.context.close()
   const maria = await signIn(browser, 'Maria Keller')
   await statusMap(maria)
   await statusUsage(maria)
