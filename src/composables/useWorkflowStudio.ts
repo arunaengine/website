@@ -181,6 +181,26 @@ export function modelWires(model: ComposedModel): Array<{ from: string; to: stri
   ]
 }
 
+const RANK = { error: 0, warning: 1, info: 2 } as const
+
+/**
+ * Each problem once: a step, its wire and the node's check say the same sentence about one step;
+ * the first entry stays, with the worst severity and both places to jump to.
+ */
+export function uniqueProblems(found: readonly StudioDiagnostic[]): StudioDiagnostic[] {
+  const kept = new Map<string, StudioDiagnostic>()
+  for (const entry of found) {
+    let message = entry.message
+    for (const prefix of [entry.edge, entry.node]) if (prefix && message.startsWith(`${prefix}: `)) message = message.slice(prefix.length + 2)
+    const step = entry.node ?? entry.edge?.split('->')[1]?.split('/')[0] ?? ''
+    const key = `${step}\n${message}`
+    const before = kept.get(key)
+    if (!before) kept.set(key, { ...entry, message })
+    else kept.set(key, { ...before, severity: RANK[entry.severity] < RANK[before.severity] ? entry.severity : before.severity, node: before.node ?? entry.node, edge: before.edge ?? entry.edge })
+  }
+  return [...kept.values()]
+}
+
 function readDraft(key: string): Draft | null {
   try {
     const stored = window.sessionStorage.getItem(key)
@@ -936,7 +956,7 @@ export function useWorkflowStudio(options: StudioOptions) {
         source: 'node',
       })
     })
-    return found
+    return uniqueProblems(found)
   })
 
   return {
