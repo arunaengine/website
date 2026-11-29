@@ -22,6 +22,7 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ConditionDialog from '@/components/compute/automations/ConditionDialog.vue'
+import CopyDialog from '@/components/compute/automations/CopyDialog.vue'
 import LimitsDialog from '@/components/compute/automations/LimitsDialog.vue'
 import NameDialog from '@/components/compute/automations/NameDialog.vue'
 import ReviewDialog from '@/components/compute/automations/ReviewDialog.vue'
@@ -39,6 +40,7 @@ import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { flowGraph, flowHeights, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealm } from '@/composables/useRealm'
@@ -47,10 +49,10 @@ import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
-import { type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
+import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
 import { flowIds, flowWires, toolEnds } from '@/lib/automations/flow'
 import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
-import { featureText } from '@/lib/automations/refusals'
+import { featureText, refusalText } from '@/lib/automations/refusals'
 import type { Access, Features } from '@/lib/automations/rights'
 import { pauseText, waitingFor, workflowState } from '@/lib/automations/states'
 import { limitConditions, withLimitConditions } from '@/lib/automations/words'
@@ -478,6 +480,26 @@ async function store() {
 // ── Approval, pause, resume and delete ───────────────────────────────────────
 
 const reviewOpen = ref(false)
+const copyOpen = ref(false)
+function startCopy(id: string) {
+  void router.replace({ name: 'workflow-new', query: { copy: id } })
+}
+
+// The node's dry run of the saved steps, beside its check of the tools; nothing runs.
+const outerCheck = ref<{ ok: boolean; lines: string[] } | null>(null)
+async function check() {
+  void studio.validate()
+  const found = stored.value
+  outerCheck.value = null
+  if (!found) return
+  try {
+    const answer = await checkAutomation(found.automation_id, null, await nodeClientReady(found.host_node || null))
+    if (stored.value?.automation_id === found.automation_id) outerCheck.value = { ok: answer.ok, lines: answer.diagnostics }
+  } catch (cause) {
+    const refused = automationRefusal(cause)
+    outerCheck.value = { ok: false, lines: [refused ? refusalText(refused, 'workflow') : 'The saved steps could not be checked. Try again in a moment.'] }
+  }
+}
 const deleteOpen = ref(false)
 const lifecycle = useWorkflowLifecycle(stored, access, features, studio.dirty)
 const { acting, error: actError, mayAsk, mayStop, mayGoOn, mayRemove } = lifecycle
@@ -566,6 +588,7 @@ onBeforeUnmount(() => {
 const title = computed(() => studio.name.value || (isNew.value ? 'New workflow' : 'Workflow'))
 const crumbs = computed(() => [{ label: 'Workflows', to: { name: 'compute', query: { tab: 'workflows' } } }, { label: title.value }])
 const diagnostics = computed<StudioDiagnostic[]>(() => [
+  ...(outerCheck.value?.lines ?? []).map((line, index): StudioDiagnostic => ({ key: `steps:${index}`, severity: outerCheck.value!.ok ? 'warning' : 'error', message: `Saved steps: ${line}`, source: 'node' })),
   ...planChecks.value.map((problem, index): StudioDiagnostic => ({ key: `plan:${index}`, severity: problem.severity, message: problem.message, source: 'check' })),
   ...studio.diagnostics.value,
 ])
@@ -585,7 +608,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
           <Button v-if="runTarget" variant="outline" size="sm" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
-          <Button variant="outline" size="sm" :disabled="studio.validating.value" @click="studio.validate">
+          <Button variant="outline" size="sm" :disabled="studio.validating.value" @click="check">
             <Spinner v-if="studio.validating.value" class="size-3.5" /> Check
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
@@ -683,6 +706,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
                 <Button variant="outline" size="sm" @click="addOutput">Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
+              <Button v-if="isNew && canEdit && !studio.model.value.steps.length && !plan.stages.length" variant="outline" size="sm" @click="copyOpen = true">Start from a copy</Button>
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
             </div>
             <div class="grid gap-3" :class="mode === 'split' ? 'lg:grid-cols-2' : ''">
@@ -810,6 +834,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
     />
     <LimitsDialog v-model:open="limitsOpen" :limits="combinedLimits" :effective="effective" :editable="outerEditable" @apply="applyLimits" />
     <NameDialog v-model:open="nameOpen" :name="studio.name.value || (studio.copiedFrom.value ? `Copy of ${studio.copiedFrom.value}` : '')" :description="studio.description.value" @save="named" />
+    <CopyDialog v-model:open="copyOpen" :workflows="workflowChoices" :state="choices.workflowState.value" @choose="startCopy" />
     <ReviewDialog
       v-if="stored"
       v-model:open="reviewOpen"
