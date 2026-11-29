@@ -28,6 +28,7 @@ async function signIn(browser, person, { theme = 'dark', width = 1440, height = 
   const problems = []
   page.on('console', (message) => {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+    if (/requires a `DialogTitle`|Missing `Description`/.test(message.text())) problems.push(`dialog: ${message.text().slice(0, 120)}`)
   })
   page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
   page.on('response', (response) => {
@@ -113,6 +114,31 @@ async function launchPage(session, label, workflows) {
   await shot(session, `${label}-launch-version-1`)
   step(`${label} changes the version and the settings that version lacks are named`, !(await page.locator('[data-settings]').count()) && (await text(page.locator('[data-version-note]'))).includes('Strandedness'))
   step(`${label} sees no scheduler words`, !(await page.locator('main').innerText()).match(/Auto locality|Pin to a node|Compute to data/))
+  if (label === 'member') await sheetReads(session, label)
+}
+
+// A sample sheet input takes every FASTQ file of a folder at once, and the sheet opens from them.
+async function sheetReads(session, label) {
+  const { page } = session
+  await page.getByRole('button', { name: 'Browse data' }).first().click()
+  const browse = page.getByRole('dialog')
+  await browse.getByRole('button', { name: /plant-genomics-raw/ }).first().click()
+  await session.idle()
+  await browse.getByRole('button', { name: 'raw/' }).click()
+  await session.idle()
+  const all = browse.locator('[data-pick-reads]')
+  const offer = await all.innerText()
+  const count = Number(offer.match(/Pick all (\d+) FASTQ files here/)?.[1] ?? 0)
+  await all.click()
+  await shot(session, `${label}-browse-reads`)
+  step(`${label} picks every FASTQ file of a folder at once`, count > 1 && (await browse.getByRole('button', { name: `Add ${count} selected` }).count()) === 1 && (await all.innerText()) === 'Clear the FASTQ files here', offer)
+  await browse.getByRole('button', { name: `Add ${count} selected` }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByText(/^Sample sheet for /).waitFor()
+  await page.getByText(/^Browse data for /).waitFor({ state: 'detached' })
+  await shot(session, `${label}-sample-sheet`)
+  step(`${label} opens the sample sheet from the picked reads`, (await sheet.getByRole('button', { name: 'Write and use sheet' }).count()) === 1)
+  await sheet.getByRole('button', { name: 'Cancel' }).click()
 }
 
 async function runAgain(session, label, token, groupId) {

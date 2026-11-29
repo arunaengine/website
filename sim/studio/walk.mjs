@@ -29,6 +29,7 @@ async function signIn(browser, person) {
     const text = message.text()
     if (message.type() === 'error' && !text.startsWith('Failed to load resource')) problems.push(`console: ${text.slice(0, 240)}`)
     if (text.includes('[Vue Flow]')) problems.push(`vue flow: ${text.slice(0, 240)}`)
+    if (text.includes('requires a `DialogTitle`') || text.includes('Missing `Description`')) problems.push(`dialog: ${text.slice(0, 120)}`)
   })
   page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
   page.on('response', (response) => {
@@ -220,6 +221,45 @@ async function featureOff(session, token, groupId, workflowId) {
   await api(token, '/system/realm/features', 'n1', { method: 'PUT', body: JSON.stringify({ features: {} }) })
 }
 
+// A workflow with triggers, conditions and steps opens with readable cards, its wire legend clear of
+// the floating assistant button, and Fit view shows every card.
+async function readable(session, path) {
+  const { page } = session
+  for (const [width, height] of [[1440, 900], [1280, 800], [1100, 800]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto(`${base}${path}`)
+    await session.idle()
+    await page.waitForFunction(() => Number.parseInt(document.querySelector('[data-zoom]')?.textContent ?? '100') < 100)
+    await shot(session, `member-studio-opens-${width}`)
+    const zoom = Number.parseInt(await page.locator('[data-zoom]').innerText())
+    const clear = await page.evaluate(() => {
+      const last = [...document.querySelectorAll('ul[aria-label="Kinds of wire"] li')].at(-1)
+      const bar = last?.closest('ul')?.parentElement?.getBoundingClientRect()
+      const seen = [0, 20, 40, 60].map((down) => {
+        window.scrollTo(0, down)
+        const box = last.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.right - 4, box.top + box.height / 2)
+        return box.right <= bar.right && (!hit || last.contains(hit))
+      })
+      window.scrollTo(0, 0)
+      return seen.every(Boolean)
+    })
+    step(`member opens a workflow with triggers at a readable size at ${width} px`, zoom >= 85, `${zoom} %`)
+    step(`member reads the whole wire legend at ${width} px`, clear)
+    await page.getByRole('button', { name: 'Fit view' }).click()
+    await session.idle()
+    const inside = await page.evaluate(() => {
+      const pane = document.querySelector('.workflow-canvas .vue-flow')?.getBoundingClientRect()
+      return [...document.querySelectorAll('.workflow-canvas .vue-flow__node')].every((node) => {
+        const box = node.getBoundingClientRect()
+        return box.left >= pane.left - 1 && box.right <= pane.right + 1 && box.top >= pane.top - 1 && box.bottom <= pane.bottom + 1
+      })
+    })
+    step(`member sees every card with Fit view at ${width} px`, inside)
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 })
+}
+
 await fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action: 'reset' }), redirect: 'manual' })
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 try {
@@ -242,6 +282,8 @@ try {
   await attempt('member reads a waiting change', () => onlyLook(lena, `/app/compute/automations/${office.automation_id}/edit?node=${office.host_node}`))
   const hello = named('Say hello on demand')
   await attempt('member pauses, resumes and deletes', () => lifecycle(lena, `/app/compute/automations/${hello.automation_id}/edit?node=${hello.host_node}`))
+  const nightly = named('Nightly quality check')
+  await attempt('member opens a workflow at a readable size', () => readable(lena, `/app/compute/automations/${nightly.automation_id}/edit?node=${nightly.host_node}`), lena)
   const tom = await signIn(browser, 'Tom Becker')
   await attempt('a person who may only look', () => readOnly(tom, workflows.find((entry) => entry.name === 'Read quality').workflow_id), tom)
   await tom.context.close()

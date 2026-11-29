@@ -133,6 +133,7 @@ async function startByHand(session, label, world) {
   step(`${label} opens the launch page of the whole workflow from the list`, steps.includes('greet') && steps.includes('tell') && (await page.locator('[data-about]').getByText('On', { exact: true }).count()) === 1, steps.replace(/\s+/g, ' ').slice(0, 160))
   const field = page.locator('[data-value="greeting"]')
   step(`${label} sees the value the steps take, labeled by the input it fills`, (await text(field)).includes('Required') && (await text(field)).includes('Used by the step greet'), (await text(field)).replace(/\s+/g, ' '))
+  step(`${label} reads the input name plainly where the schema repeats it as its title`, (await text(page.locator('label[for="value-greeting"]'))).startsWith('Message'))
   await page.locator('[data-start]').click()
   step(`${label} is asked to fill in the value first`, (await page.locator('[data-fill]').count()) === 1 && page.url().includes('/run'))
   await page.locator('#value-greeting').fill('Good morning')
@@ -142,6 +143,8 @@ async function startByHand(session, label, world) {
   await shot(session, `${label}-whole-started`)
   world.started = page.url()
   step(`${label} starts once and lands on the run page of the new start`, page.url().includes(`node=${world.n3}`) && (await text(page.locator('section[aria-label="Summary"]'))).includes('started it with the Run button'))
+  const given = await text(page.locator('section[aria-label="Summary"] [data-value="greeting"]'))
+  step(`${label} reads the value the start was given in its summary, labeled as on the launch page`, given.replace(/\s+/g, ' ') === 'Message Good morning', given)
 }
 
 async function againByHand(session, label) {
@@ -188,6 +191,7 @@ async function limited(session, label, world) {
   await page.goto(`${base}/app/compute/automations/${world.sample}/run?node=${world.n3}`)
   await session.idle()
   step(`${label} reads that a limit refuses a start right now`, (await text(page.locator('[data-now]'))).startsWith('Right now a limit refuses it.'))
+  step(`${label} reads that line next to Start, not among the conditions`, (await page.locator('aside [data-now] ~ [data-start]').count()) === 1 && (await page.locator('[data-conditions] [data-now]').count()) === 0)
   await page.locator('#value-greeting').fill('Good night')
   await page.locator('[data-start]').click()
   await page.locator('[data-start-said]').waitFor()
