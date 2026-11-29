@@ -11,7 +11,7 @@ import type { RowAction } from '@/lib/objectListing'
 import { computed } from 'vue'
 import { Copy, Download, Eye, Folder, FolderInput, Globe, Info, Ellipsis, Link2, Pencil, Share2, Trash2, Workflow } from '@lucide/vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   name: string
   folder?: boolean
   /** Why this session cannot change or delete the row, or null. */
@@ -24,7 +24,9 @@ const props = defineProps<{
   linkReason?: string | null
   /** Workflows are on, so the row can start a workflow run. */
   workflows?: boolean
-}>()
+  /** Some bucket takes a copy; a person who may write in no group has none. */
+  copy?: boolean
+}>(), { copy: true })
 const emit = defineEmits<{ (e: 'pick', action: RowAction): void }>()
 
 const ICONS = { open: Folder, details: Info, preview: Eye, download: Download, rename: Pencil, move: FolderInput, copy: Copy, share: Link2, 'share-link': Share2, access: Globe, 'run-workflow': Workflow, delete: Trash2, purge: Trash2 }
@@ -59,6 +61,7 @@ const groups = computed<RowAction[][]>(() => {
 
 function blocked(action: RowAction): boolean {
   if (action === 'share-link') return Boolean(props.linkReason)
+  if (action === 'copy') return !props.copy
   return Boolean(props.changeReason) && ['rename', 'move', 'delete', 'purge'].includes(action)
 }
 </script>

@@ -274,7 +274,7 @@ export function objectBrowser(): Component {
       '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
       '@/lib/desktop': { isDesktop: () => desktopMode.on, realmWebsite: () => desktopMode.website },
       '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false) }) },
-      '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites.on }) },
+      '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites.on, writable: computed(() => (groupWrites.on ? [{ group_id: 'g-1' }] : [])) }) },
       '@/composables/useBrokenFiles': {
         useBrokenFiles: () => ({ reasonOf: (key: string) => brokenFiles.reasons[key] ?? null }),
       },

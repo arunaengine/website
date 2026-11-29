@@ -1017,6 +1017,7 @@ async function onDrop(event: DragEvent) {
                     :links="linksShown"
                     :link-reason="linkReason"
                     :workflows="workflows"
+                    :copy="writableGroups.writable.value.length > 0"
                     @pick="(action: RowAction) => onFolderAction(folder, action)"
                   />
                 </div>
@@ -1101,6 +1102,7 @@ async function onDrop(event: DragEvent) {
                     :links="linksShown"
                     :link-reason="linkReason"
                     :workflows="workflows"
+                    :copy="writableGroups.writable.value.length > 0"
                     @pick="(action: RowAction) => onObjectAction(object, action)"
                   />
                 </div>
