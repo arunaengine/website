@@ -258,6 +258,7 @@ export function portalRoutes(): RouteRecordRaw[] {
         // The workflow catalog is a tab of Compute; the studio edits one composed workflow.
         { path: 'compute/workflows', redirect: { name: 'compute', query: { tab: 'workflows' } } },
         { path: 'compute/workflows/new', name: 'workflow-new', component: () => import('@/views/WorkflowStudioView.vue'), meta: { feature: 'workflows' } },
+        { path: 'compute/workflows/import', name: 'workflow-import', component: () => import('@/views/WorkflowImportView.vue'), meta: { feature: 'workflows' } },
         {
           path: 'compute/workflows/:workflowId/edit',
           name: 'workflow-edit',
