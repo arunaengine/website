@@ -148,6 +148,22 @@ try {
     return (centered && open && !lena.page.url().includes('run=')) || `centered ${centered}, address ${open}`
   })
 
+  await check('a run opened from below the fold keeps the place on the page, open and closed', async () => {
+    const last = lena.page.locator('#monitor-runs tbody tr').filter({ has: lena.page.getByRole('link') }).last()
+    await last.evaluate((node) => node.scrollIntoView({ block: 'center' }))
+    const before = await lena.page.evaluate(() => window.scrollY)
+    await last.getByRole('link').first().click()
+    const dialog = lena.page.getByRole('dialog')
+    await dialog.waitFor()
+    await lena.settle()
+    const open = await lena.page.evaluate(() => window.scrollY)
+    await lena.page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    await lena.settle()
+    const closed = await lena.page.evaluate(() => window.scrollY)
+    return (before > 400 && Math.abs(open - before) < 2 && Math.abs(closed - before) < 2) || `before ${before}, open ${open}, closed ${closed}`
+  })
+
   await check('a queued tool run is canceled from its details', async () => {
     const queued = lena.page.locator('#monitor-runs tbody tr').filter({ hasText: 'Tool run' }).filter({ has: lena.page.getByText('Queued', { exact: true }) }).first()
     const name = await queued.getByRole('link').first().innerText()
