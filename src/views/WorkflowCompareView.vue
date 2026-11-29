@@ -5,6 +5,7 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
+import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import Badge from '@/components/ui/Badge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -182,12 +183,12 @@ const totalsRows = computed(() => {
           <div v-for="(side, index) in [sides.first, sides.second]" :key="side.run.run_id" class="surface space-y-2 p-5" :data-side="index ? 'B' : 'A'">
             <div class="flex flex-wrap items-center gap-2">
               <Badge variant="outline" size="sm">{{ index ? 'Run B' : 'Run A' }}</Badge>
-              <RouterLink :to="runRoute(side)" class="min-w-0 flex-1 truncate font-mono text-xs text-primary hover:underline" :title="side.run.run_id">{{ side.run.run_id }}</RouterLink>
+              <RouterLink :to="runRoute(side)" class="flex min-w-0 flex-1 font-mono text-xs text-primary hover:underline"><MiddleText :text="side.run.run_id" :tail="8" /></RouterLink>
               <StatusPill :state="runStateLabel(side.run.state)" />
             </div>
             <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
               <dt class="text-muted-foreground">Workflow</dt>
-              <dd class="truncate font-mono">{{ side.run.workflow_name || side.run.workflow_id }}@{{ side.run.version }}</dd>
+              <dd class="flex min-w-0"><MiddleText :text="`${side.run.workflow_name || side.run.workflow_id}@${side.run.version}`" :tail="10" class="font-mono" /></dd>
               <dt class="text-muted-foreground">Started</dt>
               <dd>{{ side.run.created_at ? formatDateTime(side.run.created_at) : 'Unknown' }}</dd>
               <dt class="text-muted-foreground">Tasks</dt>

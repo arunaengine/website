@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
+import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -35,7 +36,7 @@ const details = computed(() => {
   if (!result) return []
   if (result.version) return [{ key: 'from', label: 'From', value: result.from }, ...(result.steps === null ? [] : [{ label: 'Steps found', value: formatCount(result.steps) }])]
   return [
-    { label: 'Workflow ID', value: result.workflowId, mono: true },
+    { key: 'id', label: 'Workflow ID', value: result.workflowId, mono: true },
     { label: 'Language', value: result.language },
     { key: 'from', label: 'From', value: result.from },
     { label: 'Visible to', value: result.visibility === 'public' ? 'Everyone in the realm' : 'Group members' },
@@ -74,6 +75,7 @@ const details = computed(() => {
         </ul>
       </template>
       <DetailList :items="details">
+        <template #id="{ item }"><MiddleText :text="item.value" :tail="8" /></template>
         <template #from="{ item }">
           <ExternalLink v-if="done.link" :href="done.link" :label="item.value" :show-icon="false" />
           <template v-else>{{ item.value }}</template>
