@@ -10,12 +10,25 @@ import ElementSettings from '../ElementSettings.vue'
 import { KINDS } from '../kinds'
 import type { ElementWindow } from '../element'
 import SettingsDialog from './SettingsDialog.vue'
+import { Sparkles } from '@lucide/vue'
+import { assistantAvailable } from '@/composables/assistantState'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { askAbout } from '../bridge'
 
 const props = defineProps<{ element: ElementWindow }>()
 
 const marker = ref<HTMLElement | null>(null)
 const anchor = computed(() => (marker.value?.closest('[data-window]') as HTMLElement | null) ?? null)
 const name = computed(() => props.element.win.spec.value.title ?? KINDS[props.element.kind].name)
+
+// The assistant button: the chat opens with this element and a ready instruction; nothing is sent.
+const { shown } = usePortalFeatures()
+const asks = computed(() => assistantAvailable.value && shown('assistant'))
+function ask() {
+  props.element.finish()
+  props.element.dialog.value = false
+  void askAbout(props.element.win.spec.value)
+}
 
 /** About the height of the panel with one condition, in px. */
 const ROOM = 460
@@ -74,6 +87,7 @@ function keepOpen(event: Event) {
           <Button size="sm" data-done @click="element.finish()">Done</Button>
           <Button v-if="element.changed.value" size="sm" variant="outline" data-revert @click="element.revert()">Undo changes</Button>
           <Button size="sm" variant="ghost" class="ml-auto text-primary" data-all @click="element.allSettings()">All settings</Button>
+          <Button v-if="asks" size="sm" variant="ghost" class="text-primary" data-ask @click="ask"><Sparkles class="size-4" aria-hidden="true" />Ask the assistant</Button>
         </div>
       </PopoverContent>
     </PopoverPortal>
@@ -84,6 +98,8 @@ function keepOpen(event: Event) {
     :settings="element.settings.value"
     :title="element.win.spec.value.title"
     :group-id="element.win.groupId.value"
+    :ask="asks"
     @save="element.save"
+    @ask="ask"
   />
 </template>

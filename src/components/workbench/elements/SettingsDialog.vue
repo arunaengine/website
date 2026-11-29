@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // "Settings" of an element on the Desk: the form beside a preview. The window changes only on Save.
 import { ref, watch } from 'vue'
+import { Sparkles } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -14,8 +15,8 @@ import type { WindowKind } from '../types'
 import type { ElementSettings as Settings } from '../element'
 import PreviewFrame from './PreviewFrame.vue'
 
-const props = defineProps<{ open: boolean; kind: WindowKind; settings: Settings; title: string | null; groupId: string | null }>()
-const emit = defineEmits<{ 'update:open': [open: boolean]; save: [settings: Settings, title: string | null] }>()
+const props = defineProps<{ open: boolean; kind: WindowKind; settings: Settings; title: string | null; groupId: string | null; ask?: boolean }>()
+const emit = defineEmits<{ 'update:open': [open: boolean]; save: [settings: Settings, title: string | null]; ask: [] }>()
 
 // Settings are stored as JSON, so a JSON copy is a full copy, also of a reactive object.
 const copy = (value: Settings): Settings => JSON.parse(JSON.stringify(value))
@@ -47,10 +48,12 @@ function save() {
           <PreviewFrame :kind="kind" :settings="draft" :title="named" :group-id="groupId" @settings="(patch) => (draft = { ...draft, ...patch })" @title="(value) => (named = value)" />
         </div>
       </div>
-      <DialogFooter>
-        <!-- The left side stays free for the assistant button of a later part. -->
-        <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
-        <Button data-save @click="save">Save</Button>
+      <DialogFooter class="sm:justify-between">
+        <Button v-if="ask" variant="ghost" class="text-primary" data-ask @click="emit('ask')"><Sparkles class="size-4" aria-hidden="true" />Ask the assistant</Button>
+        <div class="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
+          <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
+          <Button data-save @click="save">Save</Button>
+        </div>
       </DialogFooter>
     </DialogContent>
   </Dialog>
