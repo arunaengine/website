@@ -9,6 +9,7 @@ const live = { lifecycle: 'live' as const }
 describe('applet drafts', () => {
   it('says why a build failed in plain words, never the node text', () => {
     expect(failureText('the build ended failed')).toBe('The build failed. Its job log says why.')
+    expect(failureText('the build ended failed', false)).toBe('The build failed.')
     expect(failureText('the build ended cancelled')).toBe('The build was canceled.')
     expect(failureText('the build ended not_run')).toBe('The build did not run.')
     expect(failureText('a version holds no index.html at its root')).toBe('The build made no index.html at its top.')

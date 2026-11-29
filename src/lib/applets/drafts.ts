@@ -18,10 +18,14 @@ const REASONS: ReadonlyArray<[RegExp, string]> = [
   [/at most \d+ bytes/, 'The site the build made is too large to serve.'],
 ]
 
-/** Why a build failed; a reason the portal does not know is said plainly, never as the node's text. */
-export function failureText(reason: string | null): string {
+/**
+ * Why a build failed; a reason the portal does not know is said plainly, never as the node's text.
+ * Without a job the portal can open, the words point at no log.
+ */
+export function failureText(reason: string | null, log = true): string {
   if (!reason) return 'The build made no site.'
-  return REASONS.find(([pattern]) => pattern.test(reason))?.[1] ?? 'The build made no site that can be served.'
+  const said = REASONS.find(([pattern]) => pattern.test(reason))?.[1] ?? 'The build made no site that can be served.'
+  return log ? said : said.replace(' Its job log says why.', '')
 }
 
 export const JOB_WORDS: Record<JobStand, string> = {

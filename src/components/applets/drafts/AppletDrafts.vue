@@ -19,6 +19,8 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useAruna } from '@/composables/useAruna'
+import { localNodeId } from '@/composables/s3/endpoints'
+import { useJobs } from '@/composables/useJobs'
 import type { AppletDraft } from '@/lib/api/applets'
 import { draftRights, failureText, JOB_WORDS, roomText } from '@/lib/applets/drafts'
 import { DRAFT_NO_PREVIEW } from '@/lib/applets/preview'
@@ -35,6 +37,9 @@ const route = useRoute()
 const workspace = useWorkspace()
 const { applet, access, features, record } = workspace
 const list = useDrafts(workspace)
+// The Monitor opens the details of a system job of the connected node; a build on another node has none here.
+const { jobsEnabled } = useJobs()
+const jobLink = (draft: AppletDraft) => (jobsEnabled.value && applet.value.host_node === localNodeId() ? { name: 'compute', query: { tab: 'monitor', job: draft.job_id }, hash: '#monitor-jobs' } : null)
 const { names, want } = useStartNames()
 const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 
@@ -127,7 +132,10 @@ async function copyJob(draft: AppletDraft) {
                   <td class="max-w-0 min-w-[10rem]">
                     <StatusPill v-if="draftState(draft).tone === 'done'" :state="draftState(draft).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                     <StatusPill v-else :state="draftState(draft).label" :tone="draftState(draft).tone" />
-                    <p v-if="draft.state === 'failed'" class="mt-1 text-xs text-muted-foreground" data-applet-draft-reason>{{ failureText(draft.reason) }}</p>
+                    <p v-if="draft.state === 'failed'" class="mt-1 text-xs text-muted-foreground" data-applet-draft-reason>
+                      {{ failureText(draft.reason, Boolean(jobLink(draft))) }}
+                      <RouterLink v-if="jobLink(draft)" :to="jobLink(draft)!" class="text-primary hover:underline" data-applet-draft-job-link>Show the build job</RouterLink>
+                    </p>
                   </td>
                   <td class="hidden whitespace-nowrap text-[13px] md:table-cell" data-applet-draft-job>{{ jobText(draft) }}</td>
                   <td class="hidden whitespace-nowrap font-mono text-xs lg:table-cell" :title="draft.commit">{{ truncateMiddle(draft.commit, 7, 4) }}</td>
