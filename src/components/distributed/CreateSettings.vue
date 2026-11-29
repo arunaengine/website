@@ -16,7 +16,7 @@ import {
   type CreateSettings,
   type PresetId,
   type RangeMode,
-} from '@/lib/distributedMock'
+} from '@/lib/distribution'
 import { formatNumber } from '@/lib/utils'
 
 const props = defineProps<{ modelValue: CreateSettings; preset: PresetId; nodeIds: string[] }>()
@@ -90,7 +90,7 @@ function set<K extends keyof CreateSettings>(key: K, value: CreateSettings[K]) {
         </div>
         <div class="space-y-1">
           <span class="text-xs font-medium text-foreground">Range requests</span>
-          <OptionToggle :model-value="modelValue.mode" :options="modeOptions" aria-label="Range request behaviour" @update:model-value="set('mode', $event as RangeMode)" />
+          <OptionToggle :model-value="modelValue.mode" :options="modeOptions" aria-label="Range request behavior" @update:model-value="set('mode', $event as RangeMode)" />
           <p class="text-xs text-muted-foreground">{{ modeHint }}</p>
         </div>
       </div>

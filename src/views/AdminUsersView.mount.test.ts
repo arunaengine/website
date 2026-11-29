@@ -30,7 +30,7 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
   '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
   ...Object.fromEntries([
     ui('AccessBadge', Badge), ui('Badge', Pass), ui('Button', Button), ui('RefreshButton'), ui('Dialog'),
-    ui('DialogContent'), ui('DialogTitle'), ui('EmptyState'), ui('ErrorPanel'), ui('Input'),
+    ui('DialogContent'), ui('DialogTitle'), ui('DialogDescription'), ui('EmptyState'), ui('ErrorPanel'), ui('Input'),
     ui('SectionHeading'), ui('Skeleton'), ui('Spinner', Label), ui('CopyButton'), ui('ConfirmDialog'), ui('Notice'),
   ]),
   '@/composables/aruna/state': { refreshContext: () => ({ epoch: 1, client: { token: 't' } }), sessionEpoch: ref(1) },

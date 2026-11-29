@@ -5,6 +5,7 @@ import * as DatasetFacts from '@/lib/datasetFacts'
 import { PROCESS_RUN_PROFILE_URI } from '@/lib/profiles/builtinProfiles'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
+const writableGroups = ref([{ group_id: 'g1' }])
 const metadata = ref<unknown[]>([])
 const currentUser = ref<{ id: string } | null>({ id: 'u1' })
 const listRecentMetadata = vi.fn()
@@ -18,6 +19,7 @@ const RecentDatasetsCard = compileClientComponent(new URL('./RecentDatasetsCard.
   '@/components/ui/Button.vue': moduleDefault(Pass),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
   '@/components/ui/StatusMark.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: writableGroups }) },
   '@/composables/useAruna': { useAruna: () => ({ currentUser, metadata, myGroups: ref([{ id: 'g1', name: 'demo' }]), listRecentMetadata, sessionEpoch: ref(1) }) },
   '@/lib/datasetFacts': DatasetFacts,
   '@/lib/utils': { relativeTime: (value: string) => `at ${value}` },
@@ -70,7 +72,7 @@ describe('recent datasets', () => {
     const none = await mountApp(RecentDatasetsCard)
     await flush()
     expect(content(none.root)).toContain('No datasets you can see yet.')
-    const create = element(none.root, (node) => node.tag === 'a' && content(node) === 'Create dataset')
+    const create = element(none.root, (node) => node.tag === 'a' && content(node) === 'New dataset')
     expect(JSON.parse(String(create.props['data-to']))).toEqual({ name: 'dataset-new' })
     none.app.unmount()
   })
@@ -81,7 +83,7 @@ describe('recent datasets', () => {
     const visitor = await mountApp(RecentDatasetsCard)
     await flush()
     expect(content(visitor.root)).toContain('Recent public datasets')
-    expect(content(visitor.root)).not.toContain('Create dataset')
+    expect(content(visitor.root)).not.toContain('New dataset')
     visitor.app.unmount()
     currentUser.value = { id: 'u1' }
   })
@@ -92,7 +94,7 @@ describe('recent datasets', () => {
     await flush()
     expect(content(cut.root)).toContain('No recent datasets.')
     expect(content(cut.root)).not.toContain('No datasets you can see yet.')
-    expect(content(cut.root)).not.toContain('Create dataset')
+    expect(content(cut.root)).not.toContain('New dataset')
     cut.app.unmount()
 
     listRecentMetadata.mockResolvedValueOnce(null)

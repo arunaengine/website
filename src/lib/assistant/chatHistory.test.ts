@@ -186,6 +186,20 @@ describe('assistant chat history', () => {
     expect(restored.map((message) => message.marker)).toEqual([undefined, undefined, undefined, true])
   })
 
+  it('keeps the title, the change lines and an answered question of a call, and reads older calls without them', () => {
+    const store = createAssistantChatStore(scope('user-a'), backing)
+    const chat = newAssistantChat('Studio', 10)
+    const applied = { id: 'c1', name: 'set_workflow_trigger', input: { trigger: { kind: 'schedule' } }, state: 'done' as const, title: 'Trigger', changes: ['Every day at 02:00 CET.'] }
+    const asked = { id: 'c2', name: 'ask_question', input: {}, state: 'done' as const, view: { kind: 'question' as const, title: 'When?', answers: ['02:00'], free: false, answer: '02:00' } }
+    const older = { id: 'c3', name: 'set_run_field', input: { field: 'name' }, state: 'done' as const }
+    store.save({ activeChatId: chat.id, chats: [{ ...chat, messages: [{ id: 'm1', role: 'assistant', text: '', calls: [applied, asked, older], at: 1 }] }] })
+
+    const calls = createAssistantChatStore(scope('user-a'), backing).load().chats[0]?.messages[0]?.calls ?? []
+    expect(calls[0]).toMatchObject({ title: 'Trigger', changes: ['Every day at 02:00 CET.'] })
+    expect(calls[1]?.view).toEqual(asked.view)
+    expect(calls[2]).toEqual(older)
+  })
+
   it('keeps the time of a message across a save and load', () => {
     const store = createAssistantChatStore(scope('user-a'), backing)
     const chat = newAssistantChat('Timing', 10)

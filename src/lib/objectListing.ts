@@ -62,9 +62,9 @@ export function fileRows<O extends { key: string }>(objects: O[], deleted: Delet
   return rows.sort((a, b) => (a.entry.key < b.entry.key ? -1 : a.entry.key > b.entry.key ? 1 : 0))
 }
 
-export type RowAction = 'open' | 'details' | 'preview' | 'download' | 'rename' | 'move' | 'copy' | 'share' | 'share-link' | 'access' | 'delete' | 'purge'
+export type RowAction = 'open' | 'details' | 'preview' | 'download' | 'rename' | 'move' | 'copy' | 'share' | 'share-link' | 'access' | 'run-workflow' | 'delete' | 'purge'
 
-export type SelectionAction = 'download' | 'zip' | 'move' | 'copy' | 'rename' | 'access' | 'delete'
+export type SelectionAction = 'download' | 'zip' | 'move' | 'copy' | 'rename' | 'access' | 'run-workflow' | 'delete'
 
 /** Why a list bar action is unavailable for the ticked files and folders, or null. */
 export function actionBlocker(action: SelectionAction, files: number, folders: number): string | null {

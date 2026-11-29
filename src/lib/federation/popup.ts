@@ -78,6 +78,6 @@ export function popupFailure(error: unknown, kind: 'login' | 'import' | 'link'):
   const word = kind === 'import' ? 'Import' : kind === 'link' ? 'Linking' : 'Login'
   if (error.reason === 'blocked') return error.message
   if (error.reason === 'timeout') return `${word} timed out.`
-  if (error.reason === 'closed') return `${word} cancelled.`
+  if (error.reason === 'closed') return `${word} canceled.`
   return error.message
 }

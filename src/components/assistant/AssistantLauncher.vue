@@ -1,10 +1,14 @@
 <script setup lang="ts">
 // Round bottom right button that opens the assistant panel. Hidden until a
-// provider is ready, while the panel or the assistant page shows the chat.
+// provider is ready, while the panel or the assistant page shows the chat, and
+// while the assistant feature is off for the person's group or hidden by them.
 import { computed } from 'vue'
 import { Sparkles } from '@lucide/vue'
 import { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread } from '@/composables/assistantState'
 import { uploadQueueItems } from '@/composables/uploadQueueState'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+
+const { shown } = usePortalFeatures()
 
 const label = computed(() =>
   assistantUnread.value
@@ -22,7 +26,7 @@ function open() {
 
 <template>
   <button
-    v-if="assistantAvailable && !assistantOpen && !assistantPageOpen"
+    v-if="assistantAvailable && shown('assistant') && !assistantOpen && !assistantPageOpen"
     type="button"
     title="Assistant"
     :aria-label="label"

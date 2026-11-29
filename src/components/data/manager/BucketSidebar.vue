@@ -17,21 +17,20 @@ import BucketRow from '@/components/data/BucketRow.vue'
 import BucketOrderHandle from '@/components/data/manager/BucketOrderHandle.vue'
 import { useBucketJobs } from '@/composables/useBucketJobs'
 import DatabaseRows from '@/components/data/manager/DatabaseRows.vue'
-import MockBucketRows from '@/components/data/manager/MockBucketRows.vue'
 import { useBucketOrder } from '@/composables/useBucketOrder'
 import { useBucketSearch } from '@/composables/useBucketSearch'
 import { useListedUsage } from '@/composables/useBucketUsage'
 import { useDatabases } from '@/composables/useDatabases'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useS3 } from '@/composables/useS3'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DataManager } from '@/composables/useDataManager'
 import type { BucketSearchHit } from '@/lib/api'
 import type { ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
-import { mockEnabled } from '@/lib/distributedMock'
-import { exampleBuckets } from '@/lib/distributedMockData'
 import { folderName } from '@/lib/deviceApi'
 import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
@@ -124,8 +123,6 @@ function clearFilters() {
 const filterLabel = computed(() => (activeFilters.value.length ? `Filter buckets, ${activeFilters.value.length} on` : 'Filter buckets'))
 const databaseMode = computed(() => kindFilter.value === 'databases')
 const hideDatabases = computed(() => kindFilter.value === 'hide')
-// The example rows show even when the group has no bucket of its own.
-const examples = computed(() => (mockEnabled() ? exampleBuckets(bucketNameFilter.value) : []))
 
 const allNodes = computed(() => bucketNodeChoice.value === null)
 // An older node cannot list without a name; the open node's list stands in.
@@ -135,6 +132,9 @@ const otherNodes = computed(() => {
   const ids = searchList.value ? all.hits.value.map((hit) => hit.node_id) : [remoteNodeId.value]
   return [...new Set(ids.filter((id): id is string => Boolean(id) && !realmNodes.isLocalNode(id)))]
 })
+// A new bucket is written into the chosen group, which a viewer of it may only read.
+const writableGroups = useWorkflowGroups()
+const mayCreate = computed(() => !selectedGroupId.value || writableGroups.canWrite(selectedGroupId.value))
 const jobs = useBucketJobs(selectedGroupId, computed(() => [buckets.value, listings.value]), otherNodes)
 const jobOf = (name: string, nodeId: string | null) => jobs.value.get(nodeId && !realmNodes.isLocalNode(nodeId) ? `${nodeId}/${name}` : name)
 const nodeBuckets = computed(() => {
@@ -233,6 +233,18 @@ const allRows = computed<AllRow[]>(() => {
   const rows = [...ranked(pins), ...ranked(rest)].filter((row) => passesFilters(row.bucket, row.hit?.node_id ?? row.nodeId, rowNodes(row), row.pinned))
   return hideDatabases.value ? rows.filter((row) => !databaseOf(row.bucket, row.hit?.node_id ?? row.nodeId)) : rows
 })
+// A table bucket shows the table icon: the node of each row names the group's table buckets.
+// A table bucket is never distributed, so a merged row is none.
+const tableBuckets = useTableBuckets()
+const rowGroup = (row: AllRow) => row.hit?.group_id ?? selectedGroupId.value
+const rowTable = (row: AllRow) => !row.hit?.set_id && tableBuckets.kindOf(row.bucket, rowGroup(row), row.hit?.node_id ?? row.nodeId) === 'table'
+watch(allRows, (rows) => {
+  for (const row of rows) if (!row.hit?.set_id) tableBuckets.ensure(rowGroup(row), row.hit?.node_id ?? row.nodeId)
+}, { immediate: true })
+// The nodes whose table buckets could not be read, so their rows have no known kind.
+const kindFailures = computed(() => [...new Set(allRows.value
+  .filter((row) => !row.hit?.set_id && tableBuckets.failure(rowGroup(row), row.hit?.node_id ?? row.nodeId))
+  .map((row) => realmNodes.displayName(row.hit?.node_id ?? row.nodeId ?? realmNodes.localNodeId.value ?? '')))])
 // The nodes the listed rows are on, for the node filter.
 const filterNodes = computed(() => [...new Set(all.hits.value.flatMap((hit) => hit.nodes))]
   .sort((a, b) => realmNodes.displayName(a).localeCompare(realmNodes.displayName(b))))
@@ -375,7 +387,10 @@ const checkingUsage = computed(() => usageCandidates.value.some((entry) => !usag
 // Arrow keys move through the shown rows of this group, then of other groups.
 const listId = `bucket-results-${useId()}`
 const listClass = 'pb-1'
-const bucketCount = computed(() => formatCount(searchList.value ? all.hits.value.length : nodeBuckets.value.length))
+// While the nodes have more pages or one did not answer, the count is a lower bound.
+const bucketCount = computed(() => searchList.value
+  ? `${formatCount(allRows.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
+  : formatCount(nodeBuckets.value.length))
 const databaseRows = ref<{ openers: (() => void)[] } | null>(null)
 const groupOpeners = computed<(() => void)[]>(() => {
   if (databaseMode.value) return databaseRows.value?.openers ?? []
@@ -443,12 +458,12 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
       <template #actions>
         <!-- Background revalidation only: the cached list stays readable behind it. -->
         <Spinner v-if="bucketsRefreshing" label="Refreshing buckets…" />
-        <Button size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
+        <Button v-if="mayCreate" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
       </template>
     </SectionHeading>
     <div v-else class="flex min-h-9 items-center justify-between gap-2 pb-1 pl-4 pr-16 pt-4">
       <DialogTitle class="type-section-title">Buckets <span class="text-sm font-normal tabular-nums text-muted-foreground">{{ bucketCount }}</span></DialogTitle>
-      <Button size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
+      <Button v-if="mayCreate" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
     </div>
     <div data-tour="bucket-list" :class="sheet ? '' : 'surface'" :aria-busy="bucketsRefreshing">
       <div class="sticky top-0 z-10 flex items-center gap-2 bg-card px-3.5 pb-1 pt-3" :class="sheet ? 'bg-background' : ''">
@@ -561,7 +576,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
       <template v-else-if="searchList">
         <Spinner v-if="all.loading.value && !all.hits.value.length" show-label label="Loading buckets…" class="px-3 py-4" />
         <p v-else-if="all.error.value" class="px-3 py-3 text-xs text-destructive">{{ all.error.value }}</p>
-        <ul v-else-if="pageRows.length || examples.length" :id="`${listId}-group`" role="listbox" :class="listClass">
+        <ul v-else-if="pageRows.length" :id="`${listId}-group`" role="listbox" :class="listClass">
           <template v-for="section in allSections" :key="section.label">
             <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
             <li v-else-if="allSections.length > 1" role="presentation" class="mx-3.5 my-2 border-t border-border-subtle" />
@@ -577,6 +592,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                 v-if="row.hit"
                 :bucket="row.bucket"
                 :database="Boolean(databaseOf(row.bucket, row.hit.node_id))"
+                :table="rowTable(row)"
                 :is-public="rowPublic(row.bucket, row.hit.node_id)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.hit.node_id))"
                 :pinned="row.pinned"
@@ -612,6 +628,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                 :bucket="row.bucket"
                 :node-id="row.nodeId"
                 :database="Boolean(databaseOf(row.bucket, row.nodeId))"
+                :table="rowTable(row)"
                 :is-public="rowPublic(row.bucket, row.nodeId)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.nodeId))"
                 pinned
@@ -634,11 +651,13 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
               </BucketRow>
             </li>
           </template>
-          <MockBucketRows :filter="bucketNameFilter" :active="bucket" @open="openBucket" />
         </ul>
         <p v-else-if="!all.loading.value && !checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">
           {{ !activeFilters.length ? 'No buckets found.' : inPlaceOn && hasNextPage ? 'No bucket on this page matches.' : 'No bucket matches.' }}
           <button v-if="activeFilters.length" type="button" class="text-primary hover:underline" @click="clearFilters">Clear filters</button>
+        </p>
+        <p v-if="kindFailures.length" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
+          Table buckets are not told apart on {{ kindFailures.join(', ') }}: the node did not name them.
         </p>
         <p v-if="all.failedNodes.value" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
           {{ all.failedNodes.value }} {{ all.failedNodes.value === 1 ? 'node' : 'nodes' }} did not answer.
@@ -667,7 +686,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
         <template v-else>
           <!-- A failed revalidation keeps the last good list and reports itself above it. -->
           <p v-if="bucketsError" class="border-b border-border/70 px-3 py-2 text-xs text-destructive">{{ bucketsError }}</p>
-          <ul v-if="shownEntries.length || examples.length" :id="`${listId}-group`" role="listbox" :class="listClass">
+          <ul v-if="shownEntries.length" :id="`${listId}-group`" role="listbox" :class="listClass">
             <template v-for="section in nodeSections" :key="section.label">
               <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
               <li v-else-if="nodeSections.length > 1" role="presentation" class="mx-3.5 my-2 border-t border-border-subtle" />
@@ -730,7 +749,6 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                 </BucketRow>
               </li>
             </template>
-            <MockBucketRows :filter="bucketNameFilter" :active="bucket" @open="openBucket" />
           </ul>
           <p v-else-if="!checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">{{ activeFilters.length ? 'No bucket matches.' : 'No buckets in this group yet.' }}</p>
           <div v-if="recentBuckets.length" class="border-t border-border/70 py-1">

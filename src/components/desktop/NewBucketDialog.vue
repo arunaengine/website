@@ -2,7 +2,8 @@
 // New bucket in Aruna Desktop: a name, a group and the place that stores it.
 // A realm node is the default. A bucket on this computer stays here and cannot
 // be linked to a folder. A bucket that is linked next is made by that link;
-// any other bucket on a realm node is made through this computer's node.
+// any other bucket on a realm node is made through this computer's node. A table
+// bucket holds Iceberg tables on one realm node and is never linked to a folder.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -22,6 +23,8 @@ import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { computerName, THIS_COMPUTER, useRealmNodes, type RealmNodeDisplay } from '@/composables/useRealmNodes'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
+import { useTableBuckets } from '@/composables/useTableBuckets'
+import { stepFailure } from '@/lib/stepFailure'
 import { ApiError } from '@/lib/api'
 import type { BindSource } from '@/lib/bindSource'
 import { bucketNameProblem } from '@/lib/bucketName'
@@ -30,7 +33,7 @@ import { createRealmBucket, requireDevice } from '@/lib/deviceApi'
 import { desktopContext } from '@/lib/desktop'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import { isWorkspaceBucket } from '@/lib/workspaces'
-import { Boxes, Laptop, Plus, Server } from '@lucide/vue'
+import { Laptop, Plus, Server } from '@lucide/vue'
 
 // forLink: opened from Link a local folder, which links the bucket next.
 const props = defineProps<{ open: boolean; name?: string; groupId?: string | null; forLink?: boolean }>()
@@ -44,11 +47,14 @@ const { apiBaseUrl, myGroups, sessionEpoch } = useAruna()
 const realmNodes = useRealmNodes()
 const s3 = useS3()
 const { deviceClient } = useDeviceStatus()
+const tableBuckets = useTableBuckets()
 
 const name = ref('')
 const groupId = ref('')
 const nodeId = ref('')
 const link = ref(true)
+// Iceberg tables instead of files; only a realm node holds them, and no folder links to them.
+const tables = ref(false)
 const suggested = ref<string | null>(null)
 const error = ref<string | null>(null)
 const creating = ref(false)
@@ -64,7 +70,7 @@ const places = computed(() =>
 const groupOptions = computed(() => myGroups.value.map((group) => ({ value: group.id, label: group.name })))
 const place = computed(() => places.value.find((entry) => entry.nodeId === nodeId.value) ?? null)
 const here = computed(() => place.value?.kind === 'user')
-const deferred = computed(() => !here.value && (props.forLink || link.value))
+const deferred = computed(() => !here.value && !tables.value && (props.forLink || link.value))
 const groupName = computed(() => myGroups.value.find((group) => group.id === groupId.value)?.name ?? groupId.value)
 const trimmed = computed(() => name.value.trim())
 const nameProblem = computed(() => {
@@ -77,7 +83,15 @@ const canCreate = computed(
 )
 
 function blocked(entry: RealmNodeDisplay | null): boolean {
-  return Boolean(props.forLink && entry?.kind === 'user')
+  return Boolean((props.forLink || tables.value) && entry?.kind === 'user')
+}
+
+// Tables move a choice of this computer to the suggested realm node, else a reachable one.
+function pickTables(value: boolean) {
+  tables.value = value
+  if (!value || place.value?.kind !== 'user') return
+  const realm = places.value.filter((entry) => entry.kind !== 'user')
+  nodeId.value = (realm.find((entry) => entry.nodeId === suggested.value) ?? realm.find((entry) => entry.reachable) ?? realm[0])?.nodeId ?? ''
 }
 
 function freeLabel(id: string): string {
@@ -126,6 +140,7 @@ watch(
     name.value = props.name ?? ''
     groupId.value = props.groupId || activeGroupId.value
     link.value = true
+    tables.value = false
     error.value = null
     suggest()
   },
@@ -157,11 +172,14 @@ async function submit() {
   creating.value = true
   error.value = null
   const local = entry.kind === 'user'
+  const table = tables.value
   const run = generation
   const epoch = sessionEpoch.value
   const current = () => run === generation && epoch === sessionEpoch.value
   try {
-    if (local) {
+    if (table) {
+      await tableBuckets.create(target.groupId, target.nodeId, target.bucket, current)
+    } else if (local) {
       const session = await s3.activateContext(target.nodeId, target.groupId)
       const reference = { nodeId: session.issuerNodeId, groupId: target.groupId, accessKeyId: session.accessKeyId }
       await s3.createBucket(target.bucket, session.issuerNodeId, reference)
@@ -173,7 +191,7 @@ async function submit() {
     emit('created', target)
     emit('update:open', false)
   } catch (err) {
-    if (current()) error.value = local ? s3ErrorMessage(err, target.bucket) : refusal(err, entry, target.bucket)
+    if (current()) error.value = table ? stepFailure(err, 'Check the bucket list before you create it again.') : local ? s3ErrorMessage(err, target.bucket) : refusal(err, entry, target.bucket)
   } finally {
     if (run === generation) creating.value = false
   }
@@ -270,7 +288,21 @@ async function submit() {
           <p v-if="!places.length" class="mt-1 text-xs text-muted-foreground">No realm node is known yet.</p>
         </div>
 
-        <label v-if="!props.forLink" class="flex items-start gap-2" :class="here ? 'opacity-60' : ''">
+        <label v-if="!props.forLink" class="flex items-start gap-2">
+          <input
+            type="checkbox"
+            class="mt-0.5 h-4 w-4 accent-primary"
+            aria-label="Holds Iceberg tables"
+            :checked="tables"
+            @change="pickTables(($event.target as HTMLInputElement).checked)"
+          />
+          <span>
+            <span class="block text-sm text-foreground">Holds Iceberg tables</span>
+            <span class="block text-xs text-muted-foreground">Tables on one realm node, changed through the Iceberg catalog. No folder link.</span>
+          </span>
+        </label>
+
+        <label v-if="!props.forLink && !tables" class="flex items-start gap-2" :class="here ? 'opacity-60' : ''">
           <input
             type="checkbox"
             class="mt-0.5 h-4 w-4 accent-primary"
@@ -290,8 +322,7 @@ async function submit() {
           class="surface-muted flex flex-wrap items-center gap-1.5 px-3 py-2 text-xs"
           data-testid="new-bucket-summary"
         >
-          <Boxes class="h-3.5 w-3.5 shrink-0 text-primary" />
-          Creates <code class="font-mono">{{ trimmed }}</code> on {{ placeName(place) }} for
+          Creates {{ tables ? 'the table bucket' : '' }} <code class="font-mono">{{ trimmed }}</code> on {{ placeName(place) }} for
           {{ groupName }}{{ deferred ? ' when the folder is linked.' : '.' }}
         </p>
 

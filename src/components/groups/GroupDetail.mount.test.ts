@@ -96,6 +96,13 @@ const InboxStub = defineComponent({
   },
 })
 
+const approvalCount = ref<number | null>(null)
+const approvalScopes: Array<() => { groupId: string; groupAdmin: boolean }> = []
+const ApprovalsStub = defineComponent({
+  props: { groupId: String },
+  setup: (props) => () => h('div', { 'data-approvals': props.groupId }),
+})
+
 const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': RouterRuntime,
@@ -125,6 +132,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
       saving: ref(false),
       currentUser: ref({ id: 'user-1' }),
       canAdminGroups,
+      isRealmAdmin: ref(false),
     }),
   },
   '@/components/dashboard/PageHeader.vue': moduleDefault(
@@ -137,6 +145,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/composables/useBucketCount': { listBuckets },
+  '@/composables/useWorkflowCatalog': { writesInGroup: (roles: { permissions: Record<string, string> }[]) => roles.some((role) => Object.values(role.permissions).some((value) => value.toLowerCase() === 'write')) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: () => true }) },
   '@/composables/useRealmSnapshot': { useRealmSnapshot: () => ({ realm: ref(null) }) },
   '@/composables/useRecentRuns': { useRecentRuns: () => ({ runs: ref([]), state: ref('off'), load: vi.fn(async () => undefined) }) },
@@ -156,6 +165,15 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/TabsContent.vue': moduleDefault(PanelStub),
   '@/components/groups/ConnectorsSection.vue': moduleDefault(Empty),
   '@/components/groups/GroupAuditTrail.vue': moduleDefault(Empty),
+  '@/components/settings/GroupFeatures.vue': moduleDefault(Empty),
+  '@/components/plugins/GroupPlugins.vue': moduleDefault(Empty),
+  '@/components/approvals/GroupApprovals.vue': moduleDefault(ApprovalsStub),
+  '@/components/approvals/useApprovals': {
+    useApprovals: (scope: () => { groupId: string; groupAdmin: boolean }) => {
+      approvalScopes.push(scope)
+      return { count: approvalCount }
+    },
+  },
   '@/components/groups/RepositoriesSection.vue': moduleDefault(Empty),
   '@/components/groups/StorageSection.vue': moduleDefault(
     defineComponent({ props: { datasetBucket: String }, setup: (p) => () => h('div', { 'data-dataset-bucket': p.datasetBucket }) }),
@@ -234,6 +252,17 @@ describe('Group detail tabs', () => {
     expect(nodes(root).some((node) => node.props['data-tab'] === 'audit')).toBe(false)
   })
 
+  it('names the role of a member who only reads', async () => {
+    const viewer = { ...MEMBER_ROLE, name: 'viewer' }
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [viewer] }
+    expect(content(element((await mount('/app/groups/g1')).root, (node) => node.tag === 'header'))).toContain('Viewer')
+    const user = { ...MEMBER_ROLE, name: 'user', permissions: { [`/${REALM}/g/g1/data/**`]: 'write' } }
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [user] }
+    const header = content(element((await mount('/app/groups/g1')).root, (node) => node.tag === 'header'))
+    expect(header).toContain('Member')
+    expect(header).not.toContain('Viewer')
+  })
+
   it('opens the tab a deep link names', async () => {
     const { root } = await mount('/app/groups/g1?tab=roles')
     expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('roles')
@@ -287,7 +316,7 @@ describe('Group tab counts', () => {
     getGroupUsage.mockResolvedValueOnce({ quota: null, buckets: 0, objects: 0, referenced_bytes: 0, realm: { buckets: 7, objects: 44438129, logical_bytes: 0, referenced_bytes: 0 } })
     const { root } = await mount('/app/groups/g1')
 
-    expect(content(element(root, (node) => node.props['data-cell'] === 'Objects'))).toContain('44438129')
+    expect(content(element(root, (node) => node.props['data-cell'] === 'Files'))).toContain('44438129')
   })
 
   it('tells the storage tab which bucket the dataset location uses', async () => {
@@ -477,5 +506,45 @@ describe('Group statistics and tokens', () => {
     const { root } = await mount('/app/groups/g1?tab=members')
     expect(getGroupStatistics).toHaveBeenCalledWith('g1', {})
     expect(nodes(root).some((node) => node.props['data-tokens'] === 'g1')).toBe(true)
+  })
+})
+
+describe('Group approvals tab', () => {
+  const tabOf = (root: Parameters<typeof nodes>[0]) => nodes(root).find((node) => node.props['data-tab'] === 'approvals')
+
+  beforeEach(() => {
+    canAdminGroups.value = false
+    approvalCount.value = null
+    approvalScopes.length = 0
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [ADMIN_ROLE] }
+  })
+
+  it('shows the waiting count once every kind answered, and none while unknown or zero', async () => {
+    const { root } = await mount('/app/groups/g1')
+    expect(approvalScopes.at(-1)!()).toEqual({ groupId: 'g1', groupAdmin: true })
+    expect(content(tabOf(root)!).trim()).toBe('Approvals')
+    approvalCount.value = 3
+    await flush()
+    expect(content(tabOf(root)!)).toContain('3')
+    approvalCount.value = 0
+    await flush()
+    expect(content(tabOf(root)!).trim()).toBe('Approvals')
+  })
+
+  it('opens the list from a deep link for a member who is no admin', async () => {
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [MEMBER_ROLE] }
+    const { root } = await mount('/app/groups/g1?tab=approvals')
+    expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('approvals')
+    expect(nodes(root).some((node) => node.props['data-approvals'] === 'g1')).toBe(true)
+    expect(approvalScopes.at(-1)!()).toEqual({ groupId: 'g1', groupAdmin: false })
+  })
+
+  it('reads nothing and shows no tab for a realm administrator who is no member', async () => {
+    canAdminGroups.value = true
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [] }
+    const { root } = await mount('/app/groups/g1?tab=approvals')
+    expect(tabOf(root)).toBeUndefined()
+    expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('stats')
+    expect(approvalScopes.at(-1)!().groupId).toBe('')
   })
 })

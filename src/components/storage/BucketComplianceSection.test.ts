@@ -56,7 +56,7 @@ describe('bucket compliance section', () => {
     getPlacementCoverage.mockResolvedValue(report())
     const shown = await text()
     expect(shown).toContain('Coverage on this node')
-    expect(shown).toContain('Objects this node listed 18')
+    expect(shown).toContain('Files this node listed 18')
   })
 
   it('shows the joined coverage of a bucket on several nodes and names a node that did not report', async () => {
@@ -66,7 +66,7 @@ describe('bucket compliance section', () => {
     const shown = await text('node-2')
     expect(getPlacementCoverage).toHaveBeenLastCalledWith('bakrep', expect.anything(), 'node-2')
     expect(shown).toContain('Coverage of the bucket')
-    expect(shown).toContain('Objects listed 18')
+    expect(shown).toContain('Files listed 18')
     expect(shown).toContain('A node that writes part of this bucket did not report')
   })
 })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
+import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -32,31 +33,35 @@ import FileDetailsDialog from '@/components/data/FileDetailsDialog.vue'
 import PublicAccessDialog from '@/components/data/PublicAccessDialog.vue'
 import ShareLinkDialog from '@/components/data/ShareLinkDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import MockSidebar from '@/components/data/manager/MockSidebar.vue'
 import DistributionBanner from '@/components/data/manager/DistributionBanner.vue'
 import ObjectBrowser from '@/components/data/manager/ObjectBrowser.vue'
 import UploadPanel from '@/components/data/manager/UploadPanel.vue'
 import VisitorData from '@/components/data/VisitorData.vue'
+import TableBucketPanel from '@/components/tables/TableBucketPanel.vue'
 import NewNotebookDialog from '@/components/notebook/NewNotebookDialog.vue'
+import WorkflowPickerDialog from '@/components/compute/workflows/WorkflowPickerDialog.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useDataManager } from '@/composables/useDataManager'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { providePageContext } from '@/composables/usePageContext'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useS3, s3ErrorMessage } from '@/composables/useS3'
 import { folderNameProblem } from '@/lib/bucketName'
 import { isDesktop } from '@/lib/desktop'
-import { mockEnabled } from '@/lib/distributedMock'
-import { mockBucket } from '@/lib/distributedMockData'
 import type { BindSource } from '@/lib/bindSource'
 import { placeName, placeTitle } from '@/lib/bucketPlace'
 import type { PublicTarget } from '@/lib/publicAccess'
-import { computed, ref, watch } from 'vue'
+import type { TransferSource } from '@/lib/objectMove'
+import type { LaunchItem } from '@/lib/workflows/launchMatch'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import type { ObjectSearchHit, ShareTarget } from '@/lib/api'
 import { ArrowLeft, ChevronDown, KeyRound, Server, ShieldAlert } from '@lucide/vue'
 
-const { bootstrapped, currentUser, myGroups } = useAruna()
+const { bootstrapped, currentUser, myGroups, sessionEpoch } = useAruna()
 const s3 = useS3()
 const desktop = isDesktop()
 
@@ -108,6 +113,10 @@ const {
   onDeleteCompleted,
   refreshSpinning,
   onRefresh,
+  bucketKind,
+  bucketKindFailure,
+  kindWriteReason,
+  reloadBucketKind,
 } = manager
 
 // The content width sets the layout, as the app's sidebar takes its part of the window. Below
@@ -158,9 +167,61 @@ function openPublicAccess(targets: PublicTarget[]) {
   publicOpen.value = true
 }
 
+// ── Run a workflow ──────────────────────────────────────────────────────────
+// Each ticked file is pinned to the version its node holds now, on the node that holds the
+// bucket; a folder has no version and is read as it is when the run starts.
+const { shown } = usePortalFeatures()
+const workflowItems = ref<LaunchItem[]>([])
+const workflowOpen = ref(false)
+const workflowBusy = ref(false)
+const workflowError = ref<string | null>(null)
+let workflowRun = 0
+
+async function runWorkflow(sources: TransferSource[]) {
+  const id = ++workflowRun
+  const epoch = sessionEpoch.value
+  const place = { bucket: bucket.value, node: remoteNodeId.value }
+  const holder = place.node ?? realmNodes.localNodeId.value ?? null
+  const current = () => id === workflowRun && epoch === sessionEpoch.value && bucket.value === place.bucket && remoteNodeId.value === place.node
+  const files = sources.filter((source) => !source.folder)
+  workflowBusy.value = true
+  workflowError.value = null
+  try {
+    const heads: Array<Awaited<ReturnType<typeof s3.headObject>>> = new Array(files.length)
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(4, files.length) }, async () => {
+      while (next < files.length && current()) {
+        const at = next++
+        heads[at] = await s3.headObject(place.bucket, files[at].key, place.node)
+      }
+    }))
+    if (!current()) return
+    const items: LaunchItem[] = sources.filter((source) => source.folder).map((source) => ({ kind: 'folder', bucket: place.bucket, key: source.key, version_id: '', source_node_id: holder }))
+    files.forEach((source, at) => {
+      const head = heads[at]
+      if (!head.versionId) throw new Error(`${source.key} has no version to pin.`)
+      items.push({ kind: 'file', bucket: place.bucket, key: source.key, version_id: head.versionId, source_node_id: holder, size_bytes: head.size ?? null, media_type: head.contentType ?? null })
+    })
+    workflowItems.value = items
+    workflowOpen.value = true
+  } catch (cause) {
+    if (current()) workflowError.value = s3ErrorMessage(cause, place.bucket)
+  } finally {
+    if (id === workflowRun) workflowBusy.value = false
+  }
+}
+watch([bucket, remoteNodeId, sessionEpoch], () => {
+  workflowRun++
+  workflowBusy.value = false
+  workflowError.value = null
+  workflowOpen.value = false
+})
+
 // ── Share links ─────────────────────────────────────────────────────────────
 const shareOpen = ref(false)
 const shareTarget = ref<ShareTarget | null>(null)
+const writableGroups = useWorkflowGroups()
+const shareWrites = computed(() => !activeGroupId.value || writableGroups.canWrite(activeGroupId.value))
 const shareName = computed(() => {
   const target = shareTarget.value
   if (!target || target.kind === 'dataset') return ''
@@ -263,32 +324,28 @@ function onSyncChanged() {
 }
 
 const addDataOpen = ref(false)
-// An example bucket of the node mock replaces the object browser.
-const exampleBucket = computed(() => (mockEnabled() ? mockBucket(bucket.value) : undefined))
 // A bucket of this node that is stored on more nodes shows its state above the files.
 // The realm bucket list names a bucket stored on one node; its node is then not asked.
 const knownOrdinary = computed(() => manager.allBuckets.hits.value.some((hit) =>
   hit.bucket === bucket.value && !hit.set_id
   && (remoteNodeId.value ? hit.node_id === remoteNodeId.value : realmNodes.isLocalNode(hit.node_id))))
 const distribution = useBucketDistribution(bucket, remoteNodeId, knownOrdinary)
-const storedBucket = computed(() => exampleBucket.value ?? distribution.view.value ?? undefined)
+const storedBucket = computed(() => distribution.view.value ?? undefined)
 const spreadNodes = computed(() => storedBucket.value?.members.map((member) => member.nodeId) ?? [])
 // The nodes named next to the bucket name: every node of a spread bucket, else its one node.
 const headerNodes = computed(() => (spreadNodes.value.length > 1 ? spreadNodes.value : requiredNodeId.value ? [requiredNodeId.value] : []))
+// A table bucket holds Iceberg tables: the node that holds it names it as one. A refresh reads
+// the kinds of every listed node again, as it reads the bucket lists.
+const tableBuckets = useTableBuckets()
+const tableBucket = computed(() => bucketKind.value === 'table')
+function refreshAll() {
+  onRefresh()
+  void tableBuckets.reloadAll()
+}
 const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border-subtle px-2 py-0.5 font-sans text-xs font-normal tracking-normal text-muted-foreground hover:border-primary/40 hover:text-foreground'
 const bucketSetId = computed(() => distribution.view.value?.live?.setId ?? (distribution.state.value === 'ordinary' ? null : undefined))
-// Without a session the example buckets still show, from static data.
-const mockOnly = computed(
-  () =>
-    mockEnabled() &&
-    bootstrapped.value &&
-    (!currentUser.value ||
-      !s3.connectedEndpoint.value ||
-      Boolean(contextError.value && !contextReady.value) ||
-      (!groupsLoading.value && !hasGroups.value)),
-)
 // The picker stands in for the list wherever the list itself would show.
-const listReachable = computed(() => Boolean(currentUser.value && s3.connectedEndpoint.value) && !mockOnly.value)
+const listReachable = computed(() => Boolean(currentUser.value && s3.connectedEndpoint.value))
 const newNotebookOpen = ref(false)
 // The notebooks entry is this same view with notebooks highlighted.
 const notebooksView = computed(() => route.name === 'notebooks' || route.query.notebooks === '1')
@@ -333,6 +390,12 @@ const newFolderError = ref<string | null>(null)
 const newFolderProblem = computed(() => folderNameProblem(newFolderName.value.trim()))
 const newFolderInvalid = computed(() => Boolean(newFolderProblem.value))
 
+// Bumped on every open and close of the dialog and on unmount: a folder asked for in another
+// lifetime of it is never made.
+let folderRun = 0
+watch(newFolderOpen, () => folderRun++)
+onBeforeUnmount(() => folderRun++)
+
 function openNewFolder() {
   if (!canWriteCurrentPrefix.value) return
   newFolderName.value = ''
@@ -342,25 +405,50 @@ function openNewFolder() {
 
 async function createFolder() {
   if (newFolderInvalid.value || newFolderBusy.value) return
-  if (exampleBucket.value) {
-    newFolderOpen.value = false
-    return
-  }
   newFolderBusy.value = true
   newFolderError.value = null
-  const targetBucket = bucket.value
-  const targetPrefix = s3Prefix.value
-  const targetKey = `${targetPrefix}${newFolderName.value.trim()}/`
-  if (!s3.canWrite(targetBucket, targetKey, remoteNodeId.value)) {
+  // Everything the write names is taken now: another bucket of the same name on another node,
+  // another group or session must not receive it.
+  const target = {
+    bucket: bucket.value,
+    prefix: s3Prefix.value,
+    name: newFolderName.value.trim(),
+    node: remoteNodeId.value,
+    group: activeGroupId.value,
+    key: s3.activeKey.value?.accessKeyId ?? null,
+    epoch: sessionEpoch.value,
+    run: folderRun,
+  }
+  const same = () =>
+    target.run === folderRun && newFolderOpen.value && target.epoch === sessionEpoch.value && target.bucket === bucket.value
+    && target.prefix === s3Prefix.value && target.node === remoteNodeId.value && target.group === activeGroupId.value
+    && target.key === (s3.activeKey.value?.accessKeyId ?? null)
+  const targetKey = `${target.prefix}${target.name}/`
+  // A folder is a file write: only a bucket its node names as ordinary takes one.
+  if (bucketKind.value !== 'ordinary') {
+    newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
+    newFolderBusy.value = false
+    return
+  }
+  if (!s3.canWrite(target.bucket, targetKey, target.node)) {
     newFolderError.value = 'This session does not allow creating that folder.'
+    newFolderBusy.value = false
     return
   }
   try {
-    await s3.createFolder(targetBucket, targetPrefix, newFolderName.value.trim(), remoteNodeId.value)
+    // The kind is read again by the node right before the write, for the bucket the folder goes to.
+    const confirmed = await reloadBucketKind()
+    if (!same()) return
+    if (confirmed !== 'ordinary') {
+      newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
+      return
+    }
+    await s3.createFolder(target.bucket, target.prefix, target.name, target.node)
+    if (!same()) return
     newFolderOpen.value = false
-    if (targetBucket === bucket.value && targetPrefix === s3Prefix.value) await loadObjects()
+    await loadObjects()
   } catch (err) {
-    newFolderError.value = s3ErrorMessage(err)
+    if (same()) newFolderError.value = s3ErrorMessage(err)
   } finally {
     newFolderBusy.value = false
   }
@@ -391,6 +479,7 @@ async function createFolder() {
             <ChevronDown class="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
           <span v-else class="max-w-full truncate" :title="headerTitle">{{ headerTitle }}</span>
+          <Badge v-if="route.name === 'bucket' && !notebooksView && tableBucket" variant="secondary" class="font-sans tracking-normal">Table bucket</Badge>
           <!-- Up to two nodes by name; more collapse into one menu so the header stays short. -->
           <span v-if="route.name === 'bucket' && !notebooksView && headerNodes.length" class="inline-flex flex-wrap items-center gap-1.5" aria-label="Stored on">
             <template v-if="headerNodes.length <= 2">
@@ -419,29 +508,12 @@ async function createFolder() {
       </template>
       <template #description>{{ headerDescription }}</template>
       <template #actions>
-        <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="onRefresh" />
+        <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="refreshAll" />
       </template>
     </PageHeader>
 
     <div class="w-full px-4 sm:px-6 space-y-6 py-8">
       <DataViewSkeleton v-if="!bootstrapped" />
-
-      <section v-else-if="mockOnly" class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <MockSidebar :active="bucket" @open="(name: string) => manager.openBucket(name)" />
-        <div v-if="exampleBucket" class="min-w-0 space-y-4">
-          <DistributionBanner :bucket="exampleBucket" />
-          <ObjectBrowser
-            :manager="manager"
-            :notebooks="notebooksView"
-            @add-data="addDataOpen = true"
-            @new-folder="openNewFolder"
-            @new-notebook="newNotebookOpen = true"
-            @sync-to-computer="openBindDialog"
-            @public-access="openPublicAccess"
-          />
-        </div>
-        <EmptyState v-else title="Pick an example bucket" description="The buckets on the left show example data. Nothing here talks to a node." />
-      </section>
 
       <VisitorData v-else-if="!currentUser">
         <template #header>
@@ -502,6 +574,9 @@ async function createFolder() {
         <Notice v-if="uploadPending && !bucket" :class="narrow ? '' : 'col-span-2'">
           Choose a bucket to upload files to.
         </Notice>
+        <Notice v-if="workflowBusy || workflowError" :tone="workflowError ? 'error' : 'info'" :class="narrow ? '' : 'col-span-2'">
+          {{ workflowError ?? 'Reading the exact versions of the picked files…' }}
+        </Notice>
 
         <!-- A narrow view without an open bucket shows the list itself instead of the title picker. -->
         <BucketSidebar
@@ -515,8 +590,8 @@ async function createFolder() {
         <DataViewSkeleton v-else-if="bucket && (contextBusy || !viewReady)" files />
         <EmptyState
           v-else-if="bucket && bucketMissing"
-          title="This bucket was deleted"
-          description="It no longer exists, or the link is wrong."
+          title="Bucket not found"
+          description="The node did not find a bucket with this name."
         >
           <Button variant="outline" as-child>
             <RouterLink :to="{ name: 'buckets', query: selectedGroupId ? { group: selectedGroupId } : {} }">
@@ -527,19 +602,26 @@ async function createFolder() {
         <ObjectBrowser
           v-else-if="bucket"
           :manager="manager"
-          :set-id="exampleBucket ? null : bucketSetId"
+          :set-id="bucketSetId"
           :notebooks="notebooksView"
+          :workflows="shown('workflows')"
           @add-data="addDataOpen = true"
           @new-folder="openNewFolder"
           @new-notebook="newNotebookOpen = true"
           @sync-to-computer="openBindDialog"
           @public-access="openPublicAccess"
+          @run-workflow="runWorkflow"
           @share-link="openShareLink"
           @new-bucket="newBucketOpen = true"
           @open-hit="openFound"
         >
           <template #header>
             <DistributionBanner v-if="storedBucket" :bucket="storedBucket" />
+            <Notice v-if="bucketKindFailure" tone="warning" class="flex flex-wrap items-center justify-between gap-2">
+              <span>Whether this bucket holds tables could not be read: {{ bucketKindFailure }}</span>
+              <Button variant="outline" size="sm" @click="reloadBucketKind()">Retry</Button>
+            </Notice>
+            <TableBucketPanel v-if="tableBucket && !notebooksView" :bucket="bucket" :node-id="remoteNodeId" :group-id="activeGroupId" />
           </template>
           <UploadPanel :manager="manager" />
         </ObjectBrowser>
@@ -548,6 +630,7 @@ async function createFolder() {
 
     <Sheet :open="pickerOpen" @update:open="(value: boolean) => (pickerOpen = value)">
       <SheetContent side="bottom" class="max-h-[85dvh] rounded-t-2xl p-0">
+        <DialogTitle class="sr-only">Buckets</DialogTitle>
         <DialogDescription class="sr-only">Pick a bucket to open, or create one.</DialogDescription>
         <BucketSidebar sheet :manager="manager" @sync-computer="openBindDialog" @new-bucket="newBucketFromPicker" />
       </SheetContent>
@@ -573,6 +656,13 @@ async function createFolder() {
       :prefix="s3Prefix"
       :group-id="activeGroupId ?? ''"
       :node-id="remoteNodeId"
+    />
+    <WorkflowPickerDialog
+      :open="workflowOpen"
+      :items="workflowItems"
+      origin="data"
+      :group-id="activeGroupId ?? null"
+      @update:open="(open: boolean) => (workflowOpen = open)"
     />
 
     <BindFolderDialog
@@ -607,7 +697,7 @@ async function createFolder() {
       :targets="publicTargets"
     />
 
-    <ShareLinkDialog v-model:open="shareOpen" :target="shareTarget" :node-id="remoteNodeId" :name="shareName" />
+    <ShareLinkDialog v-model:open="shareOpen" :target="shareTarget" :node-id="remoteNodeId" :name="shareName" :writes="shareWrites" />
 
     <FileDetailsDialog
       :open="Boolean(detailsKey)"
@@ -625,6 +715,7 @@ async function createFolder() {
       :referenced-from="previewReferencedFrom"
       :probe-reference="previewProbeReference"
       :revision="detailsRevision"
+      :bucket-kind="bucketKind"
       @update:open="(value: boolean) => { if (!value) closeDetails() }"
       @update:tab="setDetailsTab"
       @delete="requestDelete"

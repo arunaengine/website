@@ -46,13 +46,15 @@ const children = [
   'data/PublicAccessDialog',
   'data/ShareLinkDialog',
   'ui/EmptyState',
-  'data/manager/MockSidebar',
   'data/DatabaseHeader',
   'data/manager/DistributionBanner',
   'data/manager/ObjectBrowser',
   'data/manager/UploadPanel',
   'data/VisitorData',
   'notebook/NewNotebookDialog',
+  'compute/workflows/WorkflowPickerDialog',
+  'ui/Badge',
+  'tables/TableBucketPanel',
 ]
 
 let manager: Record<string, unknown> = {}
@@ -72,18 +74,21 @@ const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', 
   '@/components/ui/SheetContent.vue': slotted('SheetContent'),
   '@vueuse/core': { useElementSize: () => ({ width: viewWidth, height: ref(0) }) },
   '@/composables/useAruna': {
-    useAruna: () => ({ bootstrapped: booted, currentUser: user, myGroups: ref([]) }),
+    useAruna: () => ({ bootstrapped: booted, currentUser: user, myGroups: ref([]), sessionEpoch: ref(0) }),
+  },
+  '@/composables/usePortalFeatures': {
+    usePortalFeatures: () => ({ shown: () => true }),
   },
   '@/composables/useDataManager': { useDataManager: () => manager },
+  '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensure: () => {}, kindOf: () => null }) },
   '@/composables/useBucketDistribution': {
     useBucketDistribution: () => ({ view: ref(null), state: ref('unavailable') }),
   },
   '@/composables/usePageContext': { providePageContext: () => {} },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => true }) },
   '@/composables/useS3': { useS3: () => ({ connectedEndpoint: endpoint }), s3ErrorMessage: String },
   '@/lib/bucketName': BucketName,
   '@/lib/desktop': { isDesktop: () => true },
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { mockBucket: () => undefined },
   '@/lib/bucketPlace': BucketPlace,
 })
 

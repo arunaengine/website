@@ -74,7 +74,7 @@ async function loginElsewhere(home: VerifiedRealm) {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-sm">
       <DialogHeader>
-        <DialogTitle class="text-center">Continue login with</DialogTitle>
+        <DialogTitle class="text-center">Continue sign-in with</DialogTitle>
         <DialogDescription class="sr-only">Choose how you want to sign in.</DialogDescription>
       </DialogHeader>
       <LoginOptions v-slot="{ rowClass }" @choose="choose">
@@ -111,9 +111,9 @@ async function loginElsewhere(home: VerifiedRealm) {
         </Button>
       </Notice>
       <p class="text-xs leading-relaxed text-muted-foreground">
-        New login with the email of an existing account? You sign in once with that account to link both.
+        New sign-in with the email of an existing account? You sign in once with that account to link both.
       </p>
-      <Button variant="ghost" size="sm" @click="browsePublic">Browse public data without login</Button>
+      <Button variant="ghost" size="sm" @click="browsePublic">Browse public data without signing in</Button>
     </DialogContent>
   </Dialog>
 </template>

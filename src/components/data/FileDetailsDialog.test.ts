@@ -11,6 +11,7 @@ import * as SyncLib from '@/lib/sync'
 import * as ChecksumsLib from '@/lib/checksums'
 import * as ContentIdentity from '@/lib/contentIdentity'
 import * as DatabasesLib from '@/lib/databases'
+import * as TablesLib from '@/lib/api/tables'
 import {
   button,
   click,
@@ -69,6 +70,8 @@ const hasActiveKey = ref(true)
 const currentUser = ref<{ id: string } | null>({ id: 'u-1' })
 const loadReferences = vi.fn()
 const filePublic = ref(false)
+const accessDetail = ref<object | null>({ group_id: 'g-1' })
+const accessLoading = ref(false)
 const resetReferences = vi.fn()
 // Another node's address is known once the realm read with the token names the node.
 let addressKnown: Promise<void> = Promise.resolve()
@@ -89,14 +92,10 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   '@/components/ui/TabsContent.vue': moduleDefault(TabsContentStub),
   '@/components/ui/TabsList.vue': moduleDefault(Slotted('div')),
   '@/components/ui/TabsTrigger.vue': moduleDefault(Slotted('button')),
-  '@/components/data/MockFileGeneral.vue': moduleDefault(Marker('mock file ids')),
-  '@/components/data/MockFileStorage.vue': moduleDefault(Marker('mock file storage')),
   '@/components/data/LinkedDatasets.vue': moduleDefault(Marker('datasets that link this')),
   '@/components/data/FilePartOf.vue': moduleDefault(Marker('datasets this file is part of')),
   '@/components/data/FileOrigin.vue': moduleDefault(OriginStub),
   '@/components/data/ObjectMetadata.vue': moduleDefault(compileClientComponent(new URL('./ObjectMetadata.vue', import.meta.url), { vue: VueRuntime })),
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { mockFile: () => undefined },
   '@/components/data/ObjectLocationsPanel.vue': moduleDefault(Marker('copies of this version')),
   '@/components/data/ObjectVersionsPanel.vue': moduleDefault(Marker('version rows')),
   '@/components/data/ReferencedBy.vue': moduleDefault(defineComponent({
@@ -106,6 +105,11 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   '@/components/data/PublicAccessDialog.vue': moduleDefault(defineComponent({ props: { open: Boolean }, setup: (props) => () => (props.open ? h('section', 'public access dialog') : null) })),
   '@/components/storage/ObjectRulesEditor.vue': moduleDefault(Marker('edit rules for this file')),
   '@/components/storage/PolicyColumn.vue': moduleDefault(Marker('rules this file carries')),
+  '@/components/tables/FileInspect.vue': moduleDefault(defineComponent({
+    props: { active: Boolean, bucket: String, objectKey: String, nodeId: String, versionId: String },
+    setup: (props) => () => h('section', `table of ${props.bucket}/${props.objectKey} on ${props.nodeId}${props.active ? ', read' : ''}`),
+  })),
+  '@/lib/api/tables': TablesLib,
   '@/components/preview/PreviewBody.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('section', [slots.actions?.(), 'preview']) })),
   '@/composables/useS3': {
     useS3: () => ({ headObject, hasActiveKey }),
@@ -137,7 +141,7 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: () => 'this node' }) },
   '@/composables/usePublicAccess': {
-    usePublicAccess: () => ({ isPublic: () => filePublic.value, groupName: ref('Reef lab') }),
+    usePublicAccess: () => ({ isPublic: () => filePublic.value, groupName: ref('Reef lab'), detail: accessDetail, loading: accessLoading }),
   },
   '@/composables/useBacklinks': {
     useBacklinks: () => ({
@@ -414,6 +418,12 @@ describe('file details facts', () => {
     expect(content(root)).not.toContain('Current version')
     expect(content(root)).not.toContain('unknown')
   })
+
+  it('labels a pinned older version as selected, not current', async () => {
+    const { root } = await mount('general', { versionId: '01J000000000000000000PIN0' })
+    expect(content(root)).toContain('Selected version')
+    expect(content(root)).not.toContain('Current version')
+  })
 })
 
 describe('file details identifiers', () => {
@@ -479,6 +489,24 @@ describe('file details public access', () => {
     }
   })
 
+  it('shows neither public nor private before the roles are known', async () => {
+    accessDetail.value = null
+    accessLoading.value = true
+    try {
+      const { root } = await mount('general')
+      expect(element(root, (node) => node.props.label === 'Checking public access')).toBeTruthy()
+      expect(content(root)).not.toContain('Private')
+
+      accessLoading.value = false
+      const failed = content((await mount('general')).root)
+      expect(failed).toContain('Unknown')
+      expect(failed).not.toContain('Private')
+    } finally {
+      accessDetail.value = { group_id: 'g-1' }
+      accessLoading.value = false
+    }
+  })
+
   it('has no public access row without a group', async () => {
     const { root } = await mount('general', { groupId: null })
     expect(content(root)).not.toContain('Public access')
@@ -511,7 +539,7 @@ describe('folder details', () => {
 describe('file details shared state and syncs', () => {
   it('uses the view state it is given, so the list badges follow a change', async () => {
     filePublic.value = false
-    const shared = { isPublic: () => true, groupName: ref('Reef lab') }
+    const shared = { isPublic: () => true, groupName: ref('Reef lab'), detail: ref({}), loading: ref(false) }
     const { root } = await mount('general', { access: shared })
 
     expect(content(root)).toContain('Public')
@@ -551,5 +579,22 @@ describe('file details shared state and syncs', () => {
   it('has no sync section without a covering sync', async () => {
     const { root } = await mount('general')
     expect(content(root)).not.toContain('Manage syncs')
+  })
+})
+
+describe('file details table tab', () => {
+  it('reads a tabular file on the node that holds the bucket', async () => {
+    const { root } = await mount('table', { objectKey: 'runs/samples.csv.gz', name: 'samples.csv.gz', nodeId: 'node-2' })
+
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node) === 'Table')).toBe(true)
+    expect(content(root)).toContain('table of reef-survey/runs/samples.csv.gz on node-2, read')
+  })
+
+  it('offers no table tab for another file and opens its general details instead', async () => {
+    const { root } = await mount('table', { objectKey: 'raw/reads.fastq' })
+
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node) === 'Table')).toBe(false)
+    expect(content(root)).not.toContain('table of')
+    expect(content(root)).toContain('referencing datasets')
   })
 })

@@ -26,6 +26,8 @@ const props = defineProps<{
   /** The node that holds the data; null is the connected node. */
   nodeId: string | null
   name: string
+  /** False for a person who may only read in the group: the node refuses upload links then. */
+  writes?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
@@ -42,7 +44,7 @@ const existingLoading = ref(false)
 const existingError = ref<string | null>(null)
 const rowBusy = ref<string | null>(null)
 
-const modes = computed(() => (props.target ? modesFor(props.target) : ['read' as const]))
+const modes = computed(() => (props.target ? modesFor(props.target, props.writes !== false) : ['read' as const]))
 const modeOptions = computed(() => modes.value.map((value) => ({ value, label: MODE_LABELS[value] })))
 const expiryOptions = EXPIRY_OPTIONS.map((option) => ({ ...option }))
 

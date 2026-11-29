@@ -5,13 +5,13 @@ import CreateResults from '@/components/distributed/CreateResults.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage, type AdmissionResponse } from '@/lib/api'
-import type { Placement } from '@/lib/distributedMock'
-import { createRequest } from '@/lib/distribution'
+import { createRequest, type Placement } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; name: string; groupId: string; placement: Placement }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'created', outcome: AdmissionResponse): void }>()
@@ -68,6 +68,7 @@ function update(open: boolean) {
 <template>
   <Dialog :open="open" @update:open="update">
     <DialogContent class="max-w-3xl">
+      <DialogDescription class="sr-only">Which nodes created the bucket.</DialogDescription>
       <CreateResults v-if="outcome" :name="name" :outcome="outcome" :busy="busy" :failure="failure" @retry="retry" @done="done" />
       <template v-else>
         <DialogHeader><DialogTitle>Creating {{ name }}</DialogTitle></DialogHeader>

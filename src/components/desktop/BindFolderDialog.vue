@@ -272,7 +272,7 @@ async function submit(): Promise<void> {
               <span class="text-xs font-medium text-foreground">
                 Only this part of the bucket <span class="text-muted-foreground">(optional)</span>
               </span>
-              <Input v-model="prefix" class="mt-1 font-mono text-xs" placeholder="2026/run-17/" aria-label="Prefix" />
+              <Input v-model="prefix" class="mt-1 font-mono text-xs" placeholder="2026/run-17/" aria-label="Folder" />
               <span class="mt-1 block text-xs text-muted-foreground">Leave empty to use the whole bucket.</span>
             </label>
             <div v-if="uploads" class="flex items-start justify-between gap-3">

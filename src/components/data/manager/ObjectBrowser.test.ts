@@ -17,6 +17,7 @@ import {
   bucketUsage,
   folderOrigin,
   debounceHold,
+  groupWrites,
   desktopMode,
   fakeManager,
   listedFolder,
@@ -213,6 +214,7 @@ describe('object browser row actions', () => {
 
     await click(menuItem(root, 'Share'))
     await click(menuItem(root, 'Share', 'genomes'))
+    expect(content(action(root, 'Share bucket'))).toBe('Share bucket')
     await click(action(root, 'Share bucket'))
 
     expect(onShareLink.mock.calls.map(([target]) => target)).toEqual([
@@ -276,16 +278,26 @@ describe('object browser row actions', () => {
     }
   })
 
-  it('blocks rename, move and delete in the menu of a row this session cannot change', async () => {
+  it('leaves rename, move and delete out of the menu of a row this session cannot change', async () => {
     s3Access.canWrite = () => false
     try {
       const root = await render()
-      expect(menuItem(root, 'Rename').props.disabled).toBe(true)
-      expect(menuItem(root, 'Delete').props.disabled).toBe(true)
-      expect(menuItem(root, 'Copy to').props.disabled).toBe(false)
+      const row = element(root, (node) => node.tag === 'tr' && content(node).includes('reads.fastq'))
+      for (const label of ['Rename', 'Move to', 'Delete', 'Delete permanently…']) expect(menuLabels(row)).not.toContain(label)
+      expect(menuItem(root, 'Copy to').props.disabled).toBeFalsy()
     } finally {
       resetS3Access()
     }
+  })
+
+  it('offers no file change in a table bucket, also where the session could write', async () => {
+    const root = await render({ kindWriteReason: ref('A table bucket changes through its Iceberg catalog, not by file.') })
+    const row = element(root, (node) => node.tag === 'tr' && content(node).includes('reads.fastq'))
+
+    for (const label of ['Rename', 'Move to', 'Delete', 'Delete permanently…']) expect(menuLabels(row)).not.toContain(label)
+    const box = element(row, (node) => node.tag === 'input' && node.props.type === 'checkbox')
+    expect(box.props.disabled).toBe(true)
+    expect(box.props.title).toBe('A table bucket changes through its Iceberg catalog, not by file.')
   })
 })
 
@@ -303,6 +315,33 @@ describe('object browser toolbar', () => {
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'bucket-storage', params: { bucketId: 'reef' } }),
     )
+  })
+
+  it('leaves Upload, New folder, the bucket settings and Copy to out for a viewer of the group', async () => {
+    groupWrites.on = false
+    try {
+      const root = await render()
+      expect(nodes(root).some((node) => node.props['aria-label'] === 'Bucket settings')).toBe(false)
+      expect(nodes(root).some((node) => node.props.role === 'menuitem' && content(node).trim() === 'Copy to')).toBe(false)
+      for (const label of ['Upload', 'New folder']) expect(nodes(root).some((node) => node.props['aria-label'] === label)).toBe(false)
+      expect(nodes(root).some((node) => node.tag === 'input' && node.props.type === 'checkbox')).toBe(false)
+    } finally {
+      groupWrites.on = true
+    }
+  })
+
+  it('leaves Make public and Run workflow out of a file menu for a viewer of the group', async () => {
+    groupWrites.on = false
+    try {
+      const manager = fakeManager({ openDetails, download, requestDelete, router: { push }, activeGroupId: ref('g1') })
+      const { root } = await mountApp(defineComponent({ setup: () => () => h(browser, { manager, workflows: true }) }))
+      const items = nodes(root).filter((node) => node.props.role === 'menuitem').map((node) => content(node).trim())
+      expect(items).toContain('Preview')
+      expect(items).not.toContain('Make public')
+      expect(items).not.toContain('Run workflow')
+    } finally {
+      groupWrites.on = true
+    }
   })
 })
 
@@ -807,7 +846,7 @@ describe('object browser selection', () => {
 
   it('shows the search hint as a block under the toolbar on a phone', async () => {
     const root = await render()
-    const box = element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Search files')
+    const box = element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Name starts with')
     ;(element(root, (node) => node.tag === 'form').props.onFocusin as () => void)()
     ;(box.props['onUpdate:modelValue'] as (next: string) => void)('gff')
     await flush()
@@ -823,11 +862,10 @@ describe('object browser selection', () => {
   it('marks the filter button and offers the reset once a filter is set', async () => {
     const resetFilters = vi.fn()
     const plain = await render({ resetFilters })
-    expect(button(plain, 'Reset filters').props.disabled).toBe(true)
+    expect(content(plain)).not.toContain('Reset filters')
 
     const filtered = await render({ resetFilters, showDeleted: ref(true) })
     const reset = button(filtered, 'Reset filters')
-    expect(reset.props.disabled).toBe(false)
     await click(reset)
     expect(resetFilters).toHaveBeenCalled()
   })
@@ -1001,6 +1039,15 @@ describe('object browser order', () => {
     await click(element(root, (node) => node.props.role === 'menuitemradio' && content(node).trim() === 'Newest first'))
     expect(content(sortButton()).trim()).toBe('Newest first')
     expect(names(root)).toEqual(['reads.fastq', 'a-big.fastq'])
+    expect(content(root)).not.toContain('Sorts this page only')
+  })
+
+  it('says that a sort orders only the listed page while more pages exist', async () => {
+    const objects = ref([listedObject, big])
+    const root = await render({ objects, visibleObjects: objects, nextToken: ref('t2') })
+
+    expect(content(root)).toContain('Sorts this page only')
+    expect(element(root, (node) => node.tag === 'button' && content(node).trim().startsWith('Size')).props.title).toBe('Sorts this page only')
   })
 })
 
@@ -1189,7 +1236,7 @@ describe('the one search box', () => {
     const opened: unknown[] = []
     const host = defineComponent({ setup: () => () => h(browser, { manager, 'onOpen-hit': (hit: unknown) => opened.push(hit) }) })
     const { root } = await mountApp(host)
-    const box = () => element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Search files')
+    const box = () => element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Name starts with')
     const type = async (value: string) => {
       ;(box().props['onUpdate:modelValue'] as (next: string) => void)(value)
       await flush()
@@ -1244,7 +1291,7 @@ describe('the one search box', () => {
   it('has one search box in the list bar and none above it', async () => {
     const { root } = await setup()
     const boxes = nodes(root).filter((node) => node.tag === 'input' && node.props.type !== 'checkbox' && node.props.type !== 'file')
-    expect(boxes.map((node) => node.props.placeholder)).toEqual(['Search files'])
+    expect(boxes.map((node) => node.props.placeholder)).toEqual(['Name starts with'])
   })
 
   it('hands Enter to the open search even with an empty box, where its chips may stand alone', async () => {

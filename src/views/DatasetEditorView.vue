@@ -22,6 +22,7 @@ import NodeCheckPanel from '@/components/metadata/editor/NodeCheckPanel.vue'
 import PidWithdraw from '@/components/metadata/PidWithdraw.vue'
 import { profileReferenceIri, useAruna } from '@/composables/useAruna'
 import { useGroupSelection } from '@/composables/useGroupSelection'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { usePathPrefixes } from '@/composables/usePathPrefixes'
 import { usePathTaken } from '@/composables/usePathTaken'
 import { useProfilePreview } from '@/composables/useProfilePreview'
@@ -134,6 +135,9 @@ const rootName = computed(() => entityName(rootEntity(draft.value)))
 const title = computed(() => rootName.value || (mode.value === 'edit' ? 'Edit dataset' : 'New dataset'))
 const groupOptions = computed(() => groups.value.map((group) => ({ value: group.id, label: group.name })))
 const groupName = computed(() => groups.value.find((group) => group.id === draft.value.groupId)?.name ?? '')
+// A viewer of the dataset's group may open the editor by its address but saves nothing there.
+const writableGroups = useWorkflowGroups()
+const readOnly = computed(() => writableGroups.groups.value.some((group) => group.group_id === draft.value.groupId) && !writableGroups.canWrite(draft.value.groupId))
 const visibilityText = computed(() =>
   draft.value.visibility === 'public' ? 'Public' : 'Group')
 const selectableProfiles = computed(() =>
@@ -858,6 +862,9 @@ async function save(anyway = false) {
     </div>
 
     <template v-else>
+      <div v-if="readOnly" class="w-full px-4 pt-6 sm:px-6">
+        <Notice tone="info">You may only read datasets of {{ groupName || 'this group' }}.</Notice>
+      </div>
       <div class="@container">
         <div class="w-full px-4 sm:px-6 flex flex-col gap-4 py-6 @min-[60rem]:flex-row @min-[60rem]:items-start @min-[60rem]:gap-5">
           <EntityBrowser
@@ -980,7 +987,7 @@ async function save(anyway = false) {
       <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" @jump="open">
         <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
         <p v-else-if="saveBlocked && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveBlocked }}</p>
-        <Button data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
+        <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
           <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
           <Send v-else class="h-4 w-4" />
           {{ saving || submitting ? (mode === 'edit' ? 'Saving' : 'Creating') : (mode === 'edit' ? 'Save changes' : 'Create dataset') }}

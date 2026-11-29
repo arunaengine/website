@@ -3,14 +3,13 @@
 import Badge from '@/components/ui/Badge.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { MEMBER_TONE, mockNode, stamp } from '@/lib/distributedMock'
-import type { DistributedBucket } from '@/lib/distribution'
+import { MEMBER_TONE, stamp, type DistributedBucket } from '@/lib/distribution'
 import { toneVariant } from '@/lib/stateBadge'
 
 const props = defineProps<{ bucket: DistributedBucket }>()
 const { nodeById } = useRealmNodes()
 
-const locationOf = (nodeId: string) => mockNode(nodeId)?.location ?? nodeById(nodeId)?.location ?? 'Not set'
+const locationOf = (nodeId: string) => nodeById(nodeId)?.location ?? 'Not set'
 
 function roles(nodeId: string) {
   const ranges = props.bucket.ranges

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BucketSearchHit, DistributedResponse } from '@/lib/api'
-import { defaultSettings, type Placement, type PresetId } from '@/lib/distributedMock'
-import { createRequest, defaultDraft, degradedRanges, distinctCount, draftProblem, fromStatus, isDeleting, keyHolder, leaveBlock, mergeSets, openTransfers, placementProblem, settingsBody, transferBlock, transferChoice, withMembers } from './distribution'
+import { docsTopicBySlug } from '@/docs/v1'
+import { createRequest, defaultDraft, defaultSettings, degradedRanges, distinctCount, draftProblem, fromStatus, grantGap, isDeleting, keyHolder, leaveBlock, membersFor, mergeSets, openTransfers, placementProblem, planRanges, rangeTotal, settingsBody, splitKeys, STORAGE_QUESTIONS, transferBlock, transferChoice, withMembers, type Placement, type PresetId } from './distribution'
 
 const NODE_A = 'a'.repeat(64)
 const NODE_B = 'b'.repeat(64)
@@ -301,5 +301,44 @@ describe('distinctCount', () => {
     expect(distinctCount(7, 5, 3, true)).toEqual({ count: 5, exact: false })
     expect(distinctCount(5, 5, 3, false)).toEqual({ count: 3, exact: false })
     expect(distinctCount(4, 0, 0, false)).toEqual({ count: 4, exact: false })
+  })
+})
+
+describe('placement helpers', () => {
+  it('reports the members a node-specific grant does not reach', () => {
+    const members = ['node-1', 'node-2', 'node-3']
+    expect(grantGap(['node-1', 'node-2'], members)).toEqual(['node-3'])
+    expect(grantGap(['*'], members)).toEqual([])
+  })
+
+  it('plans coordinators in turn and a copy on the next node', () => {
+    const ranges = planRanges(4, ['node-1', 'node-2', 'node-3'], true)
+    expect(ranges.map((range) => range.coordinator)).toEqual(['node-1', 'node-2', 'node-3', 'node-1'])
+    expect(ranges.map((range) => range.replica)).toEqual(['node-2', 'node-3', 'node-1', 'node-2'])
+    expect(planRanges(2, ['node-1', 'node-2'], false).map((range) => range.replica)).toEqual([null, null])
+  })
+
+  it('gives the edge presets a single copy origin and an edge member', () => {
+    const [origin, edge] = membersFor('stream-edge', ['a', 'b'])
+    expect(origin.strategy).toBe('copy')
+    expect(edge.strategy).toBe('stream')
+  })
+
+  it('counts ranges from the typed split keys and ignores empty lines', () => {
+    const settings = defaultSettings('sharding')
+    expect(rangeTotal(settings)).toBe(1)
+    const keys = { ...settings, keys: 'genomes/m\n\n genomes/t \n' }
+    expect(splitKeys(keys)).toEqual(['genomes/m', 'genomes/t'])
+    expect(rangeTotal(keys)).toBe(3)
+  })
+
+  it('gives the preset roles to as many nodes as there are', () => {
+    expect(membersFor('mirror', ['a', 'b']).map((member) => member.nodeId)).toEqual(['a', 'b'])
+    expect(membersFor('two-node', ['a', 'b', 'c'])).toHaveLength(2)
+  })
+
+  it('answers every storage question in the guide', () => {
+    const titles = docsTopicBySlug('storage-features')?.sections.map((section) => section.title) ?? []
+    for (const title of Object.values(STORAGE_QUESTIONS)) expect(titles).toContain(title)
   })
 })

@@ -101,13 +101,16 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
 })
 
 // The dialog resets its fields when `open` flips to true, as the page does.
+const onCreated = vi.fn()
+
 async function render(encrypted: boolean | null = null) {
   sourceEncrypted.value = encrypted
   createSyncRelationship.mockReset()
   createSyncRelationship.mockResolvedValue({ id: 's-1' })
+  onCreated.mockReset()
   const open = ref(false)
   const host = defineComponent({
-    setup: () => () => h(dialog, { open: open.value, sourceBucket: 'reef-survey', sourcePrefix: '', sourceNodeId: null }),
+    setup: () => () => h(dialog, { open: open.value, sourceBucket: 'reef-survey', sourcePrefix: '', sourceNodeId: null, onCreated }),
   })
   const { root } = await mountApp(host)
   open.value = true
@@ -138,12 +141,12 @@ describe('sync bucket dialog', () => {
 
   it('sends preserve for a reference sync and hides the reference choice', async () => {
     const root = await render()
-    expect(content(root)).toContain('When a source object points at data elsewhere')
+    expect(content(root)).toContain('When a source file points at data elsewhere')
 
     await click(button(root, 'Node B'))
     await click(button(root, 'Reference'))
     expect(button(root, 'Reference').props['aria-pressed']).toBe(true)
-    expect(content(root)).not.toContain('When a source object points at data elsewhere')
+    expect(content(root)).not.toContain('When a source file points at data elsewhere')
 
     await click(button(root, 'Create sync'))
 
@@ -155,10 +158,10 @@ describe('sync bucket dialog', () => {
 
     await click(button(root, 'Node B'))
     await click(button(root, 'Keep in sync'))
-    await click(button(root, 'Leave those objects out'))
+    await click(button(root, 'Leave those files out'))
     await click(button(root, 'Create sync'))
 
-    expect(button(root, 'Leave those objects out').props['aria-pressed']).toBe(true)
+    expect(button(root, 'Leave those files out').props['aria-pressed']).toBe(true)
     expect(createSyncRelationship.mock.calls[0][0]).toMatchObject({ mode: 'continuous', reference_handling: 'skip' })
   })
 
@@ -192,6 +195,15 @@ describe('sync bucket dialog', () => {
 
     expect(content(root)).toContain('The sync to Node B was created, but the sync back failed: boom')
     expect(button(root, 'Sync now').props.disabled).toBe(false)
+    expect(onCreated.mock.calls).toEqual([[{ id: 's-1' }]])
+
+    createSyncRelationship.mockResolvedValueOnce({ id: 's-2' })
+    await click(button(root, 'Sync now'))
+
+    expect(createSyncRelationship).toHaveBeenCalledTimes(3)
+    expect(createSyncRelationship.mock.calls[2][0]).toMatchObject({ target: { node_id: 'node-a' } })
+    expect(content(root)).not.toContain('sync back failed')
+    expect(onCreated.mock.calls).toEqual([[{ id: 's-1' }], [{ id: 's-2' }]])
   })
 
   it('blocks the same bucket on the same node', async () => {
@@ -200,7 +212,7 @@ describe('sync bucket dialog', () => {
     await click(button(root, 'Node A'))
 
     expect(button(root, 'Sync now').props.disabled).toBe(true)
-    expect(content(root)).toContain('Source and target are the same bucket and prefix')
+    expect(content(root)).toContain('Source and target are the same bucket and folder')
   })
 
   it('offers an unencrypted copy only for an encrypted source', async () => {
@@ -234,6 +246,16 @@ describe('sync bucket dialog', () => {
     await click(button(root, 'Sync now'))
 
     expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
+  })
+
+  it('says the target bucket must exist and names a missing one', async () => {
+    const root = await render()
+    await click(button(root, 'Node B'))
+    expect(content(root)).toContain('Must exist on Node B.')
+
+    createSyncRelationship.mockRejectedValueOnce(new Api.ApiError(404, 'not found'))
+    await click(button(root, 'Sync now'))
+    expect(content(root)).toContain('The target bucket does not exist on Node B.')
   })
 
   it('names each refusal of a copy by its code and keeps the read access text otherwise', async () => {

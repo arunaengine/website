@@ -119,6 +119,13 @@ describe('SettingsView responsive geometry', () => {
     expect(source).not.toContain('onMobileTabsKeydown')
   })
 
+  it('points the docs button at the topic of the open tab', () => {
+    expect(source).toContain('<PageHeader title="Settings" :docs="TAB_DOCS[tab]">')
+    const docs = source.match(/const TAB_DOCS[^=]*= \{([\s\S]*?)\n\}/)?.[1] ?? ''
+    const tabs = Array.from(docs.matchAll(/^ {2}'?([a-z-]+)'?:/gm), (match) => match[1])
+    expect(tabs).toEqual(['access', 'links', 'assistant', 'keys'])
+  })
+
   it('wraps the tab row instead of scrolling it and drops the anchored submenu', () => {
     const listPath = findElementPath(
       root,
@@ -270,6 +277,7 @@ const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(Empty),
   '@/components/onboarding/DevicesPanel.vue': moduleDefault(labelled('Devices panel')),
   '@/components/settings/SessionsPanel.vue': moduleDefault(labelled('Sessions panel')),
+  '@/components/mounts/FileServerPanel.vue': moduleDefault(labelled('File server mounts')),
   '@/components/settings/S3SessionsPanel.vue': moduleDefault(defineComponent({
     props: { keys: Boolean },
     setup: (props) => () => h('div', props.keys ? 'S3 access keys' : 'S3 sessions only'),
@@ -475,7 +483,7 @@ describe('profile field visibility', () => {
       for (const listener of node.listeners.get('change') ?? []) listener({ target: node })
     }
     await flush()
-    const save = element(root, (node) => node.tag === 'button' && content(node).includes('Save profile'))
+    const save = element(root, (node) => node.tag === 'button' && content(node).trim() === 'Save')
     await (save.props.onClick as () => Promise<void>)()
     expect(aruna.updateUserProfile).toHaveBeenCalledWith(expect.objectContaining({
       set_attributes: expect.objectContaining({ 'profile.visibility.name': 'private', 'profile.visibility.email': 'public' }),

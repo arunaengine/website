@@ -1,0 +1,715 @@
+import { readFileSync } from 'node:fs'
+import { defineComponent, h, reactive, ref, type Component } from 'vue'
+import * as VueRuntime from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { button, click, compileClientComponent, content, flush, mountApp, moduleDefault, nodes, type HostNode } from '@/test/clientRender'
+
+// The session the studio runs in: one group, with WRITE or with READ only.
+const roles = (permission: string) => [{ role_id: 'r1', name: 'member', permissions: { '/realm/g/g1/**': permission } }]
+const aruna = {
+  sessionEpoch: ref(1),
+  authToken: ref('token'),
+  apiBaseUrl: ref('https://node-1.test/api/v1'),
+  userInfo: ref<{ user: { user_id: string }; groups: Array<{ group_id: string; display_name: string; roles: unknown[] }> } | null>(null),
+  realmInfo: ref<{ nodes: Array<{ node_id: string }> } | null>({ nodes: [{ node_id: 'n1' }] }),
+  isRealmAdmin: ref(false),
+}
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => aruna }))
+vi.mock('@/composables/aruna/state', () => ({ nodeClientReady: vi.fn(async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' })) }))
+vi.mock('@/lib/api', () => ({ apiErrorMessage: (cause: unknown) => String(cause) }))
+vi.mock('@/lib/api/automations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/automations')>()),
+  getAutomation: vi.fn(),
+  listAutomations: vi.fn(async () => ({ items: [], next_cursor: null, total: 0 })),
+  saveWorkflowBundle: vi.fn(),
+  createAutomation: vi.fn(),
+  updateAutomation: vi.fn(),
+  changeAutomation: vi.fn(),
+  deleteAutomation: vi.fn(),
+  checkAutomation: vi.fn(async () => ({ ok: true, diagnostics: [], outside_input: false, unsandboxed: false, copy_previews: [], workflows_checked: 1 })),
+}))
+vi.mock('@/lib/api/workflows', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/workflows')>()),
+  getWorkflow: vi.fn(),
+  getWorkflowVersion: vi.fn(),
+  getWorkflowGraph: vi.fn(),
+  getTool: vi.fn(async () => {
+    throw new Error('unknown tool')
+  }),
+  validateWorkflow: vi.fn(async () => ({ check: { ok: true, diagnostics: [] } })),
+  listEdamFormats: vi.fn(async () => ({ items: [], next_cursor: null, total: 0 })),
+  createWorkflow: vi.fn(async () => ({ workflow_id: 'w-new', version: '1' })),
+  createWorkflowVersion: vi.fn(async () => ({ workflow_id: 'w1', version: '2' })),
+}))
+
+const Api = await import('@/lib/api/workflows')
+const AutomationApi = await import('@/lib/api/automations')
+const Plan = await import('@/lib/automations/plan')
+const Flow = await import('@/lib/automations/flow')
+const Refusals = await import('@/lib/automations/refusals')
+const Rights = await import('@/lib/automations/rights')
+const Starting = await import('@/lib/automations/starting')
+const States = await import('@/lib/automations/states')
+const Words = await import('@/lib/automations/words')
+const GroupAdmin = await import('@/lib/groupAdmin')
+const Utils = await import('@/lib/utils')
+const Parts = await import('@/components/compute/automations/parts')
+const Lifecycle = await import('@/composables/useWorkflowLifecycle')
+const Studio = await import('@/composables/useWorkflowStudio')
+const Catalog = await import('@/composables/useWorkflowCatalog')
+const ComposedModel = await import('@/lib/workflows/composedModel')
+const PortCompat = await import('@/lib/workflows/portCompat')
+const SchemaForm = await import('@/lib/workflows/schemaForm')
+const NodeData = await import('./nodeData')
+const Bridge = await import('@/components/compute/automations/studioBridge')
+const AssistantStudio = await import('@/composables/useAssistantStudio')
+const PageContext = await import('@/composables/usePageContext')
+const Prompt = await import('@/lib/assistant/prompt')
+const assistantShown = ref(true)
+
+// Renders every slot, so headers, actions and footers of the real views show.
+const Stub = (tag: string, marker?: Record<string, unknown>) =>
+  defineComponent({
+    inheritAttrs: false,
+    setup: (_, { attrs, slots }) => () => h(tag, { ...attrs, ...marker }, Object.values(slots).map((slot) => slot?.())),
+  })
+const Icon = defineComponent((_, { attrs }) => () => h('i', attrs))
+const icons = new Proxy({}, { get: () => Icon })
+
+// The one modal idiom: centered, rendered only while open.
+const DetailDialog = defineComponent({
+  props: { open: Boolean, fit: Boolean },
+  setup: (props, { slots }) => () =>
+    props.open ? h('section', { 'data-detail-dialog': 'centered' }, [slots.header?.(), slots.default?.(), slots.footer?.()]) : null,
+})
+const DiscardDraftConfirm = defineComponent({
+  props: { open: Boolean },
+  emits: ['keep', 'discard'],
+  setup: (props, { emit }) => () =>
+    props.open ? h('div', { 'data-discard': '1' }, [h('button', { onClick: () => emit('keep') }, 'Keep editing'), h('button', { onClick: () => emit('discard') }, 'Discard')]) : null,
+})
+
+// The canvas and the palette stand in as handles the test drives.
+const canvas = reactive<{ props: Record<string, unknown> | null; emit: ((event: string, ...args: unknown[]) => void) | null }>({ props: null, emit: null })
+const Canvas = defineComponent({
+  props: ['nodes', 'edges', 'editable', 'accepts', 'focus', 'height', 'outer'],
+  emits: ['connect', 'configure', 'inspect', 'move', 'layout'],
+  setup(props, { emit }) {
+    canvas.props = props
+    canvas.emit = emit as (event: string, ...args: unknown[]) => void
+    return () => h('div', { 'data-canvas': '1' })
+  },
+})
+const palette = reactive<{ emit: ((event: string, ...args: unknown[]) => void) | null }>({ emit: null })
+const Palette = defineComponent({
+  props: ['groupId', 'editable'],
+  emits: ['add', 'extract'],
+  setup(_, { emit }) {
+    palette.emit = emit as (event: string, ...args: unknown[]) => void
+    return () => h('aside', { 'data-palette': '1' })
+  },
+})
+
+const ui = (name: string, component: Component = Stub('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
+// The forms of the outer level stand in as handles too: the test reads their props and sends their events.
+const forms = reactive<Record<string, { props: Record<string, unknown>; emit: (event: string, ...args: unknown[]) => void }>>({})
+const Form = (name: string, emits: string[]) => defineComponent({
+  inheritAttrs: false,
+  props: ['open', 'kind', 'trigger', 'condition', 'stage', 'adding', 'own', 'plan', 'automation', 'name', 'description', 'limits', 'editable'],
+  emits: [...emits, 'update:open'],
+  setup(props, { emit }) {
+    forms[name] = { props, emit: emit as (event: string, ...args: unknown[]) => void }
+    return () => (props.open ? h('section', { [`data-${name}`]: '1' }) : null)
+  },
+})
+const automation = (name: string, emits: string[]) => [`@/components/compute/automations/${name}.vue`, moduleDefault(Form(name, emits))] as const
+const featureState = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
+
+const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', import.meta.url), {
+  vue: VueRuntime,
+  ...Object.fromEntries([
+    ui('Badge', Stub('span')),
+    ui('Button', Stub('button')),
+    ui('DetailDialog', DetailDialog),
+    ui('DialogDescription', Stub('p')),
+    ui('DialogTitle', Stub('h2')),
+    ui('IconButton', defineComponent({ props: ['label'], setup: (props, { attrs, slots }) => () => h('button', { ...attrs, label: props.label }, slots.default?.()) })),
+    ui('Input', Stub('input')),
+    ui('ListPager'),
+    ui('NodeLabel'),
+    ui('Notice', Stub('aside')),
+    ui('OptionToggle'),
+    ui('Select'),
+    ui('Switch'),
+    ui('Tabs'),
+    ui('TabsContent'),
+    ui('TabsList'),
+    ui('TabsTrigger', Stub('button', { role: 'tab' })),
+    ui('Textarea', Stub('textarea')),
+  ]),
+  '@/lib/api/workflows': Api,
+  '@/lib/workflows/composedModel': ComposedModel,
+  '@/lib/workflows/portCompat': PortCompat,
+  '@/lib/workflows/schemaForm': SchemaForm,
+  '@lucide/vue': icons,
+})
+
+const leaveGuard: { current: ((to: { fullPath: string }) => boolean) | null } = { current: null }
+const route = reactive<{ params: Record<string, string>; query: Record<string, string> }>({ params: {}, query: {} })
+const router = { push: vi.fn(), replace: vi.fn() }
+
+const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': {
+    useRoute: () => route,
+    useRouter: () => router,
+    onBeforeRouteLeave: (guard: (to: { fullPath: string }) => boolean) => (leaveGuard.current = guard),
+  },
+  '@/components/dashboard/PageHeader.vue': moduleDefault(Stub('header')),
+  ...Object.fromEntries([
+    ui('Button', Stub('button')),
+    ui('Badge', Stub('span')),
+    ui('ConfirmDialog', Form('ConfirmDialog', ['confirm'])),
+    ui('DropdownMenu'),
+    ui('DropdownMenuContent'),
+    ui('DropdownMenuItem', Stub('button')),
+    ui('DropdownMenuTrigger'),
+    ui('DiscardDraftConfirm', DiscardDraftConfirm),
+    ui('ErrorPanel'),
+    ui('IconButton', defineComponent({ props: ['label'], setup: (props, { attrs }) => () => h('button', attrs, props.label as string) })),
+    ui('Input', Stub('input')),
+    ui('Notice', Stub('aside')),
+    ui('OptionToggle'),
+    ui('Select'),
+    ui('SectionSkeleton'),
+    ui('Spinner'),
+  ]),
+  ...Object.fromEntries([
+    automation('TriggerDialog', ['apply', 'remove']),
+    automation('ConditionDialog', ['apply', 'remove']),
+    automation('StageDialog', ['apply', 'apply-own', 'remove']),
+    automation('LimitsDialog', ['apply']),
+    automation('NameDialog', ['save']),
+    automation('CopyDialog', ['choose']),
+    automation('ReviewDialog', ['decided']),
+    automation('StartsPanel', ['change']),
+    automation('StudioParts', ['trigger', 'condition', 'stage']),
+    automation('AssistantEntry', []),
+  ]),
+  '@/components/compute/automations/studioBridge': Bridge,
+  '@/composables/useAssistantStudio': AssistantStudio,
+  '@/composables/usePageContext': PageContext,
+  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key === 'assistant' && assistantShown.value }) },
+  '@/lib/assistant/prompt': Prompt,
+  '@/components/compute/automations/parts': Parts,
+  '@/components/compute/workflows/DiagnosticsStrip.vue': moduleDefault(Stub('div')),
+  '@/components/compute/workflows/EdgeInspectorDialog.vue': moduleDefault(Stub('div')),
+  '@/components/compute/workflows/StepConfigDialog.vue': moduleDefault(stepConfig),
+  '@/components/compute/workflows/ToolExtractDialog.vue': moduleDefault(Stub('div')),
+  '@/components/compute/workflows/ToolPalette.vue': moduleDefault(Palette),
+  '@/components/compute/workflows/ToolPaletteDialog.vue': moduleDefault(Stub('div')),
+  '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
+  '@/components/compute/workflows/nodeData': NodeData,
+  '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureAnswer: () => null, featureInEffect: (key: string) => featureState[key] ?? 'unknown' },
+  '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' }) },
+  '@/composables/useAruna': { useAruna: () => aruna },
+  '@/composables/useRealm': { useRealm: () => ({ realmId: ref('realm') }) },
+  '@/composables/useStudioChoices': {
+    copySources: () => [],
+    useStudioChoices: () => ({
+      workflows: ref([]), workflowState: ref('ready'), automations: ref([]), automationState: ref('ready'), missingNodes: ref([]), bucketNames: ref(['results']), bucketState: ref('ready'), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
+    }),
+  },
+  '@/composables/useWorkflowLifecycle': Lifecycle,
+  '@/composables/useUserDirectory': { useUserDirectory: () => ({ cachedUser: () => null, resolveUsers: async () => [] }) },
+  '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: () => null }, want: async () => {} }) },
+  '@/lib/api/automations': AutomationApi,
+  '@/lib/automations/flow': Flow,
+  '@/lib/automations/plan': Plan,
+  '@/lib/automations/refusals': Refusals,
+  '@/lib/automations/rights': Rights,
+  '@/lib/automations/starting': Starting,
+  '@/lib/automations/states': States,
+  '@/lib/automations/words': Words,
+  '@/lib/groupAdmin': GroupAdmin,
+  '@/lib/utils': Utils,
+  '@/composables/useWorkflowCatalog': Catalog,
+  '@/composables/useWorkflowStudio': Studio,
+  '@/lib/api/workflows': Api,
+  '@/lib/workflows/composedModel': ComposedModel,
+  '@/lib/workflows/portCompat': PortCompat,
+  '@/lib/chunk-recovery': { asyncChunkError: () => {} },
+  '@lucide/vue': icons,
+})
+
+const tool = (id: string, language: string, ports: { input?: 'file' | 'directory'; output?: 'file' | 'directory' } = {}) => ({
+  tool_id: id,
+  version: '1',
+  title: id,
+  language,
+  inputs: [{ name: 'reads', kind: ports.input ?? 'file' }],
+  outputs: [{ name: 'out', kind: ports.output ?? 'file' }],
+})
+
+const text = (root: HostNode) => content(root)
+const canvasNodes = () => (canvas.props?.nodes ?? []) as Array<{ id: string; data: { language?: string; editable: boolean } }>
+const has = (root: HostNode, label: string) => nodes(root).some((node) => node.tag === 'button' && content(node).trim().startsWith(label))
+
+async function mountStudio() {
+  const mounted = await mountApp(view)
+  await flush()
+  return mounted
+}
+
+beforeEach(() => {
+  aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
+  route.params = {}
+  route.query = {}
+  for (const key of Object.keys(featureState)) delete featureState[key]
+  router.push.mockClear()
+  leaveGuard.current = null
+  canvas.props = null
+  assistantShown.value = true
+})
+afterEach(() => vi.clearAllMocks())
+
+describe('workflow studio', () => {
+  it('adds steps of several languages from the palette', async () => {
+    await mountStudio()
+    palette.emit?.('add', tool('nf-core/fastqc', 'nextflow'))
+    palette.emit?.('add', tool('bwa_mem', 'cwl'))
+    palette.emit?.('add', tool('count', 'snakemake'))
+    await flush()
+
+    const steps = canvasNodes().filter((node) => node.data.language)
+    expect(steps.map((node) => [node.id, node.data.language])).toEqual([['fastqc', 'nextflow'], ['bwa_mem', 'cwl'], ['count', 'snakemake']])
+    expect(steps.every((node) => node.data.editable)).toBe(true)
+  })
+
+  it('says when a new wire does not fit, and refuses a cycle', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('archive', 'wdl', { output: 'directory' }))
+    palette.emit?.('add', tool('align', 'cwl'))
+    await flush()
+
+    canvas.emit?.('connect', { node: 'archive', port: 'out' }, { node: 'align', port: 'reads' })
+    await flush()
+    expect(text(root)).toContain('This wire does not fit: the port takes a file and gets a directory.')
+    const accepts = canvas.props?.accepts as (from: unknown, to: unknown) => boolean
+    expect(accepts({ node: 'archive', port: 'out' }, { node: 'align', port: 'reads' })).toBe(false)
+
+    // archive already feeds align, so align feeding archive closes a cycle.
+    canvas.emit?.('connect', { node: 'align', port: 'out' }, { node: 'archive', port: 'reads' })
+    await flush()
+    expect(text(root)).toContain('This wire would make a cycle.')
+  })
+
+  it('configures a step in the centered modal, never a side sheet', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    canvas.emit?.('configure', 'fastqc')
+    await flush()
+
+    const dialogs = nodes(root).filter((node) => node.props['data-detail-dialog'] === 'centered')
+    expect(dialogs).toHaveLength(1)
+    const tabs = nodes(dialogs[0]).filter((node) => node.props.role === 'tab').map((node) => content(node).trim())
+    expect(tabs).toEqual(['Parameters', 'Environment', 'Resources and placement', 'Execution and caching'])
+    expect(content(dialogs[0])).toContain('Step fastqc')
+    for (const file of ['../../../views/WorkflowStudioView.vue', './StepConfigDialog.vue', './EdgeInspectorDialog.vue', './ToolPaletteDialog.vue', './ToolExtractDialog.vue', '../../../views/WorkflowImportView.vue']) {
+      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/Sheet/)
+    }
+  })
+
+  it('offers extra arguments only for a container command tool and saves each row exactly', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', { ...tool('sorter', 'container'), command: { base: ['sort'] } })
+    palette.emit?.('add', { ...tool('cwl_sort', 'cwl'), command: { base: ['sort'] } })
+    palette.emit?.('add', { ...tool('blank', 'container'), command: { base: ['  '] } })
+    await flush()
+    for (const id of ['cwl_sort', 'blank']) {
+      canvas.emit?.('configure', id)
+      await flush()
+      expect(content(root)).not.toContain('Extra arguments')
+      await click(button(root, 'Cancel'))
+    }
+
+    canvas.emit?.('configure', 'sorter')
+    await flush()
+    await click(button(root, 'Add argument'))
+    await click(button(root, 'Add argument'))
+    await click(button(root, 'Add argument'))
+    const row = (index: number) => nodes(root).find((node) => node.props['aria-label'] === `Extra argument ${index}`)!
+    ;(row(1).props['onUpdate:modelValue'] as (value: string) => void)(' -u ')
+    ;(row(3).props['onUpdate:modelValue'] as (value: string) => void)('--drop')
+    await flush()
+    await click(nodes(root).find((node) => node.props.label === 'Remove extra argument 3')!)
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Sort', '')
+    await flush()
+
+    const body = vi.mocked(Api.createWorkflow).mock.calls[0]![0] as { uwe_yaml?: string }
+    const steps = ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps
+    expect(steps.find((step) => step.id === 'sorter')?.extraArgs).toEqual([' -u ', ''])
+    expect(steps.find((step) => step.id === 'cwl_sort')?.raw).not.toHaveProperty('extra_args')
+  })
+
+  it('replaces extra_args that is not a list only on an explicit choice', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Sort', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: 'uwe_version: "1"\nname: Sort\nsteps:\n  run:\n    tool: sorter\n    extra_args: "-u"\n' })
+    const { root } = await mountStudio()
+    await flush()
+    canvas.emit?.('configure', 'run')
+    await flush()
+    expect(content(root)).toContain('The text holds extra_args that is not a list of texts.')
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Extra argument 1')).toBe(false)
+
+    await click(button(root, 'Replace with a list'))
+    await click(button(root, 'Add argument'))
+    ;(nodes(root).find((node) => node.props['aria-label'] === 'Extra argument 1')!.props['onUpdate:modelValue'] as (value: string) => void)('-u')
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    await flush()
+
+    const body = vi.mocked(Api.createWorkflowVersion).mock.calls[0]![1] as { uwe_yaml?: string }
+    expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].extraArgs).toEqual(['-u'])
+  })
+
+  it('lets imported extra arguments of a CWL tool only be removed, never added to', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Sort', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: 'uwe_version: "1"\nname: Sort\nsteps:\n  run:\n    tool: cwl_sort\n    version: "1"\n    extra_args: ["-u", "two\\nlines"]\n' })
+    vi.mocked(Api.getTool).mockResolvedValueOnce({ ...tool('cwl_sort', 'cwl'), command: { base: ['sort'] }, definition: {} } as unknown as import('@/lib/api/workflows').ToolDetail)
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    canvas.emit?.('configure', 'run')
+    await flush()
+    expect(content(root)).toContain('This tool takes no extra arguments. Remove them before it runs.')
+    expect(content(root)).not.toContain('Add argument')
+    expect(content(nodes(root).find((node) => node.props['aria-label'] === 'Extra argument 2')!)).toBe('two\nlines')
+
+    await click(nodes(root).find((node) => node.props.label === 'Remove extra argument 1')!)
+    await click(nodes(root).find((node) => node.props.label === 'Remove extra argument 1')!)
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    await flush()
+    const body = vi.mocked(Api.createWorkflowVersion).mock.calls[0]![1] as { uwe_yaml?: string }
+    expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].raw).not.toHaveProperty('extra_args')
+  })
+
+  it('takes a new extra argument of several lines in its row', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', { ...tool('sorter', 'container'), command: { base: ['sort'] } })
+    await flush()
+    canvas.emit?.('configure', 'sorter')
+    await flush()
+    await click(button(root, 'Add argument'))
+    const row = nodes(root).find((node) => node.props['aria-label'] === 'Extra argument 1')!
+    expect(row.tag).toBe('textarea')
+    expect(row.props.rows).toBe('1')
+    ;(row.props['onUpdate:modelValue'] as (value: string) => void)('line one\nline two')
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Sort', '')
+    await flush()
+    const body = vi.mocked(Api.createWorkflow).mock.calls[0]![0] as { uwe_yaml?: string }
+    expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].extraArgs).toEqual(['line one\nline two'])
+  })
+
+  it('opens the step settings for a problem the node names in extra_args', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('plain', 'uwe'))
+    await flush()
+    const strip = nodes(root).find((node) => typeof node.props.onJump === 'function')!
+    ;(strip.props.onJump as (entry: unknown) => void)({ key: 'server:0', severity: 'error', message: 'step plain: extra_args requires a container tool', node: 'plain', field: 'extra_args', line: 12, source: 'node' })
+    await flush()
+
+    const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
+    expect(content(dialog)).toContain('Step plain')
+    expect(content(dialog)).not.toContain('Extra arguments')
+  })
+
+  it('shows a reader the line of an extra_args problem and never opens the step settings', async () => {
+    aruna.userInfo.value = { user: { user_id: 'u2' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('READ') }] }
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1' })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
+    const { root } = await mountStudio()
+    await flush()
+    const strip = nodes(root).find((node) => typeof node.props.onJump === 'function')!
+    ;(strip.props.onJump as (entry: unknown) => void)({ key: 'server:0', severity: 'error', message: 'step align: extra_args requires a container tool', node: 'align', field: 'extra_args', line: 7, source: 'node' })
+    await flush()
+
+    expect(nodes(root).some((node) => node.props['data-detail-dialog'] === 'centered')).toBe(false)
+    expect(router.replace).toHaveBeenCalledWith({ query: { view: 'split' } })
+  })
+
+  it('asks before leaving unsaved changes and leaves after discard', async () => {
+    const { root } = await mountStudio()
+    expect(leaveGuard.current?.({ fullPath: '/app/compute' })).toBe(true)
+
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    expect(leaveGuard.current?.({ fullPath: '/app/compute' })).toBe(false)
+    await flush()
+    expect(nodes(root).some((node) => node.props['data-discard'])).toBe(true)
+
+    await click(button(root, 'Discard'))
+    expect(router.push).toHaveBeenCalledWith('/app/compute')
+  })
+
+  it('shows the formats of an input by name and keeps one the node does not know as its code', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.listEdamFormats).mockResolvedValueOnce({ items: [{ id: 'format_1930', uri: '', label: 'FASTQ', parents: [] }], next_cursor: null })
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({
+      workflow_id: 'w1', version: '1', language: 'uwe',
+      uwe_yaml: 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file, formats: [format_1930, format_9999]}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n',
+    })
+    const { root } = await mountStudio()
+    await flush()
+    canvas.emit?.('configure', 'input:reads')
+    await flush()
+
+    const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
+    const pills = nodes(dialog).filter((node) => node.props['data-format'] !== undefined).map((node) => content(node).trim())
+    expect(pills).toEqual(['FASTQformat_1930', 'format_9999Not known to this node'])
+    expect(content(dialog)).toContain('Without a slash, and not used by another input.')
+  })
+
+  it('shows a READ-only member the graph without any save or edit control', async () => {
+    aruna.userInfo.value = { user: { user_id: 'u2' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('READ') }] }
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1' })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({
+      workflow_id: 'w1',
+      version: '1',
+      language: 'uwe',
+      uwe_yaml: 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n',
+    })
+    const { root } = await mountStudio()
+    await flush()
+
+    expect(canvasNodes().map((node) => node.id)).toEqual(['input:reads', 'align'])
+    expect(canvas.props?.editable).toBe(false)
+    expect(canvasNodes().every((node) => !node.data.editable)).toBe(true)
+    for (const label of ['Save version', 'Undo', 'Redo', 'Add input', 'Add output', 'Tools']) expect(has(root, label)).toBe(false)
+    expect(nodes(root).some((node) => node.props['data-palette'])).toBe(false)
+    expect(has(root, 'Check')).toBe(true)
+  })
+})
+
+const yaml = 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n'
+const scope = { read: [], write: [], metadata: [], workflows: [{ workflow_id: 'w1', version: 1 }], audiences: [], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: {} }
+function stored(overrides: Record<string, unknown> = {}) {
+  return {
+    automation_id: 'a1', group_id: 'g1', name: 'Align', description: '', host_node: 'n3', lifecycle: 'active', pause_reason: null,
+    spec: {
+      triggers: [{ kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }], conditions: { mode: 'all', items: [] },
+      stages: [{ name: 'tools', kind: 'run', workflow_id: 'w1', version: 1, output_bucket: 'results', output_prefix: 'out/' }], scope,
+    },
+    pending: null, account: 'acc', approved_by: 'admin', approved_at: '2026-11-20T10:00:00Z', created_by: 'u1', created_at: '2026-11-20T09:00:00Z', updated_at: '2026-11-20T10:00:00Z',
+    revision: 3, workflow_id: 'w1', ...overrides,
+  } as unknown as import('@/lib/api/automations').Automation
+}
+
+async function openLinked(found = stored()) {
+  route.params = { workflowId: 'w1' }
+  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true, automation_id: found.automation_id })
+  vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
+  vi.mocked(AutomationApi.listAutomations).mockResolvedValue({ items: [found], next_cursor: null, total: 1 })
+  vi.mocked(AutomationApi.getAutomation).mockResolvedValue(found)
+  const mounted = await mountStudio()
+  for (let turn = 0; turn < 4; turn++) await flush()
+  return mounted
+}
+// A member writes data and metadata; only a group admin writes the whole group, admin included.
+const memberRoles = [{ role_id: 'r3', name: 'user', permissions: { '/realm/g/g1/data/**': 'WRITE', '/realm/g/g1/meta/**': 'WRITE' } }]
+
+describe('what starts a workflow', () => {
+  it('asks the name last and keeps a workflow of tools a workflow version', async () => {
+    featureState.automations = 'on'
+    const { root } = await mountStudio()
+    expect(canvasNodes().map((node) => node.id).slice(0, 2)).toEqual(['trigger:0', 'conditions'])
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(forms.NameDialog?.props.open).toBe(true)
+    expect(Api.createWorkflow).not.toHaveBeenCalled()
+
+    forms.NameDialog!.emit('save', 'Reads check', 'Checks reads')
+    await flush()
+    expect(Api.createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ name: 'Reads check', description: 'Checks reads', group_id: 'g1' }), expect.anything())
+    expect(AutomationApi.saveWorkflowBundle).not.toHaveBeenCalled()
+  })
+
+  it('saves tools and a schedule in one call, the run step named for the node to pin', async () => {
+    featureState.automations = 'on'
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockResolvedValue({
+      workflow: { workflow_id: 'w9', group_id: 'g1', name: 'Nightly', language: 'uwe' }, version: { workflow_id: 'w9', version: '1' },
+      automation: stored({ automation_id: 'a9', workflow_id: 'w9', lifecycle: 'draft', approved_by: null, revision: 1 }), identity_synced: true,
+    })
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    canvas.emit?.('configure', 'trigger:0')
+    await flush()
+    forms.TriggerDialog!.emit('apply', { kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }, false)
+    await flush()
+    expect(canvasNodes().find((node) => node.id === 'trigger:0')?.data).toMatchObject({ triggerKind: 'schedule' })
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Nightly', '')
+    await flush()
+
+    const body = vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0]
+    expect(body.workflow).toMatchObject({ name: 'Nightly', language: 'uwe' })
+    expect(body.workflow.source).toBeDefined()
+    expect(body.automation).toMatchObject({ name: 'Nightly', pin_version: true })
+    expect(body.automation.spec.stages![0]).toMatchObject({ kind: 'run', workflow_id: Plan.NEW_WORKFLOW, version: 0, output_bucket: 'results' })
+    expect(body.automation.spec.triggers).toEqual([{ kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }])
+    expect(router.replace).toHaveBeenCalledWith({ name: 'workflow-edit', params: { workflowId: 'w9' }, query: { node: 'n3' } })
+  })
+
+  it('finds the host of a linked workflow and saves a change of its tools alone as a version', async () => {
+    featureState.automations = 'on'
+    const { root } = await openLinked()
+    expect(AutomationApi.getAutomation).toHaveBeenCalledWith('a1', expect.anything())
+    expect(canvasNodes().some((node) => node.id === 'trigger:0')).toBe(true)
+    expect(text(root)).toContain('Revision 3')
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(Api.createWorkflowVersion).toHaveBeenCalledWith('w1', expect.anything(), expect.anything())
+    expect(AutomationApi.saveWorkflowBundle).not.toHaveBeenCalled()
+    expect(text(root)).toContain('keeps starting version 1 by itself')
+  })
+
+  it('says a changed record and an unanswered save in plain words and never sends again', async () => {
+    featureState.automations = 'on'
+    const { root } = await openLinked()
+    canvas.emit?.('configure', 'condition-new:weekdays')
+    await flush()
+    forms.ConditionDialog!.emit('apply', { kind: 'weekdays', days: ['mon'], zone: 'UTC' })
+    await flush()
+    const { ApiError } = await import('@/lib/api/client')
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockRejectedValueOnce(new ApiError(409, 'automation changed meanwhile; read again', undefined, { message: 'automation changed meanwhile; read again' }))
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(text(root)).toContain('Someone changed this workflow since you opened it. Nothing was saved.')
+    expect(has(root, 'Load the saved version')).toBe(true)
+    // One stored workflow keeps one name: the save names the workflow of tools as its automation.
+    expect(vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0].workflow).toMatchObject({ workflow_id: 'w1', name: 'Align' })
+
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(text(root)).toContain('this save is not confirmed')
+    expect(has(root, 'Look again')).toBe(true)
+    expect(AutomationApi.saveWorkflowBundle).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers a member Show changes and a group admin Review for a waiting change', async () => {
+    featureState.automations = 'on'
+    const waiting = stored({ pending: { spec: stored().spec, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } })
+    aruna.userInfo.value = { user: { user_id: 'u2' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: memberRoles }] }
+    const member = await openLinked(waiting)
+    expect(text(member.root)).toContain('A change waits for approval')
+    expect(has(member.root, 'Show changes')).toBe(true)
+    expect(has(member.root, 'Review')).toBe(false)
+
+    aruna.userInfo.value = { user: { user_id: 'u3' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
+    const admin = await openLinked(waiting)
+    expect(has(admin.root, 'Review')).toBe(true)
+  })
+
+  it('shows the tools and never an empty outer level when the starts cannot be read', async () => {
+    featureState.automations = 'on'
+    aruna.userInfo.value = { user: { user_id: 'u4' }, groups: [] }
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: false, automation_id: 'a1' })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
+    vi.mocked(AutomationApi.listAutomations).mockRejectedValue(new Error('Forbidden'))
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    expect(AutomationApi.getAutomation).not.toHaveBeenCalled()
+    expect(text(root)).toContain('You cannot read its triggers, conditions and steps')
+    expect(canvasNodes().map((node) => node.id)).toEqual(['input:reads', 'align'])
+    expect(has(root, 'Save version')).toBe(false)
+  })
+
+  it('keeps the tools and says why the rest is not available while the feature is off', async () => {
+    featureState.automations = 'off'
+    const { root } = await mountStudio()
+    expect(text(root)).toContain('Automatic workflow starts are turned off.')
+    expect(canvasNodes().some((node) => node.id === 'trigger:0')).toBe(false)
+    expect(nodes(root).some((node) => node.props['data-StudioParts'])).toBe(false)
+  })
+
+  it('offers Build with the assistant and lends the assistant the draft while the Studio is open', async () => {
+    featureState.automations = 'on'
+    const { app } = await mountStudio()
+    const bridge = AssistantStudio.useAssistantStudio().bridge.value!
+    expect(forms.AssistantEntry?.props).toBeTruthy()
+    expect(PageContext.usePageContext().currentPage()?.kind).toBe(Prompt.STUDIO_PAGE)
+
+    const offer = await bridge.propose('trigger', { trigger: { kind: 'schedule', every: 'day', at: '02:00', zone: 'UTC' } })
+    if (typeof offer === 'string') throw new Error(offer)
+    expect(bridge.summary().triggers.map((trigger) => trigger.kind)).toEqual(['manual'])
+    expect(offer.apply()).toBeNull()
+    await flush()
+
+    expect(bridge.summary().triggers.map((trigger) => trigger.words)).toEqual(['Every day at 02:00\u00a0UTC'])
+    expect(canvasNodes().some((node) => JSON.stringify(node.data).includes('02:00'))).toBe(true)
+    app.unmount()
+    expect(AssistantStudio.useAssistantStudio().bridge.value).toBeNull()
+  })
+
+  it('does not apply a proposal once the person changed the draft meanwhile', async () => {
+    featureState.automations = 'on'
+    await mountStudio()
+    const bridge = AssistantStudio.useAssistantStudio().bridge.value!
+    const offer = await bridge.propose('condition', { condition: { kind: 'one_at_a_time' } })
+    if (typeof offer === 'string') throw new Error(offer)
+    forms.TriggerDialog!.emit('apply', { kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }, false)
+    await flush()
+
+    expect(offer.apply()).toMatch(/changed while the person decided/)
+    expect(bridge.summary().conditions.items).toEqual([])
+  })
+
+  it('leaves the entry out while the assistant is off for the group', async () => {
+    assistantShown.value = false
+    delete forms.AssistantEntry
+    await mountStudio()
+
+    expect(forms.AssistantEntry).toBeUndefined()
+  })
+
+  it('takes a new draft back once the account is known after a reload', async () => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal('window', {
+      sessionStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
+    try {
+      const blank = ComposedModel.workflowText(ComposedModel.blankModel('workflow'))
+      const plan = { ...Plan.blankPlan(), triggers: [{ kind: 'schedule', every: 'day', at: '02:00', zone: 'UTC' }] }
+      stored.set('aruna.workflow.draft:u1:new', JSON.stringify({ language: 'uwe', name: '', groupId: 'g1', text: blank, files: [], savedText: blank, positions: {}, plan, savedPlan: JSON.stringify(Plan.blankPlan()), assistant: 'chat1' }))
+      aruna.userInfo.value = null
+      const { root } = await mountStudio()
+      aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
+      await flush()
+
+      expect(text(root)).toContain('Your unsaved changes from this session are back.')
+      expect(forms.AssistantEntry?.props).toBeTruthy()
+      expect(stored.has('aruna.workflow.draft:u1:new')).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import PreviewBody from './PreviewBody.vue'
 import { formatBytes } from '@/lib/utils'
@@ -31,10 +32,10 @@ const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
         <DialogTitle class="truncate text-base font-semibold text-foreground" :title="props.name">
           {{ props.name || 'Preview' }}
         </DialogTitle>
-        <p class="mt-0.5 font-mono text-xs text-muted-foreground">
+        <DialogDescription class="mt-0.5 font-mono text-xs text-muted-foreground">
           <span class="break-all">{{ props.bucket }}/{{ props.objectKey }}</span>
           <span v-if="props.size !== undefined">, {{ formatBytes(props.size) }}</span>
-        </p>
+        </DialogDescription>
       </div>
     </template>
 

@@ -1,30 +1,50 @@
 import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as Listing from '@/lib/automations/listing'
+import * as Starting from '@/lib/automations/starting'
+import * as States from '@/lib/automations/states'
+import * as StateBadge from '@/lib/stateBadge'
+import * as Words from '@/lib/automations/words'
 import * as Tes from '@/lib/tes'
+import * as Terms from '@/lib/terms'
 import * as Utils from '@/lib/utils'
-import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import * as RunState from '@/lib/workflows/runState'
+import * as Builds from '@/lib/applets/builds'
+import * as Monitor from '@/components/workbench/monitor'
+import { bubbleClick, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 
 const desktopMode = ref(true)
 const listTasks = vi.fn()
 const push = vi.fn()
+// The filters are written to the address with replace.
+const replace = vi.fn((to: { query: Record<string, string> }) => { route.query = to.query })
 const metadataAtPath = vi.fn()
 const getRun = vi.fn()
-const route: { name: string; params: Record<string, string> } = { name: 'compute', params: {} }
+const listWorkflowRuns = vi.fn()
+// The client of a node names it, so a test sees which node a list was asked of.
+const nodeClientReady = vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' }))
+const route: { name: string; params: Record<string, string>; query: Record<string, string> } = { name: 'compute', params: {}, query: {} }
 const DetailStub = defineComponent({
   props: { taskId: String, apiBase: String },
   setup: (props) => () => h('aside', `detail ${props.taskId} at ${props.apiBase ?? 'serving node'}`),
 })
+// Starts of the active group's workflows, as the node lists them; asked only with a group.
+const startItems = ref<Array<Record<string, unknown>>>([])
+const startsFailed = ref<Array<{ nodeId: string | null; name: string }>>([])
+const reloadStarts = vi.fn()
+// Whether this portal has workflows at all; a group's switch is the `workflows` prop.
+const workflowsBuilt = ref(true)
 const realmNodes = ref<Array<{ name: string; nodeId?: string; isLocal: boolean; apiBase: string | null; kind?: string }>>([])
 
 const Plain = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
 const Empty = defineComponent(() => () => null)
 // Like ListShell: the empty state shows only its title and actions, no tools.
 const ShellStub = defineComponent({
-  props: { state: String, emptyTitle: String },
+  props: { state: String, emptyTitle: String, emptyDescription: String },
   setup: (props, { slots }) => () =>
     props.state === 'empty'
-      ? h('div', [props.emptyTitle, slots['empty-actions']?.()])
+      ? h('div', [props.emptyTitle, ' ', props.emptyDescription, slots['empty-actions']?.()])
       : h('div', [slots.filters?.(), slots.tools?.(), slots.default?.(), slots.footer?.()]),
 })
 const InputStub = defineComponent({
@@ -38,8 +58,8 @@ const IconButtonStub = defineComponent({
   setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }),
 })
 const CellStub = defineComponent({
-  props: { label: String },
-  setup: (props, { slots }) => () => h('section', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]),
+  props: { label: String, info: String },
+  setup: (props, { slots }) => () => h('section', { 'data-info': props.info }, [props.label, ' ', slots.value?.(), ' ', slots.default?.()]),
 })
 // Each option is a button "label count" that toggles it, like a checkbox in the menu.
 const FilterMenuStub = defineComponent({
@@ -59,7 +79,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   'vue-router': {
     RouterLink: Plain,
     useRoute: () => route,
-    useRouter: () => ({ push }),
+    useRouter: () => ({ push, replace }),
   },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(Plain),
@@ -75,6 +95,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', { 'data-pager': props.total }) })),
   '@/components/compute/FilterMenu.vue': moduleDefault(FilterMenuStub),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
@@ -101,11 +122,32 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   },
   '@/composables/useFirstPaint': { useFirstPaint: (ready: () => boolean) => computed(ready) },
   '@/lib/utils': Utils,
+  '@/lib/terms': Terms,
   '@/lib/poll': { follow: () => () => {}, onWake: () => () => {} },
   '@/lib/notebook/submit': { sessionRuntime: (tags?: Record<string, string>) => tags?.session ?? null },
   '@/lib/notebook/runtimes': { sessionRuntimeById: (id: string) => (id === 'python' ? { label: 'Python' } : undefined) },
   '@/lib/desktop': { isDesktop: () => desktopMode.value },
+  '@/lib/config': { featureEnabled: (flag: string) => flag === 'workflows' && workflowsBuilt.value },
   '@/lib/tes': Tes,
+  '@/composables/aruna/state': { nodeClientReady },
+  '@/lib/api/workflows': { listWorkflowRuns },
+  '@/lib/workflows/runState': RunState,
+  '@/lib/applets/builds': Builds,
+  '@/components/workbench/monitor': Monitor,
+  '@/components/compute/starts/started': {
+    useHostedStarts: (groupId: { value: string }) => ({ items: computed(() => (groupId.value ? startItems.value : [])), failed: startsFailed, truncated: ref([]), loaded: ref(true), reload: reloadStarts }),
+  },
+  '@/components/compute/starts/hosted': {
+    useHostedWorkflows: () => ({ items: ref([{ automation_id: 'A1', name: 'Share checked reads', spec: { triggers: [] } }]), failed: ref([]), loaded: ref(true) }),
+  },
+  '@/components/compute/starts/names': { useStartNames: () => ({ names: { person: (id: string) => (id === 'u1' ? 'Lena Fischer' : null) }, want: async () => {} }) },
+  '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: null, admin: null }), features: () => ({ automations: null, applets: null }) }) },
+  '@/lib/automations/listing': Listing,
+  '@/lib/automations/starting': Starting,
+  '@/lib/automations/states': States,
+  '@/lib/stateBadge': StateBadge,
+  '@/lib/automations/words': Words,
 })
 
 const created = new Date().toISOString()
@@ -130,7 +172,14 @@ function chip(root: HostNode, label: string): HostNode {
 
 beforeEach(() => {
   desktopMode.value = true
+  workflowsBuilt.value = true
+  route.query = {}
+  replace.mockClear()
   listTasks.mockReset().mockResolvedValue({ tasks: [localRun, realmRun] })
+  listWorkflowRuns.mockReset().mockResolvedValue({ items: [] })
+  push.mockClear()
+  startItems.value = []
+  startsFailed.value = []
 })
 
 describe('the run list in the desktop', () => {
@@ -304,7 +353,7 @@ describe('the run figures', () => {
     expect(cards).toContain('Runs 3 2/3 completed')
     expect(cards).toContain('Active 1 0 waiting to start')
     expect(cards).toContain('Compute time Unknown 3 runs started')
-    expect(cards.find((card) => card.startsWith('Nodes used'))).toBe('Nodes used 2 name of node-1name of node-2')
+    expect(cards.find((card) => card.startsWith('Nodes with runs'))).toBe('Nodes with runs 2 name of node-1name of node-2')
     realmNodes.value = []
     mounted.app.unmount()
   })
@@ -373,5 +422,351 @@ describe('the kind and state filters', () => {
     expect(rows(mounted.root).join(' ')).toContain('qc-sample42')
     expect(rows(mounted.root).join(' ')).not.toContain('assemble-run-17')
     mounted.app.unmount()
+  })
+})
+
+describe('workflow runs in the run list', () => {
+  const workflowRun = (id: string, name: string, state: string) => ({ run_id: id, group_id: 'g1', workflow_id: 'wf-1', version: '3', workflow_name: name, state, created_at: created })
+
+  it('lists them beside tool runs, filters them as Workflows and opens one on the node that holds it', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) =>
+      ({ items: client.baseUrl.includes('node-2') ? [workflowRun('W2', 'Align far reads', 'running')] : [workflowRun('W1', 'Align reads', 'succeeded')] }))
+    nodeClientReady.mockClear()
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(nodeClientReady.mock.calls.map(([nodeId]) => nodeId)).toEqual([null, 'node-2'])
+    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('Workflow run, version 3')
+    await click(chip(mounted.root, 'Workflows 2'))
+    expect(rows(mounted.root).join(' ')).toContain('Align reads')
+    expect(rows(mounted.root).join(' ')).not.toContain('qc-sample42')
+
+    const far = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined && content(node).includes('Align far reads'))
+    await bubbleClick(far)
+    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-run', params: { runId: 'W2' }, query: { node: 'node-2' } })
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('lists the runs that exist while workflows are off for the group, without Run again', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded')] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: false } })
+    await flush()
+
+    const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined && content(node).includes('Align reads'))
+    expect(nodes(row).some((node) => node.props['aria-label'] === 'Run again')).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('keeps a tool run on its own run details, never on the workflow run page', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded')] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    const tool = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] === undefined && content(node).includes('qc-sample42'))
+    await bubbleClick(tool)
+    expect(push).toHaveBeenLastCalledWith({ name: 'task', params: { taskId: 'J1' } })
+    mounted.app.unmount()
+  })
+
+  it('has no Workflows filter and asks no node for workflow runs in a portal without workflows', async () => {
+    desktopMode.value = false
+    workflowsBuilt.value = false
+    const mounted = await mountApp(TasksPanel)
+    await flush()
+
+    expect(() => chip(mounted.root, 'Workflows 0')).toThrow()
+    expect(listWorkflowRuns).not.toHaveBeenCalled()
+    mounted.app.unmount()
+  })
+
+  it('counts unknown runs apart from failed ones', async () => {
+    desktopMode.value = false
+    listTasks.mockResolvedValue({ tasks: [{ ...localRun, state: 'UNKNOWN' }, { ...realmRun, state: 'SYSTEM_ERROR' }] })
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'unknown')] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(() => chip(mounted.root, 'Failed 1')).not.toThrow()
+    expect(() => chip(mounted.root, 'Unknown 2')).not.toThrow()
+    mounted.app.unmount()
+  })
+
+  it('names a node whose workflow runs could not be read', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => {
+      if (client.baseUrl.includes('node-2')) throw new Error('down')
+      return { items: [] }
+    })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Workflow runs on node-2 could not be read.')
+    expect(element(mounted.root, (node) => node.props['data-info'] !== undefined).props['data-info']).toBe('Counts the loaded runs only.')
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('says no "No runs yet" while the workflow runs could not be read, and offers a retry', async () => {
+    desktopMode.value = false
+    listTasks.mockResolvedValue({ tasks: [] })
+    listWorkflowRuns.mockRejectedValue(new Error('down'))
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Workflow runs on this node could not be read.')
+    expect(content(mounted.root)).not.toContain('No runs yet')
+    expect(content(mounted.root)).not.toContain('Start your first run')
+    listWorkflowRuns.mockClear()
+    await click(element(mounted.root, (node) => content(node) === 'Retry' && typeof node.props.onClick === 'function'))
+    expect(listWorkflowRuns).toHaveBeenCalled()
+    mounted.app.unmount()
+  })
+
+  it('narrows the list to the runs of one workflow and leaves tool runs out then', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded'), { ...workflowRun('W3', 'Count genes', 'failed'), workflow_id: 'wf-2' }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    await click(chip(mounted.root, 'Count genes 1'))
+    const shown = rows(mounted.root).join(' ')
+    expect(shown).toContain('Count genes')
+    expect(shown).not.toContain('Align reads')
+    expect(shown).not.toContain('qc-sample42')
+    mounted.app.unmount()
+  })
+
+  it('tells apart workflows of the same name in different groups by the group', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Counts', 'succeeded'), { ...workflowRun('W2', 'Counts', 'failed'), workflow_id: 'wf-9', group_id: 'g9' }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(() => chip(mounted.root, 'Counts (another group) 1')).not.toThrow()
+    expect(() => chip(mounted.root, 'Counts 1')).toThrow()
+    mounted.app.unmount()
+  })
+
+  it('offers Run again on an ended workflow run the caller may repeat, and it opens the launch page', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => ({
+      items: client.baseUrl.includes('node-2')
+        ? [workflowRun('W2', 'Align far reads', 'failed'), workflowRun('W4', 'Still aligning', 'running'), { ...workflowRun('W5', 'Read only', 'succeeded'), writable: false }]
+        : [],
+    }))
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    const again = (name: string) => {
+      const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined && content(node).includes(name))
+      return nodes(row).find((node) => node.props['aria-label'] === 'Run again')
+    }
+    expect(again('Still aligning')).toBeUndefined()
+    expect(again('Read only')).toBeUndefined()
+    await bubbleClick(again('Align far reads')!)
+    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'W2', node: 'node-2' } })
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('pages a list of more than ten runs with the Data-style pager', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: Array.from({ length: 12 }, (_, index) => workflowRun(`W${index}`, `Run ${index}`, 'succeeded')) })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(nodes(mounted.root).some((node) => node.props['data-pager'] === 14)).toBe(true)
+    expect(nodes(mounted.root).filter((node) => node.tag === 'tr' && (node.props['data-workflow-run'] !== undefined || typeof node.props.onClick === 'function')).length).toBe(10)
+    mounted.app.unmount()
+  })
+
+  it('says that only the newest workflow runs of a node with more are shown', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) =>
+      (client.baseUrl.includes('node-2') ? { items: [workflowRun('W2', 'Align far reads', 'running')], next_cursor: 'c2' } : { items: [] }))
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Only the newest 50 workflow runs of node-2 are shown.')
+    expect(content(mounted.root)).not.toContain('workflow runs of this node')
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+})
+
+describe('starts of workflows in the run list', () => {
+  const stage = (name: string, state: string) => ({ name, state, attempt: 1, started_at: null, finished_at: null, error: null, receipt: {} })
+  const start = (id: string, state: string, extra: Record<string, unknown> = {}) => ({
+    firing_id: id, automation_id: 'A1', group_id: 'g1', revision: 1, attempt: 1, state, trigger_kind: 'manual', trigger_event: { kind: 'manual', actor: 'u1', values: {} },
+    stages: [stage('check', 'succeeded'), stage('review', state === 'waiting_for_approval' ? 'waiting_for_approval' : 'pending')], resolutions: [], created_at: created, updated_at: created,
+    finished_at: null, error: null, reason: null, conditions_checked: [], holder: 'node-3', ...extra,
+  })
+  const startRows = (root: HostNode) => nodes(root).filter((node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined).map((node) => content(node))
+
+  it('lists a start with what started it and its progress, and opens it on its node', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'waiting_for_approval')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(startRows(mounted.root)[0]).toContain('Share checked reads')
+    expect(startRows(mounted.root)[0]).toContain('Lena Fischer started it with the Run button')
+    expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
+    await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined))
+    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-start', params: { startId: 'F1' }, query: { node: 'node-3' } })
+    mounted.app.unmount()
+  })
+
+  it('keeps a rejected start apart from failed ones in the filter and the figures', async () => {
+    desktopMode.value = false
+    const rejected = { ...stage('review', 'failed'), receipt: { rejected_by: 'u2' } }
+    startItems.value = [start('F1', 'failed', { stages: [stage('check', 'succeeded'), rejected] }), start('F2', 'failed')]
+    const tally = vi.fn()
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true, onTally: tally } })
+    await flush()
+
+    expect(() => chip(mounted.root, 'Failed 1')).not.toThrow()
+    await click(chip(mounted.root, 'Rejected 1'))
+    expect(startRows(mounted.root)).toHaveLength(1)
+    expect(tally).toHaveBeenLastCalledWith(expect.objectContaining({ failed: 1, other: [{ label: 'Rejected', count: 1 }] }))
+    mounted.app.unmount()
+  })
+
+  it('filters by the states starts add and lists the run a start made only in its row', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'waiting_for_approval'), start('F2', 'skipped', { stages: [], reason: 'It was Saturday.' })]
+    listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'W1', group_id: 'g1', workflow_id: 'wf-1', version: '3', workflow_name: 'Read quality', state: 'succeeded', created_at: created, firing_id: 'F1' }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).not.toContain('Read quality')
+    await click(chip(mounted.root, 'Skipped 1'))
+    expect(startRows(mounted.root)).toHaveLength(1)
+    expect(startRows(mounted.root)[0]).toContain('Not started. It was Saturday.')
+    await click(chip(mounted.root, 'Skipped 1'))
+    await click(chip(mounted.root, 'Waiting for approval 1'))
+    expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
+    mounted.app.unmount()
+  })
+
+  it('keeps the filters in the address under keys of their own', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'running'), start('F2', 'skipped')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    await click(chip(mounted.root, 'Skipped 1'))
+    expect(replace).toHaveBeenLastCalledWith(expect.objectContaining({ query: expect.objectContaining({ 'run-state': 'skipped' }) }))
+    expect(route.query.state).toBeUndefined()
+    mounted.app.unmount()
+    route.query = {}
+  })
+
+  it('opens filtered to the workflow the address names', async () => {
+    desktopMode.value = false
+    route.query = { workflow: 'A1' }
+    startItems.value = [start('F1', 'running'), { ...start('F2', 'running'), automation_id: 'A2' }]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(startRows(mounted.root)).toHaveLength(1)
+    expect(content(mounted.root)).not.toContain('qc-sample42')
+    route.query = {}
+    mounted.app.unmount()
+  })
+
+  it('lists the starts that exist while workflows are off for the group', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'running')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: false } })
+    await flush()
+
+    expect(nodes(mounted.root).some((node) => node.props['data-start-run'] !== undefined)).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('names a node whose starts could not be read and lists none in a portal without workflows', async () => {
+    desktopMode.value = false
+    startsFailed.value = [{ nodeId: 'node-3', name: 'node-3' }]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Starts of workflows on node-3 could not be read.')
+    mounted.app.unmount()
+    startItems.value = [start('F1', 'running')]
+    workflowsBuilt.value = false
+    const off = await mountApp(TasksPanel)
+    await flush()
+    expect(nodes(off.root).some((node) => node.props['data-start-run'] !== undefined)).toBe(false)
+    off.app.unmount()
+  })
+})
+
+describe('the run list of one group in the Monitor', () => {
+  const group = (id: string) => ({ [Tes.TES_GROUP_TAG]: id })
+  const session = { ...localRun, id: 'J5', name: 'bakta-summary.ipynb', tags: { session: 'python', ...group('g1') } }
+  const mine = { ...localRun, tags: { ...localRun.tags, ...group('g1') } }
+  const other = { ...realmRun, tags: { ...realmRun.tags, ...group('g2') } }
+
+  it('asks for the group, leaves out other groups and sessions, and hands its figures up', async () => {
+    desktopMode.value = false
+    listTasks.mockReset().mockResolvedValue({ tasks: [mine, other, session] })
+    listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'W1', group_id: 'g1', workflow_id: 'wf-1', version: '1', workflow_name: 'Align reads', state: 'failed', created_at: created }] })
+    const tally = vi.fn()
+    const mounted = await mountApp(TasksPanel, { props: { groupId: 'g1', sessions: false, overview: false, workflows: true, onTally: tally } })
+    await flush()
+
+    expect(listTasks).toHaveBeenCalledWith(expect.objectContaining({ tag_key: Tes.TES_GROUP_TAG, tag_value: 'g1' }))
+    expect(listWorkflowRuns).toHaveBeenCalledWith(expect.objectContaining({ group_id: 'g1' }), expect.anything())
+    const text = rows(mounted.root).join(' ')
+    expect(text).toContain('qc-sample42')
+    expect(text).not.toContain('assemble-run-17')
+    expect(text).not.toContain('bakta-summary')
+    expect(content(mounted.root)).not.toContain('Compute time')
+    expect(content(mounted.root)).not.toContain('Notebook sessions')
+    expect(tally).toHaveBeenLastCalledWith({ total: 2, active: 1, failed: 1, completed: 0, canceled: 0, other: [], missing: [], partial: false })
+    mounted.app.unmount()
+  })
+
+  it('names the node that did not answer in its figures', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listTasks.mockReset().mockImplementation(async (_query: unknown, apiBase?: string) => {
+      if (apiBase) throw new TypeError('Failed to fetch')
+      return { tasks: [mine] }
+    })
+    const tally = vi.fn()
+    const mounted = await mountApp(TasksPanel, { props: { groupId: 'g1', onTally: tally } })
+    await flush()
+
+    expect(tally).toHaveBeenLastCalledWith(expect.objectContaining({ total: 1, missing: ['node-2'] }))
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('opens a run in place in ?run= and shows its details there', async () => {
+    desktopMode.value = false
+    listTasks.mockReset().mockResolvedValue({ tasks: [mine] })
+    const mounted = await mountApp(TasksPanel, { props: { groupId: 'g1', inPlace: true } })
+    await flush()
+
+    await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && content(node).includes('qc-sample42')))
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ query: { run: 'J1' } }))
+    mounted.app.unmount()
+
+    route.query = { run: 'J1' }
+    const again = await mountApp(TasksPanel, { props: { groupId: 'g1', inPlace: true } })
+    await flush()
+    expect(content(again.root)).toContain('detail J1')
+    route.query = {}
+    again.app.unmount()
   })
 })

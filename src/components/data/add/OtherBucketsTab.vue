@@ -110,7 +110,7 @@ async function createOtherRelationships() {
             />
             <Badge v-else variant="outline" size="sm">{{ row.mode === 'once' ? 'Copy (once)' : 'Reference' }}</Badge>
             <Spinner v-if="row.state === 'creating'" label="Creating the import" class="text-primary" />
-            <Badge v-else-if="row.state === 'done'" :variant="stateVariant('done')" size="sm">done</Badge>
+            <Badge v-else-if="row.state === 'done'" :variant="stateVariant('done')" size="sm">created</Badge>
             <Badge v-else-if="row.state === 'error'" :variant="stateVariant('failed')" size="sm">failed</Badge>
             <Button
               v-if="row.state !== 'creating'"
@@ -125,6 +125,9 @@ async function createOtherRelationships() {
         </div>
         <p class="truncate text-xs text-muted-foreground" :title="`${bucket}/${otherTargetPrefix(row)}`">
           into {{ bucket }}/{{ otherTargetPrefix(row) }}
+        </p>
+        <p v-if="row.state === 'done'" class="text-xs text-muted-foreground">
+          Progress shows in the bucket settings under Sources and transfers.
         </p>
         <label
           v-if="offerPlaintext(row) && (row.state === 'ready' || row.state === 'error')"

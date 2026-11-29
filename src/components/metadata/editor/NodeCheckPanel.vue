@@ -76,7 +76,7 @@ const profileUnchecked = computed(() => {
 const profileLine = computed(() => {
   const referenced = props.previewResult?.profile_iri || props.previewResult?.profile_id
   if (profileUnchecked.value) {
-    return `The node did not evaluate ${props.profileName}; it checked the structure of the crate only.`
+    return `The node did not evaluate ${props.profileName}; it checked the structure of the dataset only.`
   }
   return referenced ? `Valid against ${props.profileName || referenced}` : 'No profile referenced'
 })

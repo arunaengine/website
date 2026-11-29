@@ -26,6 +26,8 @@ const props = defineProps<{
   ownerNodes?: (string | null)[] | null
   groupId: string | null
   focusSync?: string | null
+  /** A viewer of the group reads the transfers and adds none. */
+  readsOnly?: boolean
 }>()
 
 const stagingEnabled = featureEnabled('stagingJobs')
@@ -81,7 +83,7 @@ const stagingOpen = ref(false)
           class="p-0 [&>button]:h-7"
           aria-label="Which transfers to show"
         />
-        <DropdownMenu>
+        <DropdownMenu v-if="!readsOnly">
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="sm">
               <Plus class="size-3.5" /> Add <ChevronDown class="size-3.5 opacity-70" />
@@ -115,7 +117,7 @@ const stagingOpen = ref(false)
     <EmptyState
       v-if="kind === 'all' && allEmpty"
       title="Nothing is copied into or out of this bucket"
-      description="Use Add to create a second bucket that follows this one, or to stage data."
+      :description="readsOnly ? undefined : 'Use Add to create a second bucket that follows this one, or to stage data.'"
     />
 
     <SyncsTab
@@ -124,7 +126,7 @@ const stagingOpen = ref(false)
       :bucket="bucket"
       :node-id="nodeId"
       embedded
-      :quiet="kind === 'all'"
+      :quiet="kind === 'all' || readsOnly"
       :focus="focusSync ?? null"
       @new-sync="syncOpen = true"
       @count="(count: number | null) => setCount('syncs', count)"

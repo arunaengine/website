@@ -81,7 +81,7 @@ function addTypedConnectorPath() {
   <EmptyState
     v-else-if="!connectors.length"
     title="No source connectors"
-    description="This group has no registered source connectors yet. Register one to ingest data from an external HTTP, S3, WebDAV, or FTP source."
+    description="This group has no registered source connectors yet. Register one to ingest data from an external HTTP, S3, or WebDAV source."
   >
     <Button
       v-if="groupSel"

@@ -193,8 +193,8 @@ async function save() {
     draft.value = stored.policies.map((policy) => ({ ...policy }))
     differing.value = failed.map((failure) => displayName(failure.node))
     saveMessage.value = stored.policies.length
-      ? 'Saved. New objects in this bucket carry these rules.'
-      : 'Saved. New objects in this bucket carry no rules.'
+      ? 'Saved. New files in this bucket carry these rules.'
+      : 'Saved. New files in this bucket carry no rules.'
     if (failed.length) {
       const reason = placementPoliciesErrorMessage(failed[0].cause, 'bucket-cas')
       saveError.value = `Not saved on ${failed.map((failure) => displayName(failure.node)).join(', ')}: ${reason}`
@@ -319,7 +319,7 @@ function onPublished(policy: PolicyResponse) {
           <span v-if="!dirty" class="text-xs text-muted-foreground">Nothing changed yet.</span>
         </div>
         <p class="text-xs text-muted-foreground">
-          Saving replaces the whole set and governs objects written afterwards.
+          Saving replaces the whole set and governs files written afterwards.
         </p>
 
         <details class="rounded-md border border-border px-3 py-2">

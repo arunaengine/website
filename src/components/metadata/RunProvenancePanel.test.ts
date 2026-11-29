@@ -130,9 +130,30 @@ describe('RunProvenancePanel', () => {
     expect(text).toContain('WhereGiessenKubernetes')
     expect(text).toContain('bakta-rs@sha256:2bf2…f32cc')
     expect(text).not.toContain('0'.repeat(55))
-    expect(text).toContain('Resources4\u00a0CPU, 2\u00a0GB memory')
+    expect(text).toContain('Resources4\u00a0CPU, 1.9\u00a0GiB memory')
     expect(text).not.toContain('Started by')
     mounted.app.unmount()
+  })
+})
+
+describe('RunProvenancePanel workflow runs', () => {
+  it('links the workflow run the crate records', async () => {
+    const mounted = await mountApp(RunProvenancePanel, { props: { run: { inputs: [], outputs: [], runId: 'WR1', workflowRunId: 'WR1' } } })
+    const link = nodes(mounted.root).find((node) => node.tag === 'a' && content(node).includes('View workflow run'))
+    expect(link?.props.to).toEqual({ name: 'workflow-run', params: { runId: 'WR1' }, query: {} })
+    expect(content(mounted.root)).not.toContain('Open the run')
+    mounted.app.unmount()
+  })
+
+  it('names the node that holds the workflow run', async () => {
+    const linkOf = async (coordinator: string) => {
+      const mounted = await mountApp(RunProvenancePanel, { props: { run: { inputs: [], outputs: [], runId: 'WR1', workflowRunId: 'WR1', coordinator } } })
+      const to = nodes(mounted.root).find((node) => node.tag === 'a' && content(node).includes('View workflow run'))?.props.to
+      mounted.app.unmount()
+      return to
+    }
+    expect(await linkOf('n3')).toEqual({ name: 'workflow-run', params: { runId: 'WR1' }, query: { node: 'n3' } })
+    expect(await linkOf('n1')).toEqual({ name: 'workflow-run', params: { runId: 'WR1' }, query: {} })
   })
 })
 

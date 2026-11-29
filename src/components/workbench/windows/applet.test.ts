@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import type { AppletSettings } from '@/lib/api/applets'
+import { sampleApplet } from '@/lib/applets/testing'
+import { APPLET_SANDBOX, appletShow, offered } from './applet'
+import { fileOf, fileViewSettings, placeOf } from './file'
+import { readFailure } from './reading'
+
+const PORTAL = 'https://portal.example.org'
+const settings = (change: Partial<NonNullable<AppletSettings['hosting']>> = {}, featureOn: boolean | null = true): AppletSettings => ({
+  hosting: { applet_domain: 'apps.example.org', custom_domains: true, guests: true, embedding: true, max_origins: 8, portal_origin: PORTAL, ...change },
+  building: null,
+  feature_on: featureOn,
+})
+
+describe('appletShow', () => {
+  it('frames a live, non-private applet on its own host when the node names this portal', () => {
+    expect(appletShow(sampleApplet({ access: 'group_members' }), settings(), PORTAL, false)).toEqual({ kind: 'frame', address: 'https://submit-reads.apps.example.org/' })
+  })
+
+  it('shows the card wherever the node would refuse the frame', () => {
+    const card = (applet = sampleApplet(), found: AppletSettings | null = settings(), origin = PORTAL, desktop = false) => {
+      const shown = appletShow(applet, found, origin, desktop)
+      return shown.kind === 'card' ? [shown.reason, shown.open] : ['frame', null]
+    }
+    const open = 'https://submit-reads.apps.example.org/'
+    expect(card(sampleApplet({ lifecycle: 'paused', serving: 'paused' }))).toEqual(['paused', null])
+    expect(card(sampleApplet({ access: 'private' }))).toEqual(['private', null])
+    expect(card(sampleApplet({ lifecycle: 'waiting_for_approval', serving: 'preview' }))).toEqual(['waiting', null])
+    expect(card(sampleApplet({ lifecycle: 'taken_down', serving: 'gone' }))).toEqual(['taken_down', null])
+    expect(card(sampleApplet({ serving: 'feature_paused' }))).toEqual(['off', null])
+    expect(card(sampleApplet(), settings({}, false))).toEqual(['off', null])
+    expect(card(sampleApplet(), settings({ portal_origin: null }))).toEqual(['origin', open])
+    expect(card(sampleApplet(), settings(), 'http://tauri.localhost')).toEqual(['origin', open])
+    expect(card(sampleApplet(), settings(), PORTAL, true)).toEqual(['desktop', open])
+    expect(card(sampleApplet(), null)).toEqual(['unknown', open])
+    expect(card(sampleApplet(), { ...settings(), hosting: null })).toEqual(['unhosted', null])
+    // A host outside the applet domain, such as a custom domain, is never framed.
+    expect(card(sampleApplet({ host: 'trials.plant-lab.example.org' }))).toEqual(['origin', 'https://trials.plant-lab.example.org/'])
+  })
+
+  it('offers only live, non-private applets that are served, in a frame without top navigation', () => {
+    expect(offered(sampleApplet())).toBe(true)
+    expect(offered(sampleApplet({ lifecycle: 'paused', serving: 'paused' }))).toBe(false)
+    expect(offered(sampleApplet({ access: 'private' }))).toBe(false)
+    expect(offered(sampleApplet({ serving: 'feature_paused' }))).toBe(false)
+    expect(APPLET_SANDBOX.split(' ')).not.toContain('allow-top-navigation')
+    expect(APPLET_SANDBOX.split(' ')).not.toContain('allow-modals')
+  })
+})
+
+describe('File view settings', () => {
+  it('keep one file with its node and group, and refuse a folder', () => {
+    const settings = fileViewSettings({ nodeId: 'n2', bucket: 'plant-data', key: 'runs/qc/report.html' }, 'plant')
+    expect(fileOf(settings)).toEqual({ nodeId: 'n2', bucket: 'plant-data', key: 'runs/qc/report.html' })
+    expect(settings.group).toBe('plant')
+    expect(fileOf({ file: { nodeId: 'n2', bucket: 'plant-data', key: 'runs/' } })).toBeNull()
+    expect(fileOf({ file: { nodeId: null, bucket: 'plant-data', key: 'a.tsv' } })).toBeNull()
+    expect(placeOf({ nodeId: 'n2', bucket: 'plant-data', key: 'runs/qc/report.html' })).toBe('plant-data/runs/qc')
+  })
+
+  it('tell a deleted file, a refused read and a silent node apart', () => {
+    expect(readFailure(Object.assign(new Error('x'), { name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } }))).toBe('gone')
+    expect(readFailure(Object.assign(new Error('x'), { name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }))).toBe('denied')
+    expect(readFailure(new TypeError('Failed to fetch'))).toBe('offline')
+    expect(readFailure(Object.assign(new Error('x'), { $metadata: { httpStatusCode: 503 } }))).toBe('offline')
+    expect(readFailure(Object.assign(new Error('x'), { $metadata: { httpStatusCode: 500 } }))).toBe('other')
+  })
+})

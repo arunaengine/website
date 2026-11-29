@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { portalRoutes } from './routes'
+import { dialogOnly } from './scroll'
 import { installDesktopGuard } from '@/lib/desktopWelcome'
 
 function hashTargetExists(hash: string): boolean {
@@ -13,8 +14,9 @@ function hashTargetExists(hash: string): boolean {
 const router = createRouter({
   history: createWebHistory(),
   routes: portalRoutes(),
-  scrollBehavior(to, _from, savedPosition) {
+  scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
+    if (dialogOnly(to, from)) return false
     if (to.hash) {
       // Wait a tick so freshly mounted views can render the target element.
       return new Promise((resolve) => {

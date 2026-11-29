@@ -21,14 +21,22 @@ interface Usage {
   docs: string | undefined
 }
 
-// Every page writes its docs target as a literal object so the mapping can be
-// checked against the manual instead of trusted.
+// Every page writes its docs target as a literal object, or as a lookup into a literal map with
+// one target per tab, so the mapping can be checked against the manual instead of trusted.
 function pageHeaders(): Usage[] {
   const usages: Usage[] = []
   for (const file of vueFiles(viewsRoot)) {
     const source = readFileSync(file, 'utf8')
     for (const tag of source.match(/<PageHeader\b[\s\S]*?>/g) ?? []) {
-      usages.push({ file, docs: tag.match(/:docs="([^"]+)"/)?.[1] })
+      const docs = tag.match(/:docs="([^"]+)"/)?.[1]
+      const map = docs?.match(/^(\w+)\[/)?.[1]
+      if (!map) {
+        usages.push({ file, docs })
+        continue
+      }
+      const body = source.match(new RegExp(`const ${map}\\b[^=]*= \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ''
+      const targets = body.match(/\{ topic: [^}]+\}/g) ?? []
+      usages.push(...(targets.length ? targets.map((entry) => ({ file, docs: entry })) : [{ file, docs: undefined }]))
     }
   }
   return usages

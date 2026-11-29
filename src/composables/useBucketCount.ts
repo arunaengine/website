@@ -18,11 +18,14 @@ export interface Listing {
   hits: BucketSearchHit[]
   /** Every node answered and the list was not cut. */
   complete: boolean
+  /** The nodes that did not answer, by id. */
+  failed?: string[]
 }
 
 /** Every bucket the caller may read, of one group or of the whole realm. */
 export async function listBuckets(search: Search, groupId: string | undefined, current: () => boolean): Promise<Listing> {
   const hits: BucketSearchHit[] = []
+  const failed = new Set<string>()
   let cursor: string | undefined
   let complete = true
   for (let page = 0; ; page++) {
@@ -33,8 +36,9 @@ export async function listBuckets(search: Search, groupId: string | undefined, c
     const known = new Set(hits.map((hit) => `${hit.set_id}|${hit.node_id}|${hit.bucket}`))
     hits.push(...answer.hits.filter((hit) => (!groupId || hit.group_id === groupId) && !(hit.set_id && known.has(`${hit.set_id}|${hit.node_id}|${hit.bucket}`))))
     complete &&= answer.nodes_failed === 0
+    for (const node of answer.failed_nodes ?? []) failed.add(node)
     cursor = answer.next_cursor ?? undefined
-    if (!cursor) return { hits, complete }
+    if (!cursor) return { hits, complete, failed: [...failed] }
   }
 }
 

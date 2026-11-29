@@ -304,7 +304,7 @@ function originDetail(item: Box): string {
   }
   if (item.connector) {
     const name = item.connectorName ?? connectorNames.value.get(item.connector)
-    return name ? `Connector: ${name}` : 'Through a connector'
+    return name ? `Data source: ${name}` : 'Through a data source'
   }
   if (item.startedBy) return [`Started by ${userName(item.startedBy)}`, item.detail].filter(Boolean).join('. ')
   return item.detail ?? ''
@@ -463,7 +463,7 @@ const CardView = defineComponent({
         h(view.icon, { class: ['h-3.5 w-3.5 shrink-0', view.me ? 'text-aruna-navy dark:text-aruna-aqua' : 'text-muted-foreground'], 'aria-hidden': 'true' }),
         h('span', { class: 'truncate' }, cardProps.card.upstream && !OUTSIDE.includes(graph.boxes[cardProps.card.node.ids[0]!]?.kind ?? 'file') ? 'Upstream' : view.role),
       ]
-      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-aruna-navy dark:text-aruna-aqua' }, 'This record'))
+      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-aruna-navy dark:text-aruna-aqua' }, 'This dataset'))
       if (view.action) {
         const action = view.action
         head.push(h('button', { type: 'button', class: 'relative z-10 -my-1 ml-auto inline-flex shrink-0 rounded p-0.5 text-primary hover:bg-muted', title: action.label, 'aria-label': action.label, onClick: action.run }, [h(action.icon, { class: 'h-3.5 w-3.5' }), h('span', { class: 'sr-only' }, action.label)]))
@@ -554,7 +554,7 @@ const legend = computed(() => {
         <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Network class="h-4 w-4" /> Show full graph</Button>
         <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
         <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Network class="h-4 w-4" /> Show direct steps</Button>
-        <Button size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export as crate</Button>
+        <Button size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export as RO-Crate</Button>
       </template>
     </SectionHeading>
     <div v-else class="flex flex-wrap items-center gap-2">
@@ -564,7 +564,7 @@ const legend = computed(() => {
       <Button v-if="!full" size="sm" variant="outline" class="ml-auto" @click="showFull(true)"><Network class="h-4 w-4" /> Show full graph</Button>
       <Button v-else-if="!walking && unread" size="sm" variant="outline" class="ml-auto" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
       <Button v-else-if="!walking" size="sm" variant="outline" class="ml-auto" @click="showFull(false)"><Network class="h-4 w-4" /> Show direct steps</Button>
-      <Button size="sm" variant="outline" :class="full && walking ? 'ml-auto' : ''" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export as crate</Button>
+      <Button size="sm" variant="outline" :class="full && walking ? 'ml-auto' : ''" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export as RO-Crate</Button>
     </div>
     <Notice v-if="exportError" tone="error">{{ exportError }}</Notice>
     <p v-else-if="exported" role="status" class="text-xs text-muted-foreground">Saved as provenance.zip.</p>
@@ -627,7 +627,7 @@ const legend = computed(() => {
       </div>
       <div v-if="!narrow" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
         <span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5"><component :is="item.icon" class="h-3.5 w-3.5" aria-hidden="true" />{{ item.label }}</span>
-        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border-2 border-aruna-aqua" aria-hidden="true" />This record</span>
+        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border-2 border-aruna-aqua" aria-hidden="true" />This dataset</span>
       </div>
     </div>
 

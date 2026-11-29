@@ -9,6 +9,12 @@ describe('formatCount', () => {
     expect(formatCount(3_612_345)).toBe(formatNumber(3_612_345))
   })
 
+  it('keeps every digit of a count read exactly as text or as a bigint', () => {
+    expect(formatCount('12345678901234567890')).toBe('12,345,678,901,234,567,890')
+    expect(formatCount(9007199254740993n)).toBe('9,007,199,254,740,993')
+    expect(formatCount('-5')).toBe('0')
+  })
+
   it('answers zero for no count or nonsense input', () => {
     expect(formatCount(0)).toBe('0')
     expect(formatCount(Number.NaN)).toBe('0')

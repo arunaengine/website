@@ -1,0 +1,63 @@
+<script setup lang="ts">
+// One step or task of a run on the graph: its live state, and for a scatter the count of its
+// tasks by state. A wide scatter is one card whose Expand tasks opens the Tasks view.
+import { computed } from 'vue'
+import { Handle, Position } from '@vue-flow/core'
+import Button from '@/components/ui/Button.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
+import { formatCount } from '@/lib/formatCount'
+import { STATE_WORDS } from '@/lib/terms'
+import { RUN_IN, RUN_OUT, type RunNodeState, type RunStepNodeData } from './nodeData'
+
+const props = defineProps<{ data: RunStepNodeData }>()
+const emit = defineEmits<{ (e: 'open', data: RunStepNodeData): void; (e: 'expand', step: string): void }>()
+
+// The frame and the state word carry the state; the word keeps the colour of the frame.
+const LOOK: Record<RunNodeState, { label: string; frame: string; text: string }> = {
+  queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground' },
+  running: { label: 'Running', frame: 'border-status-running/70', text: 'text-status-running' },
+  succeeded: { label: STATE_WORDS.completed, frame: 'border-status-ok/70', text: 'text-status-ok' },
+  cached: { label: 'From cache', frame: 'border-aruna-aqua/70', text: 'text-aruna-navy dark:text-aruna-aqua' },
+  failed: { label: 'Failed', frame: 'border-status-failed/80', text: 'text-status-failed' },
+  cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground' },
+  unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground' },
+}
+const look = computed(() => LOOK[props.data.state])
+
+// The counts of a scatter, in the order a run moves through them.
+const COUNTED = [
+  ['running', 'running'],
+  ['queued', 'queued'],
+  ['succeeded', 'done'],
+  ['cached', 'cached'],
+  ['failed', 'failed'],
+  ['cancelled', 'cancelled'],
+] as const
+const counts = computed(() => COUNTED
+  .map(([key, label]) => ({ key, label, value: props.data.counts[key] ?? 0 }))
+  .filter((entry) => entry.value > 0))
+const heading = computed(() => (props.data.index !== null ? `${props.data.title} #${props.data.index + 1}` : props.data.title))
+</script>
+
+<template>
+  <div class="surface w-[240px] border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
+    <Handle :id="RUN_IN" type="target" :position="Position.Left" :connectable="false" />
+    <button type="button" class="nodrag block w-full px-3 py-2 text-left hover:bg-muted/40" @click="emit('open', data)">
+      <span class="block truncate text-xs font-semibold text-foreground" :title="heading">{{ heading }}</span>
+      <span class="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground" :title="data.tool">{{ data.step }} · {{ data.tool }}</span>
+      <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+        <span class="font-medium" :class="look.text">{{ look.label }}</span>
+        <NodeLabel v-if="data.nodeId" :node-id="data.nodeId" size="sm" />
+      </span>
+    </button>
+    <div v-if="data.folded" class="border-t border-border px-3 py-1.5">
+      <p class="text-[11px] tabular-nums text-muted-foreground">
+        <template v-if="data.total !== null">{{ formatCount(data.total) }}&nbsp;tasks</template>
+        <template v-else>Tasks not known yet</template>
+        <template v-for="entry in counts" :key="entry.key">, {{ formatCount(entry.value) }}&nbsp;{{ entry.label }}</template>
+      </p>
+      <Button variant="outline" size="sm" class="nodrag mt-1.5 h-7 w-full text-xs" @click.stop="emit('expand', data.step)">Expand tasks</Button>
+    </div>
+    <Handle :id="RUN_OUT" type="source" :position="Position.Right" :connectable="false" />
+  </div>
+</template>

@@ -131,7 +131,7 @@ async function applyToExisting() {
     <div class="space-y-4 px-5 py-4">
       <p class="text-xs text-muted-foreground">
         {{ whole ? 'Counted by every node that writes part of this bucket.' : 'Counted on this node only.' }}
-        Covered means an object carries the rules, not that every copy of it sits in an allowed place.
+        Covered means a file carries the rules, not that every copy of it sits in an allowed place.
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
       </p>
 
@@ -144,12 +144,12 @@ async function applyToExisting() {
 
       <template v-else-if="coverage">
         <div class="grid gap-3 sm:grid-cols-2">
-          <StatCard label="Objects carrying the rules" :value="formatNumber(covered ?? 0)" />
-          <StatCard :label="whole ? 'Objects listed' : 'Objects this node listed'" :value="formatNumber(coverage.observed)" />
+          <StatCard label="Files carrying the rules" :value="formatNumber(covered ?? 0)" />
+          <StatCard :label="whole ? 'Files listed' : 'Files this node listed'" :value="formatNumber(coverage.observed)" />
         </div>
         <Notice v-if="unreached.length" tone="warning">
           {{ unreached.length === 1 ? 'A node that writes' : `${unreached.length} nodes that write` }} part of this bucket did not
-          report, so its objects are missing from these numbers. The next page asks again.
+          report, so its files are missing from these numbers. The next page asks again.
         </Notice>
 
         <div class="flex items-center gap-1" role="group" aria-label="Which versions are counted">
@@ -187,7 +187,7 @@ async function applyToExisting() {
 
         <div class="space-y-2 border-t border-border pt-4">
           <p class="text-xs text-muted-foreground">
-            Applying attaches the bucket's rules to objects written before; it copies nothing.
+            Applying attaches the bucket's rules to files written before; it copies nothing.
           </p>
           <div v-if="bulkProgress" class="space-y-2">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -201,7 +201,7 @@ async function applyToExisting() {
               <table class="w-full min-w-[480px] text-left text-xs">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                   <tr>
-                    <th class="px-3 py-2 font-medium">Refused key</th>
+                    <th class="px-3 py-2 font-medium">Refused file</th>
                     <th class="px-3 py-2 font-medium">Reason</th>
                   </tr>
                 </thead>

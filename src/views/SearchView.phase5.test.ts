@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { PROCESS_RUN_PROFILE_URI } from '@/lib/profiles/builtinProfiles'
-import { datasetPurposeLabel, datasetPurposeMatches, datasetPurposeOf } from './SearchView.vue'
+import { datasetPurposeLabel, datasetPurposeMatches, datasetPurposeOf } from '@/lib/datasetPurpose'
 
 function read(path: string): string {
   return readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')

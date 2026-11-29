@@ -105,6 +105,15 @@ export function listVersions(documentId: string, query: VersionQuery, client: Ap
   return apiRequest(metadataPath(documentId, 'versions'), { query: { ...query } }, client)
 }
 
+/** One version with the files it changed against its first parent. */
+export interface VersionDetail extends DatasetVersion {
+  files: FileChange[]
+}
+
+export function showVersion(documentId: string, version: string, client: ApiClientOptions): Promise<VersionDetail> {
+  return apiRequest(metadataPath(documentId, `versions/${encodeURIComponent(version)}`), {}, client)
+}
+
 export function versionCrate(
   documentId: string,
   version: string,

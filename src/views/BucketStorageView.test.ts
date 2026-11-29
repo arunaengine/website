@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, inject, provide, reactive, ref, type ComputedRef } from 'vue'
+import { computed, defineComponent, h, inject, provide, reactive, ref, watch, type ComputedRef, type Ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as Distribution from '@/lib/distribution'
@@ -42,6 +42,8 @@ const replace = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query
 })
 const bucketUsage = vi.fn((..._args: unknown[]) => Promise.resolve(usage.value))
+// Every bucket and node the page asked the distribution of.
+const distributionAsks: unknown[][] = []
 const usage = ref({ logical_bytes: 2048, objects: 52, versions: 60, delete_markers: 0, open_multipart_uploads: 0, complete: true })
 
 const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
@@ -87,7 +89,6 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/ui/TabsList.vue': moduleDefault(Slotted('div')),
   '@/components/ui/TabsTrigger.vue': moduleDefault(TabsTriggerStub),
   '@/components/storage/BucketAccessTab.vue': moduleDefault(Marker('public rules')),
-  '@/components/distributed/AccessTab.vue': moduleDefault(Marker('grants on nodes')),
   '@/components/storage/DistributionOverview.vue': moduleDefault(Marker('stored on')),
   '@/components/storage/BucketSources.vue': moduleDefault(Marker('sources of files')),
   '@/components/storage/SetDeleteSection.vue': moduleDefault(Marker('deleting a bucket on more nodes')),
@@ -95,12 +96,11 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/data/LinkedDatasets.vue': moduleDefault(Marker('datasets that link this bucket')),
   '@/components/distributed/GrantGuide.vue': moduleDefault(Marker('grant on every node')),
   '@/components/storage/BucketNodesTab.vue': moduleDefault(Marker('nodes of the bucket')),
-  '@/components/storage/FileSources.vue': moduleDefault(Marker('file sources')),
-  '@/components/storage/CopiesOfBucket.vue': moduleDefault(Marker('copies of this bucket')),
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { mockBucket: () => undefined },
   '@/composables/useBucketDistribution': {
-    useBucketDistribution: () => ({ view: setView, state: setState, error: setError, reload: () => undefined }),
+    useBucketDistribution: (bucket: Ref<string>, node: Ref<string | null>) => {
+      watch([bucket, node], ([name, held]) => name && distributionAsks.push([name, held]), { immediate: true })
+      return { view: setView, state: setState, error: setError, reload: () => undefined }
+    },
   },
   '@/components/storage/BucketBackendTab.vue': moduleDefault(Marker('backend rules')),
   '@/components/storage/BucketDeleteSection.vue': moduleDefault(Marker('bucket deletion')),
@@ -112,6 +112,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/lib/utils': Utils,
   '@/components/storage/TransfersTab.vue': moduleDefault(Marker('transfer rows')),
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => !hiddenFeatures.has(key) }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => writes.on }) },
   '@/composables/useAruna': {
     useAruna: () => ({
       currentUser: ref({ id: 'u-1' }),
@@ -140,6 +141,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
 })
 
 const hiddenFeatures = new Set<string>()
+const writes = { on: true }
 
 async function render(options: { admin?: boolean; realmAdmin?: boolean; stored?: unknown; query?: Record<string, string> } = {}) {
   setView.value = options.stored ?? null
@@ -171,8 +173,13 @@ function tabLabels(root: Awaited<ReturnType<typeof render>>): string[] {
 describe('bucket storage page', () => {
   it('finds the node of a bucket the link names without one before it shows settings', async () => {
     searchBuckets.mockResolvedValueOnce({ hits: [{ bucket: 'reef-survey', node_id: 'node-b', group_id: 'g-1' }] })
+    bucketUsage.mockClear()
+    distributionAsks.length = 0
     const root = await render({ query: { tab: 'encryption' } })
     await flush()
+
+    expect(bucketUsage.mock.calls).toEqual([['reef-survey', 'node-b']])
+    expect(distributionAsks).toEqual([['reef-survey', 'node-b']])
 
     expect(searchBuckets).toHaveBeenLastCalledWith('reef-survey', { limit: 50, groupId: 'g-1' })
     expect(replace).toHaveBeenLastCalledWith({ query: { tab: 'encryption', node: 'node-b', group: 'g-1' } })
@@ -206,7 +213,7 @@ describe('bucket storage page', () => {
 
     expect(tabs(root)).toEqual(['overview', 'storage', 'access', 'encryption', 'transfers'])
     expect(content(root)).toContain('where copies may be stored')
-    expect(content(root)).toContain('compliance on this node')
+    expect(content(root)).not.toContain('compliance on this node')
   })
 
   it('opens a deep-linked placement tab whose trigger the user hid', async () => {
@@ -223,6 +230,7 @@ describe('bucket storage page', () => {
 
     expect(tabs(root)).toEqual(['overview', 'storage', 'access', 'encryption', 'transfers'])
     expect(content(root)).toContain('where copies may be stored')
+    expect(content(root)).toContain('compliance on this node')
   })
 
   it('names every section the way the settings page calls it', async () => {
@@ -234,6 +242,16 @@ describe('bucket storage page', () => {
   it('ends the overview with the bucket deletion and opens the access tab', async () => {
     expect(content(await render({ admin: true }))).toContain('bucket deletion')
     expect(content(await render({ query: { tab: 'access' } }))).toContain('public rules')
+  })
+
+  it('offers no bucket deletion to a person who may not write in the bucket group', async () => {
+    writes.on = false
+    try {
+      expect(content(await render({ query: { group: 'g-1' } }))).not.toContain('Delete bucket')
+    } finally {
+      writes.on = true
+    }
+    expect(content(await render({ query: { group: 'g-1' } }))).toContain('Delete bucket')
   })
 
   it('keeps the settings tabs for a bucket hosted elsewhere, since its node answers for them', async () => {

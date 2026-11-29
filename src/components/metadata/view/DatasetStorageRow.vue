@@ -16,6 +16,8 @@ import StorageLocationFields from '@/components/metadata/StorageLocationFields.v
 import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage, getStorageLocation, setStorageLocation, type DatasetStorageLocation, type StorageLocation } from '@/lib/api'
 import { chosenStorage, folderRoute, groupStorage } from '@/lib/crate/dataIdentity'
+import { truncateMiddle } from '@/lib/utils'
+import { Pencil } from '@lucide/vue'
 
 const props = defineProps<{ documentId: string; groupId: string; canWrite: boolean }>()
 const emit = defineEmits<{ (e: 'changed', location: DatasetStorageLocation): void }>()
@@ -92,19 +94,19 @@ async function save() {
       <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
         Storage location <Badge v-if="isDefault" size="sm" variant="outline">Default</Badge>
       </h3>
-      <p class="mt-1 break-all text-xs text-muted-foreground">
+      <p class="mt-1 text-xs text-muted-foreground">
         Files of this dataset are stored in
-        <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" class="font-mono text-primary hover:underline">{{ label }}</RouterLink>
+        <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="font-mono text-primary hover:underline">{{ truncateMiddle(label, 22, 16) }}</RouterLink>
       </p>
     </div>
-    <Button v-if="canWrite" variant="outline" size="sm" @click="change">Change</Button>
+    <Button v-if="canWrite" variant="outline" size="sm" @click="change"><Pencil class="h-3.5 w-3.5" /> Change</Button>
 
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
       <DialogContent class="max-w-lg">
         <DialogHeader>
           <DialogTitle>Change the storage location</DialogTitle>
           <DialogDescription>
-            Files pushed with Git go to this bucket and prefix. Existing files stay where they are.
+            Files pushed with Git go to this bucket and folder. Existing files stay where they are.
             <template v-if="datasetDefault">
               Default: {{ datasetDefault.bucket }}/{{ datasetDefault.prefix }}, a folder named after the dataset id
               in the group's dataset location.

@@ -63,7 +63,7 @@ import { resultsFolder, runState } from '@/lib/runCrate'
 import { folderRoute, parseDataIdentity } from '@/lib/crate/dataIdentity'
 import { soleNode } from '@/lib/linkedPart'
 import { useS3 } from '@/composables/useS3'
-import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget, type StorageLocation } from '@/lib/api'
+import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
 import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2 } from '@lucide/vue'
@@ -71,7 +71,7 @@ import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, Layout
 const router = useRouter()
 const route = useRoute()
 const { requestSignIn } = useAuth()
-const { currentUser, saving, deleteMetadataDocument, fullCrates, sessionEpoch, realm } = useAruna()
+const { currentUser, saving, deleteMetadataDocument, fullCrates, sessionEpoch } = useAruna()
 const { shown } = usePortalFeatures()
 
 const state = useDatasetView()
@@ -234,9 +234,6 @@ async function manageRepositories() {
   await nextTick()
   repositoryLinks.value?.$el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
 }
-// A storage location saved here, so the Git row does not show its cached one.
-const changedStorage = ref<StorageLocation | null>(null)
-watch([detailId, sessionEpoch], () => (changedStorage.value = null))
 const showDelete = ref(false)
 const deleteError = ref<string | null>(null)
 
@@ -287,7 +284,7 @@ const citation = computed(() => {
     authors: bylineOf(currentCrate.value).map((entry) => entry.name),
     year: (stringProp(root?.datePublished) ?? '').slice(0, 4),
     title: pageTitle.value,
-    publisher: publisher ?? realm.value.shortName,
+    publisher: publisher ?? '',
     link: facts.value.doi ?? new URL(router.resolve({ name: 'dataset', params: { id: detailId.value } }).href, window.location.origin).href,
   })
 })
@@ -394,6 +391,11 @@ function jumpTo(entityId: string) {
         />
 
         <template v-if="tab === 'overview'">
+          <Notice v-if="history.conflicts.value.length && historyShown" tone="warning">
+            <strong>{{ history.conflicts.value.length === 1 ? '1 unresolved change' : `${history.conflicts.value.length} unresolved changes` }}.</strong>
+            Another node saved at the same time.
+            <button type="button" class="text-primary hover:underline" @click="tab = 'history'">{{ canWrite ? 'Review' : 'View' }} them in History</button>
+          </Notice>
           <DatasetAbout :state="state" @open="openInfo" @cite="showCite = true" />
 
           <div class="hidden gap-6 has-[>:not(:empty)]:grid lg:grid-cols-2">
@@ -446,8 +448,6 @@ function jumpTo(entityId: string) {
                   ref="details"
                   :state="state"
                   :links="repositoryList"
-                  :changed="changedStorage"
-                  @changed="(value: StorageLocation) => (changedStorage = value)"
                 />
               </div>
               <div v-if="entityView === 'list'" :class="[cell, 'lg:col-span-2']">
@@ -552,7 +552,7 @@ function jumpTo(entityId: string) {
           <DialogDescription>
             <span class="font-medium text-foreground">What is this?</span>
             Deletes <span class="font-medium text-foreground">{{ current?.title }}</span>
-            (<span class="font-mono text-xs">{{ currentPath }}</span>) and its RO-Crate graph from datasets. Referenced S3 objects are not touched.
+            (<span class="font-mono text-xs">{{ currentPath }}</span>) and its RO-Crate from datasets. Referenced files are not touched.
             <RouterLink
               :to="{ name: 'docs', params: { topic: 'data-and-deletion' } }"
               class="font-medium text-primary hover:underline"

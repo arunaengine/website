@@ -1,9 +1,10 @@
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import LandingView from '@/views/LandingView.vue'
 import HeroMap from './HeroMap.vue'
+import LandingHeader from './LandingHeader.vue'
 import PortalShowcase from './PortalShowcase.vue'
 
 const ALLOWED = new Set([
@@ -57,6 +58,21 @@ describe('landing page', () => {
     expect(targets.length).toBeGreaterThan(0)
     for (const target of targets) expect(ALLOWED, target).toContain(target)
     expect(markup).not.toContain('/welcome')
+  })
+
+  it('offers the portal instead of sign-in to a visitor with a session', async () => {
+    expect(await render(LandingHeader)).toContain('Sign in')
+    vi.stubGlobal('window', {
+      localStorage: { 'aruna.authToken:realm@origin': 'token', getItem: () => null, setItem: () => undefined },
+      matchMedia: () => ({ matches: false, addEventListener: () => undefined }),
+    })
+    try {
+      const markup = await render(LandingHeader)
+      expect(markup).toContain('Open portal')
+      expect(markup).not.toContain('Sign in')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('points every in-page anchor at a section on the page', async () => {

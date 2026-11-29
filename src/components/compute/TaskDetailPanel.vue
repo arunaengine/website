@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -39,6 +40,7 @@ import { resolveObjectUrl } from '@/composables/s3/endpoints'
 import { downloadCrateJson } from '@/lib/crateImport'
 import { getLocalRunCrate, requireDevice } from '@/lib/deviceApi'
 import { deleteErrorMessage, formatJobProgress, type JobStatusResponse } from '@/lib/jobs'
+import { appletBuild, buildTitle } from '@/lib/applets/builds'
 import { groupInputs, type FileGroup } from '@/lib/fileGroups'
 import { POLL_ACTIVE_MS, follow, onWake } from '@/lib/poll'
 import { parseRunCrate, servedSource, sourceHost, type RunCrateModel } from '@/lib/runCrate'
@@ -63,7 +65,7 @@ import {
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { objectHref } from '@/lib/assistant/objectLinks'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { errorMessage, formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, formatResourceGb, relativeTime, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
 import {
   Activity,
   ArrowLeftRight,
@@ -85,7 +87,6 @@ import {
   Info,
   LogIn,
   MapPinned,
-  Maximize2,
   Play,
   RotateCcw,
   Server,
@@ -165,7 +166,7 @@ function startPolling() {
 async function poll() {
   const requestId = nativeRequestId
   try {
-    const [next] = await Promise.all([getTask(props.taskId, 'FULL'), loadNativeJob(props.taskId, requestId)])
+    const [next] = await Promise.all([getTask(props.taskId, 'FULL', props.apiBase), loadNativeJob(props.taskId, requestId)])
     if (requestId !== nativeRequestId) return
     task.value = next
     now.value = Date.now()
@@ -184,7 +185,7 @@ async function initialLoad() {
   loadError.value = null
   lastPollError.value = null
   try {
-    const next = await getTask(props.taskId, 'FULL')
+    const next = await getTask(props.taskId, 'FULL', props.apiBase)
     // A task opened meanwhile owns the panel; this answer belongs to the previous one.
     if (requestId !== nativeRequestId) return
     task.value = next
@@ -202,7 +203,8 @@ async function initialLoad() {
 }
 
 watch(
-  () => [props.open, props.taskId] as const,
+  // The owning node may become known after the panel opened; the run is then read there.
+  () => [props.open, props.taskId, props.apiBase] as const,
   ([open, id]) => {
     const requestId = ++nativeRequestId
     stopPolling()
@@ -239,7 +241,11 @@ async function findStartedRun(id: string, key: string, requestId: number) {
 }
 
 // ── Derived ──────────────────────────────────────────────────────────────────
-const headerTitle = computed(() => task.value?.name || truncateMiddle(props.taskId))
+// A run that builds an applet's draft is named for the applet, as in the runs list.
+const headerTitle = computed(() => {
+  const build = task.value ? appletBuild(task.value) : null
+  return build ? buildTitle(build) : task.value?.name || truncateMiddle(props.taskId)
+})
 // What ran in one line: the tool and its version, then what the run says about itself.
 const headerSubtitle = computed(() => {
   const image = task.value?.executors?.[0]?.image ?? ''
@@ -276,8 +282,8 @@ const resourceSummary = computed(() => {
   if (!r) return ''
   const parts: string[] = []
   if (r.cpu_cores != null) parts.push(`${r.cpu_cores} core${r.cpu_cores === 1 ? '' : 's'}`)
-  if (r.ram_gb != null) parts.push(`${formatResourceGb(r.ram_gb)} RAM`)
-  if (r.disk_gb != null) parts.push(`${formatResourceGb(r.disk_gb)} disk`)
+  if (r.ram_gb != null) parts.push(`${formatBytes(r.ram_gb * 1e9)} RAM`)
+  if (r.disk_gb != null) parts.push(`${formatBytes(r.disk_gb * 1e9)} disk`)
   if (r.preemptible) parts.push('preemptible')
   return parts.join(', ')
 })
@@ -377,7 +383,7 @@ const failed = computed(() => task.value?.state === 'EXECUTOR_ERROR' || task.val
 const runNode = computed(() => nativeFamily.value?.placement?.target_node_id ?? nodeConstraint.value)
 const resourceShort = computed(() => {
   const r = task.value?.resources
-  const parts = [r?.cpu_cores != null ? `${r.cpu_cores}\u00a0CPU` : '', r?.ram_gb != null ? formatResourceGb(r.ram_gb) : '']
+  const parts = [r?.cpu_cores != null ? `${r.cpu_cores}\u00a0CPU` : '', r?.ram_gb != null ? formatBytes(r.ram_gb * 1e9) : '']
   return parts.filter(Boolean).join(', ')
 })
 function when(iso: string | undefined): string {
@@ -537,14 +543,14 @@ const summary = computed<Summary | null>(() => {
     case 'PAUSED':
       return { tone: 'warning', headline: 'Paused' }
     case 'CANCELING':
-      return { tone: 'warning', headline: 'Cancelling' }
+      return { tone: 'warning', headline: 'Canceling' }
     case 'COMPLETE':
       return { tone: 'success', headline: duration ? `Completed in ${duration}` : 'Completed' }
     case 'EXECUTOR_ERROR':
     case 'SYSTEM_ERROR':
       return { tone: 'error', headline: duration ? `Failed after ${duration}` : 'Failed' }
     case 'CANCELED':
-      return { tone: 'warning', headline: 'Cancelled' }
+      return { tone: 'warning', headline: 'Canceled' }
     case 'PREEMPTED':
       return { tone: 'warning', headline: 'Preempted' }
     default:
@@ -554,15 +560,16 @@ const summary = computed<Summary | null>(() => {
   }
 })
 
-// The canonical TES progression IMPLIED by the current state; TES exposes no
-// recorded state history, so this is a projection, not a timeline.
-function stagesFor(state: TesState | undefined): WatchStage[] {
+// The canonical TES progression implied by the current state. A run that ended without
+// completing counts a stage as done only when it records the time (`created`, `started`).
+function stagesFor(state: TesState | undefined, created: boolean, started: boolean): WatchStage[] {
   const s = (q: WatchStage['state'], i: WatchStage['state'], r: WatchStage['state'], f: WatchStage['state'], rd?: string, fd?: string): WatchStage[] => [
     { key: 'queued', label: 'Queued', state: q },
     { key: 'init', label: 'Initializing', state: i },
     { key: 'running', label: 'Running', state: r, detail: rd },
     { key: 'finished', label: 'Finished', state: f, detail: fd },
   ]
+  const reached = (recorded: boolean): WatchStage['state'] => (recorded ? 'done' : 'pending')
   switch (state) {
     case 'QUEUED':
       return s('active', 'pending', 'pending', 'pending')
@@ -577,13 +584,13 @@ function stagesFor(state: TesState | undefined): WatchStage[] {
     case 'COMPLETE':
       return s('done', 'done', 'done', 'done')
     case 'EXECUTOR_ERROR':
-      return s('done', 'done', 'done', 'failed', undefined, 'the script failed')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'the script failed')
     case 'SYSTEM_ERROR':
-      return s('done', 'done', 'done', 'failed', undefined, 'the node failed to run it')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'the node failed to run it')
     case 'CANCELED':
-      return s('done', 'done', 'done', 'failed', undefined, 'cancelled')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'cancelled')
     case 'PREEMPTED':
-      return s('done', 'done', 'done', 'failed', undefined, 'preempted')
+      return s(reached(created), reached(started), reached(started), 'failed', undefined, 'preempted')
     default:
       return s('pending', 'pending', 'pending', 'pending') // UNKNOWN / undefined
   }
@@ -593,10 +600,12 @@ const STAGE_ICONS = [Hourglass, Container, Play, Flag]
 const stages = computed(() => {
   const times = [task.value?.creation_time, undefined, latestLog.value?.start_time, latestLog.value?.end_time]
   const running = task.value?.state === 'RUNNING' ? runDuration.value : null
-  return stagesFor(task.value?.state).map((stage, i) => ({
+  const list = stagesFor(task.value?.state, Boolean(times[0]), Boolean(times[2]))
+  const failed = list[3]!.state === 'failed'
+  return list.map((stage, i) => ({
     ...stage,
     // The running step counts up while the run works, so its progress shows at a glance.
-    detail: (stage.key === 'running' && running) || stage.detail,
+    detail: (stage.key === 'running' && running) || stage.detail || (failed && stage.state === 'pending' ? 'not reached' : undefined),
     icon: STAGE_ICONS[i]!,
     time: stage.state === 'pending' ? '' : clock(times[i]),
   }))
@@ -899,7 +908,7 @@ async function confirmCancel() {
   cancelError.value = null
   try {
     await cancelTask(props.taskId, props.apiBase)
-    task.value = await getTask(props.taskId, 'FULL')
+    task.value = await getTask(props.taskId, 'FULL', props.apiBase)
     emit('canceled')
   } catch (err) {
     cancelError.value = errorMessage(err)
@@ -948,14 +957,12 @@ async function confirmDelete() {
   <DetailDialog :open="props.open" content-class="max-w-4xl" fit @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle class="sr-only">Run details</DialogTitle>
+      <DialogDescription class="sr-only">Progress, inputs, results and execution of this run.</DialogDescription>
       <TaskHeader v-if="task" :title="headerTitle" :state="task.state" :subtitle="headerSubtitle" />
       <Skeleton v-else-if="loadState === 'loading'" class="h-6 w-2/3" />
     </template>
     <template v-if="task" #actions>
       <RefreshButton :busy="refreshing" sr-label="Refresh this run" @click="onRefresh" />
-      <IconButton v-if="runCrate" label="Open as page" variant="outline" as-child>
-        <RouterLink :to="{ name: 'dataset', params: { id: runCrate.document_id } }"><Maximize2 class="h-4 w-4" /></RouterLink>
-      </IconButton>
       <AskAiButton :prompt="askPrompt" :subject="`run ${taskId}`" icon-only />
     </template>
 
@@ -1129,41 +1136,44 @@ async function confirmDelete() {
           <details v-if="outputRows.length" class="mt-3 text-sm">
             <summary class="cursor-pointer font-medium text-foreground">{{ outputSummary }}</summary>
             <div class="mt-2 space-y-1.5">
-              <div class="overflow-x-auto rounded-lg border border-border-subtle">
-                <table class="w-full min-w-[48rem] text-left text-xs">
+              <div class="@container overflow-hidden rounded-lg border border-border-subtle" data-output-table>
+                <table class="w-full text-left text-xs">
                   <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                       <th scope="col" class="px-3 py-2 font-medium">File</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Path in the container</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Destination</th>
-                      <th scope="col" class="px-3 py-2 text-right font-medium">Size</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Status</th>
+                      <th scope="col" class="hidden w-px whitespace-nowrap px-3 py-2 text-right font-medium @sm:table-cell">Size</th>
+                      <th scope="col" class="hidden w-px whitespace-nowrap px-3 py-2 font-medium @sm:table-cell">Status</th>
                       <th scope="col" class="px-3 py-2"><span class="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-border">
                     <tr v-for="(row, i) in outputsShown" :key="row.url + i">
-                      <td class="max-w-64 break-all px-3 py-2 font-mono text-foreground">
-                        {{ objectName(row.link.kind === 's3' ? row.link.objectKey : row.path) }}
+                      <td class="max-w-0 px-3 py-2">
+                        <p class="break-all font-mono text-foreground">{{ objectName(row.link.kind === 's3' ? row.link.objectKey : row.path) }}</p>
+                        <p class="mt-0.5"><span class="text-muted-foreground">Path in the container: </span><span class="break-all font-mono text-muted-foreground">{{ row.path }}</span></p>
+                        <p class="mt-0.5">
+                          <span class="text-muted-foreground">Destination: </span>
+                          <RouterLink v-if="row.link.kind === 's3'" class="break-all font-mono text-primary hover:underline" :to="bucketRoute(row.link.bucketId, row.link.prefix)">{{ row.url }}</RouterLink>
+                          <span v-else-if="row.link.kind === 'drs'" class="inline-flex items-center gap-1">
+                            <a class="font-mono text-primary hover:underline" :href="row.link.object" :title="row.url" target="_blank" rel="noopener noreferrer">{{ truncateMiddle(row.url, 24, 12) }}</a>
+                            <Tooltip label="Download this output">
+                              <a class="text-muted-foreground hover:text-foreground" :href="row.link.download" target="_blank" rel="noopener noreferrer" aria-label="Download this output"><Download class="h-3.5 w-3.5" /></a>
+                            </Tooltip>
+                          </span>
+                          <ExternalLink v-else :href="row.url" :label="row.url" class="break-all font-mono text-muted-foreground hover:text-primary" />
+                        </p>
+                        <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 @sm:hidden">
+                          <span v-if="row.size !== undefined && !Number.isNaN(row.size)"><span class="text-muted-foreground">Size: </span>{{ formatBytes(row.size) }}</span>
+                          <span class="inline-flex items-center gap-1"><span class="text-muted-foreground">Status: </span><Badge size="sm" :variant="row.captured ? 'success' : 'secondary'">{{ row.captured ? 'Captured' : 'Declared' }}</Badge></span>
+                        </p>
                       </td>
-                      <td class="px-3 py-2 font-mono text-muted-foreground">{{ row.path }}</td>
-                      <td class="px-3 py-2">
-                        <RouterLink v-if="row.link.kind === 's3'" class="break-all font-mono text-primary hover:underline" :to="bucketRoute(row.link.bucketId, row.link.prefix)">{{ row.url }}</RouterLink>
-                        <span v-else-if="row.link.kind === 'drs'" class="inline-flex items-center gap-1">
-                          <a class="font-mono text-primary hover:underline" :href="row.link.object" target="_blank" rel="noopener noreferrer">{{ truncateMiddle(row.url, 24, 12) }}</a>
-                          <Tooltip label="Download this output">
-                            <a class="text-muted-foreground hover:text-foreground" :href="row.link.download" target="_blank" rel="noopener noreferrer" aria-label="Download this output"><Download class="h-3.5 w-3.5" /></a>
-                          </Tooltip>
-                        </span>
-                        <ExternalLink v-else :href="row.url" :label="row.url" class="break-all font-mono text-muted-foreground hover:text-primary" />
-                      </td>
-                      <td class="whitespace-nowrap px-3 py-2 text-right text-foreground">
+                      <td class="hidden whitespace-nowrap px-3 py-2 text-right align-top text-foreground @sm:table-cell">
                         {{ row.size !== undefined && !Number.isNaN(row.size) ? formatBytes(row.size) : '' }}
                       </td>
-                      <td class="px-3 py-2">
+                      <td class="hidden w-px whitespace-nowrap px-3 py-2 align-top @sm:table-cell">
                         <Badge size="sm" :variant="row.captured ? 'success' : 'secondary'">{{ row.captured ? 'Captured' : 'Declared' }}</Badge>
                       </td>
-                      <td class="px-3 py-2 text-right">
+                      <td class="w-px px-3 py-2 text-right align-top">
                         <Button
                           v-if="row.captured && row.link.kind === 's3'"
                           variant="ghost"
@@ -1299,7 +1309,7 @@ async function confirmDelete() {
             </DetailList>
             <div v-if="runCrate || localRecordJob" class="flex flex-wrap items-center gap-2 text-xs">
               <Button v-if="runCrate" variant="outline" size="sm" :disabled="exporting" @click="exportCrate">
-                <Download class="h-3.5 w-3.5" /> {{ exporting ? 'Exporting…' : 'Export as crate' }}
+                <Download class="h-3.5 w-3.5" /> {{ exporting ? 'Exporting…' : 'Export as RO-Crate' }}
               </Button>
               <Button v-else variant="outline" size="sm" @click="downloadRunRecord"><Download class="h-3.5 w-3.5" /> Download the run record</Button>
               <span v-if="exportError || recordError" class="text-destructive">{{ exportError || recordError }}</span>

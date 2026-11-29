@@ -1,7 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import * as Mock from '@/lib/distributedMock'
 import * as Distribution from '@/lib/distribution'
 import { button, compileClientComponent, element, flush, mountApp, moduleDefault } from '@/test/clientRender'
 
@@ -34,7 +33,6 @@ const component = compileClientComponent(new URL('./JoinDialog.vue', import.meta
     useRealmNodes: () => ({ nodes: ref([{ nodeId: 'n3', kind: 'server', location: 'Giessen', reachable: true }]) }),
   },
   '@/composables/useSetChanges': { useSetChanges: () => ({ busy: ref(false), failure: ref(null), join }) },
-  '@/lib/distributedMock': Mock,
   '@/lib/distribution': Distribution,
 })
 
@@ -70,7 +68,7 @@ describe('join dialog', () => {
 
   it('sends the range behaviour chosen in the advanced options', async () => {
     const root = await render()
-    await (element(root, (node) => node.props['data-select-option'] === 'Range request behaviour of this node:fill first').props.onClick as () => void)()
+    await (element(root, (node) => node.props['data-select-option'] === 'Range request behavior of this node:fill first').props.onClick as () => void)()
     await flush()
     await (button(root, 'Add node').props.onClick as () => Promise<void>)()
 

@@ -5,6 +5,7 @@ import { computed, defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as DeletionOptions from '@/lib/deletion/options'
+import * as TablesLib from '@/lib/api/tables'
 import * as DeletionRequest from '@/lib/deletion/request'
 import * as ObjectVersions from '@/lib/objectVersions'
 import * as Utils from '@/lib/utils'
@@ -401,15 +402,15 @@ describe('Data Manager versions and restore', () => {
     expect(objectBrowserSource).toContain('fileRows(visibleObjects.value, deletedRows.value)')
     expect(objectBrowser.template).toContain('>Deleted</Badge>')
     expect(objectBrowser.template).toContain('label="Restore"')
-    // Unavailable on a bucket held by another node, with the reason in its place.
-    expect(listBar.template).toContain(':disabled="Boolean(remoteNodeId)"')
-    expect(listBar.template).toContain('Only on the node that holds this bucket.')
+    // Left out on a bucket held by another node.
+    expect(listBar.template).toContain('v-if="!remoteNodeId"')
+    expect(listBar.template).not.toContain(':disabled="Boolean(remoteNodeId)"')
   })
 
   it('keeps the open file and its section in the route', () => {
     expect(functionSource(managerSource, 'openDetails')).toContain('object: object.key')
     expect(functionSource(managerSource, 'openDetails')).toContain('query.tab = tab')
-    expect(managerSource).toContain("const DETAIL_TABS = ['general', 'preview', 'versions', 'storage']")
+    expect(managerSource).toContain("const DETAIL_TABS = ['general', 'preview', 'versions', 'storage', 'table']")
     // Preview is a mode of the same dialog, so it is not one of the tabs.
     expect(details.template).toContain('<TabsTrigger value="general">General</TabsTrigger>')
     expect(details.template).toContain('<TabsTrigger value="versions">Versions</TabsTrigger>')
@@ -445,6 +446,7 @@ const deleteDialogComponent = compileClientComponent(
     vue: VueRuntime,
     '@/lib/utils': Utils,
     '@/lib/deletion/options': DeletionOptions,
+    '@/lib/api/tables': TablesLib,
     '@/lib/deletion/request': DeletionRequest,
     '@/lib/objectVersions': ObjectVersions,
     '@/lib/storageDeletion': {
@@ -582,5 +584,26 @@ describe('Data Manager deletion from the object row', () => {
 
     expect(deleteObject).toHaveBeenCalledWith('reef', 'raw/reads.fastq', null)
     expect(request.value).toBeNull()
+  })
+})
+
+describe('Data Manager folders in table buckets', () => {
+  it('makes a folder only in a bucket its node names as ordinary, checked again before the write', () => {
+    const create = functionSource(dataManagerSource, 'createFolder')
+    const kindCheck = create.indexOf("bucketKind.value !== 'ordinary'")
+    const reread = create.indexOf('const confirmed = await reloadBucketKind()')
+    const recheck = create.indexOf('if (!same()) return')
+    const write = create.indexOf('await s3.createFolder(target.bucket, target.prefix, target.name, target.node)')
+
+    expect(kindCheck).toBeGreaterThan(0)
+    expect(reread).toBeGreaterThan(kindCheck)
+    expect(recheck).toBeGreaterThan(reread)
+    expect(write).toBeGreaterThan(recheck)
+    // The write follows the kind that lookup confirmed, not a value another read left behind.
+    expect(create.indexOf("if (confirmed !== 'ordinary')")).toBeGreaterThan(recheck)
+    // The write goes to the node, group, session and dialog it was asked in.
+    for (const part of ['target.node === remoteNodeId.value', 'target.group === activeGroupId.value', 'target.epoch === sessionEpoch.value', 'target.run === folderRun', 'newFolderOpen.value']) {
+      expect(create).toContain(part)
+    }
   })
 })

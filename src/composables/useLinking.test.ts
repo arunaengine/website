@@ -81,6 +81,6 @@ describe('linkFailure', () => {
     expect(linkFailure(new ApiError(409, 'x', 'link_conflict'))).toBe('This login is already linked to another account here.')
     expect(linkFailure(new ApiError(403, 'x', 'link_refused'))).toContain('Log in here again')
     expect(linkFailure(new ApiError(500, 'x'))).toBe('Linking failed. Try again.')
-    expect(linkFailure(new HandshakeError('closed', 'x'))).toBe('Linking cancelled.')
+    expect(linkFailure(new HandshakeError('closed', 'x'))).toBe('Linking canceled.')
   })
 })

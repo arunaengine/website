@@ -35,5 +35,5 @@ export async function removeBucket(
     client,
   )
   if (status?.state === 'failed') throw new Error(status.error?.message ?? 'The deletion failed.')
-  if (status?.state === 'cancelled') throw new Error('The deletion was cancelled.')
+  if (status?.state === 'cancelled') throw new Error('The deletion was canceled.')
 }

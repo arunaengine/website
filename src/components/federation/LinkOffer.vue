@@ -38,7 +38,7 @@ function linkHere() {
       <h2 id="link-offer-title" class="text-sm font-semibold text-foreground">
         {{ offer.accountHint ? 'You may already have an account here.' : 'Do you have an account here too?' }}
       </h2>
-      <p class="text-xs text-muted-foreground">Log in to link it.</p>
+      <p class="text-xs text-muted-foreground">Sign in to link it.</p>
     </div>
     <Button size="sm" @click="linkHere">Link to my account here</Button>
     <Button size="sm" variant="ghost" @click="dismissLinkOffer">Not now</Button>

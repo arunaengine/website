@@ -21,7 +21,7 @@ export function nodeActivity(node: Pick<RealmNodeInfo, 'info'>): string | null {
 }
 
 const jobLabels: Record<string, string> = {
-  import_rocrate: 'Importing records',
+  import_rocrate: 'Importing datasets',
   export_rocrate: 'Exporting a dataset',
   staging: 'Importing files',
   copy_object: 'Copying data',
@@ -29,7 +29,7 @@ const jobLabels: Record<string, string> = {
   execution: 'Running a workflow',
   probe: 'Checking the node',
   backend_import: 'Importing storage files',
-  harvest: 'Harvesting records',
+  harvest: 'Harvesting datasets',
   write_run_crate: 'Writing run record',
   register_identifiers: 'Registering identifiers',
   mint_persistent_id: 'Creating a persistent ID',

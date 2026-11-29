@@ -165,8 +165,8 @@ async function confirm() {
           :title="searchable ? 'No datasets match the search.' : 'Type at least two characters to search the realm.'"
         />
       </div>
-      <p v-if="!searchable" class="text-xs text-muted-foreground">
-        Showing the pages loaded so far. Search to reach every dataset in the realm.
+      <p v-if="!searchable || candidates.length" class="text-xs text-muted-foreground">
+        {{ searchable ? 'Showing the first results. Refine the search to narrow them.' : 'Showing the datasets loaded so far.' }}
       </p>
 
       <Notice v-if="searchError || resolveError || error" tone="error">

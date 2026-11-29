@@ -22,9 +22,13 @@ const activeCount = computed(
   () => queue.items.value.filter((item) => item.state === 'queued' || item.state === 'uploading').length,
 )
 const overallProgress = computed(() => {
-  const active = queue.items.value.filter((item) => item.state === 'queued' || item.state === 'uploading')
-  if (!active.length) return null
-  return Math.round(active.reduce((sum, item) => sum + item.progress, 0) / active.length)
+  if (!activeCount.value) return null
+  // Finished files count at 100 while listed, so the number does not drop when one finishes.
+  const active = queue.items.value.filter((item) => item.state !== 'error' && item.state !== 'canceled')
+  // Weighted by size, so a large file counts for its bytes; empty files fall back to the average.
+  const bytes = active.reduce((sum, item) => sum + item.size, 0)
+  if (!bytes) return Math.round(active.reduce((sum, item) => sum + item.progress, 0) / active.length)
+  return Math.round(active.reduce((sum, item) => sum + item.size * item.progress, 0) / bytes)
 })
 
 // Auto-clear: a row that reaches 'done' disappears a few seconds later.
@@ -139,7 +143,7 @@ function transferVariant(item: UploadQueueItem): BadgeVariant {
           v-if="item.overwrite && item.state !== 'error' && item.state !== 'canceled'"
           class="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
         >
-          <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing object
+          <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing file
         </p>
         <p
           v-if="item.error"

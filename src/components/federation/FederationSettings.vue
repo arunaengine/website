@@ -174,7 +174,7 @@ async function save() {
         </div>
       </div>
       <fieldset class="space-y-2">
-        <legend class="mb-1.5 text-xs font-medium text-foreground">Who may log in from other realms</legend>
+        <legend class="mb-1.5 text-xs font-medium text-foreground">Who may sign in from other realms</legend>
         <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="none" /> Nobody</label>
         <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="only" /> Only these realms</label>
         <div v-if="mode === 'only'" class="ml-6 space-y-2">
@@ -199,7 +199,7 @@ async function save() {
         </div>
         <label class="flex items-start gap-2.5 text-sm">
           <input v-model="mode" type="radio" value="any" class="mt-1" />
-          <span>Any realm<span class="block text-xs text-muted-foreground">Anyone with a realm can log in here.</span></span>
+          <span>Any realm<span class="block text-xs text-muted-foreground">Anyone with a realm can sign in here.</span></span>
         </label>
       </fieldset>
       <Notice v-if="failure" tone="error">{{ failure }}</Notice>

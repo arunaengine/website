@@ -3,7 +3,7 @@
 import Badge from '@/components/ui/Badge.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { useRealmNodes, type RealmNodeDisplay } from '@/composables/useRealmNodes'
-import { membersFor, type MemberDraft, type PresetId } from '@/lib/distributedMock'
+import { membersFor, type MemberDraft, type PresetId } from '@/lib/distribution'
 import { formatBytes } from '@/lib/utils'
 
 const props = defineProps<{ modelValue: MemberDraft[]; preset: PresetId }>()

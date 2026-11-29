@@ -92,6 +92,6 @@ export function providerStatus(
   if (provider.status === 'ready') return { label: 'Ready', tone: 'done' }
   if (provider.status === 'error') return { label: 'Failed test', tone: 'failed' }
   return provider.kind === 'chatgpt'
-    ? { label: 'Pending login', tone: 'progress' }
+    ? { label: 'Pending sign-in', tone: 'progress' }
     : { label: 'Needs key', tone: 'attention' }
 }

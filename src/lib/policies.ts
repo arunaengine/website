@@ -103,8 +103,8 @@ export interface DryRunRequest {
   group_id?: string
 }
 
-/** PascalCase on the wire, unlike a stored policy's lowercase `kind`. */
-export type TraceResult = 'Passed' | 'Denied' | 'SkippedDisabled' | 'Error'
+/** snake_case on the wire, while the trace's `kind` stays PascalCase. */
+export type TraceResult = 'passed' | 'denied' | 'skipped_disabled' | 'error'
 
 export interface TraceEntry {
   scope: string
@@ -175,10 +175,10 @@ export function toWirePolicy(policy: Policy): Policy {
 }
 
 const TRACE_LABELS: Record<TraceResult, string> = {
-  Passed: 'passed',
-  Denied: 'denied',
-  SkippedDisabled: 'skipped (disabled)',
-  Error: 'error (denies)',
+  passed: 'passed',
+  denied: 'denied',
+  skipped_disabled: 'skipped (disabled)',
+  error: 'error (denies)',
 }
 
 export function traceLabel(result: TraceResult): string {

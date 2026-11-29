@@ -2,7 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
 import * as Utils from '@/lib/utils'
-import { compileClientComponent, element, mountApp } from '@/test/clientRender'
+import { compileClientComponent, element, mountApp, nodes } from '@/test/clientRender'
 
 const Slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const radix = {
@@ -41,5 +41,12 @@ describe('dialog content', () => {
     expect(dialog).not.toContain('sm:w-full')
     const footer = String(element(root, (node) => node.tag === 'div' && String(node.props.class).includes('sticky')).props.class)
     expect(footer.split(' ')).toEqual(expect.arrayContaining(['sticky', 'bottom-0', 'bg-[var(--dialog-surface)]']))
+  })
+
+  it('puts the attributes of its caller on the dialog, not on the portal', async () => {
+    const { root } = await mountApp(defineComponent(() => () => h(DialogContent, { id: 'picker', 'data-tutorial': 'input-picker' })))
+    const dialog = element(root, (node) => node.tag === 'section')
+    expect([dialog.props.id, dialog.props['data-tutorial']]).toEqual(['picker', 'input-picker'])
+    expect(nodes(root).filter((node) => node.props.id === 'picker')).toHaveLength(1)
   })
 })

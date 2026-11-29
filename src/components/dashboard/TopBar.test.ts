@@ -6,6 +6,7 @@ import * as NodeDisplay from '@/components/nodes/node-display'
 import * as Utils from '@/lib/utils'
 import { button, click, compileClientComponent, content, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
+const writableGroups = ref([{ group_id: 'g1' }])
 const push = vi.fn()
 let currentRoute: Record<string, unknown> = { fullPath: '/app' }
 const signOut = vi.fn(async () => undefined)
@@ -58,6 +59,7 @@ const TopBar = compileClientComponent(new URL('./TopBar.vue', import.meta.url), 
   '@/composables/useFederation': { homeRealmLabel: (id: string, own: string) => (id.endsWith(`@${own}`) ? null : 'Giessen Data') },
   '@/composables/useRealm': { useRealm: () => ({ realm: ref({ shortName: 'Testrealm' }), role: ref('realm-member') }) },
   '@/composables/useTheme': { useTheme: () => ({ isDark: ref(false), toggleTheme: vi.fn() }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: writableGroups }) },
   '@/composables/useAruna': {
     useAruna: () => ({ currentUser, authError: ref(null), loading: ref(false) }),
   },
@@ -114,8 +116,8 @@ describe('portal chrome', () => {
       ['Upload files', { name: 'buckets', query: { addData: '1' } }],
       ['New bucket', { name: 'buckets', query: { create: 'bucket' } }],
       ['New run', { name: 'compute-new' }],
-      ['Create dataset', { name: 'dataset-new' }],
-      ['Create group', { name: 'groups', query: { create: 'group' } }],
+      ['New dataset', { name: 'dataset-new' }],
+      ['New group', { name: 'groups', query: { create: 'group' } }],
     ]
     for (const [label, target] of targets) {
       await click(button(mounted.root, label))
@@ -141,6 +143,19 @@ describe('portal chrome', () => {
     expect(content(mounted.root)).toContain('New bucket')
     expect(content(mounted.root)).not.toContain('New run')
     mounted.app.unmount()
+  })
+
+  it('offers only New group to a person who may write in no group', async () => {
+    writableGroups.value = []
+    try {
+      const mounted = await mountApp(TopBar)
+      const text = content(mounted.root)
+      for (const label of ['Upload files', 'New bucket', 'New run', 'New dataset']) expect(text).not.toContain(label)
+      expect(text).toContain('New group')
+      mounted.app.unmount()
+    } finally {
+      writableGroups.value = [{ group_id: 'g1' }]
+    }
   })
 
   it('offers no Add menu without a user', async () => {
@@ -189,6 +204,15 @@ describe('portal chrome', () => {
     mounted.app.unmount()
   })
 
+  it('opens the Access tab of the settings from the account menu', async () => {
+    const mounted = await mountApp(TopBar)
+
+    await click(button(mounted.root, 'Access'))
+
+    expect(push).toHaveBeenCalledWith({ name: 'settings', query: { tab: 'access' } })
+    mounted.app.unmount()
+  })
+
   it('sends a sign-out back to the landing page', async () => {
     const mounted = await mountApp(TopBar)
 
@@ -205,7 +229,7 @@ describe('desktop chrome', () => {
     const mounted = await mountApp(TopBar, { props: { variant: 'desktop' } })
     const html = content(mounted.root)
 
-    expect(html).toContain('Create dataset')
+    expect(html).toContain('New dataset')
     expect(html).toContain('online')
     expect(html.indexOf('online')).toBeLessThan(html.indexOf('context switcher'))
     expect(html).not.toContain('Testrealm')

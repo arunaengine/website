@@ -41,7 +41,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
     <SectionHeading id="recent-runs-heading" title="Recent runs" :icon="History">
       <template #actions>
         <slot name="actions">
-          <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute' }">All runs</RouterLink></Button>
+          <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>
         </slot>
       </template>
     </SectionHeading>

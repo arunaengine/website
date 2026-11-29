@@ -5,7 +5,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketJob } from '@/lib/api'
 import type { UsageParts } from '@/composables/useBucketUsage'
-import { Database, Files, FolderSync, Globe, HardDrive, Link2, Network, Package, Pin, Server, TriangleAlert } from '@lucide/vue'
+import { Database, Files, FolderSync, Globe, HardDrive, Link2, Network, Package, Pin, Server, Table2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -43,6 +43,8 @@ const props = withDefaults(
     parts?: UsageParts | null
     /** The bucket is a database; it shows the database icon. */
     database?: boolean
+    /** The bucket holds Iceberg tables; it shows the table icon. */
+    table?: boolean
     /** Render as a combobox option (role/aria-selected). */
     option?: boolean
     /** Open on mousedown so combobox rows beat the input blur. */
@@ -73,6 +75,7 @@ const props = withDefaults(
     facts: null,
     parts: null,
     database: false,
+    table: false,
     option: false,
     openOnMousedown: false,
     pinnable: true,
@@ -86,6 +89,9 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 
 const realmNodes = useRealmNodes()
+
+// A long name keeps its end in view, so a cut falls in the middle.
+const nameParts = computed(() => (props.bucket.length > 16 ? [props.bucket.slice(0, -8), props.bucket.slice(-8)] : [props.bucket, '']))
 
 // "A", "A and B", "A, B and C".
 const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? ''))
@@ -165,7 +171,8 @@ function onClick() {
     @pointercancel="endPress"
     @contextmenu="pressed && $event.preventDefault()"
   >
-    <component :is="database ? Database : Package" class="mt-0.5 h-4 w-4 shrink-0" :class="database ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
+    <Table2 v-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
+    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
         <Tooltip v-if="$slots.tooltip" side="right">
@@ -173,11 +180,11 @@ function onClick() {
             type="button"
             :role="option ? 'option' : undefined"
             :aria-selected="option ? highlighted : undefined"
-            class="min-w-0 truncate text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
+            class="flex min-w-0 text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
             :class="active ? 'font-medium' : ''"
             @mousedown="onMousedown"
             @click="onClick"
-          >{{ bucket }}</button>
+          ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
           <template #content><slot name="tooltip" /></template>
         </Tooltip>
         <button
@@ -185,11 +192,11 @@ function onClick() {
           type="button"
           :role="option ? 'option' : undefined"
           :aria-selected="option ? highlighted : undefined"
-          class="min-w-0 truncate text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
+          class="flex min-w-0 text-left text-sm text-foreground outline-none after:absolute after:inset-0 after:content-['']"
           :class="active ? 'font-medium' : ''"
           @mousedown="onMousedown"
           @click="onClick"
-        >{{ bucket }}</button>
+        ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
         <BucketJobLabel v-if="job" :job="job" class="relative" />
         <TriangleAlert
           v-if="degraded"

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as Utils from '@/lib/utils'
 import * as StateBadge from '@/lib/stateBadge'
 import * as DeletionOptions from '@/lib/deletion/options'
+import * as TablesLib from '@/lib/api/tables'
 import * as ObjectVersions from '@/lib/objectVersions'
 import {
   click,
@@ -55,6 +56,7 @@ const panel = compileClientComponent(new URL('./ObjectVersionsPanel.vue', import
   '@/lib/stateBadge': StateBadge,
   '@/lib/deletion/options': DeletionOptions,
   '@/lib/objectVersions': ObjectVersions,
+  '@/lib/api/tables': TablesLib,
   '@/composables/useS3': {
     S3ContextMismatchError,
     S3SessionUnavailableError,
@@ -106,7 +108,7 @@ const older = {
   lastModified: new Date('2026-01-01T00:00:00Z'),
 }
 
-async function render(versions: unknown[], nodeId: string | null = null) {
+async function render(versions: unknown[], nodeId: string | null = null, extra: Record<string, unknown> = {}) {
   listObjectVersions.mockResolvedValue({ versions, truncated: false })
   const requests: unknown[] = []
   const host = defineComponent({
@@ -116,6 +118,7 @@ async function render(versions: unknown[], nodeId: string | null = null) {
         bucket: 'reef',
         objectKey: 'a.txt',
         nodeId,
+        ...extra,
         onDelete: (request: unknown) => requests.push(request),
       }),
   })
@@ -170,6 +173,22 @@ describe('object versions panel', () => {
       expect.objectContaining({ option: 'make-current', versionId: '01OLDER00000', isCurrent: false }),
       expect.objectContaining({ option: 'delete-version', versionId: '01CURRENT000', isCurrent: true }),
     ])
+  })
+
+  it('offers a table bucket only the delete of a release crate version, as its node allows', async () => {
+    const crate = { ...older, key: '_releases/lab/samples/v1.rocrate.json' }
+    const release = await render([crate], null, { objectKey: crate.key, bucketKind: 'table' })
+    expect(actions(release.root)).toContain('Delete this version…')
+    expect(actions(release.root)).not.toContain('Make current')
+
+    const file = await render([current, older], null, { objectKey: '_tables/lab/samples/u/data/a.parquet', bucketKind: 'table' })
+    expect(actions(file.root)).not.toContain('Delete this version…')
+    expect(actions(file.root)).not.toContain('Make current')
+
+    // A bucket whose kind its node has not named offers no change at all.
+    const unknown = await render([current, older], null, { bucketKind: null })
+    expect(actions(unknown.root)).not.toContain('Delete this version…')
+    expect(actions(unknown.root)).not.toContain('Make current')
   })
 
   it('reloads when the parent bumps the revision', async () => {

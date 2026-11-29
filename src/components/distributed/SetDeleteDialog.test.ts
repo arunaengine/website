@@ -1,7 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import * as MockData from '@/lib/distributedMockData'
 import * as Distribution from '@/lib/distribution'
 import * as Preflight from '@/composables/useSetPreflight'
 import { button, compileClientComponent, content, element, mountApp, moduleDefault, typeValue } from '@/test/clientRender'
@@ -41,7 +40,6 @@ const component = compileClientComponent(new URL('./SetDeleteDialog.vue', import
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id, isLocalNode: (id: string) => id === 'n1' }) },
   '@/composables/useSetChanges': { useSetChanges: () => ({ busy: ref(false), failure: ref(null), remove }) },
   '@/composables/useSetPreflight': { coverageNotes: Preflight.coverageNotes, excludedNotes: Preflight.excludedNotes, useSetPreflight: (_bucket: unknown, node: { value: string | null }) => ((askedNode = node), lookup) },
-  '@/lib/distributedMockData': MockData,
   '@/lib/distribution': Distribution,
 })
 

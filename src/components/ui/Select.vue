@@ -45,11 +45,15 @@ const forwarded = useForwardPropsEmits(props, emits)
 const emptyValue = '\u0000empty'
 const hasEmptyOption = computed(() => props.options.some((option) => option.value === ''))
 const itemValue = (value: string) => (value === '' && hasEmptyOption.value ? emptyValue : value)
-const rootProps = computed(() => ({
-  ...forwarded.value,
-  modelValue: props.modelValue === '' && hasEmptyOption.value ? emptyValue : props.modelValue,
-  'onUpdate:modelValue': (value: string) => emits('update:modelValue', value === emptyValue ? '' : value),
-}))
+// Only the root's own props go to it: inside a form it hands the rest to a native <select>.
+const rootProps = computed(() => {
+  const { options: _options, placeholder: _placeholder, class: _class, invalid: _invalid, ariaLabel: _ariaLabel, label: _label, raised: _raised, ...root } = forwarded.value
+  return {
+    ...root,
+    modelValue: props.modelValue === '' && hasEmptyOption.value ? emptyValue : props.modelValue,
+    'onUpdate:modelValue': (value: string) => emits('update:modelValue', value === emptyValue ? '' : value),
+  }
+})
 const triggerClasses = computed(() =>
   cn(
     'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-field px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring',

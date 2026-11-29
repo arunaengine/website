@@ -43,10 +43,9 @@ import { referenceSourceLabel, referenceSourceName, type ReferenceSourceGroup } 
 import { bindSource, type BindSource } from '@/lib/bindSource'
 import { isDesktop } from '@/lib/desktop'
 import type { SyncedFolder } from '@/lib/deviceApi'
-import { mockEnabled } from '@/lib/distributedMock'
-import { exampleListing, mockBucket } from '@/lib/distributedMockData'
 import { parseArunaArn, prefixesOverlap, syncBucketKey } from '@/lib/sync'
 import { dataWatchPathPrefix, s3EndpointNodeId } from '@/lib/watches'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 
 interface BucketSyncInfo {
   outgoing: number
@@ -326,7 +325,8 @@ export function useDataManager() {
         return router.replace({ query: { ...route.query, group: selectedGroupId.value } })
       })
     } catch (err) {
-      contextError.value = s3ErrorMessage(err)
+      // fetch rejects with a TypeError when no answer came at all; the heading names the node.
+      contextError.value = err instanceof TypeError ? 'The node did not answer. Retry when it is back.' : s3ErrorMessage(err)
     } finally {
       contextBusy.value = false
       failedContextKey = contextReady.value ? null : key
@@ -591,7 +591,7 @@ export function useDataManager() {
     const id = ++recentCheckId
     for (const entry of unlistedRecents(groupRecents.value, buckets.value.map((item) => item.name))) {
       try {
-        await s3.headBucket(entry.bucket)
+        await s3.headBucket(entry.bucket, entry.nodeId)
       } catch (err) {
         if (id === recentCheckId && isS3BucketMissingError(err)) shortcuts.remove(entry.bucket, null)
       }
@@ -621,8 +621,8 @@ export function useDataManager() {
   const selection = useBrowserSelection({
     folders: visibleFolders,
     objects: computed(() => visibleObjects.value.filter((object) => !hiddenObjectKeys.value.has(object.key))),
-    canSelectObject: (key) => s3.canWrite(bucket.value, key, remoteNodeId.value),
-    canSelectFolder: (prefix) => s3.canDeletePrefix(bucket.value, prefix, remoteNodeId.value),
+    canSelectObject: (key) => !kindWriteReason.value && s3.canWrite(bucket.value, key, remoteNodeId.value),
+    canSelectFolder: (prefix) => !kindWriteReason.value && s3.canDeletePrefix(bucket.value, prefix, remoteNodeId.value),
   })
   const {
     selectedObjectKeys,
@@ -703,7 +703,7 @@ export function useDataManager() {
   // Deleting the delete marker moves the head back to the newest stored
   // version: the restore is one call and needs no confirmation.
   async function restoreObject(entry: DeletedObjectEntry) {
-    if (!s3.canWrite(bucket.value, entry.key, remoteNodeId.value)) return
+    if (kindWriteReason.value || !s3.canWrite(bucket.value, entry.key, remoteNodeId.value)) return
     restoringKey.value = entry.key
     deletedError.value = null
     try {
@@ -786,22 +786,7 @@ export function useDataManager() {
 
 
   // One page at a time: the page replaces the list, and Prev or Next pick it.
-  // An example bucket of the node mock lists from static data, with or without a session.
-  const exampleOpen = computed(() => mockEnabled() && Boolean(mockBucket(bucket.value)))
-  function listExample() {
-    const page = exampleListing(bucket.value, s3Prefix.value, nameFilter.value)
-    folders.value = page.folders
-    objects.value = page.files.map((file) => ({ key: file.key, name: file.name, size: file.size, lastModified: new Date(file.modified) }))
-    nextToken.value = undefined
-    listError.value = null
-    listAuthError.value = false
-    remoteBrowseBlocked.value = false
-    listLoading.value = false
-    listedOnce.value = true
-  }
-
   async function loadObjects(renewed = false) {
-    if (exampleOpen.value) return listExample()
     if (!contextReady.value || !effectiveEndpoint.value || !bucket.value) return
     if (!s3.canRead(bucket.value, s3Prefix.value, remoteNodeId.value)) {
       listError.value = 'This session does not allow reading the selected bucket and prefix.'
@@ -977,7 +962,6 @@ export function useDataManager() {
     else pages.reset()
     if (bucket.value && contextReady.value) void loadObjects()
   })
-  watch([bucket, prefix, nameFilter, exampleOpen], () => exampleOpen.value && listExample(), { immediate: true })
 
   watch(
     () => route.query.group,
@@ -1157,18 +1141,36 @@ export function useDataManager() {
   )
   const publicAccess = usePublicAccess(activeGroupId)
   const currentBindSource = computed(() => bindSourceFor(bucket.value, remoteNodeId.value, activeGroupId.value))
+  // Files are written only to a bucket its node names as ordinary: a table bucket changes through
+  // its Iceberg catalog, and a bucket of no known kind takes no file write either.
+  const tableBuckets = useTableBuckets()
+  // A refused group list, as for a person with READ on single buckets, asks about this bucket.
+  watch(
+    () => [bucket.value, remoteNodeId.value, activeGroupId.value, tableBuckets.failure(activeGroupId.value, remoteNodeId.value)],
+    () => tableBuckets.ensureBucket(bucket.value, activeGroupId.value, remoteNodeId.value),
+    { immediate: true },
+  )
+  const bucketKind = computed(() => (bucket.value ? tableBuckets.kindOf(bucket.value, activeGroupId.value, remoteNodeId.value) : null))
+  const bucketKindFailure = computed(() => (bucket.value && !bucketKind.value ? tableBuckets.failure(activeGroupId.value, remoteNodeId.value, bucket.value) : null))
+  const kindWriteReason = computed(() => {
+    if (!bucket.value || bucketKind.value === 'ordinary') return null
+    if (bucketKind.value === 'table') return 'A table bucket changes through its Iceberg catalog, not by file.'
+    return bucketKindFailure.value
+      ? 'Whether this bucket holds tables could not be read, so files cannot be changed here.'
+      : 'Checking whether this bucket holds tables.'
+  })
   const canWriteCurrentPrefix = computed(() =>
-    exampleOpen.value ||
     Boolean(
       contextReady.value &&
         bucket.value &&
+        !kindWriteReason.value &&
         s3.canWritePrefix(bucket.value, s3Prefix.value, remoteNodeId.value),
     ),
   )
   const writeRestrictionMessage = computed(() =>
     canWriteCurrentPrefix.value
       ? null
-      : 'This session is read-only for the selected bucket or prefix. Upload, create, and delete actions are unavailable.',
+      : kindWriteReason.value ?? 'This session is read-only for the selected bucket or prefix. Upload, create, and delete actions are unavailable.',
   )
 
   // Canonical data watch prefix for the browsed bucket/prefix. It uses the
@@ -1219,6 +1221,7 @@ export function useDataManager() {
   function captureUploadContext(files: File[]): UploadContext | null {
     if (!contextReady.value || !effectiveEndpoint.value || !bucket.value || !activeGroupId.value) return null
     if (
+      kindWriteReason.value ||
       files.some((file) =>
         !s3.canWrite(bucket.value, `${s3Prefix.value}${file.name}`, remoteNodeId.value),
       )
@@ -1291,7 +1294,7 @@ export function useDataManager() {
 
   // The open file and its tab live in the route (`?object=&tab=`), so a details
   // view is a link a person can share or reload into.
-  const DETAIL_TABS = ['general', 'preview', 'versions', 'storage'] as const
+  const DETAIL_TABS = ['general', 'preview', 'versions', 'storage', 'table'] as const
   const detailsKey = computed(() => routeString(route.query.object))
   const detailsTab = computed(() => {
     const value = routeString(route.query.tab)
@@ -1644,6 +1647,10 @@ export function useDataManager() {
     download,
     canWriteCurrentPrefix,
     writeRestrictionMessage,
+    bucketKind,
+    bucketKindFailure,
+    kindWriteReason,
+    reloadBucketKind: () => tableBuckets.reloadBucket(bucket.value, activeGroupId.value, remoteNodeId.value),
     watchPathPrefix,
     uploadRestrictionError,
     requestUpload,

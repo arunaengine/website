@@ -11,7 +11,6 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import Notice from '@/components/ui/Notice.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import LocalNodeDetails from '@/components/nodes/LocalNodeDetails.vue'
@@ -20,6 +19,7 @@ import LocationAggregates from '@/components/placement/LocationAggregates.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import { givenName, isDegradedStatus, nodeName, nodeOnline, statusProblem } from '@/components/nodes/node-display'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
+import { cardLead, promotionNote, promotionScope, promotionStage, rememberPromotion } from '@/components/nodes/promotion'
 import { useAruna } from '@/composables/useAruna'
 import { useRefresh } from '@/composables/useRefresh'
 import { useNodeNames } from '@/composables/useNodeNames'
@@ -27,7 +27,7 @@ import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { onWake, POLL_SLOW_MS } from '@/lib/poll'
 import { aggregateByLocation } from '@/lib/placement'
-import { errorMessage, formatBytes, formatClock, formatNumber, relativeTime } from '@/lib/utils'
+import { errorMessage, formatBytes, formatClock, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
 import type { RealmNodeInfo } from '@/lib/api'
 import type { RealmView } from '@/composables/aruna/realm'
 import { isDesktop } from '@/lib/desktop'
@@ -38,7 +38,7 @@ import { useFirstPaint } from '@/composables/useFirstPaint'
 
 const route = useRoute()
 const router = useRouter()
-const { realm, realmInfo, nodeInfo, usageInfo, apiBaseUrl, currentUser, loadInfo, sessionEpoch, loadRealmView, isRealmAdmin } = useAruna()
+const { realm, realmInfo, nodeInfo, usageInfo, apiBaseUrl, authToken, currentUser, loadInfo, sessionEpoch, loadRealmView, isRealmAdmin } = useAruna()
 const { renameNode } = useNodeNames()
 const rename = computed(() => (isRealmAdmin.value ? renameNode : undefined))
 
@@ -110,7 +110,10 @@ async function probeRealmNodes() {
   // immediately instead of waiting out an offline node's timeout.
   await Promise.all(
     targets.map(async ({ id, base }) => {
-      const probe = await probeNode(base)
+      const epoch = sessionEpoch.value
+      const probe = await probeNode(base, authToken.value)
+      // A probe of an earlier sign-in carries that session's usage, so it is dropped.
+      if (epoch !== sessionEpoch.value) return
       probes.value = { ...probes.value, [id]: probe }
     }),
   )
@@ -250,6 +253,18 @@ const realmApi = computed(() => {
   return (management && nodeApiBase(management)) || realmInfo.value?.management_urls?.[0] || null
 })
 
+// Where a promotion stands on each card: the realm's list, the node's own answer, this browser's note.
+const promotionKey = computed(() => promotionScope(realmInfo.value?.realm_id, currentUser.value?.id))
+function actsAs(node: RealmNodeInfo): boolean | null {
+  const capability = probeFor(node)?.info?.node.capabilities
+  return capability ? capability === 'management' : null
+}
+const cardLeadOf = (node: RealmNodeInfo) => cardLead(node, promotionStage(node.kind, actsAs(node), promotionNote(promotionKey.value, node.node_id)))
+// A node that answers as a management node finished its promotion; its note is done.
+watch(probes, () => {
+  for (const node of infraNodes.value) if (actsAs(node)) rememberPromotion(promotionKey.value, node.node_id, null)
+})
+
 const cardNodes = computed(() =>
   [...panelInfra.value].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.node_id.localeCompare(b.node_id)),
 )
@@ -270,7 +285,7 @@ function closeNode() {
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
           <span v-if="localPeerId" class="inline-flex items-center gap-1.5"><Server class="size-4" />Served by <RouterLink :to="nodeQuery(localPeerId)" class="hover:underline">{{ ownRecord ? nodeName(ownRecord) : 'this node' }}</RouterLink></span>
-          <span class="inline-flex items-center gap-1.5">Realm id<InfoHint :label="realm.id" name="Realm id" /><CopyButton :value="realm.id" label="Copy realm id" /></span>
+          <span class="inline-flex items-center gap-1.5">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
           <span class="inline-flex items-center gap-1.5 tabular-nums"><Clock class="size-4" />Updated {{ lastUpdatedLabel }}</span>
         </span>
       </template>
@@ -329,8 +344,8 @@ function closeNode() {
         </OverviewCell>
         <OverviewCell v-if="usageInfo" label="This node" :icon="HardDrive" :to="localPeerId ? { name: 'node', params: { nodeId: localPeerId } } : undefined">
           <template #value>{{ formatBytes(usageInfo.stored_bytes ?? 0) }}</template>
-          <template #unit>stored</template>
-          <span><Files /><b>{{ formatNumber(usageInfo.objects) }}</b> objects</span>
+          <template #unit>on disk</template>
+          <span><Files /><b>{{ formatNumber(usageInfo.objects) }}</b> files</span>
           <span v-if="usageInfo.stored_blobs != null"><Copy /><b>{{ formatNumber(usageInfo.stored_blobs) }}</b> physical blob locations</span>
           <span><Package /><b>{{ formatNumber(usageInfo.buckets) }}</b> buckets</span>
         </OverviewCell>
@@ -358,6 +373,8 @@ function closeNode() {
             :local-node-id="localPeerId"
             details
             :rename="rename"
+            :lead="cardLeadOf"
+            :stale="Boolean(statusError)"
             @details="openNode"
           />
         </div>
@@ -399,6 +416,6 @@ function closeNode() {
       </section>
       </template>
     </div>
-    <NodeDialog v-if="openNodeId" :node-id="openNodeId" @close="closeNode" />
+    <NodeDialog v-if="openNodeId" :node-id="openNodeId" :stale="Boolean(statusError)" @close="closeNode" />
   </div>
 </template>

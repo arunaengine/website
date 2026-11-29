@@ -3,6 +3,7 @@
 // form the cell shows. Its outputs land in the notebook's workspace bucket.
 import { buildRunTask, runExecutor, runResources } from '@/lib/runTask'
 import { captureOutput } from '@/lib/tes'
+import { gbToGib, gibToGb } from '@/lib/utils'
 import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
 import { defaultPlacement, isNativeBlocked, tesFormToExecutionRequest } from '@/lib/nativeSubmit'
 import type { SubmitExecutionRequest } from '@/lib/jobs'
@@ -76,7 +77,7 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
     outputs: draft.outputs
       .filter((row) => row.path.trim() && row.key.trim() && bucket)
       .map((row) => captureOutput(row.path.trim(), bucket, row.key.trim())),
-    resources: runResources({ cpuCores: draft.cpuCores, ramGb: draft.ramGb, diskGb: '' }),
+    resources: runResources({ cpuCores: draft.cpuCores, ramGb: draft.ramGb.trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
   })
   const mapping = tesFormToExecutionRequest({
     groupId: context.groupId,
@@ -102,7 +103,7 @@ export function pipelineDraftFrom(source: string): PipelineDraft {
   draft.image = typeof request.image === 'string' ? request.image : ''
   draft.command = quoteCommand(Array.isArray(request.command) ? request.command.map((arg) => String(arg ?? '')) : [])
   draft.cpuCores = request.cpu_cores === undefined ? '' : String(request.cpu_cores)
-  draft.ramGb = request.ram_bytes === undefined ? '' : String(request.ram_bytes / 1_000_000_000)
+  draft.ramGb = request.ram_bytes === undefined ? '' : String(gbToGib(request.ram_bytes / 1e9))
   draft.inputs = (Array.isArray(request.inputs) ? request.inputs : []).map((input) => ({
     bucket: String(input?.bucket ?? ''),
     key: String(input?.key ?? ''),

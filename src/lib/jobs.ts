@@ -2,7 +2,9 @@ import { ApiError, apiRequest, apiUrl, type ApiClientOptions } from './api'
 import { fetchWithRetry } from './fetch'
 import type { BadgeVariant } from '@/components/nodes/node-display'
 import { stateVariant } from './stateBadge'
-import { errorMessage } from './utils'
+import { STATE_WORDS } from './terms'
+import { formatCount } from './formatCount'
+import { errorMessage, formatBytes } from './utils'
 
 // Durable background jobs, verified against aruna api/src/routes/jobs.rs and
 // core/src/structs/job.rs. The surface is owner-scoped and rejects
@@ -21,6 +23,10 @@ export type JobState =
   | 'succeeded'
   | 'failed'
   | 'cancelled'
+  | 'not_run'
+
+/** Why a holder cancelled a job that expired without an outcome; it is not a failure. */
+export type JobExpiryReason = 'retention' | 'stale_spec' | 'budget_used'
 
 export interface JobProgressResponse {
   current: number
@@ -131,11 +137,13 @@ export interface JobStatusResponse {
   job_id: string // ULID
   // JobKind::name(): probe | execution | write_run_crate | terminal_cleanup |
   // staging | import_rocrate | export_rocrate | harvest | mint_persistent_id |
-  // storage_purge. Kept open for new kinds.
+  // storage_purge | copy_object | register_identifiers | backend_import |
+  // webhook_delivery | email_delivery | plugin_work. Kept open for new kinds.
   kind: string
   state: JobState
   attempts: number
   cancel_requested: boolean
+  expiry_reason?: JobExpiryReason
   created_at: string // RFC3339
   updated_at: string
   finished_at?: string
@@ -159,6 +167,16 @@ export interface JobStatusResponse {
   family?: JobFamilyResponse
   /** API URL of the node that owns an owner-routed job; absent when not known. */
   owner_node_url?: string
+  // The fields below come from api/src/jobs.rs; an older node leaves them out.
+  /** The group an execution job runs for; absent for other jobs. */
+  group_id?: string
+  /** The node that holds the job, or for a distributed job the node of its latest execution. */
+  node_id?: string
+  started_at?: string
+  /** `bucket_key` while the job is `awaiting_key`. */
+  waiting_for?: string
+  /** Whether the caller may cancel and delete the job. */
+  writable?: boolean
 }
 
 /** A locked bucket a job needs; an unlock of it lets the job go on. */
@@ -179,6 +197,8 @@ export interface ListJobsParams {
   limit?: number
   cursor?: string
   state?: JobState
+  /** Lists only the child tasks of this workflow run, which are left out otherwise. */
+  workflow_run?: string
 }
 
 export type JobAuditScope = 'family' | 'submission'
@@ -279,7 +299,7 @@ export interface GetJobAuditParams {
 export function listJobs(params: ListJobsParams, client: ApiClientOptions): Promise<JobListResponse> {
   return apiRequest<JobListResponse>(
     '/compute/jobs',
-    { query: { limit: params.limit, cursor: params.cursor, state: params.state } },
+    { query: { limit: params.limit, cursor: params.cursor, state: params.state, workflow_run: params.workflow_run } },
     client,
   )
 }
@@ -711,27 +731,29 @@ export const JOB_STATE_ORDER: JobState[] = [
   'succeeded',
   'failed',
   'cancelled',
+  'not_run',
 ]
 
 // JobState::is_terminal().
-const JOB_TERMINAL_STATES: ReadonlySet<JobState> = new Set<JobState>(['succeeded', 'failed', 'cancelled'])
+const JOB_TERMINAL_STATES: ReadonlySet<JobState> = new Set<JobState>(['succeeded', 'failed', 'cancelled', 'not_run'])
 
 export function isTerminalJobState(state: JobState): boolean {
   return JOB_TERMINAL_STATES.has(state)
 }
 
 const JOB_STATE_LABEL: Record<JobState, string> = {
-  queued: 'Queued',
+  queued: STATE_WORDS.queued,
   awaiting_key: 'Waiting for a key',
   claimed: 'Claimed',
   preparing: 'Preparing',
   ready: 'Ready',
-  running: 'Running',
-  cancelling: 'Cancelling',
+  running: STATE_WORDS.running,
+  cancelling: STATE_WORDS.cancelling,
   indeterminate: 'Indeterminate',
-  succeeded: 'Succeeded',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
+  succeeded: STATE_WORDS.completed,
+  failed: STATE_WORDS.failed,
+  cancelled: STATE_WORDS.cancelled,
+  not_run: 'Not run',
 }
 
 // Colours come from the shared state vocabulary.
@@ -744,7 +766,7 @@ export const JOB_STATE_META = Object.fromEntries(
 
 const JOB_KIND_LABEL: Record<string, string> = {
   probe: 'Probe',
-  execution: 'Execution',
+  execution: 'Tool run',
   write_run_crate: 'Write run dataset',
   terminal_cleanup: 'Terminal cleanup',
   staging: 'Staging',
@@ -753,6 +775,12 @@ const JOB_KIND_LABEL: Record<string, string> = {
   harvest: 'Harvest',
   mint_persistent_id: 'Mint persistent id',
   storage_purge: 'Permanent deletion',
+  copy_object: 'Copy data',
+  register_identifiers: 'Register identifiers',
+  backend_import: 'Import storage files',
+  webhook_delivery: 'Webhook delivery',
+  email_delivery: 'Email delivery',
+  plugin_work: 'Plugin work',
 }
 
 /** What a job list calls the row: a notebook session by name, else its kind. */
@@ -769,10 +797,11 @@ export function jobKindLabel(kind: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : kind
 }
 
-// "12 / 40 steps" with a known total, "12 steps" without one.
+// "12 / 40 steps" with a known total, "12 steps" without one; bytes read "593.1 MiB / 2.4 GiB".
 export function formatJobProgress(progress: JobProgressResponse): string {
   const { current, total, unit } = progress
-  return total != null ? `${current} / ${total} ${unit}` : `${current} ${unit}`
+  if (unit === 'bytes') return total != null ? `${formatBytes(current)} / ${formatBytes(total)}` : formatBytes(current)
+  return total != null ? `${formatCount(current)} / ${formatCount(total)}\u00a0${unit}` : `${formatCount(current)}\u00a0${unit}`
 }
 
 // null when the total is unknown or zero; callers skip the bar then.

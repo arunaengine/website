@@ -1,0 +1,456 @@
+<script setup lang="ts">
+// The settings of one node of the workflow, in the shared centered modal. A step has four tabs:
+// its parameters, its software environment, its resources and placement, and how it runs and
+// caches. A workflow input or output has its own short form. Changes apply on Done.
+import { computed, ref, shallowRef, watch } from 'vue'
+import Button from '@/components/ui/Button.vue'
+import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
+import Badge from '@/components/ui/Badge.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
+import Notice from '@/components/ui/Notice.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
+import Select from '@/components/ui/Select.vue'
+import Switch from '@/components/ui/Switch.vue'
+import Tabs from '@/components/ui/Tabs.vue'
+import TabsContent from '@/components/ui/TabsContent.vue'
+import TabsList from '@/components/ui/TabsList.vue'
+import TabsTrigger from '@/components/ui/TabsTrigger.vue'
+import Textarea from '@/components/ui/Textarea.vue'
+import { languageLabel, type EdamFormat } from '@/lib/api/workflows'
+import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
+import {
+  inputId,
+  isInputNode,
+  isOutputNode,
+  renameInput,
+  renameStep,
+  SCATTER_MODES,
+  type ComposedModel,
+  type ModelInput,
+  type ScatterMode,
+  type StepSettings,
+} from '@/lib/workflows/composedModel'
+import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
+import type { JsonObject } from '@/lib/workflows/yamlText'
+import { Plus, X } from '@lucide/vue'
+
+const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy; formats?: readonly EdamFormat[] | null }>()
+const emit = defineEmits<{
+  (e: 'update:open', value: boolean): void
+  (e: 'apply', model: ComposedModel, moved?: { from: string; to: string }): void
+  (e: 'remove', id: string): void
+}>()
+
+const step = computed(() => props.model.steps.find((entry) => entry.id === props.nodeId) ?? null)
+const input = computed(() => (props.nodeId && isInputNode(props.nodeId) ? props.model.inputs.find((entry) => entry.id === props.nodeId) ?? null : null))
+const output = computed(() => (props.nodeId && isOutputNode(props.nodeId) ? props.model.outputs.find((entry) => entry.id === props.nodeId) ?? null : null))
+
+const tab = ref('parameters')
+const stepId = ref('')
+const parameters = shallowRef<JsonObject>({})
+const parametersText = ref('{}')
+const parametersError = ref<string | null>(null)
+// Extra arguments, one row each and kept exactly; the step keeps what it read until a row changes.
+const extraRows = ref<string[]>([])
+const extraStart = ref<string[]>([])
+const extraReplaced = ref(false)
+const settings = ref<StepSettings>({})
+const environment = ref<'container' | 'conda'>('container')
+const showHidden = ref(false)
+const inputDraft = shallowRef<ModelInput | null>(null)
+function patchInput(patch: Partial<ModelInput>) {
+  if (inputDraft.value) inputDraft.value = { ...inputDraft.value, ...patch }
+}
+const inputName = ref('')
+const inputNameError = ref<string | null>(null)
+const chosenFormats = ref<string[]>([])
+const formatSearch = ref('')
+const formatPage = ref(1)
+const formatPageSize = ref(10)
+const knownFormat = (code: string) => props.formats?.some((row) => row.id === termId(code)) ?? true
+const foundFormats = computed(() => {
+  const wanted = formatSearch.value.trim().toLowerCase()
+  return (props.formats ?? []).filter((row) => !chosenFormats.value.some((code) => termId(code) === row.id)
+    && (!wanted || row.label.toLowerCase().includes(wanted) || row.id.toLowerCase().includes(wanted)))
+})
+const shownFormats = computed(() => foundFormats.value.slice((formatPage.value - 1) * formatPageSize.value, formatPage.value * formatPageSize.value))
+const outputDescription = ref('')
+const renameError = ref<string | null>(null)
+
+watch(() => [props.open, props.nodeId], () => {
+  if (!props.open) return
+  tab.value = 'parameters'
+  renameError.value = null
+  parametersError.value = null
+  showHidden.value = false
+  if (step.value) {
+    stepId.value = step.value.id
+    parameters.value = { ...(step.value.parameters ?? {}) }
+    parametersText.value = JSON.stringify(step.value.parameters ?? {}, null, 2)
+    extraRows.value = [...(step.value.extraArgs ?? [])]
+    extraStart.value = [...extraRows.value]
+    extraReplaced.value = false
+    settings.value = { ...step.value.settings }
+    environment.value = step.value.settings.conda && !step.value.settings.container ? 'conda' : 'container'
+  }
+  if (input.value) {
+    inputDraft.value = { ...input.value }
+    inputName.value = input.value.name
+    inputNameError.value = null
+    chosenFormats.value = [...input.value.formats]
+    formatSearch.value = ''
+    formatPage.value = 1
+  }
+  if (output.value) outputDescription.value = output.value.description ?? ''
+}, { immediate: true })
+
+// ── Parameters ───────────────────────────────────────────────────────────────
+
+const schema = computed(() => {
+  const value = step.value?.card?.parameters
+  return value && typeof value === 'object' ? (value as Schema) : null
+})
+const fields = computed<FormField[]>(() => (schema.value ? leafFields(buildForm(schema.value, parameters.value)).filter((field) => field.pointer !== '') : []))
+const shownFields = computed(() => fields.value.filter((field) => showHidden.value || !field.hidden))
+const hiddenCount = computed(() => fields.value.filter((field) => field.hidden).length)
+const extraUnread = computed(() => Boolean(step.value && step.value.extraArgs === undefined && step.value.raw.extra_args !== undefined && !extraReplaced.value))
+const extraShown = computed(() => Boolean(step.value?.card?.runsCommand || step.value?.raw.extra_args !== undefined))
+// A known tool without its own command takes none; its imported ones may only be removed.
+const extraAddable = computed(() => !step.value?.card || Boolean(step.value.card.runsCommand))
+function setExtra(index: number, value: string) {
+  extraRows.value = extraRows.value.map((word, at) => (at === index ? value : word))
+}
+
+function fieldText(field: FormField): string {
+  const value = valueAt(parameters.value, field.pointer)
+  if (value === undefined || value === null) return ''
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
+
+function setField(field: FormField, value: unknown) {
+  parameters.value = setValue(parameters.value, field.pointer, value) as JsonObject
+}
+
+function choiceOptions(field: FormField) {
+  return [{ value: '', label: field.default !== undefined ? `Default (${String(field.default)})` : 'Not set' },
+    ...(field.choices ?? []).map((choice, index) => ({ value: String(index), label: String(choice) }))]
+}
+
+function choiceValue(field: FormField): string {
+  const at = (field.choices ?? []).findIndex((choice) => choice === valueAt(parameters.value, field.pointer))
+  return at >= 0 ? String(at) : ''
+}
+
+const PLACEHOLDERS: Partial<Record<FormField['kind'], string>> = {
+  file: 'Path or address of a file',
+  directory: 'Path or address of a folder',
+  path: 'Path of a file or folder',
+  pattern: 'Glob, like *.fastq.gz',
+  'sample-sheet': 'Path of a CSV or TSV sample sheet',
+}
+
+// ── Settings ─────────────────────────────────────────────────────────────────
+
+function numberOf(value: string | number): number | undefined {
+  const text = String(value).trim()
+  if (!text) return undefined
+  const number = Number(text)
+  return Number.isFinite(number) && number >= 0 ? number : undefined
+}
+
+function setNumber(key: keyof StepSettings, value: string | number) {
+  settings.value = { ...settings.value, [key]: numberOf(value) }
+}
+
+function setText(key: 'container' | 'conda' | 'node' | 'site', value: string | number) {
+  const text = String(value).trim()
+  settings.value = { ...settings.value, [key]: text || undefined }
+}
+
+const SCATTER_LABELS: Record<ScatterMode, string> = {
+  none: 'No scatter',
+  dot: 'Dot product: items side by side',
+  flat_cross: 'Flat cross product: every pair, one list',
+  nested_cross: 'Nested cross product: every pair, nested lists',
+}
+const SCATTER_OPTIONS = [{ value: '', label: 'Decided by the wires' }, ...SCATTER_MODES.map((mode) => ({ value: mode, label: SCATTER_LABELS[mode] }))]
+const ENVIRONMENTS = [{ value: 'container', label: 'Container' }, { value: 'conda', label: 'Conda' }]
+const INPUT_TYPES = ['file', 'directory', 'string', 'integer', 'number', 'boolean'].map((type) => ({ value: type, label: type }))
+
+// ── Applying ─────────────────────────────────────────────────────────────────
+
+function applyStep(): ComposedModel | null {
+  if (!step.value) return null
+  let next = props.model
+  if (!schema.value) {
+    try {
+      const parsed = JSON.parse(parametersText.value || '{}')
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Parameters are a JSON object.')
+      parameters.value = parsed
+    } catch (cause) {
+      parametersError.value = cause instanceof Error ? cause.message : 'Parameters are a JSON object.'
+      tab.value = 'parameters'
+      return null
+    }
+  }
+  // The environment shown is the one kept; the other is cleared.
+  const kept: StepSettings = { ...settings.value, ...(environment.value === 'container' ? { conda: undefined } : { container: undefined }) }
+  const cleaned = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined)) as StepSettings
+  const extraChanged = extraReplaced.value || JSON.stringify(extraRows.value) !== JSON.stringify(extraStart.value)
+  const extraArgs = extraChanged ? [...extraRows.value] : step.value.extraArgs
+  next = {
+    ...next,
+    steps: next.steps.map((entry) => (entry.id === step.value!.id ? { ...entry, parameters: Object.keys(parameters.value).length ? parameters.value : undefined, extraArgs, settings: cleaned } : entry)),
+  }
+  const wanted = stepId.value.trim()
+  if (wanted !== step.value.id) {
+    const renamed = renameStep(next, step.value.id, wanted)
+    if (!renamed) {
+      renameError.value = 'Use a new id without a slash.'
+      return null
+    }
+    next = renamed
+  }
+  return next
+}
+
+function applyInput(): ComposedModel | null {
+  const draft = inputDraft.value
+  if (!draft) return null
+  const name = inputName.value.trim()
+  const taken = props.model.inputs.some((entry) => entry.id !== draft.id && entry.name === name)
+  inputNameError.value = !name ? 'Name the input.' : name.includes('/') ? 'Use a name without a slash.' : taken ? 'Another input has this name.' : null
+  if (inputNameError.value) return null
+  const next = { ...props.model, inputs: props.model.inputs.map((entry) => (entry.id === draft.id ? { ...draft, formats: [...chosenFormats.value] } : entry)) }
+  return renameInput(next, draft.id, name)
+}
+
+function applyOutput(): ComposedModel | null {
+  if (!output.value) return null
+  const description = outputDescription.value.trim() || undefined
+  return { ...props.model, outputs: props.model.outputs.map((entry) => (entry.id === output.value!.id ? { ...entry, description } : entry)) }
+}
+
+function done() {
+  const next = step.value ? applyStep() : input.value ? applyInput() : applyOutput()
+  if (!next) return
+  // A renamed step or input keeps its place on the canvas.
+  const moved = step.value && stepId.value.trim() !== step.value.id ? { from: step.value.id, to: stepId.value.trim() }
+    : input.value && inputName.value.trim() !== input.value.name ? { from: input.value.id, to: inputId(inputName.value.trim()) } : undefined
+  emit('apply', next, moved)
+  emit('update:open', false)
+}
+
+const title = computed(() => {
+  if (step.value) return `Step ${step.value.id}`
+  if (input.value) return `Input ${input.value.name}`
+  return output.value ? `Output ${output.value.name}` : 'Node'
+})
+</script>
+
+<template>
+  <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+    <template #header>
+      <DialogTitle class="font-sans tracking-normal truncate text-base font-semibold text-foreground">{{ title }}</DialogTitle>
+      <DialogDescription v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
+        {{ step.tool }}<template v-if="step.version">@{{ step.version }}</template>
+        <template v-if="step.card?.language"> · {{ languageLabel(step.card.language) }}</template>
+      </DialogDescription>
+    </template>
+
+    <div v-if="step" class="space-y-4">
+      <label class="block max-w-sm space-y-1 text-xs font-medium text-foreground">
+        Step id
+        <Input v-model="stepId" class="font-mono" :invalid="renameError ? 'error' : undefined" />
+        <span v-if="renameError" class="block text-xs font-normal text-destructive">{{ renameError }}</span>
+      </label>
+
+      <Tabs v-model="tab">
+        <TabsList>
+          <TabsTrigger value="parameters">Parameters</TabsTrigger>
+          <TabsTrigger value="environment">Environment</TabsTrigger>
+          <TabsTrigger value="resources">Resources and placement</TabsTrigger>
+          <TabsTrigger value="execution">Execution and caching</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="parameters" class="mt-4 space-y-3">
+          <template v-if="schema">
+            <p v-if="!shownFields.length" class="text-xs text-muted-foreground">This tool has no parameters.</p>
+            <div class="grid gap-3 md:grid-cols-2">
+              <label v-for="field in shownFields" :key="field.pointer" class="block space-y-1 text-xs font-medium text-foreground">
+                <span class="flex items-center gap-1.5">
+                  <span class="font-mono">{{ field.title }}</span>
+                  <span v-if="field.required" class="text-[11px] font-normal text-muted-foreground">required</span>
+                </span>
+                <Select
+                  v-if="field.kind === 'choice'"
+                  :model-value="choiceValue(field)"
+                  :options="choiceOptions(field)"
+                  :aria-label="field.title"
+                  @update:model-value="(value: string) => setField(field, value === '' ? undefined : field.choices?.[Number(value)])"
+                />
+                <span v-else-if="field.kind === 'boolean'" class="flex items-center gap-2 font-normal">
+                  <Switch :checked="valueAt(parameters, field.pointer) === true" :aria-label="field.title" @update:checked="(value: boolean) => setField(field, value)" />
+                  {{ valueAt(parameters, field.pointer) === true ? 'On' : 'Off' }}
+                </span>
+                <Input
+                  v-else
+                  :model-value="fieldText(field)"
+                  :placeholder="PLACEHOLDERS[field.kind] ?? (field.default !== undefined ? `Default ${String(field.default)}` : undefined)"
+                  :class="['file', 'directory', 'path', 'pattern', 'sample-sheet'].includes(field.kind) ? 'font-mono' : undefined"
+                  @update:model-value="(value: string | number) => setField(field, readFieldText(field.kind, String(value)))"
+                />
+                <span v-if="field.description" class="block text-[11px] font-normal text-muted-foreground">{{ field.description }}</span>
+              </label>
+            </div>
+            <Button v-if="hiddenCount" variant="ghost" size="sm" @click="showHidden = !showHidden">
+              {{ showHidden ? 'Hide expert parameters' : `Show ${hiddenCount} expert parameters` }}
+            </Button>
+          </template>
+          <template v-else>
+            <p class="text-xs text-muted-foreground">The tool names no parameter schema. Enter the parameters as JSON.</p>
+            <Textarea v-model="parametersText" class="min-h-40 font-mono text-xs" :invalid="parametersError ? 'error' : undefined" />
+            <Notice v-if="parametersError" tone="error">{{ parametersError }}</Notice>
+          </template>
+          <div v-if="extraShown" class="max-w-xl space-y-1.5 text-xs" data-extra-args>
+            <p class="font-medium text-foreground">Extra arguments</p>
+            <template v-if="extraUnread">
+              <Notice tone="warning">The text holds extra_args that is not a list of texts.</Notice>
+              <Button variant="outline" size="sm" @click="extraReplaced = true; extraRows = []">{{ extraAddable ? 'Replace with a list' : 'Remove extra_args' }}</Button>
+            </template>
+            <template v-else>
+              <ul v-if="extraRows.length" class="space-y-1.5" aria-label="Extra arguments">
+                <li v-for="(word, index) in extraRows" :key="index" class="flex items-start gap-2">
+                  <Textarea v-if="extraAddable" :model-value="word" rows="1" class="min-h-9 flex-1 py-1.5 font-mono text-xs" :aria-label="`Extra argument ${index + 1}`" @update:model-value="(value: string) => setExtra(index, value)" />
+                  <span v-else class="min-w-0 flex-1 whitespace-pre-wrap break-words rounded-md border border-border px-3 py-1.5 font-mono" :aria-label="`Extra argument ${index + 1}`">{{ word }}</span>
+                  <IconButton :label="`Remove extra argument ${index + 1}`" @click="extraRows = extraRows.filter((_, at) => at !== index)"><X class="size-3.5" /></IconButton>
+                </li>
+              </ul>
+              <p v-else class="text-muted-foreground">No extra arguments.</p>
+              <template v-if="extraAddable">
+                <Button variant="outline" size="sm" @click="extraRows = [...extraRows, '']"><Plus class="size-3.5" /> Add argument</Button>
+                <p class="text-[11px] text-muted-foreground">Each row is one argument after the command of the tool, kept exactly as typed. A row may hold several lines.</p>
+              </template>
+              <p v-else-if="extraRows.length" class="text-[11px] text-muted-foreground">This tool takes no extra arguments. Remove them before it runs.</p>
+            </template>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="environment" class="mt-4 space-y-3">
+          <OptionToggle v-model="environment" :options="ENVIRONMENTS" aria-label="Environment" />
+          <label v-if="environment === 'container'" class="block max-w-xl space-y-1 text-xs font-medium text-foreground">
+            Container image
+            <Input :model-value="settings.container ?? ''" class="font-mono" :placeholder="step.card?.image ?? 'quay.io/biocontainers/samtools:1.20'" @update:model-value="(value: string | number) => setText('container', value)" />
+            <span class="block text-[11px] font-normal text-muted-foreground">Empty keeps the image the tool names.</span>
+          </label>
+          <label v-else class="block max-w-xl space-y-1 text-xs font-medium text-foreground">
+            Conda packages or environment file
+            <Textarea :model-value="settings.conda ?? ''" class="min-h-28 font-mono text-xs" placeholder="bioconda::samtools=1.20" @update:model-value="(value: string) => setText('conda', value)" />
+          </label>
+        </TabsContent>
+
+        <TabsContent value="resources" class="mt-4">
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label class="space-y-1 text-xs font-medium text-foreground">CPUs<Input type="number" min="0" :model-value="settings.cpus ?? ''" @update:model-value="(value: string | number) => setNumber('cpus', value)" /></label>
+            <label class="space-y-1 text-xs font-medium text-foreground">Memory, GiB<Input type="number" min="0" step="0.5" :model-value="settings.memoryGib ?? ''" @update:model-value="(value: string | number) => setNumber('memoryGib', value)" /></label>
+            <label class="space-y-1 text-xs font-medium text-foreground">Disk, GiB<Input type="number" min="0" :model-value="settings.diskGib ?? ''" @update:model-value="(value: string | number) => setNumber('diskGib', value)" /></label>
+            <label class="space-y-1 text-xs font-medium text-foreground">GPUs<Input type="number" min="0" :model-value="settings.gpus ?? ''" @update:model-value="(value: string | number) => setNumber('gpus', value)" /></label>
+            <label class="space-y-1 text-xs font-medium text-foreground">Walltime, minutes<Input type="number" min="0" :model-value="settings.walltimeMinutes ?? ''" @update:model-value="(value: string | number) => setNumber('walltimeMinutes', value)" /></label>
+            <label class="space-y-1 text-xs font-medium text-foreground">Retries<Input type="number" min="0" :model-value="settings.retries ?? ''" @update:model-value="(value: string | number) => setNumber('retries', value)" /></label>
+            <label class="space-y-1 text-xs font-medium text-foreground">
+              Node
+              <Input :model-value="settings.node ?? ''" class="font-mono" placeholder="Any node" @update:model-value="(value: string | number) => setText('node', value)" />
+              <NodeLabel v-if="settings.node" :node-id="settings.node" size="sm" />
+            </label>
+            <label class="space-y-1 text-xs font-medium text-foreground">Site<Input :model-value="settings.site ?? ''" placeholder="Any site" @update:model-value="(value: string | number) => setText('site', value)" /></label>
+          </div>
+          <p class="mt-3 text-[11px] text-muted-foreground">Empty fields keep what the tool asks for. Node and site are placement hints.</p>
+        </TabsContent>
+
+        <TabsContent value="execution" class="mt-4 space-y-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="space-y-1 text-xs font-medium text-foreground">
+              Scatter
+              <Select :model-value="settings.scatter ?? ''" :options="SCATTER_OPTIONS" aria-label="Scatter" @update:model-value="(value: string) => (settings = { ...settings, scatter: (value || undefined) as ScatterMode | undefined })" />
+            </label>
+            <label class="space-y-1 text-xs font-medium text-foreground">
+              Parallel tasks
+              <Input type="number" min="1" :model-value="settings.parallelism ?? ''" placeholder="No limit" @update:model-value="(value: string | number) => setNumber('parallelism', value)" />
+            </label>
+          </div>
+          <div class="flex items-start gap-3">
+            <Switch :checked="settings.network === true" aria-label="Network access" @update:checked="(value: boolean) => (settings = { ...settings, network: value ? true : undefined })" />
+            <div class="text-xs">
+              <p class="font-medium text-foreground">Network access</p>
+              <p class="text-muted-foreground">Off by default. Without network access, the results are reused when the inputs repeat.</p>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+
+    <div v-else-if="input && inputDraft" class="grid max-w-2xl gap-3 sm:grid-cols-2">
+      <label class="space-y-1 text-xs font-medium text-foreground">
+        Name<Input v-model="inputName" aria-label="Name" @update:model-value="inputNameError = null" />
+        <span v-if="inputNameError" class="block font-normal text-destructive" data-field-problem>{{ inputNameError }}</span>
+        <span v-else class="block font-normal text-muted-foreground">Without a slash, and not used by another input.</span>
+      </label>
+      <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
+      <div class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
+        <span>Formats</span>
+        <ul v-if="chosenFormats.length" class="flex flex-wrap gap-1.5" aria-label="Chosen formats">
+          <li v-for="code in chosenFormats" :key="code" data-format>
+            <Badge :variant="knownFormat(code) ? 'secondary' : 'warn'" class="gap-1.5 font-normal">
+              <span>{{ formatLabel(code, edam) }}</span>
+              <span v-if="formatLabel(code, edam) !== termId(code)" class="font-mono text-[11px] text-muted-foreground">{{ termId(code) }}</span>
+              <span v-if="!knownFormat(code)">Not known to this node</span>
+              <button type="button" class="rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="`Remove ${formatLabel(code, edam)}`" @click="chosenFormats = chosenFormats.filter((entry) => entry !== code)"><X class="size-3" /></button>
+            </Badge>
+          </li>
+        </ul>
+        <p v-else class="font-normal text-muted-foreground">No format chosen.</p>
+        <p v-if="!formats" class="font-normal text-muted-foreground">The node's list of formats is not read.</p>
+        <template v-else>
+          <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" @update:model-value="formatPage = 1" />
+          <p v-if="!foundFormats.length" class="font-normal text-muted-foreground">No format matches.</p>
+          <ul v-else class="divide-y divide-border rounded-md border border-border" aria-label="Formats of the node">
+            <li v-for="row in shownFormats" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
+              <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-[11px] text-muted-foreground">{{ row.id }}</span></span>
+              <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
+            </li>
+          </ul>
+          <ListPager v-if="foundFormats.length > 10" v-model:page="formatPage" v-model:page-size="formatPageSize" :total="foundFormats.length" />
+        </template>
+      </div>
+      <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" />A list of items</span>
+      <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
+      <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" />Required</span>
+      <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
+    </div>
+
+    <div v-else-if="output" class="max-w-2xl space-y-3">
+      <p class="text-xs text-muted-foreground">
+        <template v-if="output.from">Publishes <span class="font-mono text-foreground">{{ output.from.node }}/{{ output.from.port }}</span>.</template>
+        <template v-else>Wire a step output into this output.</template>
+      </p>
+      <label class="block space-y-1 text-xs font-medium text-foreground">Description<Textarea v-model="outputDescription" /></label>
+    </div>
+
+    <template #footer>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <Button v-if="nodeId" variant="ghost" size="sm" class="text-destructive" @click="emit('remove', nodeId); emit('update:open', false)">
+          Remove {{ step ? 'step' : input ? 'input' : 'output' }}
+        </Button>
+        <div class="ml-auto flex gap-2">
+          <Button variant="outline" size="sm" @click="emit('update:open', false)">Cancel</Button>
+          <Button size="sm" @click="done">Done</Button>
+        </div>
+      </div>
+    </template>
+  </DetailDialog>
+</template>

@@ -24,6 +24,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { CheckCircle2, ArrowLeft, ArrowRight, FileUp, KeyRound, Lock, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useS3 } from '@/composables/useS3'
 import { useProfilePublish } from '@/composables/useProfilePublish'
 import { useProfileReferences } from '@/composables/useProfileReferences'
@@ -342,6 +343,11 @@ watch(
   { immediate: true },
 )
 
+// A viewer of the profile's group may open the builder by its address but saves nothing there.
+const writableGroups = useWorkflowGroups()
+const readOnly = computed(() => writableGroups.groups.value.some((group) => group.group_id === builder.groupId) && !writableGroups.canWrite(builder.groupId))
+const readOnlyGroup = computed(() => writableGroups.groups.value.find((group) => group.group_id === builder.groupId)?.display_name || 'this group')
+
 // A page can open before the group list arrives, so fill the default once it does.
 watch(groups, (available) => {
   if (!builder.groupId && available.length) builder.groupId = available[0].id
@@ -451,6 +457,7 @@ async function submit() {
         <Button variant="ghost" size="sm" @click="dismissIntro">Got it</Button>
       </Notice>
 
+      <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
       <WizardSteps :steps="steps" :current="step - 1" />
 
       <div class="surface space-y-4 p-5">
@@ -536,12 +543,12 @@ async function submit() {
             />
           </div>
           <div>
-            <label class="text-xs font-medium text-muted-foreground">Prefix</label>
+            <label class="text-xs font-medium text-muted-foreground">Folder</label>
             <Input
               class="mt-1"
               :model-value="destPrefix"
               placeholder="profiles/slug"
-              aria-label="Publish destination prefix"
+              aria-label="Publish destination folder"
               @update:model-value="(value: string | number) => onDestPrefixInput(String(value))"
             />
           </div>
@@ -566,7 +573,7 @@ async function submit() {
             Next <ArrowRight class="h-3.5 w-3.5" />
           </Button>
           <Button
-            v-else
+            v-else-if="!readOnly"
             data-tour="profile-create" data-tutorial="profile-create"
             :disabled="blockers.length > 0 || publishing"
             @click="submit"

@@ -1,32 +1,22 @@
 <script setup lang="ts">
 // The nodes a bucket is stored on, who writes which part, and how reads and updates work.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import AdmissionRetry from '@/components/distributed/AdmissionRetry.vue'
 import BucketActions from '@/components/distributed/BucketActions.vue'
 import DegradedNotice from '@/components/distributed/DegradedNotice.vue'
 import DeletionNotice from '@/components/distributed/DeletionNotice.vue'
 import TransferStatus from '@/components/distributed/TransferStatus.vue'
 import MemberTable from '@/components/distributed/MemberTable.vue'
-import MockNotice from '@/components/distributed/MockNotice.vue'
 import RangeTable from '@/components/distributed/RangeTable.vue'
 import RowList from '@/components/distributed/RowList.vue'
 import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
 import Notice from '@/components/ui/Notice.vue'
-import OptionToggle from '@/components/ui/OptionToggle.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import StatCard from '@/components/ui/StatCard.vue'
-import { presetById, stamp } from '@/lib/distributedMock'
-import { degradedRanges, isDeleting, openTransfers, type DistributedBucket } from '@/lib/distribution'
+import { degradedRanges, isDeleting, openTransfers, presetById, stamp, type DistributedBucket } from '@/lib/distribution'
 
 const props = defineProps<{ bucket: DistributedBucket; admin?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ (e: 'reload'): void }>()
-
-// The example data can be viewed as a group admin or as a member.
-const viewer = ref('admin')
-const VIEWERS = [
-  { value: 'admin', label: 'Group admin' },
-  { value: 'member', label: 'Group member' },
-]
 
 const degraded = computed(() => degradedRanges(props.bucket))
 // A node that does not report a setting leaves its row out.
@@ -52,10 +42,6 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
       <template v-if="bucket.live">
         <RefreshButton :busy="Boolean(busy)" class="ml-auto" @click="emit('reload')" />
       </template>
-      <template v-else>
-        <MockNotice />
-        <OptionToggle v-model="viewer" :options="VIEWERS" aria-label="View as" class="ml-auto" />
-      </template>
     </div>
     <div class="grid gap-3 sm:grid-cols-3">
       <StatCard label="State" :value="state" />
@@ -79,7 +65,7 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
       </header>
       <div class="space-y-3 p-5">
         <MemberTable :bucket="bucket" />
-        <BucketActions :bucket="bucket" :admin="bucket.live ? Boolean(admin) : viewer === 'admin'" @changed="emit('reload')" />
+        <BucketActions :bucket="bucket" :admin="Boolean(admin)" @changed="emit('reload')" />
       </div>
     </section>
     <section class="surface">

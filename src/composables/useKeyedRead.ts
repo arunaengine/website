@@ -23,7 +23,7 @@ export const POLL_MS = 15_000
 /** A newer read, a cancel or a session change ended this one. */
 export class ReadEndedError extends Error {
   constructor() {
-    super('The read was cancelled.')
+    super('The read was canceled.')
     this.name = 'ReadEndedError'
   }
 }

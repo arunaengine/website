@@ -45,6 +45,11 @@ export function proxyFetch(context: ModelContext): typeof globalThis.fetch {
   }
 }
 
+/** The proxy's absolute address: the model libraries refuse a relative API base like `/api/v1`. */
+export function proxyAddress(apiBaseUrl: string, providerId: string): string {
+  return new URL(assistantProxyBaseUrl(apiBaseUrl, providerId), window.location.origin).href
+}
+
 /**
  * The model the chat loop talks to. ChatGPT rides the OpenAI responses model
  * because the proxy exposes only `/responses` for it; every other kind speaks
@@ -55,7 +60,7 @@ export function buildModel(
   modelId: string,
   context: ModelContext,
 ): LanguageModel {
-  const proxy = assistantProxyBaseUrl(context.apiBaseUrl, provider.provider_id)
+  const proxy = proxyAddress(context.apiBaseUrl, provider.provider_id)
   const fetch = proxyFetch(context)
 
   if (provider.kind === 'anthropic') {

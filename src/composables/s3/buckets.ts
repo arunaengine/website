@@ -22,6 +22,23 @@ export async function listBuckets(): Promise<BucketEntry[]> {
     .map((bucket) => ({ name: bucket.Name as string, createdAt: bucket.CreationDate }))
 }
 
+/**
+ * Every bucket of the reference's group on its node, page by page, through that node's own
+ * session. A page token the node hands back twice ends the read with an error, never a loop.
+ */
+export async function listGroupBuckets(reference: S3SessionReference): Promise<BucketEntry[]> {
+  const found: BucketEntry[] = []
+  let token: string | undefined
+  do {
+    const response = await client(reference.nodeId, reference).send(new ListBucketsCommand({ ContinuationToken: token }))
+    for (const bucket of response.Buckets ?? []) if (bucket.Name) found.push({ name: bucket.Name, createdAt: bucket.CreationDate })
+    const next = response.ContinuationToken || undefined
+    if (next && next === token) throw new Error('The node answered the same page of buckets twice.')
+    token = next
+  } while (token)
+  return found
+}
+
 /** Resolves when the bucket exists; a missing one rejects with a not-found error. */
 export async function headBucket(bucket: string, nodeId?: string | null): Promise<void> {
   await client(nodeId).send(new HeadBucketCommand({ Bucket: bucket }))

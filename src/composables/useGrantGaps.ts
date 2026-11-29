@@ -4,8 +4,7 @@
 import { ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import type { DistributedResponse } from '@/lib/api'
-import { grantGap } from '@/lib/distributedMock'
-import { grantTargets } from '@/lib/distribution'
+import { grantGap, grantTargets } from '@/lib/distribution'
 
 export interface GrantGap {
   bucket: string

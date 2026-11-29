@@ -3,7 +3,7 @@
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import Select from '@/components/ui/Select.vue'
-import { roleLabel, STRATEGIES, type DataStrategy, type MemberDraft, type PresetId } from '@/lib/distributedMock'
+import { roleLabel, STRATEGIES, type DataStrategy, type MemberDraft, type PresetId } from '@/lib/distribution'
 
 const props = defineProps<{ modelValue: MemberDraft[]; preset: PresetId }>()
 const emit = defineEmits<{ (e: 'update:modelValue', value: MemberDraft[]): void }>()

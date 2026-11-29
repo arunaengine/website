@@ -22,8 +22,6 @@ import { useSearchSettings } from '@/composables/useSearchSettings'
 import { OBJECT_SEARCH_MODE_LABELS, useUnifiedSearch } from '@/composables/useUnifiedSearch'
 import { isLeafFile } from '@/lib/dataEntities'
 import { targetKey, type DatabaseRow } from '@/lib/databases'
-import { mockEnabled } from '@/lib/distributedMock'
-import { searchFiles } from '@/lib/distributedMockData'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { ArrowRight, Search, Settings2, X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
@@ -144,21 +142,11 @@ const items = computed<QuickItem[]>(() => [
     routeQuery: { group: row.ownerGroup },
     database: row,
   })),
-  // Files of the example buckets (node mock).
-  ...(mockEnabled() ? searchFiles(q.value) : []).map((file): QuickItem => ({
-    key: `m:${file.key}`,
-    section: 'files',
-    title: file.title,
-    subtitle: file.subtitle,
-    routeName: 'bucket',
-    routeParams: { bucketId: file.bucket },
-    routeQuery: { object: file.title },
-  })),
   ...quickGroups.value.map((group): QuickItem => ({
     key: `g:${group.group_id}`,
     section: 'groups',
     title: group.display_name,
-    routeName: 'groups',
+    routeName: 'group',
     routeParams: { id: group.group_id },
   })),
   ...quickUsers.value.map((user): QuickItem => ({
@@ -582,7 +570,7 @@ onBeforeUnmount(() => {
                   @mousedown.prevent
                   @click="openSearchPage"
                 >
-                  See all results for "{{ q }}" in Search <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
+                  See all results for "{{ q }}" in Datasets <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
                 </button>
                 <div
                   v-if="quickCoverageShown"

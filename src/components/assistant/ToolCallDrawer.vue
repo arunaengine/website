@@ -39,7 +39,7 @@ const open = ref(false)
 const changesOpen = ref(false)
 
 const changesLabel = computed(() => {
-  const first = callSummary(changes.value[0].name, changes.value[0].input)
+  const first = changes.value[0].title ?? callSummary(changes.value[0].name, changes.value[0].input)
   if (changes.value.length === 1) return first
   return `${changes.value.length} changes, starting with ${first.charAt(0).toLowerCase()}${first.slice(1)}`
 })

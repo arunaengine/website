@@ -51,6 +51,12 @@ export function tesAddress(apiBase: string | null | undefined): string | null {
   }
 }
 
+/** Where workflow engines send whole runs: the GA4GH WES facade under the node's API base. */
+export function wesAddress(apiBase: string | null | undefined): string | null {
+  const tes = tesAddress(apiBase)
+  return tes ? tes.replace(/\/ga4gh\/tes\/v1$/, '/ga4gh/wes/v1') : null
+}
+
 export function toolSnippet(tool: ToolId, address: string | null, key: ToolKey | null, assistant?: string | null): string {
   const where = address ?? ADDRESS_PLACEHOLDER
   const id = key?.accessKeyId ?? KEY_ID_PLACEHOLDER

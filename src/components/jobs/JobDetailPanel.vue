@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -16,16 +17,26 @@ import JobKeyWait from '@/components/jobs/JobKeyWait.vue'
 import JobReportPanel from '@/components/jobs/JobReportPanel.vue'
 import JobStateBadge from '@/components/jobs/JobStateBadge.vue'
 import StopSharing from '@/components/federation/StopSharing.vue'
-import { useJobDetail } from '@/composables/useJobs'
+import { JOB_CLIENT, useJobDetail } from '@/composables/useJobs'
+import { useAruna } from '@/composables/useAruna'
+import { localNodeId, nodeApiBase } from '@/composables/s3/endpoints'
 import { formatJobProgress, isTerminalJobState, jobLabel, jobProgressPercent } from '@/lib/jobs'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { Ban, History } from '@lucide/vue'
 
-const props = defineProps<{ jobId: string; open: boolean }>()
+// `nodeId` names the node that holds the job, so the details are read there; none is the connected node.
+// `label` names the job where its record cannot, such as the build of an applet's draft.
+const props = defineProps<{ jobId: string; open: boolean; nodeId?: string | null; label?: string | null }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'changed'): void }>()
 
-const { job, loadState, loadError, lastPollError, cancelling, cancelError, load, cancel } = useJobDetail(() =>
-  props.open && props.jobId ? props.jobId : null,
+const { authToken } = useAruna()
+const remote = props.nodeId && props.nodeId !== localNodeId() ? props.nodeId : null
+const remoteClient = remote ? () => ({ baseUrl: nodeApiBase(remote) ?? '', token: authToken.value }) : null
+// The audit, the report and the artifacts below read the same node.
+if (remoteClient) provide(JOB_CLIENT, remoteClient)
+const { job, loadState, loadError, lastPollError, cancelling, cancelError, load, cancel } = useJobDetail(
+  () => (props.open && props.jobId ? props.jobId : null),
+  remoteClient ? { client: remoteClient } : {},
 )
 
 const progressPercent = computed(() => (job.value ? jobProgressPercent(job.value.progress) : null))
@@ -71,9 +82,10 @@ async function confirmCancel() {
   <DetailDialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle class="sr-only">Details</DialogTitle>
+      <DialogDescription class="sr-only">Progress, result and errors of this system job.</DialogDescription>
       <div v-if="job" class="space-y-2">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ jobLabel(job) }}</h2>
+          <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ label || jobLabel(job) }}</h2>
           <JobStateBadge :state="job.state" />
           <Badge v-if="job.cancel_requested && !terminal" variant="warn">cancel requested</Badge>
         </div>

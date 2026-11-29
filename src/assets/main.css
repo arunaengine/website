@@ -364,6 +364,19 @@
 }
 
 @layer utilities {
+  /* Below 640 px each row of a .data-table-stack becomes a stack of values, each named by its
+     cell's data-label, so the table never scrolls sideways. */
+  @media (width < 40rem) {
+    table.data-table-stack, .data-table-stack > tbody, .data-table-stack > tbody > tr, .data-table-stack > tbody > tr > td {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .data-table-stack > thead { display: none; }
+    .data-table-stack > tbody > tr { padding-block: 0.5rem; }
+    .data-table-stack > tbody > tr > td { height: auto; padding-block: 0.25rem; border-bottom: 0; overflow-wrap: anywhere; }
+    .data-table-stack > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; @apply type-label font-sans; }
+  }
   /* Subtle brand gradient: hero, splash and page-header accents only */
   .wash-primary {
     background-image: radial-gradient(

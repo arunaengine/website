@@ -10,6 +10,7 @@ import { destroyClients, dropClients } from './cache'
 import { connectedEndpoint, endpointForNode, localNodeId, nodeApiBase } from './endpoints'
 import { S3SessionUnavailableError, s3ErrorMessage } from './errors'
 import { formatClock } from '@/lib/utils'
+import { ownRolesAllowWrite, ownRolesWrite } from '@/lib/groupAdmin'
 
 export interface S3Key {
   accessKeyId: string
@@ -46,7 +47,7 @@ export interface S3SessionReference {
   accessKeyId: string
 }
 
-const { authToken, apiBaseUrl, currentUser, nodeInfo, realmInfo } = useAruna()
+const { authToken, apiBaseUrl, currentUser, nodeInfo, realmInfo, userInfo } = useAruna()
 
 const STORAGE_KEY = 'aruna.s3Key'
 
@@ -514,6 +515,21 @@ function sessionForNode(nodeId?: string | null): PortalS3Session | null {
   return requiredNodeId === session.issuerNodeId ? session : null
 }
 
+/** WRITE on the group's data root on one node through the person's own roles, as jobs need. */
+export function canWriteGroup(groupId: string | null | undefined, nodeId?: string | null): boolean {
+  const realmId = realmInfo.value?.realm_id ?? nodeInfo.value?.node.realm_id
+  const node = normalizeNodeId(nodeId ?? null)
+  const group = userInfo.value?.groups.find((entry) => entry.group_id === groupId)
+  return Boolean(realmId && node && group && ownRolesAllowWrite(group.roles, `/${realmId}/g/${groupId}/data/${node}`))
+}
+
+// A portal session carries no restrictions on the node, which checks each write against the
+// person's roles; a viewer's session reads only.
+function roleWrites(session: PortalS3Session, path: string): boolean {
+  const group = userInfo.value?.groups.find((entry) => entry.group_id === session.groupId)
+  return Boolean(group && ownRolesWrite(group.roles, path))
+}
+
 export function canAccess(
   required: 'read' | 'write',
   bucket: string,
@@ -523,7 +539,8 @@ export function canAccess(
   const session = sessionForNode(nodeId)
   if (!session) return false
   const path = permissionPath(session, bucket, key)
-  return path ? s3RestrictionsAllowPath(session.restrictions, path, required) : false
+  if (!path || (required === 'write' && !roleWrites(session, path))) return false
+  return s3RestrictionsAllowPath(session.restrictions, path, required)
 }
 
 function restrictionScope(pattern: string): { root: string; recursive: boolean } {
@@ -535,9 +552,9 @@ function restrictionScope(pattern: string): { root: string; recursive: boolean }
 export function canWritePrefix(bucket: string, prefix: string, nodeId?: string | null): boolean {
   const session = sessionForNode(nodeId)
   if (!session) return false
-  if (!session.restrictions.length) return true
   const path = permissionPath(session, bucket, prefix.replace(/\/$/, ''))
-  if (!path) return false
+  if (!path || !roleWrites(session, path)) return false
+  if (!session.restrictions.length) return true
   return session.restrictions.some((restriction) => {
     if (restriction.permission.toLowerCase() !== 'write') return false
     const scope = restrictionScope(restriction.pattern)
@@ -562,10 +579,10 @@ function restrictionIntersectsTree(pattern: string, path: string): boolean {
 export function canDeletePrefix(bucket: string, prefix: string, nodeId?: string | null): boolean {
   const session = sessionForNode(nodeId)
   if (!session) return false
-  if (!session.restrictions.length) return true
   const normalizedPrefix = prefix.replace(/\/$/, '')
   const path = permissionPath(session, bucket, normalizedPrefix)
-  if (!path) return false
+  if (!path || !roleWrites(session, path)) return false
+  if (!session.restrictions.length) return true
   const coversTree = session.restrictions.some((restriction) => {
     if (restriction.permission.toLowerCase() !== 'write' || !restriction.pattern.endsWith('/**')) {
       return false

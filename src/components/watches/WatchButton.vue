@@ -17,6 +17,7 @@ import { Bell, BellRing, Eye, EyeOff } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { ApiError } from '@/lib/api'
 import {
   eventsFor,
@@ -27,6 +28,7 @@ import {
   type WatchEventKind,
 } from '@/lib/watches'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
+import { parseArunaArn } from '@/lib/sync'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 
 // "Watch this" affordance for one canonical prefix. The surface decides the
@@ -49,6 +51,7 @@ const props = defineProps<{
 }>()
 
 const NO_SYNC_REASON = 'This folder is not the source of a sync'
+const SYNC_UNKNOWN_REASON = 'Could not check for a sync'
 
 const {
   available: watchesAvailable,
@@ -64,6 +67,7 @@ const {
 } = useWatches()
 const { myGroups, discoverableGroups, listSyncRelationships } = useAruna()
 const { shown } = usePortalFeatures()
+const realmNodes = useRealmNodes()
 const available = computed(() => watchesAvailable.value && shown('watches'))
 const { writesDisabled } = useConnectivity()
 
@@ -79,6 +83,7 @@ const dialogError = ref<string | null>(null)
 const selected = ref<WatchEventKind[]>([primaryKind.value])
 const syncSource = ref(false)
 const checkingSync = ref(false)
+const syncUnknown = ref(false)
 
 const existing = computed(() => findWatch(props.pathPrefix))
 const watching = computed(() => Boolean(existing.value))
@@ -116,7 +121,7 @@ const scopeLabel = computed(() => {
 
 const title = computed(() => {
   if (isData.value) return watching.value ? 'Watching this folder' : 'Watch this folder'
-  return watching.value ? 'Watching this path' : 'Watch this path'
+  return watching.value ? 'Watching this path for new datasets' : 'Watch this path for new datasets'
 })
 
 const description = computed(() =>
@@ -128,6 +133,7 @@ const description = computed(() =>
 function reasonFor(kind: WatchEventKind): string | null {
   if (!isSyncEventKind(kind)) return null
   if (checkingSync.value) return 'Checking the syncs of this folder…'
+  if (syncUnknown.value) return SYNC_UNKNOWN_REASON
   return syncSource.value ? null : NO_SYNC_REASON
 }
 
@@ -139,11 +145,21 @@ async function checkSyncSource() {
   const bucket = parsed.value?.bucket
   if (!isData.value || !bucket) return
   checkingSync.value = true
+  syncUnknown.value = false
+  // The node that holds the bucket knows its syncs; a node without an API URL cannot be asked.
+  const nodeId = parsed.value?.nodeId
+  const remote = Boolean(nodeId) && !realmNodes.isLocalNode(nodeId)
+  const baseUrl = remote ? realmNodes.nodeById(nodeId)?.apiBase : null
   try {
-    const relationships = await listSyncRelationships({ bucket, direction: 'out' })
-    syncSource.value = relationships.outgoing.length > 0
+    if (remote && !baseUrl) throw new Error('The node of this bucket has no API URL.')
+    const relationships = await listSyncRelationships({ bucket, direction: 'out' }, baseUrl ? { baseUrl } : {})
+    // The node files a sync's events under its source prefix, so only a sync of this folder
+    // or of a folder below it reaches a watch here.
+    const folder = parsed.value?.prefix ?? ''
+    syncSource.value = relationships.outgoing.some((rel) => parseArunaArn(rel.source)?.prefix.startsWith(folder) ?? false)
   } catch {
     syncSource.value = false
+    syncUnknown.value = true
   } finally {
     checkingSync.value = false
   }

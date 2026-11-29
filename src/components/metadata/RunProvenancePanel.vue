@@ -312,7 +312,7 @@ function groupSize(group: FileGroup): string {
                     <span v-if="!entry.nested && fileNote(entry.row, Boolean(card.place))" class="mt-0.5 block text-xs text-muted-foreground">{{ fileNote(entry.row, Boolean(card.place)) }}</span>
                     <span v-if="entry.row.servedBy" class="mt-0.5 block text-xs text-muted-foreground" :title="entry.row.servedBy">Read from {{ sourceHost(entry.row.servedBy) }}</span>
                     <span v-if="entry.row.link.kind === 'drs'" class="mt-0.5 flex items-center gap-2 text-xs">
-                      <a class="inline-flex items-center gap-1 text-primary hover:underline" :href="entry.row.link.object" target="_blank" rel="noopener noreferrer">Open the object <ExternalLinkIcon class="h-3 w-3" /></a>
+                      <a class="inline-flex items-center gap-1 text-primary hover:underline" :href="entry.row.link.object" target="_blank" rel="noopener noreferrer">Open the object</a>
                       <a class="inline-flex items-center gap-1 text-primary hover:underline" :href="entry.row.link.download" target="_blank" rel="noopener noreferrer" :aria-label="`Download ${entry.row.name}`"><Download class="h-3 w-3" /> Download</a>
                     </span>
                   </span>
@@ -328,7 +328,12 @@ function groupSize(group: FileGroup): string {
 
     <section aria-labelledby="run-ran-heading">
       <SectionHeading id="run-ran-heading" title="What ran" :icon="Terminal">
-        <template v-if="tesEnabled && run.runId && shown('compute')" #actions>
+        <template v-if="run.workflowRunId && shown('workflows')" #actions>
+          <Button variant="outline" size="sm" as-child>
+            <RouterLink :to="{ name: 'workflow-run', params: { runId: run.workflowRunId }, query: run.coordinator && !isLocalNode(run.coordinator) ? { node: run.coordinator } : {} }"><ExternalLinkIcon class="h-4 w-4" /> View workflow run</RouterLink>
+          </Button>
+        </template>
+        <template v-else-if="tesEnabled && run.runId && shown('compute')" #actions>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'task', params: { taskId: run.runId } }"><ExternalLinkIcon class="h-4 w-4" /> Open the run</RouterLink>
           </Button>

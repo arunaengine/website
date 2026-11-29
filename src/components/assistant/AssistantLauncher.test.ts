@@ -10,6 +10,7 @@ const assistantOpen = ref(false)
 const assistantPageOpen = ref(false)
 const assistantUnread = ref(0)
 const uploadQueueItems = ref<unknown[]>([])
+const assistantShown = ref(true)
 
 const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
@@ -19,6 +20,7 @@ const AssistantLauncher = compileClientComponent(new URL('./AssistantLauncher.vu
   '@/composables/assistantState': { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread },
   '@/composables/useAssistantChat': { useAssistantChat: () => ({ openPanel, closePanel }) },
   '@/composables/uploadQueueState': { uploadQueueItems },
+  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key !== 'assistant' || assistantShown.value }) },
 })
 
 beforeEach(() => {
@@ -29,6 +31,7 @@ beforeEach(() => {
   assistantPageOpen.value = false
   assistantUnread.value = 0
   uploadQueueItems.value = []
+  assistantShown.value = true
 })
 
 function launcher(root: Parameters<typeof element>[0]) {
@@ -40,6 +43,18 @@ describe('AssistantLauncher', () => {
     const mounted = await mountApp(AssistantLauncher)
     await flush()
     expect(() => launcher(mounted.root)).toThrow()
+    mounted.app.unmount()
+  })
+
+  it('follows the assistant feature of the person\'s group', async () => {
+    assistantAvailable.value = true
+    assistantShown.value = false
+    const mounted = await mountApp(AssistantLauncher)
+    await flush()
+    expect(() => launcher(mounted.root)).toThrow()
+    assistantShown.value = true
+    await flush()
+    expect(() => launcher(mounted.root)).not.toThrow()
     mounted.app.unmount()
   })
 

@@ -51,7 +51,7 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
           <th class="px-3 py-2 font-medium">By</th>
           <th v-if="showSize" class="px-3 py-2 text-right font-medium">Size</th>
           <th class="px-3 py-2 font-medium">Updated</th>
-          <th v-if="canFavourite" class="px-2 py-2"><span class="sr-only">Favourite</span></th>
+          <th v-if="canFavourite" class="px-2 py-2"><span class="sr-only">Favorite</span></th>
         </tr>
       </thead>
       <tbody>

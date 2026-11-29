@@ -1,0 +1,531 @@
+<script setup lang="ts">
+// One workflow run, live: its graph with each step's state, its tasks, outputs and inputs in
+// URL tabs, and each task in the centered task dialog. The run is read from the node that holds
+// it (?node=), or from this computer's node for a local run (?place=local). Run again opens the
+// launch page filled from this run; nothing starts from here without it.
+import { computed, onScopeDispose, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import PageHeader from '@/components/dashboard/PageHeader.vue'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import FilterChips from '@/components/ui/FilterChips.vue'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import ListShell from '@/components/ui/ListShell.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
+import Notice from '@/components/ui/Notice.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
+import Select from '@/components/ui/Select.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import { stateTone } from '@/lib/stateBadge'
+import Tabs from '@/components/ui/Tabs.vue'
+import TabsContent from '@/components/ui/TabsContent.vue'
+import TabsList from '@/components/ui/TabsList.vue'
+import TabsTrigger from '@/components/ui/TabsTrigger.vue'
+import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
+import RunComparePicker from '@/components/compute/workflows/RunComparePicker.vue'
+import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
+import WorkflowTaskDialog from '@/components/compute/workflows/WorkflowTaskDialog.vue'
+import WorkflowTimePanel from '@/components/compute/workflows/WorkflowTimePanel.vue'
+import { runGraph, type RunStepNodeData } from '@/components/compute/workflows/nodeData'
+import { saveBlob } from '@/composables/useKeyedRead'
+import { PAGE_SIZES } from '@/composables/useListPages'
+import { useWorkflowRun } from '@/composables/useWorkflowRun'
+import { askNodes, useHostNodes } from '@/components/compute/starts/nodes'
+import { sessionEpoch } from '@/composables/aruna/state'
+import { useAruna } from '@/composables/useAruna'
+import { ApiError } from '@/lib/api'
+import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
+import { autoLayout } from '@/composables/useWorkflowStudio'
+import type { WorkflowRunState } from '@/lib/api/workflows'
+import { folderRoute } from '@/lib/crate/dataIdentity'
+import { formatCount } from '@/lib/formatCount'
+import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
+import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
+import { ChevronDown, CircleCheck, Download, Ellipsis, Trash2 } from '@lucide/vue'
+
+const route = useRoute()
+const router = useRouter()
+const runId = computed(() => String(route.params.runId ?? ''))
+const node = computed(() => (typeof route.query.node === 'string' && route.query.node ? route.query.node : null))
+const local = computed(() => route.query.place === 'local')
+
+// A run lives on the node that made it. An address without ?node= asks every node that hosts
+// workflows, as the run lists do, and names the holder in the address once one has the run.
+const { realmInfo } = useAruna()
+const hosts = useHostNodes()
+const located = ref('')
+const unanswered = ref<string[]>([])
+let finding: AbortController | null = null
+async function locate() {
+  finding?.abort()
+  unanswered.value = []
+  const id = runId.value
+  if (!id || node.value || local.value) {
+    located.value = id
+    return
+  }
+  located.value = ''
+  if (!realmInfo.value) return
+  const control = (finding = new AbortController())
+  try {
+    const found = await askNodes(hosts.value, (client, _cursor, signal) => getWorkflowRunSnapshot(id, client, signal).then(
+      (snapshot) => ({ items: [snapshot] }),
+      (cause) => {
+        if (cause instanceof ApiError && cause.status === 404) return { items: [] }
+        throw cause
+      },
+    ), { epoch: sessionEpoch.value, signal: control.signal, pages: 1 })
+    if (control.signal.aborted) return
+    const holder = found.items[0]
+    if (holder?.nodeId) void router.replace({ query: { ...route.query, node: holder.nodeId } })
+    else if (holder || !found.failed.length) located.value = id
+    else unanswered.value = found.failed.map((entry) => entry.name)
+  } catch {
+    // The session ended or the address changed; the newer search answers.
+  }
+}
+watch([runId, node, local, sessionEpoch, () => Boolean(realmInfo.value), () => hosts.value.map((host) => host.nodeId).join()], () => void locate(), { immediate: true })
+onScopeDispose(() => finding?.abort())
+const run = useWorkflowRun({ runId: located, node, local })
+const snapshot = run.snapshot
+
+// ── URL state ────────────────────────────────────────────────────────────────
+
+const VIEWS = ['graph', 'tasks', 'timeline', 'outputs', 'inputs'] as const
+type View = (typeof VIEWS)[number]
+const view = computed<View>(() => VIEWS.find((entry) => entry === route.query.view) ?? 'graph')
+function setQuery(patch: Record<string, string | undefined>) {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries({ ...route.query, ...patch })) if (typeof value === 'string' && value) query[key] = value
+  void router.replace({ query })
+}
+const setView = (next: string) => setQuery({ view: next === 'graph' ? undefined : next })
+const openTaskId = computed(() => (typeof route.query.task === 'string' ? route.query.task : null))
+const openTask = (taskId: string) => setQuery({ task: taskId })
+
+// The Tasks view follows ?step= and ?state=.
+watch(() => [route.query.step, route.query.state], ([step, state]) => {
+  run.taskStep.value = typeof step === 'string' ? step : ''
+  run.taskState.value = (typeof state === 'string' ? state : '') as '' | WorkflowRunState
+}, { immediate: true })
+watch([view, () => run.loadState.value, runId], ([shown, loaded]) => {
+  if (shown === 'tasks' && loaded === 'ready') run.reloadTasks()
+}, { immediate: true })
+
+// ── Summary ──────────────────────────────────────────────────────────────────
+
+const state = computed(() => snapshot.value?.state ?? 'unknown')
+const active = computed(() => isActiveRun(state.value))
+const finished = computed(() => isFinishedRun(state.value))
+const title = computed(() => snapshot.value?.workflow_name || (snapshot.value ? `Run ${snapshot.value.run_id}` : 'Workflow run'))
+const nodes = computed(() => {
+  const seen: string[] = []
+  for (const step of snapshot.value?.steps ?? []) if (step.node_id && !seen.includes(step.node_id)) seen.push(step.node_id)
+  if (!seen.length && snapshot.value?.node_id) seen.push(snapshot.value.node_id)
+  return seen
+})
+const plan = computed(() => (snapshot.value?.plan ? planSummary(snapshot.value.plan) : null))
+const duration = computed(() => {
+  const start = snapshot.value?.created_at ? Date.parse(snapshot.value.created_at) : NaN
+  const end = snapshot.value?.finished_at ? Date.parse(snapshot.value.finished_at) : NaN
+  return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
+})
+// An older node leaves `writable` out; then the node decides on each action, as before.
+const mayAct = computed(() => snapshot.value?.writable !== false)
+const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
+const outputFolder = computed(() => {
+  const output = snapshot.value?.output
+  if (!output?.bucket || local.value) return null
+  const to = folderRoute(output.bucket, output.prefix ?? '')
+  return { text: `${output.bucket}/${output.prefix ?? ''}`, to: { ...to, query: { ...to.query, ...(output.node_id ? { node: output.node_id } : {}) } } }
+})
+// Run again fills the launch page from this run on the node that holds it.
+const againRoute = computed(() => snapshot.value && {
+  name: 'workflow-launch',
+  params: { workflowId: snapshot.value.workflow_id },
+  query: { again: snapshot.value.run_id, ...(node.value ? { node: node.value } : {}) },
+})
+const LIVE_TEXT: Record<string, string> = { connecting: 'Connecting', live: 'Live', reconnecting: 'Reconnecting', failed: 'Not live' }
+
+// ── Graph ────────────────────────────────────────────────────────────────────
+
+// The layout is kept while the set of cards stays; a state change only recolours them.
+let laid: { key: string; positions: Record<string, { x: number; y: number }> } = { key: '', positions: {} }
+function place(ids: string[], wires: Array<{ from: string; to: string }>) {
+  const key = `${ids.join('|')}#${wires.map((wire) => `${wire.from}>${wire.to}`).join('|')}`
+  if (key !== laid.key) laid = { key, positions: autoLayout(ids, wires) }
+  return laid.positions
+}
+const canvas = computed(() => (run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? [], place) : { nodes: [], edges: [] }))
+const stepNames = computed(() => (run.graph.value?.nodes ?? []).filter((entry) => entry.kind === 'step' || entry.kind === 'subworkflow').map((entry) => entry.id))
+
+function expand(step: string) {
+  setQuery({ view: 'tasks', step, state: undefined })
+}
+function openCard(data: RunStepNodeData) {
+  if (data.taskId) openTask(data.taskId)
+  else expand(data.step)
+}
+
+// ── Tasks ────────────────────────────────────────────────────────────────────
+
+const STATES = [
+  { value: '', label: 'All' },
+  { value: 'running', label: 'Running' },
+  { value: 'queued', label: 'Queued' },
+  { value: 'succeeded', label: runStateLabel('succeeded') },
+  { value: 'failed', label: 'Failed' },
+  { value: 'cancelled', label: runStateLabel('cancelled') },
+]
+const stepOptions = computed(() => [{ value: '', label: 'All steps' }, ...stepNames.value.map((name) => ({ value: name, label: name }))])
+const SIZES = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: String(size), label: String(size) }))
+const tasksState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
+  if (run.tasksError.value && !run.tasks.value.length) return 'error'
+  if (run.tasksLoading.value && !run.tasks.value.length) return 'loading'
+  return run.tasks.value.length || run.taskPage.value > 1 ? 'ready' : 'empty'
+})
+const tasksRange = computed(() => {
+  const first = (run.taskPage.value - 1) * run.taskPageSize.value + 1
+  const listed = run.tasks.value.length
+  if (!listed) return ''
+  const total = run.taskTotal.value
+  return total !== null ? `${formatCount(first)}-${formatCount(first + listed - 1)} of ${formatCount(total)}` : `${formatCount(first)}-${formatCount(first + listed - 1)}`
+})
+const taskDuration = (started?: string | null, finished?: string | null) => {
+  const start = started ? Date.parse(started) : NaN
+  const end = finished ? Date.parse(finished) : NaN
+  return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
+}
+
+// ── Outputs and inputs ───────────────────────────────────────────────────────
+
+const outputs = computed(() => snapshot.value?.outputs ?? [])
+const outputPage = ref(1)
+const outputSize = ref(10)
+const pagedOutputs = computed(() => outputs.value.length > 10 ? outputs.value.slice((outputPage.value - 1) * outputSize.value, outputPage.value * outputSize.value) : outputs.value)
+const valueRows = computed(() => Object.entries(snapshot.value?.values ?? {}).map(([name, value]) => ({ name, text: typeof value === 'string' ? value : JSON.stringify(value) })))
+const pinRows = computed(() => Object.entries(snapshot.value?.inputs ?? {}).flatMap(([name, pins]) => (Array.isArray(pins) ? pins : [pins]).map((pin) => ({ name, pin }))))
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+
+const deleting = ref(false)
+const cancelOpen = ref(false)
+async function confirmCancel() {
+  if (await run.cancel()) cancelOpen.value = false
+}
+const comparing = ref(false)
+function runAgain() {
+  if (againRoute.value) void router.push(againRoute.value)
+}
+async function resume() {
+  const next = await run.again('resume')
+  if (!next) return
+  const holder = next.node_id ?? node.value
+  void router.push({ name: 'workflow-run', params: { runId: next.run_id }, query: { ...(holder ? { node: holder } : {}), ...(local.value ? { place: 'local' } : {}) } })
+}
+async function confirmDelete() {
+  if (await run.remove()) void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' })
+}
+async function saveReport() {
+  const file = await run.report()
+  if (file) saveBlob(file.blob, file.filename)
+}
+async function saveCrate() {
+  const file = await run.crate()
+  if (file) saveBlob(file.blob, file.filename)
+}
+
+// A run of this computer reaches the group only when its owner publishes it.
+const publishing = ref(false)
+const publishTarget = ref<{ bucket: string; nodeId: string } | null>(null)
+const publishPrefix = ref('runs/')
+async function publish() {
+  if (!publishTarget.value) return
+  const done = await run.publish({ node_id: publishTarget.value.nodeId, bucket: publishTarget.value.bucket, prefix: publishPrefix.value.trim() || undefined })
+  if (done) publishing.value = false
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
+      <template v-if="snapshot" #actions>
+        <div class="flex flex-nowrap items-center gap-2">
+          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
+          <Button v-if="resumable" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="resume">Resume</Button>
+          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain">Run again</Button>
+          <!-- Delete sits in the "..." menu, as on the dataset page; on a phone Compare and the exports join it. -->
+          <Button v-if="!local" variant="outline" size="sm" class="hidden sm:inline-flex" @click="comparing = true">Compare</Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="sm" class="hidden sm:inline-flex"><Download class="size-3.5" /> Export <ChevronDown class="size-3.5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-64 p-1.5">
+              <DropdownMenuItem class="cursor-pointer" @click="saveCrate">RO-Crate metadata (JSON-LD)</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer" @click="saveReport">Report (.html file)</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <IconButton label="More actions" variant="outline" size="icon-sm" :class="finished && mayAct ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-64 p-1.5">
+              <DropdownMenuItem v-if="!local" class="cursor-pointer sm:hidden" @click="comparing = true">Compare</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveCrate">Export RO-Crate metadata (JSON-LD)</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveReport">Export report (.html file)</DropdownMenuItem>
+              <template v-if="finished && mayAct">
+                <DropdownMenuSeparator class="sm:hidden" />
+                <DropdownMenuItem class="cursor-pointer gap-2 text-destructive focus:text-destructive" @click="deleting = true"><Trash2 class="size-3.5" /> Delete run</DropdownMenuItem>
+              </template>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </template>
+    </PageHeader>
+
+    <div class="w-full space-y-5 px-4 py-6 sm:px-6">
+      <ErrorPanel v-if="unanswered.length" :message="`This run was not found on the nodes that answered. No answer from ${unanswered.join(', ')}.`" @retry="locate" />
+      <SectionSkeleton v-else-if="run.loadState.value === 'loading'" />
+      <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'The run could not be read.'" @retry="run.reload" />
+      <template v-else-if="snapshot">
+        <Notice v-if="run.actionError.value" tone="error">{{ run.actionError.value }}</Notice>
+        <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
+
+        <section class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-sm" aria-label="Summary">
+          <span class="flex items-center gap-2">
+            <StatusPill v-if="stateTone(state ?? '') === 'done'" :state="runStateLabel(state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+            <StatusPill v-else :state="runStateLabel(state)" />
+            <span v-if="active && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="text-muted-foreground">Workflow</span>
+            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}, version {{ snapshot.version }}</RouterLink>
+          </span>
+          <span v-if="outputFolder" class="flex min-w-0 items-center gap-1.5">
+            <span class="text-muted-foreground">Results</span>
+            <RouterLink :to="outputFolder.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ outputFolder.text }}</RouterLink>
+          </span>
+          <span v-if="snapshot.created_at" class="flex items-center gap-1.5" :title="formatDateTime(snapshot.created_at)">
+            <span class="text-muted-foreground">Created</span> {{ relativeTime(snapshot.created_at) }}
+          </span>
+          <span v-if="duration" class="flex items-center gap-1.5"><span class="text-muted-foreground">Took</span> <span class="tabular-nums">{{ duration }}</span></span>
+          <span class="flex flex-wrap items-center gap-1.5">
+            <span class="text-muted-foreground">Placement</span>
+            <span v-if="local">This computer</span>
+            <template v-else>
+              <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-sm" data-placement-node />
+              <span v-if="!nodes.length" class="text-muted-foreground">Not placed yet</span>
+              <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
+            </template>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="text-muted-foreground">Provenance</span>
+            <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
+            <span v-else class="text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Written when the run ends' : 'Not written yet' }}</span>
+          </span>
+        </section>
+        <Notice v-if="snapshot.error" tone="error">{{ snapshot.error }}</Notice>
+        <p v-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
+
+        <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
+          <span class="flex-1">This run and its results are only on this computer.</span>
+          <Button v-if="finished" variant="outline" size="sm" @click="publishing = true">Publish results to group</Button>
+        </Notice>
+
+        <Tabs :model-value="view" @update:model-value="setView">
+          <TabsList>
+            <TabsTrigger value="graph">Graph</TabsTrigger>
+            <TabsTrigger value="tasks">Tasks</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+            <TabsTrigger value="outputs">Outputs</TabsTrigger>
+            <TabsTrigger value="inputs">Inputs</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="graph">
+            <p v-if="run.graph.value && !run.graph.value.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters appear only once the run reaches them.</p>
+            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="560px" @open="openCard" @expand="expand" />
+            <EmptyState v-else title="The graph of this run is not available." description="Its tasks, outputs and inputs still show in the other tabs." />
+          </TabsContent>
+
+          <TabsContent value="tasks">
+            <ListShell
+              :state="tasksState"
+              :error="run.tasksError.value || 'The tasks could not be listed.'"
+              :empty-title="run.taskStep.value || run.taskState.value ? 'No tasks match' : 'No tasks yet'"
+              @retry="run.reloadTasks"
+            >
+              <template #filters>
+                <Select :model-value="run.taskStep.value" :options="stepOptions" aria-label="Step" class="h-8 w-48 text-xs" @update:model-value="(value: string) => setQuery({ step: value || undefined })" />
+                <FilterChips :model-value="run.taskState.value" :options="STATES" aria-label="Task state" @update:model-value="(value: string) => setQuery({ state: value || undefined })" />
+              </template>
+              <div class="overflow-x-auto">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="pl-5">Task</th>
+                      <th>State</th>
+                      <th class="hidden md:table-cell">Node</th>
+                      <th class="hidden text-right sm:table-cell">Started</th>
+                      <th class="num hidden sm:table-cell">Duration</th>
+                      <th class="pr-5">Cache</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="task in run.tasks.value" :key="task.task_id" class="cursor-pointer" @click="openTask(task.task_id)">
+                      <td class="w-full max-w-0 pl-5">
+                        <button type="button" class="block truncate text-left font-mono text-xs text-foreground hover:underline" @click.stop="openTask(task.task_id)">
+                          {{ task.step }}<template v-if="task.index !== null && task.index !== undefined"> #{{ task.index + 1 }}</template>
+                        </button>
+                      </td>
+                      <td class="whitespace-nowrap">
+                        <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                        <StatusPill v-else :state="runStateLabel(task.state)" />
+                      </td>
+                      <td class="hidden whitespace-nowrap md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
+                      <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ task.started_at ? relativeTime(task.started_at) : '-' }}</td>
+                      <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>
+                      <td class="whitespace-nowrap pr-5 text-xs">{{ task.cached ? 'From cache' : task.state === 'succeeded' ? 'Ran' : '' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <template #footer>
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span class="tabular-nums">{{ tasksRange }}</span>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <label class="flex items-center gap-2 max-sm:hidden">
+                      Rows per page
+                      <Select :model-value="String(run.taskPageSize.value)" :options="SIZES" aria-label="Rows per page" class="h-8 w-20 text-xs text-foreground" @update:model-value="(value: string) => run.setTaskPageSize(Number(value))" />
+                    </label>
+                    <Pagination
+                      :page="run.taskPage.value"
+                      :has-next="run.tasksHaveNext.value"
+                      :disabled="run.tasksLoading.value"
+                      @update:page="(next: number) => (next > run.taskPage.value ? run.nextTasks() : run.previousTasks())"
+                    />
+                  </div>
+                </div>
+              </template>
+            </ListShell>
+          </TabsContent>
+
+          <TabsContent value="timeline">
+            <WorkflowTimePanel v-if="view === 'timeline'" :run-id="runId" :source="run.timeSource" :state="state" @open-task="openTask" />
+          </TabsContent>
+
+          <TabsContent value="outputs">
+            <div class="surface overflow-hidden">
+              <p v-if="snapshot.output && !outputFolder" class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 text-xs text-muted-foreground">
+                Written to <span class="font-mono text-foreground">s3://{{ snapshot.output.bucket }}/{{ snapshot.output.prefix ?? '' }}</span>
+                <NodeLabel v-if="snapshot.output.node_id" :node-id="snapshot.output.node_id" />
+              </p>
+              <div v-if="outputs.length" class="overflow-x-auto">
+                <table class="data-table">
+                  <thead><tr><th class="pl-5">Output</th><th>Object</th><th class="num">Size</th><th class="pr-5">Node</th></tr></thead>
+                  <tbody>
+                    <tr v-for="file in pagedOutputs" :key="`${file.name}/${file.bucket}/${file.key}/${file.version_id ?? ''}`">
+                      <td class="pl-5 font-mono text-xs">{{ file.name }}</td>
+                      <td class="max-w-0 truncate font-mono text-xs" :title="file.bucket && file.key ? `s3://${file.bucket}/${file.key}` : undefined">{{ file.bucket && file.key ? `s3://${file.bucket}/${file.key}` : 'Unknown' }}</td>
+                      <td class="num whitespace-nowrap text-xs">{{ bytesText(file.size) }}</td>
+                      <td class="pr-5"><NodeLabel v-if="file.node_id" :node-id="file.node_id" /></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p v-else class="px-5 py-4 text-sm text-muted-foreground">{{ active ? 'Outputs show here as steps finish.' : 'This run wrote no outputs.' }}</p>
+              <ListPager v-if="outputs.length > 10" :page="outputPage" :page-size="outputSize" :total="outputs.length" @update:page="(next: number) => (outputPage = next)" @update:page-size="(size: number) => (outputSize = size)" />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="inputs">
+            <div class="surface space-y-4 p-5">
+              <dl v-if="valueRows.length" class="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[14rem_minmax(0,1fr)]">
+                <template v-for="row in valueRows" :key="row.name">
+                  <dt class="font-mono text-xs text-muted-foreground">{{ row.name }}</dt>
+                  <dd class="min-w-0 truncate font-mono text-xs" :title="row.text">{{ row.text }}</dd>
+                </template>
+              </dl>
+              <p v-else class="text-sm text-muted-foreground">No values were given.</p>
+              <ul v-if="pinRows.length" class="divide-y divide-border rounded-md border border-border text-xs">
+                <li v-for="(row, index) in pinRows" :key="index" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+                  <span class="shrink-0 font-mono text-muted-foreground">{{ row.name }}</span>
+                  <span class="min-w-0 flex-1 truncate font-mono">s3://{{ row.pin.bucket }}/{{ row.pin.key }}</span>
+                  <span v-if="row.pin.version_id" class="hash shrink-0 text-muted-foreground" :title="row.pin.version_id">version {{ row.pin.version_id.slice(0, 8) }}</span>
+                  <NodeLabel v-if="row.pin.source_node_id" :node-id="row.pin.source_node_id" size="sm" />
+                </li>
+              </ul>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </template>
+    </div>
+
+    <WorkflowTaskDialog
+      :open="Boolean(openTaskId)"
+      :task-id="openTaskId"
+      :update="openTaskId ? run.taskUpdates.value.get(openTaskId) ?? null : null"
+      :source="run.taskSource"
+      @update:open="(open: boolean) => { if (!open) setQuery({ task: undefined }) }"
+      @save="saveBlob"
+    />
+    <RunComparePicker v-if="snapshot && !local" :open="comparing" :run="snapshot" :node="node" @update:open="(open: boolean) => (comparing = open)" />
+    <ConfirmDialog
+      :open="cancelOpen"
+      title="Cancel this run"
+      description="The run stops. A canceled run can be resumed later."
+      confirm-label="Cancel run"
+      :busy="run.acting.value === 'cancel'"
+      :error="run.actionError.value"
+      @update:open="(open: boolean) => (cancelOpen = open)"
+      @confirm="confirmCancel"
+    />
+    <ConfirmDialog
+      :open="deleting"
+      title="Delete this run?"
+      description="This deletes the run record and its logs. Outputs in buckets stay."
+      confirm-label="Delete"
+      :busy="run.acting.value === 'delete'"
+      :error="run.actionError.value"
+      @update:open="(open: boolean) => (deleting = open)"
+      @confirm="confirmDelete"
+    />
+    <DetailDialog :open="publishing" fit @update:open="(open: boolean) => (publishing = open)">
+      <template #header>
+        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Publish results to group</DialogTitle>
+        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Copies the outputs into a realm bucket and writes the run crate there.</DialogDescription>
+      </template>
+      <div class="space-y-3">
+        <div v-if="publishTarget" class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ publishTarget.bucket }}</span>
+          <NodeLabel :node-id="publishTarget.nodeId" size="sm" />
+          <Button variant="ghost" size="sm" @click="publishTarget = null">Choose another bucket</Button>
+        </div>
+        <BucketChooser v-else :group-id="snapshot?.group_id" @choose="(chosen) => (publishTarget = { bucket: chosen.bucket, nodeId: chosen.nodeId })" />
+        <label class="grid gap-1 text-sm">
+          <span class="text-muted-foreground">Prefix</span>
+          <Input v-model="publishPrefix" class="h-8 font-mono text-xs" />
+        </label>
+      </div>
+      <template #footer>
+        <div class="flex items-center justify-end gap-2">
+          <Notice v-if="run.actionError.value && run.acting.value === ''" tone="error" class="mr-auto">{{ run.actionError.value }}</Notice>
+          <Button :disabled="!publishTarget || run.acting.value === 'publish'" @click="publish">Publish</Button>
+        </div>
+      </template>
+    </DetailDialog>
+  </div>
+</template>

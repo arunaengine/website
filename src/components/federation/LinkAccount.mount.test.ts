@@ -66,7 +66,7 @@ describe('LinkAccount', () => {
     const mounted = await mountApp(LinkAccount)
     await click(button(mounted.root, 'Continue at Giessen Data'))
     await flush()
-    await click(button(mounted.root, 'Log in again'))
+    await click(button(mounted.root, 'Sign in again'))
     expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/settings', freshLogin: true })
     mounted.app.unmount()
   })

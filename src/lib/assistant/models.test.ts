@@ -1,5 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
-import { proxyFetch } from './models'
+import { proxyAddress, proxyFetch } from './models'
+
+describe('assistant proxy address', () => {
+  it('makes a relative API base absolute against the page and keeps an absolute one', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    try {
+      expect(proxyAddress('/api/v1', 'p1')).toBe('https://portal.test/api/v1/system/assistant/providers/p1/proxy')
+      expect(proxyAddress('https://node.test/api/v1/', 'p1')).toBe('https://node.test/api/v1/system/assistant/providers/p1/proxy')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('assistant proxy fetch', () => {
   it('sends only the browser-to-node headers the REST CORS policy accepts', async () => {

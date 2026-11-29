@@ -119,6 +119,7 @@ export function useJobsList(options: JobsListOptions = {}) {
   const firstFailed = ref(0)
   const moreFailed = ref(0)
   const remoteFailed = computed(() => firstFailed.value + moreFailed.value)
+  const failedBases = ref<string[]>([])
   const remoteCursors = ref<{ client: ApiClientOptions; cursor: string }[]>([])
   const hasMore = computed(() => Boolean(nextCursor.value) || remoteCursors.value.length > 0)
   // Stale responses are dropped via a request id (ObjectBrowserPanel pattern).
@@ -133,6 +134,7 @@ export function useJobsList(options: JobsListOptions = {}) {
     jobs.value = []
     nextCursor.value = null
     firstFailed.value = 0
+    failedBases.value = []
     moreFailed.value = 0
     remoteCursors.value = []
     pagesLoaded.value = 0
@@ -165,6 +167,7 @@ export function useJobsList(options: JobsListOptions = {}) {
       jobs.value = added.length ? [...page.jobs, ...added].sort((a, b) => b.created_at.localeCompare(a.created_at)) : page.jobs
       nextCursor.value = page.next_cursor ?? null
       firstFailed.value = remote.filter((other) => !other).length
+      failedBases.value = others.filter((_, index) => !remote[index]).map((other) => other.baseUrl ?? '')
       moreFailed.value = 0
       remoteCursors.value = others.flatMap((other, index) => {
         const cursor = remote[index]?.next_cursor
@@ -265,6 +268,7 @@ export function useJobsList(options: JobsListOptions = {}) {
     nextCursor,
     hasMore,
     remoteFailed,
+    failedBases,
     refreshing,
     loadingMore,
     moreError,

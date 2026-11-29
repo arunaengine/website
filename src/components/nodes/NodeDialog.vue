@@ -1,24 +1,32 @@
 <script setup lang="ts">
 // One realm node in a dialog on the Status page: its name and state, type, place, stored data, load
 // and runs as stat cards, its details, the buckets it holds and its recent runs. The addresses and
-// probes sit under For developers. Every link to a node opens it.
+// probes sit under For developers. A realm admin promotes a server node to a management node here.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
+import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import Spinner from '@/components/ui/Spinner.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeDetailPanel from '@/components/nodes/NodeDetailPanel.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
 import { nodeActivity, nodeName, nodeOnline } from '@/components/nodes/node-display'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
+import { nodeType, promotionNote, promotionNotice, promotionOutcome, promotionScope, promotionStage, rememberPromotion, serverRole, type Outcome } from '@/components/nodes/promotion'
+import { nodeClient } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { useListedUsage } from '@/composables/useBucketUsage'
 import { useDatabases } from '@/composables/useDatabases'
@@ -27,17 +35,18 @@ import { computerName, useRealmNodes } from '@/composables/useRealmNodes'
 import { useRealmSnapshot } from '@/composables/useRealmSnapshot'
 import { useRecentRuns } from '@/composables/useRecentRuns'
 import { useRefresh } from '@/composables/useRefresh'
-import type { BucketSearchHit } from '@/lib/api'
+import { promoteNode, type BucketSearchHit } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { isActiveTesState } from '@/lib/tes'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
-import { Boxes, ChevronRight, CircleCheck, Cpu, Database, Download, HardDrive, Info, Laptop, LoaderCircle, MapPin, Package, Server, Workflow } from '@lucide/vue'
+import { Boxes, ChevronRight, CircleCheck, Clock, Cpu, Database, Download, HardDrive, Info, Laptop, LoaderCircle, MapPin, Package, Server, WifiOff, Workflow } from '@lucide/vue'
 
-const props = defineProps<{ nodeId: string }>()
+// `stale`: the realm's last answer failed, so what the list says about now is unknown.
+const props = defineProps<{ nodeId: string; stale?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 const nodeId = computed(() => props.nodeId)
-const { authToken, currentUser, myGroups, nodeInfo, usageInfo, isRealmAdmin, searchBuckets, sessionEpoch, loadInfo } = useAruna()
+const { authToken, currentUser, myGroups, nodeInfo, usageInfo, isRealmAdmin, searchBuckets, sessionEpoch, loadInfo, realmInfo } = useAruna()
 const { realm } = useRealmSnapshot()
 const { isLocalNode, localNodeId } = useRealmNodes()
 const { renameNode, renameDevice } = useNodeNames()
@@ -63,11 +72,12 @@ const location = computed(() => {
   const value = node.value?.info?.labels?.[LOCATION_AFFINITY_KEY] || node.value?.placement?.location || ''
   return value && value !== 'default' ? value : null
 })
+// The last heartbeat's load says nothing about now while the node or the realm does not answer.
 const cpu = computed(() => {
   const permille = node.value?.info?.utilization.load_permille
-  return permille === undefined ? null : Math.round(permille / 10)
+  return permille === undefined || props.stale || !node.value?.present ? null : Math.round(permille / 10)
 })
-const TYPE: Record<string, string> = { management: 'Management node', server: 'Storage node', user: 'Device' }
+const type = computed(() => (node.value ? nodeType(node.value, stage.value) : ''))
 const place = computed(() => {
   if (node.value?.kind === 'user' && isLocal.value) return 'This computer'
   return node.value?.place?.trim() || location.value
@@ -86,9 +96,9 @@ const details = computed<Detail[]>(() => {
   const record = node.value
   if (!record) return []
   return [
-    { label: 'Type', value: TYPE[record.kind] },
+    { label: 'Type', value: type.value },
     ...(place.value ? [{ label: 'Location', value: place.value }] : []),
-    { key: 'id', label: 'Node id', value: truncateMiddle(record.node_id), mono: true },
+    { key: 'id', label: 'Node ID', value: truncateMiddle(record.node_id), mono: true },
     ...(executors.value ? [{ label: 'Executors', value: executors.value }] : []),
     ...(probe.value?.info?.api_version ? [{ label: 'Version', value: probe.value.info.api_version }] : []),
     ...(lastSeen.value ? [{ label: 'Last seen', value: lastSeen.value }] : []),
@@ -128,6 +138,78 @@ watch([nodeId, () => (node.value ? nodeApiBase(node.value) : null), isLocal, rev
   const answer = await probeNode(base, authToken.value)
   if (mine === probeRound) probe.value = answer
 }, { immediate: true })
+
+// Promotion to management node. The answer of a call is kept in this browser, per person and realm.
+const scope = computed(() => promotionScope(realm.value?.realm_id, currentUser.value?.id))
+const note = computed(() => promotionNote(scope.value, nodeId.value))
+const acts = computed(() => {
+  const capability = probe.value?.info?.node.capabilities
+  return capability ? capability === 'management' : null
+})
+const stage = computed(() => (node.value ? promotionStage(node.value.kind, acts.value, note.value) : null))
+watch(acts, (value) => value && rememberPromotion(scope.value, nodeId.value, null))
+const outcome = ref<Outcome>({})
+watch(nodeId, () => (outcome.value = {}))
+// A call needs the realm and the node to answer; while one does not, none is offered.
+const wait = computed(() => (props.stale ? 'the realm answers again' : node.value && !node.value.present ? `${name.value} answers again` : null))
+// The realm refuses a node whose id sorts before the management node that keeps the database requests.
+const owner = computed(() => (realm.value?.nodes ?? []).filter((entry) => entry.kind === 'management').map((entry) => entry.node_id).sort()[0])
+const eligible = computed(() => node.value?.kind === 'server' && (!owner.value || node.value.node_id > owner.value))
+const notice = computed(() => {
+  const record = node.value
+  if (!record || record.kind === 'user') return null
+  return promotionNotice({
+    stage: stage.value, admin: isRealmAdmin.value, name: name.value, role: serverRole(record), listed: record.kind === 'management',
+    wait: wait.value, refusal: outcome.value.refusal ?? null, reason: outcome.value.reason, at: note.value?.at,
+  })
+})
+const waitHint = computed(() => (isRealmAdmin.value && wait.value && eligible.value && !stage.value && !notice.value ? `Promotion to management node is possible once ${wait.value}.` : null))
+const confirming = ref(false)
+const promoting = ref<string | null>(null)
+const action = computed(() => {
+  if (!isRealmAdmin.value || !node.value || wait.value) return null
+  if (stage.value === 'waiting' || stage.value === 'listed') return { label: 'Check again', run: sendPromotion }
+  if (stage.value === 'unanswered') return { label: 'Check again', run: checkRealm }
+  if (stage.value === 'lost') return { label: 'Repeat the promotion', run: sendPromotion }
+  if (!eligible.value || stage.value) return null
+  const refusal = outcome.value.refusal
+  if (refusal && refusal !== 'forbidden' && refusal !== 'missing') return { label: 'Try again', run: sendPromotion }
+  return refusal ? null : { label: 'Promote to management node', run: () => void (confirming.value = true) }
+})
+
+// Sent once per click, never repeated by itself; the answer stays with the node it was sent for.
+async function sendPromotion() {
+  const record = node.value
+  if (!record || promoting.value) return
+  const kept = scope.value
+  confirming.value = false
+  promoting.value = record.node_id
+  let result: Outcome = {}
+  try {
+    const answer = await promoteNode(nodeClient(), record.node_id)
+    rememberPromotion(kept, record.node_id, answer.ready ? 'ready' : 'waiting')
+  } catch (error) {
+    result = promotionOutcome(error, record.kind === 'management')
+    if (result.remember) rememberPromotion(kept, record.node_id, result.remember)
+  } finally {
+    promoting.value = null
+  }
+  if (record.node_id !== nodeId.value || kept !== scope.value) return
+  outcome.value = result
+  void onRefresh()
+}
+
+// After no answer, the realm's node list tells whether the call took effect; it is not sent again.
+async function checkRealm() {
+  const record = node.value
+  const kept = scope.value
+  const before = realmInfo.value
+  outcome.value = {}
+  await onRefresh()
+  const listed = realmInfo.value?.nodes?.find((entry) => entry.node_id === record?.node_id)
+  const held = record && promotionNote(kept, record.node_id)
+  if (realmInfo.value !== before && listed?.kind === 'server' && held?.state === 'unanswered') rememberPromotion(kept, listed.node_id, 'lost', held.at)
+}
 
 // The buckets this node holds that the signed-in user may read; the realm search has no node
 // filter, so a few pages are read and the rest counts as "at least", as does a node that did
@@ -191,15 +273,16 @@ const bucketLink = (hit: BucketSearchHit) => ({
         <DialogTitle class="inline-flex flex-wrap items-center gap-2.5 leading-normal">
           {{ name }}
           <template v-if="node">
-            <StatusMark v-if="nodeOnline(node)" label="Online" />
+            <StatusPill v-if="stale" state="Unknown" tone="idle" />
+            <StatusMark v-else-if="nodeOnline(node)" label="Online" />
             <StatusMark v-else label="Offline" offline />
           </template>
         </DialogTitle>
-        <p v-if="node" class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span class="inline-flex items-center gap-1.5"><component :is="node.kind === 'user' ? Laptop : Server" class="size-4" />{{ TYPE[node.kind] }}</span>
+        <DialogDescription v-if="node" class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span class="inline-flex items-center gap-1.5"><component :is="node.kind === 'user' ? Laptop : Server" class="size-4" />{{ type }}</span>
           <span v-if="place" class="inline-flex items-center gap-1.5"><MapPin class="size-4" />{{ place }}</span>
           <span v-if="nodeActivity(node)" class="inline-flex items-center gap-1 text-xs text-sky-700 dark:text-aruna-aqua"><Download class="h-3 w-3" />{{ nodeActivity(node) }}</span>
-        </p>
+        </DialogDescription>
       </div>
     </template>
     <template #actions>
@@ -211,13 +294,20 @@ const bucketLink = (hit: BucketSearchHit) => ({
     <div class="space-y-8">
       <EmptyState v-if="!node" title="This node is not in the realm's node list" />
       <template v-else>
+        <div v-if="notice" class="space-y-1.5">
+          <Notice :tone="notice.tone" :title="notice.title" class="text-sm">{{ notice.text }}</Notice>
+          <p v-if="isRealmAdmin && note" class="text-xs text-muted-foreground">Only this browser keeps this answer. The realm keeps no record of promotion calls.</p>
+        </div>
+        <p v-else-if="waitHint" class="text-xs text-muted-foreground">{{ waitHint }}</p>
         <div class="grid gap-3 sm:gap-4" :class="recentRuns.state.value === 'off' ? 'md:grid-cols-2' : 'md:grid-cols-3'">
-          <OverviewCell label="Stored" :icon="HardDrive">
+          <OverviewCell label="On disk" :icon="HardDrive">
             <template #value>{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</template>
             <span v-if="buckets !== null"><Package /><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }}</span>
           </OverviewCell>
           <OverviewCell label="CPU" :icon="Cpu" tone="sky" info="The 1-minute load of the node's CPU cores.">
             <template #value>{{ cpu !== null ? `${cpu}%` : 'Unknown' }}</template>
+            <span v-if="stale"><Clock />The realm did not answer</span>
+            <span v-else-if="!node.present"><WifiOff />The node is offline</span>
           </OverviewCell>
           <OverviewCell v-if="recentRuns.state.value !== 'off'" label="Runs" :icon="Workflow" tone="ok" info="Runs among your recent ones that ran on this node.">
             <template #value>{{ runsLine ? formatCount(runsLine.total) : 'Reading' }}</template>
@@ -236,7 +326,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
             <div class="surface flex-1 p-5">
               <DetailList :items="details">
                 <template #id="{ item }">
-                  <span class="inline-flex items-center gap-1.5" :title="node.node_id">{{ item.value }}<CopyButton :value="node.node_id" label="Copy node id" /></span>
+                  <span class="inline-flex items-center gap-1.5" :title="node.node_id">{{ item.value }}<CopyButton :value="node.node_id" label="Copy node ID" /></span>
                 </template>
               </DetailList>
             </div>
@@ -280,5 +370,27 @@ const bucketLink = (hit: BucketSearchHit) => ({
         </details>
       </template>
     </div>
+    <template v-if="action" #footer>
+      <div class="flex justify-end">
+        <Button :disabled="promoting !== null" @click="action.run">
+          <Spinner v-if="promoting === nodeId" :label="action.label" class="text-current" />{{ action.label }}
+        </Button>
+      </div>
+    </template>
   </DetailDialog>
+  <ConfirmDialog
+    v-model:open="confirming"
+    :title="`Promote ${name}`"
+    :description="`${name} receives the realm signing key. This cannot be undone, because a copied key cannot be taken back.`"
+    confirm-label="Promote"
+    :typed="name"
+    :busy="promoting !== null"
+    @confirm="sendPromotion"
+  >
+    <ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+      <li>After its next restart it acts as a management node, for example it signs tokens.</li>
+      <li>It is not wiped or onboarded again. Its buckets and data stay where they are.</li>
+      <li>Restart it only when the portal says it is ready.</li>
+    </ul>
+  </ConfirmDialog>
 </template>

@@ -28,8 +28,8 @@ describe('state vocabulary', () => {
   })
 
   it('spells a cancellation the same way', () => {
-    expect(TES_STATE_META.CANCELED.label).toBe('Cancelled')
-    expect(TES_STATE_META.CANCELING.label).toBe('Cancelling')
+    expect(TES_STATE_META.CANCELED.label).toBe('Canceled')
+    expect(TES_STATE_META.CANCELING.label).toBe('Canceling')
   })
 
   it('gives a failed run one headline', () => {

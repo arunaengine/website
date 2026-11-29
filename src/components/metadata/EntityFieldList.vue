@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import type { PresentedField, PresentedValue } from '@/lib/cratePresenter'
+import { truncateMiddle } from '@/lib/utils'
 
 // Aligned label/value ledger for presented fields. Every row carries its
 // machine term in its tooltip; hrefs render only through ExternalLink.
@@ -35,6 +36,9 @@ function chips(field: PresentedField): boolean {
 function plainTitle(value: PresentedValue): string | undefined {
   return value.title && value.title !== value.text ? value.title : undefined
 }
+
+// A long link keeps its start and end; the tooltip holds all of it.
+const shortLink = (text: string) => truncateMiddle(text, 48, 24)
 </script>
 
 <template>
@@ -71,7 +75,13 @@ function plainTitle(value: PresentedValue): string | undefined {
               :title="plainTitle(value)"
               @click="emit('jump', value.jumpId)"
             >{{ value.text }}</button>
-            <ExternalLink v-else-if="value.href" :href="value.href" :label="value.text" class="max-w-full truncate" :title="plainTitle(value)" />
+            <ExternalLink
+              v-else-if="value.href"
+              :href="value.href"
+              :label="shortLink(value.text)"
+              class="max-w-full truncate"
+              :title="plainTitle(value) ?? (shortLink(value.text) === value.text ? undefined : value.text)"
+            />
             <template v-else-if="value.long">
               <p class="whitespace-pre-wrap leading-relaxed text-foreground/85" :class="expanded.has(valueKey(field, i)) ? '' : 'line-clamp-3'">{{ value.text }}</p>
               <button

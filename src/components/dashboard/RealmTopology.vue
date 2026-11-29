@@ -6,7 +6,8 @@ import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { Laptop, MapPin } from '@lucide/vue'
 import type { RealmNodeInfo } from '@/lib/api'
-import { nodeName, nodeOnline, roleLabel } from '@/components/nodes/node-display'
+import { nodeName, nodeOnline } from '@/components/nodes/node-display'
+import { nodeType } from '@/components/nodes/promotion'
 import { THIS_COMPUTER } from '@/composables/useRealmNodes'
 
 const props = defineProps<{
@@ -101,7 +102,8 @@ function short(name: string): string {
   const chars = Array.from(name)
   return chars.length > LABEL_MAX ? `${chars.slice(0, LABEL_MAX - 1).join('')}…` : name
 }
-const typeOf = (node: RealmNodeInfo) => `${roleLabel[node.kind].charAt(0).toUpperCase()}${roleLabel[node.kind].slice(1)}`
+// The node cards' type without its last word: a server that runs jobs is Compute, else Storage.
+const typeOf = (node: RealmNodeInfo) => nodeType(node, null).replace(/ node$/, '')
 const importing = (node: RealmNodeInfo) => (node.info?.utilization?.imports_running ?? 0) > 0
 // A three-quarter arc around the ring while the node imports.
 function arc(x: number, y: number): string {

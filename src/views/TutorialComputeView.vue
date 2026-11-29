@@ -170,14 +170,15 @@ watch(tutorialStatus, (status) => {
     exitTutorial()
     void markTutorialDone('compute')
   }
-  void router.push({ name: 'compute' })
+  void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' })
 })
 
 // A submit navigates to the run it created; the tutorial redirects that to its
 // own run stage, and any other departure simply ends the session.
 onBeforeRouteLeave((to) => {
   if (tutorialStatus.value === 'idle') return true
-  if (to.name === 'task' || to.name === 'job' || to.name === 'run') return TUTORIAL_RUN_ROUTE
+  const asked = to.redirectedFrom?.name ?? to.name
+  if (asked === 'task' || asked === 'job' || asked === 'run') return TUTORIAL_RUN_ROUTE
   exitTutorial()
   return true
 })

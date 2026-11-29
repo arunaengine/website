@@ -319,6 +319,7 @@ const withParts = {
 const part = (path: string) => moduleDefault(compileClientComponent(new URL(path, import.meta.url), withParts))
 
 const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vue', import.meta.url), {
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
@@ -517,7 +518,7 @@ describe('run page', () => {
       { url: 's3://results/runs/result.txt', path: '/work/out/result.txt', type: 'FILE' },
     ])
     expect(submitted.executors?.[0]).toMatchObject({ image: 'alpine:3.20', command: ['echo', 'hello'] })
-    expect(submitted.resources).toEqual({ cpu_cores: 1, ram_gb: 2, disk_gb: 10 })
+    expect(submitted.resources).toEqual({ cpu_cores: 1, ram_gb: 2.147483648, disk_gb: 10.73741824 })
     expect(mounted.router!.currentRoute.value.name).toBe('task')
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -987,10 +988,21 @@ describe('run page', () => {
 
     await click(chip)
     const fromChip = mountDir()
-    await click(element(mounted.root, (node) => node.props.variant === 'outline' && content(node).trim() === 'Add input'))
+    ;(element(mounted.root, (node) => typeof node.props.onAdd === 'function' && 'modelValue' in node.props).props.onAdd as () => void)()
+    await flush()
 
     expect(fromChip).toBe(mountDir())
     expect(fromChip).toBe('/work/in/')
+    mounted.app.unmount()
+  })
+
+  it('offers only Add output under Outputs in the Table view', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=bakta')
+    const heading = element(mounted.root, (node) => node.tag === 'h3' && content(node).trim() === 'Outputs')
+    const block = content(heading.parent!)
+
+    expect(block).toContain('Add output')
+    expect(block).not.toContain('Add input')
     mounted.app.unmount()
   })
 

@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api'
 import * as Jobs from '@/lib/jobs'
 import * as ObjectLinks from '@/lib/assistant/objectLinks'
 import * as Poll from '@/lib/poll'
+import * as Builds from '@/lib/applets/builds'
 import * as FileGroups from '@/lib/fileGroups'
 import * as RunCrate from '@/lib/runCrate'
 import * as Tes from '@/lib/tes'
@@ -18,6 +19,7 @@ import * as Utils from '@/lib/utils'
 import type { JobAuditResponse, JobFamilyResponse, JobStatusResponse } from '@/lib/jobs'
 
 const PassThroughStub = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
+const DescriptionStub = defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))
 const OpenPassThroughStub = defineComponent({
   props: { open: Boolean },
   setup(props, { slots }) {
@@ -283,6 +285,7 @@ function panelModules(
     '@lucide/vue': icons,
     '@/components/ui/DetailDialog.vue': moduleDefault(OpenPassThroughStub),
     '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/DialogDescription.vue': moduleDefault(DescriptionStub),
     '@/components/ui/Notice.vue': moduleDefault(PassThroughStub),
     '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -319,8 +322,6 @@ function panelModules(
     '@/lib/crateImport': { downloadCrateJson: () => undefined },
     '@/lib/deviceApi': { getLocalRunCrate: async () => null, requireDevice: () => ({}) },
     '@/components/assistant/AskAiButton.vue': moduleDefault(PassThroughStub),
-    '@/components/compute/TaskStateBadge.vue': moduleDefault(JobStateBadgeStub),
-    '@/components/compute/TesPlacementTags.vue': moduleDefault(PassThroughStub),
     '@/components/onboarding/ClaimWatchStep.vue': moduleDefault(StagesStub),
     '@/composables/useTes': {
       isTesUnsupported: () => false,
@@ -354,6 +355,7 @@ function panelModules(
     '@/lib/quickRuntimes': { detectQuickRun: () => false },
     '@/lib/jobs': Jobs,
     '@/lib/poll': Poll,
+    '@/lib/applets/builds': Builds,
     '@/lib/fileGroups': FileGroups,
     '@/lib/runCrate': RunCrate,
     '@/lib/tes': Tes,
@@ -368,6 +370,7 @@ function jobPanel(job: JobStatusResponse): Component {
     '@lucide/vue': icons,
     '@/components/ui/DetailDialog.vue': moduleDefault(OpenPassThroughStub),
     '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/DialogDescription.vue': moduleDefault(DescriptionStub),
     '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
     '@/components/ui/Notice.vue': moduleDefault(PassThroughStub),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -384,7 +387,10 @@ function jobPanel(job: JobStatusResponse): Component {
     '@/components/jobs/JobReportPanel.vue': moduleDefault(PassThroughStub),
     '@/components/jobs/JobStateBadge.vue': moduleDefault(JobStateBadgeStub),
     '@/components/federation/StopSharing.vue': moduleDefault(PassThroughStub),
+    '@/composables/useAruna': { useAruna: () => ({ authToken: ref(null) }) },
+    '@/composables/s3/endpoints': { localNodeId: () => null, nodeApiBase: () => null },
     '@/composables/useJobs': {
+      JOB_CLIENT: Symbol('job client'),
       useJobDetail: () => ({
         job: ref(job),
         loadState: ref('ready'),
@@ -463,6 +469,8 @@ describe('distributed job detail components', () => {
 
     expect(mounted.errors).toEqual([])
     expect(content(mounted.root)).toContain('waits for an unlock')
+    const [description] = findAll(mounted.root, (node) => 'data-description' in node.props)
+    expect(description && content(description)).toBe('Progress, result and errors of this system job.')
     expect(Jobs.JOB_STATE_META.awaiting_key).toEqual({ label: 'Waiting for a key', variant: 'warn' })
     expect(Jobs.isTerminalJobState('awaiting_key')).toBe(false)
     mounted.app.unmount()
@@ -819,58 +827,6 @@ describe('distributed job detail components', () => {
     }
   })
 
-  it('renders the placement tags and hides the block without them', async () => {
-    const modules = {
-      vue: VueRuntime,
-      'vue-router': { RouterLink: RouterLinkStub },
-      '@lucide/vue': icons,
-      '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
-      '@/components/ui/NodeLabel.vue': moduleDefault(NodeLabelStub),
-      '@/lib/jobs': Jobs,
-      '@/lib/tes': Tes,
-      '@/lib/notebook/submit': { sessionRuntime: () => null },
-      '@/lib/utils': Utils,
-    }
-    const TesPlacementTags = compileClientComponent(
-      new URL('../compute/TesPlacementTags.vue', import.meta.url),
-      modules,
-    )
-
-    const tagged = await mount(TesPlacementTags, {
-      tags: {
-        'aruna-engine.org/job-id': '01JOBIDENTIFIER',
-        'aruna-engine.org/logical-state': 'succeeded',
-        'aruna-engine.org/executor-kind': 'docker',
-        'aruna-engine.org/estimated-transfer-bytes': '0',
-        'aruna-engine.org/label/region': 'eu-central',
-        'aruna-engine.org/label/aruna-engine.org/node': '01NODEALPHA',
-      },
-    })
-    const taggedText = content(tagged.root)
-
-    expect(tagged.errors).toEqual([])
-    expect(taggedText).toContain('Compute-to-data')
-    // The run header already shows the state, so the tags do not repeat it.
-    expect(taggedText).not.toContain('Succeeded')
-    expect(taggedText).not.toContain('succeeded')
-    expect(taggedText).toContain('docker')
-    expect(taggedText).toContain('region=eu-central')
-    // The node constraint is named, never printed as a raw key=value pair.
-    expect(taggedText.replace(/\s+/g, ' ')).toContain('node: 01NODEALPHA')
-    expect(taggedText).not.toContain('aruna-engine.org/node=')
-    tagged.app.unmount()
-
-    const untagged = await mount(TesPlacementTags, {
-      tags: { 'aruna-engine.org/group': 'group' },
-    })
-
-    expect(untagged.errors).toEqual([])
-    // Nothing visible renders: no element (no badges, no job link); only
-    // comment placeholders and whitespace remain.
-    expect(untagged.root.children.every((node) => node.kind !== 'element')).toBe(true)
-    untagged.app.unmount()
-  })
-
   it('renders audit records by at_ms instead of API page order', async () => {
     const page: JobAuditResponse = {
       submission_id: 'submission',
@@ -967,6 +923,15 @@ describe('distributed job detail components', () => {
     expect(text).toContain('Distributed execution detail could not be loaded.')
     expect(text).not.toContain('native family detail')
     expect(text).not.toContain('ERROR:')
+    mounted.app.unmount()
+  })
+
+  it('describes the run for screen readers while it still loads', async () => {
+    const getTask = vi.fn(() => new Promise(() => undefined))
+    const mounted = await mount(taskPanel(getTask, vi.fn(() => new Promise(() => undefined))), { taskId: 'loading-run', open: true })
+
+    const [description] = findAll(mounted.root, (node) => 'data-description' in node.props)
+    expect(description && content(description)).toBe('Progress, inputs, results and execution of this run.')
     mounted.app.unmount()
   })
 
@@ -1130,7 +1095,7 @@ describe('distributed job detail components', () => {
 
     expect(lookup).toHaveBeenCalledWith('runs/run')
     expect(content(mounted.root)).toContain('Open the run record')
-    expect(content(mounted.root)).toContain('Export as crate')
+    expect(content(mounted.root)).toContain('Export as RO-Crate')
     mounted.app.unmount()
     wake.mockRestore()
     followSpy.mockRestore()
@@ -1151,7 +1116,7 @@ describe('distributed job detail components', () => {
     const mounted = await mount(taskPanel(vi.fn(async () => base), getJob), { taskId: 'run', open: true })
     await flushPanel()
 
-    const exportButton = findAll(mounted.root, (node) => node.tag === 'button' && content(node).includes('Export as crate'))[0]
+    const exportButton = findAll(mounted.root, (node) => node.tag === 'button' && content(node).includes('Export as RO-Crate'))[0]
     void (exportButton.props.onClick as () => Promise<void>)()
     ;(mounted.app._instance!.props as { taskId: string }).taskId = 'other'
     await flushPanel()
@@ -1203,7 +1168,7 @@ describe('distributed job detail components', () => {
     const text = content(mounted.root).replace(/\s+/g, ' ')
 
     expect(text).toContain('/work/chart.png')
-    expect(findAll(mounted.root, (node) => node.tag === 'td' && content(node).trim() === 'chart.png')).toHaveLength(1)
+    expect(findAll(mounted.root, (node) => node.tag === 'p' && content(node).trim() === 'chart.png')).toHaveLength(1)
     await press(mounted.root, 'Preview')
     // The dialog is an async component, so it lands a few ticks later.
     for (let tick = 0; tick < 4; tick += 1) {
@@ -1690,7 +1655,7 @@ describe('the run facts', () => {
     expect(mounted.errors).toEqual([])
     expect(text).toContain('Duration21m 12s')
     expect(text).toContain('Nodenode-giessen')
-    expect(text).toContain('Resources4\u00a0CPU, 12\u00a0GB')
+    expect(text).toContain('Resources4\u00a0CPU, 11.2\u00a0GiB')
     expect(text).not.toContain('Completed in')
     expect(text).toContain('1.2\u00a0GiB stayed, 300\u00a0MiB moved')
     expect(text).toContain('2 input files, 1.5\u00a0GiB')

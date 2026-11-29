@@ -44,12 +44,12 @@ describe('folder and key rules', () => {
   })
 
   it('refuses a key the node cannot address', () => {
-    expect(objectKeyProblem('')).toBe('An object key needs at least one character.')
-    expect(objectKeyProblem('/raw/reads.fq')).toBe('An object key cannot start with a slash.')
-    expect(objectKeyProblem('raw//reads.fq')).toBe('An object key cannot contain an empty path segment.')
-    expect(objectKeyProblem('raw/reads.fq/')).toBe('An object key cannot contain an empty path segment.')
-    expect(objectKeyProblem('raw/./reads.fq')).toBe('An object key cannot contain a "." or ".." segment.')
-    expect(objectKeyProblem('ä'.repeat(513))).toBe('An object key may be at most 1024 bytes.')
+    expect(objectKeyProblem('')).toBe('A file pathneeds at least one character.')
+    expect(objectKeyProblem('/raw/reads.fq')).toBe('A file pathcannot start with a slash.')
+    expect(objectKeyProblem('raw//reads.fq')).toBe('A file pathcannot contain an empty path segment.')
+    expect(objectKeyProblem('raw/reads.fq/')).toBe('A file pathcannot contain an empty path segment.')
+    expect(objectKeyProblem('raw/./reads.fq')).toBe('A file pathcannot contain a "." or ".." segment.')
+    expect(objectKeyProblem('ä'.repeat(513))).toBe('A file pathmay be at most 1024 bytes.')
     expect(objectKeyProblem('raw/reads.fq')).toBeNull()
   })
 })

@@ -84,9 +84,9 @@ describe('node jobs popover', () => {
 
     expect(rows(mounted.root)).toEqual([
       'Job | Works on | Progress | Started',
-      'Importing records | bakrep-referencerecords/part-1/ | 72%14,402 of 20,000 entries | 41m ago',
+      'Importing datasets | bakrep-referencerecords/part-1/ | 72%14,402 of 20,000 entries | 41m ago',
       'Copying data | soil-metagenomesassemblies/2025/ | 42%1.8 GiB of 4.2 GiB | 6m ago',
-      'Harvesting records |  | 1,204 records | 3m ago',
+      'Harvesting datasets |  | 1,204 records | 3m ago',
       'Registering identifiers | Dataset01JABCDEF0123456789ABCDEFG | Not known | 0s ago',
     ])
     mounted.app.unmount()

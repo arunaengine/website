@@ -14,7 +14,7 @@ const items = computed<Detail[]>(() => {
     { label: 'Members', value: formatNumber(stats.members) },
     { label: 'Admins', value: formatNumber(stats.admins) },
     { label: 'Buckets', value: formatNumber(stats.distinct_buckets ?? stats.buckets) },
-    { label: 'Objects', value: formatNumber(stats.objects) },
+    { label: 'Files', value: formatNumber(stats.objects) },
     { label: 'Stored', value: formatBytes(stats.logical_bytes) },
     { label: 'Referenced', value: formatBytes(stats.referenced_bytes) },
     { label: 'Running jobs on this node', value: formatNumber(stats.running_jobs) },

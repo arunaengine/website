@@ -14,6 +14,7 @@ import {
 } from '@/test/clientRender'
 import * as Api from '@/lib/api'
 import * as Watches from '@/lib/watches'
+import * as Sync from '@/lib/sync'
 import * as Utils from '@/lib/utils'
 
 const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
@@ -148,8 +149,15 @@ const WatchButton = compileClientComponent(new URL('./WatchButton.vue', import.m
     }),
   },
   '@/composables/useWatches': { useWatches: () => watches },
+  '@/composables/useRealmNodes': {
+    useRealmNodes: () => ({
+      isLocalNode: (id: string) => id === 'n1',
+      nodeById: (id: string) => (id === 'n2' ? { apiBase: 'https://n2/api/v1' } : id === 'n3' ? { apiBase: null } : null),
+    }),
+  },
   '@/lib/api': Api,
   '@/lib/watches': Watches,
+  '@/lib/sync': Sync,
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
   '@/lib/utils': Utils,
 })
@@ -219,21 +227,47 @@ describe('watch dialog on a bucket folder', () => {
   })
 
   it('offers the sync kinds once the folder is a sync source', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
 
     const { root } = await mountApp(WatchButton, { props: bucketProps() })
 
-    expect(listSyncRelationships).toHaveBeenCalledWith({ bucket: 'reef', direction: 'out' })
+    expect(listSyncRelationships).toHaveBeenCalledWith({ bucket: 'reef', direction: 'out' }, {})
     expect(content(root)).not.toContain('This folder is not the source of a sync')
     expect(input(root, 'value', 'sync_completed').props.disabled).toBe(false)
   })
 
-  it('treats a failed relationship lookup as no sync', async () => {
-    listSyncRelationships.mockRejectedValueOnce(new Error('unreachable'))
+  it('ignores a sync of the whole bucket or of another folder', async () => {
+    outgoing.value = [
+      { id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef' },
+      { id: 'rel-2', source: 'arn:aruna:r1:n1:s3/reef/processed/' },
+    ]
 
     const { root } = await mountApp(WatchButton, { props: bucketProps() })
 
     expect(content(root)).toContain('This folder is not the source of a sync')
+    expect(input(root, 'value', 'sync_completed').props.disabled).toBe(true)
+  })
+
+  it('keeps a failed relationship lookup apart from no sync', async () => {
+    listSyncRelationships.mockRejectedValueOnce(new Error('unreachable'))
+
+    const { root } = await mountApp(WatchButton, { props: bucketProps() })
+
+    expect(content(root)).toContain('Could not check for a sync')
+    expect(content(root)).not.toContain('This folder is not the source of a sync')
+    expect(input(root, 'value', 'sync_completed').props.disabled).toBe(true)
+  })
+
+  it('asks the node that holds the bucket, and cannot check one without an API URL', async () => {
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
+    const remote = await mountApp(WatchButton, { props: bucketProps({ pathPrefix: 's3/g1/n2/reef/raw/' }) })
+    expect(listSyncRelationships).toHaveBeenCalledWith({ bucket: 'reef', direction: 'out' }, { baseUrl: 'https://n2/api/v1' })
+    expect(input(remote.root, 'value', 'sync_completed').props.disabled).toBe(false)
+
+    listSyncRelationships.mockClear()
+    const silent = await mountApp(WatchButton, { props: bucketProps({ pathPrefix: 's3/g1/n3/reef/raw/' }) })
+    expect(listSyncRelationships).not.toHaveBeenCalled()
+    expect(content(silent.root)).toContain('Could not check for a sync')
   })
 })
 
@@ -242,7 +276,7 @@ describe('watch dialog on a dataset path', () => {
     const { root } = await mountApp(WatchButton, { props: datasetProps() })
     const text = content(root)
 
-    expect(text).toContain('Watch this path')
+    expect(text).toContain('Watch this path for new datasets')
     expect(text).toContain('New datasets under Reef survey / surveys/reef')
     expect(text).toContain('It does not notify you about edits to this dataset.')
     expect(text).toContain('Dataset created')
@@ -325,7 +359,7 @@ describe('watch bell on a bucket folder', () => {
   })
 
   it('edits the events of a watch by creating the new one before removing the old', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
     watchList.value = [{ id: 'old', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 0 }]
     const { root } = await mountApp(WatchButton, { props: bucketProps({ bell: true }) })
 
@@ -341,7 +375,7 @@ describe('watch bell on a bucket folder', () => {
   })
 
   it('finishes the old watch before a second edit creates another one', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
     watchList.value = [{ id: 'a', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 0 }]
     let made = 0
     createWatch.mockImplementation(async (pathPrefix: string, events: string[]) => {
@@ -373,7 +407,7 @@ describe('watch bell on a bucket folder', () => {
   })
 
   it('ignores a second Save while the first one still cleans up', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
     watchList.value = [
       { id: 'b', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 1 },
       { id: 'a', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 0 },
@@ -399,7 +433,7 @@ describe('watch bell on a bucket folder', () => {
   })
 
   it('creates nothing when the session changes during the last pending delete', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
     watchList.value = [{ id: 'b', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 1 }]
     pending.set('s3/g1/n1/reef/raw/', ['a'])
     let finishA: () => void = () => undefined
@@ -422,7 +456,7 @@ describe('watch bell on a bucket folder', () => {
   })
 
   it('keeps the replaced watch pending when the session changes during the create', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
     watchList.value = [{ id: 'b', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 1 }]
     createWatch.mockImplementationOnce(async (pathPrefix: string, events: string[]) => {
       epoch.value += 1
@@ -440,7 +474,7 @@ describe('watch bell on a bucket folder', () => {
   })
 
   it('saves nothing in a folder opened during the cleanup', async () => {
-    outgoing.value = [{ id: 'rel-1' }]
+    outgoing.value = [{ id: 'rel-1', source: 'arn:aruna:r1:n1:s3/reef/raw/' }]
     watchList.value = [
       { id: 'b', path_prefix: 's3/g1/n1/reef/raw/', events: ['data_uploaded'], created_at_ms: 1 },
       { id: 'n', path_prefix: 's3/g1/n1/reef/next/', events: ['data_uploaded'], created_at_ms: 2 },

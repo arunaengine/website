@@ -28,14 +28,14 @@ export function formatBinary(bytes: number): string {
   return `${value.toFixed(1)} ${units[unit]}`
 }
 
-// A limit set in GiB reaches the portal as a GB fraction (2 GiB is
-// 2.147483648 GB); it reads back in the unit it was set in.
+// A resource the node takes in decimal GB, read in binary units ("2 GiB").
 export function formatResourceGb(gb: number): string {
-  if (Math.abs(gb - Math.round(gb)) < 1e-6) return `${Math.round(gb)}\u00a0GB`
-  const gib = (gb * 1e9) / 1024 ** 3
-  if (Math.abs(gib - Math.round(gib)) < 1e-6) return `${Math.round(gib)}\u00a0GiB`
-  return `${gb.toFixed(1)}\u00a0GB`
+  return formatBytes(gb * 1e9)
 }
+
+// People type sizes in GiB; the TES resources take decimal GB.
+export const gibToGb = (gib: number) => (gib * 1024 ** 3) / 1e9
+export const gbToGib = (gb: number) => Number(((gb * 1e9) / 1024 ** 3).toFixed(9))
 
 export function formatNumber(n: number): string {
   return new Intl.NumberFormat('en-US').format(n)
@@ -89,7 +89,7 @@ export function formatDateTime(at: string | number | Date, utc = false): string 
   return date && `${date}, ${formatClock(at, utc)}`
 }
 
-// Compact elapsed-time label ("42s", "3m 10s", "2h 05m") for run durations.
+// Compact elapsed-time label ("42s", "3m 10s", "2h 05m", "28\u00a0d 0\u00a0h") for run durations.
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return ''
   const s = Math.round(ms / 1000)
@@ -97,7 +97,8 @@ export function formatDuration(ms: number): string {
   const m = Math.floor(s / 60)
   if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`
   const h = Math.floor(m / 60)
-  return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  if (h < 24) return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  return `${Math.floor(h / 24)}\u00a0d ${h % 24}\u00a0h`
 }
 
 export function truncateMiddle(s: string, head = 8, tail = 6) {

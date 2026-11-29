@@ -44,10 +44,10 @@ const {
   prefix,
 } = props.manager
 
-// A box narrower than its long placeholder says only "Search".
+// A box narrower than its long placeholder says only "Starts with".
 const form = ref<HTMLElement | null>(null)
 const { width } = useElementSize(form)
-const placeholder = computed(() => (width.value && width.value < 150 ? 'Search' : 'Search files'))
+const placeholder = computed(() => (width.value && width.value < 150 ? 'Starts with' : 'Name starts with'))
 const focused = ref(false)
 watch(() => focused.value && Boolean(text.value.trim()) && !props.wholeBucket, (value) => (hinting.value = value), { immediate: true })
 const folder = computed(() => prefix.value.split('/').at(-1) || bucket.value)
@@ -139,25 +139,22 @@ function onEscape() {
           </span>
           {{ option.label }}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator v-if="!remoteNodeId" />
         <!-- Deleted keys are listed by the node that holds the bucket. -->
         <DropdownMenuItem
+          v-if="!remoteNodeId"
           role="menuitemcheckbox"
           :aria-checked="showDeleted"
-          :disabled="Boolean(remoteNodeId)"
           class="pl-8"
           @click="setShowDeleted(!showDeleted)"
         >
           <span class="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
             <Check v-if="showDeleted" class="h-3.5 w-3.5" />
           </span>
-          <span>
-            Include deleted
-            <span v-if="remoteNodeId" class="block text-xs text-muted-foreground">Only on the node that holds this bucket.</span>
-          </span>
+          <span>Include deleted</span>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem class="pl-8" :disabled="!changed" @click="resetFilters">Reset filters</DropdownMenuItem>
+        <DropdownMenuSeparator v-if="changed" />
+        <DropdownMenuItem v-if="changed" class="pl-8" @click="resetFilters">Reset filters</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   </div>

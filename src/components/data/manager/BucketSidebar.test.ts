@@ -50,6 +50,7 @@ const loadMore = vi.fn()
 // The realm's databases, by bucket and the node that holds them.
 const databaseRows = ref<unknown[]>([])
 let canDelete = true
+let groupWrites = true
 const desktopMode = { on: false }
 
 // What the cross-group search answered for the typed name.
@@ -91,6 +92,7 @@ const RowStub = defineComponent({
     pinnable: { type: Boolean, default: true },
     pinned: Boolean,
     database: Boolean,
+    table: Boolean,
     subtitle: { type: String, default: null },
     facts: { type: String, default: null },
     parts: { type: Object, default: null },
@@ -109,6 +111,7 @@ const RowStub = defineComponent({
       ),
       h('span', { role: 'tooltip' }, slots.tooltip?.()),
       props.database ? h('i', { 'data-testid': 'database-icon' }, `${props.bucket} is a database`) : null,
+      props.table ? h('i', { 'data-testid': 'table-icon' }, `${props.bucket} holds tables`) : null,
       props.isPublic ? h('i', { 'data-testid': 'public-mark' }, props.bucket) : null,
       props.subtitle ? h('small', { 'data-testid': 'row-subtitle' }, `${props.bucket}: ${props.subtitle}`) : null,
       props.parts ? h('small', { 'data-testid': 'row-facts' }, `${props.bucket}: ${[props.parts.files, props.parts.stored, props.parts.referenced].filter(Boolean).join(' | ')}`) : null,
@@ -158,6 +161,19 @@ const InputStub = defineComponent({
     }),
 })
 
+// The table buckets each node names, keyed by group and node, and the nodes asked for them.
+const tableNames = new Map<string, Set<string>>()
+const tablesAsked: string[] = []
+const tableFailures = new Map<string, string>()
+const tableBuckets = {
+  ensure: (group: string, node: string | null) => tablesAsked.push(`${group}|${node}`),
+  failure: (group: string, node: string | null) => tableFailures.get(`${group}|${node}`) ?? null,
+  kindOf: (name: string, group: string, node: string | null) => {
+    const names = tableNames.get(`${group}|${node}`)
+    return names ? (names.has(name) ? 'table' : 'ordinary') : null
+  },
+}
+
 // Buckets the group's public role covers, and the read in place answer of each listed bucket.
 const publicBuckets = new Set<string>()
 const referencedBuckets = new Map<string, boolean | null>()
@@ -165,6 +181,7 @@ const sidebarModules = {
   vue: VueRuntime,
   '@lucide/vue': icons,
   '@/composables/useS3': { useS3: () => ({ canDeletePrefix: () => canDelete, clearSessions: vi.fn() }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites }) },
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
@@ -178,7 +195,6 @@ const sidebarModules = {
   '@/composables/useBucketOrder': RealOrder,
   '@/lib/bucketOrder': RealOrderLib,
   '@/composables/useBucketJobs': { useBucketJobs: () => stepJobs },
-  '@/components/data/manager/MockBucketRows.vue': moduleDefault(Empty),
   '@/components/data/manager/DatabaseRows.vue': moduleDefault(Empty),
   '@/components/data/BucketStorageDialog.vue': moduleDefault(Empty),
   '@/components/data/BucketCreateResults.vue': moduleDefault(Empty),
@@ -190,8 +206,6 @@ const sidebarModules = {
   '@/components/ui/DropdownMenuLabel.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
-  '@/lib/distributedMockData': { exampleBuckets: () => [] },
-  '@/lib/distributedMock': { mockEnabled: () => false, defaultPlacement: () => ({}), placementLabel: () => '' },
   '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: (entries: unknown[]) => usageAsked.push(entries), partsOf: (name: string) => listedParts.get(name) ?? null, referencedOf: (name: string) => referencedBuckets.get(name) ?? null, answered: (name: string) => referencedBuckets.has(name) }) },
   '@/composables/useBucketSearch': {
     useBucketSearch: () => ({ hits: otherSearch, error: otherError, searched: ref(true), nodesFailed: otherFailed }),
@@ -202,6 +216,7 @@ const sidebarModules = {
   '@/lib/desktop': { isDesktop: () => desktopMode.on },
   '@/lib/formatCount': FormatCount,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, ensure: () => {} }) },
+  '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
       nodeById: (id: string | null) =>
@@ -348,6 +363,25 @@ describe('Bucket sidebar in the picker sheet', () => {
     expect(onNewBucket).toHaveBeenCalledOnce()
     allBuckets.hits.value = []
   })
+
+  it('counts a list with more pages or a silent node as a lower bound', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [{ bucket: 'laptop', node_id: 'node-2', group_id: 'g1' }]
+    allBuckets.more.value = true
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager(), sheet: true } })
+      await flush()
+      expect(content(root)).toContain('Buckets 1+')
+      allBuckets.more.value = false
+      allBuckets.failedNodes.value = 1
+      await flush()
+      expect(content(root)).toContain('Buckets 1+')
+    } finally {
+      allBuckets.hits.value = []
+      allBuckets.more.value = false
+      allBuckets.failedNodes.value = 0
+    }
+  })
 })
 
 describe('Bucket sidebar new bucket', () => {
@@ -358,6 +392,16 @@ describe('Bucket sidebar new bucket', () => {
     expect(() => field(root)).toThrow()
     await click(button(root, 'New bucket'))
     expect(onNewBucket).toHaveBeenCalled()
+  })
+
+  it('leaves New bucket out for a viewer of the chosen group', async () => {
+    groupWrites = false
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
+      expect(() => button(root, 'New bucket')).toThrow()
+    } finally {
+      groupWrites = true
+    }
   })
 })
 
@@ -1082,6 +1126,45 @@ describe('Bucket sidebar sections', () => {
     }
   })
 
+  it('marks the table buckets each row\'s node names, and nothing a node has not answered for', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [
+      { bucket: 'lake', node_id: 'node-2', group_id: 'g1' },
+      { bucket: 'lake', node_id: 'node-3', group_id: 'g1' },
+      { bucket: 'raw', node_id: 'node-2', group_id: 'g1' },
+    ]
+    tableNames.set('g1|node-2', new Set(['lake']))
+    tablesAsked.length = 0
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
+      await flush()
+
+      expect(nodes(root).filter((node) => node.props['data-testid'] === 'table-icon').map((node) => content(node))).toEqual(['lake holds tables'])
+      expect(content(root)).not.toContain('Table buckets are not told apart')
+      // Earlier tests leave their lists mounted, so only this list's nodes are looked for.
+      expect(tablesAsked).toEqual(expect.arrayContaining(['g1|node-2', 'g1|node-3']))
+    } finally {
+      tableNames.clear()
+      allBuckets.hits.value = []
+    }
+  })
+
+  it('names the nodes whose table buckets could not be read', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [{ bucket: 'raw', node_id: 'node-3', group_id: 'g1' }]
+    tableFailures.set('g1|node-3', 'node-3 did not answer')
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
+      await flush()
+
+      expect(content(root)).toContain('Table buckets are not told apart on name-node-3: the node did not name them.')
+      expect(nodes(root).some((node) => node.props['data-testid'] === 'table-icon')).toBe(false)
+    } finally {
+      tableFailures.clear()
+      allBuckets.hits.value = []
+    }
+  })
+
   it('shows no heading and no line when nothing is pinned', async () => {
     nodeChoice.value = null
     allBuckets.hits.value = [{ bucket: 'laptop', node_id: 'node-2', group_id: 'g1' }]
@@ -1262,10 +1345,13 @@ describe('database buckets in the list', () => {
       nodes(root).filter((node) => String(node.props['aria-label']).startsWith('Open ')).map((node) => content(node))
     const all = await mountApp(BucketSidebar, { props: { manager: manager() } })
     await flush()
+    const heading = () => content(element(all.root, (node) => node.tag === 'h2' && content(node).startsWith('Buckets')))
     expect(opened(all.root)).toEqual(['bakta-database', 'laptop'])
+    expect(heading()).toBe('Buckets 2')
 
     await filter(all.root, 'Buckets')
     expect(opened(all.root)).toEqual(['laptop'])
+    expect(heading()).toBe('Buckets 1')
     expect(element(all.root, (node) => node.props['aria-label'] === 'Remove filter Buckets')).toBeTruthy()
 
     const state = withBucket()

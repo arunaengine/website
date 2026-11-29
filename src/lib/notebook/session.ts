@@ -22,6 +22,8 @@ export interface SessionCell {
 /** The session as GET /session reports it, and the `session` event without cells. */
 export interface SessionSummary {
   job_id: string
+  /** The group of the session's job; an older node leaves it out (job/session.rs). */
+  group_id?: string
   state: SessionRunState
   runtime: string
   workspace_bucket: string
@@ -31,7 +33,8 @@ export interface SessionSummary {
   idle_deadline_ms: number
   credential_expires_at_ms: number
   last_event_id: number
-  ended?: { reason: SessionEndReason }
+  /** `ended_at_ms` is absent while the ended session is still held on its node. */
+  ended?: { reason: SessionEndReason; ended_at_ms?: number }
 }
 
 export interface SessionState extends SessionSummary {

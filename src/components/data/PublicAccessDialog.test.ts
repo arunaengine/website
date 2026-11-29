@@ -42,15 +42,20 @@ const dialog = compileClientComponent(new URL('./PublicAccessDialog.vue', import
 
 const ROOT = '/realm-1/g/g-1/data/node-1'
 
-function fakeAccess(rules: string[], canManage = true) {
-  const roles = ref(rules.length ? [{ role_id: 'r', name: 'public', permissions: Object.fromEntries(rules.map((rule) => [rule, 'read'])), public: true }] : [])
+function fakeAccess(rules: string[], canManage = true, otherRules: string[] = []) {
+  const grants = (list: string[]) => Object.fromEntries(list.map((rule) => [rule, 'read']))
+  const roles = ref([
+    ...(rules.length ? [{ role_id: 'r', name: 'public', permissions: grants(rules), public: true }] : []),
+    ...(otherRules.length ? [{ role_id: 'o', name: 'open-data', permissions: grants(otherRules), public: true }] : []),
+  ])
   return {
     detail: ref({ group_id: 'g-1' }),
     loading: ref(false),
     error: ref<string | null>(null),
     canManage: ref(canManage),
     groupName: ref('Reef lab'),
-    role: computed(() => roles.value[0] ?? null),
+    roles,
+    role: computed(() => roles.value.find((role) => role.name === 'public') ?? null),
     root: () => ROOT,
     pathOf: (_node: string | null, target: PublicAccessLib.PublicTarget) => PublicAccessLib.targetPath(ROOT, target),
     rulesFor: (_node: string | null, target: PublicAccessLib.PublicTarget) =>
@@ -95,6 +100,7 @@ describe('public access dialog', () => {
 
     await click(button(root, 'Make public'))
 
+    expect(content(root)).toContain('All current and future files in this folder become public.')
     expect(access.grant).toHaveBeenCalledWith(null, [FILE, FOLDER])
     expect(changed).toHaveBeenCalledTimes(1)
     expect(closed).toEqual([false])
@@ -112,9 +118,37 @@ describe('public access dialog', () => {
     const link = element(root, (node) => node.tag === 'a' && content(node) === 'public')
     expect(JSON.parse(String(link.props['data-to']))).toEqual({ name: 'group', params: { id: 'g-1' }, query: { tab: 'roles' } })
 
+    expect(button(root, 'Remove public access').props.disabled).toBe(true)
+  })
+
+  it('counts the targets a folder rule keeps public', async () => {
+    const access = fakeAccess([`${ROOT}/reef/raw/**`, `${ROOT}/reef/notes.txt`])
+    const NOTES: PublicAccessLib.PublicTarget = { kind: 'file', bucket: 'reef', key: 'notes.txt' }
+    const { root } = await render(access, [FILE, NOTES])
+
+    expect(content(root)).toContain('1 of 2 stay public through a folder rule or another public role.')
     await click(button(root, 'Remove public access'))
 
-    expect(access.revoke).toHaveBeenCalledWith(null, [FILE])
+    expect(access.revoke).toHaveBeenCalledWith(null, [FILE, NOTES])
+  })
+
+  it('offers no removal when another public role keeps the target public', async () => {
+    const access = fakeAccess([`${ROOT}/reef/raw/reads.fastq`], true, [`${ROOT}/reef/raw/reads.fastq`])
+    const { root } = await render(access, [FILE])
+
+    expect(content(root)).toContain('Through the public role open-data')
+    expect(button(root, 'Remove public access').props.disabled).toBe(true)
+  })
+
+  it('shows the state as unknown when the roles could not be loaded', async () => {
+    const access = fakeAccess([])
+    access.detail.value = null as unknown as { group_id: string }
+    access.error.value = 'node unreachable'
+    const { root } = await render(access, [FILE])
+
+    expect(content(root)).toContain('unknown')
+    expect(content(root)).not.toContain('private')
+    expect(button(root, 'Make public').props.disabled).toBe(true)
   })
 
   it('keeps a non-admin from changing anything', async () => {

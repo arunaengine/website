@@ -26,6 +26,7 @@ const {
   searchStale,
   textQuery,
   hiddenByProfile,
+  uncheckedByType,
   cursorEnabled,
   capped,
   truncated,
@@ -62,7 +63,6 @@ const { realm } = useAruna()
     <div class="mb-3 flex items-center gap-2">
       <FileJson2 class="h-4 w-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ textQuery ? 'Dataset results' : 'Datasets with this profile' }}</h2>
-      <span class="text-xs text-muted-foreground">{{ visibleResults.length }}</span>
       <span v-if="searchStale" class="text-xs text-muted-foreground">(previous results)</span>
     </div>
     <div class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="searchStale ? 'opacity-40' : ''">
@@ -102,13 +102,16 @@ const { realm } = useAruna()
     <p v-if="hiddenByProfile > 0" class="mt-3 text-xs text-muted-foreground">
       {{ hiddenByProfile }} result(s) without loaded details are hidden by the profile filter.
     </p>
+    <p v-if="uncheckedByType > 0" class="mt-3 text-xs text-muted-foreground">
+      {{ uncheckedByType }} {{ uncheckedByType === 1 ? 'result' : 'results' }} could not be checked against the type filter.
+    </p>
   </section>
 
   <EmptyState
     v-else-if="!cursorEnabled || (searched && !searchPending && !searchPaging)"
     :title="searchResults.length ? 'No matches after filters' : 'No matches'"
     :description="searchResults.length
-      ? 'Results were hidden by the active type, group, profile, or favourites filters.'
+      ? 'Results were hidden by the active type, group, profile, or favorites filters.'
       : textQuery
         ? `No dataset in ${realm.shortName} matched “${textQuery}”.`
         : `No dataset in ${realm.shortName} conforms to this profile.`"

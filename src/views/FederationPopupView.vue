@@ -149,7 +149,7 @@ function errorCode(error: unknown): string | undefined {
 }
 
 function cancel() {
-  if (link.value && request.value) link.value.refuse(request.value, 'Cancelled.')
+  if (link.value && request.value) link.value.refuse(request.value, 'Canceled.')
   window.close()
 }
 
@@ -192,10 +192,10 @@ async function allowLogin() {
         <Spinner v-else-if="!serving || !bootstrapped" show-label label="Waiting for the other realm…" class="justify-center py-6 text-sm" />
         <div v-else-if="!localUser" class="flex flex-col items-center gap-3 py-2 text-center">
           <span class="grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary"><LogIn class="h-5 w-5" /></span>
-          <h1 class="font-display text-base font-semibold text-foreground">Log in to {{ homeName || realm.name }} first</h1>
+          <h1 class="font-display text-base font-semibold text-foreground">Sign in to {{ homeName || realm.name }} first</h1>
           <p class="text-sm text-muted-foreground">Then come back to this window.</p>
-          <Button class="w-full" @click="openLogin"><ExternalLink class="h-4 w-4" /> Open login in a new tab</Button>
-          <Spinner show-label label="Waiting for you to log in…" class="text-xs" />
+          <Button class="w-full" @click="openLogin"><ExternalLink class="h-4 w-4" /> Open sign-in in a new tab</Button>
+          <Spinner show-label label="Waiting for you to sign in…" class="text-xs" />
         </div>
         <LoginConsent
           v-else-if="body?.kind === 'login'"

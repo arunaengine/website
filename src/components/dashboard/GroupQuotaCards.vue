@@ -50,7 +50,7 @@ function counts(entry: GroupUsageEntry) {
   const word = (value: number | null | undefined, one: string, many: string) => (value === 1 ? one : many)
   const buckets = bucketCount(entry)
   return [
-    { key: 'objects', icon: Files, value: known(entry.objects), label: word(entry.objects, 'object', 'objects') },
+    { key: 'objects', icon: Files, value: known(entry.objects), label: word(entry.objects, 'file', 'files') },
     { key: 'buckets', icon: Package, value: buckets.text, label: word(buckets.count, 'bucket', 'buckets') },
     { key: 'datasets', icon: FileJson2, value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets') },
     { key: 'runs', icon: Workflow, value: known(entry.processRunCount), label: word(entry.processRunCount, 'run', 'runs') },
@@ -123,7 +123,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         :to="createGroup"
         class="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
       >
-        <Plus class="h-5 w-5" /> Create group
+        <Plus class="h-5 w-5" /> New group
       </RouterLink>
     </div>
 
@@ -152,7 +152,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         </RouterLink>
         <RouterLink :to="createGroup" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
           <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
-          Create group
+          New group
         </RouterLink>
       </div>
 
@@ -162,7 +162,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <tr>
               <th class="px-5">Group</th>
               <th class="px-4">Storage</th>
-              <th class="num px-4">Objects</th>
+              <th class="num px-4">Files</th>
               <th class="num px-4">Buckets</th>
               <th class="num px-4">Datasets</th>
               <th class="num px-4">Runs</th>
@@ -197,7 +197,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <td colspan="7" class="px-5">
                 <RouterLink :to="createGroup" class="flex items-center gap-3 text-sm font-medium text-muted-foreground hover:text-foreground" @click.stop>
                   <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
-                  Create group
+                  New group
                 </RouterLink>
               </td>
             </tr>

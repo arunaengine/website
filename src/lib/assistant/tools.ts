@@ -30,6 +30,11 @@ export function isWriteTool(descriptor: McpToolDescriptor): boolean {
   return descriptor.annotations?.readOnlyHint !== true
 }
 
+/** The node's tools without those that change workflows that start by themselves (automation_*). */
+export function withoutAutomationWrites(descriptors: McpToolDescriptor[]): McpToolDescriptor[] {
+  return descriptors.filter((descriptor) => !(descriptor.name.startsWith('automation_') && isWriteTool(descriptor)))
+}
+
 function schemaOf(descriptor: McpToolDescriptor): JSONSchema7 {
   const schema = descriptor.inputSchema
   return schema && typeof schema === 'object' ? (schema as JSONSchema7) : EMPTY_SCHEMA

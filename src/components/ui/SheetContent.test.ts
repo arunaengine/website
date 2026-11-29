@@ -47,4 +47,10 @@ describe('right sheet', () => {
     expect(nodes(root).some((node) => node.props['data-icon'] === 'run')).toBe(true)
     expect(content(root)).toContain('Refresh')
   })
+
+  it('puts the id of its caller on the sheet, where the button that opens it points', async () => {
+    const { root } = await mountApp(defineComponent(() => () => h(SheetContent, { id: 'mobile-more-drawer', side: 'bottom' })))
+    expect(element(root, (node) => node.tag === 'section').props.id).toBe('mobile-more-drawer')
+    expect(nodes(root).filter((node) => node.props.id === 'mobile-more-drawer')).toHaveLength(1)
+  })
 })

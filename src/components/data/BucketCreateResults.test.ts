@@ -2,9 +2,8 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type AdmissionResponse } from '@/lib/api'
-import { defaultPlacement } from '@/lib/distributedMock'
-import { createRequest } from '@/lib/distribution'
-import { button, compileClientComponent, content, mountApp, moduleDefault } from '@/test/clientRender'
+import { createRequest, defaultPlacement } from '@/lib/distribution'
+import { button, compileClientComponent, content, element, mountApp, moduleDefault } from '@/test/clientRender'
 
 const aruna = vi.hoisted(() => ({
   sessionEpoch: { value: 1 },
@@ -33,6 +32,7 @@ const component = compileClientComponent(new URL('./BucketCreateResults.vue', im
   '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('header')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('span')),
   '@/composables/useAruna': { useAruna: () => aruna },
@@ -62,6 +62,7 @@ describe('bucket create results', () => {
     expect(aruna.createDistributedBucket).toHaveBeenCalledTimes(1)
     expect(aruna.createDistributedBucket).toHaveBeenCalledWith('g1', createRequest('spire', placement))
     expect(content(root)).toContain('set s1 active false')
+    expect(content(element(root, (node) => 'data-description' in node.props))).toBe('Which nodes created the bucket.')
   })
 
   it('shows the refusal of the node and no results', async () => {

@@ -41,7 +41,7 @@ describe('s3 error messages', () => {
   it('turns a known code into a sentence', () => {
     expect(s3ErrorMessage({ Code: 'BucketAlreadyExists' })).toBe('That bucket name is already taken on this node.')
     expect(s3ErrorMessage({ name: 'NoSuchKey', message: 'UnknownError' })).toBe('That object does not exist.')
-    expect(s3ErrorMessage({ name: 'KeyTooLongError' })).toBe('An object key may be at most 1024 bytes.')
+    expect(s3ErrorMessage({ name: 'KeyTooLongError' })).toBe('A file path may be at most 1024 bytes.')
   })
 
   it('keeps an unknown code with its own message', () => {

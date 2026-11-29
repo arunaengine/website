@@ -229,12 +229,14 @@ export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
           at,
           ...(model ? { model } : {}),
           ...(marker ? { marker } : {}),
-          calls: calls.map(({ id: callId, name, state, view }) => ({
+          calls: calls.map(({ id: callId, name, state, view, title, changes }) => ({
             id: callId,
             name,
             input: undefined,
             state,
             ...(view ? { view } : {}),
+            ...(title ? { title } : {}),
+            ...(changes ? { changes } : {}),
           })),
         })),
       }

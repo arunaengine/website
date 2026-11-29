@@ -4,7 +4,7 @@
 const VERBS: Record<string, string> = {
   add: 'Adding',
   apply: 'Applying',
-  cancel: 'Cancelling',
+  cancel: 'Canceling',
   capture: 'Capturing',
   copy: 'Copying',
   create: 'Creating',

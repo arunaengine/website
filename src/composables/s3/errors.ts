@@ -28,7 +28,7 @@ const CODE_SENTENCES: Record<string, string> = {
   AccessDenied: 'This session is not allowed to do that.',
   InternalError: 'The node hit an internal error and did not complete the request.',
   InvalidURI: 'That bucket or object address cannot be read as an S3 path.',
-  KeyTooLongError: `An object key may be at most ${OBJECT_KEY_MAX_BYTES} bytes.`,
+  KeyTooLongError: `A file path may be at most ${OBJECT_KEY_MAX_BYTES} bytes.`,
   NoSuchBucket: 'That bucket does not exist.',
   NoSuchKey: 'That object does not exist.',
   OperationAborted: 'The node is still assembling this object from its uploaded parts.',

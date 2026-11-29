@@ -20,6 +20,8 @@ import ExternalLink from '@/components/ui/ExternalLink.vue'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { profileRulesLoadState, useAruna } from '@/composables/useAruna'
+import { useGroupRights } from '@/composables/useRepository'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { Asterisk, ChevronDown, CircleDashed, FileJson2, Lightbulb, ListChecks, Pencil, Plus, Star, Lock, Download, Globe, Tag, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
@@ -48,7 +50,6 @@ const {
   profiles,
   profileItems,
   currentUser,
-  userInfo,
   loading,
   bootstrapped,
   updateUserProfile,
@@ -89,12 +90,12 @@ function select(profile: MetadataProfile) {
   router.push({ name: 'profile', params: { profileId: routeId(profile) } })
 }
 
-// Membership in the owning group is the same write heuristic the metadata
-// detail view uses; the backend still enforces the actual permission.
-const canEditSelected = computed(() => {
-  const item = profileItems.value.find((entry) => entry.document_id === selected.value?.documentId)
-  return Boolean(item && userInfo.value?.groups.some((group) => group.group_id === item.group_id))
-})
+// WRITE on the owning group's metadata, as the dataset page asks; the node still decides.
+const selectedGroup = computed(() => profileItems.value.find((entry) => entry.document_id === selected.value?.documentId)?.group_id ?? '')
+const { canWriteMeta } = useGroupRights(() => selectedGroup.value)
+const canEditSelected = computed(() => Boolean(selectedGroup.value) && canWriteMeta.value)
+// A new profile is written into a group, which a viewer may only read.
+const { writable } = useWorkflowGroups()
 
 function openEdit(profile: MetadataProfile) {
   router.push({ name: 'profile-edit', params: { profileId: routeId(profile) } })
@@ -181,6 +182,8 @@ const selectedRuleState = computed(() => {
   })
 })
 const selectedLoadingFull = computed(() => selectedRuleState.value === 'loading')
+// Rule counts only count once the rules are in; loading or unavailable is never zero.
+const rulesKnown = computed(() => selectedRuleState.value === 'ready' || selectedRuleState.value === 'empty')
 // The list and the selected profile's rules paint together; switching the
 // selection waits for its rules once, a later revalidation refreshes in place.
 const painted = useFirstPaint(
@@ -324,7 +327,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
       :docs="{ topic: 'profiles-conformance', section: 'Profiles define minimum requirements' }"
     >
       <template #actions>
-        <Button size="sm" @click="openCreate" :disabled="!currentUser">
+        <Button v-if="writable.length" size="sm" @click="openCreate" :disabled="!currentUser">
           <Plus class="h-4 w-4" /> New profile
         </Button>
       </template>
@@ -451,10 +454,13 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
 
         <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="selected.usedCount !== undefined ? 'xl:grid-cols-3' : ''">
           <OverviewCell label="Required properties" :icon="ListChecks" info="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise.">
-            <template #value>{{ requiredPropertyCount }}</template>
-            <template #unit>of {{ allPropertyRules.length }}</template>
-            <span><Lightbulb /><b>{{ recommendedPropertyCount }}</b> recommended</span>
-            <span><CircleDashed /><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+            <template v-if="rulesKnown" #value>{{ requiredPropertyCount }}</template>
+            <template v-else #value>{{ selectedRuleState === 'loading' ? 'Preparing' : 'Unavailable' }}</template>
+            <template v-if="rulesKnown" #unit>of {{ allPropertyRules.length }}</template>
+            <template v-if="rulesKnown" #default>
+              <span><Lightbulb /><b>{{ recommendedPropertyCount }}</b> recommended</span>
+              <span><CircleDashed /><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+            </template>
           </OverviewCell>
           <!-- "Used by" needs a server-side count: the catalog is paged, so it
                cannot be counted client-side. Hidden until one is served. -->
@@ -567,7 +573,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <DialogHeader>
           <DialogTitle>Delete metadata profile</DialogTitle>
           <DialogDescription>
-            Deletes <span class="font-medium text-foreground">{{ selected?.name }}</span> and its graph from the catalog. Published S3 artifacts are not touched.
+            Deletes <span class="font-medium text-foreground">{{ selected?.name }}</span> and its RO-Crate from the catalog. Published files are not touched.
           </DialogDescription>
         </DialogHeader>
         <Notice v-if="deleteError" tone="error">{{ deleteError }}</Notice>

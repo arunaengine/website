@@ -17,8 +17,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { defaultSettings, membersFor, presetById, STRATEGIES, type Placement, type PresetId } from '@/lib/distributedMock'
-import { placementProblem } from '@/lib/distribution'
+import { defaultSettings, membersFor, placementProblem, presetById, STRATEGIES, type Placement, type PresetId } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; modelValue: Placement }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'update:modelValue', value: Placement): void }>()

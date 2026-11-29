@@ -13,8 +13,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useSetChanges } from '@/composables/useSetChanges'
-import { COVERAGES, MOCK_NODES, RANGE_MODES, SHARD_HOST_LABEL, STRATEGIES, type Coverage, type DataStrategy } from '@/lib/distributedMock'
-import { BEHAVIOURS, type DistributedBucket } from '@/lib/distribution'
+import { BEHAVIOURS, COVERAGES, RANGE_MODES, STRATEGIES, type Coverage, type DataStrategy, type DistributedBucket } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; bucket: DistributedBucket }>()
 const emit = defineEmits<{
@@ -47,16 +46,9 @@ watch(coverage, (value) => (ranges.value = value === 'assigned' ? ranges.value :
 const taken = computed(() => new Set(props.bucket.members.filter((member) => member.state !== 'leaving').map((member) => member.nodeId)))
 // A node that is already a member is not offered; a node that is leaving can join again.
 const others = computed(() =>
-  props.bucket.live
-    ? nodes.value
-        .filter((node) => node.kind !== 'user' && !taken.value.has(node.nodeId))
-        .map((node) => ({ id: node.nodeId, location: node.location ?? 'Location not set', eligible: node.reachable, note: node.reachable ? '' : 'Not reachable' }))
-    : MOCK_NODES.filter((node) => !taken.value.has(node.id)).map((node) => ({
-        id: node.id,
-        location: node.location,
-        eligible: node.shardHost,
-        note: node.shardHost ? '' : `${SHARD_HOST_LABEL} is not set`,
-      })),
+  nodes.value
+    .filter((node) => node.kind !== 'user' && !taken.value.has(node.nodeId))
+    .map((node) => ({ id: node.nodeId, location: node.location ?? 'Location not set', eligible: node.reachable, note: node.reachable ? '' : 'Not reachable' })),
 )
 const behaviours = [{ value: 'bucket', label: 'Use the bucket setting' }, ...RANGE_MODES.map(({ value, label }) => ({ value, label }))]
 const behaviourHint = computed(() => RANGE_MODES.find((mode) => mode.value === behaviour.value)?.hint)
@@ -123,7 +115,7 @@ async function join() {
       <details v-if="bucket.live" class="rounded-md border border-border px-4 py-3">
         <summary class="cursor-pointer text-sm font-medium text-foreground">Advanced options</summary>
         <div class="mt-3 space-y-1">
-          <Select v-model="behaviour" :options="behaviours" aria-label="Range request behaviour of this node" label="Range requests" />
+          <Select v-model="behaviour" :options="behaviours" aria-label="Range request behavior of this node" label="Range requests" />
           <p v-if="behaviourHint" class="text-xs text-muted-foreground">{{ behaviourHint }}</p>
         </div>
       </details>

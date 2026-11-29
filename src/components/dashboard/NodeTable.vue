@@ -108,7 +108,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
             <th class="pl-4">Node</th>
             <th v-if="!onePlace" class="hidden 2xl:table-cell">Location</th>
             <th class="hidden sm:table-cell lg:hidden xl:table-cell">Type</th>
-            <th class="num">Stored</th>
+            <th class="num">On disk</th>
             <th class="num hidden md:table-cell">CPU</th>
             <th class="hidden 2xl:table-cell">Activity</th>
             <th class="pr-4 text-right">State</th>

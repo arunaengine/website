@@ -20,7 +20,7 @@ describe('realm administration tabs', () => {
     expect(tabs.map((tab) => tab.label)).toContain('Data placement')
     expect(tabs.map((tab) => tab.label)).not.toContain('Placement')
     expect(tabs.map((tab) => tab.id)).not.toContain('residency')
-    expect(tabs.at(-1)).toEqual({ id: 'portal-features', label: 'Portal features' })
+    expect(tabs.at(-1)).toEqual({ id: 'portal-features', label: 'Features' })
   })
 
   it('offers the jobs tab after the assistant when system jobs are on', () => {

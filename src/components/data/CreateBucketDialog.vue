@@ -2,6 +2,7 @@
 // New bucket on the web: a name, where the files live and the node. One realm node holds an ordinary
 // bucket, made through a session on that node; spread over several nodes, the storage dialog sets
 // the copies and each node's answer is shown. A referenced bucket goes on to the import of its source.
+// A table bucket holds Iceberg tables on one node and is made through that node's REST API.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -10,22 +11,26 @@ import Spinner from '@/components/ui/Spinner.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
 import BucketCreateResults from '@/components/data/BucketCreateResults.vue'
 import BucketStorageDialog from '@/components/data/BucketStorageDialog.vue'
 import { useAruna } from '@/composables/useAruna'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
+import { useTableBuckets } from '@/composables/useTableBuckets'
+import { stepFailure } from '@/lib/stepFailure'
 import type { AdmissionResponse } from '@/lib/api'
 import type { BindSource } from '@/lib/bindSource'
 import { BUCKET_NAME_REQUIREMENT, bucketNameProblem } from '@/lib/bucketName'
 import { fillTemplate } from '@/lib/bucketNaming'
 import { readFreeSpace } from '@/lib/bucketPlace'
-import { defaultPlacement, type Placement } from '@/lib/distributedMock'
+import { defaultPlacement, type Placement } from '@/lib/distribution'
 import { formatBytes } from '@/lib/utils'
-import { FolderPlus, Link, Network, Server } from '@lucide/vue'
+import { FolderPlus, Link, Network, Server, Table2 } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; groupId: string | null; nodeId: string | null }>()
 const emit = defineEmits<{
@@ -38,6 +43,7 @@ const SPREAD = 'several'
 const { apiBaseUrl, sessionEpoch, apiGroups, getGroupRouting, listGroupBackends } = useAruna()
 const realmNodes = useRealmNodes()
 const s3 = useS3()
+const tableBuckets = useTableBuckets()
 
 const name = ref('')
 const choice = ref('')
@@ -69,11 +75,15 @@ const places = computed(() =>
 const trimmed = computed(() => name.value.trim())
 const nameProblem = computed(() => (trimmed.value ? bucketNameProblem(trimmed.value) : null))
 const spread = computed(() => choice.value === SPREAD)
-type Kind = 'stored' | 'referenced'
+type Kind = 'stored' | 'referenced' | 'table'
 const KINDS = [
   { value: 'stored', label: 'Stored in the realm', icon: Server, line: '' },
-  { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Files stay at their source, for example an FTP site. Aruna reads them in place.' },
+  { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Files stay at their source. Aruna reads them in place.' },
+  { value: 'table', label: 'Iceberg tables', icon: Table2, line: 'Tables on one node, changed through the Iceberg catalog.' },
 ] as const
+// A referenced bucket goes on to the connector import, so it needs connectors shown.
+const { shown } = usePortalFeatures()
+const kinds = computed(() => KINDS.filter((option) => option.value !== 'referenced' || shown('connectors')))
 const kind = ref<Kind>('stored')
 const source = ref('')
 const nameHint = computed(() => nameProblem.value ?? (trimmed.value ? `The address will be s3://${trimmed.value}` : BUCKET_NAME_REQUIREMENT))
@@ -88,10 +98,10 @@ const storedLine = computed(() =>
         : 'Counted against quotas.')
 const groupName = computed(() => apiGroups.value.find((group) => group.group_id === props.groupId)?.display_name ?? '{group}')
 const ownBucket = (template: string) => fillTemplate(template, trimmed.value || '{bucket}', groupName.value)
-// A referenced bucket lives on one node; the spread stays a choice of stored data.
+// A referenced or table bucket lives on one node; the spread stays a choice of stored data.
 function pickKind(value: Kind) {
   kind.value = value
-  if (value === 'referenced' && spread.value) choice.value = places.value[0]?.nodeId ?? ''
+  if (value !== 'stored' && spread.value) choice.value = places.value[0]?.nodeId ?? ''
   if (value === 'stored') chooseRuled()
 }
 // Stored data not placed by hand goes to the first node, in the order shown, whose storage gives
@@ -101,7 +111,7 @@ function chooseRuled() {
   if (!picked.value && ruled && kind.value === 'stored') choice.value = ruled.nodeId
 }
 const canCreate = computed(() =>
-  Boolean(trimmed.value && props.groupId && choice.value && (kind.value === 'stored' || source.value.trim())) &&
+  Boolean(trimmed.value && props.groupId && choice.value && (kind.value !== 'referenced' || source.value.trim())) &&
   !nameProblem.value && !creating.value && !settling.value)
 
 function freeLabel(id: string): string {
@@ -197,7 +207,14 @@ async function submit() {
   const run = generation
   const epoch = sessionEpoch.value
   const current = () => run === generation && epoch === sessionEpoch.value
+  const table = kind.value === 'table'
   try {
+    if (table) {
+      await tableBuckets.create(target.groupId, target.nodeId, target.bucket, current)
+      if (!current()) return
+      emit('created', target)
+      return void emit('update:open', false)
+    }
     const session = await s3.activateContext(target.nodeId, target.groupId)
     const reference = { nodeId: session.issuerNodeId, groupId: target.groupId, accessKeyId: session.accessKeyId }
     await s3.createBucket(target.bucket, session.issuerNodeId, reference)
@@ -205,7 +222,7 @@ async function submit() {
     emit('created', target, kind.value === 'referenced' ? source.value.trim() : undefined)
     emit('update:open', false)
   } catch (err) {
-    if (current()) error.value = s3ErrorMessage(err, target.bucket)
+    if (current()) error.value = table ? stepFailure(err, 'Check the bucket list before you create it again.') : s3ErrorMessage(err, target.bucket)
   } finally {
     if (run === generation) creating.value = false
   }
@@ -224,6 +241,7 @@ function spreadCreated(outcome: AdmissionResponse) {
     <DialogContent class="max-w-xl">
       <DialogHeader>
         <DialogTitle>New bucket</DialogTitle>
+        <DialogDescription class="sr-only">Name the bucket and choose where its files live.</DialogDescription>
       </DialogHeader>
 
       <div class="space-y-4">
@@ -244,7 +262,7 @@ function spreadCreated(outcome: AdmissionResponse) {
           <legend class="text-xs font-medium text-muted-foreground">Where the files live</legend>
           <div class="mt-1 grid gap-1.5">
             <label
-              v-for="option in KINDS"
+              v-for="option in kinds"
               :key="option.value"
               class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
               :class="kind === option.value ? 'border-primary' : 'border-input hover:bg-muted/50'"

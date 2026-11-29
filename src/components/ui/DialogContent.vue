@@ -22,6 +22,8 @@ const emits = defineEmits<{
   (e: 'interactOutside', event: Event): void
   (e: 'openAutoFocus', event: Event): void
 }>()
+// Attributes such as an id belong on the dialog itself, not on the portal around it.
+defineOptions({ inheritAttrs: false })
 const forwarded = useForwardPropsEmits(props, emits)
 // Dialogs never hide information: long values wrap and truncated text (outside buttons) wraps too.
 const classes = computed(() =>
@@ -44,7 +46,7 @@ allowAssistantFocus()
       class="fixed inset-0 z-[var(--z-modal)] bg-black/50 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
     />
     <DialogContent
-      v-bind="forwarded"
+      v-bind="{ ...forwarded, ...$attrs }"
       :class="classes"
       @pointer-down-outside="keepOpen"
       @focus-outside="keepOpen"

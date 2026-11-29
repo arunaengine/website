@@ -102,7 +102,7 @@ describe('provenance view', () => {
     const database = { bucket_metadata: { database: true, dataset: 'd1' }, description: { title: 'BakRep', identifiers: [] } }
     aruna.getVersionOrigin.mockReset().mockResolvedValue(origin({ origin: { kind: 'source' }, source, ...database }))
     const root = await render()
-    await vi.waitFor(() => expect(content(root)).toContain('Connector: NCBI FTP'))
+    await vi.waitFor(() => expect(content(root)).toContain('Data source: NCBI FTP'))
     expect(content(root)).toContain('in.fa')
     expect(content(root)).toContain('Downloaded')
     expect(content(root)).not.toContain('System job')
@@ -180,14 +180,14 @@ describe('provenance view', () => {
     aruna.listGroupConnectors.mockClear()
     getJob.mockClear()
     const root = await render({ origin: { kind: 'job', run_id: 'r1', started_by: 'u' } })
-    await vi.waitFor(() => expect(content(root)).toContain('Connector: Lab archive'))
+    await vi.waitFor(() => expect(content(root)).toContain('Data source: Lab archive'))
     expect(content(root)).toContain('System jobHideImport RO-Crate')
     // A download is an arrow from its source, so its job is not drawn or asked for.
     expect(getJob).toHaveBeenCalledWith('j1')
     expect(getJob).not.toHaveBeenCalledWith('j0')
     const job = nodes(root).find((node) => node.tag === 'a' && content(node) === 'Import RO-Crate')
     expect(job?.props.to).toEqual({ name: 'job', params: { jobId: 'j1' } })
-    expect(content(root)).toContain('Connector: Lab archive')
+    expect(content(root)).toContain('Data source: Lab archive')
     expect(aruna.listGroupConnectors).not.toHaveBeenCalled()
     expect(content(root)).toContain('Started by Ada Lovelace')
   })
@@ -287,7 +287,7 @@ describe('provenance view', () => {
     vi.stubGlobal('document', { body: { append: (node: unknown) => created.push(node) }, createElement: () => ({ click: vi.fn(), remove: vi.fn() }) })
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }))
     const root = await render()
-    await click(button(root, 'Export as crate'))
+    await click(button(root, 'Export as RO-Crate'))
     vi.unstubAllGlobals()
 
     expect(aruna.downloadProvenanceCrate).toHaveBeenCalledWith({ version: START })
@@ -418,7 +418,7 @@ describe('provenance view', () => {
     const text = content(root)
 
     expect(text).toContain('2 result files')
-    expect(text).toContain('This record')
+    expect(text).toContain('This dataset')
     expect(text).toContain('Giessen storage 1')
     expect(text.split('No exact version recorded')).toHaveLength(1)
     expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('2 result files'))?.props.to).toEqual(to)

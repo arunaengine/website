@@ -5,13 +5,19 @@ import {
   getJobAudit,
   getJobReport,
   headJobArtifact,
+  isTerminalJobState,
+  JOB_STATE_META,
+  JOB_STATE_ORDER,
   isNativeSubmitUnsupported,
   isReportAbsent,
   isReportCursorConflict,
   isSubmitRetryable,
   deleteErrorMessage,
   deleteJob,
+  formatJobProgress,
+  jobKindLabel,
   jobLabel,
+  listJobs,
   placementVerdict,
   reportPendingState,
   submitErrorMessage,
@@ -97,6 +103,20 @@ describe('distributed job API', () => {
     expect(job.family?.placement?.estimated_transfer_bytes).toBe(4194304)
     expect(job.family?.outputs[0]?.version_id).toBe('01JJRSVERSION0123456789ABC')
     expect(urls).toEqual([`https://node.test/api/v1/compute/jobs/${familyFixture.job_id}`])
+  })
+
+  it('asks for the child tasks of one workflow run only when named', async () => {
+    const urls: string[] = []
+    stubResponse({ jobs: [] }, urls)
+    const client = { baseUrl: 'https://node.test/api/v1', token: 'token' }
+
+    await listJobs({ limit: 20, workflow_run: '01K8W2A0000000000000000000' }, client)
+    await listJobs({ limit: 20 }, client)
+
+    expect(urls).toEqual([
+      'https://node.test/api/v1/compute/jobs?limit=20&workflow_run=01K8W2A0000000000000000000',
+      'https://node.test/api/v1/compute/jobs?limit=20',
+    ])
   })
 
   it('passes audit scope, cursor, and limit verbatim', async () => {
@@ -394,7 +414,38 @@ describe('native job submission', () => {
 describe('job label', () => {
   it('names a notebook session and falls back to the kind', () => {
     expect(jobLabel({ kind: 'execution', session_runtime: 'python-notebook' })).toBe('Notebook session')
-    expect(jobLabel({ kind: 'execution' })).toBe('Execution')
-    expect(jobLabel({ kind: 'copy_object' })).toBe('Copy object')
+    expect(jobLabel({ kind: 'execution' })).toBe('Tool run')
+    expect(jobLabel({ kind: 'copy_object' })).toBe('Copy data')
+  })
+
+  it('labels every kind the node names in plain words', () => {
+    expect(jobKindLabel('register_identifiers')).toBe('Register identifiers')
+    expect(jobKindLabel('backend_import')).toBe('Import storage files')
+    expect(jobKindLabel('webhook_delivery')).toBe('Webhook delivery')
+    expect(jobKindLabel('email_delivery')).toBe('Email delivery')
+    expect(jobKindLabel('plugin_work')).toBe('Plugin work')
+    expect(jobKindLabel('future_kind')).toBe('Future kind')
+  })
+})
+
+describe('job progress', () => {
+  it('reads bytes in binary units and counts in full, each number with its unit', () => {
+    expect(formatJobProgress({ current: 621_896_232, total: 2_576_980_378, unit: 'bytes' })).toBe('593.1\u00a0MiB / 2.4\u00a0GiB')
+    expect(formatJobProgress({ current: 1_024, unit: 'bytes' })).toBe('1\u00a0KiB')
+    expect(formatJobProgress({ current: 1_234, total: 5_000, unit: 'records' })).toBe('1,234 / 5,000\u00a0records')
+    expect(formatJobProgress({ current: 0, unit: 'phases' })).toBe('0\u00a0phases')
+  })
+})
+
+describe('job states', () => {
+  it('reads not run as a failed end', () => {
+    expect(isTerminalJobState('not_run')).toBe(true)
+    expect(JOB_STATE_META.not_run).toEqual({ label: 'Not run', variant: JOB_STATE_META.failed.variant })
+    expect(JOB_STATE_ORDER).toContain('not_run')
+  })
+
+  it('keeps indeterminate and waiting jobs open', () => {
+    expect(isTerminalJobState('indeterminate')).toBe(false)
+    expect(isTerminalJobState('awaiting_key')).toBe(false)
   })
 })

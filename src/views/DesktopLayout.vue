@@ -19,6 +19,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { uploadQueueItems } from '@/composables/uploadQueueState'
 import { assistantAvailable, assistantOpen } from '@/composables/assistantState'
+import { useAssistantDesk } from '@/composables/useAssistantDesk'
 import { bindTourRouter, tourActive } from '@/composables/useTour'
 import { bindTutorialRouter, tutorialActive } from '@/lib/tutorial/session'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
@@ -41,6 +42,7 @@ const AssistantPanel = defineAsyncComponent({
   loader: () => import('@/components/assistant/AssistantPanel.vue'),
   onError: asyncChunkError,
 })
+const { chatWindow: deskChat } = useAssistantDesk()
 
 const TourOverlay = defineAsyncComponent({
   loader: () => import('@/components/docs/TourOverlay.vue'),
@@ -157,20 +159,21 @@ watch(
     <div class="flex min-w-0 flex-1 flex-col">
       <TopBar variant="desktop" />
       <GlobalErrorBanner />
-      <main id="main-content" ref="mainEl" tabindex="-1" class="flex-1 overflow-x-hidden outline-none">
+      <main id="main-content" ref="mainEl" tabindex="-1" class="flex-1 overflow-x-hidden pb-32 outline-none md:pb-20">
         <RealmUnreachable v-if="unreachable" />
         <NodeDown v-else-if="nodeDown" />
         <template v-else>
-          <FeatureHidden />
           <!-- Pages start once the stored sign-in is back, so their first load is not discarded. -->
           <Spinner v-if="bootRestoring" label="Signing in" class="m-6" />
-          <RouterView v-else />
+          <!-- A page whose feature is off for the group says why instead of opening. -->
+          <FeatureHidden v-else><RouterView /></FeatureHidden>
         </template>
       </main>
     </div>
     <TransfersPanel v-if="uploadQueueItems.length" />
     <KeyIssueNotice />
-    <AssistantPanel v-if="assistantOpen" />
+    <!-- While the Desk shows the Assistant window, the window holds the chat. -->
+    <AssistantPanel v-if="assistantOpen && !deskChat" />
     <AssistantLauncher />
     <TourOverlay v-if="tourActive" />
     <TutorialOverlay v-if="tutorialActive" />

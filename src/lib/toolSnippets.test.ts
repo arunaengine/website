@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextflowSnippet, nodeOrigin, tesAddress, toolSnippet } from './toolSnippets'
+import { nextflowSnippet, nodeOrigin, tesAddress, toolSnippet, wesAddress } from './toolSnippets'
 
 const key = { accessKeyId: 'ARK1', secret: 'S3CR3T' }
 
@@ -44,5 +44,7 @@ describe('tool snippets', () => {
     expect(tesAddress('http://127.0.0.1:9000/api/v1/')).toBe('http://127.0.0.1:9000/api/v1/ga4gh/tes/v1')
     expect(tesAddress(null)).toBeNull()
     expect(tesAddress('not a url')).toBeNull()
+    expect(wesAddress('http://127.0.0.1:34116/api/v1')).toBe('http://127.0.0.1:34116/api/v1/ga4gh/wes/v1')
+    expect(wesAddress(null)).toBeNull()
   })
 })

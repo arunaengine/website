@@ -8,6 +8,7 @@ const listBranches = vi.fn()
 const listTags = vi.fn()
 const listConflicts = vi.fn()
 const listVersions = vi.fn()
+const showVersion = vi.fn()
 const resolveUsers = vi.fn()
 
 vi.mock('vue-router', () => ({
@@ -26,6 +27,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   listTags,
   listConflicts,
   listVersions,
+  showVersion,
 }))
 
 const { ApiError } = await import('@/lib/api')
@@ -67,7 +69,7 @@ function start(documentId = ref('d1')) {
 beforeEach(() => {
   sessionEpoch.value = 0
   route.query = {}
-  for (const mock of [listBranches, listTags, listConflicts, listVersions, resolveUsers]) mock.mockReset()
+  for (const mock of [listBranches, listTags, listConflicts, listVersions, showVersion, resolveUsers]) mock.mockReset()
   listBranches.mockResolvedValue([branch('main', true), branch('draft/a', false), branch('aruna', true)])
   listTags.mockResolvedValue([])
   listConflicts.mockResolvedValue([])
@@ -139,8 +141,7 @@ describe('useDatasetHistory', () => {
     expect(history.branch.value).toBe('main')
   })
 
-  it('hides the aruna branch and its conflicts', async () => {
-    route.query = { branch: 'aruna' }
+  it('lists the aruna branch last and hides its conflicts', async () => {
     listVersions.mockResolvedValue({ versions: [] })
     listConflicts.mockResolvedValue([
       { id: 'c1', branch: 'aruna', tag: null, version: version('x') },
@@ -148,8 +149,24 @@ describe('useDatasetHistory', () => {
     ])
     const { history } = start()
     await settle()
-    expect(history.branches.value?.map((entry) => entry.name)).toEqual(['main', 'draft/a'])
+    expect(history.branches.value?.map((entry) => entry.name)).toEqual(['main', 'draft/a', 'aruna'])
     expect(history.conflicts.value.map((conflict) => conflict.id)).toEqual(['c2'])
+  })
+
+  it('shows the one version of a tag', async () => {
+    route.query = { branch: 'tag:v1.0' }
+    listTags.mockResolvedValue([{ name: 'v1.0', version: 'a' }])
+    showVersion.mockResolvedValue({ ...version('a'), files: [] })
+    const { history } = start()
+    await settle()
+    expect(showVersion).toHaveBeenCalledWith('d1', 'v1.0', expect.anything())
+    expect(listVersions).not.toHaveBeenCalled()
+    expect(history.tagName.value).toBe('v1.0')
+    expect(history.versions.value?.map((entry) => entry.message)).toEqual(['a'])
+
+    listTags.mockResolvedValue([])
+    await history.refresh()
+    await settle()
     expect(history.branch.value).toBe('main')
   })
   it('loads nothing until the history tab opens', async () => {
@@ -160,6 +177,7 @@ describe('useDatasetHistory', () => {
     await settle()
     expect(listBranches).not.toHaveBeenCalled()
     expect(listVersions).not.toHaveBeenCalled()
+    expect(listConflicts).toHaveBeenCalledTimes(1)
 
     open.value = true
     await settle()

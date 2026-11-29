@@ -8,6 +8,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Sheet from '@/components/ui/Sheet.vue'
 import SheetContent from '@/components/ui/SheetContent.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import AssistantHistory from '@/components/assistant/AssistantHistory.vue'
@@ -196,6 +197,7 @@ function continueInPanel() {
       <SheetContent side="left" class="flex w-80 max-w-[85vw] flex-col gap-0 p-0">
         <div class="flex h-12 shrink-0 items-center border-b border-border px-3 pr-12">
           <DialogTitle class="sr-only">Chats</DialogTitle>
+          <DialogDescription class="sr-only">Your chats with the assistant.</DialogDescription>
         </div>
         <AssistantHistory v-if="historyReady" :read-only="!available" class="min-h-0 flex-1" />
         <div v-else class="min-h-0 flex-1" aria-hidden="true" />

@@ -17,7 +17,7 @@ import {
 import { errorMessage } from '@/lib/utils'
 import { ArrowRight, FileUp } from '@lucide/vue'
 
-const props = defineProps<{ bucket: string; nodeId?: string | null; source: ConnectorSource; link?: string }>()
+const props = defineProps<{ bucket: string; prefix?: string; nodeId?: string | null; source: ConnectorSource; link?: string }>()
 const emit = defineEmits<{ started: [jobId: string] }>()
 
 const { createStagingJob } = useAruna()
@@ -163,7 +163,10 @@ function setOnly(index: number, value: string) {
 const columns = computed(() => preview.value.columns)
 const matching = computed(() => preview.value.rows.filter((row) => rowPasses(choices.value, columns.value, row)))
 const targets = computed(() =>
-  matching.value.map((row) => fillTemplate(targetTemplate.value, columns.value, row, format.value.nulls)).filter((name): name is string => Boolean(name)),
+  matching.value
+    .map((row) => fillTemplate(targetTemplate.value, columns.value, row, format.value.nulls))
+    .filter((name): name is string => Boolean(name))
+    .map((name) => `${props.prefix ?? ''}${name}`),
 )
 const unknown = computed(() => [...unknownColumns(sourceTemplate.value, columns.value), ...unknownColumns(targetTemplate.value, columns.value)])
 const hasSize = computed(() => choices.value.some((choice) => choice.use === 'size'))
@@ -205,7 +208,7 @@ async function start() {
     table: {
       source: tableSource.value,
       format: { ...format.value },
-      rows: rowsOf(choices.value, kind.value, sourceTemplate.value, targetTemplate.value),
+      rows: rowsOf(choices.value, kind.value, sourceTemplate.value, `${props.prefix ?? ''}${targetTemplate.value}`),
       rate: Number(rate.value) || undefined,
     },
   }

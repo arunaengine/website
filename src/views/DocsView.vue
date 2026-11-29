@@ -73,7 +73,6 @@ import { RouterLink, useRoute } from 'vue-router'
 import { startTour } from '@/composables/useTour'
 import { parseInline } from '@/docs/inline'
 import {
-  docsScreenshots,
   docsTopicBySlug,
   docsTopics,
   sectionId,
@@ -542,11 +541,6 @@ function glossaryLink(anchor: string) {
               </span>
               <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
             </RouterLink>
-
-            <aside class="mt-6 rounded-lg border border-border bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-              <span class="font-medium text-foreground">Screenshot status:</span>
-              {{ docsScreenshots.note }}
-            </aside>
           </template>
         </main>
       </div>

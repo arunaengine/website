@@ -84,7 +84,7 @@ onBeforeUnmount(() => flow.reset())
   <div class="flex min-h-0 flex-1 flex-col gap-4">
     <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
       <template v-if="phase !== 'started'">
-        <p class="text-xs text-muted-foreground">Bring a dataset here from a realm you can log in to.</p>
+        <p class="text-xs text-muted-foreground">Bring a dataset here from a realm you can sign in to.</p>
         <div>
           <p class="text-xs font-medium text-foreground">Source realm</p>
           <div v-if="home && !choosingRealm" class="mt-1 flex items-center gap-2">

@@ -64,9 +64,10 @@ import {
 import { bucketNameProblem, objectKeyProblem } from '@/lib/bucketName'
 import { listBuckets, nodesByBucket } from '@/composables/useBucketCount'
 import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, gbToGib, gibToGb } from '@/lib/utils'
 import { isSecretName, type SavedRun } from '@/lib/savedRuns'
 import { useSavedRuns } from '@/composables/useSavedRuns'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { targetProblems as collectTargetProblems } from '@/lib/runTarget'
 import type { useAruna } from '@/composables/useAruna'
 import type { useComputeDataView } from '@/composables/useComputeDataView'
@@ -98,7 +99,7 @@ export const MIN_RESOURCE_GB = 0.000000001
 // largest f64 GB value whose conversion does not round up past that limit.
 export const MAX_RESOURCE_GB = 9_223_372_036.854_774
 
-// The realm advertises limits, not defaults, so a fresh run starts here.
+// The realm advertises limits, not defaults, so a fresh run starts here. RAM and disk are in GiB.
 export const DEFAULT_RESOURCES = { cpuCores: '1', ramGb: '2', diskGb: '10' }
 
 export const NODE_LABEL_KEY = 'aruna-engine.org/node'
@@ -155,6 +156,12 @@ export function runSlug(name: string): string {
 // type="number" inputs emit numbers; normalize before any string handling.
 function text(value: string | number): string {
   return String(value).trim()
+}
+
+// A typed GiB amount as the decimal GB the TES resources take; an unreadable one stays as typed.
+function inGb(value: string | number): string | number {
+  const gib = Number(text(value))
+  return text(value) && Number.isFinite(gib) ? gibToGb(gib) : value
 }
 function baseNameOf(path: string): string {
   return normalizedOutputKey(path).split('/').filter(Boolean).pop() ?? ''
@@ -872,7 +879,7 @@ function createStore(deps: CustomRunDeps) {
       .map((row) => captureOutput(row.path, row.bucket, normalizedOutputKey(row.key))),
   )
   const resources = computed<TesResources>(() =>
-    runResources({ cpuCores: cpuCores.value, ramGb: ramGb.value, diskGb: diskGb.value }),
+    runResources({ cpuCores: cpuCores.value, ramGb: inGb(ramGb.value), diskGb: inGb(diskGb.value) }),
   )
 
   const task = computed<TesTask>(() =>
@@ -961,7 +968,7 @@ function createStore(deps: CustomRunDeps) {
   function decimalGbValid(value: string | number): boolean {
     const raw = text(value)
     if (!raw) return true
-    const gb = Number(raw)
+    const gb = gibToGb(Number(raw))
     return Number.isFinite(gb) && gb >= MIN_RESOURCE_GB && gb <= MAX_RESOURCE_GB
   }
   const ramGbValid = computed(() => decimalGbValid(ramGb.value))
@@ -1022,10 +1029,10 @@ function createStore(deps: CustomRunDeps) {
       list.push({ section: 'section-resources', field: 'run-cpu', text: 'CPU cores: a whole number of 1 or more' })
     }
     if (!ramGbValid.value) {
-      list.push({ section: 'section-resources', field: 'run-ram', text: 'RAM: more than 0 GB' })
+      list.push({ section: 'section-resources', field: 'run-ram', text: 'RAM: more than 0 GiB' })
     }
     if (!diskGbValid.value) {
-      list.push({ section: 'section-resources', field: 'run-disk', text: 'Disk: more than 0 GB' })
+      list.push({ section: 'section-resources', field: 'run-disk', text: 'Disk: more than 0 GiB' })
     }
     if (!matchCount.value) {
       list.push({ section: 'section-placement', field: 'run-node', text: 'No node matches the placement' })
@@ -1065,7 +1072,9 @@ function createStore(deps: CustomRunDeps) {
   }
 
   function initDefaults() {
-    if (!groupId.value && myGroups.value.length) groupId.value = myGroups.value[0].id
+    // The group chosen in the header when the user is a member of it, else the first membership.
+    const header = activeGroupId.value
+    if (!groupId.value && myGroups.value.length) groupId.value = myGroups.value.some((group) => group.id === header) ? header : myGroups.value[0].id
     void loadBuckets()
   }
   onMounted(() => {
@@ -1224,8 +1233,8 @@ function createStore(deps: CustomRunDeps) {
 
     const r = source.resources
     cpuCores.value = r?.cpu_cores != null ? String(r.cpu_cores) : ''
-    ramGb.value = r?.ram_gb != null ? String(r.ram_gb) : ''
-    diskGb.value = r?.disk_gb != null ? String(r.disk_gb) : ''
+    ramGb.value = r?.ram_gb != null ? String(gbToGib(r.ram_gb)) : ''
+    diskGb.value = r?.disk_gb != null ? String(gbToGib(r.disk_gb)) : ''
 
     if (match) await restoreScript(match.scriptInput.url, match.runtime.id, source, notes)
     return notes

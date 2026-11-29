@@ -146,6 +146,7 @@ function close(value: boolean) {
           {{ name }} is closed afterwards. Signing in with it opens this account.
         </DialogDescription>
         <DialogDescription v-else-if="step === 'choose'">Choose how you sign in with the other account.</DialogDescription>
+        <DialogDescription v-else class="sr-only">Sign in with another account once to merge it into this one.</DialogDescription>
       </DialogHeader>
 
       <LoginOptions v-if="step === 'choose'" @choose="start" />
@@ -202,7 +203,7 @@ function close(value: boolean) {
             </li>
           </ul>
         </section>
-        <Notice v-if="loginOld">You confirm with your own login first.</Notice>
+        <Notice v-if="loginOld">You confirm with your own sign-in first.</Notice>
       </template>
       <template v-else-if="step === 'merged'">
         <div class="flex items-center gap-3">
@@ -228,7 +229,7 @@ function close(value: boolean) {
       </div>
 
       <template v-if="ownLogin">
-        <Notice v-if="step === 'unregistered'">You confirm with your own login first.</Notice>
+        <Notice v-if="step === 'unregistered'">You confirm with your own sign-in first.</Notice>
         <LoginOptions @choose="(login) => (step === 'unregistered' ? attach(login) : merge(login))" />
       </template>
 

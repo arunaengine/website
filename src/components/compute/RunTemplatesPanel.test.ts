@@ -25,10 +25,16 @@ const component = compileClientComponent(new URL('./RunTemplatesPanel.vue', impo
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
   'vue-router': { useRouter: () => ({ push }) },
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(defineComponent({
+    props: { open: Boolean, title: String, confirmLabel: String },
+    emits: ['confirm'],
+    setup: (props, { emit }) => () => (props.open ? h('section', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, props.confirmLabel)]) : null),
+  })),
   '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ props: ['label'], setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }) })),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(Slotted('header')),
   '@/components/compute/KindTile.vue': moduleDefault(Slotted('span')),
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   '@/composables/useSavedRuns': { useSavedRuns: () => store },
   '@/lib/savedRuns': SavedRuns,
   '@/lib/runTemplates': { RUN_TEMPLATES },
@@ -51,7 +57,11 @@ describe('run templates panel', () => {
     await click(button(root, 'Start'))
     expect(push).toHaveBeenCalledWith({ name: 'compute-new', query: { saved: 'r1' } })
 
+    expect(content(root)).toContain('saved only on this computer')
     await click(element(root, (node) => node.tag === 'button' && node.props['aria-label'] === 'Remove Bakta annotation'))
+    expect(store.remove).not.toHaveBeenCalled()
+    const dialog = element(root, (node) => node.props['data-confirm'] === 'Remove Bakta annotation')
+    await click(element(dialog, (node) => node.tag === 'button'))
     expect(store.remove).toHaveBeenCalledWith('r1')
     expect(content(root)).toContain('Removed Bakta annotation.')
   })

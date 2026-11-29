@@ -138,6 +138,8 @@ function normalizeCall(value: unknown): ToolCallView | null {
   const call: ToolCallView = { id, name, input: value.input, state: value.state as ToolCallView['state'] }
   if ('output' in value) call.output = value.output
   if (typeof value.error === 'string') call.error = value.error.slice(0, MAX_TEXT_LENGTH)
+  if (typeof value.title === 'string' && value.title.trim()) call.title = value.title.slice(0, MAX_TITLE_LENGTH)
+  if (Array.isArray(value.changes)) call.changes = value.changes.filter((line): line is string => typeof line === 'string').map((line) => line.slice(0, MAX_TEXT_LENGTH))
   if (record(value.view) && typeof value.view.kind === 'string') {
     const view = restoredView(value.view)
     if (view) call.view = view

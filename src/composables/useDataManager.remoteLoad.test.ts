@@ -91,6 +91,11 @@ vi.mock('./useStagingReferences', () => ({
     reload: vi.fn(async () => undefined),
   }),
 }))
+// The node names the kind of each bucket; a test sets the kind the open bucket has.
+const bucketKind = vi.hoisted(() => ({ value: 'ordinary' as 'ordinary' | 'table' | null }))
+vi.mock('./useTableBuckets', () => ({
+  useTableBuckets: () => ({ ensure: () => {}, ensureBucket: () => {}, reload: async () => {}, kindOf: () => bucketKind.value, failure: () => null }),
+}))
 vi.mock('./useUploadQueue', () => ({ useUploadQueue: () => ({ enqueue: (...args: unknown[]) => enqueue(...args), lastCompleted: ref(null) }) }))
 
 const { useDataManager } = await import('./useDataManager')
@@ -213,5 +218,25 @@ describe('an upload across a change of account', () => {
     enqueue.mockClear()
     await manager.requestUpload([file])
     expect(enqueue).toHaveBeenCalledWith([file], expect.objectContaining({ bucket: 'reef', groupId: 'g-a', key: 'reads.fastq' }))
+  })
+
+  it('uploads no file into a table bucket or a bucket of no known kind', async () => {
+    for (const kind of ['table', null] as const) {
+      bucketKind.value = kind
+      try {
+        const manager = await open()
+        getGroupUsage.mockResolvedValue(null)
+        enqueue.mockClear()
+        await manager.requestUpload([file])
+
+        expect(enqueue).not.toHaveBeenCalled()
+        expect(manager.canWriteCurrentPrefix.value).toBe(false)
+        expect(manager.writeRestrictionMessage.value).toBe(kind === 'table'
+          ? 'A table bucket changes through its Iceberg catalog, not by file.'
+          : 'Checking whether this bucket holds tables.')
+      } finally {
+        bucketKind.value = 'ordinary'
+      }
+    }
   })
 })

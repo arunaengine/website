@@ -1,12 +1,3 @@
-<script lang="ts">
-export {
-  datasetPurposeLabel,
-  datasetPurposeMatches,
-  datasetPurposeOf,
-  type DatasetPurpose,
-} from '@/lib/datasetPurpose'
-</script>
-
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
@@ -23,6 +14,7 @@ import DatasetSearch from '@/components/datasets/DatasetSearch.vue'
 import SparqlWorkbench from '@/components/datasets/SparqlWorkbench.vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useAruna } from '@/composables/useAruna'
 import { assistantAvailable } from '@/composables/assistantState'
 import { useDatasetSearch } from '@/composables/useDatasetSearch'
@@ -33,6 +25,8 @@ import { Check, Code2, Ellipsis, Import, Plus, Sparkles, UserRoundCog } from '@l
 
 const { currentUser } = useAruna()
 const { jobsEnabled } = useJobs()
+// A new or imported dataset needs a group the person may write in; a viewer only reads.
+const { writable } = useWorkflowGroups()
 
 const searchBox = ref<{ focus: () => void } | null>(null)
 const state = useDatasetSearch(searchBox)
@@ -82,14 +76,14 @@ function askAi() {
         </template>
       </template>
       <template #actions>
-        <Button v-if="currentUser" size="sm" as-child>
+        <Button v-if="currentUser && writable.length" size="sm" as-child>
           <RouterLink :to="{ name: 'dataset-new' }"><Plus class="h-4 w-4" /> New dataset</RouterLink>
         </Button>
         <Button variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'presets' }"><UserRoundCog class="h-4 w-4" /> Presets</RouterLink>
         </Button>
         <!-- An import registers a NEW document, so it lives here rather than on a dataset. -->
-        <Button v-if="currentUser && jobsEnabled" variant="outline" size="sm" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
+        <Button v-if="currentUser && jobsEnabled && writable.length" variant="outline" size="sm" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
           <Import class="h-4 w-4" /> Import
         </Button>
         <RefreshButton :busy="browseBusy" @click="state.retryBrowse" />

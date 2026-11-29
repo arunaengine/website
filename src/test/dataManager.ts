@@ -78,6 +78,8 @@ export const folderOrigin = {
 
 /** The usage the browser under test reads for the open bucket. */
 export const bucketUsage = { value: ref<{ objects: number } | null>(null) }
+/** Whether the person's roles in the bucket's group grant WRITE; a viewer's do not. */
+export const groupWrites = { on: true }
 
 /** Whether the browser under test runs inside Aruna Desktop. */
 export const desktopMode = { on: false, website: null as string | null }
@@ -268,11 +270,12 @@ export function objectBrowser(): Component {
       '@/components/data/manager/ArchiveDialog.vue': moduleDefault(Slotted('dialog')),
       '@/components/watches/WatchButton.vue': moduleDefault(Slotted('button')),
       '@/components/storage/KeyedReadNotice.vue': moduleDefault(Slotted('aside')),
+      '@/components/mounts/MountButton.vue': moduleDefault(Slotted('span')),
+      '@/components/mounts/RetainedNotice.vue': moduleDefault(Slotted('span')),
       '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
       '@/lib/desktop': { isDesktop: () => desktopMode.on, realmWebsite: () => desktopMode.website },
-      '@/lib/distributedMock': { mockEnabled: () => false },
-      '@/lib/distributedMockData': { exampleMark: () => null },
       '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false) }) },
+      '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites.on, writable: computed(() => (groupWrites.on ? [{ group_id: 'g-1' }] : [])) }) },
       '@/composables/useBrokenFiles': {
         useBrokenFiles: () => ({ reasonOf: (key: string) => brokenFiles.reasons[key] ?? null }),
       },
@@ -385,6 +388,10 @@ export function fakeManager(overrides: Record<string, unknown> = {}) {
     },
     canWriteCurrentPrefix: computed(() => true),
     writeRestrictionMessage: computed(() => null),
+    bucketKind: ref('ordinary'),
+    bucketKindFailure: ref(null),
+    kindWriteReason: ref<string | null>(null),
+    reloadBucketKind: vi.fn(),
     watchPathPrefix: computed(() => 'reef/raw/'),
     remoteBlocked: computed(() => false),
     remoteEndpointMissing: computed(() => false),

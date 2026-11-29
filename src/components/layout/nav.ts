@@ -78,11 +78,12 @@ export function navEntries(options: NavOptions): NavEntry[] {
     { to: '/app/buckets', icon: Boxes, label: 'Data', primary: true },
     { to: '/app/datasets', icon: FileJson2, label: 'Datasets', match: ['/app/datasets'], primary: true },
     ...(shown('profiles') ? [{ to: '/app/profiles', icon: ListChecks, label: 'Profiles' }] : []),
-    // Notebooks live in Compute, so either switch keeps the one entry.
+    // Notebooks and workflows live in the Workbench, so any of their switches keeps the one entry.
     ...((computeEnabled() && shown('compute')) || (featureEnabled('tes') && shown('notebooks'))
-      ? [{ to: '/app/compute', icon: Workflow, label: 'Compute', match: ['/app/compute', '/app/notebooks'], primary: true }]
+      || (featureEnabled('workflows') && shown('workflows'))
+      ? [{ to: '/app/compute', icon: Workflow, label: 'Workbench', match: ['/app/compute', '/app/notebooks'], primary: true }]
       : []),
-    ...(options.assistant ? [{ to: '/app/assistant', icon: MessageSquare, label: 'Assistant' }] : []),
+    ...(options.assistant && shown('assistant') ? [{ to: '/app/assistant', icon: MessageSquare, label: 'Assistant' }] : []),
     navSeparator,
     // A folder page belongs to This computer, where its folder is listed.
     ...(options.desktop

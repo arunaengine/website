@@ -39,7 +39,7 @@ export function receiveCallback(params: URLSearchParams): boolean {
 export function cancelPopup(): void {
   const current = waiting
   waiting = null
-  current?.reject(new SignInCancelled('Sign-in cancelled.'))
+  current?.reject(new SignInCancelled('Sign-in canceled.'))
 }
 
 function waitFor(state: string): Promise<URLSearchParams> {

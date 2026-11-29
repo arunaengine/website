@@ -53,6 +53,16 @@ describe('run input editor', () => {
     mounted.app.unmount()
   })
 
+  it('asks the node that holds a pinned file where it is stored', async () => {
+    const mounted = await mount()
+    await click(button(mounted.root, 'bakta-database/db/'))
+
+    const hints = nodes(mounted.root).filter((node) => typeof node.props.url === 'string')
+    expect(hints[0]!.props).toMatchObject({ url: 's3://genomes/genome.fna', 'node-id': null })
+    expect(hints[1]!.props).toMatchObject({ url: 's3://bakta-database/db/part-0.bin', 'node-id': 'node-2' })
+    mounted.app.unmount()
+  })
+
   it('removes every file of a folded row at once and keeps the single file', async () => {
     const mounted = await mount()
 

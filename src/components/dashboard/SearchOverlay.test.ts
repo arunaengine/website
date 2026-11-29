@@ -132,8 +132,6 @@ const compiled = compileClientComponent(new URL('./SearchOverlay.vue', import.me
       locate: (row: Databases.DatabaseRow) => Databases.placeOf(row, 'node-a'),
     }),
   },
-  '@/lib/distributedMock': { mockEnabled: () => false },
-  '@/lib/distributedMockData': { searchFiles: () => [] },
   '@/lib/utils': {
     relativeTime: (value: string) => `relative ${value}`,
     truncateMiddle: (value: string) => value,
@@ -706,14 +704,16 @@ describe('narrow TopBar search panel', () => {
     expect(content(options[2])).toContain('Group')
     expect(content(options[3])).toContain('User')
     const text = content(element(mounted.root, (node) => node.props.role === 'dialog'))
-    expect(text).not.toContain('Datasets')
-    expect(text).not.toContain('Data objects')
+    expect(text.replace('in Datasets', '')).not.toContain('Datasets')
+    expect(text).not.toContain('Files')
     expect(text).not.toContain('Groups')
     expect(text).not.toContain('Users')
-    expect(text).not.toContain('Partial object inventory')
+    expect(text).not.toContain('Partial file search')
     expect(text).toContain('1 dataset, 1 object, 1 group, 1 user')
     expect(text).toContain('Distributed best-effort, Node: Storage node B, Group: group-a, Bucket: raw-data')
     expect(text).not.toContain('Object, Distributed best-effort')
+    await click(options[2])
+    expect(routerPush).toHaveBeenCalledWith({ name: 'group', params: { id: 'group-a' }, query: undefined })
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })
@@ -877,6 +877,7 @@ describe('narrow TopBar search panel', () => {
     expect(content(dialog)).not.toContain('Complete')
     expect(content(dialog)).not.toContain('Nodes queried')
     expect(content(dialog)).not.toContain('Freshness source')
+    expect(content(dialog)).toContain('See all results for "sample" in Datasets')
 
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Search coverage: complete'))
     expect(routerPush).toHaveBeenCalledWith({ name: 'datasets', query: { q: 'sample' } })

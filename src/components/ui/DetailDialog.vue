@@ -3,7 +3,8 @@
 // previews and the run and system job detail views (side sheets are retired).
 // The header and footer stay put; the default slot is the only scroller, so the
 // close button never sits on top of a scrollbar.
-import { computed } from 'vue'
+import { DialogDescription, DialogTitle } from 'radix-vue'
+import { Comment, computed, h, useSlots, type VNode } from 'vue'
 import Dialog from './Dialog.vue'
 import DialogClose from './DialogClose.vue'
 import DialogContent from './DialogContent.vue'
@@ -20,6 +21,22 @@ function focusSelf(event: Event) {
   ;(event.target as HTMLElement | null)?.focus?.()
 }
 
+// The header's heading names the dialog and the line under it describes it, for screen readers,
+// unless the caller marks its own. The marks go on the caller's elements, so nothing looks different.
+const slots = useSlots()
+const named = (nodes: unknown, name: string): boolean =>
+  Array.isArray(nodes) && nodes.some((node: VNode) => (node.type as { __name?: string; name?: string })?.__name === name
+    || (node.type as { name?: string })?.name === name || named(node.children, name))
+function Header() {
+  const nodes = slots.header?.() ?? []
+  const shown = nodes.filter((node) => node.type !== Comment)
+  const title = shown.find((node) => node.type === 'h2') ?? shown.find((node) => named([node], 'DialogTitle'))
+  const line = title && shown[shown.indexOf(title) + 1]?.type === 'p' && !named(nodes, 'DialogDescription') ? shown[shown.indexOf(title) + 1] : null
+  const markTitle = title?.type === 'h2' && !named(nodes, 'DialogTitle')
+  return nodes.map((node) => node === title && markTitle ? h(DialogTitle, { asChild: true }, () => node)
+    : node === line ? h(DialogDescription, { asChild: true }, () => node) : node)
+}
+
 const classes = computed(() => cn(
   'flex w-[calc(100%-2rem)] max-w-6xl flex-col gap-0 overflow-hidden bg-background p-0 [--dialog-surface:hsl(var(--background))] sm:w-[92vw]',
   props.fit ? 'max-h-[88dvh]' : 'h-[88dvh]',
@@ -32,7 +49,7 @@ const classes = computed(() => cn(
     <!-- Focus goes to the dialog itself on open, so no button shows a focus ring unasked. -->
     <DialogContent hide-close :class="classes" @open-auto-focus="focusSelf">
       <div class="flex shrink-0 items-start justify-between gap-2 border-b border-border px-6 py-4">
-        <div class="min-w-0 flex-1 pr-1"><slot name="header" /></div>
+        <div class="min-w-0 flex-1 pr-1"><Header /></div>
         <div v-if="$slots.actions" class="flex flex-wrap items-center justify-end gap-2"><slot name="actions" /></div>
         <DialogClose :class="cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'shrink-0')" aria-label="Close">
           <X class="size-4" />

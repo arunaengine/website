@@ -173,7 +173,7 @@ function settledWhen(done: () => boolean, signal?: AbortSignal) {
       if (error) reject(error)
       else resolve()
     }
-    const aborted = () => finish(new DOMException('The wait was cancelled.', 'AbortError'))
+    const aborted = () => finish(new DOMException('The wait was canceled.', 'AbortError'))
     if (signal?.aborted) return aborted()
     signal?.addEventListener('abort', aborted, { once: true })
     if (owner) onScopeDispose(aborted)

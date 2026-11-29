@@ -306,7 +306,7 @@ async function submitToken() {
             <GroupSelect v-model="groupId" :options="groupOptions" placeholder="Select a group" class="mt-1">
               <template #action>
                 <Button variant="link" size="sm" class="h-auto p-0 text-xs" @click="createGroupOpen = true">
-                  <Plus class="h-3.5 w-3.5" /> Create a group
+                  <Plus class="h-3.5 w-3.5" /> New group
                 </Button>
               </template>
             </GroupSelect>

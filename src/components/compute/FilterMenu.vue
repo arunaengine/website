@@ -23,7 +23,7 @@ function toggle(value: string) {
 </script>
 
 <template>
-  <DropdownMenu>
+  <DropdownMenu v-if="options.length || modelValue.length">
     <DropdownMenuTrigger as-child>
       <Button variant="outline" size="sm" :class="modelValue.length ? 'border-primary/40' : ''">
         <span class="text-muted-foreground">{{ label }}:</span>
@@ -47,8 +47,8 @@ function toggle(value: string) {
         {{ option.label }}
         <span v-if="option.count !== undefined" class="ml-auto text-xs tabular-nums text-muted-foreground">{{ option.count }}</span>
       </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem class="cursor-pointer" :disabled="!modelValue.length" @select="emit('update:modelValue', [])">
+      <DropdownMenuSeparator v-if="options.length && modelValue.length" />
+      <DropdownMenuItem v-if="modelValue.length" class="cursor-pointer" @select="emit('update:modelValue', [])">
         <X class="h-3.5 w-3.5" /> Clear
       </DropdownMenuItem>
     </DropdownMenuContent>

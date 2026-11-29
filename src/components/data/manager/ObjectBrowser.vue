@@ -28,11 +28,12 @@ import SelectionBar from '@/components/data/manager/SelectionBar.vue'
 import TransferDialog from '@/components/data/manager/TransferDialog.vue'
 import WatchButton from '@/components/watches/WatchButton.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
+import MountButton from '@/components/mounts/MountButton.vue'
+import RetainedNotice from '@/components/mounts/RetainedNotice.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { isDesktop, realmWebsite } from '@/lib/desktop'
-import { mockEnabled } from '@/lib/distributedMock'
-import { exampleMark } from '@/lib/distributedMockData'
 import type { BindSource } from '@/lib/bindSource'
 import { folderName } from '@/lib/deviceApi'
 import { useBrokenFiles } from '@/composables/useBrokenFiles'
@@ -97,7 +98,8 @@ import {
 } from '@lucide/vue'
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
-const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null }>()
+// `workflows`: rows and ticked rows can start a workflow run.
+const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean }>()
 const emit = defineEmits<{
   (e: 'add-data'): void
   (e: 'new-folder'): void
@@ -107,6 +109,7 @@ const emit = defineEmits<{
   (e: 'share-link', target: ShareTarget): void
   (e: 'new-bucket'): void
   (e: 'open-hit', hit: ObjectSearchHit): void
+  (e: 'run-workflow', sources: TransferSource[]): void
 }>()
 
 const s3 = useS3()
@@ -177,6 +180,7 @@ const {
   setAllListedSelected,
   canWriteCurrentPrefix,
   writeRestrictionMessage,
+  kindWriteReason,
   watchPathPrefix,
   remoteBlocked,
   remoteEndpointMissing,
@@ -239,6 +243,10 @@ const referencedLink = computed(() => {
   }
   return group?.originNodeId ? { name: 'status', query: { node: group.originNodeId } } : null
 })
+const writableGroups = useWorkflowGroups()
+// A viewer of the group changes nothing here: Upload, New folder, New notebook and the row
+// checkboxes, which only serve changes, are left out.
+const groupReads = computed(() => Boolean(activeGroupId.value) && !writableGroups.canWrite(activeGroupId.value))
 // Why nothing can be added here; Upload and New folder stay in place, disabled, with this hint.
 const addReason = computed(() =>
   remoteBlocked.value ? 'This node cannot be browsed from here, so nothing can be added.'
@@ -320,10 +328,10 @@ function openObject(object: ObjectEntry) {
   })
 }
 
-// One entry for everything this bucket stores: its settings page. The dot says
-// the bucket carries syncs or placement policies, which only a viewer the node
-// lets read bucket placement pays a request for.
-const showStorageButton = computed(() => Boolean(bucket.value))
+// One entry for everything this bucket stores: its settings page, left out for a group's
+// viewer, who may change nothing there. The count says the bucket carries syncs or
+// placement policies, which only a person the node lets read bucket placement asks for.
+const showStorageButton = computed(() => Boolean(bucket.value) && (!activeGroupId.value || writableGroups.canWrite(activeGroupId.value)))
 const bucketPolicyCount = ref(0)
 const storageCount = computed(() => bucketSyncCount.value + bucketPolicyCount.value)
 const storageLink = computed(() => ({
@@ -357,12 +365,14 @@ const PAGE_SIZE_OPTIONS = computed(() => PAGE_SIZES.filter((size) => size <= 100
   .map((size) => ({ value: String(size), label: String(size) })))
 
 function objectReason(key: string): string | null {
+  if (kindWriteReason.value) return kindWriteReason.value
   return s3.canWrite(bucket.value, key, remoteNodeId.value)
     ? null
-    : 'This session cannot delete this object.'
+    : 'This session cannot delete this file.'
 }
 
 function folderReason(folderPrefix: string): string | null {
+  if (kindWriteReason.value) return kindWriteReason.value
   return s3.canDeletePrefix(bucket.value, folderPrefix, remoteNodeId.value)
     ? null
     : 'This session cannot delete this entire folder.'
@@ -503,6 +513,7 @@ function onBarAction(action: SelectionAction) {
   if (action === 'download') void downloadSelected()
   else if (action === 'zip') openArchive()
   else if (action === 'access') emit('public-access', publicTargets())
+  else if (action === 'run-workflow') emit('run-workflow', selectedSources())
   else if (action === 'delete') deleteSelection()
   else openTransfer(action, selectedSources())
 }
@@ -515,6 +526,7 @@ function onObjectAction(object: ObjectEntry, action: RowAction) {
   else if (action === 'share-link') emit('share-link', { kind: 'object', bucket: bucket.value, key })
   else if (action === 'download') void locked.download(object)
   else if (action === 'access') emit('public-access', [{ kind: 'file', bucket: bucket.value, key }])
+  else if (action === 'run-workflow') emit('run-workflow', [{ key, folder: false }])
   else if (action === 'delete' || action === 'purge') deleteObject(object, action === 'purge')
   else if (action !== 'open') openTransfer(action, [{ key, folder: false }])
 }
@@ -526,6 +538,7 @@ function onFolderAction(folder: FolderEntry, action: RowAction) {
   else if (action === 'share') void share([key])
   else if (action === 'share-link') emit('share-link', { kind: 'folder', bucket: bucket.value, prefix: key })
   else if (action === 'access') emit('public-access', [{ kind: 'folder', bucket: bucket.value, key }])
+  else if (action === 'run-workflow') emit('run-workflow', [{ key, folder: true }])
   else if (action === 'delete' || action === 'purge') deleteFolder(folder, action === 'purge')
   else if (action !== 'download' && action !== 'preview') openTransfer(action, [{ key, folder: true }])
 }
@@ -546,6 +559,9 @@ const SORTS: { label: string; sort: ListSort }[] = [
 ]
 const sameSort = (left: ListSort, right: ListSort) => left.key === right.key && left.descending === right.descending
 const sortLabel = computed(() => SORTS.find((option) => sameSort(option.sort, sort.value))?.label ?? 'Sort')
+// With more pages, a sort orders only the listed page; the node lists by name.
+const pageSorted = computed(() => page.value > 1 || Boolean(nextToken.value))
+const sortScope = computed(() => (pageSorted.value ? 'Sorts this page only' : undefined))
 const ariaSort = (key: SortKey) => (sort.value.key === key ? (sort.value.descending ? 'descending' : 'ascending') : undefined)
 const folderRows = computed(() =>
   sortRows(visibleFolders.value, { key: 'name', descending: sort.value.key === 'name' && sort.value.descending }, (folder) => folder))
@@ -652,7 +668,7 @@ async function onDrop(event: DragEvent) {
 
 <template>
   <div class="min-w-0 space-y-4">
-    <EmptyState v-if="!bucket" title="Select a bucket to browse its objects" />
+    <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
 
     <template v-else>
       <SectionHeading title="Files" :icon="FolderOpen">
@@ -671,10 +687,11 @@ async function onDrop(event: DragEvent) {
           <Tooltip v-else-if="linksShown" label="Share this bucket with a link">
             <span class="inline-flex">
               <Button variant="outline" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
-                <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share</span>
+                <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share bucket</span>
               </Button>
             </span>
           </Tooltip>
+          <MountButton v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" />
           <!-- The count of syncs and placement policies; the settings page names them. -->
           <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
             <Button variant="outline" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
@@ -711,7 +728,7 @@ async function onDrop(event: DragEvent) {
           <Button
             variant="outline"
             size="sm"
-            :title="`${referenceStats.count} referenced object${referenceStats.count === 1 ? '' : 's'}, ${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
+            :title="`${referenceStats.count} referenced file${referenceStats.count === 1 ? '' : 's'}, ${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
           >
             <Link2 class="h-4 w-4 text-primary" />
             <span class="text-xs">{{ referenceStats.count }} referenced, {{ formatBytes(referenceStats.bytes) }}</span>
@@ -721,7 +738,7 @@ async function onDrop(event: DragEvent) {
               <div>
                 <p class="text-sm font-semibold text-foreground">Referenced data</p>
                 <p class="mt-0.5 text-xs text-muted-foreground">
-                  {{ referenceStats.count }} object{{ referenceStats.count === 1 ? '' : 's' }} in this
+                  {{ referenceStats.count }} file{{ referenceStats.count === 1 ? '' : 's' }} in this
                   bucket point{{ referenceStats.count === 1 ? 's' : '' }} at data held elsewhere,
                   {{ formatBytes(referenceStats.bytes) }} in total.
                 </p>
@@ -737,7 +754,7 @@ async function onDrop(event: DragEvent) {
                       v-if="group.connectorId && activeGroupId && shown('connectors')"
                       :to="{ name: 'group', params: { id: activeGroupId }, query: { tab: 'sources', connector: group.connectorId } }"
                       class="block truncate text-primary hover:underline"
-                      :title="`${referenceGroupLabel(group)}, open the connector`"
+                      :title="`${referenceGroupLabel(group)}, open the data source`"
                     >
                       {{ referenceGroupLabel(group) }}
                     </RouterLink>
@@ -763,11 +780,12 @@ async function onDrop(event: DragEvent) {
           </template>
         </Popover>
       </DatabaseHeader>
+      <RetainedNotice v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: '', distributed: Boolean(setId), locked: lockedOnNode }" />
       <slot name="header" />
       <div v-if="deletedLoading || (showDeleted && deletedTruncated)" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Spinner v-if="deletedLoading" label="Loading deleted objects" />
+        <Spinner v-if="deletedLoading" label="Loading deleted files" />
         <p v-if="showDeleted && deletedTruncated" class="text-xs text-muted-foreground">
-          Only the first deleted objects of this folder are listed.
+          Only the first deleted files of this folder are listed.
         </p>
       </div>
       <Notice v-if="deletedError" tone="warning">{{ deletedError }}</Notice>
@@ -804,7 +822,7 @@ async function onDrop(event: DragEvent) {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-2 pt-2.5 @max-[600px]:px-3">
           <div class="flex min-w-0 max-w-full items-center gap-2">
             <Breadcrumbs :bucket="bucket" :path="prefix" single-line @navigate="openCrumb" />
-            <Spinner v-if="listLoading" label="Loading objects" class="shrink-0" />
+            <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
             <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
           </div>
           <div class="ml-auto flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-1.5">
@@ -818,10 +836,10 @@ async function onDrop(event: DragEvent) {
               @back="backToFolder"
             />
             <Button v-if="desktop && currentBindSource && !currentLinkedFolder && !remoteBlocked" variant="outline" size="sm" aria-label="Link a local folder" title="Keep a folder on this computer and this bucket in step" @click="emit('sync-to-computer', currentBindSource)"><FolderSync class="h-4 w-4" /><span :class="toolbarLabel">Link a local folder</span></Button>
-            <Button v-if="notebooks && !remoteNodeId" variant="outline" size="sm" :disabled="!canWriteCurrentPrefix" aria-label="New notebook" :title="writeRestrictionMessage ?? 'Create a notebook here'" @click="emit('new-notebook')"><NotebookPen class="h-4 w-4" /><span :class="toolbarLabel">New notebook</span></Button>
+            <Button v-if="notebooks && !remoteNodeId && !groupReads" variant="outline" size="sm" :disabled="!canWriteCurrentPrefix" aria-label="New notebook" :title="writeRestrictionMessage ?? 'Create a notebook here'" @click="emit('new-notebook')"><NotebookPen class="h-4 w-4" /><span :class="toolbarLabel">New notebook</span></Button>
             <!-- Upload files is the same upload a drop on the list starts; Add from opens every other
                  source for the open bucket and folder. -->
-            <DropdownMenu v-model:open="uploadMenuOpen">
+            <DropdownMenu v-if="!groupReads" v-model:open="uploadMenuOpen">
               <DropdownMenuTrigger as-child>
                 <Button data-tour="bucket-add-data" size="sm" :disabled="Boolean(addReason)" aria-label="Upload" :title="addReason ?? 'Upload files or add data from other sources'"><Upload class="h-4 w-4" /><span :class="desktop ? '' : '@max-[360px]:sr-only'">Upload</span><ChevronDown class="h-3.5 w-3.5" /></Button>
               </DropdownMenuTrigger>
@@ -831,8 +849,8 @@ async function onDrop(event: DragEvent) {
               </DropdownMenuContent>
             </DropdownMenu>
             <input ref="filePicker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="onPicked" />
-            <Button variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
-            <Tooltip v-if="addReason" :label="addReason">
+            <Button v-if="!groupReads" variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
+            <Tooltip v-if="addReason && !groupReads" :label="addReason">
               <button type="button" class="inline-flex shrink-0 rounded-full text-muted-foreground hover:text-foreground" :aria-label="addReason"><Info class="size-4" /></button>
             </Tooltip>
           </div>
@@ -867,7 +885,7 @@ async function onDrop(event: DragEvent) {
           <p class="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
             {{
               remoteEndpointMissing
-                ? 'The node does not publish an S3 endpoint, so its objects cannot be listed here.'
+                ? 'The node does not publish an S3 endpoint, so its files cannot be listed here.'
                 : 'The node’s S3 endpoint is unreachable from this browser, or it does not allow cross-origin browsing.'
             }}
           </p>
@@ -897,6 +915,7 @@ async function onDrop(event: DragEvent) {
               <Button variant="outline" size="sm" :aria-label="`Sort: ${sortLabel}`"><ArrowUpDown class="h-3.5 w-3.5" /> {{ sortLabel }} <ChevronDown class="h-3.5 w-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
+              <p v-if="sortScope" class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ sortScope }}</p>
               <DropdownMenuItem v-for="option in SORTS" :key="option.label" role="menuitemradio" :aria-checked="sameSort(option.sort, sort)" class="pl-8" @click="sort = option.sort">
                 <span class="absolute left-2 flex h-3.5 w-3.5 items-center justify-center"><Check v-if="sameSort(option.sort, sort)" class="h-3.5 w-3.5" /></span>
                 {{ option.label }}
@@ -916,11 +935,12 @@ async function onDrop(event: DragEvent) {
             <col class="w-[132px]" />
           </colgroup>
           <thead class="text-xs text-muted-foreground @max-[600px]:hidden">
-            <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 1" :locked="zipBlocked" :started="zipStarted" @action="onBarAction" />
+            <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 1" :locked="zipBlocked" :started="zipStarted" :workflows="workflows" @action="onBarAction" />
             <tr v-else class="border-b border-border">
               <th class="p-0">
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
+                    v-if="!groupReads"
                     type="checkbox"
                     class="h-3.5 w-3.5 rounded border-border accent-primary"
                     :checked="allListedSelected"
@@ -932,17 +952,17 @@ async function onDrop(event: DragEvent) {
                 </label>
               </th>
               <th class="px-3 py-2 text-left font-medium" :aria-sort="ariaSort('name')">
-                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @click="sortBy('name')">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" :title="sortScope" @click="sortBy('name')">
                   Name <component :is="sort.descending ? ArrowDown : ArrowUp" v-if="sort.key === 'name'" class="h-3 w-3" />
                 </button>
               </th>
               <th class="px-3 py-2 text-right font-medium" :aria-sort="ariaSort('size')">
-                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @click="sortBy('size')">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" :title="sortScope" @click="sortBy('size')">
                   Size <component :is="sort.descending ? ArrowDown : ArrowUp" v-if="sort.key === 'size'" class="h-3 w-3" />
                 </button>
               </th>
               <th class="overflow-hidden px-3 py-2 text-left font-medium @max-[720px]:p-0" :aria-sort="ariaSort('modified')">
-                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground @max-[720px]:hidden" @click="sortBy('modified')">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-foreground @max-[720px]:hidden" :title="sortScope" @click="sortBy('modified')">
                   Modified <component :is="sort.descending ? ArrowDown : ArrowUp" v-if="sort.key === 'modified'" class="h-3 w-3" />
                 </button>
               </th>
@@ -962,6 +982,7 @@ async function onDrop(event: DragEvent) {
               <td class="p-0 @max-[600px]:block" @click.stop>
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
+                    v-if="!groupReads"
                     type="checkbox"
                     class="h-3.5 w-3.5 rounded border-border accent-primary"
                     :checked="selectedPrefixes.has(folder.prefix)"
@@ -987,7 +1008,7 @@ async function onDrop(event: DragEvent) {
                   <!-- Tooltip lives on a span: title on inline svg is unreliable. -->
                   <Tooltip v-if="references.prefixHasReferences(folder.prefix)">
                     <span class="shrink-0" tabindex="0">
-                      <Link2 class="h-3 w-3 text-primary/40" aria-label="Contains referenced objects" />
+                      <Link2 class="h-3 w-3 text-primary/40" aria-label="Contains referenced files" />
                     </span>
                     <template #content>{{ prefixReferenceSummary(folder.prefix) }}</template>
                   </Tooltip>
@@ -1002,9 +1023,11 @@ async function onDrop(event: DragEvent) {
                     :name="`${folder.name}/`"
                     folder
                     :change-reason="folderReason(folder.prefix)"
-                    :access="Boolean(activeGroupId)"
+                    :access="Boolean(activeGroupId) && !groupReads"
                     :links="linksShown"
                     :link-reason="linkReason"
+                    :workflows="workflows && !groupReads"
+                    :copy="writableGroups.writable.value.length > 0"
                     @pick="(action: RowAction) => onFolderAction(folder, action)"
                   />
                 </div>
@@ -1025,6 +1048,7 @@ async function onDrop(event: DragEvent) {
               <td class="p-0 @max-[600px]:block" @click.stop>
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
+                    v-if="!groupReads"
                     type="checkbox"
                     class="h-3.5 w-3.5 rounded border-border accent-primary"
                     :checked="selectedObjectKeys.has(object.key)"
@@ -1065,9 +1089,6 @@ async function onDrop(event: DragEvent) {
                     class="h-3 w-3 shrink-0 text-primary/40"
                     aria-label="Covered by a sync relationship"
                   />
-                  <Badge v-if="mockEnabled() && exampleMark(bucket, object.key)" :variant="exampleMark(bucket, object.key) === 'Can change at the source' ? 'warn' : 'outline'" size="sm" class="shrink-0">
-                    {{ exampleMark(bucket, object.key) }}
-                  </Badge>
                   <Tooltip v-if="references.keyIsReferenced(object.key)">
                     <span class="shrink-0" tabindex="0">
                       <Link2 class="h-3 w-3 text-primary/40" :aria-label="referencedFrom(object.key)" />
@@ -1088,9 +1109,11 @@ async function onDrop(event: DragEvent) {
                   <RowMenu
                     :name="object.name"
                     :change-reason="objectReason(object.key)"
-                    :access="Boolean(activeGroupId)"
+                    :access="Boolean(activeGroupId) && !groupReads"
                     :links="linksShown"
                     :link-reason="linkReason"
+                    :workflows="workflows && !groupReads"
+                    :copy="writableGroups.writable.value.length > 0"
                     @pick="(action: RowAction) => onObjectAction(object, action)"
                   />
                 </div>
@@ -1117,7 +1140,7 @@ async function onDrop(event: DragEvent) {
               <td class="hidden @min-[1280px]:table-cell"></td>
               <td class="px-2 @max-[600px]:block">
                 <div class="flex items-center justify-end gap-1">
-                  <Spinner v-if="restoringKey === object.key" label="Restoring the object" />
+                  <Spinner v-if="restoringKey === object.key" label="Restoring the file" />
                   <IconButton
                     label="Restore"
                     :disabled-reason="objectReason(object.key)"
@@ -1135,7 +1158,7 @@ async function onDrop(event: DragEvent) {
             </template>
             <tr v-if="(listLoading || (!listedOnce && !listError)) && !visibleFolders.length && !visibleObjects.length && !deletedRows.length" class="@max-[600px]:block">
               <td :colspan="columns" class="px-4 py-10 @max-[600px]:block">
-                <Spinner show-label label="Loading objects…" class="justify-center" />
+                <Spinner show-label label="Loading files…" class="justify-center" />
               </td>
             </tr>
             <tr v-else-if="isEmpty" class="@max-[600px]:block">
@@ -1173,7 +1196,7 @@ async function onDrop(event: DragEvent) {
         </div>
         <template v-if="selectedCount">
           <div class="hidden h-16 @max-[600px]:block md:!hidden" aria-hidden="true" />
-          <SelectionBar bottom :manager="manager" :locked="zipBlocked" class="hidden @max-[600px]:flex" @action="onBarAction" />
+          <SelectionBar bottom :manager="manager" :locked="zipBlocked" :workflows="workflows" class="hidden @max-[600px]:flex" @action="onBarAction" />
         </template>
         </template>
         <button

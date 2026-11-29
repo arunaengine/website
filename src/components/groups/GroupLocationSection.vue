@@ -119,7 +119,7 @@ function saveChoice() {
           <dd class="break-all">
             <RouterLink :to="folderRoute(location.bucket, '', group.group_id)" class="font-mono text-primary hover:underline">{{ location.bucket }}</RouterLink>
           </dd>
-          <dt class="text-muted-foreground">Prefix</dt>
+          <dt class="text-muted-foreground">Folder</dt>
           <dd class="break-all font-mono text-foreground">{{ location.prefix || '(none)' }}</dd>
         </dl>
         <p v-else class="break-all text-xs text-foreground">
@@ -137,7 +137,7 @@ function saveChoice() {
         <DialogHeader>
           <DialogTitle>Change the dataset location</DialogTitle>
           <DialogDescription>
-            New datasets store their files in this bucket and prefix, in a folder named after the dataset id.
+            New datasets store their files in this bucket and folder, each in its own folder named after the dataset id.
             The bucket must exist on this node, belong to this group and allow writing.
           </DialogDescription>
         </DialogHeader>

@@ -5,6 +5,7 @@ import { CircleCheck, CircleX } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { crateRunState, crateTypeLabel, type CrateType } from '@/lib/crateType'
+import { STATE_WORDS } from '@/lib/terms'
 
 // `part`: a list shows the pill and the outcome in separate columns.
 const props = withDefaults(defineProps<{ type: CrateType; crate?: unknown; part?: 'both' | 'type' | 'state' }>(), {
@@ -12,7 +13,7 @@ const props = withDefaults(defineProps<{ type: CrateType; crate?: unknown; part?
   part: 'both',
 })
 const state = computed(() => (props.type.endsWith('-run') ? crateRunState(props.crate) : null))
-const stateLabel = computed(() => (state.value === 'failed' ? 'Failed' : 'Succeeded'))
+const stateLabel = computed(() => (state.value === 'failed' ? STATE_WORDS.failed : STATE_WORDS.completed))
 </script>
 
 <template>

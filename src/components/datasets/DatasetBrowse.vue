@@ -13,9 +13,9 @@ import DatasetCard from '@/components/datasets/DatasetCard.vue'
 import DatasetRow from '@/components/datasets/DatasetRow.vue'
 import DatasetTable from '@/components/datasets/DatasetTable.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
 import { useViewMode } from '@/composables/useViewMode'
-import { formatCount } from '@/lib/formatCount'
 import { LayoutGrid, List, Plus, Table } from '@lucide/vue'
 
 // One list of every dataset, run records and profiles included; the type filter narrows it.
@@ -27,9 +27,11 @@ const {
   browseStale,
   browseError,
   keptBrowse,
+  favouriteProblem,
   browseSummary,
   favouritesOnly,
   filtering,
+  pageFiltering,
   hasNextPage,
   pageCount,
   hits,
@@ -39,6 +41,7 @@ const { goToPage, retryBrowse, clearFilters, isFavourite, toggleFav } = props.st
 
 const router = useRouter()
 const { realm, currentUser, error, bootstrapped, refresh } = useAruna()
+const { writable } = useWorkflowGroups()
 
 const view = useViewMode('datasets', 'list')
 const VIEWS = [
@@ -63,10 +66,17 @@ const VIEWS = [
 
   <ErrorPanel v-else-if="error && !keptBrowse" :message="error" @retry="refresh" />
 
+  <!-- Unloaded favourites may hold the matches, so nothing here reads as empty. -->
+  <ErrorPanel v-else-if="favouriteProblem && !hits.length" :message="favouriteProblem" @retry="retryBrowse" />
+
   <template v-else>
     <!-- Kept documents: the failed refresh reports next to them. -->
     <div v-if="keptBrowse" class="flex flex-wrap items-center justify-center gap-2 text-xs text-destructive">
       {{ browseError }}
+      <Button variant="outline" size="sm" @click="retryBrowse">Try again</Button>
+    </div>
+    <div v-if="favouriteProblem" class="flex flex-wrap items-center justify-center gap-2 text-xs text-destructive">
+      {{ favouriteProblem }}
       <Button variant="outline" size="sm" @click="retryBrowse">Try again</Button>
     </div>
 
@@ -80,11 +90,7 @@ const VIEWS = [
       :class="browseStale ? 'opacity-40' : ''"
       :aria-busy="browseBusy"
     >
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-muted-foreground">
-          <span class="tabular-nums text-foreground">{{ formatCount(hits.length) }}</span>
-          {{ filtering ? (hits.length === 1 ? 'matching dataset' : 'matching datasets') : hits.length === 1 ? 'dataset' : 'datasets' }}
-        </p>
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <OptionToggle :model-value="view" :options="VIEWS" aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
       </div>
       <DatasetTable
@@ -135,7 +141,9 @@ const VIEWS = [
       title="No matches on this page"
       :description="hasNextPage
         ? 'No dataset on this page matches the active filters. Try the next page, or search by name.'
-        : `Nothing in ${realm.shortName} matches the active filters.`"
+        : pageFiltering
+          ? 'No dataset on this page matches the active filters.'
+          : `Nothing in ${realm.shortName} matches the active filters.`"
     >
       <Button variant="outline" @click="clearFilters">Clear filters</Button>
     </EmptyState>
@@ -145,7 +153,7 @@ const VIEWS = [
       :title="`No visible datasets in ${realm.shortName}`"
       description="No RO-Crate datasets are visible here yet."
     >
-      <Button v-if="currentUser" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> Create dataset</Button>
+      <Button v-if="currentUser && writable.length" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> New dataset</Button>
     </EmptyState>
 
     <!-- The page count is derived from an approximate estimate, so it is

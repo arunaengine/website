@@ -86,8 +86,8 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-async function open(target: Record<string, unknown>, nodeId: string | null = null) {
-  const mounted = await mountApp(ShareLinkDialog, { props: { open: true, target, nodeId, name: 'results' } })
+async function open(target: Record<string, unknown>, nodeId: string | null = null, writes = true) {
+  const mounted = await mountApp(ShareLinkDialog, { props: { open: true, target, nodeId, name: 'results', writes } })
   await vi.waitFor(() => expect(sent.some((entry) => entry.url.endsWith('/shares'))).toBe(true))
   await flush()
   return mounted
@@ -99,7 +99,7 @@ describe('ShareLinkDialog', () => {
     const { root } = await open({ kind: 'folder', bucket: 'data', prefix: 'results/' }, 'node-2')
 
     expect(content(root)).toContain('Visitors can browse and download.')
-    await click(button(root, 'Read and write'))
+    await click(button(root, 'Download and upload'))
     expect(content(root)).toContain('Visitors can download and upload new files.')
     const password = nodes(root).find((node) => node.tag === 'input' && node.props.type === 'password')!
     const enter = password.props['onUpdate:modelValue'] as (value: string) => void
@@ -116,6 +116,14 @@ describe('ShareLinkDialog', () => {
     expect(link.props['model-value']).toBe('https://portal.test/s/node-2#S1.secret')
     await click(button(root, 'Copy link'))
     expect(copied).toEqual(['https://portal.test/s/node-2#S1.secret'])
+  })
+
+  it('offers a person who may only read no upload modes for a bucket', async () => {
+    answers.push({ body: { shares: [] } })
+    const { root } = await open({ kind: 'bucket', bucket: 'data' }, null, false)
+
+    expect(content(root)).not.toContain('Upload only')
+    expect(content(root)).not.toContain('Download and upload')
   })
 
   it('offers files read only access and sends no expiry for No expiry', async () => {

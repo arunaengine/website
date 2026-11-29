@@ -1,0 +1,237 @@
+<script setup lang="ts">
+// A new applet (`/app/compute/applets/new`): built by hand in four parts or with the assistant, the
+// name asked last. Save makes it on its host node in three calls, each sent once; when one has no
+// answer the page says what exists and goes on from there only when the person asks.
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import PageHeader from '@/components/dashboard/PageHeader.vue'
+import Button from '@/components/ui/Button.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import Notice from '@/components/ui/Notice.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
+import Spinner from '@/components/ui/Spinner.vue'
+import { useAppletAccess } from '@/components/applets/access'
+import BuilderParts from '@/components/applets/builder/BuilderParts.vue'
+import BuilderPreview from '@/components/applets/builder/BuilderPreview.vue'
+import { appletBridge } from '@/components/applets/builder/bridge'
+import { useBuilderChoices } from '@/components/applets/builder/choices'
+import { provideBuilderPage, SAVE_MESSAGE } from '@/components/applets/builder/page'
+import { useBuilder, type BuildWay } from '@/components/applets/builder/state'
+import { assistantAvailable } from '@/composables/assistantState'
+import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { provideAppletBridge } from '@/composables/useAssistantApplet'
+import { useAruna } from '@/composables/useAruna'
+import { activeGroupId } from '@/composables/useGroupSelection'
+import { providePageContext } from '@/composables/usePageContext'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { listMetadataPage } from '@/composables/aruna/catalog'
+import { createMetadata } from '@/composables/aruna/documents'
+import type { CreateMetadataRequest } from '@/lib/api'
+import { commitSource, createApplet, getApplet, getSource, listApplets, releaseVersion } from '@/lib/api/applets'
+import { makeApplet, madeWords, STEP_WORDS, type MakeCalls, type MakeFailure } from '@/lib/applets/making'
+import { APPLET_ROOT, appletFiles, encodedFiles } from '@/lib/applets/page'
+import { datasetName, NEW_DATASET } from '@/lib/applets/steps'
+import { APPLET_PAGE } from '@/lib/assistant/prompt'
+import { AppWindow, Eye, Pencil, Save, Sparkles } from '@lucide/vue'
+
+const router = useRouter()
+const { userInfo } = useAruna()
+const groupId = computed(() => activeGroupId.value ?? '')
+const groupName = computed(() => userInfo.value?.groups.find((group) => group.group_id === groupId.value)?.display_name ?? 'this group')
+const builder = useBuilder(groupId)
+const choices = useBuilderChoices(groupId)
+const page = provideBuilderPage(builder, choices, groupId, groupName)
+const draft = builder.draft
+const { access } = useAppletAccess()
+const writes = computed(() => access(groupId.value).write)
+
+// ── Build with the assistant ─────────────────────────────────────────────────
+
+const portalFeatures = usePortalFeatures()
+const assistantOffered = computed(() => portalFeatures.shown('assistant'))
+const WAYS = [
+  { value: 'hand', label: 'Fill in the form', icon: Pencil },
+  { value: 'guided', label: 'Build with the assistant', icon: Sparkles },
+]
+const chatSubject = computed(() => `New applet ${draft.chat}`)
+providePageContext(() => ({ kind: APPLET_PAGE, title: 'New applet', details: { group: groupName.value, applet: 'not saved yet' } }))
+provideAppletBridge(appletBridge(page))
+
+// Lazy, so the chat module stays out of this page's chunk until it is used.
+async function openAssistant() {
+  const { useAssistantChat } = await import('@/composables/useAssistantChat')
+  const { until } = await import('@vueuse/core')
+  const chat = useAssistantChat()
+  chat.openPanel()
+  await until(chat.historyReady).toBe(true)
+  const going = chat.chats.value.some((entry) => entry.subject === chatSubject.value && entry.messages.length > 0)
+  chat.openWith(going ? '' : 'Help me build this applet.', chatSubject.value)
+}
+function setWay(way: string) {
+  draft.way = way as BuildWay
+  if (way === 'guided') void openAssistant()
+}
+
+// ── Save ─────────────────────────────────────────────────────────────────────
+
+const making = ref(false)
+const failure = ref<MakeFailure | null>(null)
+// A taken address is no longer the question once the address is edited.
+watch(() => draft.slug, () => {
+  if (failure.value?.taken) failure.value = null
+})
+const ready = computed(() => page.done(0) && page.done(1))
+const locked = computed(() => Boolean(draft.made.applet))
+// No Dataset can be made or changed by this person, so Save would have nowhere to put the files.
+const nowhere = computed(() => choices.datasetState.value === 'ready' && !choices.mayCreateDataset.value && !choices.writable.value.length)
+// A person who may not create a Dataset starts without that choice.
+watch(() => [userInfo.value, choices.mayCreateDataset.value] as const, ([info, may]) => {
+  if (info && !may && draft.dataset === NEW_DATASET && !draft.made.dataset) draft.dataset = null
+}, { immediate: true })
+
+/** The Dataset made for an applet's files: the smallest valid document, private, below applets/. */
+function datasetRequest(name: string, slug: string) {
+  return {
+    group_id: groupId.value,
+    path: `applets/${slug}`,
+    name: datasetName(name),
+    description: `The files of the applet ${name}. The applet builder made this Dataset to keep them and their history.`,
+    date_published: new Date().toISOString().slice(0, 10),
+    public: false,
+    message: SAVE_MESSAGE,
+  }
+}
+
+const CALLS: MakeCalls = {
+  createDataset: (body) => createMetadata(body as CreateMetadataRequest),
+  async findDataset(group, path) {
+    const page = await listMetadataPage({ group_id: group, path_prefix: path, limit: 10 })
+    return page.documents.find((entry) => entry.group_id === group && entry.document_path === path)?.document_id ?? null
+  },
+  createApplet, listApplets, getApplet, getSource, commitSource, releaseVersion,
+}
+
+async function save() {
+  failure.value = null
+  // Once the applet exists, going on talks to the node that holds it, whatever the form says now.
+  const made = draft.made.applet
+  if (!made && !page.done(3)) {
+    draft.way = 'hand'
+    draft.open = 3
+    draft.reach = 3
+    return
+  }
+  if (page.size.value && !made) return
+  const hostNode = made ? made.host_node : page.host.value?.nodeId ?? null
+  const name = draft.name.trim()
+  const files = appletFiles(draft.spec, name, builder.table.value)
+  const rooted = Object.fromEntries(Object.entries(encodedFiles(files)).map(([path, content]) => [`${APPLET_ROOT}/${path}`, content]))
+  const fresh = draft.dataset === NEW_DATASET
+  const epoch = sessionEpoch.value
+  making.value = true
+  try {
+    const client = await nodeClientReady(hostNode, epoch)
+    const input = {
+      dataset: fresh ? datasetRequest(name, draft.slug) : null,
+      create: { group_id: groupId.value, name, slug: draft.slug, repository: fresh ? null : draft.dataset },
+      files: rooted,
+      message: SAVE_MESSAGE,
+      root: APPLET_ROOT,
+    }
+    const result = await makeApplet(draft.made, input, CALLS, client, (next) => {
+      if (epoch === sessionEpoch.value) draft.made = next
+    })
+    if (epoch !== sessionEpoch.value) return
+    if (result.failed) {
+      failure.value = result.failed
+      if (result.failed.taken) {
+        draft.way = 'hand'
+        draft.open = 3
+      }
+      return
+    }
+    const applet = result.made.applet!
+    builder.discard()
+    await router.push({ name: 'applet', params: { appletId: applet.applet_id }, query: { node: applet.host_node } })
+  } catch {
+    failure.value = { step: 'create', text: 'The node that hosts it could not be reached. Nothing was sent.', unconfirmed: false, taken: false }
+  } finally {
+    making.value = false
+  }
+}
+
+const gate = computed<'loading' | 'no-group' | 'no-write' | 'no-host' | 'unknown' | 'open'>(() => {
+  if (!groupId.value) return 'no-group'
+  if (writes.value === false) return 'no-write'
+  if (writes.value === null || choices.hostState.value === 'loading') return 'loading'
+  if (choices.hostState.value === 'failed') return 'unknown'
+  if (!choices.hosts.value.length) return choices.hostsUnread.value.length ? 'unknown' : 'no-host'
+  return 'open'
+})
+const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params: { appletId: draft.made.applet.applet_id }, query: { node: draft.made.applet.host_node } } : null))
+</script>
+
+<template>
+  <div>
+    <PageHeader title="New applet" :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' } }]" :docs="{ topic: 'applets', section: 'Make an applet' }">
+      <template v-if="gate === 'open' && ready && !locked && !page.size.value && !nowhere" #actions>
+        <Button size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
+      </template>
+    </PageHeader>
+
+    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
+      <SectionSkeleton v-if="gate === 'loading'" />
+      <Notice v-else-if="gate === 'no-group'" tone="info" title="No group chosen">Choose a group to build an applet for it.</Notice>
+      <EmptyState v-else-if="gate === 'no-write'" :icon="AppWindow" :title="`You may not create applets in ${groupName}`" description="That needs write access to the data of the group. A group admin gives it.">
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' }">All applets</RouterLink></Button>
+      </EmptyState>
+      <EmptyState v-else-if="gate === 'no-host'" :icon="AppWindow" :title="`No node hosts applets for ${groupName}`" description="New applets cannot be made until a node hosts them.">
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' }">All applets</RouterLink></Button>
+      </EmptyState>
+      <Notice v-else-if="gate === 'unknown'" tone="error" title="Which nodes host applets is not known right now" class="flex flex-wrap items-center gap-2">
+        <span class="flex-1">{{ choices.hostsUnread.value.length ? `${choices.hostsUnread.value.join(', ')} did not answer.` : 'The nodes did not answer.' }}</span>
+        <Button variant="outline" size="sm" @click="choices.reload()">Try again</Button>
+      </Notice>
+
+      <template v-else>
+        <Notice v-if="making" tone="info" role="status" class="flex items-center gap-2" data-builder-making><Spinner class="size-3.5" /> {{ STEP_WORDS[draft.made.unsure ?? 'create'] }}</Notice>
+        <Notice v-else-if="failure || locked" :tone="failure ? 'error' : 'warning'" role="status" class="flex flex-wrap items-center gap-2" data-builder-made>
+          <span class="flex-1">
+            <template v-if="failure && !failure.taken && !failure.unconfirmed">{{ failure.text }} </template>
+            <template v-if="failure?.taken">This address is taken. Choose another one. {{ draft.made.dataset ? 'The Dataset made for its files is used when you save again.' : 'Nothing was made.' }}</template>
+            <template v-else>{{ madeWords(draft.made, draft.name.trim()) }} Go on reads what exists first and sends only what is missing.</template>
+          </span>
+          <Button v-if="locked" variant="outline" size="sm" :disabled="making" data-builder-go-on @click="save">Go on</Button>
+          <Button v-if="workspaceOf" variant="ghost" size="sm" as-child><RouterLink :to="workspaceOf">Open its workspace</RouterLink></Button>
+          <Button v-if="locked && !making" variant="ghost" size="sm" data-builder-another @click="failure = null; builder.discard()">Start another applet</Button>
+        </Notice>
+        <Notice v-if="page.size.value && !locked" tone="error" role="alert" data-builder-size>{{ page.size.value }} Nothing is made until it fits.</Notice>
+
+        <div v-if="!locked" class="flex flex-wrap items-center gap-3">
+          <span class="text-xs font-medium text-muted-foreground">How to build it</span>
+          <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="How to build it" data-builder-way @update:model-value="setWay" />
+          <Button v-if="draft.way === 'guided' && assistantAvailable" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
+          <p v-if="draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
+            No AI provider is ready yet. <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Open the assistant settings</RouterLink>
+          </p>
+        </div>
+
+        <div class="grid gap-6 xl:grid-cols-2">
+          <section>
+            <SectionHeading :title="draft.way === 'guided' || locked ? 'The applet so far' : 'Fill in the form'" :icon="draft.way === 'guided' || locked ? AppWindow : Pencil" />
+            <div class="surface p-5">
+              <BuilderParts :taken="failure?.taken" :locked="locked" />
+              <p v-if="!locked" class="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">Need more than this form offers? Once it is saved you can change its files on its Source tab.</p>
+            </div>
+          </section>
+          <section>
+            <SectionHeading title="Preview" :icon="Eye" />
+            <div class="surface p-5"><BuilderPreview /></div>
+          </section>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>

@@ -28,6 +28,8 @@ export interface DeleteRequest {
   bytes?: number
   /** Which applicable outcome the control that opened the dialog meant. */
   option?: DeletionOptionId
+  /** The bucket holds Iceberg tables: its node deletes only a release crate's exact version. */
+  tableBucket?: boolean
 }
 
 /** What a finished deletion reports back to the surface that asked for it. */

@@ -1,0 +1,387 @@
+import { readFileSync } from 'node:fs'
+import { defineComponent, h, reactive, ref, shallowRef, type Component } from 'vue'
+import * as VueRuntime from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import type { WorkflowGraph, WorkflowRunSnapshot, WorkflowStepSummary } from '@/lib/api/workflows'
+import * as RunState from '@/lib/workflows/runState'
+import * as Utils from '@/lib/utils'
+import * as StateBadge from '@/lib/stateBadge'
+import * as FormatCount from '@/lib/formatCount'
+
+const NodeData = await import('./nodeData')
+
+// input -> align (a wide scatter) -> count (three known tasks) -> output
+const GRAPH: WorkflowGraph = {
+  complete: true,
+  nodes: [
+    { id: 'reads', kind: 'input', label: 'reads' },
+    { id: 'align', kind: 'step', label: 'Align', tool: 'bwa', scatter: true },
+    { id: 'count', kind: 'step', label: 'Count', tool: 'featurecounts', scatter: true },
+    { id: 'table', kind: 'output', label: 'table' },
+  ],
+  edges: [
+    { from: { node: 'reads', port: 'reads' }, to: { node: 'align', port: 'reads' } },
+    { from: { node: 'align', port: 'bam' }, to: { node: 'count', port: 'bam' } },
+    { from: { node: 'align', port: 'bai' }, to: { node: 'count', port: 'bai' } },
+    { from: { node: 'count', port: 'table' }, to: { node: 'table', port: 'table' } },
+  ],
+}
+const task = (id: string, index: number, state: 'running' | 'succeeded' = 'running', cached = false) => ({ task_id: id, index, state, cached })
+const STEPS: WorkflowStepSummary[] = [
+  { step: 'align', state: 'running', total: 400, counts: { running: 12, succeeded: 300, queued: 88 }, node_id: 'node-2', tasks: [] },
+  { step: 'count', state: 'running', total: 3, counts: { running: 2, succeeded: 1 }, tasks: [task('c0', 0), task('c1', 1), task('c2', 2, 'succeeded', true)] },
+]
+const place = (ids: string[]) => Object.fromEntries(ids.map((id, index) => [id, { x: index * 300, y: 0 }]))
+
+describe('the run graph', () => {
+  it('folds a scatter wider than five tasks into one card and draws each task of a small one', () => {
+    const { nodes: cards, edges } = NodeData.runGraph(GRAPH, STEPS, place)
+    const align = cards.find((card) => card.id === 'align')?.data as { folded: boolean; total: number }
+
+    expect(cards.map((card) => card.id)).toEqual(['reads', 'align', 'count#0', 'count#1', 'count#2', 'table'])
+    expect(align.folded).toBe(true)
+    expect(align.total).toBe(400)
+    expect(cards.find((card) => card.id === 'count#2')?.data).toMatchObject({ state: 'cached', taskId: 'c2', folded: false })
+    // Two ports between the same cards draw one wire per pair of cards.
+    expect(edges.filter((edge) => edge.source === 'align').map((edge) => edge.target)).toEqual(['count#0', 'count#1', 'count#2'])
+  })
+
+  it('folds a scatter of six tasks even when the node lists them', () => {
+    const six = Array.from({ length: 6 }, (_, index) => task(`t${index}`, index))
+    const { nodes: cards } = NodeData.runGraph(GRAPH, [{ step: 'count', state: 'running', total: 6, counts: { running: 6 }, tasks: six }], place)
+
+    expect(cards.filter((card) => card.id.startsWith('count'))).toHaveLength(1)
+    expect(cards.find((card) => card.id === 'count')?.data).toMatchObject({ folded: true, total: 6 })
+  })
+})
+
+// ── The run page ─────────────────────────────────────────────────────────────
+
+const Plain = (tag: string, marker?: Record<string, unknown>) => defineComponent({
+  inheritAttrs: false,
+  setup: (_, { attrs, slots }) => () => h(tag, { ...attrs, ...marker }, Object.values(slots).map((slot) => slot?.())),
+})
+const Empty = defineComponent(() => () => null)
+const icons = new Proxy({}, { get: () => Empty })
+const DetailDialog = defineComponent({
+  props: { open: Boolean },
+  setup: (props, { slots }) => () => (props.open ? h('section', { 'data-detail-dialog': 'centered' }, [slots.header?.(), slots.default?.(), slots.footer?.()]) : null),
+})
+const canvas = reactive<{ props: Record<string, unknown> | null; emit: ((event: string, ...args: unknown[]) => void) | null }>({ props: null, emit: null })
+const Canvas = defineComponent({
+  props: ['nodes', 'edges', 'editable', 'height'],
+  emits: ['open', 'expand'],
+  setup(props, { emit }) {
+    canvas.props = props
+    canvas.emit = emit as (event: string, ...args: unknown[]) => void
+    return () => h('div', { 'data-canvas': '1' })
+  },
+})
+
+const Confirm = defineComponent({
+  props: { open: Boolean, title: String, confirmLabel: String },
+  emits: ['confirm'],
+  setup: (props, { emit }) => () => (props.open ? h('section', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, props.confirmLabel)]) : null),
+})
+
+const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
+
+const TaskDialog = compileClientComponent(new URL('./WorkflowTaskDialog.vue', import.meta.url), {
+  vue: VueRuntime,
+  ...Object.fromEntries([
+    ui('Badge', Plain('b')),
+    ui('Button', Plain('button')),
+    ui('DetailDialog', DetailDialog),
+    ui('DialogDescription', Plain('p')),
+    ui('DialogTitle', Plain('h2')),
+    ui('ListPager', Empty),
+    ui('NodeLabel', Empty),
+    ui('Notice', Plain('aside')),
+    ui('OptionToggle', Empty),
+    ui('Spinner', Empty),
+    ui('StatusPill', Empty),
+    ui('Switch', Empty),
+    ui('Tabs'),
+    ui('TabsContent'),
+    ui('TabsList'),
+    ui('TabsTrigger', Plain('button', { role: 'tab' })),
+  ]),
+  '@/lib/api': { apiErrorMessage: (cause: unknown) => String(cause) },
+  '@/lib/workflows/runState': RunState,
+  '@/lib/stateBadge': StateBadge,
+  '@lucide/vue': icons,
+  '@/lib/utils': Utils,
+})
+
+const snapshot: WorkflowRunSnapshot = { run_id: 'R1', group_id: 'g1', workflow_id: 'wf-1', version: '2', state: 'running', workflow_name: 'RNA-seq', steps: STEPS }
+const report = new Blob(['<html></html>'], { type: 'text/html' })
+const fake = {
+  snapshot: shallowRef<WorkflowRunSnapshot | null>(snapshot),
+  graph: shallowRef<WorkflowGraph | null>(GRAPH),
+  loadState: ref('ready'),
+  error: ref(null),
+  live: ref('live'),
+  streamError: ref(null),
+  taskUpdates: shallowRef(new Map()),
+  reload: vi.fn(),
+  tasks: ref([]),
+  taskStep: ref(''),
+  taskState: ref(''),
+  taskTotal: ref(null),
+  tasksLoading: ref(false),
+  tasksError: ref(null),
+  taskPage: ref(1),
+  taskPageSize: ref(25),
+  tasksHaveNext: ref(false),
+  reloadTasks: vi.fn(),
+  nextTasks: vi.fn(),
+  previousTasks: vi.fn(),
+  setTaskPageSize: vi.fn(),
+  taskSource: {
+    task: vi.fn(async () => ({ task_id: 'c0', step: 'count', state: 'running', index: 0 })),
+    why: vi.fn(async () => ({ verdict: 'ran', summary: 'The inputs changed.', cache_key: 'k1', deterministic: true, changes: [] })),
+    logs: vi.fn(async () => ({ stream: 'stdout', offset: 0, text: 'counting', next_offset: 8, complete: false })),
+  },
+  acting: ref(''),
+  actionError: ref(null),
+  cancel: vi.fn(),
+  again: vi.fn(),
+  remove: vi.fn(),
+  report: vi.fn(async () => ({ blob: report, filename: 'run-R1-report.html' })),
+  crate: vi.fn(),
+  publish: vi.fn(),
+}
+const saveBlob = vi.fn()
+const route = reactive<{ params: Record<string, string>; query: Record<string, string> }>({ params: { runId: 'R1' }, query: { node: 'node-2' } })
+const router = { push: vi.fn(), replace: vi.fn((next: { query: Record<string, string> }) => (route.query = next.query)) }
+const useWorkflowRun = vi.fn(() => fake)
+
+const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': { RouterLink: Plain('a'), useRoute: () => route, useRouter: () => router },
+  '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),
+  ...Object.fromEntries([
+    ui('Badge', Plain('b')),
+    ui('Button', Plain('button')),
+    ui('ConfirmDialog', Confirm),
+    ui('DetailDialog', DetailDialog),
+    ui('DialogDescription', Plain('p')),
+    ui('DialogTitle', Plain('h2')),
+    ui('DropdownMenu'),
+    ui('DropdownMenuContent'),
+    ui('DropdownMenuItem', Plain('button', { role: 'menuitem' })),
+    ui('DropdownMenuTrigger'),
+    ui('DropdownMenuSeparator', Empty),
+    ui('IconButton', Plain('button')),
+    ui('EmptyState'),
+    ui('ErrorPanel'),
+    ui('FilterChips', Empty),
+    ui('Input', Empty),
+    ui('ListPager', Empty),
+    ui('ListShell'),
+    ui('NodeLabel', Empty),
+    ui('Notice', Plain('aside')),
+    ui('Pagination', Empty),
+    ui('SectionSkeleton', Empty),
+    ui('Select', Empty),
+    ui('StatusPill', Empty),
+    ui('Tabs'),
+    ui('TabsContent'),
+    ui('TabsList'),
+    ui('TabsTrigger', Plain('button', { role: 'tab' })),
+  ]),
+  '@/components/compute/workflows/BucketChooser.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/RunComparePicker.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/WorkflowTimePanel.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
+  '@/components/compute/workflows/WorkflowTaskDialog.vue': moduleDefault(TaskDialog),
+  '@/components/compute/workflows/nodeData': NodeData,
+  // Without a node in its address the page asks the nodes that host workflows; here the connected one holds the run.
+  '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null, name: 'Giessen main' }]), askNodes: vi.fn(async () => ({ items: [{ item: { run_id: 'R1' }, nodeId: null }], failed: [], truncated: [] })) },
+  '@/composables/aruna/state': { sessionEpoch: ref(0) },
+  '@/composables/useAruna': { useAruna: () => ({ realmInfo: ref({ realm_id: 'realm' }) }) },
+  '@/lib/api': { ApiError: class extends Error { status = 0 } },
+  '@/lib/api/workflows': { getWorkflowRunSnapshot: vi.fn() },
+  '@/composables/useKeyedRead': { saveBlob },
+  '@/composables/useListPages': { PAGE_SIZES: [10, 25, 50, 100] },
+  '@/composables/useWorkflowRun': { useWorkflowRun },
+  '@/composables/useWorkflowStudio': { autoLayout: place },
+  '@/lib/crate/dataIdentity': await import('@/lib/crate/dataIdentity'),
+  '@/lib/formatCount': FormatCount,
+  '@/lib/workflows/runState': RunState,
+  '@/lib/stateBadge': StateBadge,
+  '@/lib/utils': Utils,
+  '@lucide/vue': icons,
+})
+
+const dialogs = (root: HostNode) => nodes(root).filter((node) => node.props['data-detail-dialog'] === 'centered')
+
+beforeEach(() => {
+  route.query = { node: 'node-2' }
+  router.replace.mockClear()
+  saveBlob.mockClear()
+  canvas.props = null
+})
+
+describe('the live run page', () => {
+  it('asks before it cancels a run and cancels only on confirm', async () => {
+    fake.cancel.mockReset().mockResolvedValue(true)
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cancel = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Cancel')!
+    await (cancel.props.onClick as () => void)()
+    await flush()
+    expect(fake.cancel).not.toHaveBeenCalled()
+    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel this run')!
+    await (nodes(dialog).find((node) => node.tag === 'button')!.props.onClick as () => Promise<void>)()
+    await flush()
+    expect(fake.cancel).toHaveBeenCalledOnce()
+    expect(nodes(mounted.root).some((node) => node.props['data-confirm'] === 'Cancel this run')).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('reads the run on the node the link names and folds the wide scatter on the canvas', async () => {
+    const mounted = await mountApp(view)
+    await flush()
+
+    expect(useWorkflowRun).toHaveBeenCalled()
+    const [options] = useWorkflowRun.mock.calls[0] as unknown as [{ node: { value: string | null }; runId: { value: string } }]
+    expect(options.node.value).toBe('node-2')
+    expect(options.runId.value).toBe('R1')
+    const cards = (canvas.props?.nodes ?? []) as Array<{ id: string; data: { folded?: boolean } }>
+    expect(cards.length).toBe(6)
+    expect(cards.find((card) => card.id === 'align')?.data.folded).toBe(true)
+
+    // Expand tasks opens the Tasks view filtered to the step.
+    canvas.emit?.('expand', 'align')
+    await flush()
+    expect(router.replace).toHaveBeenLastCalledWith({ query: { node: 'node-2', view: 'tasks', step: 'align' } })
+    mounted.app.unmount()
+  })
+
+  it('opens a task in the centered dialog with three tabs, never a side sheet', async () => {
+    const mounted = await mountApp(view)
+    await flush()
+    expect(dialogs(mounted.root)).toHaveLength(0)
+
+    canvas.emit?.('open', { taskId: 'c0', step: 'count' })
+    await flush()
+    await flush()
+    expect(route.query.task).toBe('c0')
+    const shown = dialogs(mounted.root)
+    expect(shown).toHaveLength(1)
+    const tabs = nodes(shown[0]).filter((node) => node.props.role === 'tab').map((node) => content(node).trim())
+    expect(tabs).toEqual(['Why & Cache', 'Logs & Telemetry', 'Placement & I/O'])
+    expect(content(shown[0])).toContain('The inputs changed.')
+    expect(content(shown[0])).toContain('DeterministicYes')
+    expect(content(shown[0])).not.toContain('without network')
+    expect(content(shown[0])).toContain('counting')
+    expect(fake.taskSource.logs).toHaveBeenCalledWith('c0', 'stdout', 0, expect.any(AbortSignal))
+
+    const pages = ['../../../views/WorkflowRunView.vue', '../../../views/WorkflowLaunchView.vue', '../../../views/WorkflowDetailView.vue', '../../../views/WorkflowCompareView.vue']
+    const parts = ['./WorkflowTaskDialog.vue', './SchemaPathField.vue', './OutputTargetCard.vue', './BucketChooser.vue', './WorkflowPickerDialog.vue', './SampleSheetPreviewDialog.vue', './RunComparePicker.vue', './WorkflowTimePanel.vue']
+    for (const file of [...pages, ...parts]) {
+      // A sample sheet is a CSV file; a side sheet is the retired Sheet component.
+      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/ui\/Sheet|<Sheet\b|SheetContent/)
+    }
+    mounted.app.unmount()
+  })
+
+  it('offers Run again, Delete and Publish only for a run that ended in a known state', async () => {
+    const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
+    for (const [state, offered] of [['unknown', false], ['failed', true], ['running', false]] as const) {
+      fake.snapshot.value = { ...snapshot, state, local_only: true }
+      const mounted = await mountApp(view)
+      await flush()
+      expect(buttons(mounted.root).includes('Run again')).toBe(offered)
+      expect(buttons(mounted.root).includes('Repeat')).toBe(false)
+      expect(buttons(mounted.root).includes('Delete run')).toBe(offered)
+      expect(buttons(mounted.root).includes('Publish results to group')).toBe(offered)
+      mounted.app.unmount()
+    }
+    fake.snapshot.value = snapshot
+  })
+
+  it('opens the launch page filled from this run for Run again and starts nothing itself', async () => {
+    fake.snapshot.value = { ...snapshot, state: 'failed', output: { bucket: 'results', prefix: 'rna/', node_id: 'node-5' } }
+    router.push.mockClear()
+    const mounted = await mountApp(view)
+    await flush()
+
+    const again = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Run again')!
+    ;(again.props.onClick as () => void)()
+    expect(router.push).toHaveBeenCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'R1', node: 'node-2' } })
+    expect(fake.again).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Resume starts the steps that did not finish again.')
+    const folder = nodes(mounted.root).find((node) => node.props['data-output-folder'] !== undefined)!
+    expect(folder.props.to).toEqual({ name: 'bucket', params: { bucketId: 'results' }, query: { prefix: 'rna', node: 'node-5' } })
+    fake.snapshot.value = snapshot
+    mounted.app.unmount()
+  })
+
+  it('leaves out every action the node says the caller may not take', async () => {
+    const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
+    for (const state of ['failed', 'running'] as const) {
+      fake.snapshot.value = { ...snapshot, state, writable: false }
+      const mounted = await mountApp(view)
+      await flush()
+      for (const action of ['Cancel', 'Resume', 'Run again', 'Delete run']) expect(buttons(mounted.root)).not.toContain(action)
+      mounted.app.unmount()
+    }
+    fake.snapshot.value = snapshot
+  })
+
+  it('says a task ran only when its state says so', async () => {
+    fake.tasks.value = [
+      { task_id: 't1', step: 'align', state: 'succeeded' },
+      { task_id: 't2', step: 'count', state: 'queued' },
+      { task_id: 't3', step: 'sort', state: 'failed', cached: true },
+    ] as never
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cells = nodes(mounted.root).filter((node) => node.tag === 'tr' && typeof node.props.onClick === 'function').map((row) => nodes(row).filter((node) => node.tag === 'td').at(-1)!)
+    expect(cells.map((cell) => content(cell).trim())).toEqual(['Ran', '', 'From cache'])
+    fake.tasks.value = []
+    mounted.app.unmount()
+  })
+
+  it('shows an output whose place the node does not know as unknown', async () => {
+    fake.snapshot.value = {
+      ...snapshot,
+      outputs: [
+        { name: 'table', bucket: 'results', key: 'rna/table.tsv', size: 10 },
+        { name: 'log', bucket: null, key: null, size: null },
+      ],
+    }
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cells = (name: string) => {
+      const row = nodes(mounted.root).find((node) => node.tag === 'tr' && content(node).trim().startsWith(name))!
+      return nodes(row).filter((node) => node.tag === 'td').map((cell) => content(cell).trim())
+    }
+    expect(cells('table')[1]).toBe('s3://results/rna/table.tsv')
+    expect(cells('log')[1]).toBe('Unknown')
+    expect(content(mounted.root)).not.toContain('null')
+    mounted.app.unmount()
+  })
+
+  it('saves the report as a file and never shows its HTML in the page', async () => {
+    const mounted = await mountApp(view)
+    await flush()
+
+    const item = nodes(mounted.root).find((node) => node.props.role === 'menuitem' && content(node).includes('Report'))!
+    await (item.props.onClick as () => Promise<void>)()
+    await flush()
+    expect(fake.report).toHaveBeenCalled()
+    expect(saveBlob).toHaveBeenCalledWith(report, 'run-R1-report.html')
+    for (const file of ['../../../views/WorkflowRunView.vue', './WorkflowTaskDialog.vue']) {
+      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/v-html|<iframe|srcdoc|innerHTML/)
+    }
+    expect(nodes(mounted.root).some((node) => node.tag === 'iframe')).toBe(false)
+    mounted.app.unmount()
+  })
+})

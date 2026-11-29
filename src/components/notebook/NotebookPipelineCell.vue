@@ -167,7 +167,7 @@ async function submit() {
         <Input v-model="draft.cpuCores" type="number" min="1" step="1" />
       </label>
       <label class="space-y-1">
-        <span class="text-xs font-medium text-foreground">RAM in GB</span>
+        <span class="text-xs font-medium text-foreground">RAM in GiB</span>
         <Input v-model="draft.ramGb" type="number" min="0" step="any" />
       </label>
     </div>

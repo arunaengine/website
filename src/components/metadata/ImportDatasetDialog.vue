@@ -31,7 +31,7 @@ const sources = computed(() => [
   ...(repositoryAvailable.value
     ? [{ value: 'repository' as const, title: 'From a repository', text: 'Find a record in Zenodo or another linked repository, optionally keep it updated.' }]
     : []),
-  { value: 'realm' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can log in to.' },
+  { value: 'realm' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
 ])
 const source = ref<Source>('archive')
 // The dialog content unmounts when closed; the panels wait in a hidden holder.

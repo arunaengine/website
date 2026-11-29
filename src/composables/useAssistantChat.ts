@@ -22,11 +22,15 @@ import { useAssistantEditor } from './useAssistantEditor'
 import { useAssistantProfileForm } from './useAssistantProfileForm'
 import { useAssistantRunForm } from './useAssistantRunForm'
 import { useAssistantNotebook } from './useAssistantNotebook'
+import { useAssistantStudio } from './useAssistantStudio'
+import { useAssistantApplet } from './useAssistantApplet'
+import { useAssistantDesk } from './useAssistantDesk'
 import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
 import { ARTIFACT_TEXT_CAP } from '@/lib/assistant/types'
+import type { AskPerson } from '@/lib/assistant/askTools'
 import type { ApprovalGate, ApprovalRequest, ChatMessage, DatasetSummary, JobView, ToolCallView } from '@/lib/assistant/types'
 import { clampEffort, modelSuggestions, reasoningEffortOptions } from '@/lib/assistant/modelOptions'
 import type { StreamProviderOptions, TurnHandlers } from '@/lib/assistant/chat'
@@ -186,6 +190,8 @@ const messages = ref<ChatMessage[]>([])
 const error = ref<string | null>(null)
 const toolsNote = ref<string | null>(null)
 const pending = ref<PendingApproval | null>(null)
+/** The call id of the question the running turn waits on; only it takes an answer. */
+const pendingQuestion = ref<string | null>(null)
 const chats = ref<AssistantChatRecord[]>([])
 const activeChatId = ref('')
 const historyReady = ref(false)
@@ -251,14 +257,15 @@ let turnGeneration = 0
 let activeTurn: TurnContext | null = null
 // The turn under way as the panel sees it: which chat, and which answer it writes.
 const runningTurn = ref<{ chatId: string; messageId: string } | null>(null)
-/** True while a turn writes into the chat on screen, the person's or a watcher's. */
-const working = computed(() => runningTurn.value?.chatId === activeChatId.value)
+/** True while a turn writes into the chat on screen, the person's or a watcher's; not while it waits on a question. */
+const working = computed(() => runningTurn.value?.chatId === activeChatId.value && pendingQuestion.value === null)
 const workingLabel = computed(() => {
   const answer = messages.value.find((message) => message.id === runningTurn.value?.messageId)
   const call = answer?.calls.filter((entry) => entry.state === 'running').at(-1)
   return call ? `Running ${call.name}` : 'Thinking'
 })
 let activeApproval: ApprovalEntry | null = null
+let activeQuestion: { id: string; turn: TurnContext; resolve: (answer: string | null) => void } | null = null
 const approvalQueue: ApprovalEntry[] = []
 let assistantEpoch = sessionEpoch.value
 
@@ -484,7 +491,7 @@ function pumpApprovals() {
     return
   }
   activeApproval = entry
-  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { state: 'approval' })
+  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { state: 'approval', ...(entry.request.changes ? { changes: entry.request.changes } : {}), ...(entry.request.title ? { title: entry.request.title } : {}) })
   pending.value = {
     request: entry.request,
     always: entry.always,
@@ -494,6 +501,42 @@ function pumpApprovals() {
       pumpApprovals()
     },
   }
+}
+
+// Ends the open question; with an answer the card keeps it, without one the turn goes on without.
+function settleQuestion(answer: string | null) {
+  const entry = activeQuestion
+  if (!entry) return
+  activeQuestion = null
+  pendingQuestion.value = null
+  const call = messagesOf(entry.turn.chatId).find((message) => message.id === entry.turn.messageId)?.calls.find((item) => item.id === entry.id)
+  if (answer !== null && call?.view?.kind === 'question') {
+    patchCall(entry.turn.chatId, entry.turn.messageId, entry.id, { view: { ...call.view, answer } })
+    persistChat(entry.turn.chatId)
+  }
+  entry.resolve(answer)
+}
+
+function askPerson(turn: TurnContext): AskPerson {
+  return (request) => new Promise<string | null>((resolve) => {
+    // Nobody is there to answer a watcher's turn.
+    if (!isCurrentTurn(turn) || turn.resumeText !== undefined) {
+      resolve(null)
+      return
+    }
+    settleQuestion(null)
+    patchCall(turn.chatId, turn.messageId, request.id, { view: { kind: 'question', title: request.question, answers: request.answers, free: request.free } })
+    activeQuestion = { id: request.id, turn, resolve }
+    pendingQuestion.value = request.id
+  })
+}
+
+/** Gives the open question its answer; false when no question of the running turn waits. */
+function answerQuestion(text: string): boolean {
+  const answer = text.trim().slice(0, 2_000)
+  if (!activeQuestion || !answer || !isCurrentTurn(activeQuestion.turn)) return false
+  settleQuestion(answer)
+  return true
 }
 
 function drainApprovals() {
@@ -583,14 +626,19 @@ async function nodeToolSet(turn: TurnContext, gate: ApprovalGate): Promise<ToolS
     connectionToken = token
     connectionUrl = url
   }
-  const { nodeTools } = await import('@/lib/assistant/tools')
+  const { nodeTools, withoutAutomationWrites } = await import('@/lib/assistant/tools')
   const { withRunProvenance } = await import('@/lib/assistant/runProvenance')
   const source = connection
   if (!source) throw abortError()
   const descriptors = await source.listTools()
   if (!isCurrentTurn(turn)) throw abortError()
   const tagged = withRunProvenance(source, { model: turn.model, chatId: turn.chatId })
-  return nodeTools(descriptors, tagged, gate)
+  // While the Studio builds a workflow, the node's tools that write automations are not offered.
+  const offered = useAssistantStudio().bridge.value ? withoutAutomationWrites(descriptors) : descriptors
+  // While the applet builder is open, the node's tools that make or change applets are not offered.
+  const { withoutAppletWrites } = await import('@/lib/assistant/appletTools')
+  const shown = useAssistantApplet().bridge.value ? withoutAppletWrites(offered) : offered
+  return nodeTools(shown, tagged, gate)
 }
 
 /** The node serving the bucket: the given id, else the endpoint the output names. */
@@ -761,10 +809,17 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { bridge: runForm } = useAssistantRunForm()
   const { bridge: profileForm } = useAssistantProfileForm()
   const { bridge: notebook } = useAssistantNotebook()
+  const { bridge: studio } = useAssistantStudio()
+  const { bridge: applet } = useAssistantApplet()
+  const { bridge: desk } = useAssistantDesk()
   const { editorTools } = await import('@/lib/assistant/editorTools')
   const { runFormTools } = await import('@/lib/assistant/runFormTools')
   const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
   const { notebookTools } = await import('@/lib/assistant/notebookTools')
+  const { studioTools } = await import('@/lib/assistant/studioTools')
+  const { appletTools } = await import('@/lib/assistant/appletTools')
+  const { deskTools } = await import('@/lib/assistant/deskTools')
+  const { askTools } = await import('@/lib/assistant/askTools')
   const { watchTools } = await import('@/lib/assistant/watchTools')
   const { mergeTools } = await import('@/lib/assistant/tools')
   const { searchTools } = await import('@/lib/assistant/webSearch')
@@ -776,6 +831,10 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     runForm.value ? runFormTools(runForm.value, gate) : {},
     profileForm.value ? profileFormTools(profileForm.value, gate) : {},
     notebook.value ? notebookTools(notebook.value, gate) : {},
+    studio.value ? studioTools(studio.value, gate) : {},
+    applet.value ? appletTools(applet.value, gate) : {},
+    desk.value ? deskTools(desk.value, gate) : {},
+    askTools(askPerson(turn)),
     await searchTools(search),
   )
   try {
@@ -797,6 +856,7 @@ function abortTurn(): TurnContext | null {
   turn?.controller.abort()
   if (turn && sessionInFlight?.owner === turn) sessionInFlight = null
   drainApprovals()
+  settleQuestion(null)
   if (turn) busy.value = false
   // A watcher's update outlives the turn that was answering it.
   if (turn?.resumeText !== undefined) {
@@ -1795,6 +1855,8 @@ export function useAssistantChat() {
   function openPanel() {
     syncEpoch()
     open.value = true
+    // On a Desk that holds the Assistant window, the window shows the chat in place of the panel.
+    useAssistantDesk().chatWindow.value?.reveal()
     // Reopens on the chat it was closed on; only a chat that is gone falls back to the newest.
     if (!activeChat()) selectLatestChat()
     void providers.load()
@@ -1870,6 +1932,8 @@ export function useAssistantChat() {
     const prompt = text.trim()
     syncEpoch()
     if (!prompt || !chatStore || !historyReady.value) return
+    // While a question waits, what the person types is its answer.
+    if (activeQuestion && isActiveChat(activeQuestion.turn.chatId) && answerQuestion(prompt)) return
     // A watcher's turn steps aside for the person typing; its update requeues.
     if (activeTurn?.resumeText !== undefined) discardTurn(abortTurn())
     else if (busy.value) return
@@ -1889,6 +1953,8 @@ export function useAssistantChat() {
     error,
     toolsNote,
     pending,
+    pendingQuestion,
+    answerQuestion,
     chats,
     activeChatId,
     historyReady,

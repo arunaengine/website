@@ -20,6 +20,7 @@ const component = compileClientComponent(new URL('./VersionActions.vue', import.
   '@/components/preview/ImagePreview.vue': moduleDefault(ImageStub),
   '@/components/ui/DetailDialog.vue': moduleDefault(Slot),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slot),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Slot),
   '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/Notice.vue': moduleDefault(Slot),
   '@/components/ui/Spinner.vue': moduleDefault(Slot),

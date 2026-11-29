@@ -44,6 +44,7 @@ const component = compileClientComponent(new URL('./NotebookPicker.vue', import.
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/ui/IconTile.vue': moduleDefault(Slotted('span')),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
@@ -83,6 +84,7 @@ describe('the notebook picker', () => {
 
     expect(rows(root)).toEqual([expect.stringContaining('lab'), expect.stringContaining('empty'), expect.stringContaining('far')])
     expect(content(root)).not.toContain('Hidden because they hold no notebooks')
+    expect(content(nodes(root).find((node) => 'data-description' in node.props)!).trim()).toBe('Where the new notebook is saved.')
   })
 
   it('finds notebooks in all buckets and opens one directly', async () => {

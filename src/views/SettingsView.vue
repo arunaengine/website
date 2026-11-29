@@ -9,6 +9,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DevicesPanel from '@/components/onboarding/DevicesPanel.vue'
 import SessionsPanel from '@/components/settings/SessionsPanel.vue'
 import S3SessionsPanel from '@/components/settings/S3SessionsPanel.vue'
+import FileServerPanel from '@/components/mounts/FileServerPanel.vue'
 import FeatureSettings from '@/components/settings/FeatureSettings.vue'
 import AssistantProviders from '@/components/settings/AssistantProviders.vue'
 import VaultSettings from '@/components/settings/VaultSettings.vue'
@@ -78,7 +79,7 @@ const { available: watchesAvailable } = useWatches()
 const { shown } = usePortalFeatures()
 
 const settingsTabs = [
-  { id: 'profile', label: 'Profile', icon: UserRound },
+  { id: 'profile', label: 'Account', icon: UserRound },
   { id: 'access', label: 'Access', icon: KeyRound },
   { id: 'devices', label: 'Devices', icon: Laptop },
   { id: 'links', label: 'Shared links', icon: Link2 },
@@ -96,6 +97,13 @@ const tab = computed({
   get: () => legacyTabs[routeTab.value] ?? routeTab.value,
   set: (next: string) => (routeTab.value = next),
 })
+// The docs button follows the open tab; a tab without a fitting topic shows none.
+const TAB_DOCS: Record<string, { topic: string; section?: string }> = {
+  access: { topic: 'storage-access' },
+  links: { topic: 'upload-data', section: 'Share with a link' },
+  assistant: { topic: 'assistant' },
+  keys: { topic: 'assistant', section: 'Where your provider keys are kept' },
+}
 
 // One refresh in the header reads the page and every panel's list again.
 const panelRevision = ref(0)
@@ -221,7 +229,7 @@ async function saveProfile() {
         ...(preferredProfileId.value ? { 'ui.preferred_profile_path': `profiles/${preferredProfileId.value}` } : {}),
       },
     })
-    profileMessage.value = 'Profile saved.'
+    profileMessage.value = 'Saved.'
   } catch (err) {
     profileError.value = errorMessage(err)
   }
@@ -232,18 +240,18 @@ const themeOptions: Array<{ id: ThemeMode; title: string; icon: unknown; preview
   { id: 'dark', title: 'Dark', icon: Moon, preview: 'linear-gradient(135deg, #0B0B0E 0%, #16161A 55%, #335DC6 130%)' },
   { id: 'system', title: 'System', icon: Monitor, preview: 'linear-gradient(90deg, #ffffff 0 50%, #0B0B0E 50% 100%)' },
 ]
-const { mode: appearance, setTheme } = useTheme()
+const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 </script>
 
 <template>
   <div>
-    <PageHeader title="Settings" :docs="{ topic: 'storage-access' }">
+    <PageHeader title="Settings" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <Button v-if="watchesAvailable && shown('watches')" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'settings-watches' }"><Eye class="h-4 w-4" /> Watched resources</RouterLink>
         </Button>
-        <Button v-if="tab === 'profile'" size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile"><Save class="h-4 w-4" /> Save profile</Button>
+        <Button v-if="tab === 'profile'" size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile"><Save class="h-4 w-4" /> Save</Button>
       </template>
     </PageHeader>
 
@@ -294,6 +302,7 @@ const { mode: appearance, setTheme } = useTheme()
 
         <!-- The desktop lists every long-lived key above, with the place it works. -->
         <S3SessionsPanel :keys="shown('s3-keys') && !desktop" :refresh-revision="panelRevision" />
+        <FileServerPanel :refresh-revision="panelRevision" />
         <!-- API address, bearer token, identity and the API reference, folded away. -->
         <details class="surface overflow-hidden">
           <summary class="cursor-pointer px-5 py-3.5">
@@ -370,7 +379,7 @@ const { mode: appearance, setTheme } = useTheme()
       <TabsContent value="profile" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <LinkAccount />
         <section aria-labelledby="settings-profile-heading">
-          <SectionHeading id="settings-profile-heading" title="Profile" :icon="UserRound" info="Choose which fields other signed-in users in this realm can see and search.">
+          <SectionHeading id="settings-profile-heading" title="Account" :icon="UserRound" info="Choose which fields other signed-in users in this realm can see and search.">
             <template v-if="currentUser" #actions>
               <Button variant="outline" size="sm" as-child>
                 <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
@@ -407,7 +416,7 @@ const { mode: appearance, setTheme } = useTheme()
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : '') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">
-              <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save profile' }}
+              <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
             </Button>
           </div>
           </div>
@@ -430,7 +439,7 @@ const { mode: appearance, setTheme } = useTheme()
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">
             {{ PROFILE_SCOPE_REASON }} {{ hiddenProfiles }} {{ hiddenProfiles === 1 ? 'profile is' : 'profiles are' }} not listed here.
           </p>
-          <div v-if="preferredProfile" class="border-t border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save profile" above.</span></div>
+          <div v-if="preferredProfile" class="border-t border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save" above.</span></div>
           </div>
         </section>
         <ProviderLinks />
@@ -450,7 +459,7 @@ const { mode: appearance, setTheme } = useTheme()
         <section aria-labelledby="settings-appearance-heading">
           <SectionHeading id="settings-appearance-heading" title="Appearance" :icon="Palette" />
           <div class="surface grid gap-3 p-5 md:grid-cols-3">
-            <button v-for="option in themeOptions" :key="option.id" class="flex items-center gap-3 rounded-lg border border-border bg-background/70 p-3 text-left transition-colors hover:border-primary/40" :class="appearance === option.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="setTheme(option.id)"><span class="grid h-12 w-16 shrink-0 place-items-center rounded-md border border-border shadow-inner" :style="{ background: option.preview }"><component :is="option.icon" class="h-4 w-4 text-primary" /></span><div><div class="text-sm font-medium text-foreground">{{ option.title }}</div></div></button>
+            <button v-for="option in themeOptions" :key="option.id" class="flex items-center gap-3 rounded-lg border border-border bg-background/70 p-3 text-left transition-colors hover:border-primary/40" :class="appearance === option.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="setTheme(option.id)"><span class="grid h-12 w-16 shrink-0 place-items-center rounded-md border border-border shadow-inner" :style="{ background: option.preview }"><component :is="option.icon" class="h-4 w-4 text-primary" /></span><div><div class="text-sm font-medium text-foreground">{{ option.title }}</div><div v-if="option.id === 'system' && appearance === 'system'" class="text-xs text-muted-foreground">Follows your system setting, now {{ resolvedTheme }}.</div></div></button>
           </div>
         </section>
         <FeatureSettings />

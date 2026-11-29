@@ -2,12 +2,15 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
+import { simulatedNode } from './sim/plugin.ts'
 
 const apiBaseUrl = process.env.VITE_ARUNA_API_BASE_URL?.trim()
 const devProxyTarget = process.env.ARUNA_PROXY_TARGET || 'http://127.0.0.1:3000'
+// `npm run sim`: a simulated realm answers /api in the dev server; nothing is proxied.
+const simulated = process.env.ARUNA_SIM === '1'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), ...(simulated ? [simulatedNode()] : [])],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -61,15 +64,15 @@ export default defineConfig({
     // Node environment only: the suites under test are the pure profile/SHACL
     // libraries, so no DOM shim is needed and startup stays fast.
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'sim/**/*.test.ts'],
     // Unbounded workers starve the SFC transforms and the slower suites time
     // out at 5s; four keeps the whole run well inside it.
     maxWorkers: 4,
   },
   server: {
-    host: process.env.ARUNA_DEV_HOST || '127.0.0.1',
+    host: simulated ? '127.0.0.1' : process.env.ARUNA_DEV_HOST || '127.0.0.1',
     port: 5173,
-    proxy: apiBaseUrl
+    proxy: apiBaseUrl || simulated
       ? undefined
       : {
           '/api': {

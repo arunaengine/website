@@ -1,0 +1,137 @@
+// The lines a person copies to mount a bucket, as the node's docs/deployment.md gives them.
+// No secret is ever part of a line: SMB asks for the key's secret, NFS needs none.
+
+export type System = 'windows' | 'mac' | 'linux'
+
+/** The client side of NFS with mutual TLS, once per computer (ktls-utils). */
+export const TLS_SETUP = [
+  "sudo tee -a /etc/tlshd.conf <<'EOF'",
+  '[authenticate.client]',
+  'x509.certificate= /etc/aruna/host.crt',
+  'x509.private_key= /etc/aruna/host.key',
+  'EOF',
+  'sudo systemctl restart tlshd',
+].join('\n')
+
+const NFS_OPTIONS = 'nfsvers=4.1,xprtsec=mtls,hard'
+
+/** A local folder name for a bucket and folder, such as /mnt/lab-data-raw. */
+export function mountFolder(bucket: string, prefix?: string | null): string {
+  const name = `${bucket}${prefix ? `-${prefix}` : ''}`.replace(/[^a-z0-9]+/gi, '-').replace(/-+$/, '')
+  return `/mnt/${name}`
+}
+
+export function nfsLines(server: string, mountId: string, folder: string) {
+  const source = `${server}:/m/${mountId}`
+  return {
+    mount: `sudo mkdir -p ${folder}\nsudo mount -t nfs -o ${NFS_OPTIONS} ${source} ${folder}`,
+    fstab: `${source} ${folder} nfs ${NFS_OPTIONS},_netdev 0 0`,
+    unmount: `sudo umount ${folder}`,
+  }
+}
+
+function trimmed(prefix?: string | null): string {
+  return (prefix ?? '').replace(/^\/+|\/+$/g, '')
+}
+
+export function smbLines(system: Exclude<System, 'linux'>, server: string, bucket: string, accessKey: string, prefix?: string | null) {
+  const folder = trimmed(prefix)
+  if (system === 'windows') {
+    const share = `\\\\${server}\\${bucket}${folder ? `\\${folder.replace(/\//g, '\\')}` : ''}`
+    return { address: share, connect: `net use Z: ${share} /user:${accessKey} /persistent:no`, disconnect: 'net use Z: /delete' }
+  }
+  const local = `~/${bucket}`
+  return {
+    address: `smb://${server}/${bucket}${folder ? `/${folder}` : ''}`,
+    connect: `mkdir -p ${local}\nmount_smbfs //${accessKey}@${server}/${bucket} ${local}`,
+    disconnect: `umount ${local}`,
+  }
+}
+
+// A word for the shell of the system. PowerShell always gets a verbatim literal, and reads the four
+// typographic single quotes as quotes too, so each of those is doubled like the plain one.
+function quoted(word: string, system: System): string {
+  if (system === 'windows') return `'${word.replace(/['\u2018\u2019\u201a\u201b]/g, (quote) => quote + quote)}'`
+  return /^[\w./:@=+-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`
+}
+
+/**
+ * `aruna-cli mount` over the HTTPS tunnel of the node that holds the bucket (apps/cli mount.rs). On
+ * Windows `mount` names the SMB driver and `cloud` the Cloud Files one. `manual` starts only the
+ * tunnel with a long-lived key that lives for that one run: in a subshell, or in a PowerShell script
+ * block whose `finally` puts back what was set before. Its secret is asked for, never written, and none stops it.
+ */
+export function tunnelLines(system: System, api: string, nodeId: string, bucket: string, prefix: string | null, readOnly: boolean, accessKey?: string) {
+  const folder = trimmed(prefix)
+  const flags = [...(nodeId ? [`--node ${quoted(nodeId, system)}`] : []), ...(readOnly ? ['--read-only'] : [])]
+  const plain = ['aruna-cli mount', quoted(folder ? `${bucket}/${folder}` : bucket, system), ...flags].join(' ')
+  const windows = system === 'windows'
+  const mount = windows ? `${plain} --driver smb` : plain
+  const key = quoted(accessKey ?? '', system)
+  const manual = windows
+    ? [
+      '& {',
+      '  $arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }',
+      '  try {',
+      `    $env:ARUNA_MOUNT_ACCESS_KEY = ${key}`,
+      "    $env:ARUNA_MOUNT_SECRET_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Secret')).Password",
+      "    if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }",
+      `    ${mount} --no-mount`,
+      '  } finally {',
+      '    foreach ($arunaName in $arunaSaved.Keys) {',
+      '      if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+      '    }',
+      '  }',
+      '}',
+    ]
+    : [
+      '(',
+      `  export ARUNA_MOUNT_ACCESS_KEY=${key}`,
+      "  printf 'Secret: '",
+      "  IFS= read -rs ARUNA_MOUNT_SECRET_KEY && [ -n \"$ARUNA_MOUNT_SECRET_KEY\" ] || { echo; echo 'No secret given.' >&2; exit 1; }",
+      '  echo',
+      '  export ARUNA_MOUNT_SECRET_KEY',
+      `  ${mount} --no-mount`,
+      ')',
+    ]
+  return {
+    login: `aruna-cli login --api ${quoted(api, system)}`,
+    mount,
+    cloud: windows ? `${plain} --driver cloud-files` : null,
+    manual: accessKey ? manual.join('\n') : null,
+  }
+}
+
+/** Key, certificate and the signed enrollment text, made on the computer; the key never leaves it. */
+export function enrollLines(userId: string, rotate: boolean) {
+  const base = rotate ? 'host-new' : 'host'
+  const make = [
+    'sudo mkdir -p /etc/aruna',
+    `sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/${base}.key`,
+    `sudo openssl req -new -x509 -key /etc/aruna/${base}.key -out /etc/aruna/${base}.crt -days 365 -subj "/CN=$(hostname)"`,
+    `cat /etc/aruna/${base}.crt`,
+  ].join('\n')
+  const sign = [
+    `FP=$(openssl x509 -in /etc/aruna/${base}.crt -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d" " -f1)`,
+    `printf "aruna-nfs-host-enroll-v1:${userId}:%s" "$FP" > ~/aruna-enroll.txt`,
+    `sudo openssl pkeyutl -sign -inkey /etc/aruna/${base}.key -rawin -in ~/aruna-enroll.txt | base64 -w0; echo`,
+  ].join('\n')
+  return { make, sign }
+}
+
+export const ROTATE_FINISH = [
+  'sudo mv /etc/aruna/host-new.key /etc/aruna/host.key',
+  'sudo mv /etc/aruna/host-new.crt /etc/aruna/host.crt',
+  'sudo systemctl restart tlshd',
+].join('\n')
+
+/** The notebook cell that lists the mounted folder. */
+export function notebookCell(folder: string | null, bucket: string): string {
+  const path = folder ? `Path("${folder}")` : `Path.home() / "Aruna" / "${bucket}"`
+  return ['from pathlib import Path', ...(folder ? [] : ['# Use the folder or drive from step 1']), `folder = ${path}`, 'sorted(p.name for p in folder.iterdir())'].join('\n')
+}
+
+/** The DockerSpawner volume that gives each user's server the folder the hub mounted. */
+export function hubVolume(hostFolder: string, bucket: string, readOnly: boolean): string {
+  return `c.DockerSpawner.volumes = {\n    "${hostFolder}": {"bind": "/home/jovyan/aruna/${bucket}", "mode": "${readOnly ? 'ro' : 'rw'}"},\n}`
+}

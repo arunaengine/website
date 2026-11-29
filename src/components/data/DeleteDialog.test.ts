@@ -5,6 +5,7 @@ import * as CursorPage from '@/composables/useCursorPage'
 import * as Organize from '@/lib/organize'
 import * as Utils from '@/lib/utils'
 import * as DeletionOptions from '@/lib/deletion/options'
+import * as TablesLib from '@/lib/api/tables'
 import * as DeletionRequest from '@/lib/deletion/request'
 import * as ObjectVersions from '@/lib/objectVersions'
 import * as StateBadge from '@/lib/stateBadge'
@@ -139,6 +140,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   vue: VueRuntime,
   '@/lib/utils': Utils,
   '@/lib/deletion/options': DeletionOptions,
+  '@/lib/api/tables': TablesLib,
   '@/lib/deletion/request': DeletionRequest,
   '@/lib/objectVersions': ObjectVersions,
   '@/lib/api': { getDeleteImpact },
@@ -411,6 +413,19 @@ describe('delete dialog', () => {
     })
     expect(labels(older.root)).toEqual(['make-current', 'delete-version'])
     expect(content(older.root)).toContain('Make this version current')
+  })
+
+  it('offers a table bucket only the delete of a release crate version', async () => {
+    const release = await open({
+      kind: 'version', bucket: 'lake', nodeId: null, key: '_releases/lab/samples/v1.rocrate.json', versionId: 'v1', isCurrent: false, tableBucket: true,
+    })
+    expect(labels(release.root)).toEqual(['delete-version'])
+    expect(content(release.root)).not.toContain('Make this version current')
+
+    const file = await open({
+      kind: 'version', bucket: 'lake', nodeId: null, key: '_tables/lab/samples/u/data/a.parquet', versionId: 'v1', isCurrent: false, tableBucket: true,
+    })
+    expect(labels(file.root)).toEqual([])
   })
 
   it('writes a delete marker for a live object', async () => {

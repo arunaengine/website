@@ -83,6 +83,10 @@ export interface RunCrateModel {
   ramBytes?: string
   inputs: RunCrateFileRef[]
   outputs: RunCrateFileRef[]
+  /** The workflow run the crate records, when it records one. */
+  workflowRunId?: string
+  /** The node that coordinated the workflow run and holds its record. */
+  coordinator?: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -133,6 +137,27 @@ const WORKSPACE_PROPERTY_ID = `${ARUNA_TERMS}workspace-bucket`
 const WFRUN = 'https://w3id.org/ro/terms/workflow-run#'
 
 const DATABASE_PREFIX = '#bucket-metadata-'
+const WORKFLOW_RUN_PROFILE = 'https://w3id.org/ro/wfrun/workflow/'
+const WORKFLOW_RUN_ID = '#workflow-run-'
+const WORKFLOW_RUN_PATH = /\/compute\/workflow-runs\/([^/?#]+)\/?(?:[?#].*)?$/
+
+/**
+ * The workflow run an action records: an `@id` of `#workflow-run-<id>`, an identifier or url that
+ * names the run's API path, or a `#run-<id>` action of a crate that conforms to Workflow Run Crate.
+ */
+export function workflowRunIdOf(action: Record<string, unknown>, crate?: unknown): string | undefined {
+  const id = typeof action['@id'] === 'string' ? action['@id'] : ''
+  if (id.startsWith(WORKFLOW_RUN_ID) && id.length > WORKFLOW_RUN_ID.length) return id.slice(WORKFLOW_RUN_ID.length)
+  for (const value of [...refIdsOf(action.identifier), ...refIdsOf(action.url), ...refIdsOf(action.sameAs)]) {
+    const match = WORKFLOW_RUN_PATH.exec(value)
+    if (match) return decodeURIComponent(match[1])
+  }
+  if (!id.startsWith('#run-') || crate === undefined) return undefined
+  const graph = graphOf(crate)
+  const rootId = idOf(graph.find((entity) => entity['@id'] === 'ro-crate-metadata.json')?.about)
+  const root = rootId ? graph.find((entity) => entity['@id'] === rootId) : undefined
+  return refIdsOf(root?.conformsTo).some((profile) => profile.startsWith(WORKFLOW_RUN_PROFILE)) ? id.slice('#run-'.length) || undefined : undefined
+}
 
 function partOf(id: string, byId: Map<string, Record<string, unknown>>): RunCratePart | null {
   const entity = byId.get(id)
@@ -295,6 +320,8 @@ export function parseRunCrate(crate: unknown, documentPath: string): RunCrateMod
     ramBytes: propertyOf(action.additionalProperty, byId, `${ARUNA_TERMS}ram-bytes`),
     inputs: refIdsOf(action.object).map((id) => fileRef(id, byId)),
     outputs: refIdsOf(action.result).map((id) => fileRef(id, byId)),
+    workflowRunId: workflowRunIdOf(action, crate),
+    coordinator: propertyOf(action.additionalProperty, byId, `${ARUNA_TERMS}node-id`),
   }
 }
 

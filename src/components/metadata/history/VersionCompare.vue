@@ -16,11 +16,12 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { compareVersions, type VersionComparison } from '@/lib/api'
-import { propertyRow, shortVersion } from '@/lib/versions'
-import { errorMessage } from '@/lib/utils'
+import { branchLabel, fileChangeLabel, propertyRow, shortVersion } from '@/lib/versions'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { ArrowRight } from '@lucide/vue'
 
-const props = defineProps<{ history: DatasetHistoryState; from: string; to: string }>()
+// A title and description name one opened version; picking other sides shows plain Changes.
+const props = defineProps<{ history: DatasetHistoryState; from: string; to: string; title?: string; description?: string }>()
 const open = defineModel<boolean>('open', { required: true })
 
 const from = ref(props.from)
@@ -28,12 +29,13 @@ const to = ref(props.to)
 const result = ref<VersionComparison | null>(null)
 const loading = ref(false)
 const error = ref('')
+const named = ref(false)
 
 // Branches, tags and the loaded versions; a picked value stays listed.
 const options = computed(() => {
   const list = [
-    ...(props.history.branches.value ?? []).map((branch) => ({ value: branch.name, label: branch.name })),
-    ...props.history.tags.value.map((tag) => ({ value: tag.name, label: tag.name })),
+    ...(props.history.branches.value ?? []).map((branch) => ({ value: branch.name, label: branchLabel(branch.name) })),
+    ...props.history.tags.value.map((tag) => ({ value: tag.name, label: `Tag ${tag.name}` })),
     ...(props.history.versions.value ?? []).map((version) => ({
       value: version.version,
       label: `${shortVersion(version.version)} ${version.message}`,
@@ -75,26 +77,30 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   from.value = props.from
   to.value = props.to
+  named.value = Boolean(props.title)
   void load()
 }, { immediate: true })
 watch([from, to], () => {
-  if (open.value) void load()
+  if (!open.value) return
+  named.value = named.value && from.value === props.from && to.value === props.to
+  void load()
 })
+const same = computed(() => Boolean(result.value?.from) && result.value?.from === result.value?.to)
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-5xl">
       <DialogHeader>
-        <DialogTitle>Changes</DialogTitle>
-        <DialogDescription>What changed in the metadata between two versions.</DialogDescription>
+        <DialogTitle>{{ named ? title : 'Changes' }}</DialogTitle>
+        <DialogDescription>{{ named ? description : 'What changed in the metadata between two versions.' }}</DialogDescription>
       </DialogHeader>
 
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <Select v-model="from" :options="fromOptions" label="From" aria-label="Compare from" class="h-8 w-56 text-xs" />
         <ArrowRight class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
         <Select v-model="to" :options="options" label="To" aria-label="Compare to" class="h-8 w-56 text-xs" />
-        <span v-if="result?.entities" class="ml-auto text-xs text-muted-foreground">
+        <span v-if="result?.entities && !same" class="ml-auto text-xs text-muted-foreground">
           {{ result.entities.length === 1 ? '1 entity changed' : `${result.entities.length} entities changed` }}
         </span>
       </div>
@@ -104,6 +110,7 @@ watch([from, to], () => {
         <Notice tone="error">{{ error }}</Notice>
         <Button variant="outline" size="sm" @click="load">Try again</Button>
       </div>
+      <p v-else-if="same" class="text-sm text-muted-foreground">Both sides are the same version, so there is nothing to compare.</p>
       <template v-else-if="result">
         <Notice v-if="result.entities === null">
           Metadata comparison is not available for these versions; only file changes are listed.
@@ -122,30 +129,30 @@ watch([from, to], () => {
             <tbody>
               <template v-for="row in rows" :key="row.entity.id">
                 <tr v-for="(property, index) in row.properties.length ? row.properties : [null]" :key="property?.name ?? ''" class="border-t border-border align-top">
-                  <td v-if="index === 0" :rowspan="Math.max(row.properties.length, 1)" class="px-3 py-2">
-                    <span class="font-medium text-foreground">{{ row.entity.label || row.entity.id }}</span>
+                  <td v-if="index === 0" :rowspan="Math.max(row.properties.length, 1)" class="min-w-[10rem] px-3 py-2">
+                    <span class="font-medium text-foreground" :title="row.entity.id">{{ row.entity.label || truncateMiddle(row.entity.id, 16, 10) }}</span>
                     <Badge v-if="row.entity.change === 'added'" variant="success" size="sm" class="ml-1.5">added</Badge>
                     <Badge v-else-if="row.entity.change === 'removed'" variant="destructive" size="sm" class="ml-1.5">removed</Badge>
-                    <span v-if="row.entity.label" class="block font-mono text-xs text-muted-foreground">{{ row.entity.id }}</span>
+                    <span v-if="row.entity.label" class="block font-mono text-xs text-muted-foreground" :title="row.entity.id">{{ truncateMiddle(row.entity.id, 16, 10) }}</span>
                   </td>
                   <template v-if="property">
-                    <td class="px-3 py-2 font-mono text-xs">{{ property.name }}</td>
-                    <td class="bg-destructive/5 px-3 py-2 text-xs">
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-xs" :title="property.name">{{ truncateMiddle(property.name, 14, 12) }}</td>
+                    <td class="min-w-[8rem] bg-destructive/5 px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.before.length ? 'Removed:' : 'Nothing removed' }}</span>
-                        <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                       <template v-else>
-                        <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                     </td>
                     <td class="bg-emerald-500/5 px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.after.length ? 'Added:' : 'Nothing added' }}</span>
-                        <span v-for="value in property.after" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.after" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                       <template v-else>
-                        <span v-for="value in property.after" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.after" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                     </td>
                   </template>
@@ -160,9 +167,9 @@ watch([from, to], () => {
           <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
             {{ result.files.length === 1 ? '1 file changed' : `${result.files.length} files changed` }}
           </summary>
-          <ul class="mt-2 space-y-1 font-mono text-xs">
+          <ul class="mt-2 space-y-1 text-xs">
             <li v-for="file in result.files" :key="file.path">
-              <span class="inline-block w-16 text-muted-foreground">{{ file.change }}</span> {{ file.path }}
+              <span class="inline-block w-20 text-muted-foreground">{{ fileChangeLabel(file.change) }}</span> <span class="font-mono">{{ file.path }}</span>
             </li>
           </ul>
         </details>

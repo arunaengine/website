@@ -170,7 +170,7 @@ function reset() {
     <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
       <template v-if="!activeJobId">
         <p class="text-xs text-muted-foreground">
-          Upload a .zip or .eln RO-Crate, unpack its payload into a bucket and register it as a dataset.
+          Upload a .zip or .eln RO-Crate, unpack its payload into a bucket and create a dataset from it.
         </p>
         <div
           class="rounded-md border-2 border-dashed p-6 text-center transition-colors"

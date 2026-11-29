@@ -74,9 +74,10 @@ async function listTasks(params: ListTasksParams, baseUrl?: string): Promise<Tes
 
 // GET /ga4gh/tes/v1/tasks/{id} (api/src/routes/tes.rs get_task). stdout/stderr
 // and system logs are only populated at view=FULL once the task is terminal.
-async function getTask(id: string, view: TesView = 'FULL'): Promise<TesTask> {
+// `baseUrl` names the node that owns the task.
+async function getTask(id: string, view: TesView = 'FULL', baseUrl?: string): Promise<TesTask> {
   assertEnabled()
-  return request<TesTask>(`/ga4gh/tes/v1/tasks/${encodeURIComponent(id)}`, { query: { view } })
+  return request<TesTask>(`/ga4gh/tes/v1/tasks/${encodeURIComponent(id)}`, { query: { view } }, baseUrl)
 }
 
 // POST /ga4gh/tes/v1/tasks (api/src/routes/tes.rs create_task). Under the

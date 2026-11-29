@@ -101,7 +101,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
       <RunTile
         label="RAM"
         :tag="tag(ramGb, DEFAULT_RESOURCES.ramGb)"
-        :value="String(ramGb).trim() ? `${shown(ramGb)}\u00a0GB` : shown(ramGb)"
+        :value="String(ramGb).trim() ? `${shown(ramGb)}\u00a0GiB` : shown(ramGb)"
       >
         <template v-if="editing">
           <Input
@@ -112,7 +112,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
             :max="MAX_RESOURCE_GB"
             step="any"
             class="h-8"
-            aria-label="RAM in GB"
+            aria-label="RAM in GiB"
             :aria-invalid="ramGbValid ? undefined : 'true'"
             :invalid="ramGbValid ? undefined : 'error'"
             @update:model-value="clearAi('resources')"
@@ -122,7 +122,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
       <RunTile
         label="Disk"
         :tag="tag(diskGb, DEFAULT_RESOURCES.diskGb)"
-        :value="String(diskGb).trim() ? `${shown(diskGb)}\u00a0GB` : shown(diskGb)"
+        :value="String(diskGb).trim() ? `${shown(diskGb)}\u00a0GiB` : shown(diskGb)"
       >
         <template v-if="editing">
           <Input
@@ -133,7 +133,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
             :max="MAX_RESOURCE_GB"
             step="any"
             class="h-8"
-            aria-label="Disk in GB"
+            aria-label="Disk in GiB"
             :aria-invalid="diskGbValid ? undefined : 'true'"
             :invalid="diskGbValid ? undefined : 'error'"
             @update:model-value="clearAi('resources')"

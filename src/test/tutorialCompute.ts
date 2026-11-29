@@ -25,6 +25,7 @@ import * as ContentIdentity from '@/lib/contentIdentity'
 import * as ApiLib from '@/lib/api'
 import * as DistributionLib from '@/lib/distribution'
 import * as RunPaths from '@/lib/runPaths'
+import * as Builds from '@/lib/applets/builds'
 import * as FileGroups from '@/lib/fileGroups'
 import * as RunCrateLib from '@/lib/runCrate'
 import * as TesLib from '@/lib/tes'
@@ -264,10 +265,12 @@ const RequestDialog = compileClientComponent(url('components/compute/run/Request
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(PassThroughStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(PassThroughStub),
   '@/components/compute/TaskJsonPreview.vue': moduleDefault(TaskJsonPreviewStub),
   '@/composables/useCustomRun': CustomRun,
 })
 const ComputeSubmitView = compileClientComponent(url('views/ComputeSubmitView.vue'), {
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@/lib/contentIdentity': ContentIdentity,
@@ -326,6 +329,7 @@ const TaskDetailPanel = compileClientComponent(url('components/compute/TaskDetai
   ...ui,
   '@/components/ui/DetailDialog.vue': moduleDefault(DetailDialogStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(PassThroughStub),
   '@/components/ui/IconTile.vue': moduleDefault(GenericStub),
   '@/components/ui/CopyButton.vue': moduleDefault(GenericStub),
   '@/components/ui/DetailList.vue': moduleDefault(
@@ -367,6 +371,7 @@ const TaskDetailPanel = compileClientComponent(url('components/compute/TaskDetai
   '@/lib/poll': Poll,
   '@/lib/quickRuntimes': QuickRuntimes,
   '@/lib/jobs': JobsLib,
+  '@/lib/applets/builds': Builds,
   '@/lib/fileGroups': FileGroups,
   '@/lib/runCrate': RunCrateLib,
   '@/lib/tes': TesLib,

@@ -13,6 +13,7 @@ import type { DatasetSummary } from '@/lib/assistant/types'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { crateGraph } from '@/lib/dataEntities'
 import { stateVariant } from '@/lib/stateBadge'
+import { stateWord } from '@/lib/terms'
 import { formatDate, formatDateTime, relativeTime } from '@/lib/utils'
 import { Package, Waypoints, Workflow } from '@lucide/vue'
 
@@ -24,7 +25,6 @@ const props = defineProps<{ title: string; crate: unknown; documentId?: string; 
 const run = computed(() => runCard(props.crate))
 const dataset = computed(() => datasetCard(props.crate))
 
-const label = (state: string) => state.charAt(0).toUpperCase() + state.slice(1)
 
 const settled = computed(() => Boolean(run.value && runSettled(run.value)))
 const inputs = computed(() => (run.value ? inputsText(run.value) : ''))
@@ -50,7 +50,7 @@ const graphShown = ref(false)
         class="min-w-0 flex-1 truncate font-medium text-foreground hover:text-primary hover:underline"
       >{{ title }}</RouterLink>
       <span v-else class="min-w-0 flex-1 truncate font-medium text-foreground">{{ title }}</span>
-      <Badge v-if="run?.state" size="sm" :variant="stateVariant(run.state)">{{ label(run.state) }}</Badge>
+      <Badge v-if="run?.state" size="sm" :variant="stateVariant(run.state)">{{ stateWord(run.state) }}</Badge>
       <Badge v-else-if="!run && summary?.public !== undefined" size="sm" variant="secondary">
         {{ summary.public ? 'Public' : 'Private' }}
       </Badge>

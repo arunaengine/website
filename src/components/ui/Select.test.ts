@@ -84,6 +84,14 @@ describe('Select', () => {
     expect(content).toContain('z-[var(--z-assistant-modal)]')
   })
 
+  it('hands the root none of its own props, which a form would set on a native select', async () => {
+    const { root } = await mountApp(Select, { props: { options, modelValue: 'p1', placeholder: 'Pick', label: 'State', ariaLabel: 'State', invalid: 'error', raised: true, name: 'state' } })
+
+    const rootProps = element(root, (node) => node.props.role === 'root').props
+    for (const key of ['options', 'placeholder', 'label', 'ariaLabel', 'invalid', 'raised']) expect(rootProps).not.toHaveProperty(key)
+    expect(rootProps.name).toBe('state')
+  })
+
   it('shows the empty option as selected for an empty model value', async () => {
     const { root, errors } = await mountApp(Select, { props: { options, modelValue: '' } })
     expect(errors).toEqual([])

@@ -20,4 +20,19 @@ describe('node probe', () => {
     expect(calls.find((call) => call.url.endsWith('/system/usage'))?.auth).toBe('Bearer session')
     expect(calls.filter((call) => call.url.endsWith('/system/info')).every((call) => !call.auth)).toBe(true)
   })
+
+  it('does not ask for usage without a sign-in, which the node would refuse', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('window', { setTimeout, clearTimeout })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url)
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({ api_version: '3' }) }
+    }))
+
+    const probe = await probeNode('https://node-2.test/api/v1', null)
+
+    expect(probe.state).toBe('ok')
+    expect(probe.usage).toBeNull()
+    expect(calls.some((url) => url.endsWith('/system/usage'))).toBe(false)
+  })
 })

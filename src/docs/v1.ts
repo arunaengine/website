@@ -59,11 +59,6 @@ export function sectionId(title: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-export const docsScreenshots = {
-  status: 'available' as const,
-  note: 'Screenshots come from a live portal walkthrough at desktop width. Highlighted frames mark the control the surrounding text refers to.',
-}
-
 // Copy in paragraphs, bullets, and steps may carry [label](target) links;
 // src/docs/inline.ts defines the concept:, page:, api:, and https:// targets.
 // Guides come first: they are the way in. Concepts below them form the wiki.
@@ -78,7 +73,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app',
         anchor: 'top-search',
         title: 'Search',
-        body: 'The search field reaches datasets, data objects, groups, and users in one place.',
+        body: 'The search field reaches datasets, files, groups, and users in one place.',
       },
       {
         route: '/app',
@@ -103,7 +98,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app',
         anchor: 'top-account',
         title: 'Your account',
-        body: 'The account menu leads to your profile, access tokens, and sign-out.',
+        body: 'The account menu leads to Account, Access, and Sign out.',
       },
     ],
     sections: [
@@ -111,7 +106,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start at the dashboard',
         icon: 'LayoutDashboard',
         paragraphs: [
-          'Sign-in lands on the [dashboard](page:dashboard). The Overview shows four cards: storage, objects, runs and the [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes.',
+          'Sign-in lands on the [dashboard](page:dashboard). The Overview shows four cards: Storage, Files, Runs and [Realm](concept:realm-nodes-groups#nodes-and-the-realm).',
           'The switch beside Overview picks the figures. My groups adds up the [groups](concept:realm-nodes-groups#groups-own-your-work) you belong to and lists each group below. Whole realm counts every [node](concept:glossary#node) and shows the realm map and node table below. The choice follows your account to every browser.',
           'Figures for the node you are connected to live on the [Status](page:status) page.',
         ],
@@ -126,9 +121,9 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Search',
         bullets: [
           'Context switcher: the active [realm](concept:realm-nodes-groups#nodes-and-the-realm) and [group](concept:realm-nodes-groups#groups-own-your-work) everything you create belongs to.',
-          'Search: [datasets](concept:datasets), data [objects](concept:glossary#object), groups, and users in one field; Ctrl+K or Cmd+K focuses it anywhere.',
+          'Search: [datasets](concept:datasets), [files](concept:glossary#file), groups, and users in one field; Ctrl+K or Cmd+K focuses it anywhere.',
           'Add: upload files, or create a bucket, run, [dataset](page:dataset-new) or group.',
-          'Assistant, notifications, theme toggle, and the account menu with profile, access tokens and sign-out.',
+          'Assistant, notifications, theme toggle, and the account menu with Account, Access and Sign out.',
         ],
         image: {
           src: '/docs/v1/quick-search.jpg',
@@ -140,7 +135,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'The sidebar',
         icon: 'PanelLeft',
         bullets: [
-          'Dashboard, [Data](page:buckets), [Datasets](page:datasets), [Profiles](page:profiles), and [Compute](page:compute): the everyday views. Compute has the tabs Runs, Notebooks and Run templates.',
+          'Dashboard, [Data](page:buckets), [Datasets](page:datasets), [Profiles](page:profiles), and [Workbench](page:compute): the everyday views. The Workbench has the tabs Desk, Catalog and Monitor.',
           '[Groups](page:groups), [Status](page:status), [Settings](page:settings), and Docs: membership, health, and your account.',
           'Admin and Users appear only for realm administrators. Background jobs such as imports are listed under Admin > Jobs.',
           'Narrow windows collapse the sidebar to an icon rail automatically; the bottom button sets your wide-screen preference.',
@@ -185,14 +180,14 @@ export const docsTopics: DocsTopic[] = [
         title: 'Groups own your work',
         icon: 'Users',
         paragraphs: [
-          'Every [dataset](concept:datasets), [bucket](concept:data-and-deletion#buckets-hold-the-bytes), and [compute run](concept:glossary#compute-run) belongs to a [group](concept:realm-nodes-groups#groups-own-your-work), and your [role](concept:glossary#role) in the group decides what you may do with everything it owns. Without a group you can look around but store nothing.',
+          'Every [dataset](concept:datasets), [bucket](concept:data-and-deletion#buckets-hold-the-bytes), and [run](concept:glossary#run) belongs to a [group](concept:realm-nodes-groups#groups-own-your-work), and your [role](concept:glossary#role) in the group decides what you may do with everything it owns. Without a group you can look around but store nothing.',
         ],
       },
       {
         title: 'Create a group',
         icon: 'CirclePlus',
         steps: [
-          'Open [Groups](page:groups) and choose Create group.',
+          'Open [Groups](page:groups) and choose New group.',
           'Name it after the team or project that will own the data.',
           'Create it. You become the admin and can invite [members](concept:glossary#membership) and manage [roles](concept:glossary#role).',
         ],
@@ -269,7 +264,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'ListChecks',
         paragraphs: [
           'The node checks a name before anything is created, and the portal repeats the same check while you type. A refused name is answered with the rule it breaks.',
-          'Folder names and object keys have rules of their own: no slash in a folder name, no empty or dot-only segment in a key, and at most 1024 bytes.',
+          'Folder names and file paths have rules of their own: no slash in a folder name, no empty or dot-only segment in a path, and at most 1024 bytes.',
         ],
         bullets: [
           'Bucket names must contain at least 3 characters.',
@@ -295,13 +290,13 @@ export const docsTopics: DocsTopic[] = [
           'A share link opens a file, folder, bucket or dataset for people without an account. A link never replaces or deletes a stored file.',
         ],
         steps: [
-          'Choose Share on the bucket toolbar, in the menu of a file or folder row, or under More on a dataset page.',
-          'Pick the access. Read only: visitors browse and download. Read and write: visitors download and upload new files. Upload only: a file drop, visitors upload new files and see nothing stored. Files and datasets are always read only.',
+          'Choose Share bucket on the bucket toolbar, Share in the menu of a file or folder row, or Share under More on a dataset page.',
+          'Pick the access. Read only: visitors browse and download. Download and upload: visitors download and upload new files. Upload only: a file drop, visitors upload new files and see nothing stored. Files and datasets are always read only.',
           'Pick when the link expires, and optionally a password and a label only you see. Choose Create link and copy it.',
           'The dialog lists the links for this item. [Settings](page:settings), Shared links lists all your links with their downloads, uploads and last use, and revokes them.',
         ],
         bullets: [
-          'A bucket stored on several nodes cannot be shared yet. Share then shows disabled with the reason.',
+          'A bucket on this computer cannot be shared with a link. Its toolbar says so in place of Share bucket.',
         ],
       },
     ],
@@ -330,7 +325,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Buckets',
         icon: 'Boxes',
         paragraphs: [
-          'The S3 name of an [object](concept:glossary#object), its bucket and key on one node, is served by that node alone. The same bucket name on another node is a different bucket with its own contents and its own permissions.',
+          'The S3 name of a [file](concept:glossary#file), its bucket and key on one node, is served by that node alone. The same bucket name on another node is a different bucket with its own contents and its own permissions.',
           'The data underneath is content addressed, so other [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes can hold verified copies of it. Losing a node loses its names, not the data, as long as a copy exists somewhere else.',
           'A bucket belongs to a group, and the group decides who may read and write it. Everything on this page is configured per bucket or per group, never per file, except the rules a single file can carry.',
         ],
@@ -357,9 +352,9 @@ export const docsTopics: DocsTopic[] = [
           'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Anything the policy does not list is excluded. There is no rule for forbidding a place, for preferring one, or for demanding a number of copies.',
           'A policy is immutable and identified by the digest of its definition. Publishing a change creates a new policy id, and buckets keep the old one until they are attached again.',
           'Several policies on one bucket combine by intersection: a copy has to be allowed by all of them. A copy also inherits the rules of the version it came from and never drops them, so the set only ever tightens.',
-          'Attaching a policy governs the objects written afterwards. "Apply to existing files" attaches the same rules to the objects that were already there; it attaches rules and copies nothing.',
+          'Attaching a policy governs the files written afterwards. "Apply to existing files" attaches the same rules to the files that were already there; it attaches rules and copies nothing.',
           'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.',
-          'The coverage figures count objects that carry the rules on the node you asked. That is not proof that every copy of them sits in an allowed place.',
+          'The coverage figures count files that carry the rules on the node you asked. That is not proof that every copy of them sits in an allowed place.',
         ],
       },
       {
@@ -387,13 +382,13 @@ export const docsTopics: DocsTopic[] = [
         paragraphs: [
           'A sync makes a second bucket follow a first one. It is a standing, one way mapping from a source bucket into a bucket on a target node. The target checks its own write permission, writes its own copy, and owns and serves it from then on under its own name.',
           'Only the syncs you created are listed to you, and only you can run, pause or delete them. A bucket can be synced by somebody else without ever appearing in your list.',
-          'A sync is not a placement policy, and it is not a bucket stored on more nodes. A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. A policy is a rule about where copies of this bucket may live. The copies a sync writes do show up in Storage locations, under the bucket and key the target uses.',
+          'A sync is not a placement policy, and it is not a bucket stored on more nodes. A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. A policy is a rule about where copies of this bucket may live. The copies a sync writes do show up in Storage locations, under the bucket and path the target uses.',
         ],
         bullets: [
           'Once: copies everything under the source now, and can be run again later.',
           'Keep in sync: copies what is there, then follows every new version automatically.',
           'Reference: the target gets records that point back at the source instead of the data.',
-          'Source references decide what happens when a source object itself points at data elsewhere: fetch the data and send it, send the pointer unchanged, or leave those objects out.',
+          'A source file that points at data elsewhere is handled as you choose: fetch the data and send it, send the pointer unchanged, or leave those files out.',
           'Replicate deletions: a delete on the source only reaches the target when this is switched on.',
         ],
       },
@@ -427,15 +422,15 @@ export const docsTopics: DocsTopic[] = [
       {
         route: '/app',
         anchor: 'top-create-dataset',
-        title: 'Create dataset',
-        body: 'Add, then Create dataset in the top bar opens a fresh, unsaved dataset in the editor.',
+        title: 'New dataset',
+        body: 'Add, then New dataset in the top bar opens a fresh, unsaved dataset in the editor.',
         desktop: false,
       },
       {
         route: '/app/datasets/new',
         anchor: 'editor-add-files',
         title: 'Attach files',
-        body: 'Add files records bucket objects as parts of the dataset; the bytes stay in the bucket.',
+        body: 'Add files records files from a bucket as parts of the dataset; the bytes stay in the bucket.',
       },
       {
         route: '/app/datasets/new',
@@ -457,14 +452,14 @@ export const docsTopics: DocsTopic[] = [
         bullets: [
           'Have a [group](concept:realm-nodes-groups#groups-own-your-work); the line under the title shows the group, path and visibility, and Change edits them.',
           'Upload the files you want to attach first; the [upload guide](concept:upload-data) shows how.',
-          'New description: Create dataset. Existing [RO-Crate](concept:datasets#the-bundle-is-an-ro-crate) archive: Import on the [Datasets](page:datasets) page, then RO-Crate archive.',
+          'New description: Add, then New dataset. Existing [RO-Crate](concept:datasets#the-bundle-is-an-ro-crate) archive: Import on the [Datasets](page:datasets) page, then RO-Crate archive.',
         ],
       },
       {
         title: 'Describe the dataset',
         icon: 'PencilLine',
         steps: [
-          'Choose Add, then [Create dataset](page:dataset-new) in the top bar, or New dataset on the [Datasets](page:datasets) page.',
+          'Choose Add, then [New dataset](page:dataset-new) in the top bar, or New dataset on the [Datasets](page:datasets) page.',
           'Add a name and a description of what it contains and how it was made.',
           'Pick a license and keywords; both drive discovery.',
           'Optionally pick a [Profile](concept:profiles-conformance), public or from the dataset\'s group. Issues show inline under each field.',
@@ -480,15 +475,15 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Files',
         steps: [
           'Choose Add files in the left panel, or Add files on the Has part row of any dataset or folder.',
-          'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [objects](concept:glossary#object).',
-          'Add the selection; the files become entities of the dataset [graph](concept:glossary#graph) and appear on the Has part row.',
-          'The other sources upload new objects, read from a database, link another dataset, reuse something already here, or record an external URL.',
+          'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [files](concept:glossary#file).',
+          'Add the selection; the files become entities of the dataset and appear on the Has part row.',
+          'The other sources upload new files, read from a database, link another dataset, reuse something already here, or record an external URL.',
           'Has part is an ordinary row: its menu unlinks an entry, and unlinking the last link to a file offers to remove the file as well. A file the dataset cannot reach is flagged, because the node refuses it.',
         ],
         image: {
           src: '/docs/v1/dataset-addfiles.jpg',
           alt: 'Add files dialog with the From a database source and two files ticked',
-          caption: 'Attaching files references them in the graph; the bytes stay where they are.',
+          caption: 'Attaching files references them in the dataset; the bytes stay where they are.',
         },
       },
       {
@@ -517,7 +512,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Find it again',
         icon: 'Search',
         paragraphs: [
-          'The [Datasets](page:datasets) view filters by [type](concept:datasets#one-catalog-four-types), profile, group and favourites; quick search reaches the same catalog from anywhere.',
+          'The [Datasets](page:datasets) view filters by [type](concept:datasets#one-catalog-four-types), profile, group and favorites; quick search reaches the same catalog from anywhere.',
         ],
         image: {
           src: '/docs/v1/datasets-catalog.jpg',
@@ -599,6 +594,52 @@ export const docsTopics: DocsTopic[] = [
     ],
   },
   {
+    slug: 'workbench',
+    kind: 'Guide',
+    title: 'Work in the Workbench',
+    summary: 'Your own Desk of windows, the Catalog of what you can start, and the Monitor of what runs.',
+    sections: [
+      {
+        title: 'The Desk',
+        icon: 'LayoutDashboard',
+        paragraphs: [
+          'Open [Workbench](page:compute) in the sidebar. The Desk is your own page of windows: Files, Start, Create, Number, Chart, Table, List, Note, File view, Applet and Assistant.',
+          'Drag a window by its title row and pull its edges to resize it. The menu of a window opens its settings or removes it from the Desk. Undo takes back the last change.',
+        ],
+      },
+      {
+        title: 'Layouts',
+        icon: 'Copy',
+        paragraphs: [
+          'The Layout menu switches between your layouts, makes a new one, renames, tidies, resets or deletes the open one. Layouts are saved in your account, so they follow you to another computer.',
+        ],
+      },
+      {
+        title: 'Add to Desk',
+        icon: 'CirclePlus',
+        paragraphs: [
+          'Add to Desk lists the windows and tools. Elements that show data ask for their source next and show a preview. A new window goes to the first free place on the Desk.',
+        ],
+      },
+      {
+        title: 'The Catalog',
+        icon: 'Package',
+        paragraphs: [
+          'The Catalog lists what you can start in the group of the top bar: workflows, tools, notebooks, applets and run templates. Find by name, filter by kind or source, and pin what you use most; pins come first.',
+          'Create makes a workflow, imports one, makes an applet or a notebook. The menu next to the Catalog heading opens a notebook from any bucket and imports or exports your run templates.',
+        ],
+      },
+      {
+        title: 'The Monitor',
+        icon: 'Gauge',
+        paragraphs: [
+          'The Monitor shows what runs in the group: an overview with counts, then Runs, Notebooks, Applets, Workflows and System jobs. A count on the Monitor tab says how many runs and notebook sessions are in progress.',
+          'Open a run or a system job for its details in place. Old links to the Compute page open the same places here.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'compute-run',
     kind: 'Guide',
     title: 'Start and follow a compute run',
@@ -609,14 +650,9 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start from a template',
         icon: 'Play',
         paragraphs: [
-          'Open [Compute](page:compute) and choose New. New run starts a blank run for your own container image. Under Run templates the menu lists your own run templates, then a Python, JavaScript or Bash script.',
+          'Add, then New run in the top bar starts a blank run for your own container image. The Catalog of the [Workbench](page:compute) lists your own run templates, then a Python, JavaScript or Bash script.',
           'A script template only prefills the image, the command and the working directory; every field stays editable, and a blank run can still add a script.',
         ],
-        image: {
-          src: '/docs/v1/compute-new-run.jpg',
-          alt: 'Compute view with the New menu listing New run, the run templates and New notebook',
-          caption: 'New: a blank run, or a run template.',
-        },
       },
       {
         title: 'One page, six sections',
@@ -663,7 +699,7 @@ export const docsTopics: DocsTopic[] = [
           'The run page shows the steps Queued, Initializing, Running and Finished. Below them are the inputs, the results and each attempt of the run.',
           'For developers holds the run id and the request. When several nodes may plan the same [family](concept:glossary#run-family), it also shows the placement plan and the executions. Duplicate successes count as one [result execution](concept:glossary#result-execution).',
           'On completion Aruna writes a Process run [dataset](concept:datasets) with action, tool, inputs, outputs, status, and group. Open the run record from the run details, or filter the [Datasets](page:datasets) view by the type Process run.',
-          'Compute lists runs under the Runs tab. Save as run template on a finished run keeps its tool, inputs and settings; the Run templates tab lists them and imports or exports them as a file. Run templates are saved only on this computer.',
+          'The Monitor of the [Workbench](page:compute) lists runs under Runs. Save as run template on a finished run keeps its tool, inputs and settings; the Catalog lists them, and the menu next to its heading imports or exports them as a file. Run templates are saved only on this computer.',
         ],
         image: {
           src: '/docs/v1/run-detail.jpg',
@@ -687,8 +723,8 @@ export const docsTopics: DocsTopic[] = [
           'While you work, one session job runs on a node of the realm. Cells go to that session over a live connection, and the outputs come back the same way. The cells themselves never become run records.',
         ],
         bullets: [
-          'New, then New notebook in [Compute](page:compute) starts one, and so does New notebook in a bucket; the file is written on the first save.',
-          'The Notebooks tab in Compute lists your notebooks.',
+          'Create notebook in the Catalog of the [Workbench](page:compute) starts one, and so does New notebook in a bucket; the file is written on the first save.',
+          'The Catalog lists your notebooks, and Open a notebook in the menu next to its heading opens one from any bucket.',
           'A stored .ipynb file opens in the notebook page.',
         ],
       },
@@ -710,13 +746,79 @@ export const docsTopics: DocsTopic[] = [
         icon: 'SquareTerminal',
         paragraphs: [
           'Code cells run in the kernel. Text cells hold Markdown. A pipeline cell runs one ordinary job instead, so a heavy step keeps its own image, its own resources and its own record.',
-          'The Files panel on the left shows the files inside the running kernel, read folder by folder and refreshed when a cell finishes. Its header sits in the toolbar band, and Hide files folds the whole column away. One folder, data/ unless the session settings name another kernel folder, is the workspace bucket mounted into the kernel; the settings also pick which bucket folder it shows, and a new notebook mirrors its whole bucket. Its row menu, also opened by right click, creates folders, stages stored objects or connector imports into the picked folder, renames and deletes entries, and copies files or whole folders out to another bucket. Entries under data/ can be dragged into another data/ folder, and files from the computer can be dropped onto one to upload them. The rest of the tree is scratch, gone when the session ends; small scratch files can still be downloaded or copied to a bucket.',
+          'The Files panel on the left shows the files inside the running kernel, read folder by folder and refreshed when a cell finishes. Its header sits in the toolbar band, and Hide files folds the whole column away. One folder, data/ unless the session settings name another kernel folder, is the workspace bucket mounted into the kernel; the settings also pick which bucket folder it shows, and a new notebook mirrors its whole bucket. Its row menu, also opened by right click, creates folders, stages stored files or imports from a data source into the picked folder, renames and deletes entries, and copies files or whole folders out to another bucket. Entries under data/ can be dragged into another data/ folder, and files from the computer can be dropped onto one to upload them. The rest of the tree is scratch, gone when the session ends; small scratch files can still be downloaded or copied to a bucket.',
         ],
         bullets: [
           'Run runs one cell, Run to here runs everything above it as well.',
-          'Add more copies stored files into the bucket, so nothing is copied into the container.',
+          'Add files from buckets stages stored files into the workspace bucket, so nothing is copied into the container.',
           'Save writes the file; the portal also saves at most every five minutes after a change.',
           'Unsaved edits stay in this browser until they are saved.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'applets',
+    kind: 'Guide',
+    title: 'Make and share an applet',
+    summary: 'A small web page or form that a group builds on its data and serves at its own address.',
+    sections: [
+      {
+        title: 'What an applet is',
+        icon: 'LayoutDashboard',
+        paragraphs: [
+          'An applet is a small web app of a group: a table or chart of its data, or a form that takes in files and can start a workflow. A node of the realm serves it at its own address, for example https://reads.apps.example.org/.',
+          'Applets are listed under Applets in the Monitor of the [Workbench](page:compute). Each applet has a workspace with the tabs Overview, Source, Drafts, Versions and Settings, and Domains where its node allows custom domains.',
+        ],
+      },
+      {
+        title: 'Make an applet',
+        icon: 'CirclePlus',
+        paragraphs: [
+          'Create applet in the Catalog opens the builder. Fill in the form, or build it with the assistant: pick what it shows or takes in, its look, its name and who may open it.',
+          'The builder makes the applet with its first files as a private version. Nobody but its creator and the people who approve it sees it until a version is approved.',
+        ],
+      },
+      {
+        title: 'Source and drafts',
+        icon: 'GitBranch',
+        paragraphs: [
+          'An applet made from source keeps its files in a source repository. The Source tab shows them and takes changes as commits.',
+          'Build draft builds a commit on a node that builds applets. A ready draft lives for a time its node sets, unless you keep it as a private version. Release static files makes a private version of a commit without a build.',
+        ],
+      },
+      {
+        title: 'Versions and approval',
+        icon: 'BadgeCheck',
+        paragraphs: [
+          'Every version starts private. Request approval names the version, who may open it, and what it may read, start or take in. Someone who may publish the group’s applets approves or rejects it; grants need a group admin.',
+          'Approving puts the version live. Roll back serves an earlier approved version again, Pause stops serving until you resume it, and Take down ends the applet for good. Its address is never given to another applet.',
+          'Before an applet is live, its creator and approvers can preview its newest private version at its own address.',
+        ],
+      },
+      {
+        title: 'Who may open it',
+        icon: 'Users',
+        bullets: [
+          'Only its creator and approvers: for trying it out.',
+          'Members of the group: they sign in before it opens.',
+          'Anyone with the address: it opens without signing in. Sending its forms and files needs a sign-in, unless guests are allowed.',
+        ],
+      },
+      {
+        title: 'Embedding and domains',
+        icon: 'Globe',
+        paragraphs: [
+          'Settings switches embedding on for approved web addresses, so other sites can show the applet in a frame. Adding an address needs approval.',
+          'Where the node allows it, Domains adds a custom domain. It serves the applet once its DNS records check out. A custom domain never signs visitors in.',
+        ],
+      },
+      {
+        title: 'What a visitor meets',
+        icon: 'KeyRound',
+        paragraphs: [
+          'When an applet needs to know who visits, it sends the visitor to a sign-in page of the portal. The page names the applet, its group, its address and who may open it, and says what the applet will get.',
+          'After Continue the browser goes back to the applet’s own address with a code that works once. The applet then knows the visitor’s account ID and, when it takes in files, a folder name of its own. It gets no sign-in of the portal and no access to the visitor’s data.',
         ],
       },
     ],
@@ -771,8 +873,8 @@ export const docsTopics: DocsTopic[] = [
         icon: 'RefreshCw',
         paragraphs: [
           'A linked bucket checks your storage on its schedule (Look for new files in its Edit), or when you choose the play button on its row. Uploads through Aruna reach your storage right away and need no sync. The bucket page shows where the files are, with Change to open the Edit of the bucket.',
-          'A run lists the folder in your storage. New files become objects in the bucket. A changed file gets a new version, unless the object got a newer version in Aruna since then.',
-          'Known files are compared by size and ETag, so a run does not read them again. Only new and changed files are read, so the first run of a large folder takes the longest.',
+          'A sync lists the folder in your storage. New files appear in the bucket. A changed file gets a new version, unless the file got a newer version in Aruna since then.',
+          'Known files are compared by size and ETag, so a sync does not read them again. Only new and changed files are read, so the first sync of a large folder takes the longest.',
           'The row shows when the last sync ran, such as ✓ 3d ago. Hover it to see how many new files it found and when it runs next.',
         ],
       },
@@ -863,7 +965,7 @@ export const docsTopics: DocsTopic[] = [
           'Vault-locked: only key holders unlock the bucket, and a node restart locks it again.',
         ],
         paragraphs: [
-          'Writes, listing and HEAD work while a bucket is locked. Downloads, previews and jobs that need its content wait for an unlock; a preview links to the Encryption tab, and its Check again button loads it once the node reports the bucket unlocked. The content hash stays visible in metadata, so equal files are still recognisable.',
+          'Writes, listing and HEAD work while a bucket is locked. Downloads, previews and jobs that need its content wait for an unlock; a preview links to the Encryption tab, and its Check again button loads it once the node reports the bucket unlocked. The content hash stays visible in metadata, so equal files are still recognizable.',
           'S3 clients see an encrypted bucket like SSE-S3 (`x-amz-server-side-encryption: AES256`) and send no key.',
         ],
       },
@@ -1200,11 +1302,11 @@ export const docsTopics: DocsTopic[] = [
           columns: ['What it does', 'Tool', 'Ask for example'],
           rows: [
             ['Lists the buckets on this node you may read, with their owning group', '`list_buckets`', 'Which buckets can I read here?'],
-            ['Lists the objects in one bucket, narrowed by a key prefix and paged', '`list_objects`', 'What is under results/ in the reef bucket?'],
-            ['Reads a bounded text window of one object, walking a large file by offset', '`read_object`', 'Read the first lines of samples.csv in the reef bucket.'],
-            ['Describes one object without reading it: size, type, version and the node holding it', '`stat_object`', 'How big is run-1/report.html, and which node holds it?'],
-            ['Counts objects and bytes per day, week or month over a bucket or prefix', '`aggregate_objects`', 'How many files were written per week in the survey bucket?'],
-            ['Writes up to 1 MiB of text to one object as a new version; asks you first', '`write_object`', 'Save these notes as notes/today.md in the reef bucket.'],
+            ['Lists the files in one bucket, narrowed by a folder and paged', '`list_objects`', 'What is under results/ in the reef bucket?'],
+            ['Reads a bounded text window of one file, walking a large file by offset', '`read_object`', 'Read the first lines of samples.csv in the reef bucket.'],
+            ['Describes one file without reading it: size, type, version and the node holding it', '`stat_object`', 'How big is run-1/report.html, and which node holds it?'],
+            ['Counts files and bytes per day, week or month over a bucket or folder', '`aggregate_objects`', 'How many files were written per week in the survey bucket?'],
+            ['Writes up to 1 MiB of text to one file as a new version; asks you first', '`write_object`', 'Save these notes as notes/today.md in the reef bucket.'],
             ['Searches documents, buckets, groups and users by name in one call', '`search`', 'Find anything called coral.'],
           ],
         },
@@ -1236,19 +1338,19 @@ export const docsTopics: DocsTopic[] = [
           columns: ['What it does', 'Tool', 'Ask for example'],
           rows: [
             ['Lists the quick-run runtimes with their images and starter templates', '`list_runtimes`', 'Which runtimes can I run a script in?'],
-            ['Stages a Python, Deno or Bash script into a bucket and submits it as a job', '`run_script`', 'Run this Python script against the reef bucket.'],
-            ['Submits a full job: image, command, environment, resources, inputs, outputs and workspace', '`submit_job`', 'Run the fastqc image on reads.fastq and capture /out.'],
-            ['Reads one of your jobs: state, attempts, timestamps, progress, result and the log tails', '`get_job`', 'What happened to my last job?'],
-            ['Lists the files one job wrote, each with its exact version', '`list_job_outputs`', 'Which files did the last run write?'],
-            ['Lists your jobs on this node, newest first, filtered by group or state', '`list_jobs`', 'Show my failed jobs.'],
-            ['Asks to cancel one of your jobs', '`cancel_job`', 'Cancel the running counts job.'],
+            ['Stages a Python, Deno or Bash script into a bucket and submits it as a run', '`run_script`', 'Run this Python script against the reef bucket.'],
+            ['Submits a full run: image, command, environment, resources, inputs, outputs and workspace', '`submit_job`', 'Run the fastqc image on reads.fastq and capture /out.'],
+            ['Reads one of your runs: state, attempts, timestamps, progress, result and the log tails', '`get_job`', 'What happened to my last run?'],
+            ['Lists the files one run wrote, each with its exact version', '`list_job_outputs`', 'Which files did the last run write?'],
+            ['Lists your runs on this node, newest first, filtered by group or state', '`list_jobs`', 'Show my failed runs.'],
+            ['Asks to cancel one of your runs', '`cancel_job`', 'Cancel the counts run.'],
             ['Reads the open run form: name, group, executor, script, inputs, outputs and placement', '`read_run_form`', 'What is in this run so far?'],
             ['Sets the run name, its description or its owning group', '`set_run_field`', 'Call this run Reef counts.'],
             ['Sets what runs: the python-uv, deno or bash runtime, or a custom image with its command', '`set_run_executor`', 'Use the python-uv runtime.'],
             ['Replaces the text of the script the run executes', '`set_run_script`', 'Write a script that counts the reads per sample.'],
-            ['Stages a stored object as an input of the run', '`add_run_input`', 'Take reads.fastq from the reef bucket as input.'],
+            ['Stages a stored file as an input of the run', '`add_run_input`', 'Take reads.fastq from the reef bucket as input.'],
             ['Captures a container path after the run, as one file or a whole folder', '`capture_run_output`', 'Keep everything the run writes to /out.'],
-            ['Sets what the node must offer the run, such as cores and memory', '`set_run_resources`', 'Give it four cores and 8 GB.'],
+            ['Sets what the node must offer the run, such as cores and memory', '`set_run_resources`', 'Give it four cores and 8 GiB.'],
             ['Sets where the run may execute: the realm, this computer, a pinned node or an executor', '`set_run_placement`', 'Run it on this computer.'],
             ['Puts the run form back as it was before the last change a tool applied', '`undo_run_change`', 'Undo that.'],
           ],
@@ -1263,18 +1365,18 @@ export const docsTopics: DocsTopic[] = [
         table: {
           columns: ['What it shows', 'Tool', 'Ask for example'],
           rows: [
-            ['A sortable table; click a heading to sort, and copy the whole table as CSV from its header', '`show_table`', 'Show the objects of the reef bucket as a table.'],
+            ['A sortable table; click a heading to sort, and copy the whole table as CSV from its header', '`show_table`', 'Show the files of the reef bucket as a table.'],
             ['A bar, line or pie chart of numbers a tool returned', '`show_chart`', 'Chart the storage per group.'],
-            ['A row of labelled numbers', '`show_stats`', 'Give me the key numbers of this run.'],
-            ['Dated steps in order: a job from submission to result, a version history, or a sync', '`show_timeline`', 'Show the timeline of my last job.'],
-            ['A script, query or configuration, highlighted and read-only, with a copy button', '`show_code`', 'Show the script that job ran.'],
+            ['A row of labeled numbers', '`show_stats`', 'Give me the key numbers of this run.'],
+            ['Dated steps in order: a run from submission to result, a version history, or a sync', '`show_timeline`', 'Show the timeline of my last run.'],
+            ['A script, query or configuration, highlighted and read-only, with a copy button', '`show_code`', 'Show the script of that run.'],
             ['Two texts side by side, line by line, such as two versions of one file', '`show_diff`', 'Compare the two versions of config.yaml.'],
             ['A bucket or folder listing as a tree, with every file a link', '`show_tree`', 'Draw the survey bucket as a tree.'],
-            ['One stored object as a card: where it lives, its size, type, version and node', '`show_object`', 'Where does report.html live?'],
+            ['One stored file as a card: where it lives, its size, type, version and node', '`show_object`', 'Where does report.html live?'],
             ['The file itself: an image, or the text of a JSON, CSV, Markdown or plain text file; a download row for anything else. The bytes are read in your browser and never sent to the model', '`show_artifact`', 'Show the plot the run produced.'],
             ['One figure out of a stored HTML report, such as a FastQC plot', '`show_html_figure`', 'Show the per base quality plot from the FastQC report.'],
-            ['A job card with its state, attempts, times and outputs; it keeps updating while the job is followed', '`show_job`', 'Show the state of my running job.'],
-            ['A dataset as its RO-Crate: the root, the parts below it and the profile it declares', '`show_crate`', 'Show the coral dataset as a crate.'],
+            ['A run card with its state, attempts, times and outputs; it keeps updating while the run is followed', '`show_job`', 'Show the state of my run.'],
+            ['A dataset as its RO-Crate: the root, the parts below it and the profile it declares', '`show_crate`', 'Show the coral dataset as an RO-Crate.'],
           ],
         },
       },
@@ -1291,26 +1393,26 @@ export const docsTopics: DocsTopic[] = [
             ['Reads one profile with every SHACL rule it carries', '`get_profile`', 'What does the survey profile require?'],
             ['Searches dataset metadata by text, by declared profile and by group', '`search_datasets`', 'Find datasets about coral bleaching.'],
             ['Reads one dataset\'s RO-Crate', '`get_dataset`', 'Open the reef survey dataset.'],
-            ['Checks a crate against the structural and profile rules without storing it', '`validate_dataset`', 'Does this crate pass the survey profile?'],
+            ['Checks an RO-Crate against the structural and profile rules without storing it', '`validate_dataset`', 'Does this dataset pass the survey profile?'],
             ['Creates a dataset from an RO-Crate; asks you first', '`create_dataset`', 'Create a dataset for these files in my group.'],
-            ['Replaces a dataset\'s whole crate, or changes its visibility; asks you first', '`replace_dataset`', 'Make the reef dataset public.'],
+            ['Replaces a dataset\'s whole RO-Crate, or changes its visibility; asks you first', '`replace_dataset`', 'Make the reef dataset public.'],
             ['Runs a read-only SPARQL SELECT or ASK query over the metadata you can see', '`sparql_query`', 'Which datasets name Jane Doe as author?'],
             ['Finds the documents that reference an IRI, such as every dataset conforming to a profile', '`find_references`', 'Which datasets conform to the survey profile?'],
             ['Reads one entity of the open draft', '`read_entity`', 'What does the root entity say?'],
-            ['Changes one entity of the draft: sets or appends properties', '`edit_entity`', 'Set the licence to CC BY 4.0.'],
+            ['Changes one entity of the draft: sets or appends properties', '`edit_entity`', 'Set the license to CC BY 4.0.'],
             ['Adds an entity to the draft, or answers the one that already has that type', '`create_entity`', 'Add the university as an organization.'],
             ['Renames an entity and every reference to it', '`rename_entity`', 'Rename #person-1 to #jane-doe.'],
             ['Removes an entity with every reference to it; asks you first', '`delete_entity`', 'Remove the second author from the draft.'],
-            ['Summarises the draft: name, profile, entity counts and the types present', '`crate_summary`', 'Summarise what is in my draft.'],
+            ['Summarizes the draft: name, profile, entity counts and the types present', '`crate_summary`', 'Summarize what is in my draft.'],
             ['Lists the data entities the draft points at', '`list_parts`', 'Which files does the draft include?'],
             ['Runs the same check the Save button runs', '`validate`', 'Check my draft before I save.'],
             ['Declares a profile on the draft and seeds the rows it requires', '`apply_profile`', 'Apply the survey profile to this draft.'],
             ['Adds a Person from an ORCID identifier', '`import_person_orcid`', 'Add the author with ORCID 0000-0002-1825-0097.'],
             ['Adds an Organization from a ROR identifier', '`import_organization_ror`', 'Add the university from its ROR id.'],
-            ['Reads the open profile: name, licence, group and every entity rule', '`read_profile_form`', 'What does this profile require so far?'],
-            ['Sets the profile\'s name, description, version, licence, group or visibility', '`set_profile_basics`', 'Name this profile Reef Survey 2026.'],
+            ['Reads the open profile: name, license, group and every entity rule', '`read_profile_form`', 'What does this profile require so far?'],
+            ['Sets the profile\'s name, description, version, license, group or visibility', '`set_profile_basics`', 'Name this profile Reef Survey 2026.'],
             ['Adds a rule for an entity type the profile describes', '`add_profile_entity`', 'Require a Person for every dataset.'],
-            ['Adds one property rule to an entity of the profile', '`add_profile_property`', 'Require a licence on the root.'],
+            ['Adds one property rule to an entity of the profile', '`add_profile_property`', 'Require a license on the root.'],
             ['Removes one property rule; a rule the RO-Crate baseline owns stays', '`remove_profile_property`', 'Drop the keywords rule.'],
             ['Removes an entity rule; a rule the RO-Crate baseline owns stays', '`remove_profile_entity`', 'Remove the Organization rule.'],
             ['Finds the schema.org and Dublin Core terms that fit a property or an entity type', '`search_profile_terms`', 'Which term fits a sampling date?'],
@@ -1335,12 +1437,12 @@ export const docsTopics: DocsTopic[] = [
         title: 'Background updates',
         icon: 'Clock',
         paragraphs: [
-          'A watch keeps going while the chat is closed and while you work elsewhere. When the job or the sync settles, the update lands in that chat as a folded row and the assistant carries on from it; the assistant button in the top bar shows a dot while an update is unread.',
+          'A watch keeps going while the chat is closed and while you work elsewhere. When the run or the sync settles, the update lands in that chat as a folded row and the assistant carries on from it; the assistant button in the top bar shows a dot while an update is unread.',
         ],
         table: {
           columns: ['What it does', 'Tool', 'Ask for example'],
           rows: [
-            ['Follows a running job or a bucket sync in the background and continues the chat on its own once it settles', '`watch_progress`', 'Watch this job and tell me when it is done.'],
+            ['Follows a run or a bucket sync in the background and continues the chat on its own once it settles', '`watch_progress`', 'Watch this run and tell me when it is done.'],
           ],
         },
       },
@@ -1403,7 +1505,7 @@ export const docsTopics: DocsTopic[] = [
         bullets: [
           'Dataset is the default type: data described and bundled as above.',
           'Workflow run: a dataset conforming to the Workflow Run Crate profile. It records a workflow and what it ran.',
-          'Process run: a dataset conforming to the Process Run Crate profile. It records a single computation, such as a compute run.',
+          'Process run: a dataset conforming to the Process Run Crate profile. It records a single computation, such as a run.',
           'Profile: a dataset whose root declares the Profile type. It defines requirements for other datasets.',
           'The type changes presentation only; none of the four is a separate storage system.',
         ],
@@ -1425,7 +1527,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Description and data are separate',
         icon: 'Split',
         paragraphs: [
-          'The dataset record is the graph. The file bytes live in [buckets](concept:data-and-deletion) or external locations, and editing or deleting the record never silently touches them.',
+          'The dataset holds the description. The file bytes live in [buckets](concept:data-and-deletion) or external locations, and editing or deleting the dataset never silently touches them.',
           'Files pushed with Git go to the dataset\'s storage location, shown under Details on the dataset page. See [Work with a dataset in Git](concept:dataset-git).',
         ],
       },
@@ -1433,8 +1535,8 @@ export const docsTopics: DocsTopic[] = [
         title: 'Create or import',
         icon: 'CirclePlus',
         bullets: [
-          'Create dataset starts a new portal-authored RO-Crate and lets you choose its owning [group](concept:realm-nodes-groups) and an optional Profile.',
-          'Import accepts an existing RO-Crate archive or a repository record and registers it as a new dataset.',
+          'New dataset starts a new portal-authored RO-Crate and lets you choose its owning [group](concept:realm-nodes-groups) and an optional Profile.',
+          'Import accepts an existing RO-Crate archive or a repository record and creates a new dataset from it.',
           'These are separate intents. Import does not overwrite an existing dataset unless an explicit replacement workflow says so.',
         ],
       },
@@ -1459,7 +1561,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Groups own your work',
         icon: 'Users',
         paragraphs: [
-          'Everything you create belongs to a group: every [dataset](concept:datasets), bucket, and compute run. A group carries ownership, [roles](concept:glossary#role), [quota](concept:glossary#quota), and configured storage behavior; the [Groups](page:groups) view manages all of it.',
+          'Everything you create belongs to a group: every [dataset](concept:datasets), bucket, and run. A group carries ownership, [roles](concept:glossary#role), [quota](concept:glossary#quota), and configured storage behavior; the [Groups](page:groups) view manages all of it.',
           '[Membership](concept:glossary#membership) connects you to roles inside a group, and the node evaluates the resulting permissions on every protected action. Your role, not your account, decides what you may do.',
         ],
       },
@@ -1503,7 +1605,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Buckets hold the bytes',
         icon: 'Database',
         paragraphs: [
-          'Files live as [objects](concept:glossary#object) in buckets, served over S3 by a [node](concept:realm-nodes-groups) and browsed in the [Data](page:buckets) view.',
+          '[Files](concept:glossary#file) live in buckets, served over S3 by a [node](concept:realm-nodes-groups) and browsed in the [Data](page:buckets) view.',
           'A [dataset](concept:datasets) references file identities or locations; it never owns the stored bytes, and one content identity can have several replicas.',
           'Deletion checks warn about visible references and about removing the last resolvable location. Warnings inform; storage permissions decide.',
         ],
@@ -1513,10 +1615,10 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Trash2',
         bullets: [
           'Delete writes a [delete marker](concept:glossary#delete-marker): the file leaves the listing and every earlier version stays.',
-          'Include deleted in the filter menu of the object browser lists the files whose newest version is a delete marker.',
+          'Include deleted in the filter menu of a bucket\'s file list lists the files whose newest version is a delete marker.',
           'Restore removes that marker, so the newest earlier version is the current one again.',
           'A delete marker frees no storage: the data keeps using your quota until it is deleted permanently.',
-          'Deleting a dataset removes its description, never the stored objects it references.',
+          'Deleting a dataset removes its description, never the stored files it references.',
         ],
       },
       {
@@ -1585,7 +1687,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'ShieldCheck',
         bullets: [
           'The editor preview checks drafts early; it advises and never blocks the form.',
-          'The [node](concept:realm-nodes-groups) validates the exact saved crate against the exact Profile revision it declares before accepting a tagged write.',
+          'The [node](concept:realm-nodes-groups) validates the exact saved dataset against the exact Profile revision it declares before accepting a tagged write.',
           'An unavailable or still-preparing Profile fails closed for tagged writes: retry, or save unprofiled.',
           'External Profile references, and group-only Profiles of another group, stay readable but cannot be enforced as write tags; see [Visibility and registration](concept:build-a-profile#visibility-and-registration).',
         ],
@@ -1617,7 +1719,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'External identifiers are metadata',
         icon: 'Link2',
         paragraphs: [
-          'A DOI, accession, or local code you already have is ordinary metadata in the dataset graph; entering it requests nothing from any registry. Extra PID providers appear only when one is configured.',
+          'A DOI, accession, or local code you already have is ordinary metadata in the dataset; entering it requests nothing from any registry. Extra PID providers appear only when one is configured.',
         ],
       },
       {
@@ -1780,7 +1882,7 @@ export const docsTopics: DocsTopic[] = [
           columns: ['Feature', 'What it does', 'Why it exists', 'When to use it'],
           rows: [
             ['Reference (external source or another bucket)', 'A file points to data elsewhere. Nothing is copied. The bytes are fetched when someone reads.', 'Build a bucket from data that already lives elsewhere without paying twice.', 'Large public data, files of another bucket that are only used.'],
-            ['Copy in (import a snapshot, copy an object)', 'The bytes are copied into the bucket as a version of its own.', 'Independence from the source.', 'Inputs that must stay reproducible, archiving.'],
+            ['Copy in (import a snapshot, copy a file)', 'The bytes are copied into the bucket as a version of its own.', 'Independence from the source.', 'Inputs that must stay reproducible, archiving.'],
             ['Import storage in place (linked storage backend)', 'Registers files that are already in a storage backend of the group, without copying.', 'Bring existing storage into Aruna without moving it.', 'Existing S3 storage or folders with lab data.'],
             ['Offered folder (desktop)', 'A local folder on a device becomes a read-only bucket of references.', 'Share data from your own computer without uploading.', 'Device data that should stay on the device.'],
             ['Sync between buckets', 'Bucket B follows bucket A: once, continuously or as references, and optionally deletions.', 'Two separate buckets with their own owner, name, rights or settings.', 'A curated public bucket fed from a private one, another group, other storage or encryption.'],

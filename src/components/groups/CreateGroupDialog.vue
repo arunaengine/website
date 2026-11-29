@@ -79,17 +79,17 @@ async function submit() {
     <DialogContent class="max-w-md" @interact-outside="(event: Event) => event.preventDefault()">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
-          <Users class="h-4 w-4 text-primary" /> Create group
+          <Users class="h-4 w-4 text-primary" /> New group
         </DialogTitle>
         <DialogDescription>
-          You become the group admin and can invite members and manage roles.
+          You become the group admin and can add members and manage roles.
         </DialogDescription>
       </DialogHeader>
 
       <div class="space-y-3">
         <div>
           <label class="text-xs font-medium text-foreground">Group name</label>
-          <Input v-model="name" class="mt-1" placeholder="e.g. Climate Modelling Lab" @keyup.enter="submit" />
+          <Input v-model="name" class="mt-1" placeholder="e.g. Climate Modeling Lab" @keyup.enter="submit" />
         </div>
         <Notice v-if="submitError" :tone="capReached ? 'warning' : 'error'">{{ submitError }}</Notice>
       </div>

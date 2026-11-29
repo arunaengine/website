@@ -16,7 +16,6 @@ import { useMetadataSearch } from '@/composables/useMetadataSearch'
 import { coverageComplete, useUnifiedSearch } from '@/composables/useUnifiedSearch'
 import { useSearchSettings } from '@/composables/useSearchSettings'
 import { useCatalogBrowse, type CatalogPageParams } from '@/composables/useCatalogBrowse'
-import { datasetPurposeOf } from '@/lib/datasetPurpose'
 import { crateTypeOf, isCrateType } from '@/lib/crateType'
 import { errorMessage, formatNumber, truncateMiddle } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
@@ -39,7 +38,7 @@ export type SearchKind = 'all' | 'datasets' | 'objects' | 'buckets' | 'groups' |
 export const KIND_OPTIONS: Array<{ id: SearchKind; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'datasets', label: 'Datasets' },
-  { id: 'objects', label: 'Data objects' },
+  { id: 'objects', label: 'Files' },
   { id: 'buckets', label: 'Buckets' },
   { id: 'groups', label: 'Groups' },
   { id: 'people', label: 'Users' },
@@ -69,7 +68,6 @@ export function kindVisible(
 // any page is reachable directly and the group facet rides the same request.
 // Favourites are a small curated id list, fetched whole and sliced client-side.
 const BROWSE_PAGE_SIZE = 48
-const FAVOURITE_FETCH_CAP = 100
 // Each favourite costs two requests, so they are fetched in bounded batches.
 const FAVOURITE_FETCH_BATCH = 6
 
@@ -231,6 +229,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   // The active search query switches the whole branch, so the browse "filtering"
   // state only tracks the client-side filters.
   const filtering = computed(() => Boolean(profileFilter.value || groupFilter.value || typeFilter.value || favouritesOnly.value))
+  // Browse narrows each served page by profile and type, so these speak for one page only.
+  const pageFiltering = computed(() => Boolean(profileFilter.value || typeFilter.value))
   const favouriteIds = computed(() => currentUser.value?.favouriteMetadataIds ?? [])
 
   const browseDocs = ref<MetadataDoc[]>([])
@@ -292,16 +292,19 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   }
 
   const favouriteDocs = ref<MetadataDoc[]>([])
+  // Favourites that failed to load stay counted, so the list never reads as complete.
+  const favouriteFailed = ref(0)
   const favouritesLoading = ref(false)
   let favouriteSeq = 0
 
   // Favourites are a small, user-curated id list, so they are fetched directly
   // instead of being searched for in the catalog.
   async function loadFavourites() {
-    const ids = favouriteIds.value.slice(0, FAVOURITE_FETCH_CAP)
+    const ids = favouriteIds.value.slice()
     const seq = ++favouriteSeq
     if (!ids.length) {
       favouriteDocs.value = []
+      favouriteFailed.value = 0
       return
     }
     favouritesLoading.value = true
@@ -317,6 +320,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       favouriteDocs.value = items
         .filter((item): item is MetadataDocumentListItem => item !== null)
         .map(toMetadataDoc)
+      favouriteFailed.value = items.length - favouriteDocs.value.length
     } catch (err) {
       if (seq !== favouriteSeq) return
       browseError.value = errorMessage(err)
@@ -348,6 +352,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     if (!only) {
       ++favouriteSeq
       favouriteDocs.value = []
+      favouriteFailed.value = 0
       return
     }
     void loadFavourites()
@@ -363,6 +368,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     return favouriteDocs.value.slice(start, start + BROWSE_PAGE_SIZE)
   })
   const browseBusy = computed(() => browseLoading.value || favouritesLoading.value)
+  const favouriteProblem = computed(() => {
+    const failed = favouritesOnly.value ? favouriteFailed.value : 0
+    if (!failed) return null
+    return `${formatNumber(failed)} ${failed === 1 ? 'favorite' : 'favorites'} could not be loaded.`
+  })
   // The outgoing page stays on screen while the next one loads, so it is dimmed
   // and marked busy instead of reading as the page that was just requested.
   const browseStale = computed(() => browseBusy.value && browseSource.value.length > 0)
@@ -434,18 +444,6 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       return true
     }),
   )
-  const catalogSplit = computed(() => {
-    const runs: MetadataDoc[] = []
-    const profileDocs: MetadataDoc[] = []
-    const datasets: MetadataDoc[] = []
-    for (const doc of hits.value) {
-      const purpose = datasetPurposeOf(doc)
-      if (purpose === 'profile') profileDocs.push(doc)
-      else if (purpose === 'process-run') runs.push(doc)
-      else datasets.push(doc)
-    }
-    return { runs, profiles: profileDocs, datasets }
-  })
 
   // Group labels: names for groups the caller can see, honest truncated id otherwise.
   const groupNames = computed(() => {
@@ -502,6 +500,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     profileFilter.value && !profilePushedDown.value
       ? searchResults.value.filter((line) => !line.doc).length
       : 0,
+  )
+
+  // An id-only hit has no loaded type, so a type filter keeps it unchecked.
+  const uncheckedByType = computed(() =>
+    typeFilter.value ? visibleResults.value.filter((line) => !line.doc).length : 0,
   )
 
   // Search pages one opaque cursor at a time, so unlike browse there is no match
@@ -618,9 +621,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
 
   const peopleResults = ref<UserSearchHit[]>([])
   const peopleSearching = ref(false)
+  const peopleError = ref<string | null>(null)
   let peopleSeq = 0
   const runPeopleSearch = useDebounceFn(async (term: string) => {
     const seq = ++peopleSeq
+    peopleError.value = null
     // /access/users/search needs an authenticated session and at least two characters.
     if (term.length < 2 || !currentUser.value) {
       peopleResults.value = []
@@ -631,13 +636,16 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     try {
       const response = await searchUsers(term)
       if (seq === peopleSeq) peopleResults.value = response.users
-    } catch {
-      if (seq === peopleSeq) peopleResults.value = []
+    } catch (err) {
+      if (seq !== peopleSeq) return
+      peopleResults.value = []
+      peopleError.value = errorMessage(err)
     } finally {
       if (seq === peopleSeq) peopleSearching.value = false
     }
   }, 300)
   watch(q, (term) => void runPeopleSearch(term.trim()), { immediate: true })
+  const retryPeople = () => void runPeopleSearch(q.value.trim())
 
   function isFavourite(id: string) {
     return favouriteIds.value.includes(id)
@@ -672,6 +680,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     groupFilter,
     expertMode,
     filtering,
+    pageFiltering,
     filterModel,
     groupNames,
     groupOptions,
@@ -686,12 +695,12 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     browseStale,
     browseError,
     keptBrowse,
+    favouriteProblem,
     browseSummary,
     favouritesOnly,
     hasNextPage,
     pageCount,
     hits,
-    catalogSplit,
     goToPage,
     retryBrowse,
     searchActive,
@@ -704,6 +713,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     searchResults,
     visibleResults,
     hiddenByProfile,
+    uncheckedByType,
     nodesQueried,
     nodesFailed,
     truncated,
@@ -747,6 +757,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     bucketsPartial,
     peopleResults,
     peopleSearching,
+    peopleError,
+    retryPeople,
   }
 }
 

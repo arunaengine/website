@@ -16,6 +16,8 @@ export class ApiError extends Error {
     public details?: Record<string, unknown>,
     /** What Retry-After asked for, when the refusal carried one. */
     public retryAfter?: number,
+    /** The headers of the refusal, for a Retry-After longer than the client waits. */
+    public headers?: Headers,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -45,6 +47,12 @@ export function apiErrorMessage(error: unknown): string {
   return errorMessage(error)
 }
 
+/** A refusal keeps the node's own sentence; a network failure or a 5xx answer is said in words. */
+export function failureText(cause: unknown, who = 'The node'): string {
+  if (isNoManagementNode(cause) || (cause instanceof ApiError && cause.status < 500)) return apiErrorMessage(cause)
+  return `${who} did not answer.`
+}
+
 function rateLimitMessage(response: Response): string {
   const seconds = Number(response.headers.get('Retry-After'))
   return Number.isFinite(seconds) && seconds > 0
@@ -62,6 +70,10 @@ export interface ApiRequestOptions extends RequestInit {
   query?: Record<string, string | number | boolean | null | undefined>
   /** Gets the headers of a successful answer, for example to read its `ETag`. */
   onHeaders?: (headers: Headers) => void
+  /** Reads a successful body instead of `JSON.parse`, for example to keep 64-bit ids exact. */
+  parse?: (body: string) => unknown
+  /** Waits this long for the answer instead of the default 30 seconds. */
+  timeoutMs?: number
 }
 
 /**
@@ -151,7 +163,7 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetchWithRetry(url, { ...options, headers }, DEFAULT_REQUEST_TIMEOUT_MS)
+  const response = await fetchWithRetry(url, { ...options, headers }, options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS)
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`
     let code: string | undefined
@@ -181,12 +193,12 @@ export async function apiRequest<T>(
       // A 503 also names when the node expects to be ready, so callers may wait.
       retryAfter = retryAfterMs(response) ?? undefined
     }
-    throw new ApiError(response.status, message, code, details, retryAfter)
+    throw new ApiError(response.status, message, code, details, retryAfter, response.headers)
   }
 
   options.onHeaders?.(response.headers)
   if (response.status === 204 || response.status === 205) return undefined as T
   const body = await response.text()
   if (!body) return undefined as T
-  return JSON.parse(body) as T
+  return (options.parse ? options.parse(body) : JSON.parse(body)) as T
 }

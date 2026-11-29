@@ -18,7 +18,6 @@ import BucketCheckSection from '@/components/storage/BucketCheckSection.vue'
 import BucketLinkNote from '@/components/storage/BucketLinkNote.vue'
 import BucketComplianceSection from '@/components/storage/BucketComplianceSection.vue'
 import BucketDeleteSection from '@/components/storage/BucketDeleteSection.vue'
-import AccessTab from '@/components/distributed/AccessTab.vue'
 import GrantGuide from '@/components/distributed/GrantGuide.vue'
 import BucketNodesTab from '@/components/storage/BucketNodesTab.vue'
 import BucketEncryptionTab from '@/components/storage/BucketEncryptionTab.vue'
@@ -28,17 +27,14 @@ import SetDeleteSection from '@/components/storage/SetDeleteSection.vue'
 import BucketSources from '@/components/storage/BucketSources.vue'
 import LinkedDatasets from '@/components/data/LinkedDatasets.vue'
 import BucketMetadataSection from '@/components/storage/BucketMetadataSection.vue'
-import CopiesOfBucket from '@/components/storage/CopiesOfBucket.vue'
-import FileSources from '@/components/storage/FileSources.vue'
 import TransfersTab from '@/components/storage/TransfersTab.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useS3 } from '@/composables/useS3'
-import { mockEnabled } from '@/lib/distributedMock'
-import { mockBucket } from '@/lib/distributedMockData'
 import { isMulti } from '@/lib/distribution'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import type { BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
@@ -69,7 +65,7 @@ let resolveRun = 0
 watch([bucket, () => route.query.node, sessionEpoch], async ([name, node]) => {
   const run = ++resolveRun
   resolving.value = false
-  if (node || !name || mockEnabled()) return
+  if (node || !name) return
   resolving.value = true
   const scope = groupId.value
   const found = await searchBuckets(name, { limit: 50, groupId: scope || undefined }).catch(() => null)
@@ -79,6 +75,8 @@ watch([bucket, () => route.query.node, sessionEpoch], async ([name, node]) => {
   if (holder) await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
   if (run === resolveRun) resolving.value = false
 }, { immediate: true })
+// Nothing is asked about the bucket until its node is known.
+const knownBucket = computed(() => (resolving.value ? '' : bucket.value))
 
 const group = ref<GroupDetailResponse | null>(null)
 watch(
@@ -91,12 +89,10 @@ watch(
   { immediate: true },
 )
 
-// An example bucket of the node mock. It has no session behind it, so only its own tabs show.
-const example = computed(() => (mockEnabled() ? mockBucket(bucket.value) : undefined))
 // A bucket of this node that is stored on more nodes, as the node reports it.
-const distribution = useBucketDistribution(bucket, nodeId)
-const live = computed(() => (example.value ? null : distribution.view.value))
-const nodes = computed(() => example.value ?? live.value ?? undefined)
+const distribution = useBucketDistribution(knownBucket, nodeId)
+const live = computed(() => distribution.view.value)
+const nodes = computed(() => live.value ?? undefined)
 const nodesTab = computed(() => Boolean(nodes.value && isMulti(nodes.value)))
 // Who keeps the bucket's sources and imports: every member of a distributed bucket, else its node.
 const ownerNodes = computed<(string | null)[] | null>(() => {
@@ -105,6 +101,11 @@ const ownerNodes = computed<(string | null)[] | null>(() => {
   return distribution.state.value === 'loading' ? null : [nodeId.value]
 })
 const canAdminGroup = computed(() => isGroupAdmin(group.value, currentUser.value?.id ?? ''))
+// A viewer of the bucket's group reads these settings and changes none of them.
+const writableGroups = useWorkflowGroups()
+const readsOnly = computed(() => Boolean(groupId.value) && writableGroups.groups.value.some((entry) => entry.group_id === groupId.value) && !writableGroups.canWrite(groupId.value))
+// Deleting needs write in the group; a viewer or a person outside the group gets no Delete bucket.
+const mayChange = computed(() => !groupId.value || writableGroups.canWrite(groupId.value))
 // The node of the bucket answers for its settings, so they show for a bucket of any node.
 const backendVisible = computed(() => canAdminGroup.value)
 const placementVisible = computed(() => canAdminGroup.value || isRealmAdmin.value)
@@ -127,10 +128,9 @@ const routeTab = useRouteTab(TAB_IDS, 'overview')
 const tab = computed({
   get() {
     const value = routeTab.value === 'backend' || routeTab.value === 'placement' ? 'storage' : routeTab.value
-    if (example.value && !['overview', 'nodes', 'transfers', 'access'].includes(value)) return 'overview'
     if (value === 'nodes' && !nodesTab.value) return 'overview'
     if (value === 'storage' && !storageVisible.value) return 'overview'
-    if (value === 'access' && !groupId.value && !example.value) return 'overview'
+    if (value === 'access' && !groupId.value) return 'overview'
     return value
   },
   set(next: string) {
@@ -141,10 +141,10 @@ const tab = computed({
 // The summary line: size, files and the nodes; delete markers and open uploads only when there are any.
 const usage = ref<BucketUsageResponse | null>(null)
 let usageRun = 0
-watch([bucket, nodeId, sessionEpoch], async ([name, node]) => {
+watch([knownBucket, nodeId, sessionEpoch], async ([name, node]) => {
   const run = ++usageRun
   usage.value = null
-  if (example.value || !name) return
+  if (!name) return
   const counted = await getBucketUsage(name, node).catch(() => null)
   if (run === usageRun) usage.value = counted
 }, { immediate: true })
@@ -197,24 +197,24 @@ const browserLink = computed(() => ({
         <TabsList aria-label="Bucket settings sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger v-if="nodesTab" value="nodes">Nodes</TabsTrigger>
-          <TabsTrigger v-if="(backendVisible || placementTrigger) && !example" value="storage">Storage</TabsTrigger>
-          <TabsTrigger v-if="groupId || example" value="access">Access</TabsTrigger>
-          <TabsTrigger v-if="!example" value="encryption">Encryption</TabsTrigger>
+          <TabsTrigger v-if="backendVisible || placementTrigger" value="storage">Storage</TabsTrigger>
+          <TabsTrigger v-if="groupId" value="access">Access</TabsTrigger>
+          <TabsTrigger value="encryption">Encryption</TabsTrigger>
           <TabsTrigger value="transfers">Sources and transfers</TabsTrigger>
         </TabsList>
       </div>
 
       <TabsContent value="overview" class="mt-0 space-y-5">
-        <DistributionOverview v-if="example" :bucket="example" />
-        <BucketLinkNote v-else-if="!nodeId" :bucket="bucket" :group-id="groupId" />
+        <Notice v-if="readsOnly" tone="info">You may only read the buckets of {{ group?.display_name || 'this group' }}.</Notice>
+        <BucketLinkNote v-if="!nodeId" :bucket="bucket" :group-id="groupId" />
         <DistributionOverview v-if="live" :bucket="live" />
-        <BucketMetadataSection v-if="!example" :bucket="bucket" :node-id="nodeId" :can-admin="canAdminGroup" />
-        <LinkedDatasets v-if="!example" heading="Linked by datasets" card quiet-empty :target="{ bucket, key: '', folder: true, node: nodeId }" />
-        <Notice v-if="!example && distribution.error.value" tone="error">
+        <BucketMetadataSection :bucket="bucket" :node-id="nodeId" :can-admin="canAdminGroup" />
+        <LinkedDatasets heading="Linked by datasets" card quiet-empty :target="{ bucket, key: '', folder: true, node: nodeId }" />
+        <Notice v-if="distribution.error.value" tone="error">
           How this bucket is stored could not be read: {{ distribution.error.value }}
         </Notice>
         <!-- A bucket still loading or unreadable is not taken for an ordinary one. -->
-        <details v-if="live || nodeId || distribution.state.value === 'ordinary'" class="surface">
+        <details v-if="mayChange && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
           <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-destructive">Delete bucket</summary>
           <SetDeleteSection v-if="live" bare :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
           <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" />
@@ -236,7 +236,9 @@ const browserLink = computed(() => ({
             :can-publish-for-realm="isRealmAdmin && !canAdminGroup"
             :nodes="placementNodes"
           />
+          <!-- The node reports coverage to realm admins only. -->
           <BucketComplianceSection
+            v-if="isRealmAdmin"
             :bucket="bucket"
             :node-id="nodeId"
             :can-apply="canAdminGroup || isRealmAdmin"
@@ -246,10 +248,9 @@ const browserLink = computed(() => ({
         <BucketCheckSection v-if="canAdminGroup" :bucket="bucket" :node-id="nodeId" />
       </TabsContent>
 
-      <TabsContent v-if="groupId || example" value="access" class="mt-0 space-y-5">
-        <AccessTab v-if="example" :bucket="example" />
+      <TabsContent v-if="groupId" value="access" class="mt-0 space-y-5">
         <GrantGuide v-if="live?.live" :live="live.live" />
-        <BucketAccessTab v-if="groupId && !example" :bucket="bucket" :group-id="groupId" :node-id="nodeId" />
+        <BucketAccessTab v-if="groupId" :bucket="bucket" :group-id="groupId" :node-id="nodeId" />
       </TabsContent>
 
       <TabsContent value="encryption" class="mt-0">
@@ -257,15 +258,13 @@ const browserLink = computed(() => ({
       </TabsContent>
 
       <TabsContent value="transfers" class="mt-0 space-y-5">
-        <FileSources v-if="example" :bucket="bucket" />
-        <BucketSources v-else :bucket="bucket" :nodes="ownerNodes" :group-id="groupId" />
-        <CopiesOfBucket v-if="example" :bucket="bucket" />
+        <BucketSources :bucket="bucket" :nodes="ownerNodes" :group-id="groupId" />
         <TransfersTab
-          v-else
           :bucket="bucket"
           :node-id="nodeId"
           :owner-nodes="ownerNodes"
           :group-id="groupId"
+          :reads-only="!mayChange"
           :focus-sync="typeof route.query.sync === 'string' ? route.query.sync : null"
         />
       </TabsContent>

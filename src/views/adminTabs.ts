@@ -6,7 +6,7 @@ export interface AdminTab {
   label: string
 }
 
-export function adminTabs(features: { placement: boolean; policies: boolean; jobs?: boolean }): AdminTab[] {
+export function adminTabs(features: { placement: boolean; policies: boolean; jobs?: boolean; plugins?: boolean }): AdminTab[] {
   return [
     { id: 'realm', label: 'Quota & usage' },
     { id: 'groups', label: 'Groups' },
@@ -21,6 +21,7 @@ export function adminTabs(features: { placement: boolean; policies: boolean; job
       : []),
     ...(features.policies ? [{ id: 'policies', label: 'Policies' }] : []),
     { id: 'federation', label: 'Federation' },
-    { id: 'portal-features', label: 'Portal features' },
+    { id: 'portal-features', label: 'Features' },
+    ...(features.plugins ? [{ id: 'plugins', label: 'Plugins' }] : []),
   ]
 }

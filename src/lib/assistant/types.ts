@@ -136,6 +136,16 @@ export interface DatasetSummary {
   updatedAt?: string
 }
 
+/** A question to the person with proposed answers; `answer` is set once they answered. */
+export interface QuestionView {
+  kind: 'question'
+  title: string
+  answers: string[]
+  /** Whether a typed answer is welcome besides the proposed ones. */
+  free: boolean
+  answer?: string
+}
+
 /** What a render tool asked the conversation to show; kept beside the call. */
 export type RenderView =
   | { kind: 'table'; title: string; columns: string[]; rows: unknown[][]; bucket?: string }
@@ -149,6 +159,7 @@ export type RenderView =
   | TimelineView
   | CodeView
   | DiffView
+  | QuestionView
 
 export interface ToolCallView {
   id: string
@@ -159,6 +170,10 @@ export interface ToolCallView {
   error?: string
   /** Set by a render tool: the card the message shows in place of raw output. */
   view?: RenderView
+  /** What the call changes, in the portal's own words, shown while it asks for approval. */
+  changes?: string[]
+  /** A plain title for the card in place of the tool's own name. */
+  title?: string
 }
 
 /** Which model wrote an answer, as the picker named it at the time. */
@@ -193,6 +208,10 @@ export interface ApprovalRequest {
   id: string
   name: string
   input: unknown
+  /** What the call changes, in the portal's own words; shown in place of the raw input. */
+  changes?: string[]
+  /** A plain title for the card in place of the tool's own name. */
+  title?: string
 }
 
 /**

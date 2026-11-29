@@ -38,6 +38,7 @@ const RouterLinkStub = defineComponent({
   },
 })
 const EmptyStub = defineComponent(() => () => null)
+const SlotStub = defineComponent((_, { slots }) => () => slots.default?.())
 const RouterViewStub = defineComponent(() => () => h('div', 'routed-view'))
 const NodeDownStub = defineComponent(() => () => h('div', 'node-down'))
 const UpdateStub = defineComponent({
@@ -91,7 +92,7 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
   '@/composables/aruna/restoreGate': { bootRestoring },
   '@/composables/useAruna': { useAruna: () => ({ ...permissions, bootstrapped: ref(true) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
-  '@/components/layout/FeatureHidden.vue': moduleDefault(EmptyStub),
+  '@/components/layout/FeatureHidden.vue': moduleDefault(SlotStub),
   '@/composables/assistantState': {
     assistantAvailable: ref(false),
     assistantOpen: ref(false),
@@ -99,6 +100,8 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
     assistantUnread: ref(0),
   },
   '@/composables/useTour': { bindTourRouter: () => {}, tourActive: ref(false) },
+  // No Desk shows in these tests, so the assistant has no window there and the floating panel is the chat.
+  '@/composables/useAssistantDesk': { useAssistantDesk: () => ({ chatWindow: ref(null) }) },
   '@/lib/tutorial/session': { bindTutorialRouter: () => {}, tutorialActive: ref(false) },
   '@/composables/useDeviceStatus': {
     useDeviceStatus: () => ({
@@ -130,7 +133,7 @@ beforeAll(async () => {
   }))
   vi.doMock('@/composables/useAruna', () => ({ useAruna: () => permissions }))
   vi.doMock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: () => true }) }))
-  vi.doMock('@/components/layout/FeatureHidden.vue', () => ({ default: EmptyStub }))
+  vi.doMock('@/components/layout/FeatureHidden.vue', () => ({ default: SlotStub }))
   vi.doMock('@/composables/assistantState', () => ({
     assistantAvailable: ref(false),
     assistantOpen: ref(false),
@@ -260,8 +263,8 @@ describe('desktop shell', () => {
     expect(portal).not.toContain('Quit Aruna Desktop')
   })
 
-  it('ends every portal page with one line of legal links above the mobile bar', async () => {
-    expect(await renderToString(createSSRApp(AppLayout))).toMatch(/<main[^>]*class="[^"]*pb-20/)
+  it('ends every portal page with one line of legal links above the mobile bar and the assistant button', async () => {
+    expect(await renderToString(createSSRApp(AppLayout))).toMatch(/<main[^>]*class="[^"]*pb-32 md:pb-20/)
 
     legal = [
       { label: 'Imprint', href: 'https://uni.example.org/imprint', external: true },
@@ -272,7 +275,8 @@ describe('desktop shell', () => {
       const line = html.match(/<\/main>(?:<!--.*?-->)?<nav aria-label="Legal" class="([^"]*)">(.*?)<\/nav>/s)
 
       expect(html).not.toMatch(/<main[^>]*class="[^"]*pb-20/)
-      expect(line?.[1]).toContain('pb-20')
+      expect(line?.[1]).toContain('pb-32')
+      expect(line?.[1]).toContain('md:pb-20')
       expect(line?.[2]).toMatch(/href="https:\/\/uni\.example\.org\/imprint"[^>]*>Imprint<\/a>/)
       expect(line?.[2]).toMatch(/href="\/legal\/1"[^>]*>Terms<\/a>/)
     } finally {

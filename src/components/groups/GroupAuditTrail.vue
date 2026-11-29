@@ -21,7 +21,7 @@ const props = defineProps<{ groupId: string }>()
 const PAGE_SIZE = 50
 const OPERATIONS: Record<string, string> = {
   create: 'Created the dataset',
-  replace_rocrate: 'Saved the metadata',
+  replace_rocrate: 'Saved the dataset',
   upsert_data_entity: 'Changed a file entry',
   upsert_contextual_entity: 'Changed an entity',
   delete: 'Deleted the dataset',

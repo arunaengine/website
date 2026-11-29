@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 import * as Api from '@/lib/api'
 import * as DataIdentity from '@/lib/crate/dataIdentity'
+import * as Utils from '@/lib/utils'
 
 const sessionEpoch = ref(0)
 const getStorageLocation = vi.fn()
@@ -50,6 +51,8 @@ const DatasetStorageRow = compileClientComponent(new URL('./DatasetStorageRow.vu
   },
   '@/lib/api': { ...Api, getStorageLocation, setStorageLocation },
   '@/lib/crate/dataIdentity': DataIdentity,
+  '@/lib/utils': Utils,
+  '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
 })
 
 const CLIENT = { baseUrl: 'https://api.test', token: 'bearer' }

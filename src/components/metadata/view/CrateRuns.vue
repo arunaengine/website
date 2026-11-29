@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The runs (actions) a crate records, one row each in start order; a run opens its entity.
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { usePagedList } from '@/composables/usePagedList'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { crateActions } from '@/lib/crateType'
 import { actionDuration } from '@/lib/datasetFacts'
 import { stringProp } from '@/lib/dataEntities'
 import { readableIri } from '@/lib/identifiers'
+import { workflowRunIdOf } from '@/lib/runCrate'
 import { formatDateTime } from '@/lib/utils'
 import { Play } from '@lucide/vue'
 
@@ -15,6 +18,7 @@ import { Play } from '@lucide/vue'
 const props = defineProps<{ crate: unknown; skip?: string; title: string }>()
 const emit = defineEmits<{ (e: 'open', id: string): void }>()
 
+const features = usePortalFeatures()
 const STATUS: Record<string, string> = {
   CompletedActionStatus: 'Completed',
   FailedActionStatus: 'Failed',
@@ -34,6 +38,7 @@ const rows = computed(() =>
         start,
         started: start ? formatDateTime(start) : '',
         duration: actionDuration(action),
+        workflowRunId: features.shown('workflows') ? workflowRunIdOf(action, props.crate) : undefined,
       }
     })
     .sort((a, b) => (a.start || '￿').localeCompare(b.start || '￿')),
@@ -57,7 +62,10 @@ const { page, pageSize, shown, total, paged } = usePagedList(rows)
         <tbody>
           <tr v-for="row in shown" :key="row.id" class="border-b border-border-subtle last:border-0">
             <td class="max-w-0 px-4 py-2">
-              <button type="button" class="max-w-full truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground" :title="row.name" @click="emit('open', row.id)">{{ row.name }}</button>
+              <div class="flex min-w-0 items-center gap-3">
+                <button type="button" class="min-w-0 truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground" :title="row.name" @click="emit('open', row.id)">{{ row.name }}</button>
+                <RouterLink v-if="row.workflowRunId" :to="{ name: 'workflow-run', params: { runId: row.workflowRunId } }" class="shrink-0 whitespace-nowrap text-xs text-primary hover:underline">View workflow run</RouterLink>
+              </div>
             </td>
             <td class="whitespace-nowrap px-4 py-2" :class="row.status === 'Failed' ? 'text-status-failed' : ''">{{ row.status || '-' }}</td>
             <td class="whitespace-nowrap px-4 py-2 tabular-nums">{{ row.started || '-' }}</td>

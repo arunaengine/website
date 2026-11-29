@@ -14,7 +14,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { createBranch, createTag } from '@/lib/api'
-import { shortVersion, writeMessage } from '@/lib/versions'
+import { branchLabel, shortVersion, writeMessage } from '@/lib/versions'
 
 const props = defineProps<{ history: DatasetHistoryState; kind: 'branch' | 'tag'; source: string }>()
 const emit = defineEmits<{ (e: 'created', name: string): void }>()
@@ -32,17 +32,14 @@ watch(open, (isOpen) => {
   error.value = ''
 }, { immediate: true })
 
+// Branches in their order, then tags; a version picked in the list leads.
 const options = computed(() => {
   const list = [
-    ...(props.history.branches.value ?? []).map((branch) => ({ value: branch.name, label: branch.name })),
-    ...props.history.tags.value.map((tag) => ({ value: tag.name, label: tag.name })),
-    ...(props.history.versions.value ?? []).map((version) => ({
-      value: version.version,
-      label: `${shortVersion(version.version)} ${version.message}`,
-    })),
+    ...(props.history.branches.value ?? []).map((branch) => ({ value: branch.name, label: branchLabel(branch.name) })),
+    ...props.history.tags.value.map((tag) => ({ value: tag.name, label: `Tag ${tag.name}` })),
   ]
   if (from.value && !list.some((option) => option.value === from.value)) {
-    list.push({ value: from.value, label: shortVersion(from.value) })
+    list.unshift({ value: from.value, label: `Version ${shortVersion(from.value)}` })
   }
   return list
 })
@@ -71,9 +68,9 @@ async function submit() {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ kind === 'branch' ? 'New version line' : 'Create tag' }}</DialogTitle>
+        <DialogTitle>{{ kind === 'branch' ? 'New branch' : 'Create tag' }}</DialogTitle>
         <DialogDescription v-if="kind === 'branch'">
-          A version line is a draft. It does not change the current version until it is merged into it.
+          A new branch is a draft. It does not change the current version until it is merged into it.
         </DialogDescription>
         <DialogDescription v-else>A tag is a fixed name for one version, such as v1.0.</DialogDescription>
       </DialogHeader>

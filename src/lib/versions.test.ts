@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type DatasetBranch, type DatasetVersion } from '@/lib/api'
-import { authorName, branchLabel, historyProblem, propertyRow, valueText, visibleBranches, writeMessage } from './versions'
+import { authorName, branchLabel, historyProblem, mergePreview, propertyRow, valueText, visibleBranches, writeMessage } from './versions'
 
 function version(author: DatasetVersion['author']): DatasetVersion {
   return {
@@ -53,17 +53,18 @@ describe('authorName', () => {
 })
 
 describe('visibleBranches', () => {
-  it('puts main first, then drafts, and hides other protected lines', () => {
+  it('puts main first, then drafts, and the snapshot branch last', () => {
     const branch = (name: string, protectedBranch: boolean) =>
       ({ name, protected: protectedBranch, version: 'v', head: version({ name: 'Aruna', email: '' }) }) as DatasetBranch
     const names = visibleBranches([branch('aruna', true), branch('draft/b', false), branch('main', true), branch('draft/a', false)])
       .map((entry) => entry.name)
-    expect(names).toEqual(['main', 'draft/a', 'draft/b'])
+    expect(names).toEqual(['main', 'draft/a', 'draft/b', 'aruna'])
   })
 
-  it('calls the live line the current version', () => {
-    const main = { name: 'main', protected: true, version: 'v', head: version({ name: 'Aruna', email: '' }) } as DatasetBranch
-    expect(branchLabel(main)).toBe('Current version')
+  it('names main and the snapshot branch', () => {
+    expect(branchLabel('main')).toBe('main (current version)')
+    expect(branchLabel('aruna')).toBe('Snapshots by Aruna')
+    expect(branchLabel('draft/a')).toBe('draft/a')
   })
 })
 
@@ -85,5 +86,30 @@ describe('writeMessage', () => {
     expect(writeMessage(new ApiError(409, 'exists', 'exists'))).toBe('A branch or tag with this name already exists.')
     expect(writeMessage(new ApiError(400, 'Invalid branch name', 'refused'))).toBe('Invalid branch name')
     expect(writeMessage(new ApiError(403, 'forbidden'))).toBe('You do not have write access to this dataset.')
+    expect(writeMessage(new ApiError(400, 'refs/heads/draft clashes with refs/heads/draft/a', 'refused'))).toBe('This name cannot be used: it clashes with the branch draft/a.')
+  })
+})
+
+describe('mergePreview', () => {
+  const change = (properties: Array<[string, unknown[], unknown[]]>) => ({
+    from: 'base',
+    to: 'side',
+    files: [],
+    entities: [{ id: './', label: 'Dataset', change: 'changed' as const, properties: properties.map(([name, before, after]) => ({ name, before, after })) }],
+  })
+
+  it('shows the target value now and counts values both sides changed', () => {
+    const own = change([['name', ['Old'], ['Draft']], ['description', ['A'], ['B']], ['license', [], ['CC0']]])
+    const theirs = change([['name', ['Old'], ['Main']], ['description', ['A'], ['B']]])
+    const preview = mergePreview(own, theirs)
+    expect(preview.clashes).toBe(1)
+    expect(preview.entities?.[0]?.properties.map((row) => [row.name, row.before, row.after, row.both])).toEqual([
+      ['name', ['Main'], ['Draft'], true],
+      ['license', ['no value'], ['CC0'], false],
+    ])
+  })
+
+  it('stays unknown when a side has no readable metadata', () => {
+    expect(mergePreview({ ...change([]), entities: null }, change([])).entities).toBeNull()
   })
 })

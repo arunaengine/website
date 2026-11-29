@@ -24,13 +24,17 @@ import {
   type JobState,
   type JobStatusResponse,
 } from '@/lib/jobs'
-import { relativeTime, truncateMiddle } from '@/lib/utils'
+import { BUILD_KIND } from '@/lib/applets/builds'
+import { formatCount } from '@/lib/formatCount'
+import { STATE_WORDS } from '@/lib/terms'
+import { relativeTime } from '@/lib/utils'
 import { ChevronRight, ListTodo } from '@lucide/vue'
 
 // System-jobs section of the unified Compute view. ComputeView gates the
 // feature flag and sign-in, but useJobsList tracks the session itself so a late
 // or lost login never strands the list in its pre-fetch state.
-const props = defineProps<{ refreshRevision?: number; inPlace?: boolean }>()
+// `runs` false leaves out tool runs and notebook sessions, for a page that lists them apart.
+const props = withDefaults(defineProps<{ refreshRevision?: number; inPlace?: boolean; runs?: boolean }>(), { refreshRevision: undefined, runs: true })
 const router = useRouter()
 const route = useRoute()
 
@@ -45,9 +49,13 @@ function openJob(job: JobStatusResponse) {
   if (props.inPlace) void router.push({ query: { ...route.query, job: job.job_id } })
   else void router.push({ name: 'job', params: { jobId: job.job_id } })
 }
+// The node that holds the open job, as the address names it; none is the connected node.
+const openJobNode = computed(() => (props.inPlace && typeof route.query.node === 'string' && route.query.node ? route.query.node : null))
+// A job record names no applet; the draft that opens its build says so in the address.
+const openJobLabel = computed(() => (props.inPlace && route.query.build === '1' ? BUILD_KIND : null))
 function closeJob() {
-  if (props.inPlace) void router.push({ query: { ...route.query, job: undefined } })
-  else void router.push({ name: 'compute', query: { tab: 'jobs' } })
+  if (props.inPlace) void router.push({ query: { ...route.query, job: undefined, node: undefined, build: undefined } })
+  else void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-jobs' })
 }
 
 // Each node lists only the jobs it runs, such as the imports of the buckets it holds.
@@ -59,29 +67,36 @@ const list = useJobsList({
     .map((node) => ({ baseUrl: node.apiBase!, token: authToken.value })),
 })
 const {
-  jobs,
+  jobs: listed,
   listState,
   listError,
   hasMore,
   remoteFailed,
+  failedBases,
   loadingMore,
   moreError,
   lastPollError,
 } = list
 
+const jobs = computed(() => (props.runs ? listed.value : listed.value.filter((job) => job.kind !== 'execution')))
+// The nodes that did not answer, by name; a count stays for those missed on a later page.
+const unanswered = computed(() => failedBases.value.map((base) => realmNodes.value.find((node) => node.apiBase === base)?.name ?? realmNodes.value.find((node) => node.apiBase === base)?.label ?? 'A node'))
+
 // Grouped state chips over the loaded list (the tasks-panel treatment).
-type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled'
+type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled' | 'unknown'
 const GROUP_STATES: Record<Exclude<StateGroup, 'all'>, JobState[]> = {
   active: ['queued', 'awaiting_key', 'claimed', 'preparing', 'ready', 'running', 'cancelling'],
   done: ['succeeded'],
-  failed: ['failed', 'indeterminate'],
+  failed: ['failed', 'not_run'],
   cancelled: ['cancelled'],
+  unknown: ['indeterminate'],
 }
 const GROUP_LABELS: Record<Exclude<StateGroup, 'all'>, string> = {
-  active: 'Active',
-  done: 'Succeeded',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
+  active: STATE_WORDS.active,
+  done: STATE_WORDS.completed,
+  failed: STATE_WORDS.failed,
+  cancelled: STATE_WORDS.cancelled,
+  unknown: STATE_WORDS.unknown,
 }
 const stateGroup = ref<StateGroup>('all')
 
@@ -97,11 +112,12 @@ const emptyGroupLabel = computed(() => {
   return group === 'all' ? '' : `${GROUP_LABELS[group].toLowerCase()} `
 })
 const chipOptions = computed(() => [
-  { value: 'all', label: 'All', count: jobs.value.length },
+  // While a node does not answer, a count would be too low, so the chips show none.
+  { value: 'all', label: 'All', count: remoteFailed.value ? undefined : jobs.value.length },
   ...(Object.keys(GROUP_LABELS) as Array<Exclude<StateGroup, 'all'>>).map((group) => ({
     value: group,
     label: GROUP_LABELS[group],
-    count: jobs.value.filter((job) => inGroup(job, group)).length,
+    count: remoteFailed.value ? undefined : jobs.value.filter((job) => inGroup(job, group)).length,
   })),
 ])
 
@@ -133,7 +149,8 @@ onMounted(() => void list.load())
     </p>
 
     <Notice v-if="painted && listState === 'ready' && remoteFailed" tone="warning">
-      {{ remoteFailed }} {{ remoteFailed === 1 ? 'node' : 'nodes' }} did not answer, so their system jobs are missing.
+      <template v-if="unanswered.length === remoteFailed">{{ unanswered.join(', ') }} did not answer, so {{ unanswered.length === 1 ? 'its' : 'their' }} system jobs are missing.</template>
+      <template v-else>{{ remoteFailed }} {{ remoteFailed === 1 ? 'node' : 'nodes' }} did not answer, so their system jobs are missing.</template>
       <button type="button" class="text-primary hover:underline" @click="reload">Retry</button>
     </Notice>
     <ListSkeleton v-if="!painted" header :rows="5" label="Loading system jobs" />
@@ -154,8 +171,9 @@ onMounted(() => void list.load())
       title="Sign in to see the system jobs a node runs for your account."
     />
 
+    <!-- With no job read and a node that did not answer, the notice above says all that is known. -->
     <ListShell
-      v-else
+      v-else-if="!(remoteFailed && shellState === 'empty')"
       :state="shellState"
       :error="listError || 'The system jobs could not be listed.'"
       :empty-title="remoteFailed ? 'No system jobs found' : 'No system jobs yet'"
@@ -182,33 +200,35 @@ onMounted(() => void list.load())
           <tr>
             <th class="px-5 py-2 text-left font-semibold">Kind</th>
             <th class="px-5 py-2 text-left font-semibold">State</th>
-            <th class="px-5 py-2 text-left font-semibold">Progress</th>
+            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Progress</th>
             <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Attempts</th>
-            <th class="px-5 py-2 text-left font-semibold">Created</th>
+            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Created</th>
             <th class="hidden px-5 py-2 text-left font-semibold md:table-cell">Updated</th>
             <th class="px-5 py-2"></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="job in visibleJobs" :key="job.job_id" class="border-t border-border hover:bg-muted/40">
+          <!-- The whole row opens the details with the pointer; the button in the first cell is for the keyboard. -->
+          <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer border-t border-border hover:bg-muted/40" data-job-row @click="openJob(job)">
             <td class="px-5 py-2.5">
               <button
                 type="button"
                 class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                :aria-label="`Open ${jobLabel(job)} ${job.job_id}`"
-                @click="openJob(job)"
+                :aria-label="`Open ${jobLabel(job)}, started ${relativeTime(job.created_at)}`"
+                @click.stop="openJob(job)"
               >
                 <span class="font-medium text-foreground">{{ jobLabel(job) }}</span>
-                <span class="block font-mono text-xs text-muted-foreground" :title="job.job_id">{{ truncateMiddle(job.job_id) }}</span>
+                <!-- What it works on, where the record names it; the ID is in the details. -->
+                <span v-if="job.workspace_bucket" class="block truncate text-xs text-muted-foreground" :title="job.workspace_bucket">In {{ job.workspace_bucket }}</span>
               </button>
             </td>
             <td class="px-5 py-2.5">
               <div class="flex items-center gap-1.5">
                 <JobStateBadge :state="job.state" />
-                <Badge v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">cancelling</Badge>
+                <Badge v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">canceling</Badge>
               </div>
             </td>
-            <td class="px-5 py-2.5">
+            <td class="hidden px-5 py-2.5 sm:table-cell">
               <div class="min-w-[8rem] max-w-[14rem] space-y-1">
                 <Progress
                   v-if="jobProgressPercent(job.progress) !== null"
@@ -220,7 +240,7 @@ onMounted(() => void list.load())
               </div>
             </td>
             <td class="hidden px-5 py-2.5 text-xs text-muted-foreground sm:table-cell">{{ job.attempts }}</td>
-            <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="job.created_at">
+            <td class="hidden px-5 py-2.5 text-xs text-muted-foreground sm:table-cell" :title="job.created_at">
               {{ relativeTime(job.created_at) }}
             </td>
             <td class="hidden px-5 py-2.5 text-xs text-muted-foreground md:table-cell" :title="job.updated_at">
@@ -233,9 +253,10 @@ onMounted(() => void list.load())
         </tbody>
       </table>
 
-      <template v-if="hasMore || moreError" #footer>
+      <template v-if="hasMore || moreError || remoteFailed" #footer>
         <div class="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" :disabled="loadingMore" :aria-busy="loadingMore" @click="list.loadMore()">
+          <span v-if="remoteFailed" class="text-xs tabular-nums text-muted-foreground" data-jobs-count>{{ formatCount(visibleJobs.length) }} of an unknown number of system jobs</span>
+          <Button v-if="hasMore || moreError" variant="ghost" size="sm" :disabled="loadingMore" :aria-busy="loadingMore" @click="list.loadMore()">
             <Spinner v-if="loadingMore" label="Loading more system jobs" class="text-current" /> Load more
           </Button>
           <span v-if="moreError" class="text-xs text-destructive">{{ moreError }}</span>
@@ -245,7 +266,10 @@ onMounted(() => void list.load())
 
     <JobDetailPanel
       v-if="openJobId"
+      :key="`${openJobNode ?? ''}:${openJobId}`"
       :job-id="openJobId"
+      :node-id="openJobNode"
+      :label="openJobLabel"
       :open="!!openJobId"
       @update:open="(v) => !v && closeJob()"
       @changed="reload"

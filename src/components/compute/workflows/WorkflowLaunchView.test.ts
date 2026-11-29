@@ -1,0 +1,599 @@
+import { computed, defineComponent, effectScope, h, reactive, ref } from 'vue'
+import * as VueRuntime from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import type { ApiClientOptions } from '@/lib/api/client'
+
+const sessionEpoch = ref(1)
+const device = { baseUrl: 'http://127.0.0.1:7100/api/v1', token: 'device' }
+const runTarget = (() => {
+  const target = ref<'realm' | 'local'>('realm')
+  const available = ref(true)
+  const local = computed(() => available.value && target.value === 'local')
+  return { target, available, local, localClient: computed(() => (local.value ? device : null)), compute: ref(null) }
+})()
+
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, myGroups: ref([{ id: 'g1', name: 'Lab one' }]) }) }))
+vi.mock('@/composables/aruna/state', () => ({
+  nodeClientReady: vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' })),
+}))
+vi.mock('@/composables/useRunTarget', () => ({ useRunTarget: () => runTarget }))
+vi.mock('@/composables/aruna/storage', () => ({ listBucketObjects: vi.fn() }))
+vi.mock('@/lib/api/workflows', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/workflows')>()),
+  getWorkflow: vi.fn(),
+  listWorkflowVersions: vi.fn(),
+  getWorkflowSchema: vi.fn(),
+  planWorkflowRun: vi.fn(),
+  startWorkflowRun: vi.fn(),
+  listWorkflowRuns: vi.fn(),
+  getWorkflowRunSnapshot: vi.fn(),
+}))
+const Storage = await import('@/composables/aruna/storage')
+
+const Api = await import('@/lib/api/workflows')
+const Launch = await import('@/composables/useWorkflowLaunch')
+const Handoff = await import('@/composables/useWorkflowLaunchContext')
+
+// Reads are required and pick the node; the reference is optional and may sit elsewhere.
+const SCHEMA = {
+  type: 'object',
+  required: ['reads'],
+  properties: {
+    reads: { type: 'string', format: 'file-path', title: 'Reads' },
+    reference: { type: 'string', format: 'file-path', title: 'Reference' },
+    threads: { type: 'integer', default: 4 },
+  },
+}
+const pin = (bucket: string, node: string) => ({ bucket, key: `${bucket}/sample.fastq.gz`, version_id: `v-${bucket}`, source_node_id: node })
+const run = { run_id: 'R1', group_id: 'g1', workflow_id: 'wf-1', version: '2', state: 'queued' as const }
+const settle = async () => {
+  for (let index = 0; index < 20; index++) await Promise.resolve()
+}
+const clientOf = (call: unknown[]) => (call.find((arg) => Boolean(arg) && typeof arg === 'object' && 'baseUrl' in (arg as object)) as ApiClientOptions).baseUrl
+
+function mountLaunch(
+  handoff: import('@/composables/useWorkflowLaunchContext').LaunchHandoff | null = null,
+  extra: Partial<import('@/composables/useWorkflowLaunch').LaunchOptions> = {},
+) {
+  const scope = effectScope()
+  const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId: ref('wf-1'), version: ref(''), groupId: ref('g1'), handoff, ...extra }))!
+  return { launch, scope }
+}
+
+beforeEach(() => {
+  sessionEpoch.value = 1
+  runTarget.target.value = 'realm'
+  runTarget.available.value = true
+  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'wf-1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '2' })
+  vi.mocked(Api.listWorkflowVersions).mockResolvedValue({ items: [{ workflow_id: 'wf-1', version: '2', language: 'uwe' }], next_cursor: null, total: null })
+  vi.mocked(Api.getWorkflowSchema).mockResolvedValue(SCHEMA)
+  vi.mocked(Api.planWorkflowRun).mockResolvedValue({ complete: true, tasks: [], diagnostics: [] })
+  vi.mocked(Api.startWorkflowRun).mockResolvedValue(run)
+  vi.mocked(Api.listWorkflowRuns).mockResolvedValue({ items: [], next_cursor: null, total: null })
+  vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [], prefixes: [] } as never)
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.clearAllMocks()
+})
+
+describe('starting a workflow run', () => {
+  it('plans and starts on the node that holds the first required input, never the connected node', async () => {
+    vi.useFakeTimers()
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.values.value).toEqual({ threads: 4 })
+
+    launch.bind('/reference', [pin('refs', 'node-3')], false)
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    expect(launch.routeNode.value).toBe('node-2')
+    expect(launch.output.value).toEqual({ bucket: 'reads', prefix: 'results/', nodeId: 'node-2' })
+
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(Api.planWorkflowRun).toHaveBeenCalledTimes(1)
+    expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe('https://node-2.test/api/v1')
+
+    const started = await launch.submit()
+    const [body, key, client] = vi.mocked(Api.startWorkflowRun).mock.calls[0]
+    expect(client.baseUrl).toBe('https://node-2.test/api/v1')
+    expect(typeof key).toBe('string')
+    expect(key.length).toBeGreaterThan(8)
+    expect(body.inputs).toEqual({ '/reference': pin('refs', 'node-3'), '/reads': pin('reads', 'node-2') })
+    expect(body.values).toEqual({ threads: 4, reference: 's3://refs/refs/sample.fastq.gz', reads: 's3://reads/reads/sample.fastq.gz' })
+    expect(body.provenance).toEqual({ crate: true })
+    expect(started).toEqual({ run, node: 'node-2', local: false })
+    scope.stop()
+  })
+
+  it('sends the same Idempotency-Key again for the same request, and a new one once it changes', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    vi.mocked(Api.startWorkflowRun).mockRejectedValueOnce(new TypeError('network'))
+
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toContain('does not start a second run')
+    await launch.submit()
+    launch.setField('/threads', 8)
+    await launch.submit()
+
+    const keys = vi.mocked(Api.startWorkflowRun).mock.calls.map(([, key]) => key)
+    expect(keys[0]).toBe(keys[1])
+    expect(keys[2]).not.toBe(keys[0])
+    scope.stop()
+  })
+
+  it('refuses a results dataset while no output bucket is chosen', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    launch.chooseOutput({ bucket: '', prefix: '', nodeId: null })
+    launch.dataset.value = { ...launch.dataset.value, enabled: true, name: 'Counts', description: 'Read counts' }
+    await settle()
+
+    expect(launch.datasetProblem.value).toBe('Choose a bucket for the results dataset.')
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe('Choose a bucket for the results dataset.')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('refuses to start while a required value is missing and shows it at its field', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe('Fill in the required values first.')
+    expect(launch.byField.value.get('/reads')?.[0].message).toBe('Reads is required.')
+    expect(launch.planState.value).toBe('incomplete')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('shows the node check at the field its pointer names', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.planWorkflowRun).mockResolvedValue({ complete: true, tasks: [], diagnostics: [{ message: 'must be at most 64', instance_path: '/threads', keyword: 'maximum' }] })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+
+    expect(launch.byField.value.get('/threads')?.[0].message).toBe('must be at most 64')
+    scope.stop()
+  })
+
+  it('plans and starts a run on this computer through the device API', async () => {
+    vi.useFakeTimers()
+    runTarget.target.value = 'local'
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+
+    expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe(device.baseUrl)
+    const started = await launch.submit()
+    expect(vi.mocked(Api.startWorkflowRun).mock.calls[0][2]).toBe(device)
+    expect(started?.local).toBe(true)
+    scope.stop()
+  })
+})
+
+// ── Filling from an earlier run ──────────────────────────────────────────────
+
+const READS = { bucket: 'reads', key: 'run/S1.fastq.gz', version_id: 'v-old', source_node_id: 'node-2' }
+const earlierRun = (patch: Record<string, unknown> = {}) => ({
+  run_id: 'R0', group_id: 'g1', workflow_id: 'wf-1', version: '2', state: 'failed' as const, node_id: 'node-4', created_at: '2026-11-20T08:00:00Z',
+  values: { threads: 9, reads: 's3://reads/run/S1.fastq.gz', retired: true },
+  inputs: { '/reads': READS, '/gone_field': { bucket: 'old', key: 'x.bam', version_id: 'v-x', source_node_id: 'node-2' } },
+  output: { bucket: 'results', prefix: 'drought/', node_id: 'node-5' },
+  steps: [], outputs: [],
+  ...patch,
+})
+
+describe('Run again fills the launch page from the run', () => {
+  it('takes the run\'s values, its pinned inputs as they were and its results place; nothing starts', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
+    vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [{ key: READS.key }], prefixes: [] } as never)
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+
+    expect(clientOf(vi.mocked(Api.getWorkflowRunSnapshot).mock.calls[0])).toBe('https://node-4.test/api/v1')
+    expect(launch.values.value.threads).toBe(9)
+    expect(launch.bindings.value).toEqual({ '/reads': READS })
+    expect(launch.output.value).toEqual({ bucket: 'results', prefix: 'drought/', nodeId: 'node-5' })
+    expect(launch.filledFrom.value?.lost).toEqual(['Retired'])
+    // The input whose field this version lacks is named, never dropped silently.
+    expect(launch.filledFrom.value?.left).toEqual(['s3://old/x.bam'])
+    expect(launch.gone.value).toEqual([])
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('marks an input its bucket no longer lists and refuses to start with it', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+
+    expect(launch.gone.value).toContain('s3://reads/run/S1.fastq.gz')
+    expect(launch.bindings.value['/reads']).toEqual(READS)
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe('Remove the inputs that are no longer found first.')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('keeps an input unknown, not gone, when its listing fails', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
+    vi.mocked(Storage.listBucketObjects).mockRejectedValue(new Error('node down'))
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+
+    expect(launch.gone.value).toEqual([])
+    expect(launch.unchecked.value).toContain('s3://reads/run/S1.fastq.gz')
+    scope.stop()
+  })
+
+  it('says so and shows the defaults when the run cannot be read or belongs to another workflow', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ workflow_id: 'wf-other' }))
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: null }) })
+    await settle()
+
+    expect(launch.fillError.value).toContain('could not be read here')
+    expect(launch.values.value).toEqual({ threads: 4 })
+    expect(launch.bindings.value).toEqual({})
+    scope.stop()
+  })
+})
+
+describe('versions on the launch page', () => {
+  it('shows the newest version and says so when the address names one the workflow lacks', async () => {
+    const scope = effectScope()
+    const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId: ref('wf-1'), version: ref('9'), groupId: ref('g1') }))!
+    await settle()
+
+    expect(launch.unknownVersion.value).toBe('9')
+    expect(vi.mocked(Api.getWorkflowSchema).mock.calls[0][1]).toBe('2')
+    scope.stop()
+  })
+
+  it('keeps the values and inputs that still fit when the version changes, and names the rest', async () => {
+    vi.mocked(Api.listWorkflowVersions).mockResolvedValue({ items: [{ workflow_id: 'wf-1', version: '2', language: 'uwe' }, { workflow_id: 'wf-1', version: '1', language: 'uwe' }], next_cursor: null, total: null })
+    const version = ref('')
+    const scope = effectScope()
+    const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId: ref('wf-1'), version, groupId: ref('g1') }))!
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    launch.bind('/reference', [pin('refs', 'node-3')], false)
+    launch.setField('/threads', 12)
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { reads: SCHEMA.properties.reads, threads: SCHEMA.properties.threads } })
+    version.value = '1'
+    await settle()
+
+    expect(launch.values.value.threads).toBe(12)
+    expect(launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
+    expect(launch.versionNote.value).toEqual({ version: '1', lost: ['Reference'], left: ['s3://refs/refs/sample.fastq.gz'] })
+    scope.stop()
+  })
+})
+
+describe('the settings of an earlier run', () => {
+  it('lists the ended runs of this workflow from every node, newest first, and fills only the settings', async () => {
+    vi.mocked(Api.listWorkflowRuns).mockImplementation(async (query, client) => ({
+      items: (client.baseUrl ?? '').includes('node-4')
+        ? [{ ...earlierRun(), run_id: 'R1', created_at: '2026-11-22T08:00:00Z', state: 'succeeded' as const }, { ...earlierRun(), run_id: 'R2', state: 'running' as const }]
+        : [{ ...earlierRun(), run_id: 'R0' }, { ...earlierRun(), run_id: 'R9', workflow_id: query.workflow_id === 'wf-1' ? 'wf-1' : 'x' }].filter((entry) => entry.run_id === 'R0'),
+      next_cursor: null,
+      total: null,
+    }))
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ run_id: 'R1', values: { threads: 16, reads: 's3://elsewhere/a.fq' } }))
+    const { launch, scope } = mountLaunch(null, { otherNodes: ref(['node-4']) })
+    await settle()
+
+    expect(vi.mocked(Api.listWorkflowRuns).mock.calls[0][0]).toEqual({ workflow_id: 'wf-1', group_id: 'g1', limit: 50 })
+    expect(launch.earlier.value.map((entry) => entry.run.run_id)).toEqual(['R1', 'R0'])
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await launch.fillSettings('R1')
+    expect(clientOf(vi.mocked(Api.getWorkflowRunSnapshot).mock.calls[0])).toBe('https://node-4.test/api/v1')
+    expect(launch.values.value.threads).toBe(16)
+    expect(launch.values.value.reads).toBe('s3://reads/reads/sample.fastq.gz')
+    expect(launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
+    expect(launch.filledFrom.value).toMatchObject({ withInputs: false, kept: ['Threads'] })
+    scope.stop()
+  })
+})
+
+// ── Starting from picked data ────────────────────────────────────────────────
+
+type Item = import('@/lib/workflows/launchMatch').LaunchItem
+const file = (key: string, node: string, bucket = 'reads'): Item => ({ kind: 'file', bucket, key, version_id: `v-${key}`, source_node_id: node })
+const handoffOf = (items: Item[], epoch = 1) => ({ workflowId: 'wf-1', epoch, origin: 'data' as const, groupId: 'g1', items })
+const exact = (item: Item) => ({ bucket: item.bucket, key: item.key, version_id: item.version_id, source_node_id: item.source_node_id })
+
+describe('starting a run from Data or a dataset', () => {
+  it('binds a picked file with its exact version and plans and starts on the node that holds it', async () => {
+    vi.useFakeTimers()
+    const reads = file('run/S1.fastq.gz', 'node-3')
+    const { launch, scope } = mountLaunch(handoffOf([reads]))
+    await settle()
+
+    expect(launch.bindings.value).toEqual({ '/reads': exact(reads) })
+    expect(launch.values.value.reads).toBe('s3://reads/run/S1.fastq.gz')
+    expect(launch.routeNode.value).toBe('node-3')
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe('https://node-3.test/api/v1')
+    await launch.submit()
+    const [body, , client] = vi.mocked(Api.startWorkflowRun).mock.calls[0]
+    expect(client.baseUrl).toBe('https://node-3.test/api/v1')
+    expect(body.inputs).toEqual({ '/reads': exact(reads) })
+    scope.stop()
+  })
+
+  it('puts many files of a format on the list field that takes it and one FASTA on its own field', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: {
+        alignments: { type: 'array', items: { type: 'string', format: 'file-path', fileFormat: 'edam:format_2572' } },
+        reference: { type: 'string', format: 'file-path', fileFormat: 'http://edamontology.org/format_1929' },
+        outdir: { type: 'string', format: 'directory-path' },
+      },
+    })
+    const first = file('a.bam', 'node-2')
+    const second = file('b.bam', 'node-2')
+    const fasta = file('ref/genome.fa', 'node-2', 'refs')
+    const folder: Item = { kind: 'folder', bucket: 'reads', key: 'out/', version_id: '', source_node_id: 'node-2' }
+    const notes = file('notes.txt', 'node-2')
+    const { launch, scope } = mountLaunch(handoffOf([first, fasta, second, folder, notes]))
+    await settle()
+
+    expect(launch.bindings.value).toEqual({
+      '/alignments': [exact(first), exact(second)],
+      '/reference': exact(fasta),
+      '/outdir': exact(folder),
+    })
+    expect(launch.unmatched.value.map((item) => item.key)).toEqual(['notes.txt'])
+    scope.stop()
+  })
+
+  it('offers picked FASTQ files as a sample sheet and binds the written sheet with the reads it names', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      required: ['input'],
+      properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', title: 'Samples' } },
+    })
+    const mates = [file('S1_R1.fastq.gz', 'node-2'), file('S1_R2.fastq.gz', 'node-2')]
+    const { launch, scope } = mountLaunch(handoffOf(mates))
+    await settle()
+
+    expect(launch.bindings.value).toEqual({})
+    expect(launch.sheetOffer.value).toEqual({ pointer: '/input', files: mates.map(exact) })
+    const sheet = { bucket: 'reads', key: 'samplesheet.csv', version_id: 'v-sheet', source_node_id: 'node-2' }
+    launch.bindSheet('/input', sheet, mates.map(exact))
+    await settle()
+    expect(launch.sheetOffer.value).toBeNull()
+    expect(launch.bindings.value).toEqual({ '/input': [sheet, ...mates.map(exact)] })
+    expect(launch.values.value.input).toBe('s3://reads/samplesheet.csv')
+    expect(launch.routeNode.value).toBe('node-2')
+    scope.stop()
+  })
+
+  it('ignores picks of an earlier session', async () => {
+    const { launch, scope } = mountLaunch(handoffOf([file('S1.fastq.gz', 'node-2')], 0))
+    await settle()
+    expect(launch.bindings.value).toEqual({})
+    expect(launch.routeNode.value).toBeNull()
+    scope.stop()
+  })
+})
+
+describe('the handoff between pages', () => {
+  it('hands the picks to the launch of the same workflow once, and to no other', () => {
+    const handoff = Handoff.useWorkflowLaunchContext()
+    const items = [file('S1.fastq.gz', 'node-2')]
+    handoff.stash('wf-1', items, 'dataset', 'g1')
+    items[0].version_id = 'changed later'
+    expect(handoff.take('wf-1')?.items).toEqual([file('S1.fastq.gz', 'node-2')])
+    expect(handoff.take('wf-1')).toBeNull()
+
+    handoff.stash('wf-2', items, 'data')
+    expect(handoff.take('wf-1')).toBeNull()
+    expect(handoff.take('wf-2')).toBeNull()
+  })
+
+  it('drops the picks when the session changes', async () => {
+    const handoff = Handoff.useWorkflowLaunchContext()
+    handoff.stash('wf-1', [file('S1.fastq.gz', 'node-2')], 'data')
+    sessionEpoch.value = 2
+    await settle()
+    expect(handoff.held.value).toBeNull()
+    expect(handoff.take('wf-1')).toBeNull()
+  })
+})
+
+// ── The page ─────────────────────────────────────────────────────────────────
+
+const Plain = (tag: string) => defineComponent({
+  inheritAttrs: false,
+  setup: (_, { attrs, slots }) => () => h(tag, attrs, Object.values(slots).map((slot) => slot?.())),
+})
+const Toggle = defineComponent({
+  props: { modelValue: String, options: Array },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('div', (props.options as Array<{ value: string; label: string }>).map((option) =>
+    h('button', { 'aria-pressed': option.value === props.modelValue, onClick: () => emit('update:modelValue', option.value) }, option.label))),
+})
+const Empty = defineComponent(() => () => null)
+const sheetDialog: { props: Record<string, unknown> | null } = { props: null }
+const SheetDialog = defineComponent({
+  props: { open: Boolean, field: Object, files: Array, groupId: String },
+  setup: (props) => () => {
+    sheetDialog.props = { ...props }
+    return h('section', { 'data-sheet-dialog': '' })
+  },
+})
+const sync = { load: vi.fn(), state: ref('ready'), status: ref({ realmReachable: false }) }
+const memberGroups = ref<Array<{ group_id: string; writes: boolean }>>([])
+const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
+const router = { push: vi.fn(), replace: vi.fn() }
+
+// What the Desk's Start window handed to this launch page; null for a page opened in another way.
+const desk: { taken: { items: Item[]; left: Array<{ name: string; reason: string }> } | null } = { taken: null }
+const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': { useRoute: () => route, useRouter: () => router },
+  '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),
+  '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/ErrorPanel.vue': moduleDefault(Plain('div')),
+  '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/OptionToggle.vue': moduleDefault(Toggle),
+  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
+  '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
+  '@/components/ui/Select.vue': moduleDefault(Empty),
+  '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/OutputTargetCard.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/SampleSheetPreviewDialog.vue': moduleDefault(SheetDialog),
+  '@/components/compute/workflows/SchemaForm.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/WorkflowPlanPreview.vue': moduleDefault(Empty),
+  '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/useAruna': await import('@/composables/useAruna'),
+  '@/composables/useDeviceSync': { useDeviceSync: () => sync },
+  '@/composables/useWorkflowLaunch': Launch,
+  '@/composables/useWorkflowLaunchContext': Handoff,
+  '@/components/workbench/launch': { fileName: (item: Item) => `${item.bucket}/${item.key}`, useLaunchFiles: () => ({ take: () => desk.taken }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: ref([]), displayName: (id: string) => id }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: memberGroups, canWrite: (id: string) => memberGroups.value.some((group) => group.group_id === id && group.writes) }) },
+  '@/lib/api/workflows': { languageLabel: (language: string) => language },
+  '@/lib/formatCount': await import('@/lib/formatCount'),
+  '@/lib/utils': await import('@/lib/utils'),
+  '@/lib/workflows/runFill': await import('@/lib/workflows/runFill'),
+  '@/lib/workflows/runState': await import('@/lib/workflows/runState'),
+  '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
+  '@/lib/desktop': { isDesktop: () => true },
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+})
+
+const runButton = (root: HostNode) => nodes(root).find((node) => node.tag === 'button' && content(node).trim() === 'Run')!
+const offline = (root: HostNode) => nodes(root).some((node) => node.props['data-offline'] !== undefined)
+
+describe('the launch page in the desktop', () => {
+  it('keeps Run off while a required value is missing', async () => {
+    runTarget.target.value = 'local'
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('warns that a realm run cannot start offline, and runs on this computer instead', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ ...SCHEMA, required: [] })
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+
+    expect(sync.load).toHaveBeenCalled()
+    expect(offline(mounted.root)).toBe(true)
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+
+    const local = nodes(mounted.root).find((node) => node.tag === 'button' && content(node) === 'This computer')!
+    ;(local.props.onClick as () => void)()
+    await flush()
+    expect(runTarget.local.value).toBe(true)
+    expect(offline(mounted.root)).toBe(false)
+    expect(runButton(mounted.root).props.disabled).toBe(false)
+    mounted.app.unmount()
+  })
+})
+
+describe('the group of a launch', () => {
+  it('names the group the run belongs to', async () => {
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+
+    const line = nodes(mounted.root).find((node) => node.props['data-group'] !== undefined)!
+    expect(content(line).replace(/\s+/g, ' ').trim()).toBe('Group: Lab one')
+    mounted.app.unmount()
+  })
+})
+
+describe('a member who may only read', () => {
+  it('gets no Run and one line why, and only once the group roles are known', async () => {
+    memberGroups.value = []
+    let mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root)).toBeDefined()
+    mounted.app.unmount()
+
+    memberGroups.value = [{ group_id: 'g1', writes: false }]
+    mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root)).toBeUndefined()
+    const line = nodes(mounted.root).find((node) => node.props['data-read-only'] !== undefined)!
+    expect(content(line)).toContain('You may read this workflow but not start runs in Lab one.')
+    memberGroups.value = []
+    mounted.app.unmount()
+  })
+})
+
+describe('the launch page with picked FASTQ files', () => {
+  it('offers the sample sheet and opens its review for the sheet field', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', title: 'Samples' } },
+    })
+    const mates = [file('S1_R1.fq.gz', 'node-2'), file('S1_R2.fq.gz', 'node-2')]
+    Handoff.useWorkflowLaunchContext().stash('wf-1', mates, 'data')
+    sheetDialog.props = null
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+
+    const offer = nodes(mounted.root).find((node) => node.props['data-sheet-offer'] !== undefined)!
+    expect(content(offer)).toContain('2 picked FASTQ files fit Samples as a sample sheet.')
+    const review = nodes(offer).find((node) => node.tag === 'button' && content(node).includes('Review sample sheet'))!
+    ;(review.props.onClick as () => void)()
+    await flush()
+    // Read through a cast: the reset above narrows the field to null for the checker.
+    const opened = sheetDialog.props as Record<string, unknown> | null
+    expect(opened?.open).toBe(true)
+    expect((opened?.field as { pointer: string }).pointer).toBe('/input')
+    expect(opened?.files).toEqual(mates.map(exact))
+    mounted.app.unmount()
+  })
+})
+
+describe('the launch page opened from the Start window', () => {
+  const notices = (root: HostNode, key: string) => nodes(root).filter((node) => node.props[key] !== undefined)
+
+  it('names each selected file it does not use with its reason, and a page opened otherwise counts them as before', async () => {
+    // Reads and Reference take one file each, so the third is not used.
+    const picks = [file('S1.fastq', 'node-2'), file('S2.fastq', 'node-2'), file('more.fastq', 'node-2')]
+    desk.taken = { items: picks, left: [{ name: 'raw/gone.fastq', reason: 'It is no longer found.' }] }
+    Handoff.useWorkflowLaunchContext().stash('wf-1', picks, 'data')
+    let mounted = await mountApp(view)
+    await settle()
+    await flush()
+    const left = notices(mounted.root, 'data-desk-left')
+    expect(left).toHaveLength(1)
+    expect(left[0]!.props.lines).toEqual(['raw/gone.fastq: It is no longer found.', 'reads/more.fastq: No input of this workflow takes it.'])
+    expect(notices(mounted.root, 'data-unmatched')).toHaveLength(0)
+    mounted.app.unmount()
+
+    desk.taken = null
+    Handoff.useWorkflowLaunchContext().stash('wf-1', picks, 'data')
+    mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(notices(mounted.root, 'data-desk-left')).toHaveLength(0)
+    expect(content(notices(mounted.root, 'data-unmatched')[0]!)).toContain('1 picked item fits no input of this workflow.')
+    mounted.app.unmount()
+  })
+})

@@ -95,7 +95,7 @@ describe('personal statistics tiles', () => {
 
     expect(text).toContain('Storage 9 KiB total 6 KiB stored 3 KiB referenced')
     expect(await renderToString(createSSRApp(MyStatsCards))).toContain('aria-label="Stored data counts against quotas. Referenced data stays at its source."')
-    expect(text).toContain('Objects 12 3 buckets')
+    expect(text).toContain('Files 12 3 buckets')
     expect(text).not.toContain('at least')
   })
 
@@ -109,7 +109,7 @@ describe('personal statistics tiles', () => {
 
     const text = await renderedText()
 
-    expect(text).toMatch(/Objects 1 1 bucket$/)
+    expect(text).toMatch(/Files 1 1 bucket$/)
   })
 
   it('shows a lower bound when a bucket could not be read', async () => {
@@ -175,7 +175,7 @@ describe('personal statistics tiles', () => {
     expect(await renderedText()).toContain('2 buckets 1 database')
   })
 
-  it('opens Data from the Objects card', async () => {
+  it('opens Data from the Files card', async () => {
     aruna.myGroups.value = [{ id: 'link-1', name: 'Alpha' }]
     aruna.getGroupUsage.mockResolvedValue(usage())
     aruna.searchBuckets.mockResolvedValue(listing([hit('a', 'n1', 'link-1')]))
@@ -184,7 +184,7 @@ describe('personal statistics tiles', () => {
     await useReachableUsage().load()
     const html = await renderToString(createSSRApp(MyStatsCards))
 
-    expect(html).toMatch(/data-to="\{&quot;name&quot;:&quot;buckets&quot;\}"[^>]*>[\s\S]*?Objects/)
+    expect(html).toMatch(/data-to="\{&quot;name&quot;:&quot;buckets&quot;\}"[^>]*>[\s\S]*?Files/)
     expect(html).not.toContain('compute')
   })
 })

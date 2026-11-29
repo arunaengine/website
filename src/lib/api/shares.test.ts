@@ -75,6 +75,11 @@ describe('share link choices', () => {
     expect(modesFor({ kind: 'dataset', dataset_id: 'd' })).toEqual(['read'])
   })
 
+  it('offers a reader of the group read links only, as the node refuses upload links', () => {
+    expect(modesFor({ kind: 'bucket', bucket: 'b' }, false)).toEqual(['read'])
+    expect(modesFor({ kind: 'folder', bucket: 'b', prefix: 'x/' }, false)).toEqual(['read'])
+  })
+
   it('ends a link after the chosen days, or never', () => {
     const now = new Date('2026-10-31T10:00:00Z')
     expect(expiryFor('7', now)).toBe('2026-11-07T10:00:00.000Z')

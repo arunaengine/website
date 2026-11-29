@@ -43,7 +43,7 @@ const summary = computed(() => [
   { label: 'Tool', value: what.value },
   { label: 'Inputs', value: String(inputCount.value) },
   { label: 'Outputs', value: String(outputRows.value.length) },
-  { label: 'Resources', value: `${String(cpuCores.value).trim() || '?'}\u00a0CPU, ${String(ramGb.value).trim() || '?'}\u00a0GB` },
+  { label: 'Resources', value: `${String(cpuCores.value).trim() || '?'}\u00a0CPU, ${String(ramGb.value).trim() || '?'}\u00a0GiB` },
   { label: 'Node', value: placementSummary.value },
 ])
 const resultFolders = computed(() => [...new Set(outputRows.value.filter((row) => row.bucket.trim()).map(outputFolder))])
@@ -99,7 +99,7 @@ const noOutputs = computed(() => outputRows.value.length === 0)
   </aside>
 
   <!-- Narrow screens: Run stays in reach above the mobile navigation. -->
-  <div class="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-3 border-t border-border/80 bg-background/90 px-4 py-3 backdrop-blur-xl md:bottom-0 lg:hidden">
+  <div class="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-3 border-t border-border/80 bg-background/90 py-3 pl-4 pr-20 backdrop-blur-xl md:bottom-0 lg:hidden">
     <span v-if="props.error" role="alert" class="line-clamp-2 flex-1 text-xs text-destructive" :title="props.error">{{ props.error }}</span>
     <span v-else class="flex-1 text-sm text-muted-foreground">{{ problems.length ? `${problems.length} still needed` : 'Ready to run' }}</span>
     <Button class="min-w-28" :disabled="props.running" @click="emit('run')">

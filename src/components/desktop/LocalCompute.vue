@@ -7,15 +7,21 @@ import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import { useDeviceCompute } from '@/composables/useDeviceCompute'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
-import { tesAddress } from '@/lib/toolSnippets'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { tesAddress, wesAddress } from '@/lib/toolSnippets'
 import { Laptop, SlidersHorizontal } from '@lucide/vue'
 
 const { compute, state, load } = useDeviceCompute()
 const { status } = useDeviceStatus()
+const { shown } = usePortalFeatures()
 
 // The address only counts while the node itself answers.
 const tes = computed(() =>
   status.value?.state === 'running' && status.value.ready ? tesAddress(status.value.apiBaseUrl) : null,
+)
+// Whole workflow runs go to the WES address of the same node.
+const wes = computed(() =>
+  status.value?.state === 'running' && status.value.ready ? wesAddress(status.value.apiBaseUrl) : null,
 )
 const summary = computed(() => {
   const current = compute.value
@@ -67,6 +73,18 @@ onMounted(() => void load())
       <RouterLink :to="{ name: 'settings', query: { tab: 'access' } }" class="font-medium text-primary hover:underline">
         Set up
       </RouterLink>
+    </div>
+    <div
+      v-if="compute?.enabled && shown('workflows')"
+      class="flex flex-wrap items-center gap-3 border-t border-border bg-muted/20 px-5 py-2.5 text-xs"
+      data-wes
+    >
+      <span class="font-medium text-foreground">GA4GH WES</span>
+      <code v-if="wes" class="surface-muted flex min-w-0 items-center gap-2 px-2.5 py-1 font-mono text-xs">
+        <span class="truncate">{{ wes }}</span>
+        <CopyButton :value="wes" label="Copy address" />
+      </code>
+      <span v-else class="text-muted-foreground">Start Aruna to get an address.</span>
     </div>
   </section>
 </template>

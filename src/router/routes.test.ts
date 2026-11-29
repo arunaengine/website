@@ -92,9 +92,34 @@ describe('web routes', () => {
       ['notebooks', 'notebooks'],
       ['notebooks/:bucketId/:key(.*)', 'notebook'],
       ['compute/:taskId', 'task'],
+      ['compute/workflows/:workflowId', 'workflow-detail'],
+      ['compute/workflows/:workflowId/run', 'workflow-launch'],
+      ['compute/workflow-runs/:runId', 'workflow-run'],
+      ['compute/workflow-runs/compare/:firstId/:secondId', 'workflow-compare'],
     ]
 
     for (const [path, name] of expected) expect(child(routes, path)?.name).toBe(name)
+  })
+
+  it('opens a workflow, its launch and its runs before a run id can take the path', async () => {
+    const routes = await build()
+    const paths = appChildren(routes).map((route) => route.path)
+    const task = paths.indexOf('compute/:taskId')
+
+    for (const path of ['compute/workflows/:workflowId', 'compute/workflows/:workflowId/run', 'compute/workflow-runs/compare/:firstId/:secondId', 'compute/workflow-runs/:runId']) {
+      expect(paths.indexOf(path)).toBeGreaterThan(-1)
+      expect(paths.indexOf(path)).toBeLessThan(task)
+      expect(typeof child(routes, path)?.component).toBe('function')
+    }
+  })
+
+  it('opens a run comparison before a run id can take its path', async () => {
+    const routes = await build()
+    const paths = appChildren(routes).map((route) => route.path)
+    const compare = child(routes, 'compute/workflow-runs/compare/:firstId/:secondId') as { meta?: unknown } | undefined
+
+    expect(compare?.meta).toEqual({ feature: 'workflows' })
+    expect(paths.indexOf('compute/workflow-runs/compare/:firstId/:secondId')).toBeLessThan(paths.indexOf('compute/workflow-runs/:runId'))
   })
 
   it('redirects legacy dataset and job paths to their canonical routes', async () => {
@@ -252,7 +277,7 @@ describe('desktop routes', () => {
       ['activity', { name: 'device' }],
       ['transfers', { name: 'device' }],
       ['tools', { name: 'settings', query: { tab: 'access' } }],
-      ['runs', { name: 'compute' }],
+      ['runs', { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }],
     ]
 
     for (const [path, target] of expected) {
@@ -269,18 +294,49 @@ describe('desktop routes', () => {
     expect(settings.beforeEnter({ query: { tab: 'access' } })).toBe(true)
   })
 
-  it('sends the old notebook and run template pages to their Compute tabs', async () => {
+  it('sends the old notebook and run template pages to the Catalog', async () => {
     const routes = await build()
     for (const path of ['notebooks', 'compute/notebooks']) {
       const redirect = child(routes, path)?.redirect as () => unknown
-      expect(redirect()).toEqual({ name: 'compute', query: { tab: 'notebooks' } })
+      expect(redirect()).toEqual({ name: 'compute', query: { tab: 'catalog', kind: 'notebook' } })
     }
-    expect(child(routes, 'compute/saved')?.redirect).toEqual({ name: 'compute', query: { tab: 'templates' } })
-    expect(child(routes, 'compute/templates')?.redirect).toEqual({ name: 'compute', query: { tab: 'templates' } })
+    expect(child(routes, 'compute/saved')?.redirect).toEqual({ name: 'compute', query: { tab: 'catalog', kind: 'template' } })
+    expect(child(routes, 'compute/templates')?.redirect).toEqual({ name: 'compute', query: { tab: 'catalog', kind: 'template' } })
     expect(child(routes, 'admin/jobs')?.redirect).toEqual({ path: '/app/admin', query: { tab: 'jobs' } })
   })
 
-  it('opens an old run link in the Compute run drawer', async () => {
+  it('sends the old Compute lists to their Monitor sections', async () => {
+    const routes = await build()
+    const section = (hash: string) => ({ name: 'compute', query: { tab: 'monitor' }, hash })
+    expect(child(routes, 'compute/workflows')?.redirect).toEqual(section('#monitor-workflows'))
+    expect(child(routes, 'compute/applets')?.redirect).toEqual(section('#monitor-applets'))
+    expect(child(routes, 'compute/jobs')?.redirect).toEqual(section('#monitor-jobs'))
+    expect(child(routes, 'jobs')?.redirect).toEqual(section('#monitor-jobs'))
+  })
+
+  it('rewrites an old Compute tab and keeps the rest of the address', async () => {
+    const { workbenchGuard } = await import('./routes')
+    expect(workbenchGuard({ query: { tab: 'workflows', state: 'paused' }, hash: '' }))
+      .toEqual({ name: 'compute', query: { tab: 'monitor', state: 'paused' }, hash: '#monitor-workflows' })
+    expect(workbenchGuard({ query: { tab: 'notebooks', new: '1' }, hash: '' }))
+      .toEqual({ name: 'compute', query: { tab: 'catalog', kind: 'notebook', new: '1' }, hash: '' })
+    expect(workbenchGuard({ query: { tab: 'monitor' }, hash: '#monitor-runs' })).toBe(true)
+    expect(workbenchGuard({ query: {}, hash: '' })).toBe(true)
+  })
+
+  it('opens a run and a system job in place on the Monitor', async () => {
+    const routes = await build()
+    const task = child(routes, 'compute/:taskId')
+    const job = child(routes, 'jobs/:jobId')
+    expect(task?.name).toBe('task')
+    expect(job?.name).toBe('job')
+    expect((task?.redirect as (to: { params: Record<string, string> }) => unknown)({ params: { taskId: 't-1' } }))
+      .toEqual({ name: 'compute', query: { tab: 'monitor', run: 't-1' }, hash: '#monitor-runs' })
+    expect((job?.redirect as (to: { params: Record<string, string> }) => unknown)({ params: { jobId: 'j-1' } }))
+      .toEqual({ name: 'compute', query: { tab: 'monitor', job: 'j-1' }, hash: '#monitor-jobs' })
+  })
+
+  it('opens an old run link in the Monitor run details', async () => {
     const routes = await build({ apiBaseUrl: '/api/v1' })
     const run = child(routes, 'runs/:jobId')
     const redirect = run?.redirect as (to: { params: Record<string, string> }) => unknown

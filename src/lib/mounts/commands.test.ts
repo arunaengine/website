@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest'
+import { enrollLines, hubVolume, mountFolder, nfsLines, notebookCell, smbLines, tunnelLines } from './commands'
+
+describe('mount lines', () => {
+  it('mounts the export of a mount id with mutual TLS', () => {
+    const folder = mountFolder('plant-raw', 'reads/2026/')
+    expect(folder).toBe('/mnt/plant-raw-reads-2026')
+    const lines = nfsLines('node.example', '01MOUNT', folder)
+    expect(lines.mount).toContain('mount -t nfs -o nfsvers=4.1,xprtsec=mtls,hard node.example:/m/01MOUNT /mnt/plant-raw-reads-2026')
+    expect(lines.fstab).toBe('node.example:/m/01MOUNT /mnt/plant-raw-reads-2026 nfs nfsvers=4.1,xprtsec=mtls,hard,_netdev 0 0')
+  })
+
+  it('signs in to SMB with the key as user name and never carries a secret', () => {
+    const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/')
+    expect(windows.connect).toBe('net use Z: \\\\node.example\\plant-raw\\reads /user:AK1 /persistent:no')
+    const mac = smbLines('mac', 'node.example', 'plant-raw', 'AK1', null)
+    expect(mac.address).toBe('smb://node.example/plant-raw')
+    expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw ~/plant-raw')
+  })
+
+  it('mounts with aruna-cli on the node that holds the bucket, read only when asked', () => {
+    const linux = tunnelLines('linux', 'https://node-b.example/api/v1', 'n2', 'plant-raw', '/reads/2026/', true)
+    expect(linux.login).toBe('aruna-cli login --api https://node-b.example/api/v1')
+    expect(linux.mount).toBe('aruna-cli mount plant-raw/reads/2026 --node n2 --read-only')
+    expect(linux.manual).toBeNull()
+    expect(tunnelLines('mac', 'https://node-b.example/api/v1', '', 'plant-raw', null, false).mount).toBe('aruna-cli mount plant-raw')
+    expect(tunnelLines('mac', 'https://node-b.example/api/v1', 'n2', 'plant-raw', "it's raw", false).mount).toBe("aruna-cli mount 'plant-raw/it'\\''s raw' --node n2")
+  })
+
+  it('gives PowerShell every value as a verbatim literal, typographic quotes doubled', () => {
+    const windows = tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', 'it\u2019s raw $(x)', false)
+    expect(windows.login).toBe("aruna-cli login --api 'https://node-b.example/api/v1'")
+    expect(windows.mount).toBe("aruna-cli mount 'plant-raw/it\u2019\u2019s raw $(x)' --node 'n2' --driver smb")
+    const hostile = tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, false, "AK1'; Remove-Item -Recurse ~ #").manual!
+    expect(hostile).toContain("$env:ARUNA_MOUNT_ACCESS_KEY = 'AK1''; Remove-Item -Recurse ~ #'")
+  })
+
+  it('keeps a long-lived key to the one tunnel run and asks for its secret instead of writing it', () => {
+    const mac = tunnelLines('mac', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, false, 'AK1').manual!
+    expect(mac.split('\n')).toEqual([
+      '(',
+      '  export ARUNA_MOUNT_ACCESS_KEY=AK1',
+      "  printf 'Secret: '",
+      `  IFS= read -rs ARUNA_MOUNT_SECRET_KEY && [ -n "$ARUNA_MOUNT_SECRET_KEY" ] || { echo; echo 'No secret given.' >&2; exit 1; }`,
+      '  echo',
+      '  export ARUNA_MOUNT_SECRET_KEY',
+      '  aruna-cli mount plant-raw --node n2 --no-mount',
+      ')',
+    ])
+    const windows = tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, true, 'AK1').manual!.split('\n')
+    // A script block of its own, so its variables end with it.
+    expect(windows[0]).toBe('& {')
+    expect(windows.at(-1)).toBe('}')
+    expect(windows[1]).toBe('  $arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }')
+    expect(windows).toContain("    $env:ARUNA_MOUNT_ACCESS_KEY = 'AK1'")
+    expect(windows).toContain("    if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }")
+    expect(windows).toContain("    aruna-cli mount 'plant-raw' --node 'n2' --read-only --driver smb --no-mount")
+    expect(windows.slice(-6)).toEqual([
+      '  } finally {',
+      '    foreach ($arunaName in $arunaSaved.Keys) {',
+      '      if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+      '    }',
+      '  }',
+      '}',
+    ])
+  })
+
+  it('names both Windows drivers, SMB for the tunnel and Cloud Files for older Windows', () => {
+    const windows = tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', 'reads', false)
+    expect(windows.mount).toBe("aruna-cli mount 'plant-raw/reads' --node 'n2' --driver smb")
+    expect(windows.cloud).toBe("aruna-cli mount 'plant-raw/reads' --node 'n2' --driver cloud-files")
+    expect(tunnelLines('linux', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, false).cloud).toBeNull()
+  })
+
+  it('signs the enrollment text of the signed-in person', () => {
+    const lines = enrollLines('01USER@realm', true)
+    expect(lines.sign).toContain('aruna-nfs-host-enroll-v1:01USER@realm:%s')
+    expect(lines.make).toContain('/etc/aruna/host-new.key')
+  })
+
+  it('gives the notebook and the hub the same folder', () => {
+    expect(notebookCell('/home/jovyan/aruna/raw', 'raw')).toContain('Path("/home/jovyan/aruna/raw")')
+    expect(notebookCell(null, 'raw')).toContain('Path.home() / "Aruna" / "raw"')
+    expect(hubVolume('/mnt/raw', 'raw', true)).toContain('"mode": "ro"')
+  })
+})

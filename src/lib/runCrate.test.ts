@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRunCrate, resultsFolder, runClaimedIds, runDuration, runState } from './runCrate'
+import { parseRunCrate, resultsFolder, runClaimedIds, runDuration, runState, workflowRunIdOf } from './runCrate'
 
 const RUN = 'https://w3id.org/aruna/01RUNRECORD'
 const crate = {
@@ -27,6 +27,14 @@ describe('run crate', () => {
     expect(run.site).toEqual({ nodeId: 'node-2', kind: 'kubernetes', reason: undefined })
     expect([run.cpuCores, run.ramBytes]).toEqual(['4', '8589934592'])
     expect(run.inputs[0]).toMatchObject({ name: 'bakta-db', identifier: '10.5281/zenodo.14916843', version: '6.0 light' })
+  })
+
+  it('reads the node that coordinated a workflow run', () => {
+    const graph: Record<string, unknown>[] = crate['@graph'].map((entity) => (entity['@id'] === '#run-01EXEC' ? { ...entity, additionalProperty: [{ '@id': '#node-id' }] } : entity))
+    graph.push({ '@id': '#node-id', '@type': 'PropertyValue', name: 'Coordinator node', propertyID: 'https://w3id.org/aruna/terms/node-id', value: 'node-3' })
+
+    expect(parseRunCrate({ '@graph': graph }, 'runs/01EXEC')!.coordinator).toBe('node-3')
+    expect(parseRunCrate(crate, 'runs/01EXEC')!.coordinator).toBeUndefined()
   })
 
   it('reads the source that served an input', () => {
@@ -90,5 +98,29 @@ describe('results folder', () => {
   it('names none when the results are spread or not stored in a bucket', () => {
     expect(resultsFolder(run(['s3://laptop/results/a.tsv', 's3://laptop/other/b.tsv']))).toBeNull()
     expect(resultsFolder(run([]))).toBeNull()
+  })
+})
+
+describe('the workflow run a crate records', () => {
+  const workflowCrate = (conformsTo: string[]) => ({
+    '@graph': [
+      { '@id': 'ro-crate-metadata.json', about: { '@id': './' } },
+      { '@id': './', '@type': 'Dataset', conformsTo: conformsTo.map((id) => ({ '@id': id })) },
+    ],
+  })
+
+  it('reads a workflow run id, an API path or a run of a Workflow Run Crate', () => {
+    expect(workflowRunIdOf({ '@id': '#workflow-run-WR1', '@type': 'CreateAction' })).toBe('WR1')
+    expect(workflowRunIdOf({ '@id': '#a', identifier: 'https://node.test/api/v1/compute/workflow-runs/WR%202' })).toBe('WR 2')
+    expect(workflowRunIdOf({ '@id': '#a', url: { '@id': 'https://node.test/api/v1/compute/workflow-runs/WR3/' } })).toBe('WR3')
+    expect(workflowRunIdOf({ '@id': '#run-WR4' }, workflowCrate(['https://w3id.org/ro/wfrun/process/0.5', 'https://w3id.org/ro/wfrun/workflow/0.5']))).toBe('WR4')
+  })
+
+  it('leaves a process run, a task path or an unrelated action without a workflow run', () => {
+    expect(workflowRunIdOf({ '@id': '#run-T1' }, workflowCrate(['https://w3id.org/ro/wfrun/process/0.5']))).toBeUndefined()
+    expect(workflowRunIdOf({ '@id': '#run-T1' })).toBeUndefined()
+    expect(workflowRunIdOf({ '@id': '#a', identifier: 'https://node.test/api/v1/compute/workflow-runs/WR1/tasks/T1' })).toBeUndefined()
+    expect(workflowRunIdOf({ '@id': '#workflow-run-' })).toBeUndefined()
+    expect(parseRunCrate(crate, 'runs/01EXEC')?.workflowRunId).toBeUndefined()
   })
 })

@@ -532,6 +532,7 @@ async function create() {
           Add {{ /^[aeiou]/i.test(typeLabel(type)) ? 'an' : 'a' }} {{ typeLabel(type) }}
         </DialogTitle>
         <DialogDescription v-if="typeAbout" class="mt-0.5 break-words text-xs">{{ typeAbout }}</DialogDescription>
+        <DialogDescription v-else class="sr-only">Reuse an existing {{ typeLabel(type) }} or describe a new one.</DialogDescription>
       </div>
 
       <div class="scrollbar-thin max-h-[60vh] min-w-0 space-y-4 overflow-y-auto p-4">

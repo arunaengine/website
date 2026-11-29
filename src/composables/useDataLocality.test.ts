@@ -65,7 +65,19 @@ describe('input locality lookups', () => {
     const failed = await load('b', 'retried-key')
     const retried = await load('b', 'retried-key')
 
-    expect(failed.state).toBe('error')
+    expect(failed.state).toBe('unknown')
     expect(retried.state).toBe('ready')
+  })
+
+  it('asks the node that holds the bucket and keeps its answer apart', async () => {
+    getBlobLocations.mockReset()
+    getBlobLocations.mockResolvedValue(locations('compute-node'))
+    const { load, entryFor } = useDataLocality()
+
+    await load('b', 'held-key', 'node-3')
+
+    expect(getBlobLocations).toHaveBeenCalledWith('b', 'held-key', undefined, 'node-3')
+    expect(entryFor('b', 'held-key', 'node-3')?.state).toBe('ready')
+    expect(entryFor('b', 'held-key')).toBeNull()
   })
 })

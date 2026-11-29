@@ -2,19 +2,26 @@
 // the loop continues until the model answers without calling anything.
 import {
   APICallError,
-  stepCountIs,
   streamText,
   type LanguageModel,
   type ModelMessage,
   type ToolSet,
 } from 'ai'
 import type { MessageSource } from '@/lib/assistant/citations'
+import { ASK_TOOL } from '@/lib/assistant/askTools'
 import { errorMessage } from '@/lib/utils'
 
 export type StreamProviderOptions = Parameters<typeof streamText>[0]['providerOptions']
 
 /** Bound on one turn, so a looping model cannot run away with the session. */
 export const MAX_STEPS = 16
+
+/** Steps since the person last answered a question; the bound counts from there. */
+export function stepsSinceAnswer(steps: ReadonlyArray<{ toolCalls: ReadonlyArray<{ toolName: string }> }>): number {
+  let count = 0
+  for (let at = steps.length - 1; at >= 0 && !steps[at]!.toolCalls.some((call) => call.toolName === ASK_TOOL); at--) count++
+  return count
+}
 
 export interface TurnHandlers {
   onText: (delta: string) => void
@@ -98,7 +105,7 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
     system: options.system,
     messages: options.messages,
     tools: options.tools,
-    stopWhen: stepCountIs(options.maxSteps ?? MAX_STEPS),
+    stopWhen: ({ steps }) => stepsSinceAnswer(steps) >= (options.maxSteps ?? MAX_STEPS),
     abortSignal: options.abortSignal,
     providerOptions: options.providerOptions,
     maxOutputTokens: options.maxOutputTokens,

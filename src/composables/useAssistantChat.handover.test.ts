@@ -113,6 +113,7 @@ const AssistantView = compileClientComponent(new URL('../views/AssistantView.vue
   '@/components/ui/Sheet.vue': moduleDefault(PassthroughStub),
   '@/components/ui/SheetContent.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DocsLink.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/AssistantHistory.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/AssistantSettings.vue': moduleDefault(PassthroughStub),

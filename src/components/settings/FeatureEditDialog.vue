@@ -1,0 +1,177 @@
+<script setup lang="ts">
+// One feature by realm, group and node. Groups have three choices; nodes have none here, because a
+// node's own setting comes from its configuration and can only turn a feature off.
+import { computed, ref, watch } from 'vue'
+import { Pencil } from '@lucide/vue'
+import Button from '@/components/ui/Button.vue'
+import Dialog from '@/components/ui/Dialog.vue'
+import DialogContent from '@/components/ui/DialogContent.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogFooter from '@/components/ui/DialogFooter.vue'
+import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
+import Select from '@/components/ui/Select.vue'
+import FeatureConsequences from '@/components/settings/FeatureConsequences.vue'
+import { useFeaturePolicy } from '@/composables/useFeaturePolicy'
+import type { FeatureKey, FeaturePolicy, FeatureSetting } from '@/lib/api'
+import { endWords, realmSentence, resolveFeature, settingOf, switchOn, type NodeView } from '@/lib/featurePolicy'
+import { nodeFeature } from '@/lib/features'
+
+const props = defineProps<{ open: boolean; featureKey: FeatureKey; nodes: NodeView[] }>()
+const emit = defineEmits<{ (e: 'update:open', open: boolean): void }>()
+
+const policy = useFeaturePolicy()
+const { current, legacyCompute, groupNames, groupName } = policy
+const info = computed(() => nodeFeature(props.featureKey))
+// What holds while the realm sets nothing; for Runs the older portal's compute switch decides.
+const builtIn = computed(() => switchOn(null, props.featureKey, legacyCompute.value))
+
+// The working setting, and group settings kept while the realm is off for all groups or not set.
+const work = ref<FeatureSetting | null>(null)
+const kept = ref<Record<string, boolean>>({})
+const listed = ref<string[]>([])
+const page = ref(1)
+const pageSize = ref(10)
+
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) return
+    const start = settingOf(current.value, props.featureKey)
+    work.value = start ? JSON.parse(JSON.stringify(start)) : null
+    kept.value = start?.mode === 'scoped' ? { ...start.groups } : {}
+    listed.value = Object.keys(kept.value).sort((a, b) => groupName(a).localeCompare(groupName(b)))
+    page.value = 1
+  },
+  { immediate: true },
+)
+
+const mode = computed(() => (!work.value ? '' : work.value.mode === 'forced_off' ? 'forced' : work.value.default ? 'on' : 'off'))
+const forced = computed(() => work.value?.mode === 'forced_off')
+const preview = computed<FeaturePolicy>(() => {
+  const features = { ...(current.value?.features ?? {}) }
+  if (work.value) features[props.featureKey] = work.value
+  else delete features[props.featureKey]
+  return { features }
+})
+const unchanged = computed(() => JSON.stringify(work.value) === JSON.stringify(settingOf(current.value, props.featureKey)))
+const visible = computed(() => listed.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const addable = computed(() =>
+  [...groupNames.value].filter(([id]) => !listed.value.includes(id)).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+)
+
+function setMode(next: string) {
+  work.value = next === 'forced' ? { mode: 'forced_off' } : { mode: 'scoped', default: next === 'on', groups: { ...kept.value } }
+}
+
+function groupValue(id: string): string {
+  return id in kept.value ? (kept.value[id] ? 'on' : 'off') : 'realm'
+}
+
+// A group setting on the built-in default sets the realm to the built-in value, so other groups keep it.
+function setGroup(id: string, value: string) {
+  const groups = { ...kept.value }
+  if (value === 'realm') delete groups[id]
+  else groups[id] = value === 'on'
+  kept.value = groups
+  if (!work.value) work.value = { mode: 'scoped', default: builtIn.value, groups: {} }
+  if (work.value.mode === 'scoped') work.value = { ...work.value, groups: { ...groups } }
+}
+
+function addGroup(id: string) {
+  if (id && !listed.value.includes(id)) listed.value = [...listed.value, id]
+}
+
+function endFor(groupId: string | null, off: FeatureKey[] | null) {
+  if (off === null) return 'Not known right now.'
+  const resolved = resolveFeature(preview.value, props.featureKey, groupId, off, legacyCompute.value)
+  return endWords({ state: resolved.on ? 'on' : 'off', reason: resolved.reason, dependency: resolved.dependency })
+}
+
+function apply() {
+  policy.setFeature(props.featureKey, work.value)
+  emit('update:open', false)
+}
+
+const REALM = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+  { value: 'forced', label: 'Off for all groups' },
+]
+const GROUP = [
+  { value: 'realm', label: 'As the realm' },
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+</script>
+
+<template>
+  <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+    <DialogContent v-if="info" class="max-w-4xl">
+      <DialogHeader>
+        <DialogTitle class="flex items-center gap-2"><Pencil class="h-4 w-4 text-primary" /> {{ info.label }} by group and node</DialogTitle>
+        <DialogDescription>{{ info.description }}</DialogDescription>
+      </DialogHeader>
+      <div class="space-y-4 text-sm">
+        <section class="space-y-2">
+          <p class="text-xs font-semibold text-muted-foreground">Realm</p>
+          <div class="grid items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(9rem,12rem)_auto_minmax(0,1fr)]">
+            <span class="font-medium text-foreground">Every group</span>
+            <OptionToggle :model-value="mode" :options="REALM" aria-label="Realm setting" @update:model-value="setMode" />
+            <span class="text-muted-foreground">{{ !work ? `Not set. The built-in default holds: ${builtIn ? 'on' : 'off'}.` : forced ? 'Group settings do not apply.' : 'Groups without their own setting follow this.' }}</span>
+          </div>
+          <Button v-if="work" size="sm" variant="outline" @click="work = null">Use the built-in default</Button>
+        </section>
+
+        <section class="space-y-2 border-t border-border-subtle pt-4">
+          <p class="text-xs font-semibold text-muted-foreground">Groups</p>
+          <p v-if="forced" class="text-xs text-muted-foreground">
+            Off for all groups.
+            {{ listed.length ? `${listed.length} group setting${listed.length === 1 ? '' : 's'} put aside. Choose On or Off for the realm to bring them back.` : 'Choose On or Off for the realm to set groups one by one.' }}
+          </p>
+          <template v-else>
+            <p v-if="!work" class="text-xs text-muted-foreground">Setting a group sets the realm to its built-in value, {{ builtIn ? 'on' : 'off' }}.</p>
+            <div v-for="id in visible" :key="id" class="grid items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(9rem,12rem)_auto_minmax(0,1fr)]">
+              <span class="truncate font-medium text-foreground">{{ groupName(id) }}</span>
+              <OptionToggle :model-value="groupValue(id)" :options="GROUP" :aria-label="`Setting for ${groupName(id)}`" @update:model-value="(value: string) => setGroup(id, value)" />
+              <span class="text-muted-foreground">{{ endFor(id, []) }}</span>
+            </div>
+            <ListPager v-if="listed.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="listed.length" />
+            <Select
+              v-if="addable.length"
+              :model-value="''"
+              :options="addable"
+              placeholder="Set a group"
+              aria-label="Set a group"
+              class="h-8 w-64 max-w-full"
+              @update:model-value="addGroup"
+            />
+          </template>
+        </section>
+
+        <section class="space-y-1.5 border-t border-border-subtle pt-4">
+          <p class="text-xs font-semibold text-muted-foreground">Nodes</p>
+          <div v-for="node in nodes" :key="node.id" class="grid items-center gap-x-4 gap-y-1 md:grid-cols-[minmax(9rem,12rem)_auto_minmax(0,1fr)]">
+            <span class="truncate font-medium text-foreground">{{ node.name }}</span>
+            <span class="text-foreground">{{ node.off === null ? 'Not known' : node.off.includes(featureKey) ? 'Turns it off itself' : 'As the realm' }}</span>
+            <span class="text-muted-foreground">{{ endFor(null, node.off) }}</span>
+          </div>
+          <p class="text-xs text-muted-foreground">The own setting of a node comes from its configuration. It can only turn a feature off, and it is not set here.</p>
+        </section>
+
+        <section class="space-y-2 border-t border-border-subtle pt-4">
+          <p class="text-xs font-semibold text-muted-foreground">After saving</p>
+          <p class="font-medium text-foreground">{{ info.label }}: {{ realmSentence(preview, featureKey, nodes, legacyCompute) }}.</p>
+          <p v-if="unchanged" class="text-xs text-muted-foreground">Nothing changed yet.</p>
+          <FeatureConsequences v-else :before="current" :after="preview" :nodes="nodes" :legacy-compute="legacyCompute" :group-name="groupName" />
+        </section>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
+        <Button @click="apply">Apply</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</template>

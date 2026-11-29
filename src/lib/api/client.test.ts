@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { apiRequest, setSessionGate } from './client'
+import { ApiError, apiRequest, failureText, setSessionGate } from './client'
 
 function respond() {
   const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }))
@@ -95,5 +95,13 @@ describe('error message', () => {
 
     await expect(apiRequest('/ga4gh/tes/v1/tasks', { method: 'POST' }, { baseUrl: 'https://api.test', token: 't' }))
       .rejects.toThrow(/^input path must be absolute$/)
+  })
+})
+
+describe('failureText', () => {
+  it('says in words that a node did not answer and keeps a refusal', () => {
+    expect(failureText(new TypeError('Failed to fetch'), 'Frankfurt compute')).toBe('Frankfurt compute did not answer.')
+    expect(failureText(new ApiError(503, 'upstream connect error'))).toBe('The node did not answer.')
+    expect(failureText(new ApiError(409, 'This workflow has a newer version.'))).toBe('This workflow has a newer version.')
   })
 })

@@ -13,6 +13,7 @@ import type { JobView } from '@/lib/assistant/types'
 import { jobFacts, jobTiming, jobWatched, liveJob, noteJob, outputSummary } from '@/lib/assistant/jobLive'
 import { getJob } from '@/lib/jobs'
 import { stateVariant } from '@/lib/stateBadge'
+import { stateWord } from '@/lib/terms'
 import { formatDateTime, relativeTime } from '@/lib/utils'
 import { useNow } from '@/composables/useNow'
 import { Cpu } from '@lucide/vue'
@@ -37,10 +38,7 @@ const target = computed<RouteLocationRaw>(() => (kind.value === 'execution'
   ? { name: 'task', params: { taskId: props.view.jobId } }
   : { name: 'job', params: { jobId: props.view.jobId } }))
 
-const stateLabel = computed(() => {
-  const value = state.value.trim()
-  return value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Unknown'
-})
+const stateLabel = computed(() => stateWord(state.value))
 
 // One attempt is the normal case and says nothing; more is worth naming.
 const attempts = computed(() => {

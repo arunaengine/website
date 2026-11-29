@@ -315,9 +315,9 @@ const pageDescription = computed(() =>
       <template v-else>
       <SignInPanel v-if="!currentUser" compact />
       <Notice v-else-if="unnamed && !authPending">
-        Your profile has no name{{ currentUser.email ? '' : ' or email' }}, so others see your user id.
+        Your account has no name{{ currentUser.email ? '' : ' or email' }}, so others see your user id.
         Add {{ currentUser.email ? 'it' : 'them' }} in your
-        <RouterLink :to="{ name: 'settings', query: { tab: 'profile' } }" class="text-primary hover:underline">profile settings</RouterLink>.
+        <RouterLink :to="{ name: 'settings', query: { tab: 'profile' } }" class="text-primary hover:underline">account settings</RouterLink>.
       </Notice>
 
       <!-- First visit on the web: the docs and the short tour first, tutorials behind them. -->
@@ -383,7 +383,7 @@ const pageDescription = computed(() =>
                 <span><Link /><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
               </template>
             </OverviewCell>
-            <OverviewCell label="Objects" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
+            <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
               <template #value>{{ realmTotals ? formatCount(realmTotals.objects) : 'Unknown' }}</template>
               <span v-if="realmBucketsLine"><Package /><b>{{ realmBucketsLine.value }}</b> {{ realmBucketsLine.word }}</span>
             </OverviewCell>
@@ -392,7 +392,7 @@ const pageDescription = computed(() =>
             <OverviewCell label="Data" :icon="HardDrive">
               <template #value>{{ guestBytes !== null ? formatBytes(guestBytes) : 'Unknown' }}</template>
             </OverviewCell>
-            <OverviewCell label="Objects" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
+            <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
               <template #value>{{ guestObjects !== null ? formatCount(guestObjects) : 'Unknown' }}</template>
             </OverviewCell>
           </template>
@@ -404,7 +404,7 @@ const pageDescription = computed(() =>
               label="Runs"
               :icon="Workflow"
               tone="ok"
-              :to="{ name: 'compute' }"
+              :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
               info="Runs of your groups. The realm counts no runs of its own."
             >
               <template #value>{{ groupsUsage.processRuns != null ? formatCount(groupsUsage.processRuns) : 'Unknown' }}</template>
@@ -437,7 +437,7 @@ const pageDescription = computed(() =>
 
       <!-- The scope picks the band below the Overview: my groups, or the realm's nodes. -->
       <section v-if="currentUser && scope === 'personal'" aria-labelledby="dashboard-groups-heading">
-        <SectionHeading id="dashboard-groups-heading" title="Groups" :icon="Users" info="A bucket stored on several nodes counts once.">
+        <SectionHeading id="dashboard-groups-heading" title="Groups" :icon="Users" info="A bucket on several nodes counts once.">
           <template v-if="myGroups.length" #actions>
             <ViewToggle v-model="groupView" />
           </template>
@@ -446,7 +446,7 @@ const pageDescription = computed(() =>
         <EmptyState v-else title="You are not a member of any group yet, create one to get started.">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> Create a group</RouterLink>
+            <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> New group</RouterLink>
           </Button>
         </EmptyState>
       </section>
