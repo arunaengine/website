@@ -540,7 +540,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
                     <Plus class="size-3" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" class="min-w-[11rem]" @close-auto-focus="(e: Event) => e.preventDefault()">
+                <DropdownMenuContent align="start" class="min-w-[11rem]">
                   <DropdownMenuItem class="text-xs" @select="startNew(row.path, 'folder')">
                     <FolderPlus class="size-3.5 text-muted-foreground" /> New folder
                   </DropdownMenuItem>
@@ -565,7 +565,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
                     <EllipsisVertical class="size-3" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" class="min-w-[11rem]" @close-auto-focus="(e: Event) => e.preventDefault()">
+                <DropdownMenuContent align="start" class="min-w-[11rem]">
                   <DropdownMenuItem v-if="canRename(row)" class="text-xs" @select="startEdit(row)">
                     <Pencil class="size-3.5 text-muted-foreground" /> {{ markerFor(row) ? 'Edit path' : 'Rename or move' }}
                   </DropdownMenuItem>

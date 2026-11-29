@@ -1093,7 +1093,7 @@ async function copyTo(destination: CopyDestination) {
       <DropdownMenuTrigger as-child>
         <span aria-hidden="true" class="fixed size-0" :style="{ left: `${menu?.x ?? 0}px`, top: `${menu?.y ?? 0}px` }" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent v-if="menuRow" align="start" class="min-w-[12rem]" @close-auto-focus="(e: Event) => e.preventDefault()">
+      <DropdownMenuContent v-if="menuRow" align="start" class="min-w-[12rem]">
         <template v-if="menuRow.kind === 'dir'">
           <DropdownMenuItem v-if="inData(menuRow.path)" class="text-xs" @select="startFolder(menuRow.path)">
             <FolderPlus class="size-3.5 text-muted-foreground" /> New folder
