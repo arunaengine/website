@@ -3,7 +3,7 @@
 import { Handle, Position } from '@vue-flow/core'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
-import { handleIn, type OutputNodeData } from './nodeData'
+import { FLOW_OUT, handleIn, type OutputNodeData } from './nodeData'
 
 defineProps<{ data: OutputNodeData }>()
 const emit = defineEmits<{ (e: 'configure', id: string): void }>()
@@ -15,6 +15,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
       <Handle :id="handleIn(data.name)" type="target" :position="Position.Left" :connectable="data.editable" />
       <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.name">{{ data.name }}</p>
       <Badge variant="outline" size="sm">Output</Badge>
+      <Handle v-if="data.flow" :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
     <p v-if="!data.connected" class="px-3 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">Not connected</p>
     <div v-if="data.editable" class="border-t border-border px-3 py-1.5">

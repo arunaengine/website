@@ -7,7 +7,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import { languageLabel } from '@/lib/api/workflows'
 import PortPills from './PortPills.vue'
-import { handleIn, handleOut, type StepNodeData } from './nodeData'
+import { FLOW_IN, FLOW_OUT, handleIn, handleOut, type StepNodeData } from './nodeData'
 
 const props = defineProps<{ data: StepNodeData; subworkflow?: boolean }>()
 const emit = defineEmits<{ (e: 'configure', id: string): void }>()
@@ -20,7 +20,11 @@ const frame = computed(() => [
 
 <template>
   <div class="surface w-[260px] text-left" :class="frame" :data-step="data.id">
-    <div class="border-b border-border px-3 py-2">
+    <div class="relative border-b border-border px-3 py-2">
+      <template v-if="data.flow">
+        <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
+        <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
+      </template>
       <div class="flex items-start gap-2">
         <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.title">{{ data.title }}</p>
         <Badge v-if="subworkflow" variant="royal" size="sm">Subworkflow</Badge>

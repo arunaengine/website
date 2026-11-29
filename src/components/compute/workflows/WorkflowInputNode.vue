@@ -4,7 +4,7 @@ import { Handle, Position } from '@vue-flow/core'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import PortPills from './PortPills.vue'
-import { handleOut, type InputNodeData } from './nodeData'
+import { FLOW_IN, handleOut, type InputNodeData } from './nodeData'
 
 defineProps<{ data: InputNodeData }>()
 const emit = defineEmits<{ (e: 'configure', id: string): void }>()
@@ -12,7 +12,8 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 
 <template>
   <div class="surface w-[200px] text-left" :data-input="data.name">
-    <div class="flex items-center gap-2 border-b border-border px-3 py-2">
+    <div class="relative flex items-center gap-2 border-b border-border px-3 py-2">
+      <Handle v-if="data.flow" :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
       <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.name">{{ data.name }}</p>
       <Badge variant="outline" size="sm">Input</Badge>
     </div>
