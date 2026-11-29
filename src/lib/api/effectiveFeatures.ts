@@ -46,3 +46,21 @@ export interface EffectiveFeatures {
 export function getEffectiveFeatures(groupId?: string | null, client: ApiClientOptions = {}) {
   return apiRequest<EffectiveFeatures>('/system/realm/features/effective', { query: { group_id: groupId } }, client)
 }
+
+/** How the realm sets one feature; `forced_off` ignores group exceptions. */
+export type FeatureSetting = { mode: 'scoped'; default: boolean; groups: Record<string, boolean> } | { mode: 'forced_off' }
+
+/** The realm feature policy by key; a missing key uses its built-in default. */
+export interface FeaturePolicy {
+  features: Record<string, FeatureSetting>
+}
+
+/** The stored policy; needs READ on the realm configuration admin path. */
+export function getFeaturePolicy(client: ApiClientOptions = {}) {
+  return apiRequest<FeaturePolicy>('/system/realm/features', {}, client)
+}
+
+/** Replaces the whole policy; the node has no revision, so a later write wins. */
+export function setFeaturePolicy(policy: FeaturePolicy, client: ApiClientOptions = {}) {
+  return apiRequest<FeaturePolicy>('/system/realm/features', { method: 'PUT', body: JSON.stringify(policy) }, client)
+}

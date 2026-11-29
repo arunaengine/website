@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyPortalConfig } from '@/lib/config'
-import { featureShown, type FeatureContext } from './features'
+import { FEATURES, featureShown, nodeFeature, type FeatureContext } from './features'
 
 function context(overrides: Partial<FeatureContext> = {}): FeatureContext {
-  return { attributes: {}, isRealmAdmin: false, defaults: {}, ...overrides }
+  return { attributes: {}, inEffect: 'on', ...overrides }
 }
 
 afterEach(() => {
@@ -11,32 +11,31 @@ afterEach(() => {
 })
 
 describe('portal feature resolution', () => {
-  it('follows the user choice over the realm default and admin status', () => {
-    const hidden = { 'ui.feature.profiles': 'off' }
-    expect(featureShown('profiles', context({ attributes: hidden, isRealmAdmin: true }))).toBe(false)
-    const visible = { 'ui.feature.profiles': 'on' }
-    expect(featureShown('profiles', context({ attributes: visible, defaults: { profiles: false } }))).toBe(true)
+  it('offers every key of the node once, with runs under its older portal name', () => {
+    const keys = ['runs', 'workflows', 'notebooks', 'applets', 'vault', 'assistant', 'plugins', 'connectors', 'shares', 'placement', 'profiles', 'repositories', 's3-keys', 'watches', 'federation', 'automations']
+    expect(FEATURES.map((info) => info.node).sort()).toEqual([...keys].sort())
+    expect(nodeFeature('runs')?.key).toBe('compute')
+    expect(FEATURES.filter((info) => info.offByDefault).map((info) => info.node).sort()).toEqual(['applets', 'automations'])
   })
 
-  it('shows every feature to realm admins without their own choice', () => {
-    expect(featureShown('watches', context({ isRealmAdmin: true, defaults: { watches: false } }))).toBe(true)
+  it('hides what is off for the group, whatever the person chose', () => {
+    expect(featureShown('workflows', context({ inEffect: 'off', attributes: { 'ui.feature.workflows': 'on' } }))).toBe(false)
   })
 
-  it('applies the realm default to members', () => {
-    expect(featureShown('watches', context({ defaults: { watches: false } }))).toBe(false)
-    expect(featureShown('watches', context({ defaults: { watches: true } }))).toBe(true)
+  it('keeps an unknown state offered, so nothing turns off while the node has not answered', () => {
+    expect(featureShown('applets', context({ inEffect: 'unknown' }))).toBe(true)
   })
 
-  it('treats a missing default or an unknown value as on', () => {
-    expect(featureShown('connectors', context())).toBe(true)
+  it('lets a person hide only, never turn a feature on', () => {
+    expect(featureShown('profiles', context({ attributes: { 'ui.feature.profiles': 'off' } }))).toBe(false)
+    expect(featureShown('profiles', context({ attributes: { 'ui.feature.profiles': 'on' } }))).toBe(true)
     expect(featureShown('connectors', context({ attributes: { 'ui.feature.connectors': 'maybe' } }))).toBe(true)
   })
 
-  it('hides a feature the deployment turned off, whatever the user chose', () => {
+  it('hides a feature the deployment turned off', () => {
     applyPortalConfig({ features: { tes: false, jobs: false } })
-    const on = { 'ui.feature.compute': 'on', 'ui.feature.notebooks': 'on' }
-    expect(featureShown('compute', context({ attributes: on, isRealmAdmin: true }))).toBe(false)
-    expect(featureShown('notebooks', context({ attributes: on }))).toBe(false)
+    expect(featureShown('compute', context())).toBe(false)
+    expect(featureShown('notebooks', context())).toBe(false)
   })
 
   it('keeps compute while one compute flag is on', () => {
