@@ -81,11 +81,11 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
       <div v-if="receipt.workflow_run_id && stage.state === 'succeeded'"><dt class="text-xs text-muted-foreground">Outputs</dt><dd class="tabular-nums">{{ formatCount(receipt.outputs_count) }}</dd></div>
       <div v-if="runFolder" class="min-w-0">
         <dt class="text-xs text-muted-foreground">Written to</dt>
-        <dd class="flex min-w-0 items-center gap-1"><RouterLink :to="runFolder.to" class="truncate font-mono text-xs text-primary hover:underline" :title="runFolder.text">{{ runFolder.text }}</RouterLink><CopyButton :value="runFolder.text" label="Copy the results folder" /></dd>
+        <dd class="flex min-w-0 items-center gap-1"><RouterLink :to="runFolder.to" class="truncate font-mono text-xs text-primary hover:underline" :title="runFolder.text" data-step-written>{{ truncateMiddle(runFolder.text, 14, 14) }}</RouterLink><CopyButton :value="runFolder.text" label="Copy the results folder" /></dd>
       </div>
       <div v-if="copied" class="min-w-0">
         <dt class="text-xs text-muted-foreground">Copied to</dt>
-        <dd class="flex min-w-0 items-center gap-1"><RouterLink :to="copied.to" class="truncate font-mono text-xs text-primary hover:underline" :title="copied.text" data-step-folder>{{ copied.text }}</RouterLink><CopyButton :value="copied.text" label="Copy the folder" /></dd>
+        <dd class="flex min-w-0 items-center gap-1"><RouterLink :to="copied.to" class="truncate font-mono text-xs text-primary hover:underline" :title="copied.text" data-step-folder>{{ truncateMiddle(copied.text, 14, 14) }}</RouterLink><CopyButton :value="copied.text" label="Copy the folder" /></dd>
       </div>
       <div v-if="receipt.dataset_id">
         <dt class="text-xs text-muted-foreground">Dataset</dt>
