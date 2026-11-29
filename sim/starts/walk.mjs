@@ -116,7 +116,7 @@ async function runsList(session, label) {
   step(`${label} filters the runs to skipped starts`, states.length > 0 && states.every((state) => state === 'skipped'), states.join(', '))
 }
 
-const STATE_LABELS = { waiting_for_approval: 'Waiting for approval', needs_attention: 'Needs attention', skipped: 'Skipped', failed: 'Failed' }
+const STATE_LABELS = { waiting_for_approval: 'Waiting for approval', needs_attention: 'Needs attention', skipped: 'Skipped', failed: 'Failed', rejected: 'Rejected' }
 
 /** Opens the first start in a state from the runs list, filtered by that state as a person would. */
 async function openStart(session, state, name) {
@@ -127,7 +127,8 @@ async function openStart(session, state, name) {
   await page.getByRole('menuitemcheckbox', { name: new RegExp(STATE_LABELS[state]) }).click()
   await page.keyboard.press('Escape')
   await session.idle()
-  await page.locator(`tr[data-start-run="${state}"]`).first().click()
+  // A rejected start keeps the node's state failed; the list files it under Rejected.
+  await page.locator(`tr[data-start-run="${state === 'rejected' ? 'failed' : state}"]`).first().click()
   await page.waitForURL(/workflow-starts\//)
   await session.idle()
   await shot(session, name)
@@ -222,7 +223,7 @@ async function adminOnStarts(session, label) {
   await session.idle()
   await shot(session, `${label}-start-approved`)
   step(`${label} approves a waiting step`, (await text(page.locator('[data-start-said]'))).includes('is approved') && (await page.locator('[data-decision]').count()) === 0)
-  await openStart(session, 'failed', `${label}-start-rejected`)
+  await openStart(session, 'rejected', `${label}-start-rejected`)
   step(`${label} reads that the workflow changed since a start`, (await page.locator('[data-revision-note]').count()) === 1)
   await page.getByRole('button', { name: /^Resume$/ }).click()
   await page.locator('[data-start-said]').waitFor()
