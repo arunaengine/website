@@ -264,6 +264,7 @@ const RequestDialog = compileClientComponent(url('components/compute/run/Request
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(PassThroughStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(PassThroughStub),
   '@/components/compute/TaskJsonPreview.vue': moduleDefault(TaskJsonPreviewStub),
   '@/composables/useCustomRun': CustomRun,
 })
@@ -326,6 +327,7 @@ const TaskDetailPanel = compileClientComponent(url('components/compute/TaskDetai
   ...ui,
   '@/components/ui/DetailDialog.vue': moduleDefault(DetailDialogStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(PassThroughStub),
   '@/components/ui/IconTile.vue': moduleDefault(GenericStub),
   '@/components/ui/CopyButton.vue': moduleDefault(GenericStub),
   '@/components/ui/DetailList.vue': moduleDefault(
