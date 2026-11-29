@@ -1,5 +1,5 @@
 // The example automations of the seed: on, paused with kept events, waiting for approval, a draft,
-// and one with tight limits, each with the scope its stages need.
+// one with tight limits and one with a change that waits, each with the scope its stages need.
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
 import type { Group } from '../world'
@@ -84,6 +84,11 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
     scope: scope(counts, 1, 'office/'),
   }, null, 2 * 24 * HOUR_MS)
   review.pending = { spec: review.spec, requestedBy: author, requestedAtMs: now - 26 * HOUR_MS }
+
+  // An approved workflow whose wider change waits: the approved spec keeps running meanwhile (change.rs).
+  const archiveSpec = { triggers: [{ kind: 'manual' }], stages: [run('archive', quality, 3, 'archive/')], scope: scope(quality, 3, 'archive/') }
+  const archive = make('archive', 'Archive quality reports', 'Keeps the quality reports in the archive folder.', 'active', archiveSpec, null, 12 * 24 * HOUR_MS)
+  archive.pending = { spec: normalSpec({ ...archiveSpec, stages: [...archiveSpec.stages, { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The reports are archived.' }] }), requestedBy: author, requestedAtMs: now - 5 * HOUR_MS }
 
   make('draft', 'Share results', 'A draft that copies results once an admin agrees.', 'draft', {
     triggers: [{ kind: 'manual' }],
