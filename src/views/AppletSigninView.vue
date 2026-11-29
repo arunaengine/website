@@ -20,7 +20,9 @@ import { AppWindow, Globe2, LogIn } from '@lucide/vue'
 const props = withDefaults(defineProps<{ go?: (address: string) => void }>(), { go: (address: string) => window.location.assign(address) })
 
 const route = useRoute()
-const { currentUser, realm, bootstrapped, sessionEpoch, authToken } = useAruna()
+const { currentUser, realm, bootstrapped, sessionEpoch, authToken, refresh } = useAruna()
+// Outside the app shell nothing else reads the session and the realm.
+if (!bootstrapped.value) void refresh()
 const { requestSignIn } = useAuth()
 
 const ask = computed(() => readAsk(route.query))
