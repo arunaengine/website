@@ -98,6 +98,14 @@ describe('adding another account', () => {
     app.unmount()
   })
 
+  it('says what it is for while the other sign-in runs', async () => {
+    const { root, app } = await render()
+    step.value = 'signing'
+    await flush()
+    expect(content(root)).toContain('Sign in with another account once to merge it into this one.')
+    app.unmount()
+  })
+
   it('asks for the login of the other account when logins are configured', async () => {
     config = LOGINS
     const { root, app } = await render()

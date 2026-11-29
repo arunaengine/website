@@ -146,6 +146,7 @@ function close(value: boolean) {
           {{ name }} is closed afterwards. Signing in with it opens this account.
         </DialogDescription>
         <DialogDescription v-else-if="step === 'choose'">Choose how you sign in with the other account.</DialogDescription>
+        <DialogDescription v-else class="sr-only">Sign in with another account once to merge it into this one.</DialogDescription>
       </DialogHeader>
 
       <LoginOptions v-if="step === 'choose'" @choose="start" />

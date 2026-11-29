@@ -83,6 +83,8 @@ watch(open, (isOpen) => {
 const clashes = computed(() => preview.value?.clashes ?? 0)
 // A kept change that is known to clash offers the draft, never a merge that can only fail.
 const toDraft = computed(() => Boolean(props.kept) && (clashes.value > 0 || conflict.value !== null))
+// The intro line describes the dialog when the header has no line of its own.
+const described = computed(() => Boolean(conflict.value || props.readOnly || (props.target === 'main' && props.run && !toDraft.value)))
 const labels = computed(() => new Map((preview.value?.entities ?? []).map((row) => [row.entity.id, row.entity.label])))
 
 function conflictOf(err: unknown): MergeConflictBody | null {
@@ -147,9 +149,11 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
         <DialogDescription v-else-if="target === 'main' && run && !toDraft">
           A merge makes its metadata the live metadata of this dataset.
         </DialogDescription>
+        <DialogDescription v-else-if="!intro" class="sr-only">What the merge changes in the metadata of this dataset.</DialogDescription>
       </DialogHeader>
 
-      <p v-if="intro" class="text-sm text-muted-foreground">{{ intro }}</p>
+      <DialogDescription v-if="intro && !described">{{ intro }}</DialogDescription>
+      <p v-else-if="intro" class="text-sm text-muted-foreground">{{ intro }}</p>
 
       <template v-if="conflict">
         <div v-if="conflict.properties.length" class="overflow-x-auto rounded-md border border-border">

@@ -136,6 +136,13 @@ describe('Delete group dialog', () => {
     writesDisabled.value = false
   })
 
+  it('says what it is for while it checks what blocks deletion', async () => {
+    getGroupDeletionBlockers.mockReturnValue(new Promise(() => undefined))
+    const { root } = await mount()
+
+    expect(content(root)).toContain('The group can be deleted once it is empty.')
+  })
+
   it('lists what blocks per node and holds the delete back', async () => {
     getGroupDeletionBlockers.mockResolvedValue(BLOCKED)
     const { root } = await mount()

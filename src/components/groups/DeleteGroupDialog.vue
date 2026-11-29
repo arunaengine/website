@@ -159,6 +159,7 @@ function bucketRoute(nodeId: string, bucket: string) {
           These must be removed before the group can be deleted.
         </DialogDescription>
         <DialogDescription v-else-if="check?.clear">Nothing blocks deletion.</DialogDescription>
+        <DialogDescription v-else class="sr-only">The group can be deleted once it is empty.</DialogDescription>
       </DialogHeader>
 
       <div class="space-y-2">
