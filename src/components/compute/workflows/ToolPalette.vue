@@ -9,6 +9,7 @@ import Input from '@/components/ui/Input.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import Select from '@/components/ui/Select.vue'
+import ToolAddDialog from './ToolAddDialog.vue'
 import ToolDetailDialog from './ToolDetailDialog.vue'
 import { PAGE_SIZES } from '@/composables/useListPages'
 import { useToolCatalog } from '@/composables/useWorkflowCatalog'
@@ -42,6 +43,7 @@ function clearFilters() {
   language.value = ''
   curation.value = ''
 }
+const adding = ref(false)
 const shown = ref<ToolSummary | null>(null)
 const detailOpen = ref(false)
 function showTool(tool: ToolSummary) {
@@ -111,7 +113,11 @@ function showTool(tool: ToolSummary) {
         </template>
       </ListShell>
     </div>
-    <Button v-if="editable" variant="outline" size="sm" class="w-full text-xs" @click="emit('extract')">Extract step from workflow</Button>
+    <div v-if="editable" class="grid grid-cols-2 gap-2">
+      <Button variant="outline" size="sm" class="text-xs" @click="adding = true">Add a tool</Button>
+      <Button variant="outline" size="sm" class="text-xs" @click="emit('extract')">Extract from a workflow</Button>
+    </div>
+    <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />
     <ToolDetailDialog
       v-model:open="detailOpen"
       :tool="shown"

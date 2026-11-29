@@ -84,7 +84,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
       <p v-if="tool.description" class="text-foreground">{{ tool.description }}</p>
       <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
         <dt class="text-muted-foreground">Language</dt>
-        <dd>{{ tool.language === 'container' ? 'Container' : tool.language ? languageLabel(tool.language) : 'Not stated' }}</dd>
+        <dd>{{ tool.language === 'container' ? 'Container' : tool.language === 'other' ? 'Other' : tool.language ? languageLabel(tool.language) : 'Not stated' }}</dd>
         <dt class="text-muted-foreground">Curation</dt>
         <dd>{{ CURATION[tool.curation ?? 'unchecked'] }}</dd>
         <dt class="text-muted-foreground">Image</dt>
