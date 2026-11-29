@@ -48,6 +48,19 @@ describe('sessions', () => {
   })
 })
 
+describe('own attributes', () => {
+  it('removes before it sets and keeps the account status out of reach', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const patch = (change: object) => call(sim, '/access/users/me', { method: 'PATCH', token, body: JSON.stringify(change) })
+    await patch({ set_attributes: { 'ui.feature.profiles': 'off', 'ui.theme': 'dark' } })
+    await patch({ remove_attributes: ['ui.feature.profiles', 'ui.theme'], set_attributes: { 'ui.theme': 'light' } })
+    const attributes = (await body(call(sim, '/access/users/me', { token }))).user.attributes
+    expect([attributes['ui.feature.profiles'], attributes['ui.theme']]).toEqual([undefined, 'light'])
+    expect((await patch({ set_attributes: { 'aruna-engine.org/deactivated': 'true' } })).status).toBe(400)
+  })
+})
+
 describe('devices', () => {
   it('lists, names and removes the caller devices', async () => {
     const sim = simulation()

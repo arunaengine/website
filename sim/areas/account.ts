@@ -29,8 +29,19 @@ export const accountRoutes: Record<string, Handler> = {
   'GET /access/users/me': (context) => json(userInfo(context.state, signedIn(context))),
   'PATCH /access/users/me': async (context) => {
     const person = signedIn(context)
-    const body = await readJson<{ name?: string }>(context)
+    const body = await readJson<{ name?: string; set_attributes?: Record<string, string>; remove_attributes?: string[] }>(context)
     if (body.name?.trim()) person.name = body.name.trim()
+    // Removals go before sets, as on the node; the account status keys are not writable here.
+    const sets = body.set_attributes ?? {}
+    const named = [...Object.keys(sets), ...(body.remove_attributes ?? [])]
+    if (named.some((key) => key.startsWith('aruna-engine.org/'))) refuse(400, 'An attribute key or value is rejected')
+    const stored = context.state.area('access-attributes', () => new Map<string, Record<string, string>>())
+    const next = { ...(stored.get(person.id) ?? {}) }
+    for (const key of body.remove_attributes ?? []) delete next[key]
+    Object.assign(next, sets)
+    if (Object.keys(next).length > 128) refuse(400, 'A user holds at most 128 attributes')
+    stored.set(person.id, next)
+    context.state.changed()
     return json(userInfo(context.state, person))
   },
   'GET /access/users/join-requests': ownJoinRequests,
