@@ -48,14 +48,18 @@ describe('mount lines', () => {
       ')',
     ])
     const windows = tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, true, 'AK1').manual!.split('\n')
-    expect(windows[0]).toBe('$arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }')
-    expect(windows).toContain("  $env:ARUNA_MOUNT_ACCESS_KEY = 'AK1'")
-    expect(windows).toContain("  if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }")
-    expect(windows).toContain("  aruna-cli mount 'plant-raw' --node 'n2' --read-only --driver smb --no-mount")
-    expect(windows.slice(-5)).toEqual([
-      '} finally {',
-      '  foreach ($arunaName in $arunaSaved.Keys) {',
-      '    if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+    // A script block of its own, so its variables end with it.
+    expect(windows[0]).toBe('& {')
+    expect(windows.at(-1)).toBe('}')
+    expect(windows[1]).toBe('  $arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }')
+    expect(windows).toContain("    $env:ARUNA_MOUNT_ACCESS_KEY = 'AK1'")
+    expect(windows).toContain("    if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }")
+    expect(windows).toContain("    aruna-cli mount 'plant-raw' --node 'n2' --read-only --driver smb --no-mount")
+    expect(windows.slice(-6)).toEqual([
+      '  } finally {',
+      '    foreach ($arunaName in $arunaSaved.Keys) {',
+      '      if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+      '    }',
       '  }',
       '}',
     ])

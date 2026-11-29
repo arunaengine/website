@@ -58,8 +58,8 @@ function quoted(word: string, system: System): string {
 /**
  * `aruna-cli mount` over the HTTPS tunnel of the node that holds the bucket (apps/cli mount.rs). On
  * Windows `mount` names the SMB driver and `cloud` the Cloud Files one. `manual` starts only the
- * tunnel with a long-lived key that lives for that one run: in a subshell, or in PowerShell until
- * `finally` puts back what was set before. Its secret is asked for, never written, and none stops it.
+ * tunnel with a long-lived key that lives for that one run: in a subshell, or in a PowerShell script
+ * block whose `finally` puts back what was set before. Its secret is asked for, never written, and none stops it.
  */
 export function tunnelLines(system: System, api: string, nodeId: string, bucket: string, prefix: string | null, readOnly: boolean, accessKey?: string) {
   const folder = trimmed(prefix)
@@ -70,15 +70,17 @@ export function tunnelLines(system: System, api: string, nodeId: string, bucket:
   const key = quoted(accessKey ?? '', system)
   const manual = windows
     ? [
-      '$arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }',
-      'try {',
-      `  $env:ARUNA_MOUNT_ACCESS_KEY = ${key}`,
-      "  $env:ARUNA_MOUNT_SECRET_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Secret')).Password",
-      "  if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }",
-      `  ${mount} --no-mount`,
-      '} finally {',
-      '  foreach ($arunaName in $arunaSaved.Keys) {',
-      '    if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+      '& {',
+      '  $arunaSaved = @{ ARUNA_MOUNT_ACCESS_KEY = $env:ARUNA_MOUNT_ACCESS_KEY; ARUNA_MOUNT_SECRET_KEY = $env:ARUNA_MOUNT_SECRET_KEY }',
+      '  try {',
+      `    $env:ARUNA_MOUNT_ACCESS_KEY = ${key}`,
+      "    $env:ARUNA_MOUNT_SECRET_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Secret')).Password",
+      "    if (-not $env:ARUNA_MOUNT_SECRET_KEY) { throw 'No secret given.' }",
+      `    ${mount} --no-mount`,
+      '  } finally {',
+      '    foreach ($arunaName in $arunaSaved.Keys) {',
+      '      if ($null -eq $arunaSaved[$arunaName]) { Remove-Item "Env:$arunaName" -ErrorAction SilentlyContinue } else { Set-Item "Env:$arunaName" $arunaSaved[$arunaName] }',
+      '    }',
       '  }',
       '}',
     ]
