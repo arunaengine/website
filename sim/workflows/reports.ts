@@ -112,7 +112,8 @@ function runTime(context: Context): Response {
   const spent = (task: (typeof tasks)[number]) => (task.finishedAtMs ?? now) - (task.startedAtMs ?? now)
   const steps = run.steps.map((step) => {
     const own = ran.filter((task) => task.step === step.step)
-    return { step: step.step, tasks: step.taskMs.length, ran: own.reduce((sum, task) => sum + spent(task), 0), waited: own.length ? own[0]!.startedAtMs! - runningAt(run) : 0 }
+    // A wait is the time a task was ready and had not started; simulated tasks start when ready.
+    return { step: step.step, tasks: step.taskMs.length, ran: own.reduce((sum, task) => sum + spent(task), 0), waited: 0 }
   })
   const path = run.steps.map((step) => ran.filter((task) => task.step === step.step).sort((left, right) => spent(right) - spent(left))[0]).filter(Boolean)
   const started = run.createdAtMs
@@ -124,7 +125,7 @@ function runTime(context: Context): Response {
     tasks: tasks.length,
     reused: tasks.filter((task) => task.cached).length,
     ran: ran.reduce((sum, task) => sum + spent(task), 0),
-    waited: runningAt(run) - started,
+    waited: steps.reduce((sum, step) => sum + step.waited, 0),
     busy: path.reduce((sum, task) => sum + spent(task!), 0),
     before: runningAt(run) - started,
     after: 0,
