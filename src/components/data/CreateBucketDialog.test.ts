@@ -192,7 +192,10 @@ describe('new bucket dialog', () => {
     await pick('name-two')
     await click(create())
 
-    expect(tableBuckets.create).toHaveBeenCalledWith('g1', 'two', 'lake')
+    expect(tableBuckets.create).toHaveBeenCalledWith('g1', 'two', 'lake', expect.any(Function))
+    // The fence handed to the create closes with the dialog.
+    const fence = tableBuckets.create.mock.calls[0][3] as () => boolean
+    expect(fence()).toBe(false)
     expect(s3.activateContext).not.toHaveBeenCalled()
     expect(created).toEqual([{ bucket: 'lake', nodeId: 'two', groupId: 'g1' }])
     expect(open.value).toBe(false)

@@ -178,7 +178,7 @@ async function submit() {
   const current = () => run === generation && epoch === sessionEpoch.value
   try {
     if (table) {
-      await tableBuckets.create(target.groupId, target.nodeId, target.bucket)
+      await tableBuckets.create(target.groupId, target.nodeId, target.bucket, current)
     } else if (local) {
       const session = await s3.activateContext(target.nodeId, target.groupId)
       const reference = { nodeId: session.issuerNodeId, groupId: target.groupId, accessKeyId: session.accessKeyId }

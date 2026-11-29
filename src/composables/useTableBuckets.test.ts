@@ -176,6 +176,48 @@ describe('table bucket kinds', () => {
     expect(tables.kindOf('other', 'g1', 'node-2')).toBeNull()
   })
 
+  it('lets a bucket question after the create retire it when the group list is refused', async () => {
+    api.listTableBuckets.mockRejectedValue(new ApiError(403, 'Forbidden'))
+    api.createTableBucket.mockResolvedValueOnce(view('lake'))
+    api.probeBucketKind.mockResolvedValueOnce('ordinary')
+    const tables = useTableBuckets()
+
+    await tables.create('g1', 'node-2', 'lake')
+    expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('table')
+    // Deleted elsewhere and made again as an ordinary bucket: a check before a write asks again.
+    await tables.reloadBucket('lake', 'g1', 'node-2')
+
+    expect(api.probeBucketKind).toHaveBeenCalledWith('lake', clientOf('node-2'))
+    expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('ordinary')
+  })
+
+  it('asks a refused group\'s bucket again on a refresh, and waits for it', async () => {
+    api.listTableBuckets.mockRejectedValue(new ApiError(403, 'Forbidden'))
+    api.probeBucketKind.mockResolvedValueOnce('table').mockResolvedValueOnce('ordinary')
+    const tables = useTableBuckets()
+    await tables.reloadBucket('raw', 'g1', 'node-2')
+    expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('table')
+
+    await tables.reloadAll()
+
+    expect(api.probeBucketKind).toHaveBeenCalledTimes(2)
+    expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('ordinary')
+  })
+
+  it('sends no create once its owner is gone while the node address resolves', async () => {
+    let open = true
+    let resolveClient: (value: unknown) => void = () => {}
+    state.nodeClientReady.mockReturnValueOnce(new Promise((resolve) => (resolveClient = resolve)))
+    const tables = useTableBuckets()
+
+    const creating = tables.create('g1', 'node-2', 'lake', () => open)
+    open = false
+    resolveClient(clientOf('node-2'))
+
+    await expect(creating).rejects.toThrow('was not sent')
+    expect(api.createTableBucket).not.toHaveBeenCalled()
+  })
+
   it('reads every known node again on a refresh', async () => {
     api.listTableBuckets.mockResolvedValue({ buckets: [] })
     const tables = useTableBuckets()

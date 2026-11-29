@@ -210,7 +210,7 @@ async function submit() {
   const table = kind.value === 'table'
   try {
     if (table) {
-      await tableBuckets.create(target.groupId, target.nodeId, target.bucket)
+      await tableBuckets.create(target.groupId, target.nodeId, target.bucket, current)
       if (!current()) return
       emit('created', target)
       return void emit('update:open', false)

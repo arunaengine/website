@@ -1650,7 +1650,7 @@ export function useDataManager() {
     bucketKind,
     bucketKindFailure,
     kindWriteReason,
-    reloadBucketKind: () => tableBuckets.reload(activeGroupId.value, remoteNodeId.value),
+    reloadBucketKind: () => tableBuckets.reloadBucket(bucket.value, activeGroupId.value, remoteNodeId.value),
     watchPathPrefix,
     uploadRestrictionError,
     requestUpload,

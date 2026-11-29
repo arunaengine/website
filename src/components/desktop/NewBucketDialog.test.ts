@@ -212,11 +212,14 @@ describe('a new bucket in the desktop', () => {
     expect(summary(mounted.root)).toBe('Creates the table bucket lab-data on node-1 · Giessen for Lab group.')
     await click(button(mounted.root, 'Create bucket'))
 
-    expect(tableBuckets.create).toHaveBeenCalledWith('g1', 'node-1', 'lab-data')
+    expect(tableBuckets.create).toHaveBeenCalledWith('g1', 'node-1', 'lab-data', expect.any(Function))
+    const fence = tableBuckets.create.mock.calls[0][3] as () => boolean
     expect(createRealmBucket).not.toHaveBeenCalled()
     expect(onLink).not.toHaveBeenCalled()
     expect(onCreated).toHaveBeenCalledWith({ bucket: 'lab-data', nodeId: 'node-1', groupId: 'g1' })
     mounted.app.unmount()
+    // The fence handed to the create closes with the dialog.
+    expect(fence()).toBe(false)
   })
 
   it('says a table bucket create without an answer may have happened', async () => {

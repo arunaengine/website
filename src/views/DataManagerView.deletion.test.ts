@@ -5,6 +5,7 @@ import { computed, defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as DeletionOptions from '@/lib/deletion/options'
+import * as TablesLib from '@/lib/api/tables'
 import * as DeletionRequest from '@/lib/deletion/request'
 import * as ObjectVersions from '@/lib/objectVersions'
 import * as Utils from '@/lib/utils'
@@ -445,6 +446,7 @@ const deleteDialogComponent = compileClientComponent(
     vue: VueRuntime,
     '@/lib/utils': Utils,
     '@/lib/deletion/options': DeletionOptions,
+    '@/lib/api/tables': TablesLib,
     '@/lib/deletion/request': DeletionRequest,
     '@/lib/objectVersions': ObjectVersions,
     '@/lib/storageDeletion': {
@@ -590,12 +592,16 @@ describe('Data Manager folders in table buckets', () => {
     const create = functionSource(dataManagerSource, 'createFolder')
     const kindCheck = create.indexOf("bucketKind.value !== 'ordinary'")
     const reread = create.indexOf('await reloadBucketKind()')
-    const recheck = create.indexOf("targetBucket !== bucket.value || bucketKind.value !== 'ordinary'")
-    const write = create.indexOf('await s3.createFolder(')
+    const recheck = create.indexOf('if (!same()) return')
+    const write = create.indexOf('await s3.createFolder(target.bucket, target.prefix, target.name, target.node)')
 
     expect(kindCheck).toBeGreaterThan(0)
     expect(reread).toBeGreaterThan(kindCheck)
     expect(recheck).toBeGreaterThan(reread)
     expect(write).toBeGreaterThan(recheck)
+    // The write goes to the node, group, session and dialog it was asked in.
+    for (const part of ['target.node === remoteNodeId.value', 'target.group === activeGroupId.value', 'target.epoch === sessionEpoch.value', 'target.run === folderRun', 'newFolderOpen.value']) {
+      expect(create).toContain(part)
+    }
   })
 })

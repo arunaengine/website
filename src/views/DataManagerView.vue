@@ -55,7 +55,7 @@ import { placeName, placeTitle } from '@/lib/bucketPlace'
 import type { PublicTarget } from '@/lib/publicAccess'
 import type { TransferSource } from '@/lib/objectMove'
 import type { LaunchItem } from '@/lib/workflows/launchMatch'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import type { ObjectSearchHit, ShareTarget } from '@/lib/api'
@@ -390,6 +390,12 @@ const newFolderError = ref<string | null>(null)
 const newFolderProblem = computed(() => folderNameProblem(newFolderName.value.trim()))
 const newFolderInvalid = computed(() => Boolean(newFolderProblem.value))
 
+// Bumped on every open and close of the dialog and on unmount: a folder asked for in another
+// lifetime of it is never made.
+let folderRun = 0
+watch(newFolderOpen, () => folderRun++)
+onBeforeUnmount(() => folderRun++)
+
 function openNewFolder() {
   if (!canWriteCurrentPrefix.value) return
   newFolderName.value = ''
@@ -401,16 +407,30 @@ async function createFolder() {
   if (newFolderInvalid.value || newFolderBusy.value) return
   newFolderBusy.value = true
   newFolderError.value = null
-  const targetBucket = bucket.value
-  const targetPrefix = s3Prefix.value
-  const targetKey = `${targetPrefix}${newFolderName.value.trim()}/`
+  // Everything the write names is taken now: another bucket of the same name on another node,
+  // another group or session must not receive it.
+  const target = {
+    bucket: bucket.value,
+    prefix: s3Prefix.value,
+    name: newFolderName.value.trim(),
+    node: remoteNodeId.value,
+    group: activeGroupId.value,
+    key: s3.activeKey.value?.accessKeyId ?? null,
+    epoch: sessionEpoch.value,
+    run: folderRun,
+  }
+  const same = () =>
+    target.run === folderRun && newFolderOpen.value && target.epoch === sessionEpoch.value && target.bucket === bucket.value
+    && target.prefix === s3Prefix.value && target.node === remoteNodeId.value && target.group === activeGroupId.value
+    && target.key === (s3.activeKey.value?.accessKeyId ?? null)
+  const targetKey = `${target.prefix}${target.name}/`
   // A folder is a file write: only a bucket its node names as ordinary takes one.
   if (bucketKind.value !== 'ordinary') {
     newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
     newFolderBusy.value = false
     return
   }
-  if (!s3.canWrite(targetBucket, targetKey, remoteNodeId.value)) {
+  if (!s3.canWrite(target.bucket, targetKey, target.node)) {
     newFolderError.value = 'This session does not allow creating that folder.'
     newFolderBusy.value = false
     return
@@ -418,15 +438,17 @@ async function createFolder() {
   try {
     // The kind is read again by the node right before the write, for the bucket the folder goes to.
     await reloadBucketKind()
-    if (targetBucket !== bucket.value || bucketKind.value !== 'ordinary') {
-      newFolderError.value = kindWriteReason.value ?? 'The bucket changed before the folder was made, so it was not made.'
+    if (!same()) return
+    if (bucketKind.value !== 'ordinary') {
+      newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
       return
     }
-    await s3.createFolder(targetBucket, targetPrefix, newFolderName.value.trim(), remoteNodeId.value)
+    await s3.createFolder(target.bucket, target.prefix, target.name, target.node)
+    if (!same()) return
     newFolderOpen.value = false
-    if (targetBucket === bucket.value && targetPrefix === s3Prefix.value) await loadObjects()
+    await loadObjects()
   } catch (err) {
-    newFolderError.value = s3ErrorMessage(err)
+    if (same()) newFolderError.value = s3ErrorMessage(err)
   } finally {
     newFolderBusy.value = false
   }

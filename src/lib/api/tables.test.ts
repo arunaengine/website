@@ -35,7 +35,7 @@ function stubFetch(answers: { status?: number; body: string }[]) {
       const headers = new Headers(init?.headers)
       calls.push({ url: new URL(String(input)), method: init?.method ?? 'GET', body: init?.body ? String(init.body) : null, auth: headers.get('Authorization') })
       const answer = answers.shift() ?? { body: '{}' }
-      return new Response(answer.body, { status: answer.status ?? 200 })
+      return new Response(answer.body === '' ? null : answer.body, { status: answer.status ?? 200 })
     }),
   )
   return calls
@@ -75,12 +75,20 @@ describe('catalog requests', () => {
 
   it('tells one bucket\'s kind from the catalog configuration it is asked for', async () => {
     const refusal = (message: string) => ({ status: 400, body: JSON.stringify({ error: { message, type: 'BadRequestException', code: 400 } }) })
-    const calls = stubFetch([{ body: '{"overrides":{"prefix":"lake"}}' }, refusal('raw is no table bucket'), refusal('the warehouse names the table bucket'), { status: 403, body: '{"error":{"message":"no","type":"ForbiddenException","code":403}}' }])
+    const calls = stubFetch([
+      { body: '{"overrides":{"prefix":"lake"}}' }, refusal('raw is no table bucket'), refusal('the warehouse names the table bucket'),
+      { status: 403, body: '{"error":{"message":"no","type":"ForbiddenException","code":403}}' },
+      { status: 204, body: '' }, { body: '{}' }, { body: '{"overrides":{"prefix":"other"}}' },
+    ])
 
     expect(await probeBucketKind('lake', node2)).toBe('table')
     expect(await probeBucketKind('raw', node2)).toBe('ordinary')
     await expect(probeBucketKind('raw', node2)).rejects.toThrow('the warehouse names the table bucket')
     await expect(probeBucketKind('raw', node2)).rejects.toMatchObject({ status: 403 })
+    // Only a configuration that names the bucket as its warehouse proves a table bucket.
+    for (let answer = 0; answer < 3; answer++) {
+      await expect(probeBucketKind('lake', node2)).rejects.toThrow('The catalog did not name this bucket as its warehouse.')
+    }
     expect(calls[0].url.href).toBe('https://node2.test/iceberg/v1/config?warehouse=lake')
   })
 

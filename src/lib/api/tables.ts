@@ -333,14 +333,17 @@ async function catalogRequest<T>(path: string, options: ApiRequestOptions, clien
  * names a warehouse, and an ordinary one is refused as no table bucket. Any other answer throws.
  */
 export async function probeBucketKind(bucket: string, client: ApiClientOptions, signal?: AbortSignal): Promise<BucketKind> {
+  let answer: { overrides?: { prefix?: unknown } } | undefined
   try {
-    await catalogRequest('/config', { query: { warehouse: bucket }, signal }, client)
-    return 'table'
+    answer = await catalogRequest('/config', { query: { warehouse: bucket }, signal }, client)
   } catch (error) {
     const ordinary = error instanceof ApiError && error.status === 400 && error.code === 'BadRequestException' && error.message === `${bucket} is no table bucket`
     if (ordinary) return 'ordinary'
     throw error
   }
+  // Only a configuration that names this bucket as its warehouse proves a table bucket.
+  if (answer?.overrides?.prefix !== bucket) throw new Error('The catalog did not name this bucket as its warehouse.')
+  return 'table'
 }
 
 /** The namespaces of a table bucket; the bucket is the catalog's warehouse and prefix. */
