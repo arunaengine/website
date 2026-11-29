@@ -258,6 +258,8 @@ async function reviewTwice(session) {
   await box.getByRole('button', { name: 'Approve' }).waitFor()
   await session.idle()
 
+  await box.getByText('runs RNA-seq counts, version 1').first().waitFor()
+  step('the review names the workflow a step runs', (await box.innerText()).includes('runs RNA-seq counts, version 1'))
   const other = await session.context.newPage()
   const otherIdle = watchRequests(other)
   await other.goto(`${base}/app/compute?tab=workflows`)

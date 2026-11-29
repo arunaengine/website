@@ -36,6 +36,7 @@ const Review = compileClientComponent(new URL('./ReviewDialog.vue', import.meta.
   '@/lib/automations/states': await import('@/lib/automations/states'),
   '@/lib/utils': await import('@/lib/utils'),
   './ChangeList.vue': moduleDefault(Empty),
+  '@/components/compute/starts/names': { useStartNames: () => ({ names: { workflow: () => null }, want: vi.fn(async () => {}) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
 })
 

@@ -14,6 +14,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
+import { useStartNames } from '@/components/compute/starts/names'
 import { automationRefusal, changeAutomation, getAutomationDiff, type Automation, type AutomationDiff } from '@/lib/api/automations'
 import { refusalText } from '@/lib/automations/refusals'
 import { mayApprove, mayReject, type Access, type Features } from '@/lib/automations/rights'
@@ -39,6 +40,9 @@ const emit = defineEmits<{
 }>()
 
 const { sessionEpoch } = useAruna()
+// The workflows its steps run, named by their own names where a caller gave none.
+const known = useStartNames()
+const shownNames = computed<Names>(() => ({ ...props.names, workflow: (id: string) => props.names?.workflow?.(id) || known.names.workflow?.(id) }))
 const diff = ref<AutomationDiff | null>(null)
 const reading = ref(false)
 const readError = ref<string | null>(null)
@@ -75,6 +79,8 @@ async function read() {
     return
   }
   reading.value = true
+  const runs = [...subject.spec.stages, ...(subject.pending?.spec.stages ?? [])].flatMap((stage) => (stage.kind === 'run' ? [stage.workflow_id] : []))
+  void known.want([], runs)
   try {
     const answer = await getAutomationDiff(subject.automation_id, await nodeClientReady(subject.host_node || null, epoch))
     if (id !== generation || epoch !== sessionEpoch.value) return
@@ -138,7 +144,7 @@ async function decide(action: 'approve' | 'reject') {
         <h3 class="flex items-center gap-2 text-sm font-semibold text-foreground"><GitCompare class="size-4" aria-hidden="true" />What changes</h3>
         <p v-if="reading" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Reading the changes</p>
         <Notice v-else-if="readError" tone="error">{{ readError }}</Notice>
-        <ChangeList v-else-if="diff" :diff="diff" :automation="automation" :names="names" />
+        <ChangeList v-else-if="diff" :diff="diff" :automation="automation" :names="shownNames" />
       </section>
       <Notice v-if="stale" tone="warning" title="This request was decided in the meantime" data-review-stale>Nothing changed. Close this to see where it stands now.</Notice>
       <Notice v-if="error" tone="error" data-review-error>{{ error }}</Notice>

@@ -57,7 +57,9 @@ export function changeSections(diff: AutomationDiff, automation: Pick<Automation
   const stageLine = (spec: typeof after) => (name: string) => {
     const stage = spec.stages.find((entry) => entry.name === name)
     if (!stage) return name
-    return `${name}, ${stage.kind === 'run' ? `runs ${workflowName(stage.workflow_id)}, version ${stage.version}` : STEP_NAMES[stage.kind].toLowerCase()}`
+    if (stage.kind === 'run') return `${name}, runs ${workflowName(stage.workflow_id)}, version ${stage.version}`
+    if (stage.kind === 'notify') return `${name}, ${STEP_NAMES.notify.toLowerCase()} to ${AUDIENCE_WORDS[stage.audience]?.toLowerCase() ?? 'nobody'}`
+    return `${name}, ${STEP_NAMES[stage.kind].toLowerCase()}`
   }
   const conditionsBefore = diff.limits_before ? limitConditions(diff.limits_before).map(limitConditionText) : []
   const conditionsAfter = limitConditions(diff.limits_after).map(limitConditionText)
