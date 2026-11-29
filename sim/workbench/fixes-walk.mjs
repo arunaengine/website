@@ -492,9 +492,9 @@ try {
       const shortened = name.textContent.includes('…') && !name.getAttribute('title')?.includes(name.textContent.split('…')[1])
       return over || shortened ? [name.getAttribute('title') ?? name.textContent] : []
     }))
-    const long = await lena.page.locator('[data-desk] [data-row-open][title^="applet-build-"]').count()
+    const raw = await lena.page.locator('[data-desk] [data-row-open]', { hasText: 'applet-build-' }).count()
     await shot(lena, 'desk-long-names')
-    return (!found.length && long > 0) || `over: ${found.join(', ')}; long names ${long}`
+    return (!found.length && raw === 0) || `over: ${found.join(', ')}; raw build names ${raw}`
   })
 
   // Follow-up 5: Paul's Note says why it cannot be saved without scrolling.
@@ -550,6 +550,86 @@ try {
     await lena.settle()
     const after = await win.locator('[data-attached]').count()
     return (during === 1 && after === 0) || `during the turn ${during}, after it ${after}`
+  })
+
+  // Third turn 1: a visit to an applet's Drafts tab changes no count; a build is named for its applet.
+  await check('the runs, the tab count and the Desk Runs are the same before and after a visit to the Drafts tab', async () => {
+    await control('reset')
+    const figures = async () => {
+      await openMonitor(lena)
+      const cell = await lena.page.locator('[data-monitor-cell="runs"]').innerText()
+      const tab = await lena.page.locator('[data-in-progress]').innerText()
+      const runs = await lena.page.locator('#monitor-runs').innerText()
+      await openDesk(lena)
+      await lena.page.locator('[data-desk] [data-window="runs"] [data-chips]').waitFor()
+      const desk = (await lena.page.locator('[data-desk] [data-window="runs"] [data-chips]').innerText()).replace(/\s+/g, ' ')
+      return { total: cell.match(/Runs\s+([\d,]+)/)?.[1], tab, desk, raw: /applet-build-/.test(runs), named: runs.includes('Build of Isolate assembly table') && runs.includes('Applet build') }
+    }
+    const before = await figures()
+    await openMonitor(lena)
+    await lena.page.locator('#monitor-applets').getByRole('link', { name: 'Isolate assembly table' }).click()
+    await lena.page.waitForURL(/\/applets\//)
+    const at = new URL(lena.page.url())
+    at.searchParams.set('tab', 'drafts')
+    await lena.page.goto(at.href)
+    await lena.settle()
+    await lena.page.locator('[data-applet-draft="failed"]').first().waitFor()
+    await lena.page.locator('[data-applet-draft="failed"] [data-applet-draft-job-link]').first().click()
+    const dialog = lena.page.getByRole('dialog')
+    await dialog.waitFor()
+    await lena.settle()
+    const title = (await dialog.locator('h2', { hasText: 'Applet build' }).count()) ? 'Applet build' : (await dialog.locator('h2').allInnerTexts()).join(' | ')
+    await lena.page.keyboard.press('Escape')
+    const after = await figures()
+    const same = before.total === after.total && before.tab === after.tab && before.desk === after.desk
+    return (same && !before.raw && !after.raw && before.named && title === 'Applet build') || `before ${JSON.stringify(before)} | after ${JSON.stringify(after)} | job ${title}`
+  })
+
+  // Third turn 2: while a node does not answer, no list of the Monitor states a whole total.
+  await check('with Marburg storage offline the Runs, Notebooks and Workflows totals say the number is not known', async () => {
+    await control('offline', 'n2')
+    try {
+      await openMonitor(lena)
+      const said = {}
+      for (const id of ['monitor-runs', 'monitor-notebooks', 'monitor-workflows']) {
+        const text = (await lena.page.locator(`#${id}`).innerText()).replace(/\s+/g, ' ')
+        said[id] = text.match(/(\d+(-\d+)? of [^.]*?(runs|notebooks|workflows|number))|(\d+ (notebook|notebooks|runs?|workflows?))\b/g) ?? []
+      }
+      await shot(lena, 'offline-totals')
+      const solid = Object.entries(said).flatMap(([id, found]) => found.filter((entry) => !entry.includes('an unknown number')).map((entry) => `${id}: ${entry}`))
+      const unknown = Object.values(said).flat().filter((entry) => entry.includes('an unknown number')).length
+      return (!solid.length && unknown >= 2) || `solid: ${solid.join(', ')}; ${JSON.stringify(said)}`
+    } finally {
+      await control('offline', '')
+    }
+  })
+
+  // Third turn 3 and 4: the whole row of a system job opens it; the row shows no raw ID.
+  await check('a system job row opens its details from any cell and shows no ID', async () => {
+    await openMonitor(lena)
+    const row = lena.page.locator('#monitor-jobs [data-job-row]').first()
+    await row.waitFor()
+    const text = await row.innerText()
+    await row.locator('td').nth(2).click()
+    const dialog = lena.page.getByRole('dialog')
+    await dialog.waitFor()
+    const pointer = await row.evaluate((node) => getComputedStyle(node).cursor).catch(() => 'pointer')
+    await lena.page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    return (!/01[0-9A-HJKMNP-TV-Z]{6}/.test(text) && pointer === 'pointer') || `${text.replace(/\s+/g, ' ')} | cursor ${pointer}`
+  })
+
+  // Third turn 5: an unknown tab opens the Desk and leaves the address without it.
+  await check('an unknown tab opens the Desk and is gone from the address', async () => {
+    const wrong = []
+    for (const path of ['/app/compute?tab=system-jobs', '/app/workbench?tab=system-jobs', '/app/compute?tab=nonsense&kind=x']) {
+      await lena.page.goto(`${base}${path}`)
+      await lena.settle()
+      await lena.page.locator('[data-desk]').waitFor()
+      const now = new URL(lena.page.url())
+      if (now.searchParams.has('tab')) wrong.push(`${path} kept ${now.search}`)
+    }
+    return !wrong.length || wrong.join('; ')
   })
 
   const state = await (await fetch(`${base}/__sim/state.json`)).json()
