@@ -41,9 +41,11 @@ const cells = (info: FeatureInfo) => nodes.cells(info.node)
 /** Off for the group where nodes answered, and on nowhere. */
 const offHere = (info: FeatureInfo) => cells(info).some((cell) => cell?.state === 'off') && !cells(info).some((cell) => cell?.state === 'on')
 
+// Nodes that are not known are named once above the list, so a row speaks of the nodes that answered.
 function differ(info: FeatureInfo): string {
-  if (offHere(info)) return ''
-  const sentence = groupSentence(cells(info))
+  const known = cells(info).filter((cell) => cell && cell.state !== 'unknown')
+  if (offHere(info) || !known.length) return ''
+  const sentence = groupSentence(known)
   if (sentence === 'On everywhere') return ''
   const rest = sentence.replace(/^On, /, '')
   return rest.charAt(0).toUpperCase() + rest.slice(1)

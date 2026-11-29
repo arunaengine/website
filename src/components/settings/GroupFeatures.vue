@@ -65,8 +65,7 @@ function line(info: FeatureInfo, policyView: FeaturePolicy | null = current.valu
     const off = cells.flatMap((cell, index) => (cell?.reason === 'node' || (cell?.reason === 'dependency' && known.some((other) => other.state === 'on')) ? [names[index]] : []))
     if (off.length) parts.push(`Off on ${off.join(', ')}`)
   }
-  const unknown = cells.flatMap((cell, index) => (!cell || cell.state === 'unknown' ? [names[index]] : []))
-  if (unknown.length) parts.push(`Not known on ${unknown.join(', ')}`)
+  // Nodes that did not answer or cannot read the realm settings are named once, above the list.
   return parts.join('. ')
 }
 
@@ -114,6 +113,7 @@ const inspected = computed(() => (inspecting.value ? nodes.cells(inspecting.valu
 // A setting of the realm or the group decides somewhere: name who can change it.
 const decidedByPolicy = computed(() => inspected.value.some((cell) => cell?.state === 'off' && ['realm', 'group', 'default', 'dependency'].includes(cell.reason)))
 const pendingCount = computed(() => changed.value.length)
+const unreadable = computed(() => nodes.list.value.filter((node) => Object.values(node.answer?.features ?? {}).some((state) => state.state === 'unknown')).map((node) => node.name))
 
 function confirmDiscard() {
   policy.discard()
@@ -127,6 +127,9 @@ function confirmDiscard() {
     <Notice v-if="nodes.silent.value.length" tone="error" :title="`${nodes.silent.value.map((node) => node.name).join(', ')} did not answer.`">
       <p>Its features are not known until it does.</p>
       <Button size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>
+    </Notice>
+    <Notice v-if="unreadable.length" tone="warning" :title="`${unreadable.join(', ')} cannot read the realm settings.`">
+      <p>Its features are not known, except what it turns off itself.</p>
     </Notice>
     <template v-if="admin">
       <FeaturePolicySave ref="saver" :nodes="nodes.views.value" />

@@ -123,7 +123,7 @@ describe('settings features section', () => {
     const { root } = await mountApp(FeatureSettings)
     expect(content(root)).toContain('Node 2: not known right now.')
     expect(content(root)).toContain('Watches:true')
-    expect(content(root)).toContain('Not known for 1 node')
+    expect(content(root)).not.toContain('Not known for 1 node')
     await click(button(root, 'Ask again'))
     expect(featureNodes.retry).toHaveBeenCalled()
   })

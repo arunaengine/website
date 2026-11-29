@@ -176,8 +176,12 @@ await check('a node that does not answer stays unknown on the group page', async
   await open(lena, '/app/settings?tab=appearance')
   await open(lena, `/app/groups/${plant}?tab=features`, 'group-features-node-silent')
   const words = await text(lena)
+  await lena.page.getByRole('button', { name: 'Each node for Runs' }).click()
+  const each = await lena.page.getByRole('dialog').innerText()
+  await lena.page.keyboard.press('Escape')
   await sim({ action: 'offline', value: '' })
-  if (!words.includes('did not answer.') || !words.includes('Not known on')) return words.slice(0, 300)
+  if (!words.includes('did not answer.')) return words.slice(0, 300)
+  if (!each.includes('Not known. The node did not answer.') || !each.includes('not known for 1 node')) return each.slice(0, 300)
   await lena.page.getByRole('button', { name: 'Ask again' }).click()
   await lena.settle()
   return !(await has(lena, 'did not answer.')) || 'the node stays silent after it came back'
