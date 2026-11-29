@@ -38,58 +38,69 @@ const Preview = compileClientComponent(new URL('./WorkflowPlanPreview.vue', impo
   '@/lib/api/workflows': {},
   '@/lib/formatCount': FormatCount,
   '@/lib/workflows/runState': RunState,
+  '@/lib/utils': await import('@/lib/utils'),
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
 })
 
 const GIB = 1024 ** 3
 const step = (name: string, patch: Partial<WorkflowStepPlan> = {}): WorkflowStepPlan => ({ step: name, node_id: 'node-2', mode: 'compute_to_data', bytes: 0, ...patch })
 const plan = (tasks: WorkflowStepPlan[], complete = true): WorkflowRunPlan => ({ complete, tasks, diagnostics: [] })
 
-async function render(shown: WorkflowRunPlan) {
-  const mounted = await mountApp(Preview, { props: { plan: shown, state: 'ready' } })
+async function render(shown: WorkflowRunPlan, earlier = '') {
+  const mounted = await mountApp(Preview, { props: { plan: shown, state: 'ready', earlier } })
   await flush()
-  const banner = nodes(mounted.root).find((node) => node.props['data-plan-banner'] !== undefined)
-  const staged = nodes(mounted.root).find((node) => node.props['data-staged'] !== undefined)
-  return { mounted, text: content(mounted.root), banner: banner ? content(banner) : '', staged: staged ? content(staged) : '' }
+  const find = (name: string) => nodes(mounted.root).find((node) => node.props[name] !== undefined)
+  const text = (name: string) => (find(name) ? content(find(name)!).replace(/\s+/g, ' ').trim() : '')
+  return { mounted, text: content(mounted.root), banner: text('data-plan-banner'), staged: text('data-staged'), sentence: text('data-plan-sentence') }
 }
 
 describe('the plan preview', () => {
-  it('says compute goes to the data and names the node with NodeLabel', async () => {
-    const { mounted, banner, text } = await render(plan([step('align'), step('count')]))
+  it('is ready to start and says in plain words that the run stays next to its data', async () => {
+    const { mounted, banner, sentence, text } = await render(plan([step('align'), step('count')]))
 
-    expect(banner).toBe('Compute to data')
+    expect(banner).toBe('Ready to start')
+    expect(sentence).toContain('Runs on')
+    expect(sentence).toContain('no input data moves')
     expect(nodes(mounted.root).filter((node) => node.props['data-node-label'] === 'node-2').length).toBeGreaterThan(0)
-    expect(text).toContain('Estimated at planning time, not measured.')
+    expect(text).toContain('Placement and transfer sizes are estimated before the run starts, not measured.')
+    expect(text).not.toMatch(/Compute to data|Data to compute|locality/i)
     mounted.app.unmount()
   })
 
-  it('says data moves to the compute with binary units that stay with their number', async () => {
-    const { mounted, banner, staged } = await render(plan([step('align', { mode: 'data_to_compute', bytes: 1.5 * GIB, node_id: 'node-3' })]))
+  it('says how much input data moves, in binary units that stay with their number', async () => {
+    const { mounted, staged, sentence } = await render(plan([step('align', { mode: 'data_to_compute', bytes: 1.5 * GIB, node_id: 'node-3', transfer_ms: 12_000 })]))
 
-    expect(banner).toBe('Data to compute')
-    expect(staged).toBe('1.5 GiB')
+    expect(staged).toBe('1.5 GiB')
+    expect(sentence).toContain('of input data moves there, in less than a minute.')
     mounted.app.unmount()
   })
 
-  it('calls a plan with both directions mixed and counts the cached steps', async () => {
-    const { mounted, banner, text } = await render(plan([
+  it('counts the steps reused from the cache and shows what earlier runs took', async () => {
+    const { mounted, text } = await render(plan([
       step('align'),
       step('call', { mode: 'data_to_compute', bytes: 2 * GIB }),
       step('qc', { cached: true, bytes: null }),
-    ]))
+    ]), '1 completed run on node-2 took 4m 00s.')
 
-    expect(banner).toBe('Mixed placement')
     expect(text).toContain('1 of 3 steps')
+    expect(text).toContain('1 completed run on node-2 took 4m 00s.')
     mounted.app.unmount()
   })
 
   it('flags a partial plan and never shows an unknown size as zero', async () => {
-    const { mounted, banner, staged, text } = await render(plan([step('align', { bytes: undefined }), step('scatter', { mode: 'placed_at_runtime', bytes: null, node_id: null, task_count: null })], false))
+    const { mounted, banner, sentence, text } = await render(plan([step('align', { mode: 'data_to_compute', bytes: undefined }), step('scatter', { mode: 'placed_at_runtime', bytes: null, node_id: null, task_count: null })], false))
 
     expect(banner).toContain('Partial plan')
-    expect(staged).toBe('Unknown')
-    expect(text).not.toMatch(/0[\s ]B/)
-    expect(text).toContain('tasks known at run time')
-    expect(text).toContain('Estimated at planning time, not measured.')
+    expect(sentence).toContain('An unknown amount of input data moves there.')
+    expect(text).not.toMatch(/0[\s ]B/)
+    expect(text).toContain('Tasks known at run time')
+    mounted.app.unmount()
+  })
+
+  it('is not ready while the node finds an error in the values', async () => {
+    const { mounted, banner } = await render({ ...plan([step('align')]), diagnostics: [{ message: 'must be at most 64', instance_path: '/threads', keyword: 'maximum' }] })
+
+    expect(banner).toBe('Check the values')
     mounted.app.unmount()
   })
 
