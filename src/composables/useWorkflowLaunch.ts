@@ -3,12 +3,15 @@
 // start per request. Plans and starts go to the node that holds the first input's bucket.
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady } from '@/composables/aruna/state'
+import { listBucketObjects } from '@/composables/aruna/storage'
 import { useAruna } from '@/composables/useAruna'
 import { useRunTarget } from '@/composables/useRunTarget'
 import { ApiError, apiErrorMessage, type ApiClientOptions } from '@/lib/api'
 import {
   getWorkflow,
+  getWorkflowRunSnapshot,
   getWorkflowSchema,
+  listWorkflowRuns,
   listWorkflowVersions,
   planWorkflowRun,
   startWorkflowRun,
@@ -16,6 +19,7 @@ import {
   type WorkflowRun,
   type WorkflowRunPlan,
   type WorkflowRunRequest,
+  type WorkflowRunSnapshot,
   type WorkflowSummary,
   type WorkflowVersion,
 } from '@/lib/api/workflows'
@@ -31,6 +35,8 @@ import {
   type ValueDiagnostic,
 } from '@/lib/workflows/schemaForm'
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
+import { fillFromRun } from '@/lib/workflows/runFill'
+import { isActiveRun } from '@/lib/workflows/runState'
 import type { LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
 
 export const PLAN_DELAY_MS = 400
@@ -45,6 +51,27 @@ export interface LaunchOptions {
   groupId: Ref<string>
   /** Data picked in Data or a dataset; it fills the matching inputs after each schema load. */
   handoff?: LaunchHandoff | null
+  /** A run to fill the form from (Run again): its id and the node that holds it. */
+  again?: Ref<{ runId: string; node: string | null } | null>
+  /** The other nodes of the realm, asked for earlier runs of this workflow. */
+  otherNodes?: Ref<string[]>
+}
+
+/** An ended run of this workflow whose settings can fill the form. */
+export interface EarlierRun {
+  run: WorkflowRun
+  /** The node that answered for it. */
+  holder: string | null
+}
+
+/** The run the form was filled from, and what of it did not fit. */
+export interface FilledFrom {
+  created: string | null
+  /** Run again carries inputs and the results place; earlier settings carry values only. */
+  withInputs: boolean
+  kept: string[]
+  lost: string[]
+  left: string[]
 }
 
 export interface OutputTarget {
@@ -63,6 +90,12 @@ export interface ResultsDataset {
 }
 
 export type PlanState = 'idle' | 'incomplete' | 'waiting' | 'loading' | 'ready' | 'error'
+
+/** The folder in the bucket as the run writes it: no leading slash, one slash at the end. */
+export function folderOf(prefix: string): string {
+  const folder = prefix.trim().replace(/^\/+/, '').replace(/\/+$/, '')
+  return folder ? `${folder}/` : ''
+}
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)
 
@@ -111,6 +144,14 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const schema = shallowRef<Schema | null>(null)
   const loadState = ref<'loading' | 'ready' | 'error'>('loading')
   const loadError = ref<string | null>(null)
+  /** A version the address asked for that the workflow does not have; the newest shows instead. */
+  const unknownVersion = ref<string | null>(null)
+  const filledFrom = shallowRef<FilledFrom | null>(null)
+  const fillError = ref<string | null>(null)
+  /** Addresses of inputs taken over from a run that their bucket no longer lists. */
+  const gone = ref<string[]>([])
+  /** Inputs of a run whose presence could not be checked. */
+  const unchecked = ref<string[]>([])
 
   const values = ref<Record<string, unknown>>({})
   /** The exact object versions of path fields, by the pointer of their field. */
@@ -132,6 +173,9 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   // ── Loading ────────────────────────────────────────────────────────────────
 
   let loadGeneration = 0
+  let loadedFor = ''
+  /** What a change of version could not keep: settings back at their default, inputs left out. */
+  const versionNote = shallowRef<{ version: string; lost: string[]; left: string[] } | null>(null)
   let loadController: AbortController | null = null
 
   async function load() {
@@ -143,27 +187,54 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const workflowId = options.workflowId.value
     const asked = options.version.value
     const current = () => id === loadGeneration && epoch === sessionEpoch.value && workflowId === options.workflowId.value && asked === options.version.value
+    // Another version of the same workflow keeps what still fits; a new workflow starts fresh.
+    const carried = schema.value && loadedFor === `${workflowId}#${epoch}` ? { values: values.value, inputs: bindings.value } : null
     loadState.value = 'loading'
     loadError.value = null
     schema.value = null
     if (!workflowId) return
     try {
       const api = await nodeClientReady(null, epoch, active.signal)
-      const [summary, page] = await Promise.all([
+      const again = options.again?.value ?? null
+      const [summary, page, source] = await Promise.all([
         getWorkflow(workflowId, api, active.signal),
         listWorkflowVersions(workflowId, { limit: 100 }, api, active.signal),
+        again ? readRun(again, epoch, active.signal) : Promise.resolve(null),
       ])
       if (!current()) return
       workflow.value = summary
       versions.value = page.items
-      const chosen = asked || summary.latest_version || page.items[0]?.version
+      const run = source && source.workflow_id === workflowId ? source : null
+      fillError.value = again && !run ? 'The run to fill in from could not be read here. The form shows the defaults.' : null
+      // A full first page proves a version unknown; a longer list may hold it further on.
+      const known = (version: string | null | undefined) => Boolean(version) && (page.next_cursor || page.items.some((entry) => entry.version === version))
+      unknownVersion.value = asked && !known(asked) ? asked : null
+      const chosen = (known(asked) ? asked : null) || (run && known(run.version) ? run.version : null) || summary.latest_version || page.items[0]?.version
       if (!chosen) throw new Error('This workflow has no version to run yet.')
       const document = await getWorkflowSchema(workflowId, chosen, api, active.signal)
       if (!current()) return
       schema.value = document
       values.value = schemaDefaults(document)
       bindings.value = {}
+      versionNote.value = null
+      loadedFor = `${workflowId}#${epoch}`
+      if (carried) {
+        const fill = fillFromRun(buildForm(document, values.value), values.value, carried, true)
+        values.value = fill.values
+        bindings.value = fill.bindings
+        if (fill.lost.length || fill.left.length) versionNote.value = { version: chosen, lost: fill.lost, left: fill.left }
+        loadState.value = 'ready'
+        return
+      }
+      filledFrom.value = null
+      gone.value = []
+      unchecked.value = []
       applyHandoff(document, epoch)
+      if (run) {
+        const taken = applyRun(run, true)
+        if (run.output?.bucket) chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: run.output.node_id ?? null })
+        void checkPresence(Object.values(taken?.bindings ?? {}).flat(), id)
+      }
       loadState.value = 'ready'
     } catch (cause) {
       if (!current() || active.signal.aborted) return
@@ -172,7 +243,105 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
   }
 
-  watch([options.workflowId, options.version, sessionEpoch], () => void load(), { immediate: true })
+  watch([options.workflowId, options.version, sessionEpoch, () => JSON.stringify(options.again?.value ?? null)], () => void load(), { immediate: true })
+
+  async function readRun(again: { runId: string; node: string | null }, epoch: number, signal: AbortSignal): Promise<WorkflowRunSnapshot | null> {
+    try {
+      return await getWorkflowRunSnapshot(again.runId, await nodeClientReady(again.node, epoch, signal), signal)
+    } catch {
+      return null
+    }
+  }
+
+  /** Lays a run over the defaults of the loaded version; settings only unless `withInputs`. */
+  function applyRun(run: WorkflowRunSnapshot, withInputs: boolean) {
+    if (!schema.value) return null
+    const defaults = schemaDefaults(schema.value)
+    const base = withInputs ? defaults : { ...defaults, ...pathValues() }
+    const fill = fillFromRun(buildForm(schema.value, base), base, run, withInputs)
+    values.value = fill.values
+    if (withInputs) bindings.value = { ...bindings.value, ...fill.bindings }
+    filledFrom.value = { created: run.created_at ?? null, withInputs, kept: fill.kept, lost: fill.lost, left: fill.left }
+    return fill
+  }
+
+  /** The current values of the data fields, which earlier settings leave as they are. */
+  function pathValues(): Record<string, unknown> {
+    const kept: Record<string, unknown> = {}
+    for (const pointer of Object.keys(bindings.value)) {
+      const name = pointerTokens(pointer)[0]
+      if (name !== undefined && values.value[name] !== undefined) kept[name] = values.value[name]
+    }
+    return kept
+  }
+
+  // The bucket lists each taken-over input on its node; one it no longer lists is gone, and one
+  // whose listing fails stays unknown rather than found.
+  async function checkPresence(pins: PinnedInput[], id: number) {
+    const answers = await Promise.all(pins.map(async (pin) => {
+      try {
+        const page = await listBucketObjects(pin.bucket, { prefix: pin.key, limit: 2 }, pin.source_node_id ?? null)
+        const found = pin.key.endsWith('/') ? page.objects.length > 0 || page.prefixes.length > 0 : page.objects.some((entry) => entry.key === pin.key)
+        return { pin, found }
+      } catch {
+        return { pin, found: null }
+      }
+    }))
+    if (id !== loadGeneration) return
+    const at = (pin: PinnedInput) => `s3://${pin.bucket}/${pin.key}`
+    gone.value = answers.filter((entry) => entry.found === false).map((entry) => at(entry.pin))
+    unchecked.value = answers.filter((entry) => entry.found === null).map((entry) => at(entry.pin))
+  }
+
+  // ── Earlier runs ───────────────────────────────────────────────────────────
+
+  const earlier = shallowRef<EarlierRun[]>([])
+  let earlierGeneration = 0
+
+  /** Ended runs of this workflow in this group, from every node that answers, newest first. */
+  async function loadEarlier() {
+    const id = ++earlierGeneration
+    const epoch = sessionEpoch.value
+    const workflowId = options.workflowId.value
+    const groupId = options.groupId.value
+    earlier.value = []
+    if (!workflowId) return
+    const asked = [null, ...(options.otherNodes?.value ?? [])]
+    const answers = await Promise.all(asked.map(async (node) => {
+      try {
+        const page = await listWorkflowRuns({ workflow_id: workflowId, group_id: groupId || undefined, limit: 50 }, await nodeClientReady(node, epoch))
+        return page.items.map((run) => ({ run, holder: node ?? run.node_id ?? null }))
+      } catch {
+        return []
+      }
+    }))
+    if (id !== earlierGeneration || epoch !== sessionEpoch.value) return
+    const seen = new Set<string>()
+    earlier.value = answers.flat()
+      .filter((entry) => entry.run.workflow_id === workflowId && !isActiveRun(entry.run.state) && !seen.has(entry.run.run_id) && Boolean(seen.add(entry.run.run_id)))
+      .sort((left, right) => (right.run.created_at ?? '').localeCompare(left.run.created_at ?? ''))
+  }
+  watch([options.workflowId, options.groupId, sessionEpoch, () => (options.otherNodes?.value ?? []).join()], () => void loadEarlier(), { immediate: true })
+
+  const filling = ref(false)
+  /** Fills the settings from an earlier run; inputs and the results place stay as they are. */
+  async function fillSettings(runId: string): Promise<void> {
+    const entry = earlier.value.find((item) => item.run.run_id === runId)
+    if (!entry) return
+    const id = loadGeneration
+    const epoch = sessionEpoch.value
+    filling.value = true
+    fillError.value = null
+    try {
+      const run = await getWorkflowRunSnapshot(runId, await nodeClientReady(entry.holder, epoch))
+      if (id !== loadGeneration || epoch !== sessionEpoch.value) return
+      applyRun(run, false)
+    } catch (cause) {
+      if (id === loadGeneration) fillError.value = `The settings of that run could not be read (${apiErrorMessage(cause)}).`
+    } finally {
+      filling.value = false
+    }
+  }
 
   // ── Values and data ────────────────────────────────────────────────────────
 
@@ -251,7 +420,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
     if (pinnedNode.value) body.placement = { node_id: pinnedNode.value }
     if (output.value.bucket) {
-      body.output = { bucket: output.value.bucket, prefix: output.value.prefix || undefined, node_id: output.value.nodeId }
+      body.output = { bucket: output.value.bucket, prefix: folderOf(output.value.prefix) || undefined, node_id: output.value.nodeId }
       if (dataset.value.enabled) {
         body.output.dataset = {
           name: dataset.value.name.trim(),
@@ -352,6 +521,11 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       submitError.value = datasetProblem.value
       return null
     }
+    const listed = new Set(Object.values(body.inputs ?? {}).flat().map((pin) => `s3://${pin.bucket}/${pin.key}`))
+    if (gone.value.some((address) => listed.has(address))) {
+      submitError.value = 'Remove the inputs that are no longer found first.'
+      return null
+    }
     const local = runTarget.local.value
     if (local && Object.values(body.inputs ?? {}).flat().some((pin) => !pin.source_node_id || !pin.version_id)) {
       submitError.value = 'Realm data needs an exact version for a run on this computer.'
@@ -386,6 +560,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   onScopeDispose(() => {
     loadGeneration++
     planGeneration++
+    earlierGeneration++
     loadController?.abort()
     planController?.abort()
     clearTimeout(planTimer)
@@ -399,6 +574,15 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     form,
     loadState,
     loadError,
+    unknownVersion,
+    versionNote,
+    filledFrom,
+    fillError,
+    gone,
+    unchecked,
+    earlier,
+    filling,
+    fillSettings,
     reload: load,
     values,
     setField,

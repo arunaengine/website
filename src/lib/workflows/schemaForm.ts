@@ -201,13 +201,20 @@ export function buildForm(schema: Schema, values: unknown = {}): FormField {
   return field(top, schema, values, '', '', kind === 'object' || isSchema(top.properties), 0)
 }
 
+/** A schema key as a person reads it when the schema names no title: `genome_index` is "Genome index". */
+export function plainName(name: string): string {
+  const words = name.replace(/[_-]+/g, ' ').trim()
+  return words ? words[0].toUpperCase() + words.slice(1) : name
+}
+
 function field(part: Schema, root: Schema, value: unknown, pointer: string, name: string, required: boolean, depth: number): FormField {
   const schema = resolveSchema(part, root)
   const kind = fieldKind(schema)
   const base: FormField = {
     pointer,
     name,
-    title: typeof schema.title === 'string' ? schema.title : name,
+    // A title that only repeats the key reads as the key would.
+    title: typeof schema.title === 'string' && schema.title !== name ? schema.title : plainName(name),
     description: typeof schema.description === 'string' ? schema.description : undefined,
     kind,
     required,
