@@ -28,7 +28,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { fromEvent } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { mayCancelRun, mayResumeRun } from '@/lib/automations/rights'
-import { againLead } from '@/lib/automations/starting'
+import { againLead, studioTo } from '@/lib/automations/starting'
 import { runRejected, runState } from '@/lib/automations/states'
 import { copyFolder, runSteps, stepOf } from '@/lib/automations/steps'
 import { checkResult, SKIPPED_NOTE, startedText, TRIGGER_NAMES } from '@/lib/automations/words'
@@ -148,9 +148,9 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
         <section class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-sm" aria-label="Summary">
           <StatusPill v-if="pill.tone === 'done'" :state="pill.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
           <StatusPill v-else :state="pill.label" :tone="pill.tone" />
-          <span v-if="automation?.workflow_id" class="flex items-center gap-1.5">
+          <span v-if="automation" class="flex items-center gap-1.5">
             <span class="text-muted-foreground">Workflow</span>
-            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: automation.workflow_id } }" class="text-primary hover:underline">{{ automation.name }}</RouterLink>
+            <RouterLink :to="studioTo(automation.automation_id, automation.host_node ?? nodeId)" class="text-primary hover:underline">{{ automation.name }}</RouterLink>
           </span>
           <span class="flex flex-wrap items-center gap-1.5"><span class="text-muted-foreground">Started because</span> {{ started }}</span>
           <span v-for="value in given" :key="value.key" class="flex items-center gap-1.5" :data-value="value.key"><span class="text-muted-foreground">{{ value.label }}</span> <span :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</span></span>

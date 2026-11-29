@@ -26,7 +26,7 @@ import type { TriggerEvent, TriggerKind } from '@/lib/api/automations'
 import { hasEvents, keptReason } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { mayResume, mayStartKept } from '@/lib/automations/rights'
-import { againLead } from '@/lib/automations/starting'
+import { againLead, studioTo } from '@/lib/automations/starting'
 import { TRIGGER_NAMES } from '@/lib/automations/words'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
@@ -131,7 +131,7 @@ function againOf(runId: string | null) {
 }
 // The launch page of the whole workflow for one kept event; it starts nothing until Start is pressed.
 const reviewRoute = (eventId: string) => ({ name: 'automation-launch', params: { automationId: automationId.value }, query: { ...(nodeId.value ? { node: nodeId.value } : {}), event: eventId } })
-const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workflow: automationId.value } }))
+const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', workflow: automationId.value }, hash: '#monitor-runs' }))
 const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId: id }, query: nodeId.value ? { node: nodeId.value } : {} })
 </script>
 
@@ -140,7 +140,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
     <PageHeader
       title="Events"
       :description="automation ? `Files, submissions and runs that matched a trigger of ${automation.name}, and what came of each.` : undefined"
-      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: automation?.name ?? 'Workflow' }, { label: 'Events' }]"
+      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: automation?.name ?? 'Workflow', to: automation ? studioTo(automation.automation_id, automation.host_node ?? nodeId) : undefined }, { label: 'Events' }]"
       :docs="{ topic: 'compute-run', section: 'Follow the run' }"
     >
       <template v-if="others.length" #actions>

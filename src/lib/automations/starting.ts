@@ -68,6 +68,11 @@ function toolsTo(automation: Workflow, stage: Extract<AutomationStage, { kind: '
   return { name: 'workflow-launch', params: { workflowId: stage.workflow_id }, query }
 }
 
+/** The Studio of a workflow with triggers, on the node that holds it. */
+export function studioTo(automationId: string, node: string | null): RouteLocationRaw {
+  return { name: 'automation-edit', params: { automationId }, query: node ? { node } : {} }
+}
+
 function wholeTo(automation: Workflow, extra: Record<string, string> = {}): RouteLocationRaw {
   return { name: 'automation-launch', params: { automationId: automation.automation_id }, query: { node: automation.host_node, ...extra } }
 }

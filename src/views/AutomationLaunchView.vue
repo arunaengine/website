@@ -25,7 +25,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useNow } from '@/composables/useNow'
 import { refuseLine, skipLine } from '@/lib/automations/forecast'
 import { keptReason } from '@/lib/automations/listing'
-import { startFields, startWhy, type StartField } from '@/lib/automations/starting'
+import { startFields, startWhy, studioTo, type StartField } from '@/lib/automations/starting'
 import { workflowState } from '@/lib/automations/states'
 import { conditionLines, limitConditions, limitConditionText, startedText, STEP_NAMES, stepSummary, triggerSummary } from '@/lib/automations/words'
 import { formatDateTime } from '@/lib/utils'
@@ -127,7 +127,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
     <PageHeader
       :title="`Run ${name}`"
       :description="automation?.description || undefined"
-      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'automation-edit', params: { automationId } } }, { label: 'Run' }]"
+      :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: studioTo(automationId, automation?.host_node ?? nodeId) }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'One page, six sections' }"
     />
 

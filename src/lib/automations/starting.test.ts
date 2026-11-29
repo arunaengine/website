@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Automation, AutomationRun, AutomationStage, KeptEvent } from '@/lib/api/automations'
 import { mayStart, type Access, type Features } from './rights'
-import { againLead, keptOf, runLead, startFields, startWhy } from './starting'
+import { againLead, keptOf, runLead, startFields, startWhy, studioTo } from './starting'
 
 const member: Access = { write: true, admin: false }
 const reader: Access = { write: false, admin: false }
@@ -109,5 +109,12 @@ describe('values of a start by hand', () => {
 
   it('passes over steps whose values do not parse', () => {
     expect(startFields(workflow({}, [{ kind: 'manual' }], [{ ...tool('count'), values_json: '{not json' }]).spec)).toEqual([])
+  })
+})
+
+describe('the Studio of a workflow with triggers', () => {
+  it('names the node that holds the workflow, and leaves the node out only when none is known', () => {
+    expect(studioTo('flow', 'node-3')).toEqual({ name: 'automation-edit', params: { automationId: 'flow' }, query: { node: 'node-3' } })
+    expect(studioTo('flow', null)).toEqual({ name: 'automation-edit', params: { automationId: 'flow' }, query: {} })
   })
 })
