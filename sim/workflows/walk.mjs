@@ -10,6 +10,8 @@ const { chromium } = require('playwright-core')
 const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
 if (shots) mkdirSync(resolve(shots), { recursive: true })
 const results = []
+// The walk expects the seeded workflows and runs: other walks change them.
+await fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action: 'reset' }), redirect: 'manual' })
 
 function step(name, ok, detail = '') {
   results.push({ name, ok })
@@ -109,6 +111,9 @@ async function studioNew(session, label) {
   await shot(session, `${label}-studio-new-checked`)
   const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
   await page.getByRole('button', { name: /Save version/ }).click()
+  // The Studio asks the name last, on the first save.
+  await page.getByRole('dialog').getByLabel('Name').fill(`Trim and check ${label}`)
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
   const answer = await created.catch(() => null)
   await settle(session)
   await shot(session, `${label}-studio-new-saved`)
