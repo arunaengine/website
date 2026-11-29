@@ -18,7 +18,9 @@ const component = compileClientComponent(new URL('./RemoteObjectPicker.vue', imp
   })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent(() => () => h('i'))),
   '@/composables/useAruna': { useAruna: () => ({ listBucketObjects }) },
+  '@/lib/formatCount': await import('@/lib/formatCount'),
   '@/lib/utils': { errorMessage: (cause: unknown) => (cause as Error).message },
+  '@/lib/workflows/sampleSheet': await import('@/lib/workflows/sampleSheet'),
 })
 
 describe('remote object picker', () => {
@@ -80,5 +82,30 @@ describe('remote object picker', () => {
     await flush()
     expect(content(root)).toContain('Add 1 selected')
     expect(content(root)).not.toContain('Select files or folders to add them')
+  })
+
+  it('picks every FASTQ file of a folder listed to its end, and clears them again', async () => {
+    const reads = ['a_R1.fastq.gz', 'a_R2.fastq.gz', 'b_R1.fq'].map((key) => ({ key, version_id: `v-${key}` }))
+    listBucketObjects.mockReset().mockResolvedValueOnce({ bucket: 'raw', objects: [...reads, { key: 'notes.txt', version_id: 'v' }], prefixes: [] })
+    const { root } = await mountApp(component, { props: { bucket: 'raw', nodeId: 'n2', reads: true } })
+    await flush()
+
+    await click(button(root, 'Pick all 3 FASTQ files here'))
+    expect(content(root)).toContain('Add 3 selected')
+    await click(button(root, 'Clear the FASTQ files here'))
+    expect(content(root)).toContain('Select files or folders to add them')
+  })
+
+  it('offers no pick of all FASTQ files while the folder has more to list', async () => {
+    const reads = ['a_R1.fastq.gz', 'a_R2.fastq.gz'].map((key) => ({ key, version_id: `v-${key}` }))
+    listBucketObjects.mockReset().mockResolvedValueOnce({ bucket: 'raw', objects: reads, prefixes: [], next_cursor: 'c1' })
+    const { root } = await mountApp(component, { props: { bucket: 'raw', nodeId: 'n2', reads: true } })
+    await flush()
+    expect(content(root)).not.toContain('FASTQ files here')
+
+    listBucketObjects.mockReset().mockResolvedValueOnce({ bucket: 'raw', objects: reads, prefixes: [] })
+    const other = await mountApp(component, { props: { bucket: 'raw', nodeId: 'n2' } })
+    await flush()
+    expect(content(other.root)).not.toContain('FASTQ files here')
   })
 })

@@ -6,6 +6,8 @@ import { computed, ref } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
@@ -123,8 +125,8 @@ function remove(index: number) {
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
       <template #header>
-        <h2 class="text-base font-semibold text-foreground">Browse data for {{ field.title }}</h2>
-        <p class="mt-0.5 text-xs text-muted-foreground">The run reads the exact version you pick, on the node that holds it.</p>
+        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Browse data for {{ field.title }}</DialogTitle>
+        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">The run reads the exact version you pick, on the node that holds it.</DialogDescription>
       </template>
       <div class="space-y-3">
         <template v-if="bucket">
@@ -133,7 +135,7 @@ function remove(index: number) {
             <NodeLabel :node-id="bucket.nodeId" size="sm" />
             <Button variant="ghost" size="sm" @click="bucket = null">Choose another bucket</Button>
           </div>
-          <RemoteObjectPicker :bucket="bucket.bucket" :node-id="bucket.nodeId" @add="add" />
+          <RemoteObjectPicker :bucket="bucket.bucket" :node-id="bucket.nodeId" :reads="many || field.kind === 'sample-sheet'" @add="add" />
           <p v-if="pickNote" class="text-xs text-destructive">{{ pickNote }}</p>
         </template>
         <BucketChooser v-else @choose="(chosen) => (bucket = { bucket: chosen.bucket, nodeId: chosen.nodeId })" />

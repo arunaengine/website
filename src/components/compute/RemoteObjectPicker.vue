@@ -6,8 +6,10 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
+import { formatCount } from '@/lib/formatCount'
 import type { ListedObject } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
+import { isFastq } from '@/lib/workflows/sampleSheet'
 import { FileText, Folder } from '@lucide/vue'
 
 export interface RemotePick {
@@ -15,7 +17,8 @@ export interface RemotePick {
   folders: { prefix: string; name: string }[]
 }
 
-const props = defineProps<{ bucket: string; nodeId: string | null; busy?: boolean }>()
+/** `reads` offers to pick every FASTQ file of the open folder at once, for an input that takes many. */
+const props = defineProps<{ bucket: string; nodeId: string | null; busy?: boolean; reads?: boolean }>()
 const emit = defineEmits<{ add: [pick: RemotePick] }>()
 
 const { listBucketObjects } = useAruna()
@@ -95,6 +98,19 @@ function toggleFolder(path: string) {
   chosenFolders.value = next
 }
 
+// Offered only when the folder is listed to its end, so "all" counts every FASTQ file in it.
+const fastqs = computed(() => (props.reads && !cursor.value && !loading.value ? objects.value.filter((item) => isFastq(item.key)) : []))
+const allReads = computed(() => fastqs.value.length > 0 && fastqs.value.every((item) => chosenFiles.value.has(item.key)))
+function toggleReads() {
+  const next = new Map(chosenFiles.value)
+  const clear = allReads.value
+  for (const item of fastqs.value) {
+    if (clear) next.delete(item.key)
+    else next.set(item.key, item)
+  }
+  chosenFiles.value = next
+}
+
 function add() {
   emit('add', {
     files: [...chosenFiles.value.values()].map((item) => ({ key: item.key, versionId: item.version_id, name: tail(item.key) })),
@@ -111,6 +127,7 @@ function add() {
         <span class="text-muted-foreground">/</span>
         <button type="button" class="font-mono text-primary hover:underline" @click="open(crumb.prefix)">{{ crumb.name }}</button>
       </template>
+      <Button v-if="fastqs.length > 1" size="sm" variant="outline" class="ml-auto" data-pick-reads @click="toggleReads">{{ allReads ? 'Clear the FASTQ files here' : `Pick all ${formatCount(fastqs.length)} FASTQ files here` }}</Button>
     </nav>
     <Input
       v-model="query"
