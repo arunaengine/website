@@ -1,0 +1,52 @@
+<script setup lang="ts">
+// The actions of a workflow that starts by itself in the Workflows list: Pause or Resume as the
+// node accepts them, the workflow it holds, and a menu with its events, its runs and Delete.
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import Button from '@/components/ui/Button.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import type { Automation } from '@/lib/api/automations'
+import type { WorkflowSummary } from '@/lib/api/workflows'
+import { hasEvents } from '@/lib/automations/listing'
+import { mayDelete, mayPause, mayResume, type Access, type Features } from '@/lib/automations/rights'
+import { Ellipsis, List, Radio, Trash2 } from '@lucide/vue'
+
+const props = defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean }>()
+const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'): void }>()
+
+const node = computed(() => ({ node: props.automation.host_node }))
+const editable = computed(() => props.workflow?.language === 'uwe' && (props.workflow.can_write ?? props.access.write === true))
+const events = computed(() => hasEvents(props.automation.spec))
+const deletable = computed(() => mayDelete(props.automation, props.access))
+</script>
+
+<template>
+  <div class="inline-flex items-center gap-1.5">
+    <Button v-if="mayPause(automation, access)" variant="outline" size="sm" :disabled="busy" @click="emit('pause')">Pause</Button>
+    <Button v-else-if="mayResume(automation, access, features)" variant="outline" size="sm" :disabled="busy" @click="emit('resume')">Resume</Button>
+    <Button v-if="workflow" variant="outline" size="sm" as-child>
+      <RouterLink :to="{ name: editable ? 'workflow-edit' : 'workflow-detail', params: { workflowId: workflow.workflow_id } }">{{ editable ? 'Edit' : 'View' }}</RouterLink>
+    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger as-child>
+        <Button variant="outline" size="icon" class="h-8 w-8" :title="`Actions for ${automation.name}`" :aria-label="`Actions for ${automation.name}`">
+          <Ellipsis class="size-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem as-child>
+          <RouterLink :to="{ name: 'compute', query: { tab: 'runs', workflow: automation.automation_id } }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="events" as-child>
+          <RouterLink :to="{ name: 'workflow-events', params: { automationId: automation.automation_id }, query: node }"><Radio class="h-3.5 w-3.5" /> Events</RouterLink>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="deletable" class="text-destructive focus:text-destructive" :disabled="busy" @click="emit('delete')">
+          <Trash2 class="h-3.5 w-3.5" /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>
+</template>
