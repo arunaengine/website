@@ -345,3 +345,280 @@ const DATASETS: NamedSource = {
 /** Every named source, in the order the settings offer them. */
 export const SOURCES: readonly NamedSource[] = [RUNS, FLOW_RUNS, TOOL_RUNS, SESSIONS, WORKFLOWS, APPLETS, DATASETS]
 
+// ---- Files ----
+
+const FILE_FIELDS: Fields = { name: 'text', folder: 'text', type: 'text', size: 'bytes', changed: 'date' }
+/** Files listed at most for one folder; a larger folder says so. */
+export const FILE_LIMIT = 10_000
+/** The largest TSV or CSV file read, in bytes. */
+export const TABLE_LIMIT = 16 * 1024 ** 2
+const DELIMITERS: Record<string, string> = { tsv: '\t', tab: '\t', csv: ',' }
+
+/** What a source text names: a named source, a bucket or folder (ending in "/"), a table file, or nothing readable. */
+export type SourcePlace =
+  | { type: 'named'; source: NamedSource }
+  | { type: 'folder'; bucket: string; prefix: string }
+  | { type: 'file'; bucket: string; key: string; delimiter: string }
+  | { type: 'unknown'; message: string }
+
+export function placeOf(from: string): SourcePlace {
+  const named = SOURCES.find((source) => source.name === from)
+  if (named) return { type: 'named', source: named }
+  const slash = from.indexOf('/')
+  if (slash <= 0) return { type: 'unknown', message: `There is no source "${from}". Use ${SOURCES.map((source) => source.name).join(', ')}, or a bucket, folder or file in single quotes, such as 'bucket/folder/'.` }
+  const bucket = from.slice(0, slash)
+  const key = from.slice(slash + 1)
+  if (!key || key.endsWith('/')) return { type: 'folder', bucket, prefix: key }
+  const ending = key.split('.').pop()?.toLowerCase() ?? ''
+  const delimiter = DELIMITERS[ending]
+  if (!delimiter) return { type: 'unknown', message: `Rows are read from TSV and CSV files. A folder ends with "/": '${bucket}/${key}/'.` }
+  return { type: 'file', bucket, key, delimiter }
+}
+
+const tail = (key: string) => key.replace(/\/$/, '').split('/').pop() ?? key
+const folderOf = (bucket: string, key: string) => `${bucket}/${key.slice(0, key.length - tail(key).length)}`
+
+/** How a source is named to a person; the columns of a file keep their names, with spaces for underscores. */
+export function namingOf(from: string, group: string): Naming {
+  const place = placeOf(from)
+  const plain = (field: string) => field.replaceAll('_', ' ')
+  if (place.type === 'named') return { label: place.source.label(group), word: (field) => place.source.words[field] ?? plain(field), unit: place.source.unit }
+  if (place.type === 'folder') {
+    const fileWords: Record<string, string> = { type: 'file type', changed: 'last change' }
+    return { label: place.prefix ? `Files in ${place.bucket}/${place.prefix}` : `Files in the bucket ${place.bucket}`, word: (field) => fileWords[field] ?? field, unit: ['file', 'files'] }
+  }
+  if (place.type === 'file') return { label: `Rows of ${tail(place.key)} in ${folderOf(place.bucket, place.key)}`, word: plain, unit: ['row', 'rows'] }
+  return { label: from, word: plain, unit: ['row', 'rows'] }
+}
+
+/** The columns a source has before it is read; null for a file, whose header says them. */
+export function knownFields(from: string): Fields | null {
+  const place = placeOf(from)
+  if (place.type === 'named') return place.source.fields
+  if (place.type === 'folder') return FILE_FIELDS
+  return null
+}
+
+async function readFolder(context: ReadContext, bucket: string, prefix: string): Promise<Answer> {
+  const node = context.node ?? (await context.findBucket(bucket))
+  if (!node) return failed(FILE_FIELDS, `There is no bucket ${bucket} in this group.`)
+  const rows: Row[] = []
+  let cursor: string | undefined
+  let cut: string | null = null
+  do {
+    const page = await listBucketObjects(bucket, { prefix: prefix || undefined, cursor, limit: 1000 }, node, context.signal)
+    for (const item of page.objects) {
+      if (item.key.endsWith('/')) continue
+      if (rows.length === FILE_LIMIT) {
+        cut = `Only the first ${FILE_LIMIT.toLocaleString('en-US')} files were read.`
+        break
+      }
+      const name = tail(item.key)
+      rows.push({ name, folder: folderOf(bucket, item.key), type: name.includes('.') ? name.split('.').pop()!.toLowerCase() : null, size: item.size ?? null, changed: item.last_modified ?? null })
+    }
+    cursor = cut ? undefined : (page.next_cursor ?? undefined)
+  } while (cursor)
+  return { rows, fields: FILE_FIELDS, missing: [], cut, note: null, failed: null }
+}
+
+const EMPTY = new Set(['', 'na', 'nan', 'null', 'none'])
+
+/** The rows of a table file: the first line names the columns, a column of numbers only holds numbers. */
+export function tableRows(table: string[][]): { rows: Row[]; fields: Fields } {
+  const header = (table[0] ?? []).map((cell, index) => cell.trim() || `column ${index + 1}`)
+  const names = header.map((name, index) => (header.indexOf(name) === index ? name : `${name} ${index + 1}`))
+  const body = table.slice(1)
+  const fields: Fields = {}
+  names.forEach((name, index) => {
+    const numeric = body.every((line) => {
+      const cell = (line[index] ?? '').trim()
+      return EMPTY.has(cell.toLowerCase()) || Number.isFinite(Number(cell))
+    })
+    fields[name] = numeric ? 'number' : 'text'
+  })
+  const rows = body.map((line) => Object.fromEntries(names.map((name, index) => {
+    const cell = (line[index] ?? '').trim()
+    if (fields[name] === 'number') return [name, EMPTY.has(cell.toLowerCase()) ? null : Number(cell)]
+    return [name, cell === '' ? null : cell]
+  })))
+  return { rows, fields }
+}
+
+async function readTable(context: ReadContext, bucket: string, key: string, delimiter: string): Promise<Answer> {
+  const node = context.node ?? (await context.findBucket(bucket))
+  if (!node) return failed({}, `There is no bucket ${bucket} in this group.`)
+  const reference = await referenceForNode(node, context.groupId)
+  const head = await headObject(bucket, key, node, undefined, reference)
+  if ((head.size ?? 0) > TABLE_LIMIT) return failed({}, `${tail(key)} is ${formatBytes(head.size ?? 0)}. Rows are read from files up to ${formatBytes(TABLE_LIMIT)}.`)
+  const text = await getObjectText(bucket, key, node, undefined, reference)
+  const { default: Papa } = await import('papaparse')
+  const parsed = Papa.parse<string[]>(text, { delimiter, skipEmptyLines: 'greedy' })
+  const { rows, fields } = tableRows(parsed.data)
+  return { rows, fields, missing: [], cut: null, note: `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'row' : 'rows'} read from ${tail(key)}.`, failed: null }
+}
+
+const failed = (fields: Fields, message: string): Answer => ({ rows: [], fields, missing: [], cut: null, note: null, failed: message })
+
+/** Reads one source once. A failure of the whole read is an unavailable answer, never an empty one. */
+export async function readSource(from: string, context: ReadContext): Promise<Answer> {
+  const place = placeOf(from)
+  try {
+    if (place.type === 'named') return await place.source.read(context)
+    if (place.type === 'folder') return await readFolder(context, place.bucket, place.prefix)
+    if (place.type === 'file') return await readTable(context, place.bucket, place.key, place.delimiter)
+    return failed({}, place.message)
+  } catch (error) {
+    if (context.signal.aborted) throw error
+    return failed(knownFields(from) ?? {}, errorMessage(error))
+  }
+}
+
+/** The node that holds a bucket of the group; null when the group has no bucket of that name. */
+export async function findBucket(bucket: string, groupId: string): Promise<string | null> {
+  const found = await searchBuckets(bucket, { groupId, limit: 50 })
+  return found.hits.find((hit) => hit.bucket === bucket && hit.group_id === groupId)?.node_id ?? null
+}
+
+// ---- One shared read per source ----
+
+const LOADING: SourceRead = { rows: [], fields: null, state: 'loading', missing: [], note: null }
+
+/** Turns an answer into what a window shows: a node that did not answer makes it partial, never complete. */
+export function readOf(answer: Answer): SourceRead {
+  if (answer.failed) return { rows: [], fields: Object.keys(answer.fields).length ? answer.fields : null, state: 'unavailable', missing: answer.missing, note: answer.failed }
+  const partial = answer.missing.length > 0 || answer.cut !== null
+  return { rows: answer.rows, fields: answer.fields, state: partial ? 'partial' : 'ready', missing: answer.missing, note: answer.cut ?? answer.note }
+}
+
+export interface SourceKey {
+  epoch: number
+  groupId: string
+  from: string
+  node: string | null
+}
+
+interface Entry {
+  key: string
+  read: ShallowRef<SourceRead>
+  holders: number
+  generation: number
+  controller: AbortController | null
+  poll: { start: () => void; stop: () => void } | null
+}
+
+/**
+ * The shared reads: every window that shows one source of one group in one session holds one entry.
+ * An answer lands only in its own entry, and only while it is the newest read of that entry.
+ */
+export function createStore(run: (key: SourceKey, signal: AbortSignal) => Promise<Answer>, every: (from: string) => number, currentEpoch: () => number) {
+  const entries = new Map<string, Entry>()
+  const name = (key: SourceKey) => JSON.stringify([key.epoch, key.groupId, key.from, key.node])
+
+  async function refresh(entry: Entry, key: SourceKey) {
+    entry.controller?.abort()
+    const generation = ++entry.generation
+    const controller = new AbortController()
+    entry.controller = controller
+    try {
+      const answer = await run(key, controller.signal)
+      if (generation !== entry.generation || key.epoch !== currentEpoch() || !entries.has(entry.key)) return
+      entry.read.value = readOf(answer)
+    } catch {
+      // A newer read or a closed session took over; it decides what shows.
+    }
+  }
+
+  function hold(key: SourceKey, polled = true): Entry {
+    const id = name(key)
+    let entry = entries.get(id)
+    if (!entry) {
+      const made: Entry = { key: id, read: shallowRef(LOADING), holders: 0, generation: 0, controller: null, poll: null }
+      entries.set(id, made)
+      if (polled) {
+        made.poll = sharedPoll(() => refresh(made, key), () => every(key.from) * 1000)
+        made.poll.start()
+      }
+      void refresh(made, key)
+      entry = made
+    }
+    entry.holders++
+    return entry
+  }
+
+  function release(entry: Entry) {
+    entry.holders--
+    if (entry.holders > 0) return
+    entry.generation++
+    entry.controller?.abort()
+    entry.poll?.stop()
+    entries.delete(entry.key)
+  }
+
+  return { hold, release, refresh, size: () => entries.size }
+}
+
+const store = createStore(
+  (key, signal) => readSource(key.from, { ...contextFor(key), signal }),
+  (from) => {
+    const place = placeOf(from)
+    return place.type === 'named' ? place.source.every : 300
+  },
+  () => sessionEpoch.value,
+)
+
+// The parts of a read context that come from the composables of the page.
+let contextFor: (key: SourceKey) => Omit<ReadContext, 'signal'> = () => {
+  throw new Error('A source is read only through useSourceRows.')
+}
+
+/** The rows of a source for the group of the top bar, shared by every window that shows it. */
+export function useSourceRows(from: Ref<string | null>, groupId: Ref<string | null>, node: Ref<string | null>) {
+  const nodes = useHostNodes()
+  const { targets } = useRealmNodes()
+  const tes = useTes()
+  const features = usePortalFeatures()
+  contextFor = (key) => ({
+    groupId: key.groupId,
+    node: key.node,
+    epoch: key.epoch,
+    now: Date.now(),
+    nodes: nodes.value,
+    apiBase: (nodeId) => targets.value.find((target) => target.nodeId === nodeId)?.apiBase ?? undefined,
+    listTasks: (params, base) => tes.listTasks(params, base),
+    findBucket: (bucket) => findBucket(bucket, key.groupId),
+    runsOn: features.shown('compute'),
+    workflowsOn: features.shown('workflows'),
+  })
+
+  const held = shallowRef<Entry | null>(null)
+  const off = computed(() => {
+    const place = from.value ? placeOf(from.value) : null
+    return place?.type === 'named' && place.source.feature !== null && !features.shown(place.source.feature)
+  })
+  watch(
+    [from, groupId, node, sessionEpoch, off],
+    () => {
+      const before = held.value
+      held.value = from.value && groupId.value && !off.value ? store.hold({ epoch: sessionEpoch.value, groupId: groupId.value, from: from.value, node: node.value }) : null
+      if (before) store.release(before)
+    },
+    { immediate: true },
+  )
+  onScopeDispose(() => {
+    if (held.value) store.release(held.value)
+    held.value = null
+  })
+
+  const read = computed<SourceRead>(() => {
+    if (off.value) return { ...LOADING, state: 'unavailable', note: 'This source is off for the group.' }
+    if (!groupId.value) return { ...LOADING, state: 'unavailable', note: 'Choose a group in the top bar.' }
+    return held.value?.read.value ?? LOADING
+  })
+  return {
+    rows: computed(() => read.value.rows),
+    fields: computed(() => read.value.fields),
+    state: computed(() => read.value.state),
+    missing: computed(() => read.value.missing),
+    note: computed(() => read.value.note),
+  }
+}
