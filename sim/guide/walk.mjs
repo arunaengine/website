@@ -67,17 +67,46 @@ async function send(text) {
   await panel().getByRole('button', { name: 'Send' }).click()
 }
 
-/** Answers, waits for the proposal, checks the canvas did not change before the go, then decides. */
-async function propose(answer, words, approve = true) {
-  const before = await page.locator('[data-trigger], [data-conditions], [data-stage], [data-step]').allInnerTexts()
-  await send(answer)
-  const card = panel().locator('li', { hasText: words }).first()
-  await card.waitFor()
-  const waiting = await page.locator('[data-trigger], [data-conditions], [data-stage], [data-step]').allInnerTexts()
-  if (JSON.stringify(waiting) !== JSON.stringify(before)) throw new Error('the canvas changed before the go')
+const PARTS = '[data-trigger], [data-conditions], [data-stage], [data-step]'
+const question = (text) => panel().locator('[data-question]', { hasText: text }).last()
+const ENGINE = /set_workflow|add_workflow|remove_workflow|ask_question|"applied"/
+
+/** Waits for the change card, checks the canvas did not change before the go and the card shows no tool name, then decides. */
+async function decide(before, words, approve) {
+  await panel().locator('li', { hasText: words }).first().waitFor()
+  if (JSON.stringify(await page.locator(PARTS).allInnerTexts()) !== JSON.stringify(before)) throw new Error('the canvas changed before the go')
+  if (ENGINE.test(await panel().innerText())) throw new Error('a tool name shows in the panel')
   await panel().getByRole('button', { name: approve ? 'Approve' : 'Abort' }).click()
   await idle()
 }
+
+/** Clicks a proposed answer of the open question and decides on the change it brings. */
+async function pick(asked, answer, words, approve = true) {
+  const card = question(asked)
+  await card.getByRole('button', { name: answer, exact: true }).waitFor()
+  const before = await page.locator(PARTS).allInnerTexts()
+  await card.getByRole('button', { name: answer, exact: true }).click()
+  await decide(before, words, approve)
+}
+
+/** Types an answer or a request and decides on the change it brings. */
+async function type(text, words, approve = true) {
+  const before = await page.locator(PARTS).allInnerTexts()
+  await send(text)
+  await decide(before, words, approve)
+}
+
+// Every request to the model, so the walk can see which tools it was offered.
+const offered = []
+page.on('request', (request) => {
+  if (request.method() !== 'POST' || !/\/chat\/completions$/.test(new URL(request.url()).pathname)) return
+  try {
+    offered.push({ studio: page.url().includes('/compute/workflows/'), tools: (JSON.parse(request.postData() ?? '{}').tools ?? []).map((tool) => tool.function?.name ?? tool.name) })
+  } catch {
+    offered.push({ studio: false, tools: [] })
+  }
+})
+const WRITES = ['automation_create', 'automation_update', 'automation_request_approval', 'automation_pause']
 
 await check('sign in as a member', async () => {
   await page.goto(`${base}/`)
@@ -99,66 +128,80 @@ await check('a new workflow offers Build with the assistant and a few starts', a
   return starts.join(', ')
 })
 
-await check('a start opens the assistant with the sentence, and the first question comes', async () => {
+await check('a start opens the assistant with the sentence, and the first question comes with answers to click', async () => {
   await page.getByRole('button', { name: 'Check new reads every night' }).click()
   await composer().waitFor()
   const seeded = await composer().inputValue()
   if (seeded !== 'Check new reads every night') throw new Error(`the message box holds "${seeded}"`)
   await panel().getByRole('button', { name: 'Send' }).click()
-  await reply('When at night should it start?').waitFor()
+  const card = question('When at night should it start?')
+  await card.locator('[data-answer]').first().waitFor()
   await idle()
   await shot('2-first-question')
+  const answers = await card.locator('[data-answer]').allInnerTexts()
+  if (answers.join('|') !== 'Every day at 02:00|Every day at 23:00|Every day at 04:00') throw new Error(`answers: ${answers.join('|')}`)
+  if ((await composer().getAttribute('placeholder')) !== 'Answer the assistant') throw new Error('the message box does not take the answer')
+  if (ENGINE.test(await panel().innerText())) throw new Error('a tool name shows while the question waits')
   if (!(await canvas('[data-trigger]')).includes('Manual')) throw new Error('the trigger changed without a go')
 })
 
-await check('the schedule waits for the go, then stands on the canvas', async () => {
-  await propose('1', 'Every day at 02:00')
-  await reply('Which check should run on the new reads?').waitFor()
+await check('a clicked answer proposes the schedule under a plain title, and it stands on the canvas after the go', async () => {
+  await pick('When at night should it start?', 'Every day at 02:00', 'Every day at 02:00')
+  await question('Which check should run on the new reads?').locator('[data-answer]').first().waitFor()
   await shot('3-schedule')
   const trigger = await canvas('[data-trigger]')
   if (!trigger.includes('02:00')) throw new Error(`trigger card: ${trigger}`)
   if (!(await reply('Added: Every day at 02:00').count())) throw new Error('the reply does not name what was added')
+  const answered = question('When at night should it start?')
+  if (await answered.locator('[data-answer]').count()) throw new Error('an answered question still takes a click')
+  if (!(await answered.innerText()).includes('Answer: Every day at 02:00')) throw new Error('the answered question does not show its answer')
 })
 
 await check('the quality check tool becomes a step', async () => {
-  await propose('FastQC', 'Adds the tool FastQC')
-  await reply('On which days should it run?').waitFor()
+  await pick('Which check should run on the new reads?', 'FastQC 0.12.1', 'Adds the tool FastQC')
+  await question('On which days should it run?').locator('[data-answer]').first().waitFor()
   await shot('4-tool')
   if (!(await page.locator('[data-step]').count())) throw new Error('no tool step on the canvas')
 })
 
-await check('a declined change leaves the canvas as it was', async () => {
+await check('a declined change leaves the canvas as it was, and the question comes again', async () => {
   const before = await canvas('[data-conditions]')
-  await propose('Monday to Friday', 'Monday to Friday', false)
+  await pick('On which days should it run?', 'Monday to Friday', 'Monday to Friday', false)
   await reply('You declined the change, so nothing changed.').waitFor()
+  await question('On which days should it run?').locator('[data-answer]').first().waitFor()
   await shot('5-declined')
   const after = await canvas('[data-conditions]')
   if (after !== before || after.includes('Monday to Friday')) throw new Error(`conditions: ${after}`)
+  if ((await panel().locator('[data-question]', { hasText: 'On which days should it run?' }).count()) !== 2) throw new Error('the asked again question is not a new card')
 })
 
 await check('working days, the copy of the report and a limit, each after its go', async () => {
-  await propose('1', 'Monday to Friday')
-  await reply('Where should a copy of the report go?').waitFor()
+  await pick('On which days should it run?', 'Monday to Friday', 'Monday to Friday')
+  const copy = question('Where should a copy of the report go?')
+  await copy.locator('[data-answer]').first().waitFor()
   if (!(await canvas('[data-conditions]')).includes('Monday to Friday')) throw new Error('no working days on the canvas')
-  await propose('1', 'Copies *.html of its tools')
-  await reply('How many runs may go on at once?').waitFor()
+  const bucket = await copy.locator('[data-answer]').first().innerText()
+  await pick('Where should a copy of the report go?', bucket, 'Copies *.html of its tools')
+  await question('How many runs may go on at once?').locator('[data-answer]').first().waitFor()
   if (!(await page.locator('[data-stage]').count())) throw new Error('no copy step on the canvas')
-  await propose('One at a time', 'Runs at once')
-  await reply('What should it be called?').waitFor()
+  await pick('How many runs may go on at once?', 'One at a time', 'Runs at once')
+  await question('What should it be called?').locator('[data-answer]').first().waitFor()
   await shot('6-limit')
   if (!(await canvas('[data-conditions]')).includes('one run at a time')) throw new Error('no limit on the canvas')
+  return bucket
 })
 
-await check('the name is asked last and nothing is saved', async () => {
-  await propose('Nightly read check', 'Named Nightly read check')
+await check('the name is typed as a free answer and asked last, and nothing is saved', async () => {
+  await type('Nightly read check', 'Named Nightly read check')
   await reply('The workflow is ready: Nightly read check. Nothing is saved yet.').waitFor()
   await shot('7-ready')
+  if (!(await question('What should it be called?').innerText()).includes('Answer: Nightly read check')) throw new Error('the typed answer is not on the question')
   if ((await title()) !== 'Nightly read check') throw new Error(`title: ${await title()}`)
   if (!page.url().includes('/workflows/new')) throw new Error('the page left the new workflow')
 })
 
 await check('an earlier part changes and the later parts stay, as one undo step', async () => {
-  await propose('Change the schedule to 23:00', 'Every day at 23:00')
+  await type('Change the schedule to 23:00', 'Every day at 23:00')
   await reply('Changed: Every day at 23:00').waitFor()
   await shot('8-changed')
   const parts = async () => ({ trigger: await canvas('[data-trigger]'), conditions: await canvas('[data-conditions]'), stages: await page.locator('[data-stage]').count(), steps: await page.locator('[data-step]').count() })
@@ -172,7 +215,7 @@ await check('an earlier part changes and the later parts stay, as one undo step'
 })
 
 await check('a removal is named before the go and is one undo step', async () => {
-  await propose('Remove the limit', 'Removes: One run at a time')
+  await type('Remove the limit', 'Removes: One run at a time')
   await reply('Removed: One run at a time').waitFor()
   await shot('8b-removed')
   if ((await canvas('[data-conditions]')).includes('one run at a time')) throw new Error('the limit is still on the canvas')
@@ -181,7 +224,15 @@ await check('a removal is named before the go and is one undo step', async () =>
   if (!(await canvas('[data-conditions]')).includes('one run at a time')) throw new Error('Undo did not bring the limit back')
 })
 
-await check('a reload keeps the parts and the conversation', async () => {
+await check('the model is offered no tool that writes an automation while the Studio is open', async () => {
+  const studio = offered.filter((entry) => entry.studio)
+  const leaked = studio.flatMap((entry) => entry.tools.filter((name) => WRITES.includes(name)))
+  if (!studio.length || leaked.length) throw new Error(`${studio.length} requests, offered: ${[...new Set(leaked)].join(', ')}`)
+  if (!studio.every((entry) => entry.tools.includes('automation_get') && entry.tools.includes('ask_question'))) throw new Error('a reading tool or the question tool is missing')
+  return `${studio.length} requests`
+})
+
+await check('a reload keeps the parts, the conversation and the change lines of each applied change', async () => {
   // The Studio writes its draft a moment after the last change; the reload waits for it.
   await page.waitForFunction(() => Object.keys(sessionStorage).some((key) => key.startsWith('aruna.workflow.draft') && /"23:00"[\s\S]*one_at_a_time/.test(sessionStorage.getItem(key) ?? '')))
   await page.reload()
@@ -191,8 +242,13 @@ await check('a reload keeps the parts and the conversation', async () => {
   await page.getByRole('button', { name: 'Build with the assistant' }).click()
   await reply('Changed: Every day at 23:00').waitFor()
   await idle()
-  await shot('9-reloaded')
   if (await composer().inputValue()) throw new Error('the message box was filled again')
+  await panel().getByRole('button', { name: /changes, starting with trigger/ }).first().click()
+  await panel().getByRole('button', { name: /^Trigger/ }).first().click()
+  await panel().locator('li', { hasText: 'Every day at 02:00' }).first().waitFor()
+  await shot('9-reloaded')
+  if (ENGINE.test(await panel().innerText())) throw new Error('a tool name or raw input shows after the reload')
+  if (!(await question('When at night should it start?').innerText()).includes('Answer: Every day at 02:00')) throw new Error('the answered question lost its answer')
 })
 
 let saved = null
@@ -222,6 +278,44 @@ await check('Save asks the name, filled, and saves the parts', async () => {
   }
   if (facts.status !== 200 || facts.schedule !== '23:00' || facts.days !== 'mon,tue,wed,thu,fri' || facts.atOnce !== 1 || !facts.copy || !facts.tools || facts.name !== 'Nightly read check') throw new Error(JSON.stringify(facts))
   return JSON.stringify(facts)
+})
+
+await check('outside the Studio the node offers its automation tools as before', async () => {
+  const before = offered.length
+  await page.goto(`${base}/app/assistant`)
+  await idle()
+  await page.getByRole('textbox', { name: 'Message' }).fill('What is in my group?')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await page.locator('.assistant-markdown').filter({ hasText: 'You are a member of' }).last().waitFor()
+  const outside = offered.slice(before)
+  if (!outside.length || !outside.every((entry) => !entry.studio && entry.tools.includes('automation_create'))) throw new Error(JSON.stringify(outside.map((entry) => entry.tools.filter((name) => name.startsWith('automation_')))))
+})
+
+await check('at 1280 by 800 the open panel covers nothing of the entry before the first message', async () => {
+  const small = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const other = await small.newPage()
+  const settled = watchRequests(other)
+  other.setDefaultTimeout(20_000)
+  try {
+    await other.goto(`${base}/`)
+    await other.getByRole('button', { name: /^Sign in$/ }).first().click()
+    await other.getByRole('button', { name: /Realm account/ }).click()
+    await other.waitForURL(/__sim\/idp\/authorize/)
+    await other.getByRole('button', { name: /Lena Fischer/ }).click()
+    await other.waitForURL(/\/app/)
+    await other.goto(`${base}/app/compute/workflows/new`)
+    await settled()
+    await other.getByRole('button', { name: 'Check new reads every night' }).click()
+    const box = await other.getByRole('dialog', { name: 'Aruna assistant' }).boundingBox()
+    await settled()
+    if (shots) await other.screenshot({ path: resolve(shots, '13-entry-1280.png'), animations: 'disabled' })
+    const parts = await other.locator('[data-assistant-entry] button, [data-assistant-entry] a').evaluateAll((items) => items.map((item) => { const rect = item.getBoundingClientRect(); return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, text: item.textContent?.trim() } }))
+    const covered = parts.filter((part) => box && part.right > box.x && part.x < box.x + box.width && part.bottom > box.y && part.y < box.y + box.height)
+    if (!parts.length || covered.length) throw new Error(`covered: ${covered.map((part) => part.text).join(', ') || 'no entry'}`)
+    return parts.map((part) => part.text).join(', ')
+  } finally {
+    await small.close()
+  }
 })
 
 await check('without an assistant the entry says so and links to the settings', async () => {
