@@ -122,10 +122,10 @@ async function memberLooks(session, groupId) {
   await visit(session, `/app/groups/${groupId}?tab=approvals`, 'member-approvals')
   await views(session, 'member-approvals')
   const who = await text(page.locator('[data-approvals-who]'))
-  step('member reads who decides and that plugin updates are for group admins', who.includes('A group admin of Plant genomics decides') && who.includes('You can read what waits.') && who.includes('Plugin updates show only to a group admin.'), who)
+  step('member reads who decides and that plugin updates are for group admins', who.includes('A group admin of Plant genomics decides') && who.includes('You can reject applet versions and approve those without grants.') && who.includes('Plugin updates show only to a group admin.'), who)
   const found = await rows(page)
   step('member sees the workflow rows and no plugin row', found.some(([, kind]) => kind === 'workflow') && found.some(([, kind]) => kind === 'step') && !found.some(([, kind]) => kind === 'plugin'), JSON.stringify(found))
-  step('member gets no deciding action, a way to look on each row', (await page.locator('tr[data-approval-row]').getByRole('button', { name: 'Review' }).count()) === 0
+  step('member gets no deciding action, a way to look on each row', (await page.locator('tr[data-approval-row]:not([data-approval-kind="applet"])').getByRole('button', { name: 'Review' }).count()) === 0
     && (await row(page, 'Count genes in office hours').getByRole('button', { name: 'Show changes' }).count()) === 1
     && (await row(page, 'Share checked reads, one run').getByRole('link', { name: 'Open run' }).count()) === 1)
   step('member sees the count of what they may see', (await count(page)) === found.length, `${await count(page)} of ${found.length}`)
@@ -161,7 +161,7 @@ async function adminList(session, groupId) {
   step('the tab counts every row', (await count(page)) === found.length, `${await count(page)} of ${found.length}`)
   const chips = await text(page.locator('[data-approval-chips]'))
   const numbers = [...chips.matchAll(/(\d+)/g)].map((match) => Number(match[1]))
-  step('the chips add up to All', numbers.length === 3 && numbers[0] === numbers[1] + numbers[2], chips.replace(/\s+/g, ' '))
+  step('the chips add up to All', numbers.length === 4 && numbers[0] === numbers[1] + numbers[2] + numbers[3], chips.replace(/\s+/g, ' '))
   await page.getByLabel('Find a request').fill('Archive')
   step('search finds a request by its name', JSON.stringify((await rows(page)).map(([name]) => name)) === '["Archive quality reports"]')
   await page.getByLabel('Find a request').fill('')
@@ -223,10 +223,10 @@ async function offline(session, groupId) {
   await control('offline', 'n3')
   await visit(session, `/app/groups/${groupId}?tab=approvals`, 'admin-node-offline')
   const notice = page.locator('[data-approvals-unknown]')
-  const said = (await notice.count()) ? await text(notice) : ''
+  const said = (await notice.count()) ? await text(notice.first()) : ''
   step('an offline node shows its kind as not read, without a count', said.includes('Workflows that wait for approval are not known here.') && (await count(page)) === null, said)
   await control('offline', '')
-  await notice.getByRole('button', { name: 'Retry' }).click()
+  await notice.first().getByRole('button', { name: 'Retry' }).click()
   await session.idle()
   step('Retry reads it again once the node answers', (await page.locator('[data-approvals-unknown]').count()) === 0)
 }

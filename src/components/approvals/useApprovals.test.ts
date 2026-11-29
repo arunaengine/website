@@ -5,6 +5,7 @@ import type { Access } from '@/lib/automations/rights'
 const listAutomations = vi.fn()
 const listAutomationRuns = vi.fn()
 const listInstalls = vi.fn()
+const listApplets = vi.fn()
 const features = ref<Record<string, { state: string; reason: string }>>({})
 const rights = ref<Access>({ write: true, admin: true })
 
@@ -21,6 +22,8 @@ vi.mock('@/lib/api/automations', async (original) => ({
   listAutomationRuns: (...args: unknown[]) => listAutomationRuns(...args),
 }))
 vi.mock('@/lib/api/plugins', async (original) => ({ ...(await original<typeof import('@/lib/api/plugins')>()), listInstalls: (...args: unknown[]) => listInstalls(...args) }))
+vi.mock('@/lib/api/applets', async (original) => ({ ...(await original<typeof import('@/lib/api/applets')>()), listApplets: (...args: unknown[]) => listApplets(...args) }))
+vi.mock('@/components/applets/access', () => ({ useAppletAccess: () => ({ access: () => ({ read: true, ...rights.value }), features: () => ({ automations: true, applets: features.value.applets ? false : true }) }) }))
 
 const { useApprovals } = await import('./useApprovals')
 
@@ -30,6 +33,8 @@ const flow = (id: string, extra = {}) => ({ automation_id: id, name: id, host_no
 const run = (id: string) => ({ firing_id: id, automation_id: 'A1', state: 'waiting_for_approval', trigger_kind: 'manual', trigger_event: { kind: 'manual', actor: 'u2', values: {} }, stages: [{ name: 'review', state: 'waiting_for_approval', started_at: '2026-11-28T09:00:00Z', receipt: { expires_at: null } }], created_at: '2026-11-28T09:00:00Z' })
 const install = { id: 'i1', plugin: 'fastq-qc', version: '0.4.0', status: 'blocked', blocked_reason: null, summary: { title: 'Check FASTQ quality', permissions: [] } }
 const page = <T>(items: T[]) => ({ items, next_cursor: null })
+const reads = { read: ['/r/g/g/data/n1/raw/**'] as string[], references: [] as string[], start: null, submissions: null, limits: {} }
+const applet = (id: string, grants: typeof reads = { ...reads, read: [] }, extra = {}) => ({ applet_id: id, group_id: 'g', name: id, host_node: 'n1', lifecycle: 'live', live_version: 1, versions: [], grants, pending: { version: 2, access: 'public', grants, origins: [], requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' }, ...extra })
 const settle = async () => {
   for (let turn = 0; turn < 5; turn++) await nextTick()
   await new Promise((done) => setTimeout(done, 0))
@@ -47,6 +52,7 @@ beforeEach(() => {
   listAutomations.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => page(client.baseUrl === 'n3' ? [flow('A1'), flow('A2', { lifecycle: 'active', pending: null })] : []))
   listAutomationRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => page(client.baseUrl === 'n3' ? [run('F1')] : []))
   listInstalls.mockResolvedValue([install, { ...install, id: 'i2', status: 'active' }])
+  listApplets.mockImplementation(async () => page([]))
 })
 afterEach(() => vi.clearAllMocks())
 
@@ -108,6 +114,41 @@ describe('what waits in a group', () => {
     expect(approvals.rows.value.some((row) => row.key === 'workflow:A1')).toBe(false)
     await settle()
     expect(listAutomations).toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('lists applet versions that wait, which a member who writes decides unless they ask for grants', async () => {
+    rights.value = { write: true, admin: false }
+    listApplets.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => page(client.baseUrl === 'here' ? [applet('Plain'), applet('Reads', reads), applet('Idle', reads, { pending: null })] : []))
+    const { approvals, scope } = start(false)
+    await settle()
+    const rows = approvals.rows.value.filter((row) => row.subject === 'applet').map((row) => [row.name, row.decides])
+    expect(rows).toEqual([['Plain', true], ['Reads', true]])
+    expect(approvals.parts.value.applet.state).toBe('ready')
+    scope.stop()
+  })
+
+  it('reads applet versions while applets are off, so a rejection stays possible', async () => {
+    features.value = { applets: { state: 'off', reason: 'group' } }
+    listApplets.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => page(client.baseUrl === 'here' ? [applet('Plain')] : []))
+    const { approvals, scope } = start()
+    await settle()
+    expect(approvals.parts.value.applet).toMatchObject({ state: 'ready', offBy: 'group' })
+    expect(approvals.rows.value.find((row) => row.subject === 'applet')?.decides).toBe(true)
+    scope.stop()
+  })
+
+  it('leaves applet versions unknown, with the count, while a node that hosts applets does not answer', async () => {
+    listApplets.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => {
+      if (client.baseUrl === 'n3') throw new TypeError('Failed to fetch')
+      return page([applet('Plain')])
+    })
+    const { approvals, scope } = start()
+    await settle()
+    expect(approvals.parts.value.applet).toMatchObject({ state: 'unknown', failed: ['Frankfurt compute'] })
+    expect(approvals.count.value).toBeNull()
+    approvals.settle({ ...applet('Plain'), pending: null } as never)
+    expect(approvals.rows.value.some((row) => row.subject === 'applet')).toBe(false)
     scope.stop()
   })
 

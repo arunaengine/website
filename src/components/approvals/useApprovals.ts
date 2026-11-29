@@ -1,17 +1,21 @@
 // Everything that waits for approval in one group, read where each kind lives: workflows and their
 // waiting runs on every node that hosts them, plugin updates on the connected node, which only a
-// group admin may read. A node that does not answer leaves its kind unknown, never empty.
+// group admin may read, applet versions on every node that hosts applets. A node that does not
+// answer leaves its kind unknown, never empty.
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { useAppletAccess } from '@/components/applets/access'
+import { useHostedApplets } from '@/components/applets/hosted'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import { askNodes, useHostNodes, type AskedNode } from '@/components/compute/starts/nodes'
 import { useLoaded } from '@/components/plugins/usePlugins'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { sessionEpoch } from '@/composables/aruna/state'
+import type { Applet } from '@/lib/api/applets'
 import { listAutomationRuns, type Automation } from '@/lib/api/automations'
 import type { FeatureReason } from '@/lib/api/effectiveFeatures'
 import { listInstalls, type InstallView } from '@/lib/api/plugins'
-import { approvalCount, byAge, DECIDES, KINDS, pluginRow, stepRows, workflowRow, type ApprovalKind, type ApprovalRow, type HeldRun, type PartState } from '@/lib/approvals/rules'
+import { appletRow, approvalCount, byAge, DECIDES, KINDS, pluginRow, stepRows, workflowRow, type ApprovalKind, type ApprovalRow, type HeldRun, type PartState } from '@/lib/approvals/rules'
 import { waitsForApproval } from '@/lib/plugins/rules'
 
 export interface ApprovalScope {
@@ -90,6 +94,9 @@ export function useApprovals(scope: () => ApprovalScope) {
   const runs = useWaitingRuns(workflowGroup)
   const pluginKey = () => (groupId.value && scope().groupAdmin && !offBy('plugin') ? [groupId.value] as const : null)
   const installs = useLoaded(pluginKey, ([id], client) => listInstalls(id, client))
+  // Applet versions are read while applets are off too: the node still takes a rejection then.
+  const applets = useHostedApplets(groupId)
+  const appletRights = useAppletAccess()
 
   const parts = computed<Record<ApprovalKind, ApprovalPart>>(() => {
     const workflowOff = offBy('workflow')
@@ -97,9 +104,11 @@ export function useApprovals(scope: () => ApprovalScope) {
     const failed = [...hosted.failed.value, ...runs.failed.value].map((node) => node.name)
     const workflow: PartState = workflowOff ? 'off' : !hosted.loaded.value || !runs.loaded.value ? 'loading' : failed.length ? 'unknown' : 'ready'
     const plugin: PartState = pluginOff ? 'off' : !scope().groupAdmin ? 'refused' : installs.state.value === 'error' ? 'unknown' : installs.state.value
+    const applet: PartState = !applets.loaded.value ? 'loading' : applets.failed.value.length ? 'unknown' : 'ready'
     return {
       workflow: { state: workflow, failed: [...new Set(failed)], offBy: workflowOff },
       plugin: { state: plugin, failed: plugin === 'unknown' ? [installs.error.value] : [], offBy: pluginOff },
+      applet: { state: applet, failed: applets.failed.value.map((node) => node.name), offBy: offBy('applet') },
     }
   })
 
@@ -123,6 +132,11 @@ export function useApprovals(scope: () => ApprovalScope) {
     if (parts.value.plugin.state === 'ready') {
       for (const install of installs.value.value ?? []) if (waitsForApproval(install)) found.push(pluginRow(install, DECIDES.plugin(scope().groupAdmin)))
     }
+    for (const applet of applets.items.value) {
+      const decision = DECIDES.applet(applet, appletRights.access(group), appletRights.features(group, applet.host_node))
+      const row = appletRow(applet, decision.approve || decision.reject)
+      if (row) found.push(row)
+    }
     return byAge(found)
   })
 
@@ -132,11 +146,13 @@ export function useApprovals(scope: () => ApprovalScope) {
     void hosted.reload()
     void runs.reload()
     void installs.reload()
+    void applets.reload()
   }
 
   /** Takes the node's answer to a decision at once, then reads every kind again. */
-  function settle(answer: Automation | InstallView | null) {
-    if (answer && 'automation_id' in answer) hosted.items.value = hosted.items.value.map((item) => (item.automation_id === answer.automation_id ? answer : item))
+  function settle(answer: Automation | InstallView | Applet | null) {
+    if (answer && 'applet_id' in answer) applets.items.value = applets.items.value.map((item) => (item.applet_id === answer.applet_id ? answer : item))
+    else if (answer && 'automation_id' in answer) hosted.items.value = hosted.items.value.map((item) => (item.automation_id === answer.automation_id ? answer : item))
     else if (answer && installs.value.value) installs.value.value = installs.value.value.map((item) => (item.id === answer.id ? answer : item))
     reload()
   }
