@@ -6,6 +6,7 @@ import * as NodeDisplay from '@/components/nodes/node-display'
 import * as Utils from '@/lib/utils'
 import { button, click, compileClientComponent, content, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
+const writableGroups = ref([{ group_id: 'g1' }])
 const push = vi.fn()
 let currentRoute: Record<string, unknown> = { fullPath: '/app' }
 const signOut = vi.fn(async () => undefined)
@@ -58,6 +59,7 @@ const TopBar = compileClientComponent(new URL('./TopBar.vue', import.meta.url), 
   '@/composables/useFederation': { homeRealmLabel: (id: string, own: string) => (id.endsWith(`@${own}`) ? null : 'Giessen Data') },
   '@/composables/useRealm': { useRealm: () => ({ realm: ref({ shortName: 'Testrealm' }), role: ref('realm-member') }) },
   '@/composables/useTheme': { useTheme: () => ({ isDark: ref(false), toggleTheme: vi.fn() }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: writableGroups }) },
   '@/composables/useAruna': {
     useAruna: () => ({ currentUser, authError: ref(null), loading: ref(false) }),
   },
@@ -141,6 +143,19 @@ describe('portal chrome', () => {
     expect(content(mounted.root)).toContain('New bucket')
     expect(content(mounted.root)).not.toContain('New run')
     mounted.app.unmount()
+  })
+
+  it('offers only New group to a person who may write in no group', async () => {
+    writableGroups.value = []
+    try {
+      const mounted = await mountApp(TopBar)
+      const text = content(mounted.root)
+      for (const label of ['Upload files', 'New bucket', 'New run', 'New dataset']) expect(text).not.toContain(label)
+      expect(text).toContain('New group')
+      mounted.app.unmount()
+    } finally {
+      writableGroups.value = [{ group_id: 'g1' }]
+    }
   })
 
   it('offers no Add menu without a user', async () => {

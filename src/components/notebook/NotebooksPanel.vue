@@ -12,6 +12,7 @@ import NewNotebookDialog from '@/components/notebook/NewNotebookDialog.vue'
 import NotebookPicker from '@/components/notebook/NotebookPicker.vue'
 import { useNotebookFinder } from '@/composables/useNotebookFinder'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { folderOf } from '@/lib/notebook/finder'
 import { formatBytes, formatDateTime } from '@/lib/utils'
 import { FolderOpen, NotebookPen, Plus } from '@lucide/vue'
@@ -47,11 +48,13 @@ function chosen(value: { bucket: string; prefix: string; nodeId: string | null }
   target.value = value
   naming.value = true
 }
+// A new notebook is a file written into a bucket, which a viewer of the group may only read.
+const { writable } = useWorkflowGroups()
 function startNew() {
   choosing.value = true
   emit('started')
 }
-watch(() => props.startNew, (start) => { if (start) startNew() }, { immediate: true })
+watch(() => props.startNew && writable.value.length > 0, (start) => { if (start) startNew() }, { immediate: true })
 
 const nameOf = (key: string) => key.slice(folderOf(key).length)
 </script>
@@ -61,7 +64,7 @@ const nameOf = (key: string) => key.slice(folderOf(key).length)
     <SectionHeading title="Notebooks" :icon="NotebookPen" info="Notebooks are files in your buckets. A kernel runs the notebook on a node.">
       <template #actions>
         <Button variant="outline" size="sm" @click="picking = true"><FolderOpen class="h-3.5 w-3.5" /> Open notebook</Button>
-        <Button variant="outline" size="sm" @click="startNew"><Plus class="h-3.5 w-3.5" /> New notebook</Button>
+        <Button v-if="writable.length" variant="outline" size="sm" @click="startNew"><Plus class="h-3.5 w-3.5" /> New notebook</Button>
       </template>
     </SectionHeading>
 
@@ -73,7 +76,7 @@ const nameOf = (key: string) => key.slice(folderOf(key).length)
       @retry="finder.load"
     >
       <template #empty-actions>
-        <Button variant="outline" size="sm" @click="startNew"><Plus class="h-3.5 w-3.5" /> New notebook</Button>
+        <Button v-if="writable.length" variant="outline" size="sm" @click="startNew"><Plus class="h-3.5 w-3.5" /> New notebook</Button>
       </template>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">

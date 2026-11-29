@@ -5,6 +5,7 @@ import * as DatasetFacts from '@/lib/datasetFacts'
 import { PROCESS_RUN_PROFILE_URI } from '@/lib/profiles/builtinProfiles'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
+const writableGroups = ref([{ group_id: 'g1' }])
 const metadata = ref<unknown[]>([])
 const currentUser = ref<{ id: string } | null>({ id: 'u1' })
 const listRecentMetadata = vi.fn()
@@ -18,6 +19,7 @@ const RecentDatasetsCard = compileClientComponent(new URL('./RecentDatasetsCard.
   '@/components/ui/Button.vue': moduleDefault(Pass),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
   '@/components/ui/StatusMark.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: writableGroups }) },
   '@/composables/useAruna': { useAruna: () => ({ currentUser, metadata, myGroups: ref([{ id: 'g1', name: 'demo' }]), listRecentMetadata, sessionEpoch: ref(1) }) },
   '@/lib/datasetFacts': DatasetFacts,
   '@/lib/utils': { relativeTime: (value: string) => `at ${value}` },

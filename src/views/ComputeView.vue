@@ -53,6 +53,8 @@ const { shown } = usePortalFeatures()
 const workflowsShown = computed(() => featureEnabled('workflows') && shown('workflows'))
 const workflowGroups = useWorkflowGroups()
 const workflowsWritable = computed(() => workflowsShown.value && workflowGroups.writable.value.length > 0)
+// Runs, notebooks and workflows all need WRITE in a group; a person who only reads gets no New menu.
+const writesSomewhere = computed(() => workflowGroups.writable.value.length > 0)
 const appletsShown = computed(() => shown('applets'))
 const anyEnabled = computed(() => tesEnabled.value || jobsEnabled.value || workflowsShown.value || appletsShown.value)
 
@@ -103,7 +105,7 @@ function setTab(next: string) {
       <template v-if="currentUser && anyEnabled" #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <ComputeNewMenu
-          v-if="tesEnabled || workflowsWritable"
+          v-if="writesSomewhere && (tesEnabled || workflowsWritable)"
           :runs="tesEnabled"
           :notebooks="notebooksShown"
           :workflows="workflowsWritable"

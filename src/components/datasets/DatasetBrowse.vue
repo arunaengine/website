@@ -13,6 +13,7 @@ import DatasetCard from '@/components/datasets/DatasetCard.vue'
 import DatasetRow from '@/components/datasets/DatasetRow.vue'
 import DatasetTable from '@/components/datasets/DatasetTable.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
 import { useViewMode } from '@/composables/useViewMode'
 import { LayoutGrid, List, Plus, Table } from '@lucide/vue'
@@ -40,6 +41,7 @@ const { goToPage, retryBrowse, clearFilters, isFavourite, toggleFav } = props.st
 
 const router = useRouter()
 const { realm, currentUser, error, bootstrapped, refresh } = useAruna()
+const { writable } = useWorkflowGroups()
 
 const view = useViewMode('datasets', 'list')
 const VIEWS = [
@@ -151,7 +153,7 @@ const VIEWS = [
       :title="`No visible datasets in ${realm.shortName}`"
       description="No RO-Crate datasets are visible here yet."
     >
-      <Button v-if="currentUser" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> New dataset</Button>
+      <Button v-if="currentUser && writable.length" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> New dataset</Button>
     </EmptyState>
 
     <!-- The page count is derived from an approximate estimate, so it is

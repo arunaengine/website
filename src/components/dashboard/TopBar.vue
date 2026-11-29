@@ -24,6 +24,7 @@ import { assistantAvailable, assistantUnread, assistantWarning } from '@/composa
 import { statusTone } from '@/components/nodes/node-display'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { featureEnabled } from '@/lib/config'
 
 // 'desktop' is the Aruna Desktop chrome: this computer's own node leads, before the group switcher.
@@ -46,6 +47,8 @@ const desktop = computed(() => props.variant === 'desktop')
 const { shown } = usePortalFeatures()
 // New run starts a TES run, so it follows the same gates as the Compute entry.
 const canRun = computed(() => featureEnabled('tes') && shown('compute'))
+// Files, buckets, runs and datasets are written into a group; a person who only reads gets New group.
+const { writable } = useWorkflowGroups()
 // A user of another realm shows that home realm next to the name.
 const homeRealm = computed(() => (currentUser.value ? homeRealmLabel(currentUser.value.id, realm.value.id) : null))
 
@@ -154,11 +157,13 @@ async function handleSignOut() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-56">
-          <DropdownMenuItem @click="uploadFiles"><Upload class="h-3.5 w-3.5" /> Upload files</DropdownMenuItem>
-          <DropdownMenuItem @click="router.push({ name: 'buckets', query: { create: 'bucket' } })"><FolderPlus class="h-3.5 w-3.5" /> New bucket</DropdownMenuItem>
-          <DropdownMenuItem v-if="canRun" @click="router.push({ name: 'compute-new' })"><Play class="h-3.5 w-3.5" /> New run</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem @click="router.push({ name: 'dataset-new' })"><FileJson2 class="h-3.5 w-3.5" /> New dataset</DropdownMenuItem>
+          <template v-if="writable.length">
+            <DropdownMenuItem @click="uploadFiles"><Upload class="h-3.5 w-3.5" /> Upload files</DropdownMenuItem>
+            <DropdownMenuItem @click="router.push({ name: 'buckets', query: { create: 'bucket' } })"><FolderPlus class="h-3.5 w-3.5" /> New bucket</DropdownMenuItem>
+            <DropdownMenuItem v-if="canRun" @click="router.push({ name: 'compute-new' })"><Play class="h-3.5 w-3.5" /> New run</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem @click="router.push({ name: 'dataset-new' })"><FileJson2 class="h-3.5 w-3.5" /> New dataset</DropdownMenuItem>
+          </template>
           <DropdownMenuItem @click="router.push({ name: 'groups', query: { create: 'group' } })"><Users class="h-3.5 w-3.5" /> New group</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
