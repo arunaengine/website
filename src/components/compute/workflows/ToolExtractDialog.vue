@@ -2,7 +2,7 @@
 // Extracts the steps of a Nextflow, Snakemake, CWL, WDL, Galaxy or Argo workflow as tools: from a
 // saved workflow version, from files, or from a Git repository. Each tool can go onto the
 // canvas, and all of them into the group's tool catalog.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -20,11 +20,15 @@ import { apiErrorMessage } from '@/lib/api'
 import {
   extractTools,
   languageLabel,
+  listWorkflows,
+  listWorkflowVersions,
   WORKFLOW_LANGUAGES,
   type ExtractSource,
   type SourceFile,
   type ToolSummary,
   type WorkflowDiagnostic,
+  type WorkflowSummary,
+  type WorkflowVersion,
   type WorkflowLanguage,
 } from '@/lib/api/workflows'
 
@@ -59,6 +63,47 @@ const saved = ref(false)
 const saveError = ref<string | null>(null)
 let generation = 0
 
+// The group's saved workflows and the versions of the chosen one, newest first by default.
+const choices = shallowRef<WorkflowSummary[] | null>(null)
+const versions = shallowRef<WorkflowVersion[]>([])
+const listError = ref<string | null>(null)
+let listGeneration = 0
+async function loadSaved() {
+  const id = ++listGeneration
+  const epoch = sessionEpoch.value
+  choices.value = null
+  listError.value = null
+  if (!props.groupId) return
+  try {
+    const page = await listWorkflows({ group_id: props.groupId, limit: 100 }, await nodeClientReady(null, epoch))
+    if (id !== listGeneration || epoch !== sessionEpoch.value) return
+    choices.value = page.items.filter((entry) => entry.group_id === props.groupId)
+    if (!choices.value.some((entry) => entry.workflow_id === workflowId.value)) workflowId.value = choices.value[0]?.workflow_id ?? ''
+  } catch (cause) {
+    if (id === listGeneration) listError.value = apiErrorMessage(cause)
+  }
+}
+watch(workflowId, async (chosen) => {
+  const id = ++listGeneration
+  versions.value = []
+  if (!chosen) return
+  const epoch = sessionEpoch.value
+  try {
+    const page = await listWorkflowVersions(chosen, { limit: 100 }, await nodeClientReady(null, epoch))
+    if (id !== listGeneration || epoch !== sessionEpoch.value) return
+    versions.value = page.items
+    const newest = choices.value?.find((entry) => entry.workflow_id === chosen)?.latest_version ?? page.items[0]?.version ?? ''
+    if (!page.items.some((entry) => entry.version === version.value)) version.value = newest
+  } catch (cause) {
+    if (id === listGeneration) listError.value = apiErrorMessage(cause)
+  }
+})
+const workflowOptions = computed(() => (choices.value ?? []).map((entry) => ({ value: entry.workflow_id, label: entry.name })))
+const versionOptions = computed(() => {
+  const newest = choices.value?.find((entry) => entry.workflow_id === workflowId.value)?.latest_version
+  return versions.value.map((entry) => ({ value: entry.version, label: `Version ${entry.version}${entry.version === newest ? ', newest' : ''}` }))
+})
+
 watch(() => props.open, (open) => {
   if (!open) return
   if (props.files?.length && props.language && props.language !== 'uwe') {
@@ -74,6 +119,7 @@ watch(() => props.open, (open) => {
   saved.value = false
   error.value = null
   saveError.value = null
+  void loadSaved()
 })
 watch([kind, language, workflowId, version, gitUrl, gitRevision, files, entrypoint], () => {
   generation++
@@ -142,10 +188,15 @@ const pager = usePagedList(tools)
 
     <div class="space-y-4">
       <OptionToggle v-model="kind" :options="SOURCES" aria-label="Source" />
-      <div v-if="kind === 'workflow'" class="grid gap-3 sm:grid-cols-2">
-        <label class="space-y-1 text-xs font-medium text-foreground">Workflow id<Input v-model="workflowId" class="font-mono" /></label>
-        <label class="space-y-1 text-xs font-medium text-foreground">Version<Input v-model="version" class="font-mono" placeholder="1" /></label>
-      </div>
+      <template v-if="kind === 'workflow'">
+        <Notice v-if="listError" tone="error">{{ listError }}</Notice>
+        <p v-else-if="choices === null" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Reading the saved workflows</p>
+        <p v-else-if="!choices.length" class="text-xs text-muted-foreground">This group has no saved workflows yet.</p>
+        <div v-else class="grid gap-3 sm:grid-cols-2">
+          <label class="space-y-1 text-xs font-medium text-foreground">Workflow<Select v-model="workflowId" :options="workflowOptions" aria-label="Workflow" /></label>
+          <label class="space-y-1 text-xs font-medium text-foreground">Version<Select v-model="version" :options="versionOptions" aria-label="Version" /></label>
+        </div>
+      </template>
       <div v-else class="grid gap-3 sm:grid-cols-2">
         <label class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="language" :options="LANGUAGES" aria-label="Language" /></label>
         <template v-if="kind === 'git'">
@@ -163,7 +214,7 @@ const pager = usePagedList(tools)
           </label>
         </template>
       </div>
-      <Button variant="outline" size="sm" :disabled="!source || busy" @click="extract"><Spinner v-if="busy" class="size-3.5" /> Extract</Button>
+      <Button v-if="kind !== 'workflow' || choices?.length" variant="outline" size="sm" :disabled="!source || busy" @click="extract"><Spinner v-if="busy" class="size-3.5" /> Extract</Button>
       <Notice v-if="error" tone="error">{{ error }}</Notice>
 
       <template v-if="extracted">
