@@ -186,16 +186,16 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
             <div class="overflow-x-auto rounded-md border border-border">
               <table class="data-table">
                 <thead>
-                  <tr><th class="pl-3">Task</th><th>Step</th><th class="num">Before it</th><th class="num">Waited</th><th class="num">Ran</th><th class="num pr-3">Attempts</th></tr>
+                  <tr><th class="pl-3">Task</th><th class="max-sm:hidden">Step</th><th class="num max-sm:hidden">Before it</th><th class="num">Waited</th><th class="num">Ran</th><th class="num pr-3 max-sm:hidden">Attempts</th></tr>
                 </thead>
                 <tbody>
                   <tr v-for="task in pathPages.shown.value" :key="task.task" class="cursor-pointer" @click="emit('open-task', task.task)">
                     <td class="max-w-0 truncate pl-3 text-xs">{{ task.name }}</td>
-                    <td class="font-mono text-xs">{{ task.step }}</td>
-                    <td class="num text-xs">{{ ms(task.gap) }}</td>
-                    <td class="num text-xs">{{ ms(task.waited) }}</td>
-                    <td class="num text-xs">{{ task.reused ? (task.reused === 'cache' ? 'From cache' : `From run ${task.reused}`) : ms(task.ran) }}</td>
-                    <td class="num pr-3 text-xs">{{ formatCount(task.attempts) }}</td>
+                    <td class="font-mono text-xs max-sm:hidden">{{ task.step }}</td>
+                    <td class="num whitespace-nowrap text-xs max-sm:hidden">{{ ms(task.gap) }}</td>
+                    <td class="num whitespace-nowrap text-xs">{{ ms(task.waited) }}</td>
+                    <td class="num whitespace-nowrap text-xs">{{ task.reused ? (task.reused === 'cache' ? 'From cache' : `From run ${task.reused}`) : ms(task.ran) }}</td>
+                    <td class="num pr-3 text-xs max-sm:hidden">{{ formatCount(task.attempts) }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -239,11 +239,11 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                 <th class="num">Tasks</th>
                 <th class="num">Ran, together</th>
                 <th class="num">Waited</th>
-                <th class="num">CPU time</th>
-                <th class="num">Peak memory</th>
-                <th class="num">Read</th>
-                <th class="num">Written</th>
-                <th class="num pr-3">Staged</th>
+                <th class="num max-md:hidden">CPU time</th>
+                <th class="num max-md:hidden">Peak memory</th>
+                <th class="num max-md:hidden">Read</th>
+                <th class="num max-md:hidden">Written</th>
+                <th class="num pr-3 max-md:hidden">Staged</th>
               </tr>
             </thead>
             <tbody>
@@ -253,13 +253,13 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                   <span class="mt-1 block h-1 rounded-full bg-muted" aria-hidden="true"><span class="block h-1 rounded-full bg-primary/70" :style="{ width: `${share(step)}%` }" /></span>
                 </td>
                 <td class="num text-xs">{{ formatCount(step.tasks) }}</td>
-                <td class="num text-xs">{{ ms(step.ran) }}</td>
-                <td class="num text-xs">{{ figure(step.waited, ms) }}</td>
-                <td class="num text-xs">{{ figure(step.cpuMs, ms) }}</td>
-                <td class="num whitespace-nowrap text-xs">{{ figure(step.memoryPeak, bytesText) }}</td>
-                <td class="num whitespace-nowrap text-xs">{{ figure(step.readBytes, bytesText) }}</td>
-                <td class="num whitespace-nowrap text-xs">{{ figure(step.writeBytes, bytesText) }}</td>
-                <td class="num whitespace-nowrap pr-3 text-xs">{{ figure(step.stagedBytes, bytesText) }}</td>
+                <td class="num whitespace-nowrap text-xs">{{ ms(step.ran) }}</td>
+                <td class="num whitespace-nowrap text-xs">{{ figure(step.waited, ms) }}</td>
+                <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.cpuMs, ms) }}</td>
+                <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.memoryPeak, bytesText) }}</td>
+                <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.readBytes, bytesText) }}</td>
+                <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.writeBytes, bytesText) }}</td>
+                <td class="num whitespace-nowrap pr-3 text-xs max-md:hidden">{{ figure(step.stagedBytes, bytesText) }}</td>
               </tr>
             </tbody>
           </table>
