@@ -48,27 +48,45 @@ export function smbLines(system: Exclude<System, 'linux'>, server: string, bucke
   }
 }
 
-// A word for the shell of the system: POSIX shells and PowerShell both take single quotes.
+// A word for the shell of the system. PowerShell always gets a verbatim literal, and reads the four
+// typographic single quotes as quotes too, so each of those is doubled like the plain one.
 function quoted(word: string, system: System): string {
-  if (/^[\w./:@=+-]+$/.test(word)) return word
-  return system === 'windows' ? `'${word.replace(/'/g, "''")}'` : `'${word.replace(/'/g, "'\\''")}'`
+  if (system === 'windows') return `'${word.replace(/['\u2018\u2019\u201a\u201b]/g, (quote) => quote + quote)}'`
+  return /^[\w./:@=+-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`
 }
 
 /**
  * `aruna-cli mount` over the HTTPS SMB tunnel of the node that holds the bucket (apps/cli mount.rs).
- * `manual` starts only the tunnel with a long-lived key; its secret is asked for, never written.
+ * `manual` starts only the tunnel with a long-lived key, which lives only for that one run: in a
+ * subshell, or in PowerShell until `finally` removes it. Its secret is asked for, never written.
  */
 export function tunnelLines(system: System, api: string, nodeId: string, bucket: string, prefix: string | null, readOnly: boolean, accessKey?: string) {
   const folder = trimmed(prefix)
   const flags = [...(nodeId ? [`--node ${quoted(nodeId, system)}`] : []), ...(readOnly ? ['--read-only'] : [])]
   const mount = ['aruna-cli mount', quoted(folder ? `${bucket}/${folder}` : bucket, system), ...flags].join(' ')
-  const keys = system === 'windows'
-    ? [`$env:ARUNA_MOUNT_ACCESS_KEY = ${quoted(accessKey ?? '', system)}`, "$env:ARUNA_MOUNT_SECRET_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Secret')).Password"]
-    : [`export ARUNA_MOUNT_ACCESS_KEY=${quoted(accessKey ?? '', system)}`, 'read -rs ARUNA_MOUNT_SECRET_KEY && export ARUNA_MOUNT_SECRET_KEY']
+  const key = quoted(accessKey ?? '', system)
+  const manual = system === 'windows'
+    ? [
+      'try {',
+      `  $env:ARUNA_MOUNT_ACCESS_KEY = ${key}`,
+      "  $env:ARUNA_MOUNT_SECRET_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Secret')).Password",
+      `  ${mount} --driver smb --no-mount`,
+      '} finally {',
+      '  Remove-Item Env:ARUNA_MOUNT_ACCESS_KEY, Env:ARUNA_MOUNT_SECRET_KEY -ErrorAction SilentlyContinue',
+      '}',
+    ]
+    : [
+      '(',
+      `  export ARUNA_MOUNT_ACCESS_KEY=${key}`,
+      "  printf 'Secret: '; IFS= read -rs ARUNA_MOUNT_SECRET_KEY; echo",
+      '  export ARUNA_MOUNT_SECRET_KEY',
+      `  ${mount} --no-mount`,
+      ')',
+    ]
   return {
     login: `aruna-cli login --api ${quoted(api, system)}`,
     mount,
-    manual: accessKey ? [...keys, `${mount}${system === 'windows' ? ' --driver smb' : ''} --no-mount`].join('\n') : null,
+    manual: accessKey ? manual.join('\n') : null,
   }
 }
 
