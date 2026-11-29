@@ -45,7 +45,7 @@ const SessionsPanel = compileClientComponent(new URL('./SessionsPanel.vue', impo
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
-  '@/components/ui/RefusalNote.vue': moduleDefault(EmptyStub),
+  '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: { type: String, default: '' } }, setup: (props) => () => h('p', props.message) })),
   '@/components/ui/Notice.vue': moduleDefault(SpanStub),
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent({
     props: ['page', 'pageSize', 'total'],
@@ -87,13 +87,13 @@ beforeEach(() => {
 })
 
 describe('SessionsPanel', () => {
-  it('names where a sign-in is, keeps its label and id for hover', async () => {
+  it('names where a sign-in is with its label, and keeps the id for hover', async () => {
     sessions.value = [session({ kind: 'portal', label: 'Portal sign-in', current: true })]
     const { root } = await mountApp(SessionsPanel)
     const where = nodes(root).find((node) => node.tag === 'td' && content(node).includes('Portal'))!
 
     expect(content(where)).toContain('this browser')
-    expect(content(root)).not.toContain('Portal sign-in')
+    expect(content(where)).toContain('Portal sign-in')
     expect(where.props.title).toBe('Portal sign-in, s1')
   })
 
@@ -122,6 +122,19 @@ describe('SessionsPanel', () => {
     expect(revokeSession).toHaveBeenCalledWith('far', OTHER.client)
     expect(revoke).not.toHaveBeenCalled()
     expect(reload).toHaveBeenCalledWith('n2')
+  })
+
+  it('says once how many others were signed out when a node refuses one', async () => {
+    sessions.value = [session({ session_id: 'here', current: true }), session({ session_id: 'a' })]
+    remoteRows.value = [{ node: OTHER, item: session({ session_id: 'far' }) }]
+    revokeSession.mockRejectedValueOnce(new Error('No answer'))
+    const { root } = await mountApp(SessionsPanel)
+
+    await click(button(root, 'Sign out all others'))
+    await click(button(root, 'Sign out'))
+    expect(revoke).toHaveBeenCalledWith('a')
+    expect(revokeSession).toHaveBeenCalledWith('far', OTHER.client)
+    expect(content(root)).toContain('Signed out 1 of 2 other sign-ins. Marburg storage:')
   })
 
   it('names a node that did not answer, so its sign-ins read as unknown', async () => {

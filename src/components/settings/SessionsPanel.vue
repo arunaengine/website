@@ -65,21 +65,26 @@ function expired(session: UserSession): boolean {
 
 const busy = (row: Row) => (row.node.local ? busyIds.value.includes(row.session.session_id) : remoteBusy.value.includes(rowKey(row)))
 
-/** Revokes on the node that made the session; answers whether it was this browser's. */
-async function revokeRow(row: Row): Promise<boolean> {
-  if (row.node.local) return revoke(row.session.session_id)
+/** Revokes on the node that made the session; answers whether it was this browser's and whether it failed. */
+async function revokeRow(row: Row): Promise<{ current: boolean; failed: string | null }> {
+  if (row.node.local) {
+    const current = await revoke(row.session.session_id)
+    return { current, failed: error.value }
+  }
   const key = rowKey(row)
   remoteBusy.value = [...remoteBusy.value, key]
   remoteError.value = null
+  let failed: string | null = null
   try {
     await revokeSession(row.session.session_id, row.node.client)
   } catch (cause) {
-    remoteError.value = `${row.node.label}: ${apiErrorMessage(cause)}`
+    failed = `${row.node.label}: ${apiErrorMessage(cause)}`
+    remoteError.value = failed
   } finally {
     remoteBusy.value = remoteBusy.value.filter((entry) => entry !== key)
     await remote.reload(row.node.nodeId)
   }
-  return false
+  return { current: false, failed }
 }
 
 // The other sign-ins that still work; "Sign out all others" revokes each of them on its node in turn.
@@ -88,16 +93,28 @@ const confirmingOthers = ref(false)
 async function signOutOthers() {
   confirmingOthers.value = false
   const epoch = sessionEpoch.value
-  for (const row of others.value) {
+  const rows = others.value
+  let done = 0
+  let failed: string | null = null
+  for (const row of rows) {
     if (epoch !== sessionEpoch.value || !listed.value) return
-    await revokeRow(row)
+    const result = await revokeRow(row)
+    if (result.failed) failed = result.failed
+    else done++
   }
+  // One sentence for a partial run, so a sign-in that did end is not read as unchanged.
+  if (failed) remoteError.value = `Signed out ${done} of ${rows.length} other sign-ins. ${failed}`
 }
 
 async function confirmRevoke(row: Row) {
   confirming.value = ''
-  const wasCurrent = await revokeRow(row)
-  if (wasCurrent) await signOut()
+  const { current } = await revokeRow(row)
+  if (current) await signOut()
+}
+
+function tryAgain() {
+  remoteError.value = null
+  void remote.load()
 }
 </script>
 
@@ -123,7 +140,7 @@ async function confirmRevoke(row: Row) {
       <Notice v-if="remote.failed.value.length" tone="warning" class="mx-5 mt-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ joinNames(remote.failed.value.map((node) => node.label)) }} did not answer. Your sign-ins there are unknown.</span>
-          <Button variant="outline" size="sm" @click="remote.load()"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+          <Button variant="outline" size="sm" @click="tryAgain"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
         </div>
       </Notice>
       <div class="min-w-0 overflow-x-auto">
@@ -142,6 +159,7 @@ async function confirmRevoke(row: Row) {
               <td class="px-5 py-2.5 text-[12px] text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
+                <span v-if="row.session.label" class="block text-xs text-muted-foreground">{{ row.session.label }}</span>
               </td>
               <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
               <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="formatDateTime(row.session.created_at)">
