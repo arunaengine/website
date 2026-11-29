@@ -24,6 +24,7 @@ import { useAssistantRunForm } from './useAssistantRunForm'
 import { useAssistantNotebook } from './useAssistantNotebook'
 import { useAssistantStudio } from './useAssistantStudio'
 import { useAssistantApplet } from './useAssistantApplet'
+import { useAssistantDesk } from './useAssistantDesk'
 import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
@@ -810,12 +811,14 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { bridge: notebook } = useAssistantNotebook()
   const { bridge: studio } = useAssistantStudio()
   const { bridge: applet } = useAssistantApplet()
+  const { bridge: desk } = useAssistantDesk()
   const { editorTools } = await import('@/lib/assistant/editorTools')
   const { runFormTools } = await import('@/lib/assistant/runFormTools')
   const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
   const { notebookTools } = await import('@/lib/assistant/notebookTools')
   const { studioTools } = await import('@/lib/assistant/studioTools')
   const { appletTools } = await import('@/lib/assistant/appletTools')
+  const { deskTools } = await import('@/lib/assistant/deskTools')
   const { askTools } = await import('@/lib/assistant/askTools')
   const { watchTools } = await import('@/lib/assistant/watchTools')
   const { mergeTools } = await import('@/lib/assistant/tools')
@@ -830,6 +833,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     notebook.value ? notebookTools(notebook.value, gate) : {},
     studio.value ? studioTools(studio.value, gate) : {},
     applet.value ? appletTools(applet.value, gate) : {},
+    desk.value ? deskTools(desk.value, gate) : {},
     askTools(askPerson(turn)),
     await searchTools(search),
   )
@@ -1851,6 +1855,8 @@ export function useAssistantChat() {
   function openPanel() {
     syncEpoch()
     open.value = true
+    // On a Desk that holds the Assistant window, the window shows the chat in place of the panel.
+    useAssistantDesk().chatWindow.value?.reveal()
     // Reopens on the chat it was closed on; only a chat that is gone falls back to the newest.
     if (!activeChat()) selectLatestChat()
     void providers.load()

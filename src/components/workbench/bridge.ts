@@ -1,13 +1,28 @@
 // The Desk's side of the assistant: what it reads of the open layout, what an element can be built from,
 // and how a proposal is measured. `applied` is the one function that changes the Desk for a proposal; the
 // person reads its difference from the Desk now, and a Desk that moved meanwhile is measured again.
+import { effectScope, ref, watch, type WatchStopHandle } from 'vue'
+import { until } from '@vueuse/core'
+import { listBucketObjects } from '@/composables/aruna/storage'
+import { useAruna } from '@/composables/useAruna'
+import { useAssistantDesk, provideDeskBridge } from '@/composables/useAssistantDesk'
+import { listBuckets } from '@/composables/useBucketCount'
+import { activeGroupId } from '@/composables/useGroupSelection'
+import { providePageContext } from '@/composables/usePageContext'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView } from '@/lib/assistant/deskTools'
+import { DESK_PAGE } from '@/lib/assistant/prompt'
+import type { PortalFeature } from '@/lib/features'
+import { formatBytes } from '@/lib/utils'
+import { isHiddenBucket } from '@/lib/workspaces'
 import { ELEMENTS, fitModel, readText, type ElementSettings } from './element'
-import { describe, printExpression, type Fields } from './expression'
+import { CHANGES, MAX_LENGTH, NUMBER_COMPARES, SUMMARIES, SUMMARY_WORDS, TEXT_COMPARES, UNITS, describe, printExpression, sourceText, type Fields } from './expression'
 import { arrange, firstFree } from './grid'
 import { KINDS } from './kinds'
-import { boxOf } from './layouts'
-import { knownFields, namingOf, placeOf } from './sources'
-import type { WindowKind, WindowSpec } from './types'
+import { boxOf, useDeskLayouts } from './layouts'
+import { addLabel } from './ready'
+import { SOURCES, knownFields, namingOf, placeOf, useSourceRows, type SourceRead } from './sources'
+import type { LayoutSpec, WindowKind, WindowSpec } from './types'
 
 // ---- The places of a window and the difference of two Desks ----
 
@@ -127,4 +142,395 @@ export function applied(windows: WindowSpec[], change: DeskChange, cols: number,
 export function remembered(windows: WindowSpec[], change: DeskChange): boolean {
   if (change.type === 'add' || change.type === 'remove') return true
   return change.type === 'restore' && !windows.some((spec) => spec.id === change.spec.id)
+}
+
+// ---- The bridge ----
+
+/** What the bridge needs of the portal; the Desk hands in the real one, a test a small one in memory. */
+export interface DeskPort {
+  /** The session and person; a change of it ends every open proposal. */
+  scope: () => string
+  layout: () => LayoutSpec | null
+  columns: () => number
+  group: () => { id: string; name: string } | null
+  replace: (windows: WindowSpec[], remember: boolean) => void
+  shown: (feature: PortalFeature) => boolean
+  /** The group's own buckets with the node that holds each; throws when they cannot be listed. */
+  buckets: () => Promise<Array<{ bucket: string; node: string | null }>>
+  /** One settled read of a source, as an element's window reads it. */
+  read: (from: string, node: string | null) => Promise<SourceRead>
+  folder: (bucket: string, node: string | null, prefix: string, cursor: string | null) => Promise<{ folders: string[]; files: Array<{ key: string; size: number }>; next: string | null }>
+  attached: () => { layout: string; window: string; name: string } | null
+  newId: () => string
+}
+
+interface Applied {
+  before: WindowSpec | null
+  after: WindowSpec | null
+}
+
+export const NOTHING = 'This changes nothing: the Desk shows this already.'
+const MOVED = 'The Desk changed while the person decided, and this proposal would now change something else. Nothing was applied. Read the Desk again.'
+const MAX_TITLE = 80
+/** A text column with at most this many values lists them for the assistant. */
+const FEW_VALUES = 20
+
+// The assistant's changes per session and layout, newest last, so undo_desk_change can take one back.
+const histories = new Map<string, Applied[]>()
+
+const bucketOf = (from: string) => {
+  const place = placeOf(from)
+  return place.type === 'folder' || place.type === 'file' ? place.bucket : null
+}
+const unquoted = (text: string) => text.trim().replace(/^'(.*)'$/s, '$1').replaceAll("''", "'")
+const cleanTitle = (title: string | null | undefined) => (typeof title === 'string' && title.trim() ? title.trim().slice(0, MAX_TITLE) : null)
+
+export function deskBridge(port: DeskPort): DeskBridge {
+  // Columns of the files read for a proposal, per session and group, for the sentences of their elements.
+  const read = new Map<string, Fields>()
+  const fieldKey = (from: string) => `${port.scope()}|${port.group()?.id ?? ''}|${from}`
+  const names = (): DeskNames => ({ group: port.group()?.name ?? 'this group', fields: (from) => read.get(fieldKey(from)) ?? null })
+  const historyOf = (layout: string) => {
+    const key = `${port.scope()}|${layout}`
+    if (!histories.has(key)) histories.set(key, [])
+    return histories.get(key)!
+  }
+  const nameOf = (spec: WindowSpec) => spec.title ?? KINDS[spec.kind]?.name ?? 'This window'
+  const bound = () => `${port.scope()}|${port.group()?.id ?? ''}`
+
+  function summary(): DeskView {
+    const layout = port.layout()
+    const group = port.group()?.name ?? ''
+    if (!layout) return { ready: false, layout: '', group, columns: port.columns(), windows: [], attached: null, undoable: 0 }
+    const words = names()
+    const attached = port.attached()
+    const held = attached && attached.layout === layout.id && layout.windows.some((spec) => spec.id === attached.window) ? attached : null
+    return {
+      ready: true,
+      layout: layout.name,
+      group,
+      columns: port.columns(),
+      windows: layout.windows.map((spec) => {
+        const element = ELEMENTS[spec.kind] ? elementWords(spec.kind, spec.settings, words) : null
+        return {
+          window_id: spec.id,
+          kind: spec.kind,
+          kind_name: KINDS[spec.kind]?.name ?? 'Window',
+          title: spec.title,
+          place: { row: spec.y + 1, column: spec.x + 1, width: spec.w, height: spec.h },
+          ...(element ? { element: { expression: String(spec.settings.expr ?? ''), shows: element.shows, source: element.source, problem: element.problem } } : {}),
+        }
+      }),
+      attached: held ? { window_id: held.window, name: held.name } : null,
+      undoable: historyOf(layout.id).length,
+    }
+  }
+
+  async function choices(): Promise<DeskChoices> {
+    const group = names().group
+    let buckets: DeskChoices['buckets'] = 'not available'
+    try {
+      buckets = (await port.buckets()).map((entry) => entry.bucket)
+    } catch {
+      // Not listed is said as such, never as no buckets.
+    }
+    return {
+      elements: Object.values(ELEMENTS).map((entry) => ({ kind: entry!.kind, name: KINDS[entry!.kind].name, example: entry!.start })),
+      sources: SOURCES.filter((source) => source.feature === null || port.shown(source.feature)).map((source) => {
+        const naming = namingOf(source.name, group)
+        return { source: source.name, label: naming.label, rows: naming.unit[1], columns: Object.entries(source.fields).map(([name, type]) => ({ name, type, words: naming.word(name) })) }
+      }),
+      buckets,
+      summaries: SUMMARIES.map((summary) => ({
+        summary,
+        words: SUMMARY_WORDS[summary],
+        column: summary === 'count' ? 'none, or a column to count the rows that have a value' : summary === 'distinct' ? 'any column' : summary === 'min' || summary === 'max' ? 'a number, size, duration or date column' : 'a number, size or duration column',
+      })),
+      comparisons: { text: [...TEXT_COMPARES], number_and_date: [...NUMBER_COMPARES] },
+      changes: [...CHANGES],
+      size_units: Object.keys(UNITS),
+    }
+  }
+
+  /** The node that holds a source's bucket, null for a named source, or why the person cannot read it. */
+  async function holder(from: string): Promise<{ node: string | null } | string> {
+    const place = placeOf(from)
+    if (place.type === 'unknown') return place.message
+    if (place.type === 'named') return place.source.feature === null || port.shown(place.source.feature) ? { node: null } : `The source ${place.source.name} is off for this group.`
+    let buckets: Array<{ bucket: string; node: string | null }>
+    try {
+      buckets = await port.buckets()
+    } catch {
+      return 'The buckets of the group could not be listed. Try again later.'
+    }
+    const hit = buckets.find((entry) => entry.bucket === place.bucket)
+    return hit ? { node: hit.node } : `${place.bucket} is no bucket of ${names().group} that this person can read. Use a bucket of list_desk_choices.`
+  }
+
+  /** Reads a source once; what the person cannot read is said, never shown as empty. */
+  async function settled(from: string, node: string | null): Promise<SourceRead | string> {
+    const answer = await port.read(from, node)
+    if (answer.state === 'unavailable' || answer.state === 'loading') return `${namingOf(from, names().group).label} cannot be read: ${answer.note ?? 'the node did not answer.'}`
+    const fields = answer.fields ?? knownFields(from)
+    if (fields) read.set(fieldKey(from), fields)
+    return answer
+  }
+
+  async function source(text: string): Promise<DeskSource | string> {
+    const from = unquoted(text)
+    const start = bound()
+    const node = await holder(from)
+    if (typeof node === 'string') return node
+    const answer = await settled(from, node.node)
+    if (bound() !== start) return 'The group in the top bar changed. Read the Desk again.'
+    if (typeof answer === 'string') return answer
+    const naming = namingOf(from, names().group)
+    const fields = answer.fields ?? knownFields(from) ?? {}
+    return {
+      source: sourceText(from),
+      label: naming.label,
+      state: answer.state === 'partial' ? 'partial' : 'ready',
+      rows: answer.rows.length,
+      columns: Object.entries(fields).map(([name, type]) => {
+        if (type !== 'text') return { name, type, words: naming.word(name) }
+        const values = [...new Set(answer.rows.map((row) => row[name]).filter((value) => value !== null && value !== undefined).map(String))].sort()
+        return values.length <= FEW_VALUES ? { name, type, words: naming.word(name), values } : { name, type, words: naming.word(name), distinct: values.length }
+      }),
+      note: answer.note,
+      missing_nodes: answer.missing,
+    }
+  }
+
+  async function files(bucket: string, folder: string, cursor: string | null): Promise<DeskFiles | string> {
+    const start = bound()
+    const prefix = folder.replace(/^\/+/, '').replace(/([^/])$/, '$1/')
+    const node = await holder(`${bucket}/${prefix}`)
+    if (typeof node === 'string') return node
+    try {
+      const page = await port.folder(bucket, node.node, prefix, cursor)
+      if (bound() !== start) return 'The group in the top bar changed. Read the Desk again.'
+      const tail = (path: string) => path.replace(/\/$/, '').split('/').pop() ?? path
+      return {
+        bucket,
+        folder: prefix,
+        folders: page.folders.map((path) => ({ source: sourceText(`${bucket}/${path}`), name: `${tail(path)}/` })),
+        files: page.files.filter((file) => placeOf(`${bucket}/${file.key}`).type === 'file').map((file) => ({ source: sourceText(`${bucket}/${file.key}`), name: tail(file.key), size: formatBytes(file.size) })),
+        next_cursor: page.next,
+      }
+    } catch {
+      return `The files of ${bucket} could not be listed. The node that holds it did not answer.`
+    }
+  }
+
+  /** The settings an expression gives a window of `kind`, read and checked by the engine; or why not. */
+  async function element(kind: WindowKind, text: string, current: WindowSpec | null): Promise<Record<string, unknown> | string> {
+    if (text.length > MAX_LENGTH) return `An expression has at most ${MAX_LENGTH} characters.`
+    const parsed = readText(text)
+    if (parsed.error !== null) return `The expression cannot be read. ${parsed.error}`
+    const model = parsed.model
+    const node = await holder(model.from)
+    if (typeof node === 'string') return node
+    const naming = namingOf(model.from, names().group)
+    let fields = knownFields(model.from)
+    if (node.node !== null || !fields) {
+      const answer = await settled(model.from, node.node)
+      if (typeof answer === 'string') return answer
+      fields = answer.fields ?? fields ?? {}
+    }
+    const fitted = fitModel(model, kind, fields, naming.label, text)
+    if (fitted.error !== null) return fitted.error
+    const printed = printExpression(model)
+    // The same model in other words keeps the window's own text, so a proposal never changes it unseen.
+    const before = current ? readText(String(current.settings.expr ?? '')).model : null
+    const expr = before && printExpression(before) === printed ? String(current!.settings.expr) : printed
+    // As the form does: an element that stays in its bucket keeps the node it reads from.
+    const kept = current && typeof current.settings.node === 'string' && before && bucketOf(before.from) === bucketOf(model.from) ? current.settings.node : null
+    return { expr, node: node.node === null ? undefined : (kept ?? node.node) }
+  }
+
+  /** The proposal in the Desk's terms, read and checked; a string says why it cannot be made. */
+  async function checked(request: DeskRequest, layout: LayoutSpec): Promise<{ change: DeskChange; title: string; entry: Applied | null } | string> {
+    if (request.type === 'undo') {
+      const history = historyOf(layout.id)
+      const last = history.at(-1)
+      if (!last) return 'There is no change of the assistant on this layout to take back.'
+      const id = (last.after ?? last.before)!.id
+      const there = layout.windows.find((spec) => spec.id === id)
+      const title = "Take back the assistant's last change"
+      // An added window goes again; a removed one comes back; a changed one gets its title and settings back.
+      if (!last.before && there) return { change: { type: 'remove', window: id }, title, entry: last }
+      if (last.before && !last.after && !there) return { change: { type: 'restore', spec: last.before }, title, entry: last }
+      if (last.before && last.after && there) return { change: { type: 'restore', spec: last.before }, title, entry: last }
+      history.pop()
+      return 'That change is taken back already, on the Desk or by its Undo. Read the Desk again.'
+    }
+    if (request.type === 'add') {
+      const kind = request.kind as WindowKind
+      if (!ELEMENTS[kind]) return `${request.kind} is no element. The elements are ${Object.values(ELEMENTS).map((entry) => entry!.kind).join(', ')}.`
+      const settings = await element(kind, String(request.expression ?? ''), null)
+      if (typeof settings === 'string') return settings
+      return { change: { type: 'add', kind, title: cleanTitle(request.title), settings: defined({ ...KINDS[kind].defaults(), ...settings }) }, title: `${addLabel(KINDS[kind].name)} to the Desk`, entry: null }
+    }
+    const spec = layout.windows.find((entry) => entry.id === request.window_id)
+    if (!spec) return `There is no window ${request.window_id} on this layout. Read the Desk again.`
+    if (request.type === 'remove') {
+      if (spec.kind === 'assistant') return 'The Assistant window is removed by the person, from its own menu.'
+      return { change: { type: 'remove', window: spec.id }, title: `Remove ${nameOf(spec)}`, entry: null }
+    }
+    const change: DeskChange = { type: 'change', window: spec.id }
+    if (request.expression !== undefined) {
+      if (!ELEMENTS[spec.kind]) return `${nameOf(spec)} is no element, so it has no expression.`
+      const settings = await element(spec.kind, String(request.expression), spec)
+      if (typeof settings === 'string') return settings
+      change.settings = settings
+    }
+    if (request.title !== undefined) change.title = cleanTitle(request.title)
+    if (change.settings === undefined && change.title === undefined) return 'Give a new expression, a new title or both.'
+    return { change, title: `Change ${nameOf(spec)}`, entry: null }
+  }
+
+  async function propose(request: DeskRequest): Promise<DeskOffer | string> {
+    const start = bound()
+    const first = port.layout()
+    if (!first) return 'The layouts are still being read. Try again in a moment.'
+    const made = await checked(request, first)
+    if (typeof made === 'string') return made
+    const layout = port.layout()
+    if (bound() !== start || !layout || layout.id !== first.id) return 'The group or the layout changed meanwhile. Nothing was proposed. Read the Desk again.'
+    const measure = (windows: WindowSpec[]) => {
+      const next = applied(windows, made.change, port.columns(), port.newId())
+      return typeof next === 'string' ? next : { next, lines: deskLines(windows, next, names()).map(lineText), remember: remembered(windows, made.change) }
+    }
+    const offered = measure(layout.windows)
+    if (typeof offered === 'string') return offered
+    if (!offered.lines.length) return NOTHING
+    const base = JSON.stringify(layout.windows)
+    return {
+      title: made.title,
+      lines: offered.lines,
+      apply: () => {
+        const now = port.layout()
+        if (bound() !== start) return 'The session or the group changed while the person decided. Nothing was applied.'
+        if (!now || now.id !== layout.id) return 'Another layout is open now. Nothing was applied. Read the Desk again.'
+        let taken = offered
+        if (JSON.stringify(now.windows) !== base) {
+          const again = measure(now.windows)
+          if (typeof again === 'string') return `The Desk changed while the person decided. ${again}`
+          if (again.lines.join('\n') !== offered.lines.join('\n')) return MOVED
+          taken = again
+        }
+        const id = made.change.type === 'add' ? taken.next.at(-1)!.id : made.change.type === 'restore' ? made.change.spec.id : made.change.window
+        port.replace(taken.next, taken.remember)
+        const history = historyOf(layout.id)
+        if (made.entry) {
+          if (history.at(-1) === made.entry) history.pop()
+        } else {
+          history.push({ before: now.windows.find((spec) => spec.id === id) ?? null, after: taken.next.find((spec) => spec.id === id) ?? null })
+        }
+        return null
+      },
+    }
+  }
+
+  return { summary, choices, source, files, propose }
+}
+
+// ---- On the Desk ----
+
+/** How long a source may take to answer for the assistant before it says so. */
+const READ_WAIT = 60_000
+
+/** One read of a source through the Desk's shared reads, settled; the hold ends with it. */
+async function settledRead(from: string, groupId: string, node: string | null): Promise<SourceRead> {
+  const scope = effectScope(true)
+  const rows = scope.run(() => useSourceRows(ref(from), ref(groupId), ref(node)))!
+  try {
+    await until(rows.state).not.toBe('loading', { timeout: READ_WAIT })
+    if (rows.state.value === 'loading') return { rows: [], fields: null, state: 'unavailable', missing: [], note: 'The source did not answer in time.' }
+    return { rows: rows.rows.value, fields: rows.fields.value, state: rows.state.value, missing: rows.missing.value, note: rows.note.value }
+  } finally {
+    scope.stop()
+  }
+}
+
+/** Called by the Desk: lends the assistant the open layout and tells it which page and element are open. */
+export function useDeskBridge() {
+  const desk = useDeskLayouts()
+  const { sessionEpoch, userInfo, myGroups, searchBuckets } = useAruna()
+  const features = usePortalFeatures()
+  const { attached } = useAssistantDesk()
+  const group = () => {
+    const id = activeGroupId.value
+    return id ? { id, name: myGroups.value.find((entry) => entry.id === id)?.name ?? 'this group' } : null
+  }
+  const port: DeskPort = {
+    scope: () => `${sessionEpoch.value} ${userInfo.value?.user.user_id ?? ''}`,
+    layout: () => desk.current.value,
+    columns: () => desk.columns.value || 48,
+    group,
+    replace: desk.replace,
+    shown: features.shown,
+    buckets: async () => {
+      const id = group()?.id
+      if (!id) throw new Error('No group is chosen.')
+      const epoch = sessionEpoch.value
+      const listing = await listBuckets(searchBuckets, id, () => epoch === sessionEpoch.value && activeGroupId.value === id)
+      return listing.hits.filter((hit) => hit.group_id === id && !isHiddenBucket(hit.bucket)).map((hit) => ({ bucket: hit.bucket, node: hit.node_id }))
+    },
+    read: (from, node) => settledRead(from, group()?.id ?? '', node),
+    folder: async (bucket, node, prefix, cursor) => {
+      const page = await listBucketObjects(bucket, { prefix: prefix || undefined, delimiter: '/', cursor: cursor ?? undefined, limit: 200 }, node)
+      return { folders: page.prefixes, files: page.objects.map((item) => ({ key: item.key, size: item.size ?? 0 })), next: page.next_cursor ?? null }
+    },
+    attached: () => attached.value,
+    newId: () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+  }
+  provideDeskBridge(deskBridge(port))
+  providePageContext(() => {
+    const layout = desk.current.value
+    const held = attached.value && attached.value.layout === layout?.id ? attached.value : null
+    return {
+      kind: DESK_PAGE,
+      title: 'Workbench Desk',
+      details: { group: group()?.name ?? 'none chosen', layout: layout?.name ?? 'not read yet', ...(held ? { 'attached element': `${held.name}, window ${held.window}` } : {}) },
+    }
+  })
+  // An attached element that leaves the layout, or a layout left, ends the attachment.
+  watch([() => desk.currentId.value, () => desk.current.value?.windows, sessionEpoch, activeGroupId], () => {
+    const held = attached.value
+    if (held && (held.layout !== desk.currentId.value || !desk.current.value?.windows.some((spec) => spec.id === held.window))) attached.value = null
+  })
+}
+
+let unwatchSent: WatchStopHandle | null = null
+
+/** "Change what Failed runs shows: ", the instruction the assistant button of an element puts in the composer. */
+export const askText = (name: string) => `Change what ${name} shows: `
+
+/**
+ * The assistant button of an element: the chat opens, on the Desk or as the floating panel, with the
+ * element attached and a ready instruction the person can change. Nothing is sent.
+ */
+export async function askAbout(spec: WindowSpec): Promise<void> {
+  const layout = useDeskLayouts().currentId.value
+  if (!layout) return
+  const name = spec.title ?? KINDS[spec.kind].name
+  const { attached } = useAssistantDesk()
+  const { useAssistantChat } = await import('@/composables/useAssistantChat')
+  const chat = useAssistantChat()
+  chat.openWith(askText(name))
+  chat.draft.value = askText(name)
+  attached.value = { layout, window: spec.id, name, kind: spec.kind }
+  // The element goes with the next message only, and not into another chat.
+  unwatchSent?.()
+  const chatId = chat.activeChatId.value
+  const count = chat.messages.value.length
+  const held = attached.value
+  unwatchSent = watch([() => chat.activeChatId.value, () => chat.messages.value.length, () => attached.value], ([id, length, now]) => {
+    if (now !== held) return unwatchSent?.()
+    if (id !== chatId || length > count) {
+      attached.value = null
+      unwatchSent?.()
+    }
+  })
 }
