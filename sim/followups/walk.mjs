@@ -1,0 +1,290 @@
+// Walks the follow-ups of the use reviews of 29 Nov 2026 against `npm run sim`: the Studio's forms,
+// palette, problems and code, and the bucket, access, mount and plugin pages, as Jonas Weber.
+// Usage: CHROME=/usr/bin/google-chrome-stable node sim/followups/walk.mjs http://127.0.0.1:<port> [shots folder]
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { webcrypto } from 'node:crypto'
+import { watchRequests } from '../settle.mjs'
+
+const require = createRequire(new URL('../../package.json', import.meta.url))
+const { chromium } = require('playwright-core')
+const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
+if (shots) mkdirSync(resolve(shots), { recursive: true })
+const results = []
+const control = (action, value = '') => fetch(`${base}/__sim`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `action=${action}&value=${value}` })
+for (const action of ['reset', 'clear']) await control(action)
+const world = await (await fetch(`${base}/__sim/state.json`)).json()
+const raw = world.buckets.find((bucket) => bucket.name === 'plant-genomics-raw')
+const plant = raw.group
+const peers = {}
+for (const slug of ['n1', 'n2', 'n3']) peers[slug] = (await (await fetch(`${base}/__sim/nodes/${slug}/api/v1/system/info`)).json()).node.peer_id
+
+function step(name, ok, detail = '') {
+  results.push({ name, ok })
+  console.log(`${ok ? 'ok' : 'FAILED'}: ${name}${detail ? `, ${detail}` : ''}`)
+}
+
+async function signIn(browser, person, viewport = { width: 1440, height: 1200 }) {
+  const context = await browser.newContext({ viewport })
+  // No request leaves the machine: every address outside the simulated node gets a small local page.
+  await context.route((url) => !url.href.startsWith(base), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Outside page</p>' }))
+  const page = await context.newPage()
+  page.setDefaultTimeout(15_000)
+  const problems = []
+  const session = { context, page, problems, settle: watchRequests(page) }
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+  })
+  page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
+  page.on('response', (response) => {
+    if (response.status() >= 500) problems.push(`${response.status()} ${response.request().method()} ${response.url().replace(base, '')}`)
+  })
+  page.on('request', (request) => {
+    const header = request.headers().authorization
+    if (header && request.url().startsWith(base)) session.token = header
+  })
+  await page.goto(`${base}/`)
+  await page.getByRole('button', { name: /^Sign in$/ }).first().click()
+  await page.getByRole('button', { name: /Realm account/ }).click()
+  await page.waitForURL(/__sim\/idp\/authorize/)
+  await page.getByRole('button', { name: new RegExp(person) }).click()
+  await page.waitForURL(/\/app/)
+  await session.settle()
+  return session
+}
+
+/** Runs one check; a timeout or a problem it caused fails the step instead of the walk. */
+async function act(session, name, work) {
+  const before = session.problems.length
+  const ok = await work().then((value) => value !== false, (error) => (session.problems.push(String(error).split('\n')[0].slice(0, 240)), false))
+  await session.settle()
+  if (shots) await session.page.screenshot({ path: resolve(shots, `${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 80)}.png`), fullPage: true })
+  const found = session.problems.slice(before)
+  step(name, ok && found.length === 0, found.slice(0, 6).join(' | '))
+}
+
+async function open(session, path) {
+  await session.page.goto(`${base}${path}`)
+  await session.settle()
+}
+
+const dialog = (session, name) => session.page.getByRole('dialog', { name })
+const seen = async (locator) => locator.first().waitFor().then(() => true, () => false)
+const bucketPath = (bucket) => `/app/buckets/${bucket.name}?group=${bucket.group}&node=${peers[bucket.node]}`
+
+/** An Ed25519 key of a pretend computer, signed over the enrollment text the dialog shows. */
+async function computerKey(text) {
+  const user = /aruna-nfs-host-enroll-v1:([^:]+@[^:]+):%s/.exec(text)?.[1]
+  if (!user) throw new Error('The enrollment text names no user')
+  const pair = await webcrypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])
+  const spki = new Uint8Array(await webcrypto.subtle.exportKey('spki', pair.publicKey))
+  const fingerprint = Buffer.from(await webcrypto.subtle.digest('SHA-256', spki)).toString('hex')
+  const signature = await webcrypto.subtle.sign('Ed25519', pair.privateKey, new TextEncoder().encode(`aruna-nfs-host-enroll-v1:${user}:${fingerprint}`))
+  return { pem: `-----BEGIN PUBLIC KEY-----\n${Buffer.from(spki).toString('base64')}\n-----END PUBLIC KEY-----`, proof: Buffer.from(signature).toString('base64') }
+}
+
+async function studioForms(session) {
+  const { page } = session
+  await open(session, '/app/compute/workflows/new')
+  await act(session, 'the Schedule form names the missing time next to it', async () => {
+    await page.getByRole('button', { name: 'Add Schedule' }).click()
+    const form = dialog(session, /Schedule/)
+    await form.getByRole('button', { name: 'Add', exact: true }).click()
+    const at = form.locator('label', { hasText: /^At/ })
+    const named = (await at.locator('[data-field-problem]').innerText()) === 'Choose a time.'
+    const once = (await form.locator('[data-form-problem]').count()) === 0
+    const text = await form.innerText()
+    const hint = text.includes('In the chosen time zone.') === false && !text.includes('HH:MM')
+    await form.getByLabel('Time', { exact: true }).fill('06:00')
+    await form.getByRole('button', { name: 'Add', exact: true }).click()
+    await form.waitFor({ state: 'detached' })
+    return named && once && hint
+  })
+  await act(session, 'the Days of the week form names the missing day next to the days', async () => {
+    await page.getByRole('button', { name: 'Conditions' }).click()
+    await page.getByRole('button', { name: 'Add Days of the week' }).click()
+    const form = dialog(session, /Days of the week/)
+    await form.getByRole('button', { name: 'Add', exact: true }).click()
+    const named = (await form.locator('[data-field-problem]').innerText()) === 'Choose at least one day.'
+    const once = (await form.locator('[data-form-problem]').count()) === 0
+    await form.getByRole('button', { name: 'Cancel' }).click()
+    return named && once
+  })
+  await act(session, 'the Limits form says once that an empty field takes the node default', async () => {
+    await page.getByRole('heading', { name: 'Limits', exact: true }).locator('xpath=ancestor::*[.//button[normalize-space()="Change"]][1]').getByRole('button', { name: 'Change' }).click()
+    const form = dialog(session, /Limits/)
+    const text = await form.innerText()
+    const ok = text.split("An empty field takes the node's default.").length === 2 && !text.includes("Empty keeps the node's default.")
+    await form.getByRole('button', { name: 'Cancel' }).click()
+    return ok
+  })
+  await act(session, 'the tool palette cuts no label and scrolls nothing inside', async () => {
+    const aside = page.locator('aside[aria-label="Tools"]')
+    const found = await aside.evaluate((root) => [...root.querySelectorAll('*')].filter((element) => {
+      const style = getComputedStyle(element)
+      const scrolls = /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 1
+      const cut = element.matches('button, select') && element.scrollWidth > element.clientWidth + 1
+      const out = element.matches('button') && element.getBoundingClientRect().right > root.getBoundingClientRect().right + 1
+      return scrolls || cut || out
+    }).map((element) => element.textContent.trim().slice(0, 40)))
+    return found.length === 0 || (console.log(`  cut or scrolling: ${found.join(' | ')}`), false)
+  })
+  await act(session, 'the input form names its EDAM formats with the code as second text', async () => {
+    await page.getByRole('button', { name: 'Add input' }).click()
+    await page.locator('[data-id^="input"]').last().getByRole('button', { name: 'Configure' }).click().catch(async () => page.getByRole('button', { name: 'Configure' }).last().click())
+    const form = page.getByRole('dialog')
+    await form.getByPlaceholder('format_1930').fill('format_1930, format_1929')
+    const shown = await form.locator('[data-format]').allInnerTexts()
+    await form.getByRole('button', { name: 'Cancel' }).click()
+    return shown.length === 2 && /FASTQ\s*format_1930/.test(shown[0]) && /FASTA\s*format_1929/.test(shown[1])
+  })
+}
+
+async function studioProblems(session) {
+  const { page } = session
+  await open(session, '/app/compute/workflows/new')
+  await page.getByRole('button', { name: 'Add fastp' }).click()
+  await page.getByRole('button', { name: 'Add FastQC' }).click()
+  await page.getByRole('button', { name: /Auto layout/ }).click()
+  await session.settle()
+  await act(session, 'a wrong format shows once in Problems, also after the node checked it', async () => {
+    const from = await page.locator('[data-step="fastp"] li', { hasText: 'report' }).locator('.vue-flow__handle').boundingBox()
+    const to = await page.locator('[data-step="fastqc"] li', { hasText: 'reads' }).locator('.vue-flow__handle').boundingBox()
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+    await page.mouse.up()
+    await session.settle()
+    const strip = page.getByRole('button', { name: /^Problems/ })
+    if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
+    const count = async () => (await page.locator('section[aria-label="Problems"]').innerText()).split('neither is a kind of the other').length - 1
+    const local = await count()
+    await page.getByRole('button', { name: /^Check$/ }).click()
+    await session.settle()
+    const checked = await count()
+    const text = await page.locator('section[aria-label="Problems"]').innerText()
+    return (local === 1 && checked === 1 && !text.includes('->')) || (console.log(`  before the check ${local}, after ${checked}`), false)
+  })
+}
+
+async function importedCode(session) {
+  const { page } = session
+  const list = await (await fetch(`${base}/api/v1/compute/workflows?group_id=${plant}`, { headers: { Authorization: session.token } })).json()
+  const rnaseq = list.items.find((entry) => entry.name === 'RNA-seq counts')
+  await open(session, `/app/compute/workflows/${rnaseq.workflow_id}/edit`)
+  await act(session, 'the code of an imported workflow shows its stored files', async () => {
+    await page.getByRole('radio', { name: 'Code' }).or(page.getByRole('tab', { name: 'Code' })).or(page.getByRole('button', { name: 'Code', exact: true })).first().click()
+    await session.settle()
+    const editor = page.locator('.cm-content').first()
+    await editor.waitFor()
+    return (await editor.innerText()).trim().length > 0
+  })
+}
+
+async function bucketPage(session) {
+  const { page } = session
+  await open(session, bucketPath(raw))
+  await act(session, 'the bucket side list shortens a long name in the middle', async () => {
+    const row = page.locator('button[role="option"]', { hasText: /^plant-genomics-images-2$/ })
+    const tail = row.locator('span').last()
+    const whole = await tail.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)
+    return (await tail.innerText()) === 'images-2' && whole
+  })
+  await act(session, 'without a key of the node the bucket page names no count of retained writes', async () => (await page.locator('[data-retained]').count()) === 0)
+  await page.getByRole('button', { name: 'Mount as folder' }).click()
+  const mount = dialog(session, /Mount as folder/)
+  await session.settle()
+  await act(session, 'a key and a Linux computer are made from Mount as folder', async () => {
+    await page.getByRole('button', { name: /^Create a key$/ }).first().click()
+    const made = dialog(session, /Create a key/)
+    await made.getByLabel('Key name').fill('Walk follow-ups')
+    await made.getByRole('button', { name: /^Create key$/ }).click()
+    await made.waitFor({ state: 'detached' })
+    await session.settle()
+    await mount.getByRole('button', { name: 'Linux', exact: true }).click()
+    await mount.getByRole('button', { name: /Enroll a computer/ }).click()
+    const enroll = dialog(session, /Enroll a computer/)
+    const key = await computerKey(await enroll.innerText())
+    await enroll.getByLabel('Certificate').fill(key.pem)
+    await enroll.getByLabel('Signature').fill(key.proof)
+    await enroll.getByLabel('Networks the computer connects from').fill('10.20.0.0/16')
+    await enroll.getByRole('button', { name: /^Enroll$/ }).click()
+    const done = await seen(dialog(session, /Computer enrolled/).getByText(/Computer enrolled on/))
+    await dialog(session, /Computer enrolled/).getByRole('button', { name: /^Close$/ }).first().click()
+    await mount.getByRole('button', { name: /^Create mount$/ }).click()
+    return done && (await seen(mount.getByText(/Mount created on/)))
+  })
+  await page.keyboard.press('Escape')
+  await open(session, bucketPath(raw))
+  await act(session, 'the bucket page names the waiting retained writes and opens them', async () => {
+    const notice = page.locator('[data-retained]')
+    const named = /^4 retained writes wait to be published or discarded\./.test(await notice.innerText())
+    await notice.getByRole('button', { name: 'Retained writes' }).click()
+    const list = dialog(session, /Retained writes/)
+    const rows = await seen(list.getByRole('row').filter({ hasText: 'README.txt' }))
+    await page.keyboard.press('Escape')
+    return named && rows
+  })
+}
+
+async function accessNarrow(browser) {
+  const session = await signIn(browser, 'Jonas Weber', { width: 390, height: 844 })
+  const { page } = session
+  await open(session, '/app/settings?tab=access')
+  await act(session, 'at 390 px the access tables stack into labelled rows with Revoke in reach', async () => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+    const inside = await page.locator('table.data-table-stack').evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.parentElement.clientWidth + 1).length)
+    const revoke = page.getByRole('button', { name: /Revoke/ }).first()
+    const box = await revoke.boundingBox()
+    const labels = await page.locator('td[data-label="Access key"]').count()
+    return (!wide && inside === 0 && box && box.x + box.width <= 390 && labels > 0) || (console.log(`  page wider ${wide}, tables wider ${inside}, labels ${labels}`), false)
+  })
+  await act(session, 'enrolled computers and mounts show the computer ID shortened in the middle', async () => {
+    const computers = await page.locator('td[data-label="Computer"]').allInnerTexts()
+    return computers.length >= 2 && computers.every((text) => /^[0-9A-Z]{6}…[0-9A-Z]{4}/.test(text.trim().split('\n').at(-1)?.trim() ?? '') || /[0-9A-Z]{6}…[0-9A-Z]{4}/.test(text))
+  })
+  await session.context.close()
+}
+
+async function pluginPages(session) {
+  const { page } = session
+  await open(session, `/app/groups/${plant}?tab=plugins`)
+  await page.locator('tr[data-install="dataset-announcer"]').getByRole('button', { name: 'Announce new datasets', exact: true }).click()
+  await session.settle()
+  const install = page.getByRole('dialog')
+  await act(session, 'the Delivery tab names a long wait in days and hours', async () => {
+    await install.getByRole('tab', { name: /Delivery/ }).click()
+    await session.settle()
+    return /\d+ d \d+ h/.test(await install.innerText())
+  })
+  await act(session, 'the run that needs attention names its dataset and keeps its buttons on one row', async () => {
+    await install.getByRole('tab', { name: /Runs/ }).click()
+    await session.settle()
+    await install.locator('tr[data-run]').filter({ hasText: 'Needs attention' }).first().getByRole('button', { name: 'Resolve' }).click()
+    await session.settle()
+    const run = page.getByRole('dialog').last()
+    const named = await seen(run.getByText('Plant field study'))
+    const tops = await Promise.all(['Close', 'It did not happen', 'It happened'].map(async (name) => (await run.getByRole('button', { name, exact: true }).last().boundingBox()).y))
+    return named && Math.max(...tops) - Math.min(...tops) < 2
+  })
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome-stable' })
+try {
+  const jonas = await signIn(browser, 'Jonas Weber')
+  for (const part of [studioForms, studioProblems, importedCode, bucketPage, pluginPages]) {
+    await part(jonas).catch((error) => step(`${part.name} ran to its end`, false, String(error).split('\n')[0].slice(0, 200)))
+  }
+  await jonas.context.close()
+  await accessNarrow(browser).catch((error) => step('accessNarrow ran to its end', false, String(error).split('\n')[0].slice(0, 200)))
+} finally {
+  await browser.close()
+}
+
+const state = await (await fetch(`${base}/__sim/state.json`)).json()
+console.log(`Calls to the wrong node: ${state.misdirected?.length ?? 0}`)
+console.log(`Routes the simulated node does not have: ${state.notYet?.length ?? 0}${state.notYet?.length ? `, ${state.notYet.slice(0, 6).join(', ')}` : ''}`)
+const failed = results.filter((entry) => !entry.ok)
+console.log(`${results.length - failed.length} of ${results.length} steps passed`)
+process.exit(failed.length ? 1 : 0)
