@@ -17,7 +17,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { compareVersions, type VersionComparison } from '@/lib/api'
 import { branchLabel, fileChangeLabel, propertyRow, shortVersion } from '@/lib/versions'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { ArrowRight } from '@lucide/vue'
 
 // A title and description name one opened version; picking other sides shows plain Changes.
@@ -130,14 +130,14 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
               <template v-for="row in rows" :key="row.entity.id">
                 <tr v-for="(property, index) in row.properties.length ? row.properties : [null]" :key="property?.name ?? ''" class="border-t border-border align-top">
                   <td v-if="index === 0" :rowspan="Math.max(row.properties.length, 1)" class="px-3 py-2">
-                    <span class="font-medium text-foreground">{{ row.entity.label || row.entity.id }}</span>
+                    <span class="font-medium text-foreground" :title="row.entity.id">{{ row.entity.label || truncateMiddle(row.entity.id, 16, 10) }}</span>
                     <Badge v-if="row.entity.change === 'added'" variant="success" size="sm" class="ml-1.5">added</Badge>
                     <Badge v-else-if="row.entity.change === 'removed'" variant="destructive" size="sm" class="ml-1.5">removed</Badge>
-                    <span v-if="row.entity.label" class="block font-mono text-xs text-muted-foreground">{{ row.entity.id }}</span>
+                    <span v-if="row.entity.label" class="block font-mono text-xs text-muted-foreground" :title="row.entity.id">{{ truncateMiddle(row.entity.id, 16, 10) }}</span>
                   </td>
                   <template v-if="property">
-                    <td class="px-3 py-2 font-mono text-xs">{{ property.name }}</td>
-                    <td class="bg-destructive/5 px-3 py-2 text-xs">
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{{ property.name }}</td>
+                    <td class="min-w-[8rem] bg-destructive/5 px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.before.length ? 'Removed:' : 'Nothing removed' }}</span>
                         <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
