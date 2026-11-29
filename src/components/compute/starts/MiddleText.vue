@@ -7,5 +7,5 @@ const cut = computed(() => Math.max(0, props.text.length - props.tail))
 </script>
 
 <template>
-  <span class="inline-flex min-w-0 max-w-full" :title="text"><span class="truncate">{{ text.slice(0, cut) }}</span><span class="shrink-0 whitespace-pre">{{ text.slice(cut) }}</span></span>
+  <span class="block min-w-0 max-w-full overflow-hidden whitespace-nowrap" :title="text"><span class="inline-block truncate align-top" :style="{ maxWidth: `calc(100% - ${text.length - cut}ch)` }">{{ text.slice(0, cut) }}</span>{{ text.slice(cut) }}</span>
 </template>
