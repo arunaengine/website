@@ -130,6 +130,14 @@ describe('the scripted assistant of the applet builder', () => {
     expect(step.call).toEqual({ name: 'set_applet_data', input: { kind: 'form' } })
   })
 
+  it('asks the next open part from the draft when the person says go on, as after a reload', () => {
+    const at: BuilderState = { ...start, spec: { ...newSpec(), kind: 'form', access: 'group_members', form: { bucket: 'reads', prefix: 'uploads/', start: null, automation: null, fields: ['Sample name'], files: 1 } } }
+    const done: Done[] = [{ name: 'read_applet_draft', input: {}, output: view(at) }, base[1]!]
+    expect(appletStep(turn('Go on', done, 'Who may open it once it is approved?')).call).toMatchObject({ name: 'ask_question', input: { question: 'Which Dataset should keep its files?' } })
+    // A reload ends the turn, so the model may have no earlier reply at all: the draft alone decides.
+    expect(appletStep(turn('Go on', done, '')).call).toMatchObject({ name: 'ask_question', input: { question: 'Which Dataset should keep its files?' } })
+  })
+
   it('asks an earlier part again when the person wants to change it, and goes on where it was after', () => {
     const at: BuilderState = { ...start, spec: { ...newSpec(), kind: 'form', form: { bucket: 'reads', prefix: 'uploads/', start: null, automation: null, fields: ['Sample name'], files: 1 } } }
     const done: Done[] = [{ name: 'read_applet_draft', input: {}, output: view(at) }, base[1]!]

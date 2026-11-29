@@ -30,6 +30,7 @@ const TOPICS: Record<Stage, string> = {
 const RESUME = /Then I go on with ([a-z ]+)\./
 const MARKS = [...Object.values(QUESTIONS), 'Applied:', 'You declined the change', 'Then I go on with']
 const START = /\b(build this applet|help me build (this|an|my) applet)\b/i
+const GO_ON = /^\s*(go on|continue|next)\b/i
 const WRITES = new Set(['set_applet_data', 'set_applet_look', 'set_applet_access', 'set_applet_name', 'undo_applet_change'])
 const MAX_ANSWERS = 5
 const ASK = 'ask_question'
@@ -60,7 +61,7 @@ export interface Answer {
 /** Whether this turn belongs to the applet builder's conversation. */
 export function appletTurn(turn: Turn): boolean {
   if (!turn.tools.has('read_applet_draft')) return false
-  return START.test(turn.asked) || /\b(change|undo)\b/i.test(turn.asked) || MARKS.some((mark) => (turn.previous ?? '').includes(mark))
+  return START.test(turn.asked) || GO_ON.test(turn.asked) || /\b(change|undo)\b/i.test(turn.asked) || MARKS.some((mark) => (turn.previous ?? '').includes(mark))
 }
 
 const same = (left: Input, right: Input) => JSON.stringify(left) === JSON.stringify(right)
@@ -133,6 +134,11 @@ function after(from: Stage, draft: AppletDraftView): Stage {
   if (missing) return missing
   const start = STAGES.indexOf(from) + 1
   return STAGES.slice(start).find((stage) => stage === 'done' || (applies(stage, draft) && !(['dataset', 'name'].includes(stage) && has(stage, draft)))) ?? 'done'
+}
+
+/** The first part the draft lacks, when nothing says where the conversation stands. */
+function firstOpen(draft: AppletDraftView): Stage {
+  return STAGES.find((stage) => stage === 'done' || (applies(stage, draft) && ['kind', 'file', 'bucket', 'dataset', 'name'].includes(stage) && !has(stage, draft))) ?? 'done'
 }
 
 function tableOf(draft: AppletDraftView): FileTable {
@@ -283,7 +289,7 @@ export function appletStep(turn: Turn): Step {
   }
   const answer = asked >= 0 ? turn.done[asked]!.output?.answer : starting ? null : turn.asked
   if (asked >= 0 && typeof answer !== 'string') return say('The question was not answered, so nothing changed.')
-  if (starting || answer === null) return ask(turn, after('kind', draft) === 'kind' || !draft.kind ? 'kind' : after('kind', draft), draft, choices, '')
+  if (starting || answer === null) return ask(turn, firstOpen(draft), draft, choices, '')
 
   if (/^\s*undo\b/i.test(answer)) return draft.undoable ? call('undo_applet_change', {}) : ask(turn, stage ?? 'kind', draft, choices, 'There is no change of mine to take back.')
   if (/\bchange\b/i.test(answer)) {
@@ -293,7 +299,9 @@ export function appletStep(turn: Turn): Step {
       return ask(turn, topic, draft, choices, `Now: ${escaped(now)}.`, stage && stage !== topic ? stage : null)
     }
   }
-  if (!stage) return ask(turn, after('kind', draft), draft, choices, 'This example answers only the prepared answers.')
+  // "Go on" after a reload: the draft says what is done, so the next open part is asked again.
+  if (GO_ON.test(answer)) return ask(turn, stage ? after(stage, draft) : firstOpen(draft), draft, choices, '')
+  if (!stage) return ask(turn, firstOpen(draft), draft, choices, 'This example answers only the prepared answers.')
   const { files, need } = stage === 'file' ? filesOf(turn, choices) : { files: [], need: null }
   if (need) return need
   const offered = answersOf(stage, draft, choices, files)
