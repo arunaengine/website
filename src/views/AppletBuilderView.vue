@@ -78,6 +78,10 @@ function setWay(way: string) {
 
 const making = ref(false)
 const failure = ref<MakeFailure | null>(null)
+// A taken address is no longer the question once the address is edited.
+watch(() => draft.slug, () => {
+  if (failure.value?.taken) failure.value = null
+})
 const ready = computed(() => page.done(0) && page.done(1))
 const locked = computed(() => Boolean(draft.made.applet))
 // No Dataset can be made or changed by this person, so Save would have nowhere to put the files.
