@@ -285,7 +285,6 @@ async function onKey(made: { accessKeyId: string }): Promise<void> {
               <Input v-model="find" placeholder="Find a file" aria-label="Find a file" class="h-8 w-56" />
               <FilterChips v-model="reason" :options="chips" aria-label="Why kept" />
               <span class="flex-1" />
-              <span class="text-xs text-muted-foreground">Read {{ readAt ? formatDateTime(readAt) : '' }}</span>
               <Button v-if="shown.length > 1" variant="outline" size="sm" @click="discarding = shown"><Trash2 class="h-3.5 w-3.5" /> Discard {{ shown.length }} shown</Button>
             </div>
             <div class="min-w-0 overflow-x-auto">
@@ -325,7 +324,8 @@ async function onKey(made: { accessKeyId: string }): Promise<void> {
         </template>
       </div>
 
-      <DialogFooter>
+      <DialogFooter class="sm:items-center">
+        <span v-if="items?.length && readAt" class="text-xs text-muted-foreground sm:mr-auto">Read {{ formatDateTime(readAt) }}</span>
         <Button v-if="keyId" variant="outline" :disabled="loading" @click="loadList"><RotateCw class="h-4 w-4" /> Read again</Button>
         <Button @click="emit('update:open', false)">Close</Button>
       </DialogFooter>
