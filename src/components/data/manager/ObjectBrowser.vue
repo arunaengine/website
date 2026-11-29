@@ -242,7 +242,8 @@ const referencedLink = computed(() => {
   return group?.originNodeId ? { name: 'status', query: { node: group.originNodeId } } : null
 })
 const writableGroups = useWorkflowGroups()
-// A viewer of the group adds nothing here, so Upload, New folder and New notebook are left out.
+// A viewer of the group changes nothing here: Upload, New folder, New notebook and the row
+// checkboxes, which only serve changes, are left out.
 const groupReads = computed(() => Boolean(activeGroupId.value) && !writableGroups.canWrite(activeGroupId.value))
 // Why nothing can be added here; Upload and New folder stay in place, disabled, with this hint.
 const addReason = computed(() =>
@@ -934,6 +935,7 @@ async function onDrop(event: DragEvent) {
               <th class="p-0">
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
+                    v-if="!groupReads"
                     type="checkbox"
                     class="h-3.5 w-3.5 rounded border-border accent-primary"
                     :checked="allListedSelected"
@@ -975,6 +977,7 @@ async function onDrop(event: DragEvent) {
               <td class="p-0 @max-[600px]:block" @click.stop>
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
+                    v-if="!groupReads"
                     type="checkbox"
                     class="h-3.5 w-3.5 rounded border-border accent-primary"
                     :checked="selectedPrefixes.has(folder.prefix)"
@@ -1040,6 +1043,7 @@ async function onDrop(event: DragEvent) {
               <td class="p-0 @max-[600px]:block" @click.stop>
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
+                    v-if="!groupReads"
                     type="checkbox"
                     class="h-3.5 w-3.5 rounded border-border accent-primary"
                     :checked="selectedObjectKeys.has(object.key)"

@@ -314,6 +314,7 @@ describe('object browser toolbar', () => {
       expect(nodes(root).some((node) => node.props['aria-label'] === 'Bucket settings')).toBe(false)
       expect(nodes(root).some((node) => node.props.role === 'menuitem' && content(node).trim() === 'Copy to')).toBe(false)
       for (const label of ['Upload', 'New folder']) expect(nodes(root).some((node) => node.props['aria-label'] === label)).toBe(false)
+      expect(nodes(root).some((node) => node.tag === 'input' && node.props.type === 'checkbox')).toBe(false)
     } finally {
       groupWrites.on = true
     }
