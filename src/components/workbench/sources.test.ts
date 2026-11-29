@@ -5,13 +5,15 @@ vi.mock('@/composables/aruna/state', async (importOriginal) => ({
   nodeClientReady: vi.fn(async (nodeId: string | null) => ({ nodeId })),
 }))
 vi.mock('@/lib/api/workflows', async (importOriginal) => ({ ...(await importOriginal<object>()), listWorkflowRuns: vi.fn() }))
+vi.mock('@/composables/aruna/search', async (importOriginal) => ({ ...(await importOriginal<object>()), searchBuckets: vi.fn() }))
 vi.mock('@/lib/api/automations', async (importOriginal) => ({ ...(await importOriginal<object>()), listAutomationRuns: vi.fn(), listAutomations: vi.fn() }))
 
+import { searchBuckets } from '@/composables/aruna/search'
 import { listAutomationRuns, listAutomations } from '@/lib/api/automations'
 import { listWorkflowRuns } from '@/lib/api/workflows'
 import { TES_GROUP_TAG, type TesState } from '@/lib/tes'
 import { checkModel, evaluate, parseExpression } from './expression'
-import { createStore, namingOf, placeOf, readOf, readSource, tableRows, type Answer, type ReadContext, type SourceKey } from './sources'
+import { BucketUnanswered, createStore, findBucket, namingOf, placeOf, readOf, readSource, tableRows, type Answer, type ReadContext, type SourceKey } from './sources'
 
 const NOW = Date.parse('2026-11-29T12:00:00Z')
 const GROUP = 'plant'
@@ -68,6 +70,21 @@ describe('reading the runs of a group', () => {
     expect(readOf(await readSource('runs', context())).state).toBe('ready')
     const broken = readOf(await readSource('bucket/folder/', context()))
     expect(broken).toMatchObject({ state: 'unavailable', rows: [], note: 'There is no bucket bucket in this group.' })
+  })
+})
+
+describe('finding the node of a bucket', () => {
+  it('names the node that did not answer and never says the bucket is not there', async () => {
+    vi.mocked(searchBuckets).mockResolvedValue({ hits: [], nodes_queried: 2, nodes_failed: 1, failed_nodes: ['n2'] })
+    await expect(findBucket('images', GROUP)).rejects.toBeInstanceOf(BucketUnanswered)
+    const read = readOf(await readSource('images/runs/results.tsv', context({ findBucket: (bucket) => findBucket(bucket, GROUP) })))
+    expect(read).toMatchObject({ state: 'unavailable', rows: [], note: 'Giessen compute 2 did not answer.' })
+  })
+
+  it('says a bucket is not there only when every node answered', async () => {
+    vi.mocked(searchBuckets).mockResolvedValue({ hits: [], nodes_queried: 2, nodes_failed: 0, failed_nodes: [] })
+    const read = readOf(await readSource('images/runs/', context({ findBucket: (bucket) => findBucket(bucket, GROUP) })))
+    expect(read.note).toBe('There is no bucket images in this group.')
   })
 })
 

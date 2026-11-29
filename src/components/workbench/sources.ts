@@ -496,18 +496,30 @@ export async function readSource(from: string, context: ReadContext): Promise<An
     if (context.signal.aborted) throw error
     if (place.type === 'folder' || place.type === 'file') {
       // A node that does not answer is named; a refusal of the node is said in the portal's words.
-      const holder = context.nodes.find((node) => node.nodeId !== null && node.nodeId === context.node)?.name ?? `The node that holds ${place.bucket}`
-      const message = error instanceof TypeError ? `${holder} did not answer.` : place.type === 'file' ? s3ErrorMessage(error, place.bucket) : errorMessage(error)
+      const named = (id: string | null) => context.nodes.find((node) => node.nodeId !== null && node.nodeId === id)?.name
+      const holder = error instanceof BucketUnanswered ? listed(error.nodes.map((id) => named(id) ?? id)) : (named(context.node) ?? `The node that holds ${place.bucket}`)
+      const message = error instanceof TypeError || error instanceof BucketUnanswered ? `${holder} did not answer.` : place.type === 'file' ? s3ErrorMessage(error, place.bucket) : errorMessage(error)
       return failed(knownFields(from) ?? {}, message)
     }
     return failed(knownFields(from) ?? {}, errorMessage(error))
   }
 }
 
+/** A bucket that was not found while some nodes did not answer: it may be on one of them. */
+export class BucketUnanswered extends Error {
+  constructor(readonly nodes: string[]) {
+    super('Some nodes did not answer.')
+  }
+}
+
+const listed = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
 /** The node that holds a bucket of the group; null when the group has no bucket of that name. */
 export async function findBucket(bucket: string, groupId: string): Promise<string | null> {
   const found = await searchBuckets(bucket, { groupId, limit: 50 })
-  return found.hits.find((hit) => hit.bucket === bucket && hit.group_id === groupId)?.node_id ?? null
+  const node = found.hits.find((hit) => hit.bucket === bucket && hit.group_id === groupId)?.node_id ?? null
+  if (!node && found.failed_nodes.length) throw new BucketUnanswered(found.failed_nodes)
+  return node
 }
 
 // ---- One shared read per source ----
