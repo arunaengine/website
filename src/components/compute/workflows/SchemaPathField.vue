@@ -12,6 +12,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import InputLocalityHint from '@/components/compute/InputLocalityHint.vue'
+import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import RemoteObjectPicker, { type RemotePick } from '@/components/compute/RemoteObjectPicker.vue'
 import BucketChooser from './BucketChooser.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -19,7 +20,6 @@ import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { isFastq } from '@/lib/workflows/sampleSheet'
 import type { FormField } from '@/lib/workflows/schemaForm'
-import { truncateMiddle } from '@/lib/utils'
 import { X } from '@lucide/vue'
 
 const props = defineProps<{
@@ -76,6 +76,11 @@ function add(pick: RemotePick) {
   browsing.value = false
 }
 
+// The file name, and the folder end of a folder, stay readable.
+function nameTail(key: string): number {
+  return Math.min(40, Math.max(18, (key.replace(/\/$/, '').split('/').pop() ?? key).length + 2))
+}
+
 function remove(index: number) {
   // A sample sheet travels with the reads it names; removing any part removes the sheet.
   if (props.field.kind === 'sample-sheet') return emit('bind', [], false)
@@ -100,7 +105,7 @@ function remove(index: number) {
       <ul v-if="list.length" class="divide-y divide-border rounded-md border border-border text-xs">
         <li v-for="(pin, index) in list" :key="`${pin.bucket}/${pin.key}/${pin.version_id}`" class="flex items-start gap-2 px-3 py-1.5">
           <div class="min-w-0 flex-1 space-y-0.5">
-            <p class="truncate font-mono text-foreground" :title="`s3://${pin.bucket}/${pin.key}`">{{ truncateMiddle(`s3://${pin.bucket}/${pin.key}`, 24, 28) }}</p>
+            <MiddleText :text="`s3://${pin.bucket}/${pin.key}`" :tail="nameTail(pin.key)" class="font-mono text-foreground" />
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span v-if="gone?.includes(`s3://${pin.bucket}/${pin.key}`)" class="text-destructive" data-gone>No longer found</span>
               <span v-else-if="pin.version_id" class="hash text-muted-foreground" :title="pin.version_id">version {{ pin.version_id.slice(0, 8) }}</span>
