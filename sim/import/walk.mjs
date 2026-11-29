@@ -1,5 +1,6 @@
-// Walks the workflow import page of the real portal against `npm run sim` in headless Chrome. GitHub is
-// answered here from a small made-up repository; any request that leaves 127.0.0.1 otherwise fails the walk.
+// Walks the workflow import page of the real portal against `npm run sim` in headless Chrome. The node
+// fetches Git sources itself; the releases the portal reads from GitHub are answered here, and any
+// other request that leaves 127.0.0.1 fails the walk.
 // Usage: CHROME=/usr/bin/google-chrome-stable node sim/import/walk.mjs http://127.0.0.1:<port> [shots folder]
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
@@ -14,6 +15,9 @@ const results = []
 const outside = []
 const github = []
 const fonts = new Set()
+// GitHub and other outside requests made while a Git source is checked and imported: must stay 0.
+let gitPhase = false
+const duringGit = []
 
 function step(name, ok, detail = '') {
   results.push({ name, ok })
@@ -70,6 +74,7 @@ async function guard(context) {
     const request = route.request()
     const url = new URL(request.url())
     if (url.protocol === 'data:' || url.protocol === 'blob:' || url.hostname === '127.0.0.1') return route.continue()
+    if (gitPhase && !url.hostname.startsWith('fonts.')) duringGit.push(url.href)
     if (url.hostname === 'api.github.com' || url.hostname === 'raw.githubusercontent.com') {
       const headers = request.headers()
       github.push({ url: url.href, method: request.method(), credentials: Boolean(headers.authorization || headers.cookie), referer: headers.referer ?? '' })
@@ -132,6 +137,15 @@ async function open(session, name, query = '') {
 const source = (page, label) => page.getByRole('group', { name: 'Source' }).getByRole('button', { name: label })
 
 async function checkAndImport(session, label, name) {
+  gitPhase = true
+  try {
+    return await checkThenImport(session, label, name)
+  } finally {
+    gitPhase = false
+  }
+}
+
+async function checkThenImport(session, label, name) {
   const { page } = session
   await page.getByRole('button', { name: /^Check$/ }).click()
   await page.getByText('Ready to import').waitFor()
@@ -189,11 +203,24 @@ async function importGithub(session, label) {
   step(`${label} says the releases of a repository could not be read, with the text field left`, unread && field)
   const early = github.slice(before).filter((entry) => !entry.url.endsWith('/releases?per_page=100'))
   step(`${label} reads only the releases from GitHub before the check`, early.length === 0, `${early.length} other requests`)
-  const answer = await checkAndImport(session, `${label}-git`)
+  const told = await page.getByText(/^The node fetches the repository and checks it when you import\./).isVisible()
+  await shot(session, `${label}-git-typed`)
+  const fetches = github.length
+  gitPhase = true
+  const posted = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: /^Import$/ }).click()
+  const answer = await posted
+  await page.getByText(/is imported\.|Imported with problems/).waitFor()
+  gitPhase = false
+  await session.idle()
+  await shot(session, `${label}-git-imported`)
   const body = JSON.parse(answer.request().postData() ?? '{}')
-  const sent = (body.upload?.files ?? []).map((file) => file.path).sort().join(', ')
-  step(`${label} imports a GitHub repository as uploaded files`, answer.status() === 201 && sent === 'README.md, docs/logo.png, main.nf, nextflow.config', `${answer.status()}, ${sent}`)
-  step(`${label} shows the commit it read`, await page.getByText(`commit ${'1'.repeat(12)}`).isVisible())
+  const created = await answer.json()
+  step(`${label} says the node fetches and checks the repository when it imports`, told)
+  step(`${label} imports a Git address that the node fetches`, answer.status() === 201 && body.git?.url === 'https://github.com/lab/count-reads' && !body.upload, `${answer.status()}, ${JSON.stringify(body.git)}`)
+  step(`${label} reads nothing from GitHub for the check and the import`, github.length === fetches, `${github.length - fetches} requests`)
+  step(`${label} shows the commit the node read`, Boolean(created.commit) && (await page.getByText(`commit ${created.commit.slice(0, 12)}`).isVisible()))
+  return created
 }
 
 async function importNfcore(session, label) {
@@ -211,38 +238,65 @@ async function importNfcore(session, label) {
   step(`${label} sees the releases of an nf-core pipeline, the newest chosen`, shown.startsWith('1.2.0, newest'), shown)
   const commits = github.length
   const answer = await checkAndImport(session, `${label}-nfcore`)
-  const pinned = github.slice(commits).some((entry) => entry.url.endsWith('/repos/nf-core/demo/commits/1.2.0'))
-  step(`${label} reads the chosen release`, pinned)
   const body = JSON.parse(answer.request().postData() ?? '{}')
+  step(`${label} sends the chosen release to the node, which fetches it`, body.git?.url === 'https://github.com/nf-core/demo' && body.git?.revision === '1.2.0' && github.length === commits, JSON.stringify(body.git))
   step(`${label} imports an nf-core pipeline`, answer.status() === 201 && body.name === 'nf-core/demo' && body.description === 'A small made-up pipeline of this walk.', `${answer.status()}, ${body.name}`)
+}
+
+// Types an address, checks it and waits for the node's refusal in plain words.
+async function refusedAddress(session, label, url, words) {
+  const { page } = session
+  // The portal reads a GitHub repository's releases for the choice once typing pauses; then Check.
+  const named = url.startsWith('https://github.com/') ? `/repos/${new URL(url).pathname.slice(1)}/releases?` : null
+  const releases = named ? page.waitForResponse((response) => response.url().includes(named)) : null
+  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill(url)
+  if (releases) await releases
+  await session.idle()
+  gitPhase = true
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  const said = await page.locator('[data-check-error]').filter({ hasText: words }).waitFor().then(() => true, () => false)
+  gitPhase = false
+  await session.idle()
+  await shot(session, label)
+  return said
 }
 
 async function refusals(session, label) {
   const { page } = session
   await open(session, `${label}-huge`, '?source=git')
-  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/lab/huge')
-  const before = github.length
-  await page.getByRole('button', { name: /^Check$/ }).click()
-  const large = await page.getByText('These files hold 70 MiB. The node takes at most 64 MiB of workflow files.').waitFor().then(() => true, () => false)
-  await session.idle()
-  await shot(session, `${label}-huge`)
-  const fetched = github.slice(before).filter((entry) => entry.url.startsWith('https://raw.githubusercontent.com')).length
-  step(`${label} refuses a repository above the node limit before fetching a file`, large && fetched === 0, `${fetched} files fetched`)
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Nextflow' }).click()
+  step(`${label} sees the node refuse a repository above its limit`, await refusedAddress(session, `${label}-huge`, 'https://github.com/lab/huge', /larger than the node takes, at most 64\u00a0MiB/))
+  step(`${label} sees the node refuse an address that is not public`, await refusedAddress(session, `${label}-private`, 'https://github.com/lab/private', 'The repository is not public. The node fetches public repositories only.'))
+  step(`${label} sees the node refuse a host it may not fetch from`, await refusedAddress(session, `${label}-blocked`, 'https://git.lab.internal/flows/count-reads', 'The node may not fetch from this address.'))
+  step(`${label} sees the node find no repository at an unknown address`, await refusedAddress(session, `${label}-unknown`, 'https://github.com/lab/unknown', 'The node found no repository at this address.'))
 
-  await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/lab/limited')
-  await page.getByRole('button', { name: /^Check$/ }).click()
-  const limited = await page.getByText(/GitHub allows 60 reads an hour .* It lets the portal read again at /).waitFor().then(() => true, () => false)
+  // A node that does not answer: the check is not confirmed and not sent again by itself.
+  let asked = 0
+  await page.route('**/compute/workflows/validate', (route) => {
+    asked++
+    return route.abort('connectionreset')
+  })
+  const silent = await refusedAddress(session, `${label}-silent`, 'https://github.com/lab/count-reads', 'The node did not answer. The check is not confirmed.')
   await session.idle()
-  await shot(session, `${label}-limit`)
-  step(`${label} says the GitHub limit is reached, with its reset time`, limited)
+  await page.unroute('**/compute/workflows/validate')
+  const importable = await page.getByRole('button', { name: /^Import$/ }).isEnabled()
+  step(`${label} is told a silent node did not confirm the check, sent once`, silent && asked === 1 && !importable, `${asked} checks sent`)
 
   await page.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://git.example.org/plant/count-reads')
-  const other = await page.getByText('this node does not fetch from git.example.org yet').isVisible()
-  const disabled = await page.getByRole('button', { name: /^Check$/ }).isDisabled()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Snakemake' }).click()
+  gitPhase = true
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  const ready = await page.getByText('Ready to import').waitFor().then(() => true, () => false)
+  gitPhase = false
+  await session.idle()
+  await shot(session, `${label}-other-host`)
+  step(`${label} checks a repository on another Git host through the node`, ready)
   await source(page, 'WorkflowHub').click()
-  const hub = await page.getByText('WorkflowHub cannot be read from the portal').isVisible()
+  const hub = await page.getByText('If the entry names a Git repository, choose Git URL').isVisible()
   await shot(session, `${label}-workflowhub`)
-  step(`${label} says why WorkflowHub and other Git servers need the node`, other && disabled && hub)
+  step(`${label} is told how a WorkflowHub entry with a Git repository is imported`, hub)
 }
 
 /** The realm token the page sends, to look up workflow ids as the page does. */
@@ -269,6 +323,7 @@ async function newVersion(session, label) {
   await page.getByRole('button', { name: 'Choose nf-core/demo' }).click()
   await page.getByRole('combobox', { name: 'Release of nf-core/demo' }).waitFor()
   await session.idle()
+  gitPhase = true
   await page.getByRole('button', { name: /^Check$/ }).click()
   await page.getByText('Ready to import').waitFor()
   await session.idle()
@@ -277,10 +332,11 @@ async function newVersion(session, label) {
   await page.getByRole('button', { name: `Import version ${next}` }).click()
   const answer = await added
   await page.getByText(`Version ${next} of RNA-seq counts is imported.`).waitFor()
+  gitPhase = false
   await session.idle()
   await shot(session, `${label}-version-imported`)
   const body = JSON.parse(answer.request().postData() ?? '{}')
-  step(`${label} imports version ${next} into an existing workflow`, answer.status() === 201 && body.message === 'Imported from release 1.2.0' && Boolean(body.upload), `${answer.status()}, ${body.message}`)
+  step(`${label} imports version ${next} into an existing workflow from a Git source`, answer.status() === 201 && body.message === 'Imported from release 1.2.0' && body.git?.url === 'https://github.com/nf-core/demo' && !body.upload, `${answer.status()}, ${body.message}`)
 }
 
 async function versionRefused(session, label) {
@@ -315,6 +371,14 @@ try {
   const reader = await signIn(browser, 'Tom Becker')
   await attempt('reader is refused a new version', () => versionRefused(reader, 'reader'))
   await reader.context.close()
+  const viewer = await signIn(browser, 'Paul Schneider')
+  await attempt('viewer is offered no import', async () => {
+    await open(viewer, 'viewer-git', '?source=git')
+    const told = await viewer.page.getByText(/You need write access in .* to import workflows\./).isVisible()
+    const offered = (await viewer.page.getByRole('button', { name: /^(Check|Import)$/ }).count()) + (await viewer.page.getByPlaceholder('https://github.com/nf-core/rnaseq').count())
+    step('viewer who may only read is offered no import', told && offered === 0, `${offered} controls`)
+  })
+  await viewer.context.close()
   for (const [person, label] of [['Jonas Weber', 'group-admin'], ['Maria Keller', 'realm-admin']]) {
     const session = await signIn(browser, person)
     await open(session, `${label}-nfcore`)
@@ -326,6 +390,8 @@ try {
 }
 step('no request leaves 127.0.0.1 except the answered GitHub ones', outside.length === 0, outside.slice(0, 4).join(' | '))
 if (fonts.size) console.log(`Blocked font requests of index.html: ${[...fonts].join(', ')}`)
+console.log(`Requests to GitHub or another outside host while a Git source is checked and imported: ${duringGit.length}`)
+step('the node fetches every Git source: no outside request during Git checks and imports', duringGit.length === 0, duringGit.slice(0, 4).join(' | '))
 step('GitHub gets no credentials and no referrer', github.every((entry) => !entry.credentials && !entry.referer), `${github.length} GitHub requests`)
 const state = await (await fetch(`${base}/__sim/state.json`)).json()
 const ours = state.missed.filter((entry) => /^\/compute\/workflows/.test(entry.path))

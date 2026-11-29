@@ -74,6 +74,15 @@ describe('workflow registry requests', () => {
     expect(calls[1].body).toEqual({ uwe_yaml: 'uwe_version: "1"\n', message: 'second' })
   })
 
+  it('checks a Git or bucket source on the node, which reads the files itself', async () => {
+    const calls = stubFetch(() => json({ check: { ok: true, diagnostics: [] } }))
+    await validateWorkflow({ language: 'nextflow', group_id: 'g1', git: { url: 'https://github.com/lab/count-reads', revision: 'v1', entrypoint: 'main.nf' } }, nodeOne)
+    await validateWorkflow({ language: 'nextflow', group_id: 'g1', objects: { bucket: 'raw', prefix: 'wf/', node_id: 'n2' } }, nodeTwo)
+    expect(calls[0].body).toEqual({ language: 'nextflow', group_id: 'g1', git: { url: 'https://github.com/lab/count-reads', revision: 'v1', entrypoint: 'main.nf' } })
+    expect(calls[1].url.origin).toBe('https://node-2.test')
+    expect(calls[1].body).toEqual({ language: 'nextflow', group_id: 'g1', objects: { bucket: 'raw', prefix: 'wf/', node_id: 'n2' } })
+  })
+
   it('validates unsaved code without storing it', async () => {
     const calls = stubFetch(() => json({ check: { ok: false, diagnostics: [{ severity: 'error', message: 'x', line: 3 }] } }))
     const answer = await validateWorkflow({ language: 'snakemake', files: [{ path: 'Snakefile', content: 'rule a:' }], entrypoint: 'Snakefile' }, nodeOne)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Imports a workflow into the header group, or with ?into= a new version of one: where it comes from,
-// the node's check, then the name or the message. A public GitHub repository (and so nf-core) is read
-// here file by file and sent as uploaded files.
+// the node's check, then the name or the message. A Git repository (and so nf-core) is fetched and
+// checked by the node; the portal reads only the releases of a GitHub repository for the choice.
 import { computed, KeepAlive, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -21,7 +21,6 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
-import Progress from '@/components/ui/Progress.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
@@ -45,7 +44,7 @@ import {
   languageLabel,
   validateWorkflow,
   WORKFLOW_LANGUAGES,
-  type SourceFile,
+  type GitSource,
   type WorkflowDiagnostic,
   type WorkflowLanguage,
   type WorkflowCreated,
@@ -53,10 +52,10 @@ import {
   type WorkflowSummary,
   type WorkflowVisibility,
 } from '@/lib/api/workflows'
-import { fetchFiles, listFiles, MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@/lib/workflows/github'
-import { findEntry, languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
-import { formatCount } from '@/lib/formatCount'
-import { errorMessage, formatBytes } from '@/lib/utils'
+import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@/lib/workflows/github'
+import { sourceRefusal } from '@/lib/workflows/gitSource'
+import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
+import { formatBytes } from '@/lib/utils'
 import { CheckCheck, Database, FileCode, FileUp, GitBranch, Library, Package, ShieldCheck } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
@@ -170,24 +169,38 @@ const repository = computed<Repository | null>(() => {
   if (kind.value !== 'git' || !address.value || !('owner' in address.value)) return null
   return { owner: address.value.owner, repo: address.value.repo }
 })
-const otherHost = computed(() => (kind.value === 'git' && address.value && !('owner' in address.value) ? address.value.host : null))
+// The address the node fetches: any https address for a Git URL, GitHub for nf-core.
+const gitUrl = computed(() => {
+  if (kind.value === 'nfcore') return pipeline.value ? `https://github.com/nf-core/${pipeline.value.repo}` : null
+  return kind.value === 'git' && address.value ? git.value.url.trim() : null
+})
+const gitShown = computed(() => gitUrl.value?.replace(/^https:\/\//, '').replace(/\.git$/, '') ?? '')
+const gitSource = computed<GitSource | null>(() => {
+  if (!gitUrl.value) return null
+  const revision = (kind.value === 'nfcore' ? nfRevision.value : git.value.revision).trim()
+  const folder = kind.value === 'git' ? git.value.folder.trim() : ''
+  const entry = kind.value === 'git' ? git.value.entry.trim() : ''
+  return { url: gitUrl.value, revision: revision || undefined, path: folder || undefined, entrypoint: entry || undefined }
+})
+// A Git address of no known language: the node finds the language and checks the files when it imports.
+const gitUnchecked = computed(() => kind.value === 'git' && Boolean(gitUrl.value) && !into.value && !git.value.language && !languageOf(git.value.entry.trim()))
 
 const uploadBytes = computed(() => (upload.value?.files ?? []).reduce((sum, file) => sum + file.size, 0))
 
-// ---- The node's check. GitHub sources are read here first: the file list, then each file. ----
+// ---- The node's check. A Git source is fetched by the node; the portal sends only its address. ----
 interface Checked {
   ok: boolean
   language: WorkflowLanguage
   entry: string
   steps: string[]
   diagnostics: WorkflowDiagnostic[]
-  files: SourceFile[]
-  commit: string | null
+  source: WorkflowSource
 }
-type Reading = { phase: 'listing' } | { phase: 'fetching'; done: number; total: number; bytes: number } | { phase: 'checking' }
-const reading = ref<Reading | null>(null)
+const reading = ref<{ phase: 'checking' } | null>(null)
 const checked = ref<Checked | null>(null)
 const checkError = ref<string | null>(null)
+// The node does not take the Git source: an older node. The page offers the upload instead.
+const gitUnknown = ref(false)
 let generation = 0
 let controller: AbortController | null = null
 
@@ -198,12 +211,13 @@ function stale() {
   reading.value = null
   checked.value = null
   checkError.value = null
+  gitUnknown.value = false
 }
 watch([kind, pipeline, nfRevision, git, upload, bucket, bucketSettings, groupId, sessionEpoch], stale, { deep: true })
 onBeforeUnmount(stale)
 
 const readyToCheck = computed(() => {
-  if (kind.value === 'nfcore' || kind.value === 'git') return Boolean(repository.value)
+  if (kind.value === 'nfcore' || kind.value === 'git') return Boolean(gitUrl.value)
   return kind.value === 'files' && Boolean(upload.value?.files.length)
 })
 
@@ -222,7 +236,7 @@ watch(kind, () => {
 
 async function check() {
   if (!readyToCheck.value || !mayImport.value) return
-  if (kind.value === 'git' && !sameRepository(gitRead.value, repository.value)) {
+  if (kind.value === 'git' && repository.value && !sameRepository(gitRead.value, repository.value)) {
     checkAsked = true
     readTyped()
     return
@@ -238,70 +252,60 @@ async function check() {
   const own = (controller = new AbortController())
   const current = () => id === generation && epoch === sessionEpoch.value && group === groupId.value
   try {
-    let files: SourceFile[]
     let entry: string
     let wanted: string
-    let commit: string | null = null
-    const where = repository.value
-    if (where) {
-      const revision = kind.value === 'nfcore' ? nfRevision.value : git.value.revision
-      const folder = kind.value === 'git' ? git.value.folder : ''
-      reading.value = { phase: 'listing' }
-      const list = await listFiles(where, revision, folder, fetch, own.signal)
-      if (!current()) return
-      const found = findEntry(list.files.map((file) => file.path), kind.value === 'git' ? git.value.entry.trim() : '')
-      if (!found) {
-        checkError.value = kind.value === 'git' && git.value.entry.trim() ? `The entry file ${git.value.entry.trim()} is not in the repository.` : 'No workflow file was found at the top of the repository. Name the entry file under More settings.'
-        reading.value = null
-        return
-      }
-      entry = found
+    let source: WorkflowSource
+    if (gitSource.value) {
+      entry = gitSource.value.entrypoint ?? ''
       checkError.value = otherLanguage(entry)
-      if (checkError.value) {
-        reading.value = null
-        return
-      }
-      wanted = (kind.value === 'git' && git.value.language) || languageOf(entry) || ''
-      commit = list.commit
-      reading.value = { phase: 'fetching', done: 0, total: list.files.length, bytes: list.bytes }
-      files = await fetchFiles(where, list, folder, (done) => current() && reading.value?.phase === 'fetching' && (reading.value = { ...reading.value, done }), fetch, own.signal)
-      if (!current()) return
+      if (checkError.value) return
+      wanted = kind.value === 'nfcore' ? 'nextflow' : git.value.language || languageOf(entry) || ''
+      source = { git: gitSource.value }
     } else {
       const picked = upload.value!
       if (uploadBytes.value > MAX_SOURCE_BYTES) {
         checkError.value = `These files hold ${formatBytes(uploadBytes.value)}. The node takes at most ${formatBytes(MAX_SOURCE_BYTES)} of workflow files.`
         return
       }
-      files = picked.files.map(({ path, content }) => ({ path, content }))
       entry = picked.entry
       wanted = picked.language
+      source = { upload: { files: picked.files.map(({ path, content }) => ({ path, content })), entrypoint: entry } }
     }
+    // The check takes uploaded files as `files`; an import takes them as the `upload` source.
+    const checking = 'upload' in source ? { files: source.upload.files, entrypoint: source.upload.entrypoint } : source
     if (into.value) {
       checkError.value = otherLanguage(entry)
       if (checkError.value) return
       wanted = into.value.language
     }
     if (!wanted) {
-      checkError.value = `The name ${entry} names no language. Choose the language.`
-      reading.value = null
+      checkError.value = entry ? `The name ${entry} names no language. Choose the language.` : 'Choose the language of the workflow. The node checks the files as that language.'
       return
     }
     const language = wanted as WorkflowLanguage
     reading.value = { phase: 'checking' }
     const client = await nodeClientReady(null, epoch)
-    const answer = await validateWorkflow({ language, group_id: group, files, entrypoint: entry }, client, own.signal)
+    const answer = await validateWorkflow({ language, group_id: group, ...checking }, client, own.signal)
     if (!current()) return
     const steps = (answer.graph?.nodes ?? []).filter((node) => node.kind === 'step' || node.kind === 'subworkflow').map((node) => node.label)
-    checked.value = { ok: answer.check.ok, language, entry, steps, diagnostics: answer.check.diagnostics, files, commit }
+    checked.value = { ok: answer.check.ok, language, entry, steps, diagnostics: answer.check.diagnostics, source }
     reading.value = null
     fillName()
     fillMessage()
   } catch (cause) {
     if (!current() || own.signal.aborted) return
     reading.value = null
-    checkError.value = cause instanceof ApiError && cause.status === 413 ? TOO_LARGE : errorMessage(cause)
+    if (!(cause instanceof ApiError) || cause.status === 502 || cause.status === 504) checkError.value = NO_ANSWER
+    else if (cause.status === 413) checkError.value = TOO_LARGE
+    else refused(cause)
   }
 }
+function refused(cause: unknown) {
+  const said = sourceRefusal(cause, kind.value === 'git' ? git.value.entry.trim() : '')
+  checkError.value = said.text
+  gitUnknown.value = said.unknown && Boolean(gitUrl.value)
+}
+const NO_ANSWER = 'The node did not answer. The check is not confirmed. Check again when the node is back.'
 // A new version keeps the workflow's language; an entry file named for another is refused here.
 function otherLanguage(entry: string): string | null {
   const fixed = into.value?.language
@@ -311,9 +315,6 @@ function otherLanguage(entry: string): string | null {
 }
 const TOO_LARGE = 'The node takes fewer bytes in one request than these files hold. Its operator sets this limit. Upload the files to a bucket and import them from there.'
 
-function cancelReading() {
-  stale()
-}
 const steps = computed(() => checked.value?.steps ?? [])
 const stepPager = usePagedList(steps)
 const where = (entry: WorkflowDiagnostic) => [entry.file, entry.line ? `line ${entry.line}` : ''].filter(Boolean).join(', ')
@@ -328,11 +329,11 @@ function fillName() {
   if (kind.value === 'nfcore' && pipeline.value) {
     name.value = pipeline.value.name
     description.value = pipeline.value.description
-  } else if (kind.value === 'git' && repository.value) name.value = readableName(repository.value.repo)
+  } else if (kind.value === 'git' && gitUrl.value) name.value = readableName(repository.value?.repo ?? gitShown.value.split('/').pop() ?? '')
   else if (kind.value === 'files' && upload.value) name.value = readableName(upload.value.entry) || readableName(upload.value.entry.split('/')[0] ?? '')
   else if (kind.value === 'bucket' && bucket.value) name.value = readableName(bucketSettings.value.entry) || readableName(bucketSettings.value.prefix) || readableName(bucket.value.bucket)
 }
-watch([kind, pipeline, upload, bucket, bucketSettings], () => {
+watch([kind, pipeline, git, upload, bucket, bucketSettings], () => {
   if (named.value) return
   name.value = ''
   description.value = ''
@@ -345,7 +346,7 @@ function fillMessage() {
   if (messageTyped.value) return
   const revision = kind.value === 'nfcore' ? nfRevision.value : git.value.revision
   if (kind.value === 'nfcore') message.value = revision ? `Imported from release ${revision}` : 'Imported from the default branch'
-  else if (repository.value) message.value = `Imported from github.com/${repository.value.owner}/${repository.value.repo}${revision ? ` at ${revision}` : ''}`
+  else if (kind.value === 'git' && gitUrl.value) message.value = `Imported from ${gitShown.value}${revision ? ` at ${revision}` : ''}`
   else if (kind.value === 'bucket' && bucket.value) message.value = `Imported from ${bucket.value.bucket}/${bucketSettings.value.prefix.trim()}`
   else message.value = 'Imported from files'
 }
@@ -360,7 +361,7 @@ function typeName(value: string) {
 }
 
 // ---- Import: sent once. An answer that does not come is unknown and never sent again by itself. ----
-const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (kind.value === 'bucket' ? Boolean(bucket.value) : checked.value?.ok === true))
+const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (kind.value === 'bucket' ? Boolean(bucket.value) : checked.value?.ok === true || gitUnchecked.value))
 const saving = ref(false)
 const saveError = ref<string | null>(null)
 const done = ref<ImportDone | null>(null)
@@ -375,13 +376,13 @@ function sourceBody(): { source: WorkflowSource; language?: WorkflowLanguage; ho
     return { source, language: (settings.language || undefined) as WorkflowLanguage | undefined, holder }
   }
   const result = checked.value
-  return result ? { source: { upload: { files: result.files, entrypoint: result.entry } }, language: result.language, holder: null } : null
+  if (!result && gitUnchecked.value && gitSource.value) return { source: { git: gitSource.value }, holder: null }
+  return result ? { source: result.source, language: result.language, holder: null } : null
 }
 
-function fromText(): { from: string; link: string | null } {
-  const result = checked.value
-  const short = result?.commit ? `, commit ${result.commit.slice(0, 12)}` : ''
-  if (repository.value) return { from: `github.com/${repository.value.owner}/${repository.value.repo}${short}`, link: `https://github.com/${repository.value.owner}/${repository.value.repo}` }
+function fromText(created: WorkflowCreated): { from: string; link: string | null } {
+  const short = created.commit ? `, commit ${created.commit.slice(0, 12)}` : ''
+  if (gitUrl.value) return { from: `${gitShown.value}${short}`, link: gitUrl.value }
   if (kind.value === 'bucket' && bucket.value) return { from: `${bucket.value.bucket}/${bucketSettings.value.prefix.trim()}`, link: null }
   return { from: 'Uploaded files', link: null }
 }
@@ -406,14 +407,17 @@ async function save() {
     } catch (cause) {
       if (epoch !== sessionEpoch.value) return
       // An answer of the node is final; no answer, or a gateway's, leaves the outcome open.
-      if (cause instanceof ApiError && cause.status !== 502 && cause.status !== 504) saveError.value = cause.status === 413 ? TOO_LARGE : apiErrorMessage(cause)
-      else lost.value = { name: title, workflowId: target?.workflow_id ?? null }
+      if (cause instanceof ApiError && cause.status !== 502 && cause.status !== 504) {
+        const said = sourceRefusal(cause)
+        saveError.value = cause.status === 413 && kind.value === 'files' ? TOO_LARGE : said.text
+        gitUnknown.value = said.unknown && Boolean(gitUrl.value)
+      } else lost.value = { name: title, workflowId: target?.workflow_id ?? null }
       return
     }
     if (epoch !== sessionEpoch.value) return
     const result = await checkWorkflowVersion(created.workflow_id, created.version, client).catch(() => null)
     const language = target?.language ?? body.language ?? checked.value?.language
-    done.value = { workflowId: created.workflow_id, version: target ? created.version : null, name: title, visibility: visibility.value, language: language ? languageLabel(language) : 'Found by the node', ...fromText(), steps: checked.value?.steps.length ?? null, problems: result && !result.ok ? result.diagnostics : [] }
+    done.value = { workflowId: created.workflow_id, version: target ? created.version : null, name: title, visibility: visibility.value, language: language ? languageLabel(language) : 'Found by the node', ...fromText(created), steps: checked.value?.steps.length ?? null, problems: result && !result.ok ? result.diagnostics : [] }
   } finally {
     saving.value = false
   }
@@ -461,6 +465,7 @@ const intoDetails = computed(() => [
       <SectionSkeleton v-if="targetState === 'loading'" />
       <ErrorPanel v-else-if="targetState === 'failed'" :message="targetError || 'The workflow could not be read.'" @retry="loadTarget" />
       <ImportOutcome v-else-if="lost || done" :done="done" :lost="lost" :group-name="groupName" @again="again" />
+      <Button v-else-if="!mayImport" variant="outline" size="sm" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
 
       <template v-else>
         <section class="space-y-3">
@@ -471,7 +476,7 @@ const intoDetails = computed(() => [
             <div v-if="kind === 'nfcore'" class="space-y-3">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">nf-core pipelines</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">Community pipelines in Nextflow, read from GitHub. Choose one, then the release to take.</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">Community pipelines in Nextflow. Choose one, then the release. The node fetches it from GitHub.</p>
               </div>
               <KeepAlive>
                 <NfcorePicker v-if="mayImport" :picked="pipeline?.name ?? ''" @pick="(next: Pipeline) => (pipeline = next)" />
@@ -487,20 +492,20 @@ const intoDetails = computed(() => [
 
             <div v-else-if="kind === 'workflowhub'" class="space-y-2">
               <h3 class="text-sm font-semibold text-foreground">WorkflowHub</h3>
-              <Notice tone="info" data-needs-node>WorkflowHub cannot be read from the portal, and this node does not fetch from it yet. Download the workflow's files on WorkflowHub and choose Upload files.</Notice>
+              <Notice tone="info" data-needs-node>WorkflowHub cannot be read from the portal. If the entry names a Git repository, choose Git URL and give that address: the node fetches it. Otherwise download the files on WorkflowHub and choose Upload files.</Notice>
             </div>
 
             <div v-else-if="kind === 'git'" class="space-y-3">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">Git repository</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">A public GitHub repository. The portal reads it file by file when you check, and the check shows the commit it read.</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">A public Git repository with an https address.</p>
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" /></label>
                 <ReleasePicker v-if="mayImport && repository" v-model="git.revision" :repository="gitRead" label="Release" @reading="(running: boolean) => (releasesReading = running)" />
+                <label v-else-if="mayImport && gitUrl" class="space-y-1 text-xs font-medium text-foreground">Branch, tag or commit<Input v-model="git.revision" placeholder="Default branch" class="font-mono" /></label>
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="git.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
               </div>
-              <Notice v-if="otherHost" tone="info" data-needs-node>The portal reads public GitHub repositories only, and this node does not fetch from {{ otherHost }} yet. Download the files and choose Upload files.</Notice>
               <details class="text-xs" :open="Boolean(git.folder || git.entry)">
                 <summary class="cursor-pointer font-medium text-foreground">More settings</summary>
                 <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -539,25 +544,20 @@ const intoDetails = computed(() => [
             <p v-if="kind === 'bucket'" class="text-xs text-muted-foreground">The node checks the files of a bucket when it imports them. Nothing to check here first.</p>
             <template v-else>
               <div class="flex flex-wrap items-center gap-3">
-                <Button v-if="mayImport" variant="outline" size="sm" :disabled="!readyToCheck || Boolean(reading)" @click="check"><Spinner v-if="reading" class="size-3.5" /> Check</Button>
+                <Button v-if="mayImport && !gitUnchecked" variant="outline" size="sm" :disabled="!readyToCheck || Boolean(reading)" @click="check"><Spinner v-if="reading" class="size-3.5" /> Check</Button>
                 <span class="text-xs" data-check-state>
                   <span v-if="checked?.ok" class="text-emerald-700 dark:text-emerald-300">Ready to import</span>
                   <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
-                  <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub' && !otherHost" class="text-muted-foreground">{{ readyToCheck ? (repository ? 'Check reads the files from GitHub, then the node checks them.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
+                  <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
                 </span>
               </div>
               <div v-if="reading" class="space-y-2 text-xs" data-reading>
-                <p v-if="reading.phase === 'listing'" class="text-muted-foreground">Reading the file list from GitHub…</p>
-                <template v-else-if="reading.phase === 'fetching'">
-                  <p class="text-foreground">Fetching {{ formatCount(reading.done) }} of {{ formatCount(reading.total) }} files from GitHub, {{ formatBytes(reading.bytes) }} in all.</p>
-                  <Progress :value="reading.done" :max="reading.total" :warn="101" :critical="101" label="Files fetched" class="max-w-md" />
-                </template>
-                <p v-else class="text-muted-foreground">The node checks the files…</p>
-                <Button v-if="reading.phase !== 'checking'" variant="outline" size="sm" @click="cancelReading">Cancel</Button>
+                <p class="text-muted-foreground">{{ gitUrl ? 'The node fetches the repository and checks it…' : 'The node checks the files…' }}</p>
               </div>
               <Notice v-if="checkError" tone="error" data-check-error>{{ checkError }}</Notice>
+              <Button v-if="gitUnknown" variant="outline" size="sm" @click="kind = 'files'">Upload files instead</Button>
               <template v-if="checked">
-                <DetailList :items="[{ label: 'Language found', value: languageLabel(checked.language) }, { label: 'Entry file', value: checked.entry, mono: true }, ...(checked.commit ? [{ label: 'Commit', value: checked.commit, mono: true }] : [])]" />
+                <DetailList :items="[{ label: 'Language', value: languageLabel(checked.language) }, ...(checked.entry ? [{ label: 'Entry file', value: checked.entry, mono: true }] : [])]" />
                 <ul v-if="checked.diagnostics.length" class="space-y-1 text-xs">
                   <li v-for="(entry, index) in checked.diagnostics" :key="index" :class="entry.severity === 'error' ? 'text-destructive' : 'text-muted-foreground'">
                     {{ entry.message }}<span v-if="where(entry)" class="text-muted-foreground"> ({{ where(entry) }})</span>

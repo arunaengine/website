@@ -190,6 +190,10 @@ export interface ValidateRequest {
   uwe_yaml?: string
   files?: SourceFile[]
   entrypoint?: string
+  /** A public HTTPS repository the node fetches itself. */
+  git?: GitSource
+  /** Objects of a bucket on the node that takes the request, read under the caller's READ. */
+  objects?: ObjectsSource
 }
 
 export interface ValidateResponse {
