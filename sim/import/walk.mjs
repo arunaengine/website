@@ -440,8 +440,8 @@ try {
   await attempt('member sees the refusals', () => refusals(member, 'member'))
   await attempt('member imports a new version', () => newVersion(member, 'member'))
   await attempt('member opens the import from the Workflows tab', async () => {
-    await member.page.goto(`${base}/app/compute?tab=workflows`)
-    await member.page.getByRole('button', { name: /^Import$/ }).click()
+    await member.page.goto(`${base}/app/compute?tab=catalog`)
+    await member.page.locator('[data-create="import"]').click()
     await member.page.waitForURL(/\/compute\/workflows\/import$/)
     step('member opens the import from the Workflows tab', true)
   })

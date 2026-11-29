@@ -88,12 +88,12 @@ async function startToolRun(session, name, command) {
   await page.getByPlaceholder('ubuntu:22.04').fill('docker.io/library/alpine:3.20')
   await page.getByLabel('Command line').fill(command)
   await page.getByRole('button', { name: /^Run$/ }).last().click()
-  return page.waitForURL(/\/app\/compute\/[0-9A-Z]{26}/).then(() => true, () => false)
+  return page.waitForURL(/run=[0-9A-Z]{26}/).then(() => true, () => false)
 }
 
 async function memberWalk(session) {
   const { page } = session
-  for (const [path, name] of [['/app/compute', 'runs'], ['/app/compute?tab=notebooks', 'notebooks'], ['/app/compute?tab=templates', 'templates'], ['/app/compute?tab=jobs', 'jobs']]) await visit(session, path, name)
+  for (const [path, name] of [['/app/compute?tab=monitor', 'runs'], ['/app/compute?tab=notebooks', 'notebooks'], ['/app/compute?tab=templates', 'templates'], ['/app/compute?tab=jobs', 'jobs']]) await visit(session, path, name)
   const jobsText = await page.locator('main').innerText()
   step('system jobs show copied bytes in binary units', /[\d.]+\u00a0(B|KiB|MiB|GiB) \/ 2\.4\u00a0GiB/.test(jobsText) && !/\d+ \/ \d+ bytes/.test(jobsText), (jobsText.match(/[^\n]*GiB[^\n]*/) ?? [''])[0])
 
@@ -105,7 +105,7 @@ async function memberWalk(session) {
   await page.waitForURL(/\/app\/compute\/new/)
   await session.settle()
   await page.getByRole('button', { name: /^Run$/ }).last().click()
-  step('run again starts', await page.waitForURL(/\/app\/compute\/[0-9A-Z]{26}/).then(() => true, () => false))
+  step('run again starts', await page.waitForURL(/run=[0-9A-Z]{26}/).then(() => true, () => false))
   // A new run queues 3 s and prepares 4 s on the simulated clock before it runs.
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel run' }).waitFor()
   const started = () => ![...document.querySelectorAll('[role=dialog]')].some((dialog) => dialog.textContent.includes('Not started yet'))
@@ -127,12 +127,12 @@ async function memberWalk(session) {
   await page.keyboard.press('Control+A')
   await page.keyboard.type('print("hello from the walk")\n')
   await page.getByRole('button', { name: /^Run$/ }).last().click()
-  step('script run starts', await page.waitForURL(/\/app\/compute\/[0-9A-Z]{26}/).then(() => true, () => false))
+  step('script run starts', await page.waitForURL(/run=[0-9A-Z]{26}/).then(() => true, () => false))
   step('script run completes', await completes(page))
   step('script run prints', await shows(page.getByRole('dialog'), 'hello from the walk', 10_000))
   await shot(session, 'script-run-done')
 
-  await page.goto(`${base}/app/compute`)
+  await page.goto(`${base}/app/compute?tab=monitor`)
   // The runs list pages above ten rows: turn pages until the failed run shows.
   const failedRun = page.getByText('Assemble contigs').first()
   const nextPage = page.getByRole('button', { name: 'Next page' })
@@ -162,7 +162,7 @@ async function memberWalk(session) {
 }
 
 async function adminWalk(session) {
-  for (const [path, name] of [['/app/compute', 'runs'], ['/app/compute?tab=jobs', 'jobs'], ['/app', 'dashboard'], ['/app/status', 'status'], ['/app/admin?tab=compute', 'compute-settings']]) await visit(session, path, name)
+  for (const [path, name] of [['/app/compute?tab=monitor', 'runs'], ['/app/compute?tab=jobs', 'jobs'], ['/app', 'dashboard'], ['/app/status', 'status'], ['/app/admin?tab=compute', 'compute-settings']]) await visit(session, path, name)
   const n3 = (await (await fetch(`${base}/__sim/nodes/n3/api/v1/system/info`)).json()).node.peer_id
   await visit(session, `/app/status?node=${n3}`, 'compute-node')
 }

@@ -62,12 +62,12 @@ try {
   await page.waitForURL(/\/app/)
   await page.evaluate((id) => window.localStorage.setItem('aruna.lastGroupId', id), plant)
   const seen = page.waitForRequest((request) => Boolean(request.headers().authorization))
-  await page.goto(`${base}/app/compute?tab=applets`)
+  await page.goto(`${base}/app/compute?tab=catalog`)
   const token = (await seen).headers().authorization
   await settle()
 
   // Made by the builder, with a new Dataset for its files.
-  await page.locator('[data-applets-new]').click()
+  await page.locator('[data-create="applet"]').click()
   await page.waitForURL(/\/app\/compute\/applets\/new$/)
   await settle()
   await choose('What it does', 'Shows a file as a chart')

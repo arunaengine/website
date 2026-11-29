@@ -142,8 +142,8 @@ await check('Maria turns Workflows off and sees what follows for its dependents'
 
 await check('the Compute page of Lena and Tom offers no Workflows tab', async () => {
   for (const session of [lena, tom]) {
-    await open(session, '/app/compute')
-    if (await session.page.getByRole('tab', { name: 'Workflows' }).count()) return `${session.person} still sees it`
+    await open(session, '/app/compute?tab=monitor')
+    if (await session.page.locator('#monitor-workflows').count()) return `${session.person} still sees it`
   }
 })
 
@@ -207,10 +207,10 @@ await check('a realm change marks only the rows it changes, and the node dialog 
 })
 
 await check('Lena of Plant genomics gets the Workflows tab, Tom of Soil microbiome does not', async () => {
-  await open(lena, '/app/compute', 'compute-with-workflows')
-  await open(tom, '/app/compute', 'compute-without-workflows')
-  const lenaSees = await lena.page.getByRole('tab', { name: 'Workflows' }).count()
-  const tomSees = await tom.page.getByRole('tab', { name: 'Workflows' }).count()
+  await open(lena, '/app/compute?tab=monitor', 'compute-with-workflows')
+  await open(tom, '/app/compute?tab=monitor', 'compute-without-workflows')
+  const lenaSees = await lena.page.locator('#monitor-workflows').count()
+  const tomSees = await tom.page.locator('#monitor-workflows').count()
   return (lenaSees === 1 && tomSees === 0) || `Lena ${lenaSees}, Tom ${tomSees}`
 })
 

@@ -110,9 +110,9 @@ async function api(token, path, { node = 'n1', ...init } = {}) {
 
 /** Opens the builder from "New applet" on the Applets tab. */
 async function openBuilder(session) {
-  await session.page.goto(`${base}/app/compute?tab=applets`)
+  await session.page.goto(`${base}/app/compute?tab=catalog`)
   await session.settle()
-  await session.page.locator('[data-applets-new]').click()
+  await session.page.locator('[data-create="applet"]').click()
   await session.page.waitForURL(/\/app\/compute\/applets\/new$/)
   await session.settle()
 }
@@ -481,9 +481,9 @@ try {
   const reader = await signIn(browser, 'Lena Fischer', { reader: true })
   sessions.push(reader)
   await attempt('a member who may not create', async () => {
-    await reader.page.goto(`${base}/app/compute?tab=applets`)
+    await reader.page.goto(`${base}/app/compute?tab=catalog`)
     await reader.settle()
-    step('sees no New applet', (await reader.page.locator('[data-applets-new]').count()) === 0)
+    step('sees no New applet', (await reader.page.locator('[data-create="applet"]').count()) === 0)
     await reader.page.goto(`${base}/app/compute/applets/new`)
     await reader.settle()
     await shot(reader, 'new')

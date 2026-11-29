@@ -200,8 +200,8 @@ async function lifecycle(session, path) {
   await menu()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   const deleted = await answerOf(session, /\/compute\/automations\/[^/]+$/, 'DELETE', () => dialog(page).getByRole('button', { name: 'Delete' }).click())
-  await page.waitForURL(/tab=workflows/).catch(() => {})
-  step('a member deletes it and lands on the list', deleted?.status() === 204 && page.url().includes('tab=workflows'), deleted ? String(deleted.status()) : 'no request')
+  await page.waitForURL(/#monitor-workflows/).catch(() => {})
+  step('a member deletes it and lands on the list', deleted?.status() === 204 && page.url().includes('#monitor-workflows'), deleted ? String(deleted.status()) : 'no request')
 }
 
 async function readOnly(session, workflowId) {

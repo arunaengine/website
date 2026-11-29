@@ -111,7 +111,7 @@ async function runsList(session, label) {
   await page.getByRole('menuitemcheckbox', { name: /Skipped/ }).click()
   await page.keyboard.press('Escape')
   await session.idle()
-  const states = await page.locator('tbody tr').evaluateAll((rows) => rows.map((entry) => entry.getAttribute('data-start-run')))
+  const states = await page.locator('#monitor-runs tbody tr').evaluateAll((rows) => rows.map((entry) => entry.getAttribute('data-start-run')))
   await shot(session, `${label}-runs-skipped`)
   step(`${label} filters the runs to skipped starts`, states.length > 0 && states.every((state) => state === 'skipped'), states.join(', '))
 }

@@ -138,13 +138,13 @@ try {
   const number = (await numberOf(page, 'Failed runs').innerText()).trim()
 
   // The runs list of the Compute page, filtered to failed, counts the same runs of the group.
-  await page.goto(`${base}/app/compute`)
+  await page.goto(`${base}/app/compute?tab=monitor`)
   await lena.settle()
   await page.getByRole('button', { name: /^State:/ }).click()
   await page.getByRole('menuitemcheckbox', { name: /^Failed/ }).click()
   await page.keyboard.press('Escape')
   await lena.settle()
-  const listed = await page.locator('table tbody tr').filter({ hasText: 'Plant genomics' }).count()
+  const listed = await page.locator('#monitor-runs tbody tr').count()
   step('a Number of failed runs shows the count of the runs list filtered to failed', number === String(listed), `Number ${number}, runs list ${listed}`)
 
   // ---- A Table of a TSV file of a bucket ----

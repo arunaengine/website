@@ -148,10 +148,10 @@ async function asReader(session) {
     return offers(session, [/^Download$/, /^Set as my default$/], [/^Edit$/, /^Make public$/, /^Delete$/, /^New profile$/])
   })
   await act(session, label, 'finds no New menu in Compute and no New notebook', async () => {
-    await open(session, '/app/compute')
-    if (!(await offers(session, [], [/^New$/]))) return false
-    await open(session, '/app/compute?tab=notebooks')
-    return offers(session, [/^Open notebook$/], [/^New notebook$/])
+    await open(session, '/app/compute?tab=catalog')
+    if (!(await offers(session, [], [/^Create notebook/]))) return false
+    await open(session, '/app/compute?tab=catalog&kind=notebook')
+    return offers(session, [/^More for the Catalog$/], [/^Create notebook/])
   })
   await act(session, label, 'opens a notebook read only', async () => {
     await open(session, `/app/notebooks/${plant.name}/notebooks/expression-check.ipynb?group=${plant.group}`)
@@ -211,8 +211,8 @@ async function asWriter(session, label) {
     return offers(session, [/^New profile$/], [])
   })
   await act(session, label, 'keeps the New menu of Compute and New notebook', async () => {
-    await open(session, '/app/compute?tab=notebooks')
-    return offers(session, [/^New$/, /^New notebook$/], [])
+    await open(session, '/app/compute?tab=catalog&kind=notebook')
+    return offers(session, [/^Create notebook/], [])
   })
   await act(session, label, 'keeps a notebook editable', async () => {
     await open(session, `/app/notebooks/${plant.name}/notebooks/expression-check.ipynb?group=${plant.group}`)
@@ -237,7 +237,7 @@ async function runWithoutNode(session, label) {
   const { page } = session
   await act(session, label, 'opens a workflow run by an address without its node', async () => {
     if (!runId) {
-      await open(session, '/app/compute')
+      await open(session, '/app/compute?tab=monitor')
       await main(session).getByRole('button', { name: 'RNA-seq counts', exact: true }).first().click()
       await page.waitForURL(/\/compute\/workflow-runs\/[^?]+\?node=/)
       runId = new URL(page.url()).pathname.split('/').pop()
