@@ -1,6 +1,13 @@
 // What a set of workflow files says before the node checks it: the entry file, its language by
 // name and a name for the import. The node's check decides; these only fill the form.
-import type { WorkflowLanguage } from '@/lib/api/workflows'
+import type { SourceFile, WorkflowLanguage } from '@/lib/api/workflows'
+
+/** Files chosen on this computer, with the entry file and the language chosen for them. */
+export interface PickedFiles {
+  files: (SourceFile & { size: number })[]
+  entry: string
+  language: string
+}
 
 // Entry files the node looks for first, in this order, at the top of the folder.
 const KNOWN_ENTRIES = ['main.nf', 'Snakefile', 'workflow/Snakefile', 'main.wdl', 'workflow.cwl', 'workflow.ga', 'workflow.uwe.yaml']
