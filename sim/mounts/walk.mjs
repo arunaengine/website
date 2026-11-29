@@ -91,14 +91,17 @@ async function openMount(session, bucket) {
   return dialog(session, /Mount as folder/)
 }
 
-/** A key of the bucket's node made from the dialog; its secret shows once and is not printed here. */
+/** A key of the bucket's node made from the dialog, by its access key id; its secret shows once and is not printed here. */
 async function createKey(session, name) {
   await session.page.getByRole('button', { name: /^Create a key$/ }).first().click()
   const made = dialog(session, /Create a key/)
   await made.getByLabel('Key name').fill(name)
+  const answer = session.page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/access/credentials'))
   await made.getByRole('button', { name: /^Create key$/ }).click()
+  const { access_key_id: id } = await (await answer).json()
   await made.waitFor({ state: 'detached' })
   await session.settle()
+  return id
 }
 
 /** An Ed25519 key of a pretend computer, signed over the enrollment text the dialog shows. */
@@ -117,7 +120,7 @@ async function mountsAsMember(session, bucket) {
   const mount = await openMount(session, bucket)
   await act(session, label, 'sees the SMB steps on Windows after making a key of the bucket node', async () => {
     await mount.getByRole('button', { name: 'Windows', exact: true }).click()
-    await createKey(session, 'Walk laptop')
+    session.keyId = await createKey(session, 'Walk laptop')
     const text = await mount.innerText()
     return text.includes('Direct SMB') && text.includes('Copy the secret now') && /net use Z: \\\\.+\\/.test(text) && !text.includes('Aruna CLI')
   })
@@ -179,8 +182,9 @@ async function accessAsMember(session, bucket) {
   })
   await act(session, label, 'sees the key of the bucket node with its Node column and revokes it there', async () => {
     const keys = page.locator('section[aria-labelledby="s3-keys-heading"]')
-    const row = keys.getByRole('row').filter({ hasText: nodeName }).filter({ hasText: 'Key' }).first()
-    if (!(await seen(keys.getByRole('columnheader', { name: 'Node' })))) return false
+    // The key this walk made; the node's other rows of this person, like expired keys, are not it.
+    const row = keys.getByRole('row').filter({ hasText: session.keyId }).filter({ hasText: nodeName })
+    if (!session.keyId || !(await seen(keys.getByRole('columnheader', { name: 'Node' }))) || !(await seen(row))) return false
     const before = session.calls.length
     await row.getByRole('button', { name: /Revoke/ }).click()
     await session.settle()
