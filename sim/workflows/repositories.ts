@@ -36,6 +36,14 @@ const UNREACHABLE = new Set(['git.unreachable.example.org'])
 const BLOCKED = new Set(['git.lab.internal', 'localhost'])
 const ENTRIES = ['main.nf', 'Snakefile', 'workflow/Snakefile', 'workflow.uwe.yaml', 'workflow.wir.json']
 
+/** The named entry file, the only file, or the one standard entry file (import.rs infer_entrypoint). */
+export function inferEntry(files: SourceFile[], explicit?: string): string {
+  if (explicit) return explicit
+  if (files.length === 1) return files[0]!.path
+  const found = ENTRIES.filter((entry) => files.some((file) => file.path === entry))
+  return found.length === 1 ? found[0]! : refuse(400, 'name the entry file of a workflow with several files')
+}
+
 export interface Fetched {
   files: SourceFile[]
   entrypoint: string
@@ -63,8 +71,7 @@ export function fetchRepository(git: { url: string; revision?: string; path?: st
   const files = repository.files.filter((file) => file.path.startsWith(folder)).map((file) => ({ ...file, path: file.path.slice(folder.length) }))
   const size = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0) + (repository.extraBytes ?? 0)
   if (size > LIMIT) refuse(400, `the files hold ${size} bytes, above the limit of ${LIMIT}`)
-  const found = ENTRIES.filter((entry) => files.some((file) => file.path === entry))
-  const entrypoint = git.entrypoint ?? (files.length === 1 ? files[0]!.path : found.length === 1 ? found[0]! : refuse(400, 'name the entry file of a workflow with several files'))
+  const entrypoint = inferEntry(files, git.entrypoint)
   if (!files.some((file) => file.path === entrypoint)) refuse(400, `the entry file ${entrypoint} is not among the files`)
   return { files, entrypoint, commit: (hashParts(address, git.revision ?? 'HEAD') >>> 0).toString(16).padStart(8, '0').repeat(5) }
 }

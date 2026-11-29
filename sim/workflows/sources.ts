@@ -6,7 +6,7 @@ import type { Person } from '../world'
 import type { ToolRecord } from './catalog'
 import { inspectComposed, inspectFiles, type Inspection } from './check'
 import { detectLanguage } from './languages'
-import { fetchRepository } from './repositories'
+import { fetchRepository, inferEntry } from './repositories'
 
 export interface SourceBody {
   git?: { url: string; revision?: string; path?: string; entrypoint?: string }
@@ -89,6 +89,5 @@ export function bucketFiles(context: Context, person: Person, objects: NonNullab
     if (!head || head.deleteMarker) refuse(400, `the object ${key}: not found`)
     return { path: key.slice(prefix.length).replace(/^\/+/, '') || key, content: new TextDecoder().decode(state.store.read(head, 0, head.size)) }
   })
-  const entrypoint = objects.entrypoint ?? (files.length === 1 ? files[0]!.path : refuse(400, 'name the entry file of a workflow with several files'))
-  return { files, entrypoint }
+  return { files, entrypoint: inferEntry(files, objects.entrypoint) }
 }

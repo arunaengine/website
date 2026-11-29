@@ -51,6 +51,10 @@ describe('a bucket source the node reads', () => {
     const objects = { bucket: bucket.name, prefix: 'flows/', node_id: holder }
     const checked = await answer<{ check: { ok: boolean } }>(sim, '/compute/workflows/validate', { token: lena, node: 'n2', ...post({ language: 'snakemake', group_id: plant, objects }) })
     expect(checked.status).toBe(200)
+    sim.state.store.put(bucket, 'flows/README.md', new TextEncoder().encode('# Flows\n'), 'text/plain', 'test')
+    const found = await answer<{ workflow_id: string }>(sim, '/compute/workflows', { token: lena, node: 'n2', ...post({ group_id: plant, name: 'From a bucket', objects }) })
+    expect(found.status).toBe(201)
+    expect((await answer<{ entrypoint: string }>(sim, `/compute/workflows/${found.body.workflow_id}/versions/1`, { token: lena })).body.entrypoint).toBe('Snakefile')
     const elsewhere = await answer(sim, '/compute/workflows/validate', { token: lena, node: 'n1', ...post({ language: 'snakemake', group_id: plant, objects }) })
     expect(elsewhere).toMatchObject({ status: 400, body: { error: 'the bucket is read on the node that holds it; send the import there' } })
   })

@@ -182,8 +182,17 @@ const gitSource = computed<GitSource | null>(() => {
   const entry = kind.value === 'git' ? git.value.entry.trim() : ''
   return { url: gitUrl.value, revision: revision || undefined, path: folder || undefined, entrypoint: entry || undefined }
 })
-// A Git address of no known language: the node finds the language and checks the files when it imports.
+// A Git address or bucket of no known language: the node finds the language and checks the files when it imports.
 const gitUnchecked = computed(() => kind.value === 'git' && Boolean(gitUrl.value) && !into.value && !git.value.language && !languageOf(git.value.entry.trim()))
+const bucketUnchecked = computed(() => kind.value === 'bucket' && Boolean(bucket.value) && !into.value && !bucketSettings.value.language && !languageOf(bucketSettings.value.entry.trim()))
+const unchecked = computed(() => gitUnchecked.value || bucketUnchecked.value)
+// The bucket's node reads the files, so the check and the import go to that node.
+const bucketHolder = computed(() => (bucket.value && !isLocalNode(bucket.value.nodeId) ? bucket.value.nodeId : null))
+const objectsSource = computed(() => {
+  if (!bucket.value) return null
+  const settings = bucketSettings.value
+  return { objects: { bucket: bucket.value.bucket, prefix: settings.prefix.trim() || undefined, entrypoint: settings.entry.trim() || undefined, node_id: bucket.value.nodeId } }
+})
 
 const uploadBytes = computed(() => (upload.value?.files ?? []).reduce((sum, file) => sum + file.size, 0))
 
@@ -218,6 +227,7 @@ onBeforeUnmount(stale)
 
 const readyToCheck = computed(() => {
   if (kind.value === 'nfcore' || kind.value === 'git') return Boolean(gitUrl.value)
+  if (kind.value === 'bucket') return Boolean(bucket.value)
   return kind.value === 'files' && Boolean(upload.value?.files.length)
 })
 
@@ -261,6 +271,12 @@ async function check() {
       if (checkError.value) return
       wanted = kind.value === 'nfcore' ? 'nextflow' : git.value.language || languageOf(entry) || ''
       source = { git: gitSource.value }
+    } else if (objectsSource.value) {
+      entry = objectsSource.value.objects.entrypoint ?? ''
+      checkError.value = otherLanguage(entry)
+      if (checkError.value) return
+      wanted = bucketSettings.value.language || languageOf(entry) || ''
+      source = objectsSource.value
     } else {
       const picked = upload.value!
       if (uploadBytes.value > MAX_SOURCE_BYTES) {
@@ -284,7 +300,7 @@ async function check() {
     }
     const language = wanted as WorkflowLanguage
     reading.value = { phase: 'checking' }
-    const client = await nodeClientReady(null, epoch)
+    const client = await nodeClientReady('objects' in source ? bucketHolder.value : null, epoch)
     const answer = await validateWorkflow({ language, group_id: group, ...checking }, client, own.signal)
     if (!current()) return
     const steps = (answer.graph?.nodes ?? []).filter((node) => node.kind === 'step' || node.kind === 'subworkflow').map((node) => node.label)
@@ -361,23 +377,18 @@ function typeName(value: string) {
 }
 
 // ---- Import: sent once. An answer that does not come is unknown and never sent again by itself. ----
-const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (kind.value === 'bucket' ? Boolean(bucket.value) : checked.value?.ok === true || gitUnchecked.value))
+const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (checked.value?.ok === true || unchecked.value))
 const saving = ref(false)
 const saveError = ref<string | null>(null)
 const done = ref<ImportDone | null>(null)
 const lost = ref<{ name: string; workflowId: string | null } | null>(null)
 
 function sourceBody(): { source: WorkflowSource; language?: WorkflowLanguage; holder: string | null } | null {
-  if (kind.value === 'bucket') {
-    if (!bucket.value) return null
-    const settings = bucketSettings.value
-    const holder = isLocalNode(bucket.value.nodeId) ? null : bucket.value.nodeId
-    const source = { objects: { bucket: bucket.value.bucket, prefix: settings.prefix.trim() || undefined, entrypoint: settings.entry.trim() || undefined } }
-    return { source, language: (settings.language || undefined) as WorkflowLanguage | undefined, holder }
-  }
   const result = checked.value
-  if (!result && gitUnchecked.value && gitSource.value) return { source: { git: gitSource.value }, holder: null }
-  return result ? { source: result.source, language: result.language, holder: null } : null
+  const holder = kind.value === 'bucket' ? bucketHolder.value : null
+  if (!result && gitUnchecked.value && gitSource.value) return { source: { git: gitSource.value }, holder }
+  if (!result && bucketUnchecked.value && objectsSource.value) return { source: objectsSource.value, holder }
+  return result ? { source: result.source, language: result.language, holder } : null
 }
 
 function fromText(created: WorkflowCreated): { from: string; link: string | null } {
@@ -520,7 +531,7 @@ const intoDetails = computed(() => [
             <div v-else class="space-y-3">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">Files in a bucket</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">Workflow files that are already stored. The node that holds the bucket reads and checks them when you import.</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">Workflow files that are already stored. The node that holds the bucket reads and checks them, and takes the import.</p>
               </div>
               <div class="flex flex-wrap items-center gap-3 text-xs">
                 <template v-if="bucket">
@@ -541,37 +552,34 @@ const intoDetails = computed(() => [
         <section class="space-y-3">
           <SectionHeading title="The node's check" :icon="CheckCheck" />
           <div class="surface space-y-4 p-5">
-            <p v-if="kind === 'bucket'" class="text-xs text-muted-foreground">The node checks the files of a bucket when it imports them. Nothing to check here first.</p>
-            <template v-else>
-              <div class="flex flex-wrap items-center gap-3">
-                <Button v-if="mayImport && !gitUnchecked" variant="outline" size="sm" :disabled="!readyToCheck || Boolean(reading)" @click="check"><Spinner v-if="reading" class="size-3.5" /> Check</Button>
-                <span class="text-xs" data-check-state>
-                  <span v-if="checked?.ok" class="text-emerald-700 dark:text-emerald-300">Ready to import</span>
-                  <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
-                  <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
-                </span>
-              </div>
-              <div v-if="reading" class="space-y-2 text-xs" data-reading>
-                <p class="text-muted-foreground">{{ gitUrl ? 'The node fetches the repository and checks it…' : 'The node checks the files…' }}</p>
-              </div>
-              <Notice v-if="checkError" tone="error" data-check-error>{{ checkError }}</Notice>
-              <Button v-if="gitUnknown" variant="outline" size="sm" @click="kind = 'files'">Upload files instead</Button>
-              <template v-if="checked">
-                <DetailList :items="[{ label: 'Language', value: languageLabel(checked.language) }, ...(checked.entry ? [{ label: 'Entry file', value: checked.entry, mono: true }] : [])]" />
-                <ul v-if="checked.diagnostics.length" class="space-y-1 text-xs">
-                  <li v-for="(entry, index) in checked.diagnostics" :key="index" :class="entry.severity === 'error' ? 'text-destructive' : 'text-muted-foreground'">
-                    {{ entry.message }}<span v-if="where(entry)" class="text-muted-foreground"> ({{ where(entry) }})</span>
-                  </li>
+            <div class="flex flex-wrap items-center gap-3">
+              <Button v-if="mayImport && !unchecked" variant="outline" size="sm" :disabled="!readyToCheck || Boolean(reading)" @click="check"><Spinner v-if="reading" class="size-3.5" /> Check</Button>
+              <span class="text-xs" data-check-state>
+                <span v-if="checked?.ok" class="text-emerald-700 dark:text-emerald-300">Ready to import</span>
+                <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
+                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
+              </span>
+            </div>
+            <div v-if="reading" class="space-y-2 text-xs" data-reading>
+              <p class="text-muted-foreground">{{ gitUrl ? 'The node fetches the repository and checks it…' : kind === 'bucket' ? 'The node reads the files in the bucket and checks them…' : 'The node checks the files…' }}</p>
+            </div>
+            <Notice v-if="checkError" tone="error" data-check-error>{{ checkError }}</Notice>
+            <Button v-if="gitUnknown" variant="outline" size="sm" @click="kind = 'files'">Upload files instead</Button>
+            <template v-if="checked">
+              <DetailList :items="[{ label: 'Language', value: languageLabel(checked.language) }, ...(checked.entry ? [{ label: 'Entry file', value: checked.entry, mono: true }] : [])]" />
+              <ul v-if="checked.diagnostics.length" class="space-y-1 text-xs">
+                <li v-for="(entry, index) in checked.diagnostics" :key="index" :class="entry.severity === 'error' ? 'text-destructive' : 'text-muted-foreground'">
+                  {{ entry.message }}<span v-if="where(entry)" class="text-muted-foreground"> ({{ where(entry) }})</span>
+                </li>
+              </ul>
+              <div v-if="steps.length" class="overflow-hidden rounded-md border border-border">
+                <p class="border-b border-border px-3 py-2 text-xs font-medium text-foreground">Steps found</p>
+                <ul class="divide-y divide-border text-xs">
+                  <li v-for="step in stepPager.shown.value" :key="step" class="truncate px-3 py-1.5">{{ step }}</li>
                 </ul>
-                <div v-if="steps.length" class="overflow-hidden rounded-md border border-border">
-                  <p class="border-b border-border px-3 py-2 text-xs font-medium text-foreground">Steps found</p>
-                  <ul class="divide-y divide-border text-xs">
-                    <li v-for="step in stepPager.shown.value" :key="step" class="truncate px-3 py-1.5">{{ step }}</li>
-                  </ul>
-                  <ListPager v-if="stepPager.paged.value" v-model:page="stepPager.page.value" v-model:page-size="stepPager.pageSize.value" :total="stepPager.total.value" class="border-t border-border" />
-                </div>
-                <p v-if="checked.ok && checked.language !== 'uwe'" class="text-xs text-muted-foreground">{{ languageLabel(checked.language) }} may run more steps than the node finds before a run. The Studio shows its steps and does not change them.</p>
-              </template>
+                <ListPager v-if="stepPager.paged.value" v-model:page="stepPager.page.value" v-model:page-size="stepPager.pageSize.value" :total="stepPager.total.value" class="border-t border-border" />
+              </div>
+              <p v-if="checked.ok && checked.language !== 'uwe'" class="text-xs text-muted-foreground">{{ languageLabel(checked.language) }} may run more steps than the node finds before a run. The Studio shows its steps and does not change them.</p>
             </template>
           </div>
         </section>
@@ -589,7 +597,7 @@ const intoDetails = computed(() => [
             <div class="flex flex-wrap items-center gap-2">
               <Button size="sm" :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> {{ nextVersion ? `Import version ${nextVersion}` : 'Import version' }}</Button>
               <Button variant="outline" size="sm" as-child><RouterLink :to="backTo">Cancel</RouterLink></Button>
-              <span class="text-xs text-muted-foreground">{{ ready ? '' : kind !== 'bucket' && !checked?.ok ? 'Import is possible after a passing check.' : 'Choose a bucket first.' }}</span>
+              <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket first.' : 'Import is possible after a passing check.' }}</span>
             </div>
           </div>
         </section>
@@ -615,7 +623,7 @@ const intoDetails = computed(() => [
               <template v-if="mayImport">
                 <Button size="sm" :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> Import</Button>
                 <Button variant="outline" size="sm" as-child><RouterLink :to="backToList">Cancel</RouterLink></Button>
-                <span class="text-xs text-muted-foreground">{{ ready ? '' : kind !== 'bucket' && !checked?.ok ? 'Import is possible after a passing check.' : kind === 'bucket' && !bucket ? 'Choose a bucket first.' : 'Give it a name.' }}</span>
+                <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket first.' : !checked?.ok && !unchecked ? 'Import is possible after a passing check.' : 'Give it a name.' }}</span>
               </template>
               <Button v-else variant="outline" size="sm" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
             </div>

@@ -172,23 +172,44 @@ async function importFiles(session, label) {
   step(`${label} imports uploaded files`, answer.status() === 201, String(answer.status()))
 }
 
+const isPost = (path) => (response) => new URL(response.url()).pathname.endsWith(path) && response.request().method() === 'POST'
+
 async function importBucket(session, label) {
   await open(session, `${label}-bucket`, '?source=bucket')
   const { page } = session
   await page.getByRole('button', { name: 'Choose bucket' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /plant-genomics-raw/ }).first().click()
   await page.getByPlaceholder('workflows/rnaseq/').fill('workflows/rnaseq-quant/')
-  await page.getByPlaceholder('Found from the files').fill('main.nf')
   await session.idle()
+  // No language and no entry file: the node finds both and checks the files when it imports.
+  const told = await page.getByText('The node reads the files and checks them when you import.', { exact: false }).isVisible()
   await shot(session, `${label}-bucket-chosen`)
-  const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
+  const created = page.waitForResponse(isPost('/compute/workflows'))
   await page.getByRole('button', { name: /^Import$/ }).click()
   const answer = await created
+  const body = JSON.parse(answer.request().postData() ?? '{}')
   // The seeded main.nf of the bucket defines no process, so the node stores it with problems.
   if (answer.status() === 201) await page.getByText(/is imported\.|Imported with problems/).waitFor()
   await session.idle()
   await shot(session, `${label}-bucket-imported`)
-  step(`${label} imports from a bucket`, answer.status() === 201, `${answer.status()} ${answer.status() === 201 ? '' : await answer.text()}`)
+  const holder = answer.url().includes('/__sim/nodes/') ? answer.url().split('/__sim/nodes/')[1].split('/')[0] : 'n1'
+  step(`${label} imports from a bucket through the node that holds it`, told && answer.status() === 201 && body.objects?.node_id && !body.upload, `${answer.status()}, sent to ${holder}, node_id ${body.objects?.node_id}`)
+
+  // With an entry file the language is known: the holder of the bucket reads and checks the files first.
+  await open(session, `${label}-bucket-check`, '?source=bucket')
+  await page.getByRole('button', { name: 'Choose bucket' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /plant-genomics-raw/ }).first().click()
+  await page.getByPlaceholder('workflows/rnaseq/').fill('workflows/rnaseq-quant/')
+  await page.getByPlaceholder('Found from the files').fill('main.nf')
+  const checked = page.waitForResponse(isPost('/compute/workflows/validate'))
+  await page.getByRole('button', { name: /^Check$/ }).click()
+  const check = await checked
+  const sent = JSON.parse(check.request().postData() ?? '{}')
+  await page.getByText(/^(Ready to import|Cannot be imported)$/).waitFor()
+  await session.idle()
+  await shot(session, `${label}-bucket-checked`)
+  const same = check.url().includes(`/__sim/nodes/${holder}/`) || (holder === 'n1' && !check.url().includes('/__sim/nodes/'))
+  step(`${label} has the bucket's node read and check the files`, check.status() === 200 && same && sent.objects?.entrypoint === 'main.nf' && !sent.files, `${check.status()}, ${JSON.stringify(sent.objects)}`)
 }
 
 async function importGithub(session, label) {
