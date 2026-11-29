@@ -29,10 +29,14 @@ const pipeline = { name: 'nf-core/demo', repo: 'demo', description: 'A small dem
 const releaseFor: unknown[] = []
 const ReleasePicker = defineComponent({
   props: { repository: Object, label: String, modelValue: String },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'reading'],
   setup: (props, { emit }) => () => {
     releaseFor.push(props.repository)
-    return h('button', { onClick: () => emit('update:modelValue', '1.2.0') }, `Choose release of ${props.label}`)
+    return h('div', [
+      h('button', { onClick: () => emit('update:modelValue', '1.2.0') }, `Choose release of ${props.label}`),
+      h('button', { onClick: () => emit('reading', true) }, `Start reading ${props.label}`),
+      h('button', { onClick: () => { emit('update:modelValue', '1.2.0'); emit('reading', false) } }, `Finish reading ${props.label}`),
+    ])
   },
 })
 const NfcorePicker = defineComponent({ emits: ['pick'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('pick', pipeline) }, 'Pick demo') })
@@ -161,6 +165,20 @@ describe('importing from a GitHub repository', () => {
     expect(listFiles).toHaveBeenCalledWith({ owner: 'nf-core', repo: 'demo' }, '1.2.0', '', fetch, expect.any(AbortSignal))
     expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('nf-core/demo')
     expect(element(root, (node) => node.props.placeholder === 'Not stated').props.value).toBe('A small demo pipeline.')
+  })
+
+  it('runs a check asked while the releases are read once they are in, for the release then chosen', async () => {
+    const { root } = await mountApp(View)
+    await click(button(root, 'Pick demo'))
+    await click(button(root, 'Start reading Release of nf-core/demo'))
+    await click(button(root, 'Check'))
+    await flush()
+    expect(listFiles).not.toHaveBeenCalled()
+    await click(button(root, 'Finish reading Release of nf-core/demo'))
+    await flush()
+    expect(listFiles).toHaveBeenCalledTimes(1)
+    expect(listFiles).toHaveBeenCalledWith({ owner: 'nf-core', repo: 'demo' }, '1.2.0', '', fetch, expect.any(AbortSignal))
+    expect(text(root)).toContain('Ready to import')
   })
 
   it('shows a refusal of GitHub as it is and fetches nothing more', async () => {

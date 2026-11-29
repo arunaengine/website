@@ -197,8 +197,25 @@ const readyToCheck = computed(() => {
   return kind.value === 'files' && Boolean(upload.value?.files.length)
 })
 
+// A check asked while the releases are read runs once they are in, for the release then chosen.
+const releasesReading = ref(false)
+let checkAsked = false
+watch(releasesReading, (running) => {
+  if (running || !checkAsked) return
+  checkAsked = false
+  void check()
+})
+watch(kind, () => {
+  checkAsked = false
+  releasesReading.value = false
+})
+
 async function check() {
   if (!readyToCheck.value || !mayImport.value) return
+  if (releasesReading.value) {
+    checkAsked = true
+    return
+  }
   stale()
   const id = generation
   const epoch = sessionEpoch.value
@@ -445,7 +462,7 @@ const intoDetails = computed(() => [
                 <NfcorePicker v-if="mayImport" :picked="pipeline?.name ?? ''" @pick="(next: Pipeline) => (pipeline = next)" />
               </KeepAlive>
               <div v-if="pipeline" class="grid gap-3 sm:grid-cols-2">
-                <ReleasePicker v-if="mayImport" v-model="nfRevision" :repository="repository" :label="`Release of ${pipeline.name}`" />
+                <ReleasePicker v-if="mayImport" v-model="nfRevision" :repository="repository" :label="`Release of ${pipeline.name}`" @reading="(running: boolean) => (releasesReading = running)" />
                 <div class="space-y-1 text-xs">
                   <span class="font-medium text-foreground">Repository</span>
                   <ExternalLink :href="`https://github.com/${pipeline.name}`" :label="`github.com/${pipeline.name}`" :show-icon="false" class="block text-sm" />
@@ -465,7 +482,7 @@ const intoDetails = computed(() => [
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" @change="leaveAddress" /></label>
-                <ReleasePicker v-if="mayImport && repository" v-model="git.revision" :repository="gitRead" label="Release" />
+                <ReleasePicker v-if="mayImport && repository" v-model="git.revision" :repository="gitRead" label="Release" @reading="(running: boolean) => (releasesReading = running)" />
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="git.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
               </div>
               <Notice v-if="otherHost" tone="info" data-needs-node>The portal reads public GitHub repositories only, and this node does not fetch from {{ otherHost }} yet. Download the files and choose Upload files.</Notice>

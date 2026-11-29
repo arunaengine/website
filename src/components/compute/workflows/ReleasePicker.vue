@@ -10,7 +10,8 @@ import { listReleases, type Release, type Repository } from '@/lib/workflows/git
 import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{ repository: Repository | null; label: string; modelValue: string }>()
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
+// `reading` tells the page a read is running, so a check waits for the release it picks.
+const emit = defineEmits<{ (e: 'update:modelValue', value: string): void; (e: 'reading', running: boolean): void }>()
 
 // Git refs cannot hold a colon, so this never names a release.
 const OTHER = ':other'
@@ -27,6 +28,7 @@ async function load(where: Repository | null) {
   emit('update:modelValue', '')
   if (!where) return
   const own = (controller = new AbortController())
+  emit('reading', true)
   try {
     const found = await listReleases(where, fetch, own.signal)
     if (own !== controller) return
@@ -35,10 +37,15 @@ async function load(where: Repository | null) {
     if (newest) choose(newest.tag)
   } catch (cause) {
     if (own === controller && !own.signal.aborted) failed.value = errorMessage(cause)
+  } finally {
+    if (own === controller) emit('reading', false)
   }
 }
 watch(() => (props.repository ? `${props.repository.owner}/${props.repository.repo}` : ''), () => void load(props.repository), { immediate: true })
-onBeforeUnmount(() => controller?.abort())
+onBeforeUnmount(() => {
+  controller?.abort()
+  emit('reading', false)
+})
 
 function choose(value: string) {
   choice.value = value
