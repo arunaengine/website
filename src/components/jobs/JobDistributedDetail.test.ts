@@ -1650,7 +1650,7 @@ describe('the run facts', () => {
     expect(mounted.errors).toEqual([])
     expect(text).toContain('Duration21m 12s')
     expect(text).toContain('Nodenode-giessen')
-    expect(text).toContain('Resources4\u00a0CPU, 12\u00a0GB')
+    expect(text).toContain('Resources4\u00a0CPU, 11.2\u00a0GiB')
     expect(text).not.toContain('Completed in')
     expect(text).toContain('1.2\u00a0GiB stayed, 300\u00a0MiB moved')
     expect(text).toContain('2 input files, 1.5\u00a0GiB')
