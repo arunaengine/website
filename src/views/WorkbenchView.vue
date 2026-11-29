@@ -13,6 +13,8 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import CatalogTab from '@/components/workbench/CatalogTab.vue'
 import DeskTab from '@/components/workbench/DeskTab.vue'
 import MonitorTab from '@/components/workbench/MonitorTab.vue'
+import { useInProgress } from '@/components/workbench/monitor'
+import Badge from '@/components/ui/Badge.vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRouteTab } from '@/composables/useRouteTab'
@@ -22,6 +24,8 @@ const TABS = ['desk', 'catalog', 'monitor'] as const
 const route = useRoute()
 const tab = useRouteTab(TABS, 'desk')
 const { myGroups } = useAruna()
+// A small green count of what is in progress; nothing while that is none or not known.
+const inProgress = useInProgress(computed(() => activeGroupId.value ?? ''))
 
 const description = computed(() => {
   const group = myGroups.value.find((entry) => entry.id === activeGroupId.value)?.name
@@ -47,7 +51,7 @@ const description = computed(() => {
             <TabsList aria-label="Workbench">
               <TabsTrigger value="desk"><LayoutDashboard class="size-4" aria-hidden="true" />Desk</TabsTrigger>
               <TabsTrigger value="catalog"><Library class="size-4" aria-hidden="true" />Catalog</TabsTrigger>
-              <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor</TabsTrigger>
+              <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} in progress`" :aria-label="`${inProgress} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
             </TabsList>
             <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
             <div id="workbench-tools" class="flex flex-wrap items-center gap-2" />
