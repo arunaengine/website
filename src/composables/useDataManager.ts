@@ -45,6 +45,7 @@ import { isDesktop } from '@/lib/desktop'
 import type { SyncedFolder } from '@/lib/deviceApi'
 import { parseArunaArn, prefixesOverlap, syncBucketKey } from '@/lib/sync'
 import { dataWatchPathPrefix, s3EndpointNodeId } from '@/lib/watches'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 
 interface BucketSyncInfo {
   outgoing: number
@@ -620,8 +621,8 @@ export function useDataManager() {
   const selection = useBrowserSelection({
     folders: visibleFolders,
     objects: computed(() => visibleObjects.value.filter((object) => !hiddenObjectKeys.value.has(object.key))),
-    canSelectObject: (key) => s3.canWrite(bucket.value, key, remoteNodeId.value),
-    canSelectFolder: (prefix) => s3.canDeletePrefix(bucket.value, prefix, remoteNodeId.value),
+    canSelectObject: (key) => !kindWriteReason.value && s3.canWrite(bucket.value, key, remoteNodeId.value),
+    canSelectFolder: (prefix) => !kindWriteReason.value && s3.canDeletePrefix(bucket.value, prefix, remoteNodeId.value),
   })
   const {
     selectedObjectKeys,
@@ -702,7 +703,7 @@ export function useDataManager() {
   // Deleting the delete marker moves the head back to the newest stored
   // version: the restore is one call and needs no confirmation.
   async function restoreObject(entry: DeletedObjectEntry) {
-    if (!s3.canWrite(bucket.value, entry.key, remoteNodeId.value)) return
+    if (kindWriteReason.value || !s3.canWrite(bucket.value, entry.key, remoteNodeId.value)) return
     restoringKey.value = entry.key
     deletedError.value = null
     try {
@@ -1140,17 +1141,31 @@ export function useDataManager() {
   )
   const publicAccess = usePublicAccess(activeGroupId)
   const currentBindSource = computed(() => bindSourceFor(bucket.value, remoteNodeId.value, activeGroupId.value))
+  // Files are written only to a bucket its node names as ordinary: a table bucket changes through
+  // its Iceberg catalog, and a bucket of no known kind takes no file write either.
+  const tableBuckets = useTableBuckets()
+  watch([bucket, remoteNodeId, activeGroupId], () => tableBuckets.ensure(activeGroupId.value, remoteNodeId.value), { immediate: true })
+  const bucketKind = computed(() => (bucket.value ? tableBuckets.kindOf(bucket.value, activeGroupId.value, remoteNodeId.value) : null))
+  const bucketKindFailure = computed(() => (bucket.value && !bucketKind.value ? tableBuckets.failure(activeGroupId.value, remoteNodeId.value) : null))
+  const kindWriteReason = computed(() => {
+    if (!bucket.value || bucketKind.value === 'ordinary') return null
+    if (bucketKind.value === 'table') return 'A table bucket changes through its Iceberg catalog, not by file.'
+    return bucketKindFailure.value
+      ? 'Whether this bucket holds tables could not be read, so files cannot be changed here.'
+      : 'Checking whether this bucket holds tables.'
+  })
   const canWriteCurrentPrefix = computed(() =>
     Boolean(
       contextReady.value &&
         bucket.value &&
+        !kindWriteReason.value &&
         s3.canWritePrefix(bucket.value, s3Prefix.value, remoteNodeId.value),
     ),
   )
   const writeRestrictionMessage = computed(() =>
     canWriteCurrentPrefix.value
       ? null
-      : 'This session is read-only for the selected bucket or prefix. Upload, create, and delete actions are unavailable.',
+      : kindWriteReason.value ?? 'This session is read-only for the selected bucket or prefix. Upload, create, and delete actions are unavailable.',
   )
 
   // Canonical data watch prefix for the browsed bucket/prefix. It uses the
@@ -1201,6 +1216,7 @@ export function useDataManager() {
   function captureUploadContext(files: File[]): UploadContext | null {
     if (!contextReady.value || !effectiveEndpoint.value || !bucket.value || !activeGroupId.value) return null
     if (
+      kindWriteReason.value ||
       files.some((file) =>
         !s3.canWrite(bucket.value, `${s3Prefix.value}${file.name}`, remoteNodeId.value),
       )
@@ -1626,6 +1642,10 @@ export function useDataManager() {
     download,
     canWriteCurrentPrefix,
     writeRestrictionMessage,
+    bucketKind,
+    bucketKindFailure,
+    kindWriteReason,
+    reloadBucketKind: () => tableBuckets.reload(activeGroupId.value, remoteNodeId.value),
     watchPathPrefix,
     uploadRestrictionError,
     requestUpload,

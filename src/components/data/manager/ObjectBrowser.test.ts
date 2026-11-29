@@ -289,6 +289,16 @@ describe('object browser row actions', () => {
       resetS3Access()
     }
   })
+
+  it('offers no file change in a table bucket, also where the session could write', async () => {
+    const root = await render({ kindWriteReason: ref('A table bucket changes through its Iceberg catalog, not by file.') })
+    const row = element(root, (node) => node.tag === 'tr' && content(node).includes('reads.fastq'))
+
+    for (const label of ['Rename', 'Move to', 'Delete', 'Delete permanently…']) expect(menuLabels(row)).not.toContain(label)
+    const box = element(row, (node) => node.tag === 'input' && node.props.type === 'checkbox')
+    expect(box.props.disabled).toBe(true)
+    expect(box.props.title).toBe('A table bucket changes through its Iceberg catalog, not by file.')
+  })
 })
 
 describe('object browser toolbar', () => {

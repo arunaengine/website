@@ -180,6 +180,7 @@ const {
   setAllListedSelected,
   canWriteCurrentPrefix,
   writeRestrictionMessage,
+  kindWriteReason,
   watchPathPrefix,
   remoteBlocked,
   remoteEndpointMissing,
@@ -364,12 +365,14 @@ const PAGE_SIZE_OPTIONS = computed(() => PAGE_SIZES.filter((size) => size <= 100
   .map((size) => ({ value: String(size), label: String(size) })))
 
 function objectReason(key: string): string | null {
+  if (kindWriteReason.value) return kindWriteReason.value
   return s3.canWrite(bucket.value, key, remoteNodeId.value)
     ? null
     : 'This session cannot delete this file.'
 }
 
 function folderReason(folderPrefix: string): string | null {
+  if (kindWriteReason.value) return kindWriteReason.value
   return s3.canDeletePrefix(bucket.value, folderPrefix, remoteNodeId.value)
     ? null
     : 'This session cannot delete this entire folder.'

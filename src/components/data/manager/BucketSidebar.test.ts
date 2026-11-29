@@ -164,8 +164,10 @@ const InputStub = defineComponent({
 // The table buckets each node names, keyed by group and node, and the nodes asked for them.
 const tableNames = new Map<string, Set<string>>()
 const tablesAsked: string[] = []
+const tableFailures = new Map<string, string>()
 const tableBuckets = {
   ensure: (group: string, node: string | null) => tablesAsked.push(`${group}|${node}`),
+  failure: (group: string, node: string | null) => tableFailures.get(`${group}|${node}`) ?? null,
   kindOf: (name: string, group: string, node: string | null) => {
     const names = tableNames.get(`${group}|${node}`)
     return names ? (names.has(name) ? 'table' : 'ordinary') : null
@@ -1138,10 +1140,27 @@ describe('Bucket sidebar sections', () => {
       await flush()
 
       expect(nodes(root).filter((node) => node.props['data-testid'] === 'table-icon').map((node) => content(node))).toEqual(['lake holds tables'])
+      expect(content(root)).not.toContain('Table buckets are not told apart')
       // Earlier tests leave their lists mounted, so only this list's nodes are looked for.
       expect(tablesAsked).toEqual(expect.arrayContaining(['g1|node-2', 'g1|node-3']))
     } finally {
       tableNames.clear()
+      allBuckets.hits.value = []
+    }
+  })
+
+  it('names the nodes whose table buckets could not be read', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [{ bucket: 'raw', node_id: 'node-3', group_id: 'g1' }]
+    tableFailures.set('g1|node-3', 'node-3 did not answer')
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
+      await flush()
+
+      expect(content(root)).toContain('Table buckets are not told apart on name-node-3: the node did not name them.')
+      expect(nodes(root).some((node) => node.props['data-testid'] === 'table-icon')).toBe(false)
+    } finally {
+      tableFailures.clear()
       allBuckets.hits.value = []
     }
   })

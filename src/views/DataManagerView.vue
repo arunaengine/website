@@ -113,6 +113,9 @@ const {
   onDeleteCompleted,
   refreshSpinning,
   onRefresh,
+  bucketKind,
+  bucketKindFailure,
+  reloadBucketKind,
 } = manager
 
 // The content width sets the layout, as the app's sidebar takes its part of the window. Below
@@ -330,10 +333,14 @@ const storedBucket = computed(() => distribution.view.value ?? undefined)
 const spreadNodes = computed(() => storedBucket.value?.members.map((member) => member.nodeId) ?? [])
 // The nodes named next to the bucket name: every node of a spread bucket, else its one node.
 const headerNodes = computed(() => (spreadNodes.value.length > 1 ? spreadNodes.value : requiredNodeId.value ? [requiredNodeId.value] : []))
-// A table bucket holds Iceberg tables: the node that holds it names it as one.
+// A table bucket holds Iceberg tables: the node that holds it names it as one. A refresh reads
+// the kinds of every listed node again, as it reads the bucket lists.
 const tableBuckets = useTableBuckets()
-watch([bucket, remoteNodeId, activeGroupId], () => tableBuckets.ensure(activeGroupId.value, remoteNodeId.value), { immediate: true })
-const tableBucket = computed(() => Boolean(bucket.value) && tableBuckets.kindOf(bucket.value, activeGroupId.value, remoteNodeId.value) === 'table')
+const tableBucket = computed(() => bucketKind.value === 'table')
+function refreshAll() {
+  onRefresh()
+  void tableBuckets.reloadAll()
+}
 const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border-subtle px-2 py-0.5 font-sans text-xs font-normal tracking-normal text-muted-foreground hover:border-primary/40 hover:text-foreground'
 const bucketSetId = computed(() => distribution.view.value?.live?.setId ?? (distribution.state.value === 'ordinary' ? null : undefined))
 // The picker stands in for the list wherever the list itself would show.
@@ -466,7 +473,7 @@ async function createFolder() {
       </template>
       <template #description>{{ headerDescription }}</template>
       <template #actions>
-        <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="onRefresh" />
+        <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="refreshAll" />
       </template>
     </PageHeader>
 
@@ -575,6 +582,10 @@ async function createFolder() {
         >
           <template #header>
             <DistributionBanner v-if="storedBucket" :bucket="storedBucket" />
+            <Notice v-if="bucketKindFailure" tone="warning" class="flex flex-wrap items-center justify-between gap-2">
+              <span>Whether this bucket holds tables could not be read: {{ bucketKindFailure }}</span>
+              <Button variant="outline" size="sm" @click="reloadBucketKind()">Retry</Button>
+            </Notice>
             <TableBucketPanel v-if="tableBucket && !notebooksView" :bucket="bucket" :node-id="remoteNodeId" :group-id="activeGroupId" />
           </template>
           <UploadPanel :manager="manager" />

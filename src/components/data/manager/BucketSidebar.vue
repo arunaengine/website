@@ -241,6 +241,10 @@ const rowTable = (row: AllRow) => !row.hit?.set_id && tableBuckets.kindOf(row.bu
 watch(allRows, (rows) => {
   for (const row of rows) if (!row.hit?.set_id) tableBuckets.ensure(rowGroup(row), row.hit?.node_id ?? row.nodeId)
 }, { immediate: true })
+// The nodes whose table buckets could not be read, so their rows have no known kind.
+const kindFailures = computed(() => [...new Set(allRows.value
+  .filter((row) => !row.hit?.set_id && tableBuckets.failure(rowGroup(row), row.hit?.node_id ?? row.nodeId))
+  .map((row) => realmNodes.displayName(row.hit?.node_id ?? row.nodeId ?? realmNodes.localNodeId.value ?? '')))])
 // The nodes the listed rows are on, for the node filter.
 const filterNodes = computed(() => [...new Set(all.hits.value.flatMap((hit) => hit.nodes))]
   .sort((a, b) => realmNodes.displayName(a).localeCompare(realmNodes.displayName(b))))
@@ -651,6 +655,9 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
         <p v-else-if="!all.loading.value && !checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">
           {{ !activeFilters.length ? 'No buckets found.' : inPlaceOn && hasNextPage ? 'No bucket on this page matches.' : 'No bucket matches.' }}
           <button v-if="activeFilters.length" type="button" class="text-primary hover:underline" @click="clearFilters">Clear filters</button>
+        </p>
+        <p v-if="kindFailures.length" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
+          Table buckets are not told apart on {{ kindFailures.join(', ') }}: the node did not name them.
         </p>
         <p v-if="all.failedNodes.value" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
           {{ all.failedNodes.value }} {{ all.failedNodes.value === 1 ? 'node' : 'nodes' }} did not answer.
