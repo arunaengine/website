@@ -188,3 +188,18 @@ export function plotNotes(plot: Plot): string[] {
     plot.marks.length < plot.plotted ? `${formatCount(plot.marks.length)} of ${rows(plot.plotted)} drawn, evenly spread.` : '',
   ].filter(Boolean)
 }
+
+/** The least height of a chart of points with its tick labels, and without them. */
+export const POINTS_LEAST = 120
+export const POINTS_BARE = 56
+
+/**
+ * What a chart of points keeps in a window of this height, so nothing overlaps: the note goes first,
+ * then the legend, then the tick labels. Heights are in px; the legend and the note share one band.
+ */
+export function chartParts(room: number, legend: number, note: number): { legend: boolean; note: boolean; ticks: boolean } {
+  const band = (withLegend: boolean, withNote: boolean) => (withLegend && legend ? legend : 0) + (withNote && note ? note : 0) + (withLegend && legend && withNote && note ? 4 : 0) + ((withLegend && legend) || (withNote && note) ? 16 : 0)
+  if (room - band(true, true) >= POINTS_LEAST) return { legend: true, note: true, ticks: true }
+  if (room - band(true, false) >= POINTS_LEAST) return { legend: true, note: false, ticks: true }
+  return { legend: false, note: false, ticks: room >= POINTS_LEAST }
+}

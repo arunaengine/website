@@ -4,7 +4,7 @@ import { ELEMENTS } from './element'
 import { checkModel, evaluate, parseExpression, printExpression, type Condition, type Fields, type Item, type Model, type Naming, type Row, type Value } from './expression'
 import { withLimit, withOrder } from './edits'
 import { chartSentence, shapeOf, switchType, withAxis, withColor, withColorWhen, withGroup, withValue, type ChartType } from './elements/chart'
-import { POINT_LIMIT, dateTicks, plotNotes, plotOf, ticksOf, type Plot } from './elements/plot'
+import { POINTS_BARE, POINTS_LEAST, POINT_LIMIT, chartParts, dateTicks, plotNotes, plotOf, ticksOf, type Plot } from './elements/plot'
 
 // A small seeded generator, so every run checks the same cases.
 function seeded(seed: number) {
@@ -218,6 +218,21 @@ describe('what a chart draws', () => {
     expect(plotOf(text, evaluate(text, [], FIELDS), FIELDS, naming, 'points')).toEqual({ error: expect.stringContaining('Points need a number or a date across') })
     expect(ELEMENTS.chart!.fits(checkModel(parseExpression('select * from runs'), FIELDS, 'runs'))).toMatch(/two or three columns/)
     expect(ELEMENTS.chart!.fits(checkModel(parseExpression('select count() from runs'), FIELDS, 'runs'))).toMatch(/two or three columns/)
+  })
+})
+
+describe('a chart in a small window', () => {
+  it('leaves out the note, then the legend, then the tick labels, before anything overlaps', () => {
+    expect(chartParts(300, 16, 16)).toEqual({ legend: true, note: true, ticks: true })
+    expect(chartParts(POINTS_LEAST + 16 + 16 + 4 + 16, 16, 16)).toEqual({ legend: true, note: true, ticks: true })
+    expect(chartParts(POINTS_LEAST + 16 + 16, 16, 32)).toEqual({ legend: true, note: false, ticks: true })
+    expect(chartParts(POINTS_LEAST + 10, 16, 16)).toEqual({ legend: false, note: false, ticks: true })
+    expect(chartParts(POINTS_LEAST - 1, 16, 16)).toEqual({ legend: false, note: false, ticks: false })
+    expect(POINTS_BARE).toBeLessThan(POINTS_LEAST)
+  })
+
+  it('needs no band for a chart without a legend or a note', () => {
+    expect(chartParts(POINTS_LEAST, 0, 0)).toEqual({ legend: true, note: true, ticks: true })
   })
 })
 

@@ -15,7 +15,7 @@ import { formatCount } from '@/lib/formatCount'
 import { formatDateTime } from '@/lib/utils'
 import { useElementWindow } from '../element'
 import { chartType } from '../elements/chart'
-import { GRAY, TONES, plotNotes, plotOf, type Plot } from '../elements/plot'
+import { GRAY, POINTS_BARE, TONES, chartParts, plotNotes, plotOf, type Plot } from '../elements/plot'
 import { useBoxSize } from '../measure'
 import ElementTools from '../elements/ElementTools.vue'
 import StageNote from '../elements/StageNote.vue'
@@ -56,7 +56,20 @@ const shownPlot = computed<Plot | null>(() => {
 const cutBars = computed(() => (plot.value && shownPlot.value && shownPlot.value.marks.length < plot.value.marks.length ? `The first ${formatCount(shownPlot.value.marks.length)} of ${formatCount(plot.value.marks.length)} bars. The full screen shows all.` : ''))
 const notes = computed(() => (plot.value ? [...plotNotes(plot.value), cutBars.value].filter(Boolean) : []))
 const width = computed(() => Math.max(box.width.value, 200))
-const height = computed(() => (preview.value ? 280 : Math.max(box.height.value, 160)))
+// Points fit above the legend and the note; a band last seen keeps its height while it is left out.
+const body = ref<HTMLElement | null>(null)
+const legendRow = ref<HTMLElement | null>(null)
+const noteRow = ref<HTMLElement | null>(null)
+const bodyBox = useBoxSize(body)
+const legendBox = useBoxSize(legendRow)
+const noteBox = useBoxSize(noteRow)
+const seen = ref({ legend: 0, note: 0 })
+watch([legendBox.height, noteBox.height], ([legend, note]) => (seen.value = { legend: legend || seen.value.legend, note: note || seen.value.note }))
+const parts = computed(() => {
+  if (preview.value || win.focused.value || shownPlot.value?.type !== 'points' || !bodyBox.height.value) return { legend: true, note: true, ticks: true }
+  return chartParts(bodyBox.height.value - 8, shownPlot.value.legend.length ? seen.value.legend : 0, notes.value.length ? seen.value.note : 0)
+})
+const height = computed(() => (preview.value ? 280 : Math.max(box.height.value, POINTS_BARE)))
 const partialLine = computed(() => (view.missing.value.length ? `${view.missing.value.join(', ')} did not answer. The chart shows the rows of the nodes that answered.` : (view.note.value ?? 'Not every row could be read.')))
 
 // ---- Show the values ----
@@ -92,20 +105,24 @@ const pagedValues = computed(() => (valueRows.value.length > 10 ? valueRows.valu
         <span class="font-medium">No values to draw.</span>
         <span class="block text-xs text-muted-foreground">The rows that match have no value for an axis.</span>
       </p>
-      <template v-else-if="shownPlot">
+      <div v-else-if="shownPlot" ref="body" class="flex min-h-0 flex-1 flex-col">
         <div ref="area" class="relative min-h-0 min-w-0 px-3 pt-2" :class="preview ? '' : 'flex-1'">
           <div :class="preview ? '' : 'absolute inset-x-3 top-2'">
             <BarChart v-if="shownPlot.type === 'bars'" :plot="shownPlot" :width="width" :label="sentence" />
-            <PointChart v-else :plot="shownPlot" :width="width" :height="height" :label="sentence" />
+            <PointChart v-else :plot="shownPlot" :width="width" :height="height" :label="sentence" :ticks="parts.ticks" />
           </div>
         </div>
-        <div v-if="shownPlot.legend.length || notes.length" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs text-muted-foreground" data-legend>
-          <span v-for="entry in shownPlot.legend" :key="entry.name" class="inline-flex items-center gap-1.5 text-foreground">
-            <span class="inline-block size-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: entry.tone === null ? GRAY : TONES[entry.tone] }" aria-hidden="true" />{{ entry.name }}
-          </span>
-          <span v-for="note in notes" :key="note" data-note>{{ note }}</span>
+        <div v-if="(shownPlot.legend.length && parts.legend) || (notes.length && parts.note)" class="grid shrink-0 gap-1 px-4 py-2 text-xs text-muted-foreground" data-legend>
+          <div v-if="shownPlot.legend.length && parts.legend" ref="legendRow" class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span v-for="entry in shownPlot.legend" :key="entry.name" class="inline-flex items-center gap-1.5 text-foreground">
+              <span class="inline-block size-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: entry.tone === null ? GRAY : TONES[entry.tone] }" aria-hidden="true" />{{ entry.name }}
+            </span>
+          </div>
+          <div v-if="notes.length && parts.note" ref="noteRow" class="flex flex-wrap gap-x-4 gap-y-1">
+            <span v-for="note in notes" :key="note" data-note>{{ note }}</span>
+          </div>
         </div>
-      </template>
+      </div>
     </template>
     <StageNote v-else-if="view.stage.value.stage !== 'shown'" :stage="view.stage.value" />
   </div>
