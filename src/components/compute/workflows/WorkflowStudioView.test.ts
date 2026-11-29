@@ -212,6 +212,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/composables/useRealm': { useRealm: () => ({ realmId: ref('realm') }) },
   '@/composables/useStudioChoices': {
+    copySources: () => [],
     useStudioChoices: () => ({
       workflows: ref([]), workflowState: ref('ready'), bucketNames: ref(['results']), bucketState: ref('ready'), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
     }),

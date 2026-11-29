@@ -13,6 +13,11 @@ import { isHiddenBucket } from '@/lib/workspaces'
 
 export type ChoiceState = 'loading' | 'ready' | 'failed'
 
+/** The workflows a copy may start from: with tools of their own, or with triggers and steps only. */
+export function copySources(workflows: readonly WorkflowSummary[], own: string | null): WorkflowSummary[] {
+  return workflows.filter((entry) => entry.workflow_id !== own && (Number(entry.latest_version ?? 0) > 0 || Boolean(entry.automation_id)))
+}
+
 export function useStudioChoices(groupId: Ref<string>, node: () => string | null) {
   const { searchBuckets, sessionEpoch } = useAruna()
   const { realmId } = useRealm()

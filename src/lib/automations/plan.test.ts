@@ -160,10 +160,11 @@ describe('a condition tested now', () => {
   })
 })
 
-it('copies a plan with Manual as its only trigger', () => {
+it('copies a plan with its triggers and no pinned version', () => {
   const { plan } = planFrom(stored(), WORKFLOW)
   const copy = copyPlan(plan)
-  expect(copy.triggers).toEqual([{ kind: 'manual' }])
+  expect(copy.triggers).toEqual(plan.triggers)
+  expect(copy.triggers).not.toBe(plan.triggers)
   expect(copy.conditions).toEqual(plan.conditions)
   expect(copy.own.version).toBeUndefined()
   expect(templateFolder('qc/{date}/{filename}')).toBe('qc/')

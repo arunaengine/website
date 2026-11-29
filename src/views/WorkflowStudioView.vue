@@ -50,7 +50,7 @@ import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealm } from '@/composables/useRealm'
-import { useStudioChoices } from '@/composables/useStudioChoices'
+import { copySources, useStudioChoices } from '@/composables/useStudioChoices'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -145,6 +145,9 @@ const workflowChoices = computed<WorkflowChoice[]>(() => choices.workflows.value
   .filter((entry) => entry.workflow_id !== studio.workflow.value?.workflow_id)
   .map((entry) => ({ id: entry.workflow_id, name: entry.name, latest: Number(entry.latest_version ?? 0) }))
   .filter((entry) => entry.latest > 0))
+// A copy may also start from a workflow with triggers and steps but no tools of its own.
+const copyChoices = computed<WorkflowChoice[]>(() => copySources(choices.workflows.value, studio.workflow.value?.workflow_id ?? null)
+  .map((entry) => ({ id: entry.workflow_id, name: entry.name, latest: Number(entry.latest_version ?? 0) })))
 const groupName = computed(() => userInfo.value?.groups.find((group) => group.group_id === groupId.value)?.display_name ?? '')
 
 // ── View mode in the URL ─────────────────────────────────────────────────────
@@ -708,7 +711,7 @@ const runTarget = computed(() => {
           It runs version {{ newer.pinned }} of its tools when it starts by itself. Version {{ newer.latest }} is newer.
           <Button v-if="outerEditable" variant="outline" size="sm" class="ml-2 h-7" @click="studio.useNewest">Use version {{ newer.latest }}</Button>
         </Notice>
-        <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet. It starts with Manual; the triggers, the approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
+        <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet and starts nothing until a group admin approves it. The approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
 
         <div v-if="canWrite && isNew" class="flex flex-wrap items-end gap-3">
           <label class="space-y-1 text-xs font-medium text-foreground">Group<Select v-model="groupId" :options="groupOptions" aria-label="Group" class="h-8 w-56 text-xs" /></label>
@@ -886,7 +889,7 @@ const runTarget = computed(() => {
     />
     <LimitsDialog v-model:open="limitsOpen" :limits="combinedLimits" :effective="effective" :editable="outerEditable" @apply="applyLimits" />
     <NameDialog v-model:open="nameOpen" :name="studio.name.value || (studio.copiedFrom.value ? `Copy of ${studio.copiedFrom.value}` : '')" :description="studio.description.value" @save="named" />
-    <CopyDialog v-model:open="copyOpen" :workflows="workflowChoices" :state="choices.workflowState.value" @choose="startCopy" />
+    <CopyDialog v-model:open="copyOpen" :workflows="copyChoices" :state="choices.workflowState.value" @choose="startCopy" />
     <ReviewDialog
       v-if="stored"
       v-model:open="reviewOpen"

@@ -339,7 +339,7 @@ export function copyPlan(plan: Plan): Plan {
   const copy = JSON.parse(JSON.stringify(plan)) as Plan
   // A copy holds no saved tools yet, so it pins no version of them.
   delete copy.own.version
-  return { ...copy, triggers: [{ kind: 'manual' }] }
+  return copy
 }
 
 /** The days of a weekly schedule or a weekday condition, in the node's order. */

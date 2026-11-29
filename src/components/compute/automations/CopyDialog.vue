@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Choosing a workflow of the group to start from a copy of: its tools, conditions, steps and limits.
+// Choosing a workflow of the group to start from a copy of: its tools, triggers, conditions, steps and limits.
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -21,7 +21,7 @@ const shown = computed(() => found.value.slice((page.value - 1) * pageSize.value
 </script>
 
 <template>
-  <PartDialog :open="open" title="Start from a copy" :icon="Copy" description="The copy keeps the tools, conditions, steps and limits. It starts with Manual, and nobody has approved it yet." @update:open="(value: boolean) => emit('update:open', value)">
+  <PartDialog :open="open" title="Start from a copy" :icon="Copy" description="The copy keeps the tools, triggers, conditions, steps and limits. It starts nothing until it is saved and a group admin approves it." @update:open="(value: boolean) => emit('update:open', value)">
     <p v-if="state === 'loading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Loading workflows</p>
     <p v-else-if="state === 'failed'" class="text-xs text-muted-foreground">The workflows could not be read.</p>
     <template v-else>

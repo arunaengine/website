@@ -728,7 +728,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     }
   }
 
-  // A copy keeps the tools, conditions, steps and limits; it starts with Manual and nobody approved it.
+  // A copy keeps the tools, triggers, conditions, steps and limits; nobody approved it, so it starts nothing.
   async function loadCopy(sourceId: string, epoch: number, current: () => boolean) {
     const client = await nodeClientReady(options.node?.() ?? null, epoch)
     const summary = await getWorkflow(sourceId, client)
