@@ -2,7 +2,7 @@
 // The tables of a table bucket, read through the Iceberg catalog of the node that holds it.
 // A table opens its details; its menu starts the maintenance steps the node can take. Tools
 // create and change tables through the catalog, which Connect explains.
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, ref, toRef, watch, type Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -14,17 +14,19 @@ import IconButton from '@/components/ui/IconButton.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CatalogDialog from '@/components/tables/CatalogDialog.vue'
 import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
 import TableActionDialog from '@/components/tables/TableActionDialog.vue'
 import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
+import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { useS3 } from '@/composables/useS3'
 import type { SqlSeed } from '@/composables/useSqlQuery'
 import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import { formatCount } from '@/lib/formatCount'
-import { Ellipsis, Eraser, FileInput, Info, Plug, RotateCcw, Shrink, SquareTerminal, Table2, Tag } from '@lucide/vue'
+import { allowedSteps } from '@/lib/tableSteps'
+import { Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -40,18 +42,25 @@ const emptyNamespaces = computed(() => namespaces.value.filter((entry) => entry.
 const unread = computed(() => namespaces.value.filter((entry) => entry.tables === null).map((entry) => `${entry.name}: ${entry.error ?? 'not read'}`))
 const count = computed(() => (state.value === 'ready' && !partial.value ? formatCount(tables.value.length) : undefined))
 
-// A node that publishes its executors and has none runs no table job, so those steps are left out.
-const jobs = computed(() => {
-  const node = realmNodes.nodeById(props.nodeId ?? realmNodes.localNodeId.value)
-  return !(node?.info && node.executorKinds.length === 0)
-})
-const ACTIONS: { kind: TableActionKind; label: string; icon: typeof Info; job: boolean }[] = [
-  { kind: 'ingest', label: 'Ingest files', icon: FileInput, job: true },
-  { kind: 'compact', label: 'Compact', icon: Shrink, job: true },
-  { kind: 'release', label: 'Publish a release', icon: Tag, job: false },
-  { kind: 'collect', label: 'Collect unreferenced files', icon: Eraser, job: false },
-]
-const actions = computed(() => ACTIONS.filter((action) => !action.job || jobs.value))
+// A step shows only when the session may write what it changes. Ingest and compact also need
+// runs in effect for the group and an executor on the table's node; the node checks again.
+const s3 = useS3()
+watch(() => [props.groupId, props.nodeId], () => {
+  if (props.groupId) void loadFeatures(props.groupId, props.nodeId)
+}, { immediate: true })
+const runs = computed(() => featureInEffect('runs', props.groupId, props.nodeId) === 'on')
+const executor = computed(() => (realmNodes.nodeById(props.nodeId ?? realmNodes.localNodeId.value)?.executorKinds.length ?? 0) > 0)
+const ACTIONS: Record<TableActionKind, { label: string; icon: Component }> = {
+  ingest: { label: 'Ingest files', icon: FileInput },
+  compact: { label: 'Compact', icon: Shrink },
+  release: { label: 'Publish a release', icon: Tag },
+  collect: { label: 'Collect unreferenced files', icon: Eraser },
+}
+function actionsFor(table: TableRef) {
+  const writeTable = s3.canWrite(props.bucket, `_tables/${table.namespace}/${table.table}`, props.nodeId)
+  const writeRelease = s3.canWrite(props.bucket, `_releases/${table.namespace}/${table.table}/`, props.nodeId)
+  return allowedSteps({ writeTable, writeRelease, runs: runs.value, executor: executor.value }).map((kind) => ({ kind, ...ACTIONS[kind] }))
+}
 
 const catalogOpen = ref(false)
 const detailsOpen = ref(false)
@@ -87,13 +96,19 @@ function openAction(table: TableRef, kind: TableActionKind) {
 
 <template>
   <section class="surface p-5" aria-label="Tables">
-    <SectionHeading title="Tables" :icon="Table2" :count="count">
-      <template #actions>
+    <!-- The title wraps; the actions stay on one line beside it. -->
+    <div class="mb-4 flex min-h-9 items-start justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-2">
+        <Table2 class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 class="type-section-title min-w-0 break-words">Tables</h2>
+        <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>
+      </div>
+      <div class="flex shrink-0 flex-nowrap items-center gap-2">
         <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
-        <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="h-4 w-4" /> Query</Button>
-        <Button variant="outline" size="sm" @click="catalogOpen = true"><Plug class="h-4 w-4" /> Connect</Button>
-      </template>
-    </SectionHeading>
+        <Button variant="outline" size="sm" @click="openQuery(null)">Query</Button>
+        <Button variant="outline" size="sm" @click="catalogOpen = true">Connect</Button>
+      </div>
+    </div>
 
     <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" />
     <RefusalNote v-else-if="state === 'failed' && error" :message="error" />
@@ -107,7 +122,7 @@ function openAction(table: TableRef, kind: TableActionKind) {
             <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
               {{ nameOf(table) }}
             </button>
-            <Button variant="ghost" size="sm" @click="openDetails(table)"><Info class="h-3.5 w-3.5" /> Details</Button>
+            <Button variant="ghost" size="sm" @click="openDetails(table)">Details</Button>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
                 <Button variant="outline" size="icon" class="h-8 w-8" :title="`Actions for ${nameOf(table)}`" :aria-label="`Actions for ${nameOf(table)}`">
@@ -119,7 +134,7 @@ function openAction(table: TableRef, kind: TableActionKind) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem @click="openQuery(table)"><SquareTerminal class="h-4 w-4" /> Query</DropdownMenuItem>
                 <DropdownMenuItem
-                  v-for="action in actions"
+                  v-for="action in actionsFor(table)"
                   :key="action.kind"
                   :class="action.kind === 'collect' ? 'text-destructive focus:text-destructive' : undefined"
                   @click="openAction(table, action.kind)"

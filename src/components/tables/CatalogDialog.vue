@@ -17,7 +17,6 @@ import { nodeClient } from '@/composables/aruna/state'
 import { endpointForNode } from '@/composables/s3/endpoints'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { catalogBase } from '@/lib/api/tables'
-import { KeyRound } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; bucket: string; nodeId: string | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
@@ -62,11 +61,15 @@ catalog = RestCatalog("aruna", **{
     },
     {
       name: 'DuckDB',
-      code: `INSTALL iceberg; LOAD iceberg;
-CREATE SECRET aruna_catalog (TYPE iceberg, TOKEN '<bearer token>');
+      // DuckDB reads and writes the files with the S3 secret given here: the catalog hands out
+      // no credentials, and creates no staged table.
+      code: `INSTALL httpfs; LOAD httpfs;
+INSTALL iceberg; LOAD iceberg;
 CREATE SECRET aruna_s3 (TYPE s3, KEY_ID '<access key>', SECRET '<secret key>',
   ENDPOINT '${host}', URL_STYLE 'path', REGION 'us-east-1'${s3.startsWith('http://') ? ', USE_SSL false' : ''});
-ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_catalog);`,
+CREATE SECRET aruna_catalog (TYPE iceberg, TOKEN '<bearer token>');
+ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_catalog,
+  ACCESS_DELEGATION_MODE 'none', STAGE_CREATE_TABLES false);`,
     },
     {
       name: 'Spark',
@@ -77,7 +80,10 @@ ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_
 --conf spark.sql.catalog.aruna.token=<bearer token>
 --conf spark.sql.catalog.aruna.io-impl=org.apache.iceberg.aws.s3.S3FileIO
 --conf spark.sql.catalog.aruna.s3.endpoint=${s3}
---conf spark.sql.catalog.aruna.s3.path-style-access=true`,
+--conf spark.sql.catalog.aruna.s3.path-style-access=true
+--conf spark.sql.catalog.aruna.s3.access-key-id=<access key>
+--conf spark.sql.catalog.aruna.s3.secret-access-key=<secret key>
+--conf spark.sql.catalog.aruna.client.region=us-east-1`,
     },
   ]
 })
@@ -106,7 +112,7 @@ ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_
       </section>
 
       <div v-if="realmNodes.isLocalNode(props.nodeId)" class="flex justify-end">
-        <Button variant="outline" @click="keyOpen = true"><KeyRound class="h-4 w-4" /> Create a token or key</Button>
+        <Button variant="outline" @click="keyOpen = true">Create a token or key</Button>
       </div>
     </DialogContent>
   </Dialog>

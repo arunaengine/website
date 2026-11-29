@@ -94,14 +94,18 @@ export function useTableExplorer(bucket: Ref<string>, nodeId: Ref<string | null>
   return { state, error, namespaces, tables, partial, reload: load }
 }
 
-/** The metadata and sample rows of one table, or of one of its snapshots or releases. */
-export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>, target: Ref<TableRef | null>) {
+/**
+ * The metadata and sample rows of one table, or of one of its snapshots or releases, read while
+ * `active`. The bucket, node and table are taken before the node's address resolves; closing
+ * drops every read still on its way and the sample, so a reopened table shows no old rows.
+ */
+export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>, target: Ref<TableRef | null>, active: Ref<boolean>) {
   const loaded = ref<LoadedTable | null>(null)
   const loadError = ref<string | null>(null)
   const sample = ref<TableInspectReport | null>(null)
   const sampleError = ref<string | null>(null)
   const sampling = ref(false)
-  const scopeKey = () => `${bucket.value}|${nodeId.value ?? ''}|${target.value?.namespace}|${target.value?.table}`
+  const scopeKey = () => `${active.value}|${bucket.value}|${nodeId.value ?? ''}|${target.value?.namespace}|${target.value?.table}`
   const startLoad = guard(scopeKey)
   const startSample = guard(scopeKey)
 
@@ -109,11 +113,12 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
     const current = startLoad()
     loaded.value = null
     loadError.value = null
-    const table = target.value
-    if (!table) return
+    const [table, name, node] = [target.value, bucket.value, nodeId.value]
+    if (!table || !active.value) return
     try {
-      const client = await nodeClientReady(nodeId.value)
-      const answer = await loadTable(bucket.value, table.namespace, table.table, client)
+      const client = await nodeClientReady(node)
+      if (!current()) return
+      const answer = await loadTable(name, table.namespace, table.table, client)
       if (current()) loaded.value = answer
     } catch (cause) {
       if (current()) loadError.value = failureText(cause)
@@ -125,12 +130,13 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
     const current = startSample()
     sample.value = null
     sampleError.value = null
-    const table = target.value
-    if (!table) return
+    const [table, name, node] = [target.value, bucket.value, nodeId.value]
+    if (!table || !active.value) return
     sampling.value = true
     try {
-      const client = await nodeClientReady(nodeId.value)
-      const answer = await inspectTable(bucket.value, table.namespace, table.table, { rows, ...pick }, client)
+      const client = await nodeClientReady(node)
+      if (!current()) return
+      const answer = await inspectTable(name, table.namespace, table.table, { rows, ...pick }, client)
       if (current()) sample.value = answer
     } catch (cause) {
       if (current()) sampleError.value = failureText(cause)
@@ -139,7 +145,7 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
     }
   }
 
-  watch([bucket, nodeId, target, sessionEpoch], () => {
+  watch([bucket, nodeId, target, active, sessionEpoch], () => {
     startSample()
     sample.value = null
     sampleError.value = null

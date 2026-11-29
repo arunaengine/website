@@ -286,8 +286,7 @@ const releaseItems = computed(() => (released.value ? [
       <DialogFooter>
         <DialogClose as-child><Button variant="outline">{{ answer ? 'Close' : 'Cancel' }}</Button></DialogClose>
         <Button v-if="!answer" :variant="kind === 'collect' ? 'destructive' : 'default'" :disabled="!ready" @click="submit">
-          <Spinner v-if="busy" label="Sending…" />
-          {{ TITLES[kind] }}
+          {{ busy ? 'Sending…' : TITLES[kind] }}
         </Button>
       </DialogFooter>
     </DialogContent>

@@ -16,25 +16,28 @@ import { failureText } from '@/lib/api/client'
 import { inspectObject, type InspectReport } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes } from '@/lib/utils'
-import { SquareTerminal } from '@lucide/vue'
 
 const props = defineProps<{ active: boolean; bucket: string; objectKey: string; nodeId?: string | null; groupId: string | null; versionId?: string | null }>()
 
 const report = ref<InspectReport | null>(null)
 const error = ref<string | null>(null)
-const start = guard(() => `${props.bucket}|${props.objectKey}|${props.nodeId ?? ''}|${props.versionId ?? ''}`)
-// The answer read for one file version; a reopened tab shows it again without asking.
+const scopeKey = () => `${sessionEpoch.value}|${props.bucket}|${props.objectKey}|${props.nodeId ?? ''}|${props.versionId ?? ''}`
+const start = guard(() => `${props.active}|${scopeKey()}`)
+// The file version the shown answer was read for; a reopened tab shows it again without asking.
 let readFor = ''
 
 async function load() {
   const current = start()
-  const scope = `${sessionEpoch.value}|${props.bucket}|${props.objectKey}|${props.nodeId ?? ''}|${props.versionId ?? ''}`
+  const scope = scopeKey()
   if (scope === readFor && report.value) return
   report.value = null
   error.value = null
+  // The file is taken now, before the node's address resolves.
+  const [bucket, key, node, version] = [props.bucket, props.objectKey, props.nodeId ?? null, props.versionId ?? null]
   try {
-    const client = await nodeClientReady(props.nodeId)
-    const answer = await inspectObject(props.bucket, { key: props.objectKey, versionId: props.versionId }, client)
+    const client = await nodeClientReady(node)
+    if (!current()) return
+    const answer = await inspectObject(bucket, { key, versionId: version }, client)
     if (!current()) return
     report.value = answer
     readFor = scope
@@ -42,8 +45,11 @@ async function load() {
     if (current()) error.value = failureText(cause)
   }
 }
-watch(() => [props.active, props.bucket, props.objectKey, props.nodeId, props.versionId, sessionEpoch.value], () => {
-  if (props.active) void load()
+// A closed tab drops the read on its way; an answer for another file never stays shown.
+watch(() => [props.active, scopeKey()], () => {
+  if (props.active) return void load()
+  start()
+  if (readFor !== scopeKey()) report.value = null
 }, { immediate: true })
 
 const facts = computed(() => {
@@ -58,13 +64,16 @@ const facts = computed(() => {
   ]
 })
 const columns = computed(() => report.value?.columns ?? [])
+const columnPage = ref(1)
+const columnSize = ref(10)
+const shownColumns = computed(() => columns.value.slice((columnPage.value - 1) * columnSize.value, columnPage.value * columnSize.value))
 
 // One line per row group and column, paged as every long list is.
 const ranges = computed(() => (report.value?.row_groups ?? []).flatMap((group, index) =>
   group.columns.map((column) => ({ group: index + 1, rows: group.rows, bytes: group.bytes, ...column }))))
 const page = ref(1)
 const pageSize = ref(10)
-watch(report, () => (page.value = 1))
+watch(report, () => (page.value = columnPage.value = 1))
 const shownRanges = computed(() => ranges.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 const queryOpen = ref(false)
@@ -78,7 +87,7 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
     <template v-else-if="report">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <DetailList :items="facts" class="min-w-0 flex-1" />
-        <Button variant="outline" size="sm" @click="queryOpen = true"><SquareTerminal class="h-4 w-4" /> Query this file</Button>
+        <Button variant="outline" size="sm" @click="queryOpen = true">Query this file</Button>
       </div>
 
       <section class="min-w-0">
@@ -89,13 +98,14 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
               <tr><th scope="col" class="px-3 py-2 font-medium">Name</th><th scope="col" class="px-3 py-2 font-medium">Type</th><th scope="col" class="px-3 py-2 font-medium">May be empty</th></tr>
             </thead>
             <tbody>
-              <tr v-for="column in columns" :key="column.name" class="border-b border-border-subtle last:border-0">
+              <tr v-for="column in shownColumns" :key="column.name" class="border-b border-border-subtle last:border-0">
                 <td class="px-3 py-1.5 font-mono text-foreground">{{ column.name }}</td>
                 <td class="px-3 py-1.5 font-mono">{{ column.data_type }}</td>
                 <td class="px-3 py-1.5">{{ column.nullable ? 'Yes' : 'No' }}</td>
               </tr>
             </tbody>
           </table>
+          <ListPager v-if="columns.length > 10" v-model:page="columnPage" v-model:page-size="columnSize" :total="columns.length" class="border-t border-border" />
         </div>
       </section>
 

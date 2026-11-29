@@ -19,12 +19,11 @@ import ResultGrid from '@/components/tables/ResultGrid.vue'
 import { useTableDetails, type TableRef } from '@/composables/useTableExplorer'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { Eye } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; bucket: string; nodeId: string | null; target: TableRef | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
-const details = useTableDetails(toRef(props, 'bucket'), toRef(props, 'nodeId'), toRef(props, 'target'))
+const details = useTableDetails(toRef(props, 'bucket'), toRef(props, 'nodeId'), toRef(props, 'target'), toRef(props, 'open'))
 const metadata = computed(() => details.loaded.value?.metadata ?? null)
 const current = computed(() => metadata.value?.snapshots?.find((snapshot) => snapshot['snapshot-id'] === metadata.value?.['current-snapshot-id']) ?? null)
 
@@ -55,6 +54,9 @@ const fields = computed(() => {
   const schema = data?.schemas?.find((entry) => entry['schema-id'] === data['current-schema-id']) ?? data?.schemas?.at(-1)
   return schema?.fields ?? []
 })
+const fieldPage = ref(1)
+const fieldSize = ref(10)
+const shownFields = computed(() => fields.value.slice((fieldPage.value - 1) * fieldSize.value, fieldPage.value * fieldSize.value))
 const typeText = (type: unknown) => (typeof type === 'string' ? type : JSON.stringify(type))
 
 // Refs name the snapshots their branches and tags point at.
@@ -87,12 +89,11 @@ function sample(pickedSnapshot?: string) {
   void details.inspect(source.value === 'snapshot' ? { snapshotId: snapshotId.value } : source.value === 'release' ? { release: release.value.trim() } : {})
 }
 
-// A table opened again is read again, as tools may have committed to it meanwhile.
-watch(() => props.open, (open) => {
-  if (open && details.loaded.value) void details.reload()
-})
+// A table opened again is read again, as tools may have committed to it meanwhile; the reads
+// follow the open dialog, so a closed one shows no old rows when it opens again.
 watch(() => [props.open, props.target], () => {
   page.value = 1
+  fieldPage.value = 1
   source.value = 'current'
   snapshotId.value = ''
   release.value = ''
@@ -120,13 +121,14 @@ watch(() => [props.open, props.target], () => {
                 <tr><th scope="col" class="px-3 py-2 font-medium">Name</th><th scope="col" class="px-3 py-2 font-medium">Type</th><th scope="col" class="px-3 py-2 font-medium">Required</th></tr>
               </thead>
               <tbody>
-                <tr v-for="field in fields" :key="field.id" class="border-b border-border-subtle last:border-0">
+                <tr v-for="field in shownFields" :key="field.id" class="border-b border-border-subtle last:border-0">
                   <td class="px-3 py-1.5 font-mono text-foreground">{{ field.name }}</td>
                   <td class="px-3 py-1.5 font-mono">{{ typeText(field.type) }}</td>
                   <td class="px-3 py-1.5">{{ field.required ? 'Yes' : 'No' }}</td>
                 </tr>
               </tbody>
             </table>
+            <ListPager v-if="fields.length > 10" v-model:page="fieldPage" v-model:page-size="fieldSize" :total="fields.length" class="border-t border-border" />
           </div>
         </section>
 
@@ -154,7 +156,7 @@ watch(() => [props.open, props.target], () => {
                     <td class="px-3 py-1.5 text-right tabular-nums">{{ snapshot.summary?.['added-records'] !== undefined ? formatCount(snapshot.summary['added-records']) : '' }}</td>
                     <td class="px-3 py-1.5 font-mono">{{ refsOf(snapshot['snapshot-id']) }}</td>
                     <td class="px-3 py-1.5 text-right">
-                      <Button variant="ghost" size="sm" @click="sample(snapshot['snapshot-id'])"><Eye class="h-3.5 w-3.5" /> Sample</Button>
+                      <Button variant="ghost" size="sm" @click="sample(snapshot['snapshot-id'])">Sample</Button>
                     </td>
                   </tr>
                 </tbody>
@@ -170,17 +172,14 @@ watch(() => [props.open, props.target], () => {
             <Select v-model="source" :options="SOURCES" aria-label="Rows from" class="w-48" />
             <Select v-if="source === 'snapshot'" v-model="snapshotId" :options="snapshotOptions" placeholder="Pick a snapshot" aria-label="Snapshot" class="w-80" />
             <Input v-if="source === 'release'" v-model="release" placeholder="2026-11" aria-label="Release label" class="w-48" @keyup.enter="sample()" />
-            <Button variant="outline" :disabled="!canSample" @click="sample()">
-              <Spinner v-if="details.sampling.value" label="Reading the rows…" />
-              <Eye v-else class="h-4 w-4" />
-              Read rows
-            </Button>
+            <Button variant="outline" :disabled="!canSample" @click="sample()">{{ details.sampling.value ? 'Reading…' : 'Read rows' }}</Button>
           </div>
           <RefusalNote v-if="details.sampleError.value" :message="details.sampleError.value" />
           <template v-if="details.sample.value">
             <p class="text-xs text-muted-foreground">
-              {{ formatCount(details.sample.value.row_count) }}&nbsp;rows of snapshot
-              <span class="font-mono">{{ details.sample.value.snapshot_id ?? 'none' }}</span>
+              {{ formatCount(details.sample.value.row_count) }}&nbsp;rows of
+              <span v-if="details.sample.value.snapshot_id">snapshot <span class="font-mono">{{ details.sample.value.snapshot_id }}</span></span>
+              <span v-else>the current snapshot</span>
             </p>
             <Notice v-if="details.sample.value.truncated" tone="warning">The node cut the answer short.</Notice>
             <ResultGrid :columns="details.sample.value.columns" :rows="details.sample.value.rows" label="First rows" />
