@@ -11,8 +11,9 @@ describe('grid basics', () => {
     expect(overlaps(box('a', 0, 0, 4, 4), box('b', 3, 3, 4, 4))).toBe(true)
   })
 
-  it('gives a phone at least sixteen columns', () => {
-    expect(columnsFor(390)).toBe(16)
+  it('gives a phone the columns that fit, at least eight', () => {
+    expect(columnsFor(370)).toBe(15)
+    expect(columnsFor(100)).toBe(8)
     expect(columnsFor(1152)).toBe(48)
   })
 

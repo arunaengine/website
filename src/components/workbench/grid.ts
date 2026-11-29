@@ -5,8 +5,8 @@
 export const STEP = 24
 /** How far a window stands inside its cells, in px. */
 export const INSET = 6
-/** The fewest columns a Desk has, also on a phone. */
-export const MIN_COLUMNS = 16
+/** The fewest columns a Desk has; a phone gets as many as fit, so nothing scrolls sideways. */
+export const MIN_COLUMNS = 8
 /** The width the default layout is drawn for, in steps. */
 export const BASE_COLUMNS = 48
 /** How long the pointer holds still before the held window takes the free room, in ms. */
@@ -262,6 +262,8 @@ export interface Aim {
   room: Rect | null
   /** Stays false while the window presses on a neighbor from the place it came from. */
   full: boolean
+  /** True while the pointer is over the held window's old place and the window presses on a neighbor. */
+  press: boolean
 }
 
 /**
@@ -286,7 +288,7 @@ export function aim(drag: Drag, cols: number): Aim {
   }
   const w = Math.min(goal.w, cols)
   const target = { ...start, x: Math.max(0, Math.min(goal.x, cols - w)), y: Math.max(0, goal.y), w, h: goal.h }
-  return { target, room: free, full }
+  return { target, room: free, full, press }
 }
 
 /** The plain place of a held window whose top left corner is at `left`, `top` px on the Desk. */
