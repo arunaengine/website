@@ -141,13 +141,21 @@ watch(into, (found) => {
   if (repo && !asked && !pipeline.value) pipeline.value = { name: found!.name, repo, description: '', license: null, branch: '' }
 })
 const git = ref({ url: kind.value === 'git' ? askedUrl : '', revision: '', folder: '', entry: '', language: '' })
-// The releases of a typed address are read once it is left, not on every key.
+// The releases of a typed address are read once typing pauses, or at once when Check comes first.
 const gitRead = ref<Repository | null>(null)
-function leaveAddress() {
+let typing: ReturnType<typeof setTimeout> | undefined
+function readTyped() {
+  clearTimeout(typing)
   const found = readAddress(git.value.url)
   gitRead.value = found && 'owner' in found ? { owner: found.owner, repo: found.repo } : null
 }
-leaveAddress()
+readTyped()
+watch(() => git.value.url, () => {
+  clearTimeout(typing)
+  typing = setTimeout(readTyped, 600)
+})
+onBeforeUnmount(() => clearTimeout(typing))
+const sameRepository = (left: Repository | null, right: Repository | null) => left?.owner === right?.owner && left?.repo === right?.repo
 const upload = ref<PickedFiles | null>(null)
 const bucket = ref<{ bucket: string; nodeId: string } | null>(null)
 const bucketSettings = ref({ prefix: '', entry: '', language: '' })
@@ -212,6 +220,11 @@ watch(kind, () => {
 
 async function check() {
   if (!readyToCheck.value || !mayImport.value) return
+  if (kind.value === 'git' && !sameRepository(gitRead.value, repository.value)) {
+    checkAsked = true
+    readTyped()
+    return
+  }
   if (releasesReading.value) {
     checkAsked = true
     return
@@ -481,7 +494,7 @@ const intoDetails = computed(() => [
                 <p class="mt-0.5 text-xs text-muted-foreground">A public GitHub repository. The portal reads it file by file when you check, and the check shows the commit it read.</p>
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
-                <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" @change="leaveAddress" /></label>
+                <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" /></label>
                 <ReleasePicker v-if="mayImport && repository" v-model="git.revision" :repository="gitRead" label="Release" @reading="(running: boolean) => (releasesReading = running)" />
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="git.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
               </div>

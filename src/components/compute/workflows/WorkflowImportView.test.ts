@@ -27,16 +27,24 @@ const DetailList = defineComponent({
 const Panel = defineComponent({ props: { open: Boolean }, setup: (props, { slots }) => () => (props.open ? h('section', [slots.default?.()]) : null) })
 const pipeline = { name: 'nf-core/demo', repo: 'demo', description: 'A small demo pipeline.', license: 'MIT', branch: 'master' }
 const releaseFor: unknown[] = []
+// Like the real one, it reads when its repository changes and says so while it reads.
 const ReleasePicker = defineComponent({
   props: { repository: Object, label: String, modelValue: String },
   emits: ['update:modelValue', 'reading'],
-  setup: (props, { emit }) => () => {
+  setup: (props, { emit }) => {
+    VueRuntime.watch(() => JSON.stringify(props.repository ?? null), () => {
+      if (!props.repository) return
+      emit('reading', true)
+      void Promise.resolve().then(() => emit('reading', false))
+    })
+    return () => {
     releaseFor.push(props.repository)
     return h('div', [
       h('button', { onClick: () => emit('update:modelValue', '1.2.0') }, `Choose release of ${props.label}`),
       h('button', { onClick: () => emit('reading', true) }, `Start reading ${props.label}`),
       h('button', { onClick: () => { emit('update:modelValue', '1.2.0'); emit('reading', false) } }, `Finish reading ${props.label}`),
     ])
+    }
   },
 })
 const NfcorePicker = defineComponent({ emits: ['pick'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('pick', pipeline) }, 'Pick demo') })
