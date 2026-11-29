@@ -74,6 +74,7 @@ const realmNode = (nodeId: string, label: string, extra: Record<string, unknown>
 let deviceInfo: unknown = null
 const { computerName, THIS_COMPUTER } = await import('@/composables/useRealmNodes')
 
+const tableBuckets = { create: vi.fn() }
 const NewBucketDialog = compileClientComponent(new URL('./NewBucketDialog.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': icons,
@@ -102,6 +103,8 @@ const NewBucketDialog = compileClientComponent(new URL('./NewBucketDialog.vue', 
     useS3: () => ({ activateContext, createBucket }),
     s3ErrorMessage: (err: Error) => err.message,
   },
+  '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
+  '@/lib/api/client': { failureText: (err: Error) => err.message },
   '@/lib/api': { ApiError, apiRequest },
   '@/lib/deviceApi': { createRealmBucket, requireDevice: (client: unknown) => client },
   '@/lib/bucketName': BucketName,
@@ -192,6 +195,35 @@ describe('a new bucket in the desktop', () => {
     expect(activateContext).not.toHaveBeenCalled()
     expect(createBucket).not.toHaveBeenCalled()
     expect(onCreated).toHaveBeenCalledWith({ bucket: 'lab-data', nodeId: 'node-1', groupId: 'g1' })
+    mounted.app.unmount()
+  })
+
+  it('creates a table bucket on the realm node through its REST API and links no folder', async () => {
+    tableBuckets.create.mockReset().mockResolvedValueOnce({ name: 'lab-data', group_id: 'g1', created_at_ms: 1, created_by: 'u1' })
+    const onCreated = vi.fn()
+    const onLink = vi.fn()
+    const mounted = await mountNamed({ onCreated, onLink })
+    const tablesBox = input(mounted.root, 'aria-label', 'Holds Iceberg tables')
+    await (tablesBox.props.onChange as (event: unknown) => void)({ target: { checked: true } })
+
+    expect(nodes(mounted.root).some((node) => node.props['aria-label'] === 'Then link a folder on this computer')).toBe(false)
+    expect(summary(mounted.root)).toBe('Creates the table bucket lab-data on node-1 · Giessen for Lab group.')
+    await click(button(mounted.root, 'Create bucket'))
+
+    expect(tableBuckets.create).toHaveBeenCalledWith('g1', 'node-1', 'lab-data')
+    expect(createRealmBucket).not.toHaveBeenCalled()
+    expect(onLink).not.toHaveBeenCalled()
+    expect(onCreated).toHaveBeenCalledWith({ bucket: 'lab-data', nodeId: 'node-1', groupId: 'g1' })
+    mounted.app.unmount()
+  })
+
+  it('keeps a table bucket off this computer', async () => {
+    const mounted = await mountNamed()
+    await (input(mounted.root, 'aria-label', 'This computer').props.onChange as () => void)()
+    await (input(mounted.root, 'aria-label', 'Holds Iceberg tables').props.onChange as (event: unknown) => void)({ target: { checked: true } })
+
+    expect(input(mounted.root, 'aria-label', 'This computer').props.disabled).toBe(true)
+    expect(summary(mounted.root)).toBe('Creates the table bucket lab-data on node-1 · Giessen for Lab group.')
     mounted.app.unmount()
   })
 
