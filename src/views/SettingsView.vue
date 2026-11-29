@@ -9,6 +9,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DevicesPanel from '@/components/onboarding/DevicesPanel.vue'
 import SessionsPanel from '@/components/settings/SessionsPanel.vue'
 import S3SessionsPanel from '@/components/settings/S3SessionsPanel.vue'
+import FileServerPanel from '@/components/mounts/FileServerPanel.vue'
 import FeatureSettings from '@/components/settings/FeatureSettings.vue'
 import AssistantProviders from '@/components/settings/AssistantProviders.vue'
 import VaultSettings from '@/components/settings/VaultSettings.vue'
@@ -301,6 +302,7 @@ const { mode: appearance, setTheme } = useTheme()
 
         <!-- The desktop lists every long-lived key above, with the place it works. -->
         <S3SessionsPanel :keys="shown('s3-keys') && !desktop" :refresh-revision="panelRevision" />
+        <FileServerPanel :refresh-revision="panelRevision" />
         <!-- API address, bearer token, identity and the API reference, folded away. -->
         <details class="surface overflow-hidden">
           <summary class="cursor-pointer px-5 py-3.5">

@@ -277,6 +277,7 @@ const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(Empty),
   '@/components/onboarding/DevicesPanel.vue': moduleDefault(labelled('Devices panel')),
   '@/components/settings/SessionsPanel.vue': moduleDefault(labelled('Sessions panel')),
+  '@/components/mounts/FileServerPanel.vue': moduleDefault(labelled('File server mounts')),
   '@/components/settings/S3SessionsPanel.vue': moduleDefault(defineComponent({
     props: { keys: Boolean },
     setup: (props) => () => h('div', props.keys ? 'S3 access keys' : 'S3 sessions only'),
