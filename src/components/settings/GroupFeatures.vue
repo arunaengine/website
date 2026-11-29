@@ -166,12 +166,12 @@ function confirmDiscard() {
                     :model-value="ownValue(info, current)!"
                     :options="choices(info)"
                     :aria-label="`Setting of ${groupName} for ${info.label}`"
-                    class="h-8 w-44 shrink-0"
+                    class="h-8 w-44 shrink-0 text-xs"
                     @update:model-value="(value: string) => policy.setGroup(info.node, groupId, value as 'realm' | 'on' | 'off', !info.offByDefault)"
                   />
                 </template>
                 <span v-else-if="settingWord(info)" class="whitespace-nowrap text-xs text-muted-foreground">{{ settingWord(info) }}</span>
-                <IconButton :label="`Each node for ${info.label}`" variant="outline" @click="inspecting = info"><Server class="size-4" /></IconButton>
+                <IconButton :label="`Each node for ${info.label}`" @click="inspecting = info"><Server class="size-4" /></IconButton>
               </li>
             </ul>
           </div>

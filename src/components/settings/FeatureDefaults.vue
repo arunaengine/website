@@ -171,10 +171,10 @@ function confirmDiscard() {
                     :aria-describedby="note(info) ? `feature-note-${info.key}` : undefined"
                     @update:checked="(on: boolean) => flip(info, on)"
                   />
-                  <IconButton :label="`Groups and nodes of ${info.label}`" variant="outline" @click="editing = info.node"><Pencil class="size-4" /></IconButton>
+                  <IconButton :label="`Groups and nodes of ${info.label}`" @click="editing = info.node"><Pencil class="size-4" /></IconButton>
                   <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                      <Button variant="outline" size="icon-sm" :aria-label="`More for ${info.label}`"><Ellipsis class="size-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" :aria-label="`More for ${info.label}`"><Ellipsis class="size-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" class="w-56 p-1.5">
                       <DropdownMenuItem class="cursor-pointer" @click="details = info">Details</DropdownMenuItem>

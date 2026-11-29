@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
+import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
@@ -67,16 +68,22 @@ const lines = computed(() => {
 </script>
 
 <template>
-  <Notice :title="`${info.label} ${featureVerb(info)} off`" :lines="lines">
-    <p>{{ why }}<template v-if="ask"> {{ ask }}</template></p>
-  </Notice>
-  <div class="mt-3 flex flex-wrap gap-2">
-    <Button v-if="canGoBack" size="sm" variant="outline" @click="router.back()"><ArrowLeft class="h-3.5 w-3.5" /> Back</Button>
-    <Button v-if="byPolicy && isRealmAdmin" size="sm" variant="outline" as-child>
-      <RouterLink :to="{ name: 'admin', query: { tab: 'portal-features' } }">Change in Admin, Features</RouterLink>
-    </Button>
-    <Button v-if="group && groupName" size="sm" variant="outline" as-child>
-      <RouterLink :to="{ name: 'group', params: { id: group }, query: { tab: 'features' } }">Features of {{ groupName }}</RouterLink>
-    </Button>
+  <PageHeader :title="info.label" :description="groupName ? `${groupName} on ${nodeName}` : nodeName" />
+  <div class="w-full px-4 py-6 sm:px-6">
+    <Notice :title="`${info.label} ${featureVerb(info)} off`">
+      <p>{{ ask ? `${why} ${ask}` : why }}</p>
+      <ul class="mt-1 list-disc space-y-0.5 pl-4">
+        <li v-for="(line, index) in lines" :key="index">{{ line }}</li>
+      </ul>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <Button v-if="canGoBack" size="sm" variant="outline" @click="router.back()"><ArrowLeft class="h-3.5 w-3.5" /> Back</Button>
+        <Button v-if="byPolicy && isRealmAdmin" size="sm" variant="outline" as-child>
+          <RouterLink :to="{ name: 'admin', query: { tab: 'portal-features' } }">Change in Admin, Features</RouterLink>
+        </Button>
+        <Button v-if="group && groupName" size="sm" variant="outline" as-child>
+          <RouterLink :to="{ name: 'group', params: { id: group }, query: { tab: 'features' } }">Features of {{ groupName }}</RouterLink>
+        </Button>
+      </div>
+    </Notice>
   </div>
 </template>
