@@ -81,10 +81,11 @@ describe('mount rules', () => {
     expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/[p]ilot-7/**': 'WRITE', '/r/g/G1/data/n2/pilot-7/**': 'DENY' } }], pilot)).toBe('none')
   })
 
-  it('says why aruna-cli cannot make its own key, and nothing while that is unknown', () => {
+  it('says why aruna-cli cannot make its own key, unconfirmed S3 keys included', () => {
     const facts = { keys: 'on' as const, access: 'write' as const, bucket: 'lab', prefix: 'raw', groupName: 'Lab', nodeName: 'Node B' }
     expect(autoKeyBlock(facts)).toBeNull()
-    expect(autoKeyBlock({ ...facts, keys: 'unknown', access: 'unknown' })).toBeNull()
+    expect(autoKeyBlock({ ...facts, keys: 'unknown', legacy: true, access: 'unknown' })).toBeNull()
+    expect(autoKeyBlock({ ...facts, keys: 'unknown' })).toBe('Whether Lab has S3 keys on Node B is not confirmed, so aruna-cli may not get its temporary key.')
     expect(autoKeyBlock({ ...facts, keys: 'off' })).toBe('S3 keys are off for Lab on Node B, so aruna-cli cannot make its temporary key.')
     expect(autoKeyBlock({ ...facts, access: 'none' })).toBe('You may not read this folder of Lab.')
     expect(autoKeyBlock({ ...facts, prefix: 'QC [reviewed]' })).toMatch(/folder name with \?, \*, \[, \], \{ or \}/)

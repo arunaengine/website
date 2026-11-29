@@ -145,10 +145,12 @@ export function probePath(realmId: string, groupId: string, nodeId: string, buck
 
 /**
  * Why `aruna-cli mount` cannot issue its own temporary key for the folder, or null. It needs S3 keys
- * in the group on the node, rights on the folder, and a folder the key scope can name.
+ * confirmed on in the group on the node (an older node without feature state is `legacy`), rights on
+ * the folder, and a folder the key scope can name.
  */
-export function autoKeyBlock(facts: { keys: FeatureStateValue; access: 'write' | 'read' | 'none' | 'unknown'; bucket: string; prefix: string; groupName: string; nodeName: string }): string | null {
+export function autoKeyBlock(facts: { keys: FeatureStateValue; legacy?: boolean; access: 'write' | 'read' | 'none' | 'unknown'; bucket: string; prefix: string; groupName: string; nodeName: string }): string | null {
   if (facts.keys === 'off') return `S3 keys are off for ${facts.groupName} on ${facts.nodeName}, so aruna-cli cannot make its temporary key.`
+  if (facts.keys !== 'on' && !facts.legacy) return `Whether ${facts.groupName} has S3 keys on ${facts.nodeName} is not confirmed, so aruna-cli may not get its temporary key.`
   if (facts.access === 'none') return `You may not read this folder of ${facts.groupName}.`
   if (/[?*[\]{}]/.test(`${facts.bucket}/${facts.prefix}`)) return 'aruna-cli cannot make a temporary key for a folder name with ?, *, [, ], { or }.'
   return null
