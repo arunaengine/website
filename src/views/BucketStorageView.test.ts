@@ -112,6 +112,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/lib/utils': Utils,
   '@/components/storage/TransfersTab.vue': moduleDefault(Marker('transfer rows')),
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => !hiddenFeatures.has(key) }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   '@/composables/useAruna': {
     useAruna: () => ({
       currentUser: ref({ id: 'u-1' }),

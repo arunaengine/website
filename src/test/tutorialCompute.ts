@@ -269,6 +269,7 @@ const RequestDialog = compileClientComponent(url('components/compute/run/Request
   '@/composables/useCustomRun': CustomRun,
 })
 const ComputeSubmitView = compileClientComponent(url('views/ComputeSubmitView.vue'), {
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@/lib/contentIdentity': ContentIdentity,

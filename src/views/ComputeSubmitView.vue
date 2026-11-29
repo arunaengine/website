@@ -23,6 +23,7 @@ import SaveRunDialog from '@/components/compute/SaveRunDialog.vue'
 import SavedRunStart from '@/components/compute/run/SavedRunStart.vue'
 import { useTes, isTesUnsupported } from '@/composables/useTes'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useComputeDataView } from '@/composables/useComputeDataView'
 import { useCustomRun } from '@/composables/useCustomRun'
 import { useDatabases } from '@/composables/useDatabases'
@@ -43,6 +44,9 @@ import { ApiError, type BucketSearchHit } from '@/lib/api'
 const router = useRouter()
 const { tesEnabled, busy, createTask, getTask } = useTes()
 const { currentUser, myGroups, nodeInfo, searchBuckets, getBucketDistribution, listBucketObjects, sessionEpoch } = useAruna()
+// A run is started in a group; a member who may write in none opens this form but starts nothing.
+const workflowGroups = useWorkflowGroups()
+const readsOnly = computed(() => workflowGroups.groups.value.length > 0 && !workflowGroups.writable.value.length)
 const { realm } = useRealm()
 const { nodes, nodeById, localNodeId, isTarget, isLocalNode, displayName } = useRealmNodes()
 // Desktop only: this computer can run the container itself.
@@ -383,6 +387,7 @@ async function run() {
     >
       <div class="grid w-full items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-6">
+          <Notice v-if="readsOnly" tone="info">No group lets you start runs.</Notice>
           <RerunPrefillNote
             :loading="rerunLoading"
             :error="rerunError"
@@ -406,6 +411,7 @@ async function run() {
         </div>
 
         <RunFooter
+          v-if="!readsOnly"
           :running="submitting || busy"
           :saved="savedRun"
           :error="submitError"

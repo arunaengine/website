@@ -29,6 +29,7 @@ import LinkedDatasets from '@/components/data/LinkedDatasets.vue'
 import BucketMetadataSection from '@/components/storage/BucketMetadataSection.vue'
 import TransfersTab from '@/components/storage/TransfersTab.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRouteTab } from '@/composables/useRouteTab'
@@ -100,6 +101,9 @@ const ownerNodes = computed<(string | null)[] | null>(() => {
   return distribution.state.value === 'loading' ? null : [nodeId.value]
 })
 const canAdminGroup = computed(() => isGroupAdmin(group.value, currentUser.value?.id ?? ''))
+// A viewer of the bucket's group reads these settings and changes none of them.
+const writableGroups = useWorkflowGroups()
+const readsOnly = computed(() => Boolean(groupId.value) && writableGroups.groups.value.some((entry) => entry.group_id === groupId.value) && !writableGroups.canWrite(groupId.value))
 // The node of the bucket answers for its settings, so they show for a bucket of any node.
 const backendVisible = computed(() => canAdminGroup.value)
 const placementVisible = computed(() => canAdminGroup.value || isRealmAdmin.value)
@@ -199,6 +203,7 @@ const browserLink = computed(() => ({
       </div>
 
       <TabsContent value="overview" class="mt-0 space-y-5">
+        <Notice v-if="readsOnly" tone="info">You may only read the buckets of {{ group?.display_name || 'this group' }}.</Notice>
         <BucketLinkNote v-if="!nodeId" :bucket="bucket" :group-id="groupId" />
         <DistributionOverview v-if="live" :bucket="live" />
         <BucketMetadataSection :bucket="bucket" :node-id="nodeId" :can-admin="canAdminGroup" />
@@ -207,7 +212,7 @@ const browserLink = computed(() => ({
           How this bucket is stored could not be read: {{ distribution.error.value }}
         </Notice>
         <!-- A bucket still loading or unreadable is not taken for an ordinary one. -->
-        <details v-if="live || nodeId || distribution.state.value === 'ordinary'" class="surface">
+        <details v-if="!readsOnly && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
           <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-destructive">Delete bucket</summary>
           <SetDeleteSection v-if="live" bare :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
           <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" />

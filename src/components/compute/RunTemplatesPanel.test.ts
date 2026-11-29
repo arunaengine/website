@@ -34,6 +34,7 @@ const component = compileClientComponent(new URL('./RunTemplatesPanel.vue', impo
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(Slotted('header')),
   '@/components/compute/KindTile.vue': moduleDefault(Slotted('span')),
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   '@/composables/useSavedRuns': { useSavedRuns: () => store },
   '@/lib/savedRuns': SavedRuns,
   '@/lib/runTemplates': { RUN_TEMPLATES },

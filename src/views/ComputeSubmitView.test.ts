@@ -319,6 +319,7 @@ const withParts = {
 const part = (path: string) => moduleDefault(compileClientComponent(new URL(path, import.meta.url), withParts))
 
 const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vue', import.meta.url), {
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,

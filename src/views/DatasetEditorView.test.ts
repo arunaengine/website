@@ -362,6 +362,7 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
   '@/components/metadata/editor/JsonLdConfirm.vue': moduleDefault(JsonConfirmStub),
   '@/components/metadata/editor/NodeCheckPanel.vue': moduleDefault(NodeCheckStub),
   '@/components/metadata/PidWithdraw.vue': moduleDefault(WithdrawStub),
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   '@/composables/useAruna': {
     profileReferenceIri: (profile: { profileUri?: string }) => profile?.profileUri,
     useAruna: () => ({

@@ -210,6 +210,7 @@ const ProfileReviewStep = compileClientComponent(
   },
 )
 const ProfileNewView = compileClientComponent(url('views/ProfileNewView.vue'), {
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   ...builderShared,
   'vue-router': RouterRuntime,
   '@/components/metadata/profile-builder/ImportProfileSection.vue': moduleDefault(GenericStub),
@@ -304,6 +305,7 @@ const NodeCheckWithCrate = defineComponent({
 })
 const IssueDrawer = compileClientComponent(url('components/metadata/editor/IssueDrawer.vue'), editorShared)
 const DatasetEditorView = compileClientComponent(url('views/DatasetEditorView.vue'), {
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   ...editorShared,
   '@/components/assistant/AskAiButton.vue': moduleDefault(GenericStub),
   '@/components/groups/CreateGroupDialog.vue': moduleDefault(GenericStub),

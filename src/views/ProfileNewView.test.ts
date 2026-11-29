@@ -217,6 +217,7 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
   '@/components/assistant/AskAiButton.vue': moduleDefault(Passthrough),
   '@/composables/useAssistantProfileForm': { provideProfileFormBridge: () => {} },
   '@/lib/profileFormBridge': { createProfileFormBridge: () => ({}) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   '@/composables/useAruna': { useAruna: () => arunaModule.value },
   '@/composables/aruna/state': { readStored: () => stored.value, storeValue: (_key: string, value: string) => (stored.value = value) },
   '@/composables/useS3': {

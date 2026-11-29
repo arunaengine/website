@@ -9,6 +9,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useSavedRuns } from '@/composables/useSavedRuns'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { askedFor, type SavedRun } from '@/lib/savedRuns'
 import { RUN_TEMPLATES } from '@/lib/runTemplates'
 import { errorMessage } from '@/lib/utils'
@@ -16,6 +17,8 @@ import { Download, Play, Star, Trash2, Upload } from '@lucide/vue'
 
 const router = useRouter()
 const saved = useSavedRuns()
+// A template starts a run in a group, which a person who only reads cannot do.
+const { writable } = useWorkflowGroups()
 const picker = ref<HTMLInputElement | null>(null)
 const failure = ref<string | null>(null)
 const done = ref<string | null>(null)
@@ -104,7 +107,7 @@ async function chosen(event: Event) {
               <td class="hidden text-[13px] lg:table-cell">{{ askedFor(run).join(', ') || '-' }}</td>
               <td class="pr-4">
                 <span class="flex items-center justify-end gap-1">
-                  <Button variant="outline" size="sm" @click="start({ saved: run.id })"><Play class="h-3.5 w-3.5" /> Start</Button>
+                  <Button v-if="writable.length" variant="outline" size="sm" @click="start({ saved: run.id })"><Play class="h-3.5 w-3.5" /> Start</Button>
                   <IconButton :label="`Remove ${run.name}`" class="text-destructive hover:text-destructive" @click="removing = run"><Trash2 class="h-4 w-4" /></IconButton>
                 </span>
               </td>
@@ -120,7 +123,7 @@ async function chosen(event: Event) {
               <td class="hidden text-[13px] lg:table-cell">-</td>
               <td class="pr-4">
                 <span class="flex items-center justify-end gap-1">
-                  <Button variant="outline" size="sm" @click="start(entry.template ? { template: entry.template } : {})"><Play class="h-3.5 w-3.5" /> Start</Button>
+                  <Button v-if="writable.length" variant="outline" size="sm" @click="start(entry.template ? { template: entry.template } : {})"><Play class="h-3.5 w-3.5" /> Start</Button>
                   <span class="inline-block w-8" aria-hidden="true" />
                 </span>
               </td>
