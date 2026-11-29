@@ -2,7 +2,6 @@ import { effectScope, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ sessionEpoch: { value: 1 }, nodeClientReady: vi.fn() }))
-const search = vi.hoisted(() => ({ searchBuckets: vi.fn() }))
 const api = vi.hoisted(() => ({
   listNamespaces: vi.fn(),
   listTables: vi.fn(),
@@ -21,10 +20,9 @@ vi.mock('@/composables/aruna/state', async () => {
   state.sessionEpoch = epoch
   return { sessionEpoch: epoch, nodeInfo: vueRef({ node: { peer_id: 'node-1' } }), nodeClientReady: state.nodeClientReady }
 })
-vi.mock('@/composables/aruna/search', () => search)
 vi.mock('@/lib/api/tables', () => api)
 
-const { runTableAction, useNodeBuckets, useTableDetails, useTableExplorer } = await import('./useTableExplorer')
+const { runTableAction, useTableDetails, useTableExplorer } = await import('./useTableExplorer')
 const { ApiError } = await import('@/lib/api/client')
 
 const clientOf = (nodeId: string | null) => ({ baseUrl: `https://${nodeId ?? 'node-1'}/api/v1`, token: 't' })
@@ -41,7 +39,6 @@ describe('table explorer', () => {
     state.sessionEpoch.value += 1
     state.nodeClientReady.mockReset().mockImplementation(async (nodeId: string | null) => clientOf(nodeId))
     for (const mock of Object.values(api)) mock.mockReset()
-    search.searchBuckets.mockReset()
   })
 
   it('lists every namespace and its tables on the node that holds the bucket', async () => {
@@ -139,39 +136,5 @@ describe('table actions', () => {
 
     expect(api.ingestTable).toHaveBeenCalledWith('lake', 'lab', 'samples', body, clientOf('node-3'))
     expect(api.collectTable).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('node buckets', () => {
-  beforeEach(() => {
-    state.sessionEpoch.value += 1
-    state.nodeClientReady.mockReset().mockImplementation(async (nodeId: string | null) => clientOf(nodeId))
-    for (const mock of Object.values(api)) mock.mockReset()
-    search.searchBuckets.mockReset()
-  })
-
-  it('offers the ordinary buckets of the group on the table node, every page of them', async () => {
-    const hit = (bucket: string, node_id: string, group_id = 'g1') => ({ bucket, node_id, group_id })
-    search.searchBuckets
-      .mockResolvedValueOnce({ hits: [hit('raw', 'node-2'), hit('raw', 'node-3'), hit('lake', 'node-2')], next_cursor: 'c2' })
-      .mockResolvedValueOnce({ hits: [hit('scratch', 'node-2'), hit('theirs', 'node-2', 'g2')], next_cursor: null })
-    api.listTableBuckets.mockResolvedValueOnce({ buckets: [{ name: 'lake' }] })
-    const scope = effectScope()
-    const buckets = scope.run(() => useNodeBuckets(ref('g1'), ref('node-2'), ref(true)))!
-
-    await vi.waitFor(() => expect(buckets.names.value).toEqual(['raw', 'scratch']))
-    expect(search.searchBuckets.mock.calls.map((call) => call[1].cursor)).toEqual([undefined, 'c2'])
-    expect(api.listTableBuckets).toHaveBeenCalledWith('g1', null, clientOf('node-2'))
-    scope.stop()
-  })
-
-  it('reads nothing while the dialog that needs it is closed', async () => {
-    const scope = effectScope()
-    const buckets = scope.run(() => useNodeBuckets(ref('g1'), ref('node-2'), ref(false)))!
-    await settle()
-
-    expect(search.searchBuckets).not.toHaveBeenCalled()
-    expect(buckets.names.value).toBeNull()
-    scope.stop()
   })
 })

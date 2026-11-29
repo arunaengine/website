@@ -97,6 +97,11 @@ export function useTableBuckets(now: () => number = Date.now) {
     return answer?.state === 'ready' ? (answer.names.has(bucket) ? 'table' : 'ordinary') : null
   }
 
+  /** True once the node named the group's table buckets, so every bucket there has a kind. */
+  function known(groupId: string | null | undefined, nodeId: string | null | undefined): boolean {
+    return Boolean(groupId) && answers.value.get(keyOf(groupId!, nodeId))?.state === 'ready'
+  }
+
   /** Why the node's table buckets could not be read, or null. */
   function failure(groupId: string | null | undefined, nodeId: string | null | undefined): string | null {
     const answer = groupId ? answers.value.get(keyOf(groupId, nodeId)) : undefined
@@ -115,5 +120,5 @@ export function useTableBuckets(now: () => number = Date.now) {
     return answer
   }
 
-  return { ensure, reload, reloadAll, kindOf, failure, create }
+  return { ensure, reload, reloadAll, kindOf, known, failure, create }
 }

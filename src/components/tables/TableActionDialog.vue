@@ -19,7 +19,8 @@ import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { sessionEpoch } from '@/composables/aruna/state'
-import { runTableAction, useNodeBuckets, type TableAction, type TableActionAnswer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
+import { useNodeBuckets } from '@/composables/useNodeBuckets'
+import { runTableAction, type TableAction, type TableActionAnswer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import { ApiError, failureText } from '@/lib/api/client'
 import type { QueryJobAccepted, TableCollectReport, TableReleaseResponse } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
@@ -124,6 +125,13 @@ async function submit() {
   busy.value = true
   error.value = null
   try {
+    // The chosen buckets are named again by the node right before the step is sent.
+    const named = props.kind === 'ingest' ? [sourceBucket.value, workspace.value] : props.kind === 'compact' ? [workspace.value] : []
+    for (const name of new Set(named)) {
+      const refusal = await buckets.confirm(name)
+      if (!current()) return
+      if (refusal) return void (error.value = refusal)
+    }
     const result = await runTableAction({ bucket: props.bucket, nodeId: props.nodeId }, props.target, action())
     if (!current()) return
     answer.value = result

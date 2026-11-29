@@ -26,6 +26,8 @@ const SelectStub = defineComponent({
 })
 
 const runTableAction = vi.fn()
+// The node names each chosen bucket again before a step is sent; a refusal stops the step.
+const confirm = vi.fn(async (_name: string): Promise<string | null> => null)
 const bucketNames = ref<string[] | null>(['raw', 'scratch'])
 const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -45,7 +47,8 @@ const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/composables/aruna/state': { sessionEpoch: ref(1) },
-  '@/composables/useTableExplorer': { runTableAction, useNodeBuckets: () => ({ names: bucketNames, error: ref(null) }) },
+  '@/composables/useTableExplorer': { runTableAction },
+  '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: bucketNames, error: ref(null), confirm }) },
   '@/lib/api/client': { ApiError, failureText },
   '@/lib/formatCount': FormatCount,
 })
@@ -68,6 +71,7 @@ async function mount(kind: string) {
 describe('table maintenance steps', () => {
   beforeEach(() => {
     runTableAction.mockReset()
+    confirm.mockClear()
     bucketNames.value = ['raw', 'scratch']
   })
 
@@ -116,6 +120,19 @@ describe('table maintenance steps', () => {
 
     expect(runTableAction).toHaveBeenCalledWith({ bucket: 'lake', nodeId: 'node-2' }, target, { kind: 'release', label: 'v2' })
     expect(content(root)).toContain('No permission to release')
+  })
+
+  it('sends no step once the node no longer names a chosen bucket as ordinary', async () => {
+    confirm.mockResolvedValueOnce(null).mockResolvedValueOnce('scratch is not known as an ordinary bucket on this node.')
+    const { root, field, choose, submit } = await mount('ingest')
+    await choose('Source bucket', 'raw')
+    await typeValue(field('Folder'), 'in/')
+    await choose('Workspace bucket', 'scratch')
+    await click(submit('Ingest files'))
+
+    expect(confirm.mock.calls.map((call) => call[0])).toEqual(['raw', 'scratch'])
+    expect(runTableAction).not.toHaveBeenCalled()
+    expect(content(root)).toContain('scratch is not known as an ordinary bucket on this node.')
   })
 
   it('offers no job step without an ordinary bucket of the group on the node', async () => {

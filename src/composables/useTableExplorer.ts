@@ -2,9 +2,7 @@
 // and the reads and maintenance steps of one table. Every answer is bound to the bucket, the
 // node, the session and the request that asked; a later request or another bucket drops it.
 import { computed, ref, watch, type Ref } from 'vue'
-import { nodeClientReady, nodeInfo, sessionEpoch } from '@/composables/aruna/state'
-import { searchBuckets } from '@/composables/aruna/search'
-import { useTableBuckets } from '@/composables/useTableBuckets'
+import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import {
   collectTable,
   compactTable,
@@ -176,43 +174,4 @@ export async function runTableAction(scope: Scope, table: TableRef, action: Tabl
     case 'release':
       return releaseTable(...names, action.label, client)
   }
-}
-
-/**
- * The ordinary buckets of a group on one node: a table job's workspace and an ingest's source
- * must be one. Every page of the group's buckets is read; table buckets are left out.
- */
-export function useNodeBuckets(groupId: Ref<string | null>, nodeId: Ref<string | null>, enabled: Ref<boolean>) {
-  const names = ref<string[] | null>(null)
-  const error = ref<string | null>(null)
-  const tableBuckets = useTableBuckets()
-  const start = guard(() => `${groupId.value}|${nodeId.value ?? ''}`)
-  const sameNode = (id: string) => (nodeId.value ?? nodeInfo.value?.node.peer_id) === id
-
-  async function load() {
-    const current = start()
-    names.value = null
-    error.value = null
-    const group = groupId.value
-    if (!group || !enabled.value) return
-    tableBuckets.ensure(group, nodeId.value)
-    try {
-      const found = new Set<string>()
-      let cursor: string | undefined
-      do {
-        const page = await searchBuckets('', { groupId: group, limit: 50, cursor })
-        for (const hit of page.hits) if (hit.group_id === group && sameNode(hit.node_id)) found.add(hit.bucket)
-        cursor = page.next_cursor ?? undefined
-      } while (cursor && current())
-      if (current()) names.value = [...found].sort()
-    } catch (cause) {
-      if (current()) error.value = failureText(cause)
-    }
-  }
-
-  watch([groupId, nodeId, enabled, sessionEpoch], () => void load(), { immediate: true })
-  // A bucket whose kind is not known yet stays offered; the node refuses a table bucket.
-  const ordinary = computed(() =>
-    names.value?.filter((name) => tableBuckets.kindOf(name, groupId.value, nodeId.value) !== 'table') ?? null)
-  return { names: ordinary, error, reload: load }
 }

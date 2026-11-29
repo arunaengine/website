@@ -20,7 +20,8 @@ import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
 import { useSqlQuery, type SqlSeed } from '@/composables/useSqlQuery'
-import { useNodeBuckets, type TableRef } from '@/composables/useTableExplorer'
+import { useNodeBuckets } from '@/composables/useNodeBuckets'
+import type { TableRef } from '@/composables/useTableExplorer'
 import type { SourceFormat, StoredFormat, TableSource } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime } from '@/lib/utils'
@@ -94,8 +95,17 @@ const ready = computed(() =>
   && entries.value.every((entry) => entry.kind === 'prefix' || entry.value.trim())
   && (mode.value === 'inline' || Boolean(outputBucket.value)))
 
-function run() {
-  if (!ready.value) return
+// The result bucket is named again by the node right before the request names it.
+const confirming = ref(false)
+const confirmError = ref<string | null>(null)
+async function run() {
+  if (!ready.value || confirming.value) return
+  confirmError.value = null
+  if (mode.value !== 'inline') {
+    confirming.value = true
+    const refusal = await buckets.confirm(outputBucket.value).finally(() => (confirming.value = false))
+    if (refusal) return void (confirmError.value = refusal)
+  }
   if (mode.value === 'job') {
     const prefix = outputPrefix.value.trim()
     return void query.submit({ sql: sql.value, tables: sources.value, output_bucket: outputBucket.value, ...(prefix ? { output_prefix: prefix } : {}) })
@@ -194,6 +204,7 @@ const storedItems = computed(() => {
       <RefusalNote v-else-if="mode !== 'inline' && buckets.error.value" :message="buckets.error.value" />
       <Notice v-else-if="mode !== 'inline' && !bucketOptions.length" tone="warning">The group has no ordinary bucket on this node for the result.</Notice>
 
+      <RefusalNote v-if="confirmError" :message="confirmError" />
       <RefusalNote v-if="query.error.value" :message="query.error.value" />
       <Notice v-if="query.canceled.value">Canceled. The node may still finish the statement.</Notice>
       <template v-if="query.rows.value">
