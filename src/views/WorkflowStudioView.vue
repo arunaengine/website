@@ -31,6 +31,8 @@ import StartsPanel from '@/components/compute/automations/StartsPanel.vue'
 import StudioParts from '@/components/compute/automations/StudioParts.vue'
 import TriggerDialog from '@/components/compute/automations/TriggerDialog.vue'
 import { actionOf, type AnyCondition, type ReviewOutcome, type WorkflowChoice } from '@/components/compute/automations/parts'
+import AssistantEntry from '@/components/compute/automations/AssistantEntry.vue'
+import { studioBridge } from '@/components/compute/automations/studioBridge'
 import DiagnosticsStrip from '@/components/compute/workflows/DiagnosticsStrip.vue'
 import EdgeInspectorDialog from '@/components/compute/workflows/EdgeInspectorDialog.vue'
 import StepConfigDialog from '@/components/compute/workflows/StepConfigDialog.vue'
@@ -42,6 +44,9 @@ import { flowGraph, flowHeights, previewGraph, studioGraph, type CanvasEdge, typ
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
+import { provideStudioBridge } from '@/composables/useAssistantStudio'
+import { providePageContext } from '@/composables/usePageContext'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealm } from '@/composables/useRealm'
 import { useStudioChoices } from '@/composables/useStudioChoices'
@@ -53,6 +58,7 @@ import { automationRefusal, checkAutomation, type Automation, type AutomationLim
 import { flowIds, flowWires, toolEnds } from '@/lib/automations/flow'
 import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
+import { STUDIO_PAGE } from '@/lib/assistant/prompt'
 import type { Access, Features } from '@/lib/automations/rights'
 import { runLead } from '@/lib/automations/starting'
 import { pauseText, waitingFor, workflowState } from '@/lib/automations/states'
@@ -74,7 +80,7 @@ const WorkflowCodeEditor = defineAsyncComponent({
 const route = useRoute()
 const router = useRouter()
 const groups = useWorkflowGroups()
-const { isRealmAdmin, userInfo } = useAruna()
+const { isRealmAdmin, userInfo, sessionEpoch } = useAruna()
 const { realmId } = useRealm()
 const users = useUserDirectory()
 const param = (key: string) => (typeof route.params[key] === 'string' ? (route.params[key] as string) : null)
@@ -593,6 +599,30 @@ const diagnostics = computed<StudioDiagnostic[]>(() => [
   ...planChecks.value.map((problem, index): StudioDiagnostic => ({ key: `plan:${index}`, severity: problem.severity, message: problem.message, source: 'check' })),
   ...studio.diagnostics.value,
 ])
+// ── Build with the assistant ─────────────────────────────────────────────────
+
+const portalFeatures = usePortalFeatures()
+const assistantOffered = computed(() => portalFeatures.shown('assistant') && (canEdit.value || outerEditable.value))
+const chatSubject = computed(() => {
+  const id = studio.workflow.value?.workflow_id ?? stored.value?.automation_id
+  return id ? `Workflow ${id}` : `New workflow ${studio.chatToken.value}`
+})
+const fresh = computed(() => isNew.value && !studio.model.value.steps.length && !plan.value.stages.length && !studio.startsItself.value)
+providePageContext(() => ({ kind: STUDIO_PAGE, title: title.value, details: { group: groupName.value, workflow: studio.workflow.value?.workflow_id ?? 'not saved yet' } }))
+provideStudioBridge(studioBridge({
+  studio,
+  groupId: () => groupId.value,
+  groupName: () => groupName.value,
+  sessionEpoch: () => sessionEpoch.value,
+  buckets: () => ({ state: choices.bucketState.value, names: choices.bucketNames.value }),
+  workflows: () => ({ state: choices.workflowState.value, list: workflowChoices.value }),
+  writable: () => canWrite.value && !removed.value,
+  outer: () => outerEditable.value,
+  tools: () => canEdit.value,
+  applets: () => features.value.applets,
+  problems: () => diagnostics.value.filter((entry) => entry.severity === 'error').map((entry) => entry.message),
+}))
+
 // A saved workflow that starts by itself runs by the rule of every page; tools alone open their launch page.
 const runTarget = computed(() => {
   if (stored.value && !removed.value && !studio.dirty.value) {
@@ -708,6 +738,7 @@ const runTarget = computed(() => {
           </aside>
 
           <div class="min-w-0 flex-1 space-y-2">
+            <AssistantEntry v-if="assistantOffered && showCanvas" :subject="chatSubject" :fresh="fresh" />
             <div v-if="canWrite && showCanvas" class="flex flex-wrap items-center gap-2">
               <Button v-if="canEdit" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Wrench class="size-3.5" /> Tools</Button>
               <template v-if="canEdit">

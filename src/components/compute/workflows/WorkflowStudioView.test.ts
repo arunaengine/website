@@ -60,6 +60,11 @@ const ComposedModel = await import('@/lib/workflows/composedModel')
 const PortCompat = await import('@/lib/workflows/portCompat')
 const SchemaForm = await import('@/lib/workflows/schemaForm')
 const NodeData = await import('./nodeData')
+const Bridge = await import('@/components/compute/automations/studioBridge')
+const AssistantStudio = await import('@/composables/useAssistantStudio')
+const PageContext = await import('@/composables/usePageContext')
+const Prompt = await import('@/lib/assistant/prompt')
+const assistantShown = ref(true)
 
 // Renders every slot, so headers, actions and footers of the real views show.
 const Stub = (tag: string, marker?: Record<string, unknown>) =>
@@ -181,7 +186,13 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
     automation('ReviewDialog', ['decided']),
     automation('StartsPanel', ['change']),
     automation('StudioParts', ['trigger', 'condition', 'stage']),
+    automation('AssistantEntry', []),
   ]),
+  '@/components/compute/automations/studioBridge': Bridge,
+  '@/composables/useAssistantStudio': AssistantStudio,
+  '@/composables/usePageContext': PageContext,
+  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key === 'assistant' && assistantShown.value }) },
+  '@/lib/assistant/prompt': Prompt,
   '@/components/compute/automations/parts': Parts,
   '@/components/compute/workflows/DiagnosticsStrip.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/EdgeInspectorDialog.vue': moduleDefault(Stub('div')),
@@ -198,7 +209,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/composables/useRealm': { useRealm: () => ({ realmId: ref('realm') }) },
   '@/composables/useStudioChoices': {
     useStudioChoices: () => ({
-      workflows: ref([]), workflowState: ref('ready'), bucketNames: ref(['results']), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
+      workflows: ref([]), workflowState: ref('ready'), bucketNames: ref(['results']), bucketState: ref('ready'), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
     }),
   },
   '@/composables/useWorkflowLifecycle': Lifecycle,
@@ -249,6 +260,7 @@ beforeEach(() => {
   router.push.mockClear()
   leaveGuard.current = null
   canvas.props = null
+  assistantShown.value = true
 })
 afterEach(() => vi.clearAllMocks())
 
@@ -481,6 +493,46 @@ describe('what starts a workflow', () => {
     expect(nodes(root).some((node) => node.props['data-StudioParts'])).toBe(false)
   })
 
+  it('offers Build with the assistant and lends the assistant the draft while the Studio is open', async () => {
+    featureState.automations = 'on'
+    const { app } = await mountStudio()
+    const bridge = AssistantStudio.useAssistantStudio().bridge.value!
+    expect(forms.AssistantEntry?.props).toBeTruthy()
+    expect(PageContext.usePageContext().currentPage()?.kind).toBe(Prompt.STUDIO_PAGE)
+
+    const offer = await bridge.propose('trigger', { trigger: { kind: 'schedule', every: 'day', at: '02:00', zone: 'UTC' } })
+    if (typeof offer === 'string') throw new Error(offer)
+    expect(bridge.summary().triggers.map((trigger) => trigger.kind)).toEqual(['manual'])
+    expect(offer.apply()).toBeNull()
+    await flush()
+
+    expect(bridge.summary().triggers.map((trigger) => trigger.words)).toEqual(['Every day at 02:00\u00a0UTC'])
+    expect(canvasNodes().some((node) => JSON.stringify(node.data).includes('02:00'))).toBe(true)
+    app.unmount()
+    expect(AssistantStudio.useAssistantStudio().bridge.value).toBeNull()
+  })
+
+  it('does not apply a proposal once the person changed the draft meanwhile', async () => {
+    featureState.automations = 'on'
+    await mountStudio()
+    const bridge = AssistantStudio.useAssistantStudio().bridge.value!
+    const offer = await bridge.propose('condition', { condition: { kind: 'one_at_a_time' } })
+    if (typeof offer === 'string') throw new Error(offer)
+    forms.TriggerDialog!.emit('apply', { kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }, false)
+    await flush()
+
+    expect(offer.apply()).toMatch(/changed while the person decided/)
+    expect(bridge.summary().conditions.items).toEqual([])
+  })
+
+  it('leaves the entry out while the assistant is off for the group', async () => {
+    assistantShown.value = false
+    delete forms.AssistantEntry
+    await mountStudio()
+
+    expect(forms.AssistantEntry).toBeUndefined()
+  })
+
   it('takes a new draft back once the account is known after a reload', async () => {
     const stored = new Map<string, string>()
     vi.stubGlobal('window', {
@@ -491,17 +543,17 @@ describe('what starts a workflow', () => {
     try {
       const blank = ComposedModel.workflowText(ComposedModel.blankModel('workflow'))
       const plan = { ...Plan.blankPlan(), triggers: [{ kind: 'schedule', every: 'day', at: '02:00', zone: 'UTC' }] }
-      stored.set('aruna.workflow.draft:u1:new', JSON.stringify({ language: 'uwe', name: '', groupId: 'g1', text: blank, files: [], savedText: blank, positions: {}, plan, savedPlan: JSON.stringify(Plan.blankPlan()) }))
+      stored.set('aruna.workflow.draft:u1:new', JSON.stringify({ language: 'uwe', name: '', groupId: 'g1', text: blank, files: [], savedText: blank, positions: {}, plan, savedPlan: JSON.stringify(Plan.blankPlan()), assistant: 'chat1' }))
       aruna.userInfo.value = null
       const { root } = await mountStudio()
       aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
       await flush()
 
       expect(text(root)).toContain('Your unsaved changes from this session are back.')
+      expect(forms.AssistantEntry?.props).toBeTruthy()
       expect(stored.has('aruna.workflow.draft:u1:new')).toBe(true)
     } finally {
       vi.unstubAllGlobals()
     }
   })
 })
-

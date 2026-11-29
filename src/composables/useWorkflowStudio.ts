@@ -107,6 +107,8 @@ interface Draft {
   positions: Record<string, Position>
   plan?: Plan
   savedPlan?: string
+  /** The chat of "Build with the assistant" that belongs to this draft. */
+  assistant?: string
 }
 
 /** How a save ended: saved, refused with plain words, or sent without an answer (never sent again). */
@@ -250,6 +252,8 @@ export function useWorkflowStudio(options: StudioOptions) {
   const saving = ref(false)
   const saveError = ref<string | null>(null)
   const restoredDraft = ref(false)
+  /** Names the assistant's chat of a draft not saved yet; it is kept with the draft. */
+  const chatToken = ref(Math.random().toString(36).slice(2, 10))
   const past = shallowRef<Snapshot[]>([])
   const future = shallowRef<Snapshot[]>([])
 
@@ -308,6 +312,14 @@ export function useWorkflowStudio(options: StudioOptions) {
     future.value = []
     plan.value = next
     placeNew(model.value, next)
+  }
+
+  /** Puts new tools and a new outer level in place together, as one undo step. */
+  function applyDraft(nextModel: ComposedModel, nextPlan: Plan) {
+    const before = snapshot()
+    plan.value = nextPlan
+    apply(nextModel)
+    past.value = [...past.value.slice(0, -1), before]
   }
 
   function restore(target: Snapshot) {
@@ -498,7 +510,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       writeDraft(draftKey.value, dirty.value
         ? {
           language: language.value, name: name.value, description: description.value, groupId: options.groupId.value, text: text.value, files: files.value,
-          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value,
+          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, assistant: chatToken.value,
         }
         : null)
     }, DRAFT_DELAY_MS)
@@ -535,6 +547,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     name.value = draft.name
     description.value = draft.description ?? description.value
     if (draft.plan) plan.value = draft.plan
+    if (draft.assistant) chatToken.value = draft.assistant
     if (!options.groupId.value) options.groupId.value = draft.groupId
     files.value = draft.files
     activeFile.value = draft.files[0]?.path ?? ''
@@ -905,6 +918,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     toolsDirty,
     planDirty,
     applyPlan,
+    applyDraft,
     keepAutomation,
     useNewest,
     workflow,
@@ -930,6 +944,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     saving,
     saveError,
     restoredDraft,
+    chatToken,
     canUndo: computed(() => past.value.length > 0),
     canRedo: computed(() => future.value.length > 0),
     undo,
