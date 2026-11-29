@@ -146,6 +146,7 @@ const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', impo
   ]),
   '@/lib/api/workflows': Api,
   '@/lib/workflows/composedModel': ComposedModel,
+  '@/lib/workflows/portCompat': PortCompat,
   '@/lib/workflows/schemaForm': SchemaForm,
 })
 
