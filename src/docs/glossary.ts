@@ -379,7 +379,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'System job',
       icon: 'Wrench',
       paragraphs: [
-        'Background work a node runs for your account, such as staging, provenance, and maintenance. System jobs appear under System jobs in the [Compute](page:compute) view; you can follow or cancel one, never start one.',
+        'Background work a node runs for your account, such as staging, provenance, and maintenance. System jobs appear under System jobs in the Monitor of the [Workbench](page:compute); you can follow or cancel one, never start one.',
       ],
     },
     {

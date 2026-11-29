@@ -135,7 +135,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'The sidebar',
         icon: 'PanelLeft',
         bullets: [
-          'Dashboard, [Data](page:buckets), [Datasets](page:datasets), [Profiles](page:profiles), and [Compute](page:compute): the everyday views. Compute has the tabs Runs, Notebooks and Run templates.',
+          'Dashboard, [Data](page:buckets), [Datasets](page:datasets), [Profiles](page:profiles), and [Workbench](page:compute): the everyday views. The Workbench has the tabs Desk, Catalog and Monitor.',
           '[Groups](page:groups), [Status](page:status), [Settings](page:settings), and Docs: membership, health, and your account.',
           'Admin and Users appear only for realm administrators. Background jobs such as imports are listed under Admin > Jobs.',
           'Narrow windows collapse the sidebar to an icon rail automatically; the bottom button sets your wide-screen preference.',
@@ -594,6 +594,52 @@ export const docsTopics: DocsTopic[] = [
     ],
   },
   {
+    slug: 'workbench',
+    kind: 'Guide',
+    title: 'Work in the Workbench',
+    summary: 'Your own Desk of windows, the Catalog of what you can start, and the Monitor of what runs.',
+    sections: [
+      {
+        title: 'The Desk',
+        icon: 'LayoutDashboard',
+        paragraphs: [
+          'Open [Workbench](page:compute) in the sidebar. The Desk is your own page of windows: Files, Start, Create, Number, Chart, Table, List, Note, File view, Applet and Assistant.',
+          'Drag a window by its title row and pull its edges to resize it. The menu of a window opens its settings or removes it from the Desk. Undo takes back the last change.',
+        ],
+      },
+      {
+        title: 'Layouts',
+        icon: 'Copy',
+        paragraphs: [
+          'The Layout menu switches between your layouts, makes a new one, renames, tidies, resets or deletes the open one. Layouts are saved in your account, so they follow you to another computer.',
+        ],
+      },
+      {
+        title: 'Add to Desk',
+        icon: 'CirclePlus',
+        paragraphs: [
+          'Add to Desk lists the windows and tools. Elements that show data ask for their source next and show a preview. A new window goes to the first free place on the Desk.',
+        ],
+      },
+      {
+        title: 'The Catalog',
+        icon: 'Package',
+        paragraphs: [
+          'The Catalog lists what you can start in the group of the top bar: workflows, tools, notebooks, applets and run templates. Find by name, filter by kind or source, and pin what you use most; pins come first.',
+          'Create makes a workflow, imports one, makes an applet or a notebook. The menu next to the Catalog heading opens a notebook from any bucket and imports or exports your run templates.',
+        ],
+      },
+      {
+        title: 'The Monitor',
+        icon: 'Gauge',
+        paragraphs: [
+          'The Monitor shows what runs in the group: an overview with counts, then Runs, Notebooks, Applets, Workflows and System jobs. A count on the Monitor tab says how many runs and notebook sessions are in progress.',
+          'Open a run or a system job for its details in place. Old links to the Compute page open the same places here.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'compute-run',
     kind: 'Guide',
     title: 'Start and follow a compute run',
@@ -604,14 +650,9 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start from a template',
         icon: 'Play',
         paragraphs: [
-          'Open [Compute](page:compute) and choose New. New run starts a blank run for your own container image. Under Run templates the menu lists your own run templates, then a Python, JavaScript or Bash script.',
+          'Add, then New run in the top bar starts a blank run for your own container image. The Catalog of the [Workbench](page:compute) lists your own run templates, then a Python, JavaScript or Bash script.',
           'A script template only prefills the image, the command and the working directory; every field stays editable, and a blank run can still add a script.',
         ],
-        image: {
-          src: '/docs/v1/compute-new-run.jpg',
-          alt: 'Compute view with the New menu listing New run, the run templates and New notebook',
-          caption: 'New: a blank run, or a run template.',
-        },
       },
       {
         title: 'One page, six sections',
@@ -658,7 +699,7 @@ export const docsTopics: DocsTopic[] = [
           'The run page shows the steps Queued, Initializing, Running and Finished. Below them are the inputs, the results and each attempt of the run.',
           'For developers holds the run id and the request. When several nodes may plan the same [family](concept:glossary#run-family), it also shows the placement plan and the executions. Duplicate successes count as one [result execution](concept:glossary#result-execution).',
           'On completion Aruna writes a Process run [dataset](concept:datasets) with action, tool, inputs, outputs, status, and group. Open the run record from the run details, or filter the [Datasets](page:datasets) view by the type Process run.',
-          'Compute lists runs under the Runs tab. Save as run template on a finished run keeps its tool, inputs and settings; the Run templates tab lists them and imports or exports them as a file. Run templates are saved only on this computer.',
+          'The Monitor of the [Workbench](page:compute) lists runs under Runs. Save as run template on a finished run keeps its tool, inputs and settings; the Catalog lists them, and the menu next to its heading imports or exports them as a file. Run templates are saved only on this computer.',
         ],
         image: {
           src: '/docs/v1/run-detail.jpg',
@@ -682,8 +723,8 @@ export const docsTopics: DocsTopic[] = [
           'While you work, one session job runs on a node of the realm. Cells go to that session over a live connection, and the outputs come back the same way. The cells themselves never become run records.',
         ],
         bullets: [
-          'New, then New notebook in [Compute](page:compute) starts one, and so does New notebook in a bucket; the file is written on the first save.',
-          'The Notebooks tab in Compute lists your notebooks.',
+          'Create notebook in the Catalog of the [Workbench](page:compute) starts one, and so does New notebook in a bucket; the file is written on the first save.',
+          'The Catalog lists your notebooks, and Open a notebook in the menu next to its heading opens one from any bucket.',
           'A stored .ipynb file opens in the notebook page.',
         ],
       },
@@ -727,14 +768,14 @@ export const docsTopics: DocsTopic[] = [
         icon: 'LayoutDashboard',
         paragraphs: [
           'An applet is a small web app of a group: a table or chart of its data, or a form that takes in files and can start a workflow. A node of the realm serves it at its own address, for example https://reads.apps.example.org/.',
-          'Applets are listed under the Applets tab in [Compute](page:compute). Each applet has a workspace with the tabs Overview, Source, Drafts, Versions and Settings, and Domains where its node allows custom domains.',
+          'Applets are listed under Applets in the Monitor of the [Workbench](page:compute). Each applet has a workspace with the tabs Overview, Source, Drafts, Versions and Settings, and Domains where its node allows custom domains.',
         ],
       },
       {
         title: 'Make an applet',
         icon: 'CirclePlus',
         paragraphs: [
-          'New applet opens the builder. Fill in the form, or build it with the assistant: pick what it shows or takes in, its look, its name and who may open it.',
+          'Create applet in the Catalog opens the builder. Fill in the form, or build it with the assistant: pick what it shows or takes in, its look, its name and who may open it.',
           'The builder makes the applet with its first files as a private version. Nobody but its creator and the people who approve it sees it until a version is approved.',
         ],
       },
