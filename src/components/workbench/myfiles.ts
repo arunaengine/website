@@ -203,12 +203,15 @@ export function useMyFiles() {
     commit({ links, collections: now.collections.filter((name) => !collections.includes(name)) })
   }
 
-  /** Puts links into a collection, or back at the top of My files with null. */
-  function move(ids: string[], collection: string | null) {
+  /** Puts links into a collection, or back at the top of My files with null; says why when it cannot. */
+  function move(ids: string[], collection: string | null): string | null {
     const now = content.value
-    if (!now || unreadable.value || (collection && !now.collections.includes(collection))) return
+    if (!now || unreadable.value || (collection && !now.collections.includes(collection))) return 'My files cannot be changed here.'
     const chosen = new Set(ids)
-    commit({ ...now, links: now.links.map((link) => (chosen.has(linkId(link)) ? { ...link, collection } : link)) })
+    const next = { ...now, links: now.links.map((link) => (chosen.has(linkId(link)) ? { ...link, collection } : link)) }
+    if (bytes(encodeFiles(next)) > VALUE_LIMIT) return `My files is full with ${formatCount(now.links.length)} links and cannot keep this change. Remove links you no longer need.`
+    commit(next)
+    return null
   }
 
   async function saveNow(epoch: number) {
@@ -218,7 +221,7 @@ export function useMyFiles() {
     const value = empty ? undefined : encodeFiles(content.value)
     // The add checks keep a value under the limit; a value over it is not cut and not sent.
     if (value !== undefined && bytes(value) > VALUE_LIMIT) {
-      status.value = { state: 'too-large', message: `My files is too large to save: ${formatBytes(bytes(value))} of ${formatBytes(VALUE_LIMIT)}. Remove links you no longer need.` }
+      status.value = { state: 'too-large', message: `My files is too large to save: its ${formatCount(content.value.links.length)} links take ${formatBytes(bytes(value))} of ${formatBytes(VALUE_LIMIT)}. Remove links you no longer need.` }
       return
     }
     status.value = { state: 'saving' }

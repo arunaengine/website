@@ -130,6 +130,11 @@ describe('links and collections', () => {
     const some = store.add([long(600), long(601), long(602)])
     expect('refused' in some && some.refused).toMatch(/has room for 2 more of these 3/)
     expect(store.links.value).toHaveLength(before - 2)
+    // Putting every link into a collection adds bytes too, so a full My files refuses it.
+    store.add([long(700), long(701)])
+    expect(store.createCollection('All')).toBeNull()
+    expect(store.move(store.links.value.map(module.linkId), 'All')).toMatch(/is full with \d+ links and cannot keep this change/)
+    expect(store.links.value.every((link) => link.collection === null)).toBe(true)
     await settled(store)
     expect(new TextEncoder().encode(node.attributes[module.FILES_KEY]).length).toBeLessThanOrEqual(module.VALUE_LIMIT)
   })
