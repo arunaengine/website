@@ -66,3 +66,13 @@ export function fillFromRun(
   }
   return { values: values as Record<string, unknown>, bindings, kept, lost, left }
 }
+
+/**
+ * The version a launch opens: the one asked for in the address, else the version the run to fill
+ * from used while it exists, else the newest. `runGone` says the run's version no longer exists.
+ */
+export function launchVersion(asked: string, runVersion: string | null, latest: string | null, known: (version: string) => boolean): { version: string | null; runGone: boolean } {
+  if (asked && known(asked)) return { version: asked, runGone: false }
+  if (runVersion && known(runVersion)) return { version: runVersion, runGone: false }
+  return { version: latest, runGone: Boolean(runVersion) && !asked }
+}

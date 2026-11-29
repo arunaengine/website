@@ -35,7 +35,7 @@ import {
   type ValueDiagnostic,
 } from '@/lib/workflows/schemaForm'
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
-import { fillFromRun } from '@/lib/workflows/runFill'
+import { fillFromRun, launchVersion } from '@/lib/workflows/runFill'
 import { isActiveRun } from '@/lib/workflows/runState'
 import type { LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
 
@@ -167,7 +167,9 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   /** Picks of the handoff that fit no input. */
   const unmatched = shallowRef<LaunchItem[]>([])
 
-  const version = computed(() => options.version.value || workflow.value?.latest_version || '')
+  /** The version whose form is loaded, which can be the version of the run to fill from. */
+  const loadedVersion = ref('')
+  const version = computed(() => options.version.value || loadedVersion.value || workflow.value?.latest_version || '')
   const form = computed(() => (schema.value ? buildForm(schema.value, values.value) : null))
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -192,6 +194,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     loadState.value = 'loading'
     loadError.value = null
     schema.value = null
+    loadedVersion.value = ''
     if (!workflowId) return
     try {
       const api = await nodeClientReady(null, epoch, active.signal)
@@ -207,13 +210,16 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       const run = source && source.workflow_id === workflowId ? source : null
       fillError.value = again && !run ? 'The run to fill in from could not be read here. The form shows the defaults.' : null
       // A full first page proves a version unknown; a longer list may hold it further on.
-      const known = (version: string | null | undefined) => Boolean(version) && (page.next_cursor || page.items.some((entry) => entry.version === version))
+      const known = (version: string | null | undefined) => Boolean(version) && Boolean(page.next_cursor || page.items.some((entry) => entry.version === version))
       unknownVersion.value = asked && !known(asked) ? asked : null
-      const chosen = (known(asked) ? asked : null) || (run && known(run.version) ? run.version : null) || summary.latest_version || page.items[0]?.version
+      const picked = launchVersion(asked, run?.version ?? null, summary.latest_version || page.items[0]?.version || null, known)
+      const chosen = picked.version
       if (!chosen) throw new Error('This workflow has no version to run yet.')
+      if (picked.runGone) fillError.value = `Version ${run!.version} that this run used no longer exists. The newest version shows with its defaults.`
       const document = await getWorkflowSchema(workflowId, chosen, api, active.signal)
       if (!current()) return
       schema.value = document
+      loadedVersion.value = chosen
       values.value = schemaDefaults(document)
       bindings.value = {}
       versionNote.value = null
@@ -230,7 +236,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       gone.value = []
       unchecked.value = []
       applyHandoff(document, epoch)
-      if (run) {
+      if (run && !picked.runGone) {
         const taken = applyRun(run, true)
         if (run.output?.bucket) chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: run.output.node_id ?? null })
         void checkPresence(Object.values(taken?.bindings ?? {}).flat(), id)

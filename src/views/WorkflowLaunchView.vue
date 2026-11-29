@@ -119,7 +119,8 @@ const earlierText = computed(() => {
   return `${runs} took ${took}.`
 })
 function chooseVersion(next: string) {
-  void router.replace({ query: { ...route.query, version: next === launch.workflow.value?.latest_version ? undefined : next } })
+  // With a run to fill from, the newest version is named too, or the run's version would open again.
+  void router.replace({ query: { ...route.query, version: next === launch.workflow.value?.latest_version && !again.value ? undefined : next } })
 }
 
 const name = computed(() => launch.workflow.value?.name ?? 'Workflow')
