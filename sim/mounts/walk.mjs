@@ -183,7 +183,8 @@ async function accessAsMember(session, bucket) {
   await act(session, label, 'sees the key of the bucket node with its Node column and revokes it there', async () => {
     const keys = page.locator('section[aria-labelledby="s3-keys-heading"]')
     // The key this walk made; the node's other rows of this person, like expired keys, are not it.
-    const row = keys.getByRole('row').filter({ hasText: session.keyId }).filter({ hasText: nodeName })
+    // A named key shows its name and a shortened ID; the full ID stays in the cell's title.
+    const row = keys.getByRole('row').filter({ hasText: session.keyId }).or(keys.getByRole('row').filter({ has: page.locator(`td[title="${session.keyId}"]`) })).filter({ hasText: nodeName })
     if (!session.keyId || !(await seen(keys.getByRole('columnheader', { name: 'Node' }))) || !(await seen(row))) return false
     const before = session.calls.length
     await row.getByRole('button', { name: /Revoke/ }).click()
