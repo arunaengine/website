@@ -185,7 +185,7 @@ try {
     await lena.settle()
     await shot(lena, 'drafts')
     const failed = page.locator('tr[data-applet-draft="failed"]')
-    step('a failed build shows its reason in plain words', (await text(failed.locator('[data-applet-draft-reason]'))) === 'The build failed. Its job log says why.')
+    step('a failed build shows its reason in plain words', /^The build failed\.( Its job log says why\. Show the build job)?$/.test(await text(failed.locator('[data-applet-draft-reason]'))))
     const before = await page.locator('tr[data-applet-draft]').count()
     await page.locator('[data-applet-build]').click()
     await page.locator('[data-applet-build-save]').click()

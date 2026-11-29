@@ -181,7 +181,7 @@ try {
     return /Cancel/.test(state) || `${name} is ${state}`
   })
 
-  await check('a notebook session is stopped and the count on the tab follows', async () => {
+  await check('a notebook session is stopped and the count on the tab, which counts runs only, stays', async () => {
     await openMonitor(lena)
     const before = await badge(lena.page)
     const running = lena.page.locator('#monitor-notebooks tbody tr').filter({ hasText: 'Running' }).first()
@@ -194,7 +194,7 @@ try {
     await lena.settle()
     const after = await badge(lena.page)
     await shot(lena, 'session-stopped')
-    return (before !== null && (after ?? 0) === before - 1) || `tab ${before} then ${after}`
+    return (before !== null && after === before) || `tab ${before} then ${after}`
   })
 
   const jonas = await signIn(browser, 'Jonas Weber')

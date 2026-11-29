@@ -156,7 +156,7 @@ try {
     await ask(lena, win, 'count the failed runs')
     const lines = await cardLines(win)
     if (!lines.includes('It shows: Number of your runs and workflow runs in Plant genomics whose state is Failed')) throw new Error(lines.join(' | '))
-    if (!lines.some((line) => line.startsWith('Place: Row '))) throw new Error('the card names no place')
+    if (!lines.some((line) => /^Place: .* steps wide and \d+ high$/.test(line))) throw new Error('the card names no place')
     await shot(lena, 'proposal')
     return lines.join(' | ')
   })
