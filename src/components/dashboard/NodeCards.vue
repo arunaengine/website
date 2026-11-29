@@ -25,6 +25,10 @@ const props = defineProps<{
   details?: boolean
   /** Offered to a realm admin: names a node, null resets it. */
   rename?: (nodeId: string, name: string | null) => Promise<void>
+  /** Replaces the role at the start of the facts, such as where a promotion stands. */
+  lead?: (node: RealmNodeInfo) => string | null
+  /** The realm's last answer failed: no node's state or load is known now. */
+  stale?: boolean
 }>()
 defineEmits<{ details: [nodeId: string] }>()
 
@@ -36,11 +40,11 @@ function location(node: RealmNodeInfo): string | null {
 // load_permille is the 1-minute load average per logical core, so it reads as a CPU share.
 // A role other than storage leads the facts, so the header keeps room for the name.
 function facts(node: RealmNodeInfo): string {
-  const role = node.kind === 'management' ? 'Management node' : null
+  const role = props.lead ? props.lead(node) : node.kind === 'management' ? 'Management node' : null
   const utilization = node.info?.utilization
   if (!utilization) return [role, 'No report yet'].filter(Boolean).join(', ')
   const parts = [role, `${formatBytes(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
-  if (utilization.load_permille !== undefined) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
+  if (utilization.load_permille !== undefined && !props.stale) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
   if (node.placement?.full) parts.push('full')
   if (node.placement?.draining) parts.push('draining')
   return parts.join(', ')
@@ -72,7 +76,8 @@ const devicesLine = computed(() => {
               <span v-if="location(node)" class="inline-flex items-center gap-1"><MapPin class="size-3.5" />{{ location(node) }}</span>
             </p>
           </div>
-          <StatusMark v-if="node.present" label="Online" />
+          <StatusPill v-if="stale" state="Unknown" tone="idle" />
+          <StatusMark v-else-if="node.present" label="Online" />
           <StatusPill v-else state="Offline" tone="failed" :icon="WifiOff" />
         </div>
         <p class="text-xs text-muted-foreground">{{ facts(node) }}</p>

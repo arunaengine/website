@@ -3,6 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 import * as NodeDisplay from '@/components/nodes/node-display'
+import * as Promotion from '@/components/nodes/promotion'
 import * as Placement from '@/lib/placement'
 import * as Utils from '@/lib/utils'
 
@@ -11,6 +12,7 @@ const nodeInfo = ref<Record<string, any> | null>(null)
 const loadRealmView = vi.fn(async (): Promise<unknown> => null)
 const desktop = { on: false }
 const isRealmAdmin = ref(false)
+const loadInfo = vi.fn(async () => undefined)
 // The desktop's own node, as the shell's device status names it.
 const identity = ref<{ nodeId: string; realm: string } | null>(null)
 const renameNode = vi.fn(async () => undefined)
@@ -41,11 +43,11 @@ const MapStub = defineComponent({
     h('div', (props.nodes as Array<{ node_id: string }>).map((entry) => h('button', { 'data-map': entry.node_id, onClick: () => emit('select', entry.node_id) }, `map ${entry.node_id}`))),
 })
 const CardsStub = defineComponent({
-  props: { nodes: { type: Array, default: () => [] }, rename: Function },
+  props: { nodes: { type: Array, default: () => [] }, rename: Function, lead: Function, stale: Boolean },
   emits: ['details'],
   setup: (props, { emit }) => () =>
     h('div', (props.nodes as Array<{ node_id: string; present: boolean; info?: { labels?: Record<string, string> } | null }>).map((entry) =>
-      h('button', { 'data-card': entry.node_id, onClick: () => emit('details', entry.node_id) }, `card ${entry.info?.labels?.name ?? 'unnamed'} ${entry.present ? 'online' : 'offline'}${props.rename ? ' renamable' : ''}`))),
+      h('button', { 'data-card': entry.node_id, onClick: () => emit('details', entry.node_id) }, `card ${entry.info?.labels?.name ?? 'unnamed'} ${props.stale ? 'unknown' : entry.present ? 'online' : 'offline'}${props.rename ? ' renamable' : ''}${props.lead?.(entry) ? `, ${props.lead(entry)}` : ''}`))),
 })
 // What the page hands the own node's details: is it a device, and which addresses come first.
 const LocalStub = defineComponent({
@@ -80,6 +82,7 @@ const StatusView = compileClientComponent(new URL('./StatusView.vue', import.met
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),
   '@/components/nodes/node-display': NodeDisplay,
+  '@/components/nodes/promotion': Promotion,
   '@/components/nodes/node-probe': {
     nodeApiBase: (entry: { info?: { urls?: { api?: string } } | null }) => entry.info?.urls?.api ?? null,
     probeNode: () => new Promise(() => undefined),
@@ -92,7 +95,7 @@ const StatusView = compileClientComponent(new URL('./StatusView.vue', import.met
       usageInfo: ref(null),
       apiBaseUrl: ref('/api/v1'),
       currentUser: ref({ id: 'u1' }),
-      loadInfo: vi.fn(async () => undefined),
+      loadInfo,
       sessionEpoch: ref(0),
       loadRealmView,
       isRealmAdmin,
@@ -121,6 +124,7 @@ beforeEach(() => {
   isRealmAdmin.value = false
   identity.value = null
   query.value = {}
+  loadInfo.mockReset().mockResolvedValue(undefined)
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -231,5 +235,25 @@ describe('status nodes', () => {
     await flush()
     expect(content(mounted.root)).toContain('local device=true')
     mounted.app.unmount()
+  })
+
+  it('shows a kept promotion answer on its card after a reload, and an unknown state when the realm fails', async () => {
+    realmInfo.value = { realm_id: 'realm', metadata_replication: { default_replication_factor: 2 }, nodes: [node('server-a', 'Giessen storage'), { ...node('server-b', 'Marburg storage'), kind: 'management' }] }
+    Promotion.rememberPromotion(Promotion.promotionScope('realm', 'u1'), 'server-a', 'lost')
+    Promotion.rememberPromotion(Promotion.promotionScope('realm', 'u1'), 'server-b', 'waiting')
+    let mounted = await mountApp(StatusView)
+    await flush()
+    expect(content(mounted.root)).toContain('card Giessen storage online, Promotion answer lost')
+    expect(content(mounted.root)).toContain('card Marburg storage online, Promoted, not ready to restart')
+    mounted.app.unmount()
+
+    loadInfo.mockRejectedValue(new Error('The realm did not answer'))
+    mounted = await mountApp(StatusView)
+    await flush()
+    expect(content(mounted.root)).toContain('card Giessen storage unknown')
+    expect(content(mounted.root)).toContain('Status refresh failed')
+    mounted.app.unmount()
+    Promotion.rememberPromotion(Promotion.promotionScope('realm', 'u1'), 'server-a', null)
+    Promotion.rememberPromotion(Promotion.promotionScope('realm', 'u1'), 'server-b', null)
   })
 })
