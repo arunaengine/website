@@ -203,6 +203,22 @@ const APPLET = [
   + 'of the node: the person saves with Save, and a group admin approves.',
 ]
 
+/** The page kind the Workbench's Desk registers; its rules join the prompt while it shows. */
+export const DESK_PAGE = 'workbench desk'
+
+const DESK = [
+  'The Desk of the Workbench is open. Build or change its elements only with the Desk tools: read_desk first and '
+  + 'after each change, list_desk_choices for the kinds, sources, buckets and summaries, read_desk_source for '
+  + 'the columns and values of one source, find_desk_files for the folders and TSV and CSV files of a bucket.',
+  'When the page names an attached element, the request is about that window: change it with propose_desk_change.',
+  'Turn a request into one proposal with propose_desk_element, propose_desk_change or propose_desk_removal. The '
+  + 'person reads what changes and approves; then begin the reply with "Added:", "Changed:" or "Removed:" and '
+  + 'the change in a few words. When the request leaves open what to show, ask one short question with '
+  + 'ask_question, with up to five answers taken from what the tools answered.',
+  'Name only sources, columns, values, buckets and files a tool answered; never invent one, and never write a '
+  + 'number an element would show: the element works it out. When the Desk cannot show something, say so plainly.',
+]
+
 const WEB =
   'A web_search tool, where the provider offers one, answers what this node cannot: documentation for a tool, a '
   + 'file format, a public identifier or a standard. Search when the answer needs it, name the source in the '
@@ -346,6 +362,7 @@ export function systemPrompt(context: PromptContext): string {
   if (context.page) data.push(...pageData(context.page))
   if (context.page?.kind === STUDIO_PAGE) lines.push(...STUDIO)
   if (context.page?.kind === APPLET_PAGE) lines.push(...APPLET)
+  if (context.page?.kind === DESK_PAGE) lines.push(...DESK)
   if (context.draft) {
     lines.push(...draftLines(context.draft))
     data.push(['draft name', context.draft.rootName], ['draft profile', context.draft.profileId])
