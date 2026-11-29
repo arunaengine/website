@@ -17,7 +17,8 @@ vi.mock('@/composables/useAruna', () => ({
 vi.mock('@/lib/api/automations', async (actual) => ({ ...(await actual<object>()), getAutomation: api.getAutomation, createAutomation: api.createAutomation }))
 vi.mock('@/lib/api/workflows', async (actual) => ({ ...(await actual<object>()), getWorkflow: api.getWorkflow, listEdamFormats: api.listEdamFormats }))
 
-const { useWorkflowStudio } = await import('./useWorkflowStudio')
+const { NODE_WIDTH, useWorkflowStudio } = await import('./useWorkflowStudio')
+const { renameInput } = await import('@/lib/workflows/composedModel')
 
 const spec: AutomationSpec = {
   triggers: [{ kind: 'manual' }, { kind: 'schedule', every: 'day', at: '06:00', zone: 'Europe/Berlin' }],
@@ -80,5 +81,31 @@ describe('a copy of a workflow with triggers and steps only', () => {
     expect(body).toMatchObject({ group_id: 'plant', name: 'Copy of Share checked reads' })
     expect(body).not.toHaveProperty('automation_id')
     expect(client.baseUrl).toBe('https://n3.test/api/v1')
+  })
+})
+
+describe('the place of a renamed input', () => {
+  it('stays where the card was', async () => {
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    const studio = useWorkflowStudio({ workflowId: () => null, groupId: ref('plant') })
+    await flush()
+    studio.addInput('input')
+    studio.moveNode('input:input', { x: 40, y: 320 })
+    studio.apply(renameInput(studio.model.value, 'input:input', 'reads')!, { from: 'input:input', to: 'input:reads' })
+    expect(studio.positions.value['input:reads']).toEqual({ x: 40, y: 320 })
+    expect(studio.positions.value['input:input']).toBeUndefined()
+  })
+})
+
+describe('the place of a new card', () => {
+  it('is never on top of a card already placed', async () => {
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    const studio = useWorkflowStudio({ workflowId: () => null, groupId: ref('plant') })
+    await flush()
+    studio.addInput('input')
+    studio.apply(renameInput(studio.model.value, 'input:input', 'reads')!, { from: 'input:input', to: 'input:reads' })
+    studio.addInput('input')
+    const [first, second] = [studio.positions.value['input:reads']!, studio.positions.value['input:input']!]
+    expect(Math.abs(first.x - second.x) >= NODE_WIDTH || Math.abs(first.y - second.y) >= 120).toBe(true)
   })
 })

@@ -178,7 +178,7 @@ async function copyStart(session) {
 async function inputForm(session) {
   const { page } = session
   await open(session, '/app/compute/workflows/new')
-  await act(session, 'an input renamed in its form keeps its wire', async () => {
+  await act(session, 'an input renamed in its form keeps its wire and its place', async () => {
     await page.getByRole('button', { name: 'Add input' }).click()
     await page.getByRole('button', { name: 'Add fastp' }).click()
     await page.getByRole('button', { name: /Auto layout/ }).click()
@@ -191,6 +191,7 @@ async function inputForm(session) {
     await page.mouse.up()
     await session.settle()
     const before = await page.locator('.vue-flow__edge[data-id^="input:input/"]').count()
+    const was = await page.locator('[data-input="input"]').boundingBox()
     await page.locator('[data-input="input"]').getByRole('button', { name: 'Configure' }).click()
     const form = page.getByRole('dialog')
     await form.getByRole('textbox', { name: 'Name', exact: true }).fill('reads')
@@ -198,7 +199,9 @@ async function inputForm(session) {
     await form.waitFor({ state: 'detached' })
     await session.settle()
     const wired = await page.locator('.vue-flow__edge[data-id="input:reads/reads->fastp/reads"]').count()
-    return (before === 1 && wired === 1 && (await page.locator('[data-input="reads"]').count()) === 1) || (console.log(`  wires before ${before}, after ${wired}`), false)
+    const now = await page.locator('[data-input="reads"]').boundingBox()
+    const kept = Boolean(was && now) && Math.abs(was.x - now.x) < 1 && Math.abs(was.y - now.y) < 1
+    return (before === 1 && wired === 1 && kept) || (console.log(`  wires before ${before}, after ${wired}, card ${JSON.stringify(was)} then ${JSON.stringify(now)}`), false)
   })
   await act(session, 'the input form refuses a name another input has, next to the field', async () => {
     await page.getByRole('button', { name: 'Add input' }).click()

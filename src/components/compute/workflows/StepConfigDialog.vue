@@ -23,6 +23,7 @@ import Textarea from '@/components/ui/Textarea.vue'
 import { languageLabel, type EdamFormat } from '@/lib/api/workflows'
 import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
 import {
+  inputId,
   isInputNode,
   isOutputNode,
   renameInput,
@@ -40,7 +41,7 @@ import { X } from '@lucide/vue'
 const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy; formats?: readonly EdamFormat[] | null }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
-  (e: 'apply', model: ComposedModel): void
+  (e: 'apply', model: ComposedModel, moved?: { from: string; to: string }): void
   (e: 'remove', id: string): void
 }>()
 
@@ -221,7 +222,9 @@ function applyOutput(): ComposedModel | null {
 function done() {
   const next = step.value ? applyStep() : input.value ? applyInput() : applyOutput()
   if (!next) return
-  emit('apply', next)
+  // A renamed input keeps its place on the canvas.
+  const moved = input.value && inputName.value.trim() !== input.value.name ? { from: input.value.id, to: inputId(inputName.value.trim()) } : undefined
+  emit('apply', next, moved)
   emit('update:open', false)
 }
 

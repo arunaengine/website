@@ -348,16 +348,27 @@ export function useWorkflowStudio(options: StudioOptions) {
     const ids = graphIds(next, outer)
     const missing = ids.filter((id) => !positions.value[id])
     if (!missing.length) return
-    const laid = autoLayout(ids, graphWires(next, outer), heightsOf(next, outer))
-    // Nodes the user placed keep their place; only new ones take the layout's.
-    positions.value = { ...positions.value, ...Object.fromEntries(missing.map((id) => [id, laid[id]])) }
+    const heights = heightsOf(next, outer)
+    const laid = autoLayout(ids, graphWires(next, outer), heights)
+    // Nodes the user placed keep their place; only new ones take the layout's, below any card there.
+    const placed = { ...positions.value }
+    const height = (id: string) => heights[id] ?? NODE_HEIGHT
+    for (const id of missing) {
+      let spot = laid[id]!
+      const under = (at: Position) => Object.keys(placed).find((other) => Math.abs(placed[other]!.x - at.x) < NODE_WIDTH && at.y < placed[other]!.y + height(other) && placed[other]!.y < at.y + height(id))
+      for (let other = under(spot); other; other = under(spot)) spot = { x: spot.x, y: placed[other]!.y + height(other) + 40 }
+      placed[id] = spot
+    }
+    positions.value = placed
   }
 
-  /** Puts a new model in place as one undo step, and writes its text. */
-  function apply(next: ComposedModel) {
+  /** Puts a new model in place as one undo step, and writes its text; a node renamed as `moved` keeps its place. */
+  function apply(next: ComposedModel, moved?: { from: string; to: string }) {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
     future.value = []
     model.value = next
+    const place = moved ? positions.value[moved.from] : undefined
+    if (moved && place) positions.value = { ...Object.fromEntries(Object.entries(positions.value).filter(([id]) => id !== moved.from)), [moved.to]: place }
     placeNew(next)
     text.value = workflowText(next)
     syntaxError.value = null
