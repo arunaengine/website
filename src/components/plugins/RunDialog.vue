@@ -46,7 +46,7 @@ const facts = computed(() => {
     { label: 'Install revision', value: String(found.revision) },
     { label: 'Started by', value: found.trigger === 'manual' ? personName(found.started_by) : triggerWord(found.event?.kind ?? found.trigger) },
   ]
-  if (found.event) rows.push({ key: 'resource', label: 'Resource', value: truncateMiddle(found.event.resource, 8, 6) }, { label: 'Changed by', value: personName(found.event.actor) })
+  if (found.event) rows.push({ key: 'resource', label: 'Resource', value: truncateMiddle(found.event.resource, 8, 6), mono: false }, { label: 'Changed by', value: personName(found.event.actor) })
   return rows
 })
 
