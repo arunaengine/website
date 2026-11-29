@@ -37,6 +37,7 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
     throw new Error('unknown tool')
   }),
   validateWorkflow: vi.fn(async () => ({ check: { ok: true, diagnostics: [] } })),
+  listEdamFormats: vi.fn(async () => ({ items: [], next_cursor: null, total: 0 })),
   createWorkflow: vi.fn(async () => ({ workflow_id: 'w-new', version: '1' })),
   createWorkflowVersion: vi.fn(async () => ({ workflow_id: 'w1', version: '2' })),
 }))

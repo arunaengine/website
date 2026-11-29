@@ -193,3 +193,17 @@ describe('a new version into an existing workflow', () => {
     expect((await call(sim, `/compute/workflows/${counts.workflow_id}/versions`, { token: lena, ...post({ upload: big }) })).status).toBe(413)
   })
 })
+
+describe('EDAM formats', () => {
+  it('pages the terms by id with their parents, for signed-in callers only', async () => {
+    const { sim } = clockedSimulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const first = await answer<{ items: Array<{ id: string; parents: string[] }>; next_cursor: string | null; total: number }>(sim, '/compute/edam/formats?limit=2', { token })
+    expect(first.body.items).toHaveLength(2)
+    const rest = await answer<{ items: Array<{ id: string }> }>(sim, `/compute/edam/formats?limit=500&cursor=${first.body.next_cursor}`, { token })
+    expect(rest.body.items.length + 2).toBe(first.body.total)
+    const html = await answer<{ items: Array<{ id: string; label: string }> }>(sim, '/compute/edam/formats?q=html', { token })
+    expect(html.body.items.map((term) => term.label)).toEqual(['HTML'])
+    expect((await call(sim, '/compute/edam/formats')).status).toBe(401)
+  })
+})

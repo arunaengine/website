@@ -167,7 +167,19 @@ async function studioAsAdmin(session) {
   await shot(session, 'admin-studio-layout')
   const hits = overlaps(await boxes(page))
   step('auto layout puts no card on another', hits.length === 0, hits.join(', '))
-  await page.getByRole('button', { name: /^Problems/ }).click()
+  // The HTML report of fastp into the reads of FastQC: the check knows both formats and refuses it.
+  const from = await page.locator('[data-step="fastp"] li', { hasText: 'report' }).locator('.vue-flow__handle').boundingBox()
+  const to = await page.locator('[data-step="fastqc"] li', { hasText: 'reads' }).locator('.vue-flow__handle').boundingBox()
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+  await page.mouse.up()
+  await session.idle()
+  const strip = page.getByRole('button', { name: /^Problems/ })
+  if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
+  const problems = await page.locator('section[aria-label="Problems"]').innerText()
+  await shot(session, 'admin-studio-formats')
+  step('the check knows HTML and FASTQ and refuses one for the other', problems.includes('neither is a kind of the other') && !problems.includes('not a term this check knows'), problems.replace(/\s+/g, ' ').slice(0, 300))
   step('an output without a wire is named before saving', (await page.locator('body').innerText()).includes('Output output is not wired to a step. Saving leaves it out.'))
 
 }

@@ -5,11 +5,13 @@ import { json, refuse } from '../router'
 import type { Person } from '../world'
 import { portFit, readDefinition, toolSummary, type ToolDefinition, type ToolRecord } from './catalog'
 import { inspectComposed, inspectFiles } from './check'
+import { edamFormats } from './edam'
 import { readSource } from './sources'
 import { canChange, canWrite, cursorPage, requireUlid, versionOf, visibleWorkflow, workflowArea } from './store'
 
 export const toolRoutes: Record<string, Handler> = {
   'GET /compute/tools': listTools,
+  'GET /compute/edam/formats': edamFormats,
   'POST /compute/tools': createTool,
   'GET /compute/tools/{tool_id}/versions/{version}': (context) => {
     const person = signedIn(context)

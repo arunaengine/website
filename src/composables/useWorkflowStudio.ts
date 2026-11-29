@@ -27,7 +27,9 @@ import {
   getWorkflow,
   getWorkflowGraph,
   getWorkflowVersion,
+  listEdamFormats,
   validateWorkflow,
+  type EdamFormat,
   type SourceFile,
   type ToolSummary,
   type WorkflowCheck,
@@ -53,6 +55,7 @@ import {
   type End,
   type ToolCard,
 } from '@/lib/workflows/composedModel'
+import { emptyHierarchy, hierarchyFrom, type EdamHierarchy } from '@/lib/workflows/portCompat'
 
 export const VALIDATE_DELAY_MS = 800
 const DRAFT_DELAY_MS = 400
@@ -287,7 +290,25 @@ export function useWorkflowStudio(options: StudioOptions) {
   const hasTools = computed(() => (editable.value ? model.value.steps.length > 0 : files.value.length > 0 || Boolean(ownId())))
   /** The node's second object is needed once anything besides one plain Manual trigger is set. */
   const startsItself = computed(() => Boolean(automation.value) || needsAutomation(plan.value))
-  const check = computed(() => checkModel(model.value))
+  // The node's EDAM formats are the one list the check knows; until it answers, formats stay unchecked.
+  const edam = shallowRef<EdamHierarchy>(emptyHierarchy)
+  async function loadFormats(epoch: number) {
+    try {
+      const client = await nodeClientReady(null, epoch)
+      const rows: EdamFormat[] = []
+      let cursor: string | undefined
+      do {
+        const page = await listEdamFormats({ cursor, limit: 500 }, client)
+        rows.push(...page.items)
+        cursor = page.next_cursor ?? undefined
+      } while (cursor)
+      if (epoch === sessionEpoch.value) edam.value = hierarchyFrom(rows.map((row) => [row.id, row.label, row.parents] as const))
+    } catch {
+      // Without the list, a format the check does not know is shown as unchecked.
+    }
+  }
+  watch(sessionEpoch, (epoch) => void loadFormats(epoch), { immediate: true })
+  const check = computed(() => checkModel(model.value, edam.value))
 
   // ── Model and text in step ────────────────────────────────────────────────
 

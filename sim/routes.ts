@@ -151,6 +151,7 @@ export const ROUTE_TABLE: ReadonlyArray<readonly [method: string, pattern: strin
   ['GET', '/compute/runs/{run_id}', 'compute'],
   ['GET', '/compute/snapshots', 'compute'],
   ['GET', '/compute/tools', 'compute'],
+  ['GET', '/compute/edam/formats', 'compute'],
   ['POST', '/compute/tools', 'compute'],
   ['POST', '/compute/tools/extract', 'compute'],
   ['POST', '/compute/tools/suggest', 'compute'],

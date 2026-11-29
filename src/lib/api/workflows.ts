@@ -235,6 +235,18 @@ export async function listWorkflows(query: WorkflowListQuery, client: ApiClientO
   return pageOf(await apiRequest<Partial<CursorPage<WorkflowSummary>>>('/compute/workflows', { query: { ...query }, signal }, client))
 }
 
+/** One EDAM format term of the node's embedded list (routes/execution/workflow/edam.rs). */
+export interface EdamFormat {
+  id: string
+  uri: string
+  label: string
+  parents: string[]
+}
+
+export async function listEdamFormats(query: { q?: string; cursor?: string; limit?: number }, client: ApiClientOptions, signal?: AbortSignal): Promise<CursorPage<EdamFormat>> {
+  return pageOf(await apiRequest<Partial<CursorPage<EdamFormat>>>('/compute/edam/formats', { query: { ...query }, signal }, client))
+}
+
 export function createWorkflow(body: CreateWorkflowRequest, client: ApiClientOptions): Promise<WorkflowCreated> {
   return apiRequest<WorkflowCreated>('/compute/workflows', { method: 'POST', body: JSON.stringify(body) }, client)
 }
