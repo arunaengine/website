@@ -6,7 +6,7 @@ import { nodeClientReady } from '@/composables/aruna/state'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { useAruna } from '@/composables/useAruna'
 import { useRunTarget } from '@/composables/useRunTarget'
-import { ApiError, apiErrorMessage, type ApiClientOptions } from '@/lib/api'
+import { ApiError, failureText, type ApiClientOptions } from '@/lib/api'
 import {
   getWorkflow,
   getWorkflowRunSnapshot,
@@ -245,7 +245,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     } catch (cause) {
       if (!current() || active.signal.aborted) return
       loadState.value = 'error'
-      loadError.value = apiErrorMessage(cause)
+      loadError.value = failureText(cause, 'The node that hosts this workflow')
     }
   }
 
@@ -349,7 +349,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (id !== loadGeneration || epoch !== sessionEpoch.value) return
       applyRun(run, false)
     } catch (cause) {
-      if (id === loadGeneration) fillError.value = `The settings of that run could not be read (${apiErrorMessage(cause)}).`
+      if (id === loadGeneration) fillError.value = `The settings of that run could not be read. ${failureText(cause)}`
     } finally {
       filling.value = false
     }
@@ -492,7 +492,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (!current() || active.signal.aborted) return
       plan.value = null
       planState.value = 'error'
-      planError.value = apiErrorMessage(cause)
+      planError.value = failureText(cause)
     }
   }
 
@@ -561,8 +561,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (epoch !== sessionEpoch.value) return null
       // Only a refusal says the run did not start; anything else may have started it.
       if (started && !(cause instanceof ApiError && cause.status < 500)) {
-        submitError.value = `The run was sent, but its answer did not arrive (${apiErrorMessage(cause)}). Starting it again with the same values does not start a second run.`
-      } else submitError.value = apiErrorMessage(cause)
+        submitError.value = `The run was sent, but its answer did not arrive. Starting it again with the same values does not start a second run.`
+      } else submitError.value = failureText(cause)
       return null
     } finally {
       submitting.value = false

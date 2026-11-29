@@ -17,7 +17,7 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
-import { apiErrorMessage } from '@/lib/api'
+import { failureText } from '@/lib/api'
 import { getWorkflowRunSnapshot, listWorkflowTasks, type WorkflowRunSnapshot, type WorkflowTask } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
 import { compareRuns, figureDelta, filterPairs, type CompareFilter, type RunComparison, type TaskPair } from '@/lib/workflows/compare'
@@ -81,7 +81,7 @@ async function load() {
   } catch (cause) {
     if (!current() || active.signal.aborted) return
     state.value = 'error'
-    error.value = apiErrorMessage(cause)
+    error.value = failureText(cause)
   }
 }
 

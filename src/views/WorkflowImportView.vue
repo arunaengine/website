@@ -35,7 +35,7 @@ import { usePagedList } from '@/composables/usePagedList'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { ENTRYPOINTS } from '@/composables/useWorkflowStudio'
-import { ApiError, apiErrorMessage } from '@/lib/api'
+import { ApiError, failureText } from '@/lib/api'
 import {
   checkWorkflowVersion,
   createWorkflow,
@@ -108,7 +108,7 @@ async function loadTarget() {
   } catch (cause) {
     if (epoch !== sessionEpoch.value) return
     targetState.value = cause instanceof ApiError && cause.status === 404 ? 'missing' : 'failed'
-    targetError.value = apiErrorMessage(cause)
+    targetError.value = failureText(cause)
   }
 }
 watch(sessionEpoch, () => void loadTarget(), { immediate: true })

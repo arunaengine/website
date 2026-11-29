@@ -47,6 +47,12 @@ export function apiErrorMessage(error: unknown): string {
   return errorMessage(error)
 }
 
+/** A refusal keeps the node's own sentence; a network failure or a 5xx answer is said in words. */
+export function failureText(cause: unknown, who = 'The node'): string {
+  if (isNoManagementNode(cause) || (cause instanceof ApiError && cause.status < 500)) return apiErrorMessage(cause)
+  return `${who} did not answer.`
+}
+
 function rateLimitMessage(response: Response): string {
   const seconds = Number(response.headers.get('Retry-After'))
   return Number.isFinite(seconds) && seconds > 0

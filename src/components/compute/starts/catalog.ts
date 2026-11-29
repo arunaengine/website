@@ -2,7 +2,7 @@
 // count its states and find rows without asking again. Bound to the session, group and read.
 import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
-import { apiErrorMessage } from '@/lib/api'
+import { failureText } from '@/lib/api'
 import { deleteWorkflow, listWorkflows, type WorkflowSummary } from '@/lib/api/workflows'
 
 /** The node names the workflow that starts by itself and holds this one (wire.rs `automation_id`). */
@@ -43,7 +43,7 @@ export function useGroupCatalog(groupId: Ref<string>, enabled: () => boolean, ev
       loaded.value = true
     } catch (cause) {
       if (id !== generation || active.signal.aborted) return
-      error.value = apiErrorMessage(cause)
+      error.value = failureText(cause)
     }
   }
 
@@ -65,7 +65,7 @@ export function useGroupCatalog(groupId: Ref<string>, enabled: () => boolean, ev
       await deleteWorkflow(workflow.workflow_id, await nodeClientReady(null))
       await reload()
     } catch (cause) {
-      removeError.value = apiErrorMessage(cause)
+      removeError.value = failureText(cause)
     } finally {
       removing.value = ''
     }
