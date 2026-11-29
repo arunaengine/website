@@ -9,6 +9,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
+import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import type { TimeSource } from '@/composables/useWorkflowRun'
 import { usePagedList } from '@/composables/usePagedList'
 import { ApiError, apiErrorMessage } from '@/lib/api'
@@ -190,7 +191,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                 </thead>
                 <tbody>
                   <tr v-for="task in pathPages.shown.value" :key="task.task" class="cursor-pointer" @click="emit('open-task', task.task)">
-                    <td class="max-w-0 truncate pl-3 text-xs">{{ task.name }}</td>
+                    <td class="max-w-0 pl-3 text-xs"><MiddleText :text="task.name" :tail="6" data-path-task /></td>
                     <td class="font-mono text-xs max-sm:hidden">{{ task.step }}</td>
                     <td class="num whitespace-nowrap text-xs max-sm:hidden">{{ ms(task.gap) }}</td>
                     <td class="num whitespace-nowrap text-xs">{{ ms(task.waited) }}</td>
@@ -212,7 +213,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
         <div v-else class="overflow-hidden rounded-md border border-border">
           <ul class="divide-y divide-border-subtle">
             <li v-for="bar in barPages.shown.value" :key="bar.task.task_id" class="grid grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)] items-center gap-3 px-3 py-1.5">
-              <button type="button" class="truncate text-left font-mono text-xs text-foreground hover:underline" @click="emit('open-task', bar.task.task_id)">{{ taskName(bar.task) }}</button>
+              <button type="button" class="truncate text-left font-mono text-xs text-foreground hover:underline" :title="taskName(bar.task)" @click="emit('open-task', bar.task.task_id)">{{ taskName(bar.task) }}</button>
               <div class="relative h-3 rounded-sm bg-muted">
                 <span class="absolute inset-y-0 min-w-[2px] rounded-sm" :class="barTone(bar.task)" :style="{ left: percent(bar.offset), width: percent(bar.width) }" :title="ms(Date.parse(bar.task.finished_at ?? '') - Date.parse(bar.task.started_at ?? ''))" />
               </div>
