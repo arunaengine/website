@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appletFiles, chartSvg, commitBytes, encodedFiles, MAX_BODY, previewHtml, shippedData } from './page'
+import { appletFiles, chartSvg, commitBytes, encodedFiles, MAX_BODY, previewHtml, shippedData, sizeProblem } from './page'
 import { newForm, newSpec, readSpec, type AppletSpec } from './spec'
 import { chartFits, chartProposals, readTable, type FileTable } from './table'
 
@@ -67,7 +67,31 @@ describe('the files of an applet built by hand', () => {
     const files = appletFiles(chart, 'Yield', table())
     expect(commitBytes(files, 'm')).toBeLessThan(MAX_BODY)
     expect(atob(encodedFiles({ 'a.txt': 'Größe' })['a.txt']!)).toBe(String.fromCharCode(...new TextEncoder().encode('Größe')))
-    const big = { ...table(), skipped: 0, rows: Array.from({ length: 40_000 }, (_, index) => [`S${index}`, 'control', '1', '12.5', '2026-01-10']) }
+    const big = { ...table(), skipped: 0, bytes: 0, rows: Array.from({ length: 40_000 }, (_, index) => [`S${index}`, 'control', '1', '12.5', '2026-01-10']) }
     expect(commitBytes(appletFiles(chart, 'Yield', big), 'm')).toBeGreaterThan(MAX_BODY)
+  })
+
+  it('stops a file whose rows do not fit one save, at the exact edge, and says what to do', () => {
+    const tableSpec: AppletSpec = { ...newSpec(), kind: 'table', source: { type: 'file', bucket: 'b', key: 'big.csv', node: null }, columns: ['sample_id', 'condition', 'replicate', 'yield_g', 'collected'] }
+    const csv = (rows: number) => `sample_id,condition,replicate,yield_g,collected\n${Array.from({ length: rows }, (_, index) => `S${index},control,1,12.5,2026-01-10`).join('\n')}\n`
+    const fits = (rows: number) => sizeProblem(appletFiles(tableSpec, 'Big', readTable(csv(rows), 'big.csv') as FileTable), 'm', { key: 'big.csv', bytes: csv(rows).length })
+    let low = 1
+    let high = 60_000
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2)
+      if (fits(middle) === null) low = middle
+      else high = middle
+    }
+    expect(fits(low)).toBeNull()
+    const over = fits(low + 1)!
+    expect(over).toMatch(/^big\.csv holds [\d.]+\u00a0KiB\. With the rows it ships, the applet's files take 1\.0\u00a0MiB \(1,04[89],\d{3}\u00a0bytes\) to save, and the node takes at most 1\.0\u00a0MiB \(1,048,576\u00a0bytes\) at once\. Choose a smaller file, or fewer columns\.$/)
+  })
+
+  it('shows the first 10 rows of a table and says how many there are', () => {
+    const tableSpec: AppletSpec = { ...newSpec(), kind: 'table', source: { type: 'file', bucket: 'b', key: 's.csv', node: null }, columns: ['sample_id', 'yield_g'] }
+    const many = { ...table(), rows: Array.from({ length: 2666 }, (_, index) => [`S${index}`, 'control', '1', '12.5', '2026-01-10']) }
+    const html = previewHtml(tableSpec, 'Samples', many)
+    expect(html.match(/<tr>/g)).toHaveLength(11)
+    expect(html).toContain('The first 10 of 2,666 rows')
   })
 })

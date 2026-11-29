@@ -3,6 +3,7 @@
 // serves no inline script, so app.js is a file and reads its settings from the page's attributes.
 import type { AppletSpec, ChartSpec } from './spec'
 import { specText } from './spec'
+import { formatBinary } from '@/lib/utils'
 import { COLUMN_WORDS, type Column, type FileTable } from './table'
 
 /** The rows a version ships: only the columns the page uses. */
@@ -19,8 +20,11 @@ const LEFT = 56
 const BOTTOM = 44
 const TOP = 12
 const RIGHT = 16
-/** A table page draws this many rows before app.js takes over. */
-export const FIRST_ROWS = 50
+/** A table shows this many rows a page; the page draws the first before app.js takes over. */
+export const FIRST_ROWS = 10
+/** The folder of the repository the applet's files go to and its versions serve; the Dataset's own
+ * metadata files stay at the top and are never served. */
+export const APPLET_ROOT = 'applet'
 
 const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
@@ -138,8 +142,10 @@ function tableBody(spec: AppletSpec, data: ShippedData): string {
   const body = data.rows.slice(0, FIRST_ROWS).map((row) => `<tr>${shown.map((column) => `<td class="${column.kind === 'text' ? '' : 'num'}">${escapeHtml(row[at(data, column.name)])}</td>`).join('')}</tr>`).join('')
   return `<div class="tools"><label class="field">Search <input type="search" data-table-search></label>${filters.join('')}</div>`
     + `<table data-table-columns="${escapeHtml(JSON.stringify(shown.map((column) => column.name)))}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`
-    + `<p class="count" data-table-count>${Math.min(FIRST_ROWS, data.rows.length).toLocaleString('en-US')} of ${data.rows.length.toLocaleString('en-US')} rows</p>`
+    + `<div class="pager"><p class="count" data-table-count>${firstWords(data.rows.length)}</p><button type="button" data-page="-1" hidden>Previous</button><button type="button" data-page="1" hidden>Next</button></div>`
 }
+
+const firstWords = (rows: number) => (rows > FIRST_ROWS ? `The first ${FIRST_ROWS} of ${rows.toLocaleString('en-US')} rows` : `${rows.toLocaleString('en-US')} ${rows === 1 ? 'row' : 'rows'}`)
 
 function formBody(spec: AppletSpec): string {
   const form = spec.form!
@@ -166,6 +172,7 @@ export const STYLE = `body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#1f
 main{max-width:960px;margin:0 auto;padding:24px 16px}h1{font-size:24px;margin:0 0 4px}.lead,.count,.status{color:#64748b;font-size:13px}
 figure{margin:16px 0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px}svg{width:100%;height:auto;font-size:11px;fill:#64748b}
 .grid{stroke:#e2e8f0}.axis{font-size:12px}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:8px 0 0}
+.pager{display:flex;align-items:center;gap:8px}.pager button{align-self:auto;padding:4px 10px;background:#fff;color:#1f2937;border:1px solid #cbd5e1}
 .tools{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 input,select{font:inherit;font-weight:400;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;font-size:13px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e2e8f0}
@@ -182,15 +189,23 @@ if (chartFilter) chartFilter.addEventListener('change', () => document.querySele
 const table = $('table[data-table-columns]')
 if (table) fetch('data.json').then((r) => r.json()).then((data) => {
   const names = data.columns.map((c) => c.name), shown = JSON.parse(table.dataset.tableColumns)
-  const search = $('[data-table-search]'), filters = [...document.querySelectorAll('[data-table-filter]')], count = $('[data-table-count]')
+  const search = $('[data-table-search]'), filters = [...document.querySelectorAll('[data-table-filter]')], count = $('[data-table-count]'), turns = [...document.querySelectorAll('[data-page]')]
+  const size = ${FIRST_ROWS}
+  let page = 0
   const draw = () => {
     const words = search.value.trim().toLowerCase()
     const rows = data.rows.filter((row) => filters.every((f) => !f.value || row[names.indexOf(f.dataset.tableFilter)] === f.value) && (!words || row.join(' ').toLowerCase().includes(words)))
+    const pages = Math.max(1, Math.ceil(rows.length / size))
+    page = Math.min(page, pages - 1)
     const body = table.tBodies[0]; body.replaceChildren()
-    for (const row of rows.slice(0, 200)) { const tr = body.insertRow(); for (const name of shown) { const cell = tr.insertCell(); cell.textContent = row[names.indexOf(name)]; if (data.columns[names.indexOf(name)].kind !== 'text') cell.className = 'num' } }
-    count.textContent = Math.min(200, rows.length).toLocaleString('en-US') + ' of ' + rows.length.toLocaleString('en-US') + ' rows' + (rows.length > 200 ? '. Search to narrow them.' : '')
+    for (const row of rows.slice(page * size, page * size + size)) { const tr = body.insertRow(); for (const name of shown) { const cell = tr.insertCell(); cell.textContent = row[names.indexOf(name)]; if (data.columns[names.indexOf(name)].kind !== 'text') cell.className = 'num' } }
+    const from = rows.length ? page * size + 1 : 0, to = Math.min(rows.length, page * size + size)
+    count.textContent = from.toLocaleString('en-US') + ' to ' + to.toLocaleString('en-US') + ' of ' + rows.length.toLocaleString('en-US') + ' rows'
+    turns[0].hidden = page === 0; turns[1].hidden = page >= pages - 1
   }
-  search.addEventListener('input', draw); filters.forEach((f) => f.addEventListener('change', draw))
+  turns.forEach((turn) => turn.addEventListener('click', () => { page += Number(turn.dataset.page); draw() }))
+  draw()
+  search.addEventListener('input', () => { page = 0; draw() }); filters.forEach((f) => f.addEventListener('change', () => { page = 0; draw() }))
 })
 const form = $('[data-upload-form]')
 if (form) form.addEventListener('submit', async (event) => {
@@ -242,5 +257,14 @@ export function commitBytes(files: Record<string, string>, message: string): num
 
 /** The node's limit for one request body (aruna_core::listener::MAX_BODY_SIZE). */
 export const MAX_BODY = 1024 * 1024
+
+/** Why the applet's files cannot be saved in one commit, with the file's size; null when they fit. */
+export function sizeProblem(files: Record<string, string>, message: string, file: { key: string; bytes: number } | null): string | null {
+  const bytes = commitBytes(files, message)
+  if (bytes <= MAX_BODY) return null
+  const what = file ? `${file.key} holds ${formatBinary(file.bytes)}. ` : ''
+  const exact = (value: number) => `${formatBinary(value)} (${value.toLocaleString('en-US')}\u00a0bytes)`
+  return `${what}With the rows it ships, the applet's files take ${exact(bytes)} to save, and the node takes at most ${exact(MAX_BODY)} at once. Choose a smaller file, or fewer columns.`
+}
 
 export const columnWords = (column: Column) => `${column.name} (${COLUMN_WORDS[column.kind]})`

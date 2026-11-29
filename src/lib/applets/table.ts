@@ -18,6 +18,8 @@ export interface FileTable {
   rows: string[][]
   /** Rows left out because they hold another number of fields than the header, such as a cut last line. */
   skipped: number
+  /** The size of the file read, in bytes. */
+  bytes: number
 }
 
 export const COLUMN_WORDS: Record<ColumnKind, string> = { number: 'number', whole: 'whole number', time: 'time', text: 'text' }
@@ -59,7 +61,7 @@ export function readTable(text: string, key: string): FileTable | string {
     const values = rows.map((row) => row[index]!)
     return { name, kind: kindOf(values), distinct: new Set(values).size }
   })
-  return { columns, rows, skipped: body.length - rows.length }
+  return { columns, rows, skipped: body.length - rows.length, bytes: new TextEncoder().encode(text).length }
 }
 
 export const numeric = (column: Column) => column.kind === 'number' || column.kind === 'whole'
