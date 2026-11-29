@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { ArchiveRestore, Plus, RotateCw, Send, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import CopyButton from '@/components/ui/CopyButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -222,12 +223,18 @@ async function discard(): Promise<void> {
 }
 
 const keyOpen = ref(false)
+// A new key's secret shows once, here, where the node handed it out; closing the dialog forgets it.
+const fresh = ref<{ accessKeyId: string; secret: string } | null>(null)
+watch(() => props.open, (open) => {
+  if (!open) fresh.value = null
+})
 const createKey = computed(() => {
   const at = node.value
   if (!at) return undefined
   return (groupId: string, seconds: number) => createDeviceCredential({ group_id: groupId, expires_in_seconds: seconds }, { baseUrl: at.client.baseUrl ?? '', token: at.client.token })
 })
-async function onKey(made: { accessKeyId: string }): Promise<void> {
+async function onKey(made: { accessKeyId: string; secret: string }): Promise<void> {
+  fresh.value = { accessKeyId: made.accessKeyId, secret: made.secret }
   keyId.value = made.accessKeyId
   await loadKeys()
 }
@@ -263,6 +270,15 @@ async function onKey(made: { accessKeyId: string }): Promise<void> {
           </div>
         </Notice>
 
+        <Notice v-if="fresh" tone="success">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>Your new key {{ fresh.accessKeyId }} is ready. Copy its secret now. It is not shown again.</span>
+            <span class="flex min-w-0 items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5">
+              <span class="font-mono text-xs [overflow-wrap:anywhere]">{{ fresh.secret }}</span>
+              <CopyButton :value="fresh.secret" label="Copy secret" />
+            </span>
+          </div>
+        </Notice>
         <Notice v-if="note" :tone="note.tone">{{ note.text }}</Notice>
 
         <template v-if="keyId">
