@@ -112,7 +112,7 @@ const text = async (locator) => ((await locator.count()) ? ((await locator.first
 
 async function openAdd(page, kind) {
   await page.getByRole('button', { name: 'Add to Desk' }).first().click()
-  await page.getByRole('button', { name: kind === 'Applet' ? 'Add an Applet' : `Add a ${kind}` }).click()
+  await page.getByRole('button', { name: kind === 'Applet' ? 'Add an Applet' : `Add a ${kind}`, exact: true }).click()
 }
 
 async function pickFile(page, bucket, name) {
@@ -387,7 +387,7 @@ try {
     await tom.page.locator('[data-add-pick] li button').first().waitFor()
     const buckets = await tom.page.locator('[data-add-pick] li button').allTextContents()
     await tom.page.getByRole('button', { name: 'Back' }).click()
-    await tom.page.getByRole('button', { name: 'Add an Applet' }).click()
+    await tom.page.getByRole('button', { name: 'Add an Applet', exact: true }).click()
     await tom.page.locator('[data-add-step="2"] li').first().waitFor()
     await tom.settle()
     const names = await tom.page.locator('[data-pick-applet]').evaluateAll((rows) => rows.map((entry) => entry.getAttribute('data-pick-applet')))
