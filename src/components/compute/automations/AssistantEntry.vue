@@ -5,7 +5,7 @@
 import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
-import { assistantAvailable } from '@/composables/assistantState'
+import { assistantAvailable, assistantOpen } from '@/composables/assistantState'
 import { useAssistantProviders } from '@/composables/useAssistantProviders'
 import { Sparkles } from '@lucide/vue'
 
@@ -37,7 +37,8 @@ async function open(sentence: string) {
 <template>
   <div v-if="assistantAvailable" class="flex flex-wrap items-center gap-2" data-assistant-entry>
     <Button variant="outline" size="sm" @click="open('')"><Sparkles class="size-3.5" /> Build with the assistant</Button>
-    <template v-if="fresh">
+    <!-- While the panel is open the starts step aside, so it covers none of them. -->
+    <template v-if="fresh && !assistantOpen">
       <Button v-for="sentence in STARTS" :key="sentence" variant="ghost" size="sm" data-start @click="open(sentence)">{{ sentence }}</Button>
     </template>
   </div>
