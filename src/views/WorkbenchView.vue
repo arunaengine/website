@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The Workbench: the person's own Desk of windows, the Catalog of what can be started, and the
 // Monitor of what runs. The tab lives in `?tab=`; the Desk is the default and leaves it out.
-import { computed, defineAsyncComponent, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { LayoutDashboard, Library, Radar } from '@lucide/vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import ComputeGates from '@/components/compute/ComputeGates.vue'
@@ -35,7 +35,15 @@ const desktop = isDesktop()
 const TABS = ['desk', 'catalog', 'monitor'] as const
 
 const route = useRoute()
+const router = useRouter()
 const tab = useRouteTab(TABS, 'desk')
+// A tab the Workbench does not have opens the Desk and leaves the address without it.
+watch(() => route.query.tab, (value) => {
+  if (value === undefined || (typeof value === 'string' && (TABS as readonly string[]).includes(value))) return
+  const query = { ...route.query }
+  delete query.tab
+  void router.replace({ query, hash: route.hash })
+}, { immediate: true })
 const { currentUser, myGroups } = useAruna()
 // A small green count of what is in progress; nothing while that is none or not known.
 const inProgress = useInProgress(computed(() => activeGroupId.value ?? ''))
