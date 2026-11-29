@@ -261,6 +261,11 @@ async function check() {
   const group = groupId.value
   const own = (controller = new AbortController())
   const current = () => id === generation && epoch === sessionEpoch.value && group === groupId.value
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    own.abort()
+  }, NODE_WAIT_MS)
   try {
     let entry: string
     let wanted: string
@@ -309,19 +314,23 @@ async function check() {
     fillName()
     fillMessage()
   } catch (cause) {
-    if (!current() || own.signal.aborted) return
+    if (!current() || (own.signal.aborted && !timedOut)) return
     reading.value = null
-    if (!(cause instanceof ApiError) || cause.status === 502 || cause.status === 504) checkError.value = NO_ANSWER
+    if (timedOut || !(cause instanceof ApiError) || cause.status === 502 || cause.status === 504) checkError.value = NO_ANSWER
     else if (cause.status === 413) checkError.value = TOO_LARGE
     else refused(cause)
+  } finally {
+    clearTimeout(timer)
   }
 }
 function refused(cause: unknown) {
   const said = sourceRefusal(cause, kind.value === 'git' ? git.value.entry.trim() : '')
-  checkError.value = said.text
+  checkError.value = kind.value === 'bucket' && /larger than the node takes/.test(said.text) ? BUCKET_LARGE : said.text
   gitUnknown.value = said.unknown && Boolean(gitUrl.value)
 }
 const NO_ANSWER = 'The node did not answer. The check is not confirmed. Check again when the node is back.'
+// The node fetches a Git source within 60 s; an answer that takes longer is treated as none.
+const NODE_WAIT_MS = 120_000
 // A new version keeps the workflow's language; an entry file named for another is refused here.
 function otherLanguage(entry: string): string | null {
   const fixed = into.value?.language
@@ -329,6 +338,7 @@ function otherLanguage(entry: string): string | null {
   if (!fixed || !named || named === fixed) return null
   return `${into.value!.name} is a ${languageLabel(fixed)} workflow. A new version must be one too, and this source holds a ${languageLabel(named)} workflow.`
 }
+const BUCKET_LARGE = 'The files in this folder are more than the node takes, at most 64\u00a0MiB and 1,024 files. Name the folder that holds only the workflow.'
 const TOO_LARGE = 'The node takes fewer bytes in one request than these files hold. Its operator sets this limit. Upload the files to a bucket and import them from there.'
 
 const steps = computed(() => checked.value?.steps ?? [])
@@ -411,19 +421,27 @@ async function save() {
     const client = await nodeClientReady(body.holder, epoch)
     if (epoch !== sessionEpoch.value || group !== groupId.value) return
     let created: WorkflowCreated
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // No answer in time leaves the outcome open, as a lost answer does; the import is never sent again.
+    const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new TypeError('no answer')), NODE_WAIT_MS)))
     try {
-      created = target
-        ? await createWorkflowVersion(target.workflow_id, { ...body.source, message: message.value.trim() || undefined }, client)
-        : await createWorkflow({ group_id: group, name: title, description: description.value.trim() || undefined, language: body.language, visibility: visibility.value, ...body.source }, client)
+      created = await Promise.race([
+        target
+          ? createWorkflowVersion(target.workflow_id, { ...body.source, message: message.value.trim() || undefined }, client)
+          : createWorkflow({ group_id: group, name: title, description: description.value.trim() || undefined, language: body.language, visibility: visibility.value, ...body.source }, client),
+        late,
+      ])
     } catch (cause) {
       if (epoch !== sessionEpoch.value) return
       // An answer of the node is final; no answer, or a gateway's, leaves the outcome open.
       if (cause instanceof ApiError && cause.status !== 502 && cause.status !== 504) {
         const said = sourceRefusal(cause)
-        saveError.value = cause.status === 413 && kind.value === 'files' ? TOO_LARGE : said.text
+        saveError.value = cause.status === 413 && kind.value === 'files' ? TOO_LARGE : kind.value === 'bucket' && /larger than the node takes/.test(said.text) ? BUCKET_LARGE : said.text
         gitUnknown.value = said.unknown && Boolean(gitUrl.value)
       } else lost.value = { name: title, workflowId: target?.workflow_id ?? null }
       return
+    } finally {
+      clearTimeout(timer)
     }
     if (epoch !== sessionEpoch.value) return
     const result = await checkWorkflowVersion(created.workflow_id, created.version, client).catch(() => null)
@@ -541,7 +559,7 @@ const intoDetails = computed(() => [
                 <Button variant="outline" size="sm" :disabled="!groupId" @click="choosingBucket = true">{{ bucket ? 'Choose another bucket' : 'Choose bucket' }}</Button>
               </div>
               <div class="grid gap-3 sm:grid-cols-3">
-                <label class="space-y-1 text-xs font-medium text-foreground">Folder<Input v-model="bucketSettings.prefix" placeholder="workflows/rnaseq/" class="font-mono" /><span class="block font-normal text-muted-foreground">Empty takes the whole bucket.</span></label>
+                <label class="space-y-1 text-xs font-medium text-foreground">Folder<Input v-model="bucketSettings.prefix" placeholder="workflows/rnaseq/" class="font-mono" /><span class="block font-normal text-muted-foreground">Empty takes the whole bucket, at most 64&nbsp;MiB and 1,024 files.</span></label>
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="bucketSettings.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
                 <label class="space-y-1 text-xs font-medium text-foreground">Entry file<Input v-model="bucketSettings.entry" placeholder="Found from the files" class="font-mono" /></label>
               </div>

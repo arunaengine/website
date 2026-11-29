@@ -238,6 +238,32 @@ describe('importing from a Git repository, which the node fetches', () => {
     expect(importButton(root).props.disabled).toBe(true)
   })
 
+  it('ends a check and an import that get no answer, and sends neither again', async () => {
+    vi.useFakeTimers()
+    try {
+      // Like the real request, the check ends when its signal is aborted.
+      validateWorkflow.mockImplementationOnce(((_body: unknown, _client: unknown, signal: AbortSignal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))) as never)
+      createWorkflow.mockImplementationOnce(() => new Promise(() => {}) as never)
+      const { root } = await mountApp(View)
+      await chooseGithub(root)
+      await language(root, 'nextflow')
+      void click(button(root, 'Check'))
+      await vi.advanceTimersByTimeAsync(120_000)
+      await flush()
+      expect(text(root)).toContain('The node did not answer. The check is not confirmed.')
+      expect(button(root, 'Check').props.disabled).toBeFalsy()
+      await language(root, '')
+      void click(importButton(root))
+      await vi.advanceTimersByTimeAsync(120_000)
+      await flush()
+      expect(text(root)).toContain('The node did not confirm the import of Count reads. It may be stored, or not.')
+      expect(validateWorkflow).toHaveBeenCalledTimes(1)
+      expect(createWorkflow).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('drops a check that answers after the group changed', async () => {
     let answer: (value: unknown) => void = () => {}
     validateWorkflow.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)) as never)

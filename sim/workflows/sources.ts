@@ -26,6 +26,8 @@ export interface ReadSource {
 }
 
 const KINDS = ['git', 'objects', 'upload', 'wir', 'uwe_yaml'] as const
+const MAX_FILES = 1024
+const MAX_BYTES = 64 << 20
 const UWE_ENTRY = 'workflow.uwe.yaml'
 const WIR_ENTRY = 'workflow.wir.json'
 const MISMATCH = 'a composed workflow takes only .uwe.yaml versions, and a .uwe.yaml text only a composed workflow'
@@ -84,8 +86,12 @@ export function bucketFiles(context: Context, person: Person, objects: NonNullab
   const keys = objects.keys?.length ? objects.keys : state.store.listVersions(bucket, prefix).filter((entry) => !entry.deleteMarker).map((entry) => entry.key)
   const unique = [...new Set(keys)]
   if (!unique.length) refuse(400, 'no object holds a workflow file')
-  const files = unique.map((key) => {
-    const head = state.store.head(bucket, key)
+  // The node's limits (import.rs ObjectFilesOperation): counted before a byte is read.
+  if (unique.length > MAX_FILES) refuse(400, `the bucket source exceeds the limit of ${MAX_FILES} files`)
+  const heads = unique.map((key) => state.store.head(bucket, key))
+  if (heads.reduce((sum, head) => sum + (head?.size ?? 0), 0) > MAX_BYTES) refuse(400, `the workflow files exceed the limit of ${MAX_BYTES} bytes`)
+  const files = unique.map((key, index) => {
+    const head = heads[index]
     if (!head || head.deleteMarker) refuse(400, `the object ${key}: not found`)
     return { path: key.slice(prefix.length).replace(/^\/+/, '') || key, content: new TextDecoder().decode(state.store.read(head, 0, head.size)) }
   })

@@ -57,6 +57,9 @@ describe('a bucket source the node reads', () => {
     expect((await answer<{ entrypoint: string }>(sim, `/compute/workflows/${found.body.workflow_id}/versions/1`, { token: lena })).body.entrypoint).toBe('Snakefile')
     const elsewhere = await answer(sim, '/compute/workflows/validate', { token: lena, node: 'n1', ...post({ language: 'snakemake', group_id: plant, objects }) })
     expect(elsewhere).toMatchObject({ status: 400, body: { error: 'the bucket is read on the node that holds it; send the import there' } })
+    const whole = await answer<{ error: string }>(sim, '/compute/workflows', { token: lena, node: 'n2', ...post({ group_id: plant, name: 'Whole bucket', objects: { bucket: bucket.name } }) })
+    expect(whole).toMatchObject({ status: 400 })
+    expect(whole.body.error).toMatch(/^the (workflow files exceed the limit of 67108864 bytes|bucket source exceeds the limit of 1024 files)$/)
   })
 })
 
