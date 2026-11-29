@@ -76,6 +76,7 @@ const NodeDialog = compileClientComponent(new URL('./NodeDialog.vue', import.met
   'vue-router': { RouterLink: LinkStub },
   '@/components/ui/DetailDialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.default?.()))),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/dashboard/OverviewCell.vue': moduleDefault(CardStub),
   '@/components/dashboard/RecentRunsCard.vue': moduleDefault(RunsStub),
   '@/components/ui/CopyButton.vue': moduleDefault(defineComponent(() => () => null)),
@@ -137,6 +138,8 @@ describe('node dialog', () => {
     const card = (label: string) => content(element(mounted.root, (node) => node.props['data-card'] === label)).replace(/\s+/g, ' ').trim()
 
     expect(text).toContain('Giessen storage 1')
+    // A screen reader reads the type and place line as the description of the dialog.
+    expect(content(element(mounted.root, (node) => 'data-description' in node.props))).toContain('Giessen')
     expect(nodes(mounted.root).some((node) => node.props['data-mark'] === 'Online')).toBe(true)
     expect(text).toContain('Storage nodeGiessenImporting, 1 job')
     expect(card('On disk')).toBe('On disk 2 KiB 1 bucket')

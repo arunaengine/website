@@ -9,6 +9,7 @@ import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
@@ -195,11 +196,11 @@ const bucketLink = (hit: BucketSearchHit) => ({
             <StatusMark v-else label="Offline" offline />
           </template>
         </DialogTitle>
-        <p v-if="node" class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <DialogDescription v-if="node" class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span class="inline-flex items-center gap-1.5"><component :is="node.kind === 'user' ? Laptop : Server" class="size-4" />{{ TYPE[node.kind] }}</span>
           <span v-if="place" class="inline-flex items-center gap-1.5"><MapPin class="size-4" />{{ place }}</span>
           <span v-if="nodeActivity(node)" class="inline-flex items-center gap-1 text-xs text-sky-700 dark:text-aruna-aqua"><Download class="h-3 w-3" />{{ nodeActivity(node) }}</span>
-        </p>
+        </DialogDescription>
       </div>
     </template>
     <template #actions>
