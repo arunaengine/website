@@ -34,7 +34,8 @@ vi.mock('@/components/applets/hosted', () => ({
     return hostedApplets
   },
 }))
-vi.mock('@/composables/useNotebookFinder', () => ({ useNotebookFinder: () => ({ state: ref('ready'), notebooks: ref([]), failed: ref([]), partial: ref([]), nodes: ref(new Map()), error: ref(null), load: vi.fn() }) }))
+const unlisted = ref<string[]>([])
+vi.mock('@/composables/useNotebookFinder', () => ({ useNotebookFinder: () => ({ state: ref('ready'), notebooks: ref([]), failed: ref([]), unlisted, partial: ref([]), nodes: ref(new Map()), error: ref(null), load: vi.fn() }) }))
 vi.mock('@/composables/useSavedRuns', () => ({ useSavedRuns: () => ({ runs: ref([]) }) }))
 vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ displayName: (id: string | null) => (id ? `Node ${id}` : 'Giessen main'), localNodeId: ref('n1') }) }))
 vi.mock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: (key: 'applets' | 'notebooks' | 'workflows') => features[key].value }) }))
@@ -108,6 +109,14 @@ describe('useCatalog', () => {
     await nextTick()
     expect(parts.value.find((part) => part.kind === 'applet')).toMatchObject({ state: 'partial', missing: ['Frankfurt compute'] })
     expect(items.value.filter((item) => item.kind === 'applet').map((item) => item.name)).toEqual(['sheet'])
+  })
+
+  it('keeps notebooks not known, never none, while a node does not list its buckets', async () => {
+    unlisted.value = ['n3']
+    const { parts } = catalog.useCatalog(ref('plant'))
+    await nextTick()
+    expect(parts.value.find((part) => part.kind === 'notebook')).toMatchObject({ state: 'partial', missing: ['Node n3'] })
+    unlisted.value = []
   })
 
   it('drops the tools of a group that is no longer chosen', async () => {

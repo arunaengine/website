@@ -320,6 +320,7 @@ export function useCatalog(groupId: Ref<string | null>) {
       else if (state !== 'ready') part('notebook', 'loading')
       else {
         const missing = [...finder.failed.value, ...finder.partial.value].map((bucket) => displayName(finder.nodes.value.get(bucket) ?? null))
+        missing.push(...finder.unlisted.value.map((node) => displayName(node)))
         part('notebook', missing.length ? 'partial' : 'ready', [...new Set(missing)])
       }
     }

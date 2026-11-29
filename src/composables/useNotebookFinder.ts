@@ -28,6 +28,8 @@ export function useNotebookFinder() {
   const nodes = shallowRef(new Map<string, string | null>())
   const scans = shallowRef(new Map<string, BucketScan>())
   const failed = ref<string[]>([])
+  /** The nodes that did not list their buckets, so notebooks there are not known. */
+  const unlisted = ref<string[]>([])
   const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const error = ref<string | null>(null)
   // A newer load, another group or another session drops the answers of the older one.
@@ -85,6 +87,7 @@ export function useNotebookFinder() {
       nodes.value = held
       scans.value = found
       failed.value = [...bad].sort()
+      unlisted.value = listing.failed ?? []
       state.value = 'ready'
     } catch (cause) {
       if (!current()) return
@@ -98,6 +101,7 @@ export function useNotebookFinder() {
     nodes.value = new Map()
     scans.value = new Map()
     failed.value = []
+    unlisted.value = []
     if (state.value !== 'idle') void load()
   })
 
@@ -106,5 +110,5 @@ export function useNotebookFinder() {
     .sort((a, b) => (b.lastModified?.getTime() ?? 0) - (a.lastModified?.getTime() ?? 0)))
   const partial = computed(() => [...scans.value].filter(([, scan]) => scan.truncated).map(([name]) => name))
 
-  return { buckets, nodes, scans, failed, partial, state, error, notebooks, load }
+  return { buckets, nodes, scans, failed, unlisted, partial, state, error, notebooks, load }
 }

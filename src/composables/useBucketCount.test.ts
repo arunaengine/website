@@ -20,6 +20,7 @@ describe('bucket counts', () => {
 
     expect(listing.hits.map((entry) => entry.bucket)).toEqual(['a', 'b'])
     expect(listing.complete).toBe(false)
+    expect(listing.failed).toEqual(['n3'])
     expect(aruna.searchBuckets).toHaveBeenLastCalledWith('', { limit: 50, groupId: 'g1', cursor: 'c1' })
   })
 
