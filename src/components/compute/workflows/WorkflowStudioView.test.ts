@@ -11,10 +11,22 @@ const aruna = {
   authToken: ref('token'),
   apiBaseUrl: ref('https://node-1.test/api/v1'),
   userInfo: ref<{ user: { user_id: string }; groups: Array<{ group_id: string; display_name: string; roles: unknown[] }> } | null>(null),
+  realmInfo: ref<{ nodes: Array<{ node_id: string }> } | null>({ nodes: [{ node_id: 'n1' }] }),
+  isRealmAdmin: ref(false),
 }
 vi.mock('@/composables/useAruna', () => ({ useAruna: () => aruna }))
 vi.mock('@/composables/aruna/state', () => ({ nodeClientReady: vi.fn(async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' })) }))
 vi.mock('@/lib/api', () => ({ apiErrorMessage: (cause: unknown) => String(cause) }))
+vi.mock('@/lib/api/automations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/automations')>()),
+  getAutomation: vi.fn(),
+  listAutomations: vi.fn(async () => ({ items: [], next_cursor: null, total: 0 })),
+  saveWorkflowBundle: vi.fn(),
+  createAutomation: vi.fn(),
+  updateAutomation: vi.fn(),
+  changeAutomation: vi.fn(),
+  deleteAutomation: vi.fn(),
+}))
 vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/workflows')>()),
   getWorkflow: vi.fn(),
@@ -29,6 +41,17 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
 }))
 
 const Api = await import('@/lib/api/workflows')
+const AutomationApi = await import('@/lib/api/automations')
+const Plan = await import('@/lib/automations/plan')
+const Flow = await import('@/lib/automations/flow')
+const Refusals = await import('@/lib/automations/refusals')
+const Rights = await import('@/lib/automations/rights')
+const States = await import('@/lib/automations/states')
+const Words = await import('@/lib/automations/words')
+const GroupAdmin = await import('@/lib/groupAdmin')
+const Utils = await import('@/lib/utils')
+const Parts = await import('@/components/compute/automations/parts')
+const Lifecycle = await import('@/composables/useWorkflowLifecycle')
 const Studio = await import('@/composables/useWorkflowStudio')
 const Catalog = await import('@/composables/useWorkflowCatalog')
 const ComposedModel = await import('@/lib/workflows/composedModel')
@@ -61,7 +84,7 @@ const DiscardDraftConfirm = defineComponent({
 // The canvas and the palette stand in as handles the test drives.
 const canvas = reactive<{ props: Record<string, unknown> | null; emit: ((event: string, ...args: unknown[]) => void) | null }>({ props: null, emit: null })
 const Canvas = defineComponent({
-  props: ['nodes', 'edges', 'editable', 'accepts', 'focus', 'height'],
+  props: ['nodes', 'edges', 'editable', 'accepts', 'focus', 'height', 'outer'],
   emits: ['connect', 'configure', 'inspect', 'move', 'layout'],
   setup(props, { emit }) {
     canvas.props = props
@@ -80,6 +103,19 @@ const Palette = defineComponent({
 })
 
 const ui = (name: string, component: Component = Stub('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
+// The forms of the outer level stand in as handles too: the test reads their props and sends their events.
+const forms = reactive<Record<string, { props: Record<string, unknown>; emit: (event: string, ...args: unknown[]) => void }>>({})
+const Form = (name: string, emits: string[]) => defineComponent({
+  inheritAttrs: false,
+  props: ['open', 'kind', 'trigger', 'condition', 'stage', 'adding', 'own', 'plan', 'automation', 'name', 'description', 'limits', 'editable'],
+  emits: [...emits, 'update:open'],
+  setup(props, { emit }) {
+    forms[name] = { props, emit: emit as (event: string, ...args: unknown[]) => void }
+    return () => (props.open ? h('section', { [`data-${name}`]: '1' }) : null)
+  },
+})
+const automation = (name: string, emits: string[]) => [`@/components/compute/automations/${name}.vue`, moduleDefault(Form(name, emits))] as const
+const featureState = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
 
 const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -117,6 +153,12 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/dashboard/PageHeader.vue': moduleDefault(Stub('header')),
   ...Object.fromEntries([
     ui('Button', Stub('button')),
+    ui('Badge', Stub('span')),
+    ui('ConfirmDialog', Form('ConfirmDialog', ['confirm'])),
+    ui('DropdownMenu'),
+    ui('DropdownMenuContent'),
+    ui('DropdownMenuItem', Stub('button')),
+    ui('DropdownMenuTrigger'),
     ui('DiscardDraftConfirm', DiscardDraftConfirm),
     ui('ErrorPanel'),
     ui('IconButton', defineComponent({ props: ['label'], setup: (props, { attrs }) => () => h('button', attrs, props.label as string) })),
@@ -127,6 +169,17 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
     ui('SectionSkeleton'),
     ui('Spinner'),
   ]),
+  ...Object.fromEntries([
+    automation('TriggerDialog', ['apply', 'remove']),
+    automation('ConditionDialog', ['apply', 'remove']),
+    automation('StageDialog', ['apply', 'apply-own', 'remove']),
+    automation('LimitsDialog', ['apply']),
+    automation('NameDialog', ['save']),
+    automation('ReviewDialog', ['decided']),
+    automation('StartsPanel', ['change']),
+    automation('StudioParts', ['trigger', 'condition', 'stage']),
+  ]),
+  '@/components/compute/automations/parts': Parts,
   '@/components/compute/workflows/DiagnosticsStrip.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/EdgeInspectorDialog.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/StepConfigDialog.vue': moduleDefault(stepConfig),
@@ -136,6 +189,26 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/compute/workflows/nodeData': NodeData,
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureInEffect: (key: string) => featureState[key] ?? 'unknown' },
+  '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' }) },
+  '@/composables/useAruna': { useAruna: () => aruna },
+  '@/composables/useRealm': { useRealm: () => ({ realmId: ref('realm') }) },
+  '@/composables/useStudioChoices': {
+    useStudioChoices: () => ({
+      workflows: ref([]), workflowState: ref('ready'), bucketNames: ref(['results']), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
+    }),
+  },
+  '@/composables/useWorkflowLifecycle': Lifecycle,
+  '@/composables/useUserDirectory': { useUserDirectory: () => ({ cachedUser: () => null, resolveUsers: async () => [] }) },
+  '@/lib/api/automations': AutomationApi,
+  '@/lib/automations/flow': Flow,
+  '@/lib/automations/plan': Plan,
+  '@/lib/automations/refusals': Refusals,
+  '@/lib/automations/rights': Rights,
+  '@/lib/automations/states': States,
+  '@/lib/automations/words': Words,
+  '@/lib/groupAdmin': GroupAdmin,
+  '@/lib/utils': Utils,
   '@/composables/useWorkflowCatalog': Catalog,
   '@/composables/useWorkflowStudio': Studio,
   '@/lib/api/workflows': Api,
@@ -168,6 +241,7 @@ beforeEach(() => {
   aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
   route.params = {}
   route.query = {}
+  for (const key of Object.keys(featureState)) delete featureState[key]
   router.push.mockClear()
   leaveGuard.current = null
   canvas.props = null
@@ -255,5 +329,136 @@ describe('workflow studio', () => {
     for (const label of ['Save version', 'Undo', 'Redo', 'Add input', 'Add output', 'Tools']) expect(has(root, label)).toBe(false)
     expect(nodes(root).some((node) => node.props['data-palette'])).toBe(false)
     expect(has(root, 'Check')).toBe(true)
+  })
+})
+
+const yaml = 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n'
+const scope = { read: [], write: [], metadata: [], workflows: [{ workflow_id: 'w1', version: 1 }], audiences: [], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: {} }
+function stored(overrides: Record<string, unknown> = {}) {
+  return {
+    automation_id: 'a1', group_id: 'g1', name: 'Align', description: '', host_node: 'n3', lifecycle: 'active', pause_reason: null,
+    spec: {
+      triggers: [{ kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }], conditions: { mode: 'all', items: [] },
+      stages: [{ name: 'tools', kind: 'run', workflow_id: 'w1', version: 1, output_bucket: 'results', output_prefix: 'out/' }], scope,
+    },
+    pending: null, account: 'acc', approved_by: 'admin', approved_at: '2026-11-20T10:00:00Z', created_by: 'u1', created_at: '2026-11-20T09:00:00Z', updated_at: '2026-11-20T10:00:00Z',
+    revision: 3, workflow_id: 'w1', ...overrides,
+  } as unknown as import('@/lib/api/automations').Automation
+}
+
+async function openLinked(found = stored()) {
+  route.params = { workflowId: 'w1' }
+  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true, automation_id: found.automation_id })
+  vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
+  vi.mocked(AutomationApi.listAutomations).mockResolvedValue({ items: [found], next_cursor: null, total: 1 })
+  vi.mocked(AutomationApi.getAutomation).mockResolvedValue(found)
+  const mounted = await mountStudio()
+  for (let turn = 0; turn < 4; turn++) await flush()
+  return mounted
+}
+// A member writes data and metadata; only a group admin writes the whole group, admin included.
+const memberRoles = [{ role_id: 'r3', name: 'user', permissions: { '/realm/g/g1/data/**': 'WRITE', '/realm/g/g1/meta/**': 'WRITE' } }]
+
+describe('what starts a workflow', () => {
+  it('asks the name last and keeps a workflow of tools a workflow version', async () => {
+    featureState.automations = 'on'
+    const { root } = await mountStudio()
+    expect(canvasNodes().map((node) => node.id).slice(0, 2)).toEqual(['trigger:0', 'conditions'])
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(forms.NameDialog?.props.open).toBe(true)
+    expect(Api.createWorkflow).not.toHaveBeenCalled()
+
+    forms.NameDialog!.emit('save', 'Reads check', 'Checks reads')
+    await flush()
+    expect(Api.createWorkflow).toHaveBeenCalledWith(expect.objectContaining({ name: 'Reads check', description: 'Checks reads', group_id: 'g1' }), expect.anything())
+    expect(AutomationApi.saveWorkflowBundle).not.toHaveBeenCalled()
+  })
+
+  it('saves tools and a schedule in one call, the run step named for the node to pin', async () => {
+    featureState.automations = 'on'
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockResolvedValue({
+      workflow: { workflow_id: 'w9', group_id: 'g1', name: 'Nightly', language: 'uwe' }, version: { workflow_id: 'w9', version: '1' },
+      automation: stored({ automation_id: 'a9', workflow_id: 'w9', lifecycle: 'draft', approved_by: null, revision: 1 }), identity_synced: true,
+    })
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    canvas.emit?.('configure', 'trigger:0')
+    await flush()
+    forms.TriggerDialog!.emit('apply', { kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }, false)
+    await flush()
+    expect(canvasNodes().find((node) => node.id === 'trigger:0')?.data).toMatchObject({ triggerKind: 'schedule' })
+    await click(button(root, 'Save version'))
+    forms.NameDialog!.emit('save', 'Nightly', '')
+    await flush()
+
+    const body = vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0]
+    expect(body.workflow).toMatchObject({ name: 'Nightly', language: 'uwe' })
+    expect(body.workflow.source).toBeDefined()
+    expect(body.automation).toMatchObject({ name: 'Nightly', pin_version: true })
+    expect(body.automation.spec.stages![0]).toMatchObject({ kind: 'run', workflow_id: Plan.NEW_WORKFLOW, version: 0, output_bucket: 'results' })
+    expect(body.automation.spec.triggers).toEqual([{ kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }])
+    expect(router.replace).toHaveBeenCalledWith({ name: 'workflow-edit', params: { workflowId: 'w9' }, query: { node: 'n3' } })
+  })
+
+  it('finds the host of a linked workflow and saves a change of its tools alone as a version', async () => {
+    featureState.automations = 'on'
+    const { root } = await openLinked()
+    expect(AutomationApi.getAutomation).toHaveBeenCalledWith('a1', expect.anything())
+    expect(canvasNodes().some((node) => node.id === 'trigger:0')).toBe(true)
+    expect(text(root)).toContain('Revision 3')
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(Api.createWorkflowVersion).toHaveBeenCalledWith('w1', expect.anything(), expect.anything())
+    expect(AutomationApi.saveWorkflowBundle).not.toHaveBeenCalled()
+    expect(text(root)).toContain('keeps starting version 1 by itself')
+  })
+
+  it('says a changed record and an unanswered save in plain words and never sends again', async () => {
+    featureState.automations = 'on'
+    const { root } = await openLinked()
+    canvas.emit?.('configure', 'condition-new:weekdays')
+    await flush()
+    forms.ConditionDialog!.emit('apply', { kind: 'weekdays', days: ['mon'], zone: 'UTC' })
+    await flush()
+    const { ApiError } = await import('@/lib/api/client')
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockRejectedValueOnce(new ApiError(409, 'automation changed meanwhile; read again', undefined, { message: 'automation changed meanwhile; read again' }))
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(text(root)).toContain('Someone changed this workflow since you opened it. Nothing was saved.')
+    expect(has(root, 'Load the saved version')).toBe(true)
+
+    vi.mocked(AutomationApi.saveWorkflowBundle).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(text(root)).toContain('this save is not confirmed')
+    expect(has(root, 'Look again')).toBe(true)
+    expect(AutomationApi.saveWorkflowBundle).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers a member Show changes and a group admin Review for a waiting change', async () => {
+    featureState.automations = 'on'
+    const waiting = stored({ pending: { spec: stored().spec, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } })
+    aruna.userInfo.value = { user: { user_id: 'u2' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: memberRoles }] }
+    const member = await openLinked(waiting)
+    expect(text(member.root)).toContain('A change waits for approval')
+    expect(has(member.root, 'Show changes')).toBe(true)
+    expect(has(member.root, 'Review')).toBe(false)
+
+    aruna.userInfo.value = { user: { user_id: 'u3' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
+    const admin = await openLinked(waiting)
+    expect(has(admin.root, 'Review')).toBe(true)
+  })
+
+  it('keeps the tools and says why the rest is not available while the feature is off', async () => {
+    featureState.automations = 'off'
+    const { root } = await mountStudio()
+    expect(text(root)).toContain('Automatic workflow starts are turned off.')
+    expect(canvasNodes().some((node) => node.id === 'trigger:0')).toBe(false)
+    expect(nodes(root).some((node) => node.props['data-StudioParts'])).toBe(false)
   })
 })
