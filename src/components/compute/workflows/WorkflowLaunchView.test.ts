@@ -440,6 +440,8 @@ const memberGroups = ref<Array<{ group_id: string; writes: boolean }>>([])
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
 
+// What the Desk's Start window handed to this launch page; null for a page opened in another way.
+const desk: { taken: { items: Item[]; left: Array<{ name: string; reason: string }> } | null } = { taken: null }
 const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { useRoute: () => route, useRouter: () => router },
@@ -462,6 +464,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/composables/useDeviceSync': { useDeviceSync: () => sync },
   '@/composables/useWorkflowLaunch': Launch,
   '@/composables/useWorkflowLaunchContext': Handoff,
+  '@/components/workbench/launch': { fileName: (item: Item) => `${item.bucket}/${item.key}`, useLaunchFiles: () => ({ take: () => desk.taken }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: ref([]), displayName: (id: string) => id }) },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: memberGroups, canWrite: (id: string) => memberGroups.value.some((group) => group.group_id === id && group.writes) }) },
   '@/lib/api/workflows': { languageLabel: (language: string) => language },
@@ -563,6 +566,34 @@ describe('the launch page with picked FASTQ files', () => {
     expect(opened?.open).toBe(true)
     expect((opened?.field as { pointer: string }).pointer).toBe('/input')
     expect(opened?.files).toEqual(mates.map(exact))
+    mounted.app.unmount()
+  })
+})
+
+describe('the launch page opened from the Start window', () => {
+  const notices = (root: HostNode, key: string) => nodes(root).filter((node) => node.props[key] !== undefined)
+
+  it('names each selected file it does not use with its reason, and a page opened otherwise counts them as before', async () => {
+    // Reads and Reference take one file each, so the third is not used.
+    const picks = [file('S1.fastq', 'node-2'), file('S2.fastq', 'node-2'), file('more.fastq', 'node-2')]
+    desk.taken = { items: picks, left: [{ name: 'raw/gone.fastq', reason: 'It is no longer found.' }] }
+    Handoff.useWorkflowLaunchContext().stash('wf-1', picks, 'data')
+    let mounted = await mountApp(view)
+    await settle()
+    await flush()
+    const left = notices(mounted.root, 'data-desk-left')
+    expect(left).toHaveLength(1)
+    expect(left[0]!.props.lines).toEqual(['raw/gone.fastq: It is no longer found.', 'reads/more.fastq: No input of this workflow takes it.'])
+    expect(notices(mounted.root, 'data-unmatched')).toHaveLength(0)
+    mounted.app.unmount()
+
+    desk.taken = null
+    Handoff.useWorkflowLaunchContext().stash('wf-1', picks, 'data')
+    mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(notices(mounted.root, 'data-desk-left')).toHaveLength(0)
+    expect(content(notices(mounted.root, 'data-unmatched')[0]!)).toContain('1 picked item fits no input of this workflow.')
     mounted.app.unmount()
   })
 })

@@ -22,6 +22,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useWorkflowLaunch } from '@/composables/useWorkflowLaunch'
 import { useWorkflowLaunchContext } from '@/composables/useWorkflowLaunchContext'
+import { fileName, useLaunchFiles } from '@/components/workbench/launch'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { languageLabel, type PinnedInput } from '@/lib/api/workflows'
@@ -38,6 +39,8 @@ const router = useRouter()
 const workflowId = computed(() => String(route.params.workflowId ?? ''))
 const version = computed(() => (typeof route.query.version === 'string' ? route.query.version : ''))
 // Data picked in Data or a dataset arrives once, for this workflow, and fills the matching inputs.
+// Files from the Desk's Start window come the same way; those not used are named with their reason.
+const fromDesk = useLaunchFiles().take({ workflowId: workflowId.value })
 const handoff = useWorkflowLaunchContext().take(workflowId.value)
 const again = computed(() => (typeof route.query.again === 'string' && route.query.again
   ? { runId: route.query.again, node: typeof route.query.node === 'string' && route.query.node ? route.query.node : null }
@@ -46,6 +49,7 @@ const { targets, displayName } = useRealmNodes()
 const otherNodes = computed(() => (isDesktop() ? [] : targets.value.filter((node) => !node.isLocal && node.apiBase).map((node) => node.nodeId)))
 const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value), handoff, again, otherNodes })
 const { runTarget } = launch
+const deskLeft = computed(() => (fromDesk ? [...fromDesk.left, ...launch.unmatched.value.map((item) => ({ name: fileName(item), reason: 'No input of this workflow takes it.' }))] : []))
 // The run belongs to the header group and is counted against it.
 const { myGroups } = useAruna()
 const groupName = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value)?.name ?? activeGroupId.value)
@@ -205,7 +209,10 @@ async function run() {
               <span class="flex-1">{{ formatCount(launch.sheetOffer.value.files.length) }} picked FASTQ {{ launch.sheetOffer.value.files.length === 1 ? 'file fits' : 'files fit' }} {{ offerField.title }} as a sample sheet.</span>
               <Button variant="outline" size="sm" @click="reviewSheet(launch.sheetOffer.value.pointer, launch.sheetOffer.value.files)">Review sample sheet</Button>
             </Notice>
-            <Notice v-if="launch.unmatched.value.length" tone="warning" class="mb-4" data-unmatched>
+            <Notice v-if="deskLeft.length" tone="warning" class="mb-4" :lines="deskLeft.map((file) => `${file.name}: ${file.reason}`)" data-desk-left>
+              {{ formatCount(deskLeft.length) }} selected {{ deskLeft.length === 1 ? 'file is' : 'files are' }} not used here.
+            </Notice>
+            <Notice v-else-if="launch.unmatched.value.length && !fromDesk" tone="warning" class="mb-4" data-unmatched>
               {{ formatCount(launch.unmatched.value.length) }} picked {{ launch.unmatched.value.length === 1 ? 'item fits' : 'items fit' }} no input of this workflow.
             </Notice>
             <SchemaForm

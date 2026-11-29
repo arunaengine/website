@@ -19,7 +19,9 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { useStartNames } from '@/components/compute/starts/names'
 import { valueInput } from '@/components/compute/starts/values'
 import { useWholeStart } from '@/components/compute/starts/whole'
+import { placeFiles, useLaunchFiles, type LeftFile } from '@/components/workbench/launch'
 import { useAruna } from '@/composables/useAruna'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useNow } from '@/composables/useNow'
 import { refuseLine, skipLine } from '@/lib/automations/forecast'
 import { keptReason } from '@/lib/automations/listing'
@@ -77,6 +79,19 @@ watch(() => whole.earlier.value, (run) => {
   values.value = Object.fromEntries(Object.entries(event.values ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)]))
 }, { immediate: true })
 const missing = computed(() => fields.value.filter((field) => !(values.value[field.key] ?? '').trim()))
+// Files from the Desk's Start window fill the values that take a file here, once the schemas are read;
+// the others are named with their reason. Nothing starts until the person presses Start.
+const fromDesk = useLaunchFiles().take({ automationId: automationId.value })
+const { displayName } = useRealmNodes()
+const deskLeft = ref<LeftFile[]>([])
+let placed = false
+watch([automation, () => whole.schemas.value.size], ([found]) => {
+  if (!fromDesk || !found || placed || fields.value.some((field) => !whole.schemas.value.has(`${field.workflowId}@${field.version}`))) return
+  placed = true
+  const result = placeFiles(found.spec, fields.value, whole.schemas.value, found.host_node, fromDesk, displayName)
+  values.value = { ...values.value, ...result.values }
+  deskLeft.value = result.left
+}, { immediate: true })
 const filledText = computed(() => (whole.earlier.value?.trigger_event?.kind === 'manual' && fields.value.length ? `Filled in from the start of ${formatDateTime(whole.earlier.value.created_at)}. Nothing starts until you press Start.` : ''))
 
 const said = ref<{ tone: 'error'; text: string } | null>(null)
@@ -188,6 +203,9 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'runs', workf
             <SectionHeading title="Values" :icon="SlidersHorizontal" />
             <Notice v-if="whole.earlierMissing.value" tone="warning" class="mb-4">The start to fill in from is not known here. The form is empty.</Notice>
             <p v-else-if="filledText" class="mb-3 text-xs text-muted-foreground" data-again>{{ filledText }}</p>
+            <Notice v-if="deskLeft.length" tone="warning" class="mb-4" :lines="deskLeft.map((file) => `${file.name}: ${file.reason}`)" data-desk-left>
+              {{ deskLeft.length }} selected {{ deskLeft.length === 1 ? 'file is' : 'files are' }} not used here.
+            </Notice>
             <div v-if="fields.length" class="space-y-4">
               <div v-for="field in fields" :key="field.key" class="grid gap-x-6 gap-y-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start" :data-value="field.key">
                 <label :for="`value-${field.key}`" class="pt-1.5 text-sm text-foreground">
