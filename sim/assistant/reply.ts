@@ -45,10 +45,14 @@ export function turnOf(request: CompletionRequest, now: number) {
       done.push({ name: entry.function.name, input: input && typeof input === 'object' ? (input as Record<string, unknown>) : {}, output: parsed(textOf(output.content)) })
     }
   }
-  const said = messages.slice(0, Math.max(last, 0)).filter((message) => message.role === 'assistant' && textOf(message.content).trim())
+  // What the assistant said last, a question it asked through ask_question included.
+  const said = messages.slice(0, Math.max(last, 0)).filter((message) => message.role === 'assistant').map((message) => [
+    textOf(message.content),
+    ...(message.tool_calls ?? []).filter((entry) => entry.function.name === 'ask_question').map((entry) => String((parsed(entry.function.arguments) as { question?: unknown })?.question ?? '')),
+  ].join('\n').trim()).filter(Boolean)
   return {
     asked: last < 0 ? '' : textOf(messages[last]!.content),
-    previous: said.length ? textOf(said[said.length - 1]!.content) : '',
+    previous: said.length ? said[said.length - 1]! : '',
     done,
     first: !messages.some((message) => message.role === 'assistant'),
     tools: new Set((request.tools ?? []).map((tool) => tool.function?.name ?? '').filter(Boolean)),

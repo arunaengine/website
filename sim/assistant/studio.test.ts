@@ -13,7 +13,7 @@ const FASTQC: ToolCard = {
   outputs: [{ name: 'report', kind: 'file', format: { terms: ['http://edamontology.org/format_2331'] } }],
 }
 const OFFER: GroupOffer = { buckets: ['plant-raw', 'plant-results'], workflows: [], outer: true, tools: true, applets: false, zone: 'UTC', now: new Date(0) }
-const TOOLS = ['read_workflow_draft', 'list_workflow_choices', 'find_workflow_tools', 'set_workflow_trigger', 'set_workflow_condition', 'add_workflow_tool', 'set_workflow_step', 'set_workflow_limits', 'set_workflow_name', 'remove_workflow_part']
+const TOOLS = ['ask_question', 'read_workflow_draft', 'list_workflow_choices', 'find_workflow_tools', 'set_workflow_trigger', 'set_workflow_condition', 'add_workflow_tool', 'set_workflow_step', 'set_workflow_limits', 'set_workflow_name', 'remove_workflow_part']
 
 /** A Studio in memory: the draft, and the tools as the portal answers them. */
 function studio() {
@@ -58,11 +58,13 @@ function chat() {
   const place = studio()
   const messages: any[] = []
   let ids = 0
-  async function say(text: string, approve = true) {
-    messages.push({ role: 'user', content: text })
+  let open: string | null = null
+  // Runs completions until the turn ends or the assistant asks a question.
+  async function advance(approve: boolean) {
     const calls: Array<{ name: string; input: any }> = []
     const texts: string[] = []
-    for (let step = 0; step < 12; step++) {
+    let question: { question: string; answers: string[]; free: boolean } | null = null
+    for (let step = 0; step < 12 && !question; step++) {
       const response = completion({ model: SCRIPTED_MODEL, messages, tools: TOOLS.map((name) => ({ function: { name } })), stream: false }, 0, () => String(++ids))
       const message = (await response.json()).choices[0].message
       if (message.content) texts.push(message.content)
@@ -71,48 +73,64 @@ function chat() {
       for (const entry of message.tool_calls) {
         const input = JSON.parse(entry.function.arguments)
         calls.push({ name: entry.function.name, input })
-        messages.push({ role: 'tool', tool_call_id: entry.id, content: JSON.stringify(place.run(entry.function.name, input, approve)) })
+        if (entry.function.name === 'ask_question') {
+          question = input
+          open = entry.id
+        } else messages.push({ role: 'tool', tool_call_id: entry.id, content: JSON.stringify(place.run(entry.function.name, input, approve)) })
       }
     }
-    return { text: texts.join('\n\n'), calls, writes: calls.filter((entry) => /^(set|add|remove)_/.test(entry.name)) }
+    return { text: texts.join('\n\n'), calls, question, writes: calls.filter((entry) => /^(set|add|remove)_/.test(entry.name)) }
   }
-  return { say, draft: place.draft }
+  async function say(text: string, approve = true) {
+    messages.push({ role: 'user', content: text })
+    return advance(approve)
+  }
+  async function answer(text: string, approve = true) {
+    if (!open) throw new Error('no question is open')
+    messages.push({ role: 'tool', tool_call_id: open, content: JSON.stringify({ answer: text }) })
+    open = null
+    return advance(approve)
+  }
+  return { say, answer, draft: place.draft }
 }
 
 describe('Build with the assistant, scripted', () => {
-  it('asks one question at a time, proposes each part and takes a change of the schedule', async () => {
-    const { say, draft } = chat()
+  it('asks each question through ask_question, proposes each part and takes a change of the schedule', async () => {
+    const { say, answer, draft } = chat()
 
     const first = await say('Check new reads every night')
-    expect(first.calls.map((entry) => entry.name)).toEqual(['read_workflow_draft', 'list_workflow_choices'])
-    expect(first.text).toContain('When at night should it start?')
+    expect(first.calls.map((entry) => entry.name)).toEqual(['read_workflow_draft', 'list_workflow_choices', 'ask_question'])
+    expect(first.question).toEqual({ question: 'When at night should it start?', answers: ['Every day at 02:00', 'Every day at 23:00', 'Every day at 04:00'], free: true })
     expect(first.writes).toEqual([])
 
-    const time = await say('1')
+    const time = await answer('Every day at 02:00')
     expect(time.writes).toEqual([{ name: 'set_workflow_trigger', input: { trigger: { kind: 'schedule', every: 'day', at: '02:00' } } }])
     expect(time.text).toContain('Added: Every day at 02:00')
-    expect(time.text).toContain('Which check should run on the new reads?')
+    expect(time.question?.question).toBe('Which check should run on the new reads?')
+    expect(time.question?.answers).toContain('FastQC 0.12.1')
 
-    const tool = await say('FastQC')
+    const tool = await answer('FastQC 0.12.1')
     expect(tool.writes).toEqual([{ name: 'add_workflow_tool', input: { tool_id: 'fastqc', version: '0.12.1' } }])
-    expect(tool.text).toContain('On which days should it run?')
+    expect(tool.question?.question).toBe('On which days should it run?')
 
-    const declined = await say('Monday to Friday', false)
+    const declined = await answer('Monday to Friday', false)
     expect(declined.text).toContain('You declined the change, so nothing changed.')
-    expect(declined.text).toContain('On which days should it run?')
+    expect(declined.question?.question).toBe('On which days should it run?')
     expect(draft().plan.conditions.items).toEqual([])
 
-    const unknown = await say('Make me a coffee')
+    const unknown = await answer('Make me a coffee')
     expect(unknown.writes).toEqual([])
     expect(unknown.text).toContain('This example answers only the prepared answers.')
+    expect(unknown.question?.question).toBe('On which days should it run?')
 
-    await say('1')
-    const copy = await say('plant-results')
+    await answer('Monday to Friday')
+    const copy = await answer('plant-results')
     expect(copy.writes[0]!.input).toEqual({ kind: 'copy', from_stage: 'tools', file: '*.html', dest_bucket: 'plant-results' })
-    expect(copy.text).toContain('How many runs may go on at once?')
+    expect(copy.question?.question).toBe('How many runs may go on at once?')
 
-    await say('One at a time')
-    const named = await say('Nightly read check')
+    await answer('One at a time')
+    const named = await answer('Nightly read check')
+    expect(named.question).toBeNull()
     expect(named.text).toContain('The workflow is ready: Nightly read check. Nothing is saved yet.')
 
     const changed = await say('Change the schedule to 23:00')
@@ -134,20 +152,20 @@ describe('Build with the assistant, scripted', () => {
     expect(name).toBe('Nightly read check')
   })
 
-  it('takes "no condition" as an answer and goes on without asking it again', async () => {
-    const { say, draft } = chat()
+  it('takes "no condition" as an answer and a change typed in place of an answer', async () => {
+    const { say, answer, draft } = chat()
     await say('Check new reads every night')
-    await say('1')
-    await say('FastQC')
+    await answer('Every day at 02:00')
+    await answer('FastQC 0.12.1')
 
-    const skipped = await say('3')
+    const skipped = await answer('Every day, no condition')
     expect(skipped.writes).toEqual([])
     expect(skipped.text).toContain('No condition on the days.')
-    expect(skipped.text).toContain('Where should a copy of the report go?')
+    expect(skipped.question?.question).toBe('Where should a copy of the report go?')
 
-    const copy = await say('2')
-    expect(copy.writes[0]!.name).toBe('set_workflow_step')
-    expect(copy.text).toContain('How many runs may go on at once?')
+    const changed = await answer('Change the schedule to 04:00')
+    expect(changed.writes[0]!.input).toEqual({ trigger: { kind: 'schedule', every: 'day', at: '04:00' }, index: 0 })
+    expect(changed.question?.question).toBe('Where should a copy of the report go?')
     expect(draft().plan.conditions.items).toEqual([])
   })
 

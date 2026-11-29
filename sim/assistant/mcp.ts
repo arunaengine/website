@@ -160,6 +160,54 @@ export const TOOLS: Record<string, ToolEntry> = {
   },
 }
 
+// The automation tools of the node's catalog (frontends/api/src/mcp/automations.rs), over the same routes.
+const AUTOMATION_ID = text('26-character ULID of the automation.')
+const REVISION = { type: 'number', description: 'Current revision number for optimistic concurrency control.' }
+const automationPath = (input: Input, tail = '') => `/compute/automations/${encodeURIComponent(string(input, 'automation_id'))}${tail}`
+const revision = (input: Input) => (typeof input.expected_revision === 'number' ? { expected_revision: input.expected_revision } : {})
+Object.assign(TOOLS, {
+  automation_create: {
+    description: 'Create a draft workflow automation in a group. Draft automations never run until a human group admin approves them.',
+    properties: { group_id: GROUP_ID, name: text('Human-readable automation name (1 to 120 characters).'), description: text('Optional plain-text description of what the automation does.'), spec: { type: 'object', description: 'Automation spec JSON object with `triggers`, `stages` (up to 16) and `scope`.' } },
+    required: ['group_id', 'name', 'spec'],
+    write: true,
+    run: (call, input) => rest(call, 'POST', '/compute/automations', { group_id: string(input, 'group_id'), name: string(input, 'name'), description: typeof input.description === 'string' ? input.description : '', spec: input.spec }),
+  },
+  automation_update: {
+    description: 'Update a workflow automation using optimistic expected_revision. Widening changes on an active automation are staged as pending until a human group admin approves them.',
+    properties: { automation_id: AUTOMATION_ID, expected_revision: REVISION, name: text('Optional replacement name.'), description: text('Optional replacement description.'), spec: { type: 'object', description: 'Optional replacement spec JSON object.' } },
+    required: ['automation_id', 'expected_revision'],
+    write: true,
+    run: (call, input) => rest(call, 'PATCH', automationPath(input), { ...revision(input), ...(typeof input.name === 'string' ? { name: input.name } : {}), ...(typeof input.description === 'string' ? { description: input.description } : {}), ...(input.spec ? { spec: input.spec } : {}) }),
+  },
+  automation_get: {
+    description: 'Read a workflow automation record including its active spec, pending change and approval state.',
+    properties: { automation_id: AUTOMATION_ID },
+    required: ['automation_id'],
+    run: (call, input) => rest(call, 'GET', automationPath(input)),
+  },
+  automation_check: {
+    description: 'Dry-run check a workflow automation\'s DAG, scope, workflow values, copy destination previews and sandbox requirements without side effects.',
+    properties: { automation_id: AUTOMATION_ID, sample_values: { type: 'object', description: 'Optional sample trigger values.' } },
+    required: ['automation_id'],
+    run: (call, input) => rest(call, 'POST', automationPath(input, '/check'), input.sample_values ? { sample_values: input.sample_values } : {}),
+  },
+  automation_request_approval: {
+    description: 'Submit a draft or pending workflow automation change for human group admin approval. Agents cannot approve automations.',
+    properties: { automation_id: AUTOMATION_ID, expected_revision: REVISION },
+    required: ['automation_id'],
+    write: true,
+    run: (call, input) => rest(call, 'POST', automationPath(input, '/request-approval'), revision(input)),
+  },
+  automation_pause: {
+    description: 'Pause an active workflow automation so new matched events are kept without starting runs.',
+    properties: { automation_id: AUTOMATION_ID, expected_revision: REVISION },
+    required: ['automation_id'],
+    write: true,
+    run: (call, input) => rest(call, 'POST', automationPath(input, '/pause'), revision(input)),
+  },
+} satisfies Record<string, ToolEntry>)
+
 /** The node's text write: membership, the holding node and a valid key, then one new version. */
 function writeText(call: Call, name: string, key: string, body: string, type: string) {
   const { state } = call

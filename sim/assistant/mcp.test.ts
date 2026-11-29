@@ -24,7 +24,11 @@ describe('mcp endpoint', () => {
     await withFetch(sim, async () => {
       const client = await connectMcp(MCP_URL, token)
       const tools = await client.listTools()
-      expect(tools.map((tool) => tool.name)).toEqual(['list_groups', 'list_buckets', 'list_objects', 'search', 'list_jobs', 'get_job', 'create_dataset', 'write_object', 'run_script'])
+      expect(tools.map((tool) => tool.name)).toEqual([
+        'list_groups', 'list_buckets', 'list_objects', 'search', 'list_jobs', 'get_job', 'create_dataset', 'write_object', 'run_script',
+        'automation_create', 'automation_update', 'automation_get', 'automation_check', 'automation_request_approval', 'automation_pause',
+      ])
+      expect(tools.filter((tool) => tool.name.startsWith('automation_') && tool.annotations?.readOnlyHint).map((tool) => tool.name)).toEqual(['automation_get', 'automation_check'])
       expect(tools.find((tool) => tool.name === 'create_dataset')?.annotations?.readOnlyHint).toBe(false)
       expect(tools.find((tool) => tool.name === 'search')?.annotations?.readOnlyHint).toBe(true)
       const groups = (await client.callTool('list_groups', {})) as { groups: Array<{ display_name: string }> }
