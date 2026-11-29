@@ -28,7 +28,7 @@ export function seedAutomations(state: SimState, workflows: WorkflowEntry[]): Se
 function ownCopy(state: SimState, example: WorkflowEntry, key: string, name: string, description: string): WorkflowEntry {
   const id = makeUlid(example.createdAtMs, state.seed, 'own-workflow', example.groupId, key)
   const versions = example.versions.map((version) => ({ ...version, digest: digestOf(state.seed, example.groupId, `own-${key}`, version.number) }))
-  return { ...example, id, name, description, visibility: 'group', versions, automationId: null }
+  return { ...example, id, name, description, versions, automationId: null }
 }
 
 function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntry[], seeded: Seeded, add: (entry: WorkflowEntry) => void) {

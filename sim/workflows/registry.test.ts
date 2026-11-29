@@ -37,9 +37,10 @@ describe('seeded registry', () => {
     const { sim } = clockedSimulation()
     const tom = tokenOf(sim, 'Tom Becker')
     const items = (await answer<{ items: WorkflowSummary[] }>(sim, '/compute/workflows', { token: tom })).body.items
-    const shared = items.find((item) => item.group_id === groupId(sim, 'Plant genomics'))!
+    const shared = items.find((item) => item.group_id === groupId(sim, 'Plant genomics') && item.name === 'Read quality')!
     expect(shared).toMatchObject({ name: 'Read quality', visibility: 'public', can_write: false })
-    expect(items.filter((item) => item.group_id === groupId(sim, 'Plant genomics'))).toHaveLength(1)
+    // The public example and the workflow with triggers that holds a copy of its tools.
+    expect(items.filter((item) => item.group_id === groupId(sim, 'Plant genomics')).map((item) => item.name).sort()).toEqual(['Nightly quality check', 'Read quality'])
     const hidden = sim.state.area('workflows', () => null) as unknown as { workflows: Array<{ id: string; groupId: string; visibility: string }> }
     const other = hidden.workflows.find((entry) => entry.groupId === groupId(sim, 'Plant genomics') && entry.visibility === 'group')!
     expect((await answer(sim, `/compute/workflows/${other.id}`, { token: tom })).status).toBe(404)
