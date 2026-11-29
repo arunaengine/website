@@ -151,6 +151,21 @@ async function compareVersions(session) {
   })
 }
 
+async function retainedWithoutKey(session) {
+  const { page } = session
+  await act(session, 'jonas', 'reads on the bucket page that retained writes need a long-lived S3 key on Giessen main (point 6)', async () => {
+    await open(session, `/app/buckets/${raw.name}?group=${plant}`)
+    return seen(main(session).getByText('Retained writes show here once you have a long-lived S3 key on Giessen main.'))
+  })
+  await act(session, 'jonas', 'reads in Retained writes that only a long-lived S3 key reads them (point 6)', async () => {
+    await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /Retained writes/ }).click()
+    const found = await seen(page.getByText('Only a long-lived S3 key of Plant genomics on Giessen main reads retained writes, and you have none.'))
+    await page.keyboard.press('Escape')
+    return found
+  })
+}
+
 async function offlineBucket(session) {
   await control('offline', 'n2')
   try {
@@ -356,6 +371,7 @@ try {
   await tom.context.close()
   const jonas = await signIn(browser, 'Jonas Weber')
   await asGroupAdmin(jonas)
+  await retainedWithoutKey(jonas)
   await offlineBucket(jonas)
   await compareVersions(jonas)
   await personalHide(jonas)
