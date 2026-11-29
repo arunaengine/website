@@ -18,7 +18,7 @@ import { listApplets, type Applet } from '@/lib/api/applets'
 import { listAutomationRuns, listAutomations, type Automation, type AutomationRun } from '@/lib/api/automations'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
 import { appletState } from '@/lib/applets/states'
-import { startGroup } from '@/lib/automations/listing'
+import { LIST_STATES, startGroup } from '@/lib/automations/listing'
 import { workflowState } from '@/lib/automations/states'
 import type { PortalFeature } from '@/lib/features'
 import { sessionRuntime } from '@/lib/notebook/submit'
@@ -85,6 +85,8 @@ interface NamedSource {
   feature: PortalFeature | null
   /** Seconds between two reads while a window shows it. */
   every: number
+  /** The values a column can hold, where the source names them all. */
+  values?: Record<string, readonly string[]>
   read: (context: ReadContext) => Promise<Answer>
 }
 
@@ -109,6 +111,13 @@ const START_WORDS: Record<ReturnType<typeof startGroup>, string> = {
   unknown: STATE_WORDS.unknown,
 }
 const startWord = (state: string) => (state === 'cancelling' ? STATE_WORDS.cancelling : START_WORDS[startGroup(state)])
+// Every word a run can have as its state, from the words above.
+const RUN_STATES: readonly string[] = [...new Set([
+  ...Object.keys(TES_STATE_META).map((state) => tesWord(state as TesState)),
+  ...['queued', 'planning', 'running', 'cancelling', 'succeeded', 'failed', 'cancelled', 'unknown'].map(flowWord),
+  ...Object.values(START_WORDS),
+  STATE_WORDS.cancelling,
+])]
 
 function minutesBetween(start: string | null | undefined, end: string | null | undefined, now: number, active: boolean): number | null {
   const from = start ? Date.parse(start) : NaN
@@ -248,6 +257,7 @@ const RUNS: NamedSource = {
   words: RUN_WORDS,
   feature: 'compute',
   every: 30,
+  values: { state: RUN_STATES },
   // A notebook session is no run; the Monitor counts it under Notebooks only.
   read: async (context) => joined(await Promise.all([readTasks(context).then((part) => ({ ...part, rows: part.rows.filter((row) => row.kind !== 'Notebook session') })), readFlows(context)]), RUN_FIELDS),
 }
@@ -260,6 +270,7 @@ const FLOW_RUNS: NamedSource = {
   words: RUN_WORDS,
   feature: 'workflows',
   every: 30,
+  values: { state: RUN_STATES },
   read: async (context) => joined([await readFlows(context)], RUN_FIELDS),
 }
 
@@ -280,6 +291,7 @@ const TOOL_RUNS: NamedSource = {
   words: RUN_WORDS,
   feature: 'compute',
   every: 30,
+  values: { state: RUN_STATES },
   read: async (context) => joined([await tasksOf('Tool run', context)], TASK_FIELDS),
 }
 
@@ -291,6 +303,7 @@ const SESSIONS: NamedSource = {
   words: RUN_WORDS,
   feature: 'notebooks',
   every: 30,
+  values: { state: RUN_STATES },
   read: async (context) => joined([await tasksOf('Notebook session', context)], TASK_FIELDS),
 }
 
@@ -325,6 +338,7 @@ const WORKFLOWS: NamedSource = {
   words: { created: 'creation date', changed: 'last change' },
   feature: 'workflows',
   every: 60,
+  values: { state: [...LIST_STATES.map((entry) => entry.label), STATE_WORDS.unknown] },
   read: async (context) => {
     const found = await askNodes(context.nodes, (client, cursor, signal) => listAutomations({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { epoch: context.epoch, signal: context.signal, pages: null })
     const seen = new Set<string>()
@@ -415,6 +429,12 @@ export function namingOf(from: string, group: string): Naming {
   }
   if (place.type === 'file') return { label: `Rows of ${tail(place.key)} in ${folderOf(place.bucket, place.key)}`, word: plain, unit: ['row', 'rows'] }
   return { label: from, word: plain, unit: ['row', 'rows'] }
+}
+
+/** The values the columns of a named source can hold, where it names them all. */
+export function knownValues(from: string): Record<string, readonly string[]> {
+  const place = placeOf(from)
+  return place.type === 'named' ? (place.source.values ?? {}) : {}
 }
 
 /** The columns a source has before it is read; null for a file, whose header says them. */

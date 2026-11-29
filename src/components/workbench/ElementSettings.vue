@@ -12,9 +12,9 @@ import { listBucketObjects } from '@/composables/aruna/storage'
 import { formatBytes } from '@/lib/utils'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { ELEMENTS, fitModel, readText, useElementView, type ElementSettings } from './element'
-import { columnText, printExpression, type Fields, type Model } from './expression'
+import { columnText, conditionText, conditionWords, printExpression, type Fields, type Model } from './expression'
 import { withSource } from './edits'
-import { SOURCES, TABLE_LIMIT, findBucket, knownFields, namingOf, placeOf } from './sources'
+import { SOURCES, TABLE_LIMIT, findBucket, knownFields, knownValues, namingOf, placeOf } from './sources'
 import ConditionRows from './elements/ConditionRows.vue'
 import { KINDS } from './kinds'
 import type { WindowKind } from './types'
@@ -112,10 +112,21 @@ const sourceValue = computed(() => (bucket.value ? `${bucket.value}/` : (model.v
 
 const reseated = (next: Model, known: Fields | null) => element.value.reseat?.(next, known, props.settings) ?? next
 
+// The conditions the last change of source left out, said in one line until the source changes again.
+const dropped = ref('')
+function moved(value: string): Model {
+  const before = model.value!
+  const next = withSource(before, value, knownFields(value), knownValues(value))
+  const gone = before.where.filter((condition) => !next.where.some((kept) => conditionText(kept) === conditionText(condition)))
+  const said = gone.map((condition) => conditionWords(condition, view.naming.value)).join(', and ')
+  dropped.value = !gone.length ? '' : gone.length === 1 ? `The condition ${said} is left out, as the new source cannot meet it.` : `The conditions ${said} are left out, as the new source cannot meet them.`
+  return next
+}
+
 function pickSource(value: string) {
   if (!model.value) return
   const hit = groupBuckets.value.find((entry) => `${entry.bucket}/` === value)
-  apply(reseated(withSource(model.value, value, knownFields(value)), knownFields(value)), hit ? hit.node_id : null)
+  apply(reseated(moved(value), knownFields(value)), hit ? hit.node_id : null)
 }
 
 // The folders and table files at the current place of a bucket, to narrow the source to one of them.
@@ -162,7 +173,7 @@ const placeOptions = computed(() => {
   ]
 })
 function pickPlace(value: string) {
-  if (model.value) apply(reseated(withSource(model.value, value, knownFields(value)), knownFields(value)), bucketNode.value)
+  if (model.value) apply(reseated(moved(value), knownFields(value)), bucketNode.value)
 }
 
 // What was read: rows of a file and its size limit, a node that did not answer, a read that stopped early.
@@ -194,6 +205,7 @@ const columnsHint = computed(() => (fields.value && model.value ? `Columns of ${
           <Select :model-value="model.from" :options="placeOptions" aria-label="Folder or file" data-field="place" @update:model-value="pickPlace" />
           <span v-if="entries?.more" class="text-xs font-normal text-muted-foreground">The first 200 entries of this folder are offered. Type another path in the expression.</span>
         </label>
+        <p v-if="dropped" class="text-xs text-muted-foreground" role="status" data-dropped>{{ dropped }}</p>
         <p v-if="readLine" class="text-xs text-muted-foreground" data-read-line>{{ readLine }}</p>
         <div v-if="fields" class="grid grid-cols-[minmax(0,1fr)] gap-1.5">
           <span class="text-sm font-medium">Only where</span>

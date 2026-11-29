@@ -5,12 +5,25 @@ import { NUMBER_COMPARES, TEXT_COMPARES, isBare, itemText, type Compare, type Co
 const numeric = (type: FieldType | undefined) => type === 'number' || type === 'bytes' || type === 'minutes'
 const clone = <T>(value: T): T => structuredClone(value)
 
-/** A new source: conditions on columns it lacks go, and a summary falls back to a count where it no longer fits. */
-export function withSource(model: Model, from: string, fields: Fields | null): Model {
+// A condition the source can still meet: its column is there, and every value it asks for is one the
+// column can have where the source names them. A "not" condition is never left out for its values.
+function meetable(condition: Condition, fields: Fields, values: Record<string, readonly string[]>): boolean {
+  if (fields[condition.field] === undefined) return false
+  const known = values[condition.field]
+  if (!known || (condition.op !== '=' && condition.op !== 'in')) return true
+  const asked = (Array.isArray(condition.value) ? condition.value : [condition.value]).map((value) => String(value ?? '').toLowerCase())
+  return asked.every((value) => known.some((entry) => entry.toLowerCase() === value))
+}
+
+/**
+ * A new source: conditions it cannot meet go, and a summary falls back to a count where it no longer
+ * fits. `values` names what a column of the new source can hold, where that is known.
+ */
+export function withSource(model: Model, from: string, fields: Fields | null, values: Record<string, readonly string[]> = {}): Model {
   const next = clone(model)
   next.from = from
   if (!fields) return next
-  next.where = next.where.filter((condition) => fields[condition.field] !== undefined)
+  next.where = next.where.filter((condition) => meetable(condition, fields, values))
   next.group = null
   next.order = null
   if (next.items?.length === 1 && next.items[0]!.kind === 'summary') {

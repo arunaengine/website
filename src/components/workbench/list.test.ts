@@ -108,3 +108,18 @@ describe('what a row stands for', () => {
     expect(thingOf({ name: 'a row of a file' })).toBeNull()
   })
 })
+
+describe('a List that changes its source', () => {
+  it('leaves out a condition on a state the new source does not have and keeps the others', async () => {
+    const { withSource } = await import('./edits')
+    const { knownFields, knownValues } = await import('./sources')
+    const model = read(`select *\nfrom runs\n${IN_PROGRESS_WHERE} and name contains 'a'`)
+    const next = withSource(model, 'workflows', knownFields('workflows'), knownValues('workflows'))
+    expect(next.where.map((condition) => condition.field)).toEqual(['name'])
+    const paused = withSource(read("select * from runs where state = 'Paused' and state != 'Failed'"), 'workflows', knownFields('workflows'), knownValues('workflows'))
+    expect(paused.where.map((condition) => condition.value)).toEqual(['Paused', 'Failed'])
+    const back = withSource(read("select * from workflows where state = 'On'"), 'runs', knownFields('runs'), knownValues('runs'))
+    expect(back.where).toEqual([])
+    expect(withSource(model, 'runs', knownFields('runs'), knownValues('runs')).where).toHaveLength(2)
+  })
+})
