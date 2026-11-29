@@ -436,6 +436,7 @@ const SheetDialog = defineComponent({
   },
 })
 const sync = { load: vi.fn(), state: ref('ready'), status: ref({ realmReachable: false }) }
+const memberGroups = ref<Array<{ group_id: string; writes: boolean }>>([])
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
 
@@ -462,6 +463,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/composables/useWorkflowLaunch': Launch,
   '@/composables/useWorkflowLaunchContext': Handoff,
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: ref([]), displayName: (id: string) => id }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: memberGroups, canWrite: (id: string) => memberGroups.value.some((group) => group.group_id === id && group.writes) }) },
   '@/lib/api/workflows': { languageLabel: (language: string) => language },
   '@/lib/formatCount': await import('@/lib/formatCount'),
   '@/lib/utils': await import('@/lib/utils'),
@@ -503,6 +505,27 @@ describe('the group of a launch', () => {
 
     const line = nodes(mounted.root).find((node) => node.props['data-group'] !== undefined)!
     expect(content(line).replace(/\s+/g, ' ').trim()).toBe('Group: Lab one')
+    mounted.app.unmount()
+  })
+})
+
+describe('a member who may only read', () => {
+  it('gets no Run and one line why, and only once the group roles are known', async () => {
+    memberGroups.value = []
+    let mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root)).toBeDefined()
+    mounted.app.unmount()
+
+    memberGroups.value = [{ group_id: 'g1', writes: false }]
+    mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root)).toBeUndefined()
+    const line = nodes(mounted.root).find((node) => node.props['data-read-only'] !== undefined)!
+    expect(content(line)).toContain('You may read this workflow but not start runs in Lab one.')
+    memberGroups.value = []
     mounted.app.unmount()
   })
 })

@@ -23,6 +23,7 @@ import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useWorkflowLaunch } from '@/composables/useWorkflowLaunch'
 import { useWorkflowLaunchContext } from '@/composables/useWorkflowLaunchContext'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { languageLabel, type PinnedInput } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
 import { takesData } from '@/lib/workflows/runFill'
@@ -66,9 +67,10 @@ const versionOptions = computed(() => launch.versions.value.map((entry) => ({
 const chosenVersion = computed(() => launch.versions.value.find((entry) => entry.version === launch.version.value) ?? null)
 const hasSettings = computed(() => Boolean(launch.form.value?.children.some((field) => !takesData(field))))
 
-// The node checks WRITE on the group's workflows when a run starts; a workflow of the header group
-// that the caller may not change says the same in advance.
-const readOnly = computed(() => launch.workflow.value?.group_id === activeGroupId.value && launch.workflow.value?.can_write === false)
+// The node checks WRITE in the run's group when a run starts; a member who may only read hears
+// it here. Groups not known yet claim nothing.
+const roles = useWorkflowGroups()
+const readOnly = computed(() => roles.groups.value.some((group) => group.group_id === activeGroupId.value) && !roles.canWrite(activeGroupId.value))
 
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '')
 const filledText = computed(() => {
