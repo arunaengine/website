@@ -15,7 +15,6 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Badge from '@/components/ui/Badge.vue'
 import KindTile from '@/components/compute/KindTile.vue'
-import WorkflowImportDialog from '@/components/compute/workflows/WorkflowImportDialog.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { PAGE_SIZES } from '@/composables/useListPages'
 import { useWorkflowCatalog, useWorkflowGroups, type WorkflowScope } from '@/composables/useWorkflowCatalog'
@@ -57,20 +56,13 @@ const rangeText = computed(() => {
 })
 const paged = computed(() => catalog.page.value > 1 || catalog.hasNext.value)
 
-// ?import=1 opens the import dialog once, as the New menu asks.
-const importing = ref(false)
+// ?import=1 opens the import page, as the New menu asks.
 watch(() => route.query.import, (asked) => {
   if (asked !== '1') return
-  if (canCreate.value) importing.value = true
   const query = { ...route.query }
   delete query.import
-  void router.replace({ query })
+  void router.replace(canCreate.value ? { name: 'workflow-import' } : { query })
 }, { immediate: true })
-
-function imported() {
-  importing.value = false
-  void catalog.reload()
-}
 
 const deleting = ref<WorkflowSummary | null>(null)
 async function confirmDelete() {
@@ -85,7 +77,7 @@ async function confirmDelete() {
   <section>
     <SectionHeading title="Workflows" :icon="GitBranch" info="Workflows run tools in order. Build one visually or import Nextflow, Snakemake, CWL, WDL, Galaxy or Argo.">
       <template v-if="canCreate" #actions>
-        <Button variant="outline" size="sm" @click="importing = true"><Upload class="h-3.5 w-3.5" /> Import</Button>
+        <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-import' })"><Upload class="h-3.5 w-3.5" /> Import</Button>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-new' })"><Plus class="h-3.5 w-3.5" /> New workflow</Button>
       </template>
     </SectionHeading>
@@ -181,7 +173,6 @@ async function confirmDelete() {
       </template>
     </ListShell>
 
-    <WorkflowImportDialog v-if="canCreate" v-model:open="importing" :group-id="groupId" @imported="imported" />
     <ConfirmDialog
       :open="Boolean(deleting)"
       :title="`Delete ${deleting?.name ?? 'workflow'}?`"

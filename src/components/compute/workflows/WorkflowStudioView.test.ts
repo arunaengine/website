@@ -217,7 +217,7 @@ describe('workflow studio', () => {
     const tabs = nodes(dialogs[0]).filter((node) => node.props.role === 'tab').map((node) => content(node).trim())
     expect(tabs).toEqual(['Parameters', 'Environment', 'Resources and placement', 'Execution and caching'])
     expect(content(dialogs[0])).toContain('Step fastqc')
-    for (const file of ['../../../views/WorkflowStudioView.vue', './StepConfigDialog.vue', './EdgeInspectorDialog.vue', './ToolPaletteDialog.vue', './ToolExtractDialog.vue', './WorkflowImportDialog.vue']) {
+    for (const file of ['../../../views/WorkflowStudioView.vue', './StepConfigDialog.vue', './EdgeInspectorDialog.vue', './ToolPaletteDialog.vue', './ToolExtractDialog.vue', '../../../views/WorkflowImportView.vue']) {
       expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/Sheet/)
     }
   })
