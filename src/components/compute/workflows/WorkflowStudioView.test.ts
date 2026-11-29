@@ -382,7 +382,7 @@ describe('workflow studio', () => {
     route.params = { workflowId: 'w1' }
     vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Sort', language: 'uwe', latest_version: '1', can_write: true })
     vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: 'uwe_version: "1"\nname: Sort\nsteps:\n  run:\n    tool: cwl_sort\n    version: "1"\n    extra_args: ["-u", "two\\nlines"]\n' })
-    vi.mocked(Api.getTool).mockResolvedValueOnce({ ...tool('cwl_sort', 'cwl'), command: { base: ['sort'] }, definition: {} })
+    vi.mocked(Api.getTool).mockResolvedValueOnce({ ...tool('cwl_sort', 'cwl'), command: { base: ['sort'] }, definition: {} } as unknown as import('@/lib/api/workflows').ToolDetail)
     const { root } = await mountStudio()
     for (let turn = 0; turn < 4; turn++) await flush()
     canvas.emit?.('configure', 'run')
