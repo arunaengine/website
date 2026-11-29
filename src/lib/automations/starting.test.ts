@@ -9,7 +9,7 @@ const unknown: Access = { write: null, admin: null }
 const on: Features = { automations: true, applets: true }
 const off: Features = { automations: false, applets: true }
 
-const tool = (name: string, values: object = {}): AutomationStage => ({ name, kind: 'run', workflow_id: 'W1', version: 2, values_json: JSON.stringify(values) })
+const tool = (name: string, values: object = {}): Extract<AutomationStage, { kind: 'run' }> => ({ name, kind: 'run', workflow_id: 'W1', version: 2, values_json: JSON.stringify(values) })
 const tell: AutomationStage = { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'Done.' }
 
 function workflow(extra: Partial<Automation> = {}, triggers: Automation['spec']['triggers'] = [{ kind: 'manual' }], stages: AutomationStage[] = [tool('count'), tell]): Automation {

@@ -1,26 +1,34 @@
 import { describe, expect, it } from 'vitest'
+import type { AutomationCondition } from '@/lib/api/automations'
 import { refuseLine, skipLine } from './forecast'
 
 // Sunday 29 Nov 2026, 04:30 in Berlin.
 const SUNDAY = new Date(Date.UTC(2026, 10, 29, 3, 30))
-const weekdays = { kind: 'weekdays', days: ['mon', 'tue', 'wed', 'thu', 'fri'], zone: 'Europe/Berlin' } as const
-const office = { kind: 'time_of_day', from: '08:00', to: '18:00', zone: 'Europe/Berlin' } as const
+const weekdays: Extract<AutomationCondition, { kind: 'weekdays' }> = { kind: 'weekdays', days: ['mon', 'tue', 'wed', 'thu', 'fri'], zone: 'Europe/Berlin' }
+const office: Extract<AutomationCondition, { kind: 'time_of_day' }> = { kind: 'time_of_day', from: '08:00', to: '18:00', zone: 'Europe/Berlin' }
 
 describe('skipped right now', () => {
   it('names the first condition that does not hold', () => {
-    expect(skipLine({ mode: 'all', items: [weekdays] }, SUNDAY, 'hand')).toBe('Right now it would be skipped. It is Sunday in Europe/Berlin. It runs only Monday to Friday.')
-    expect(skipLine({ mode: 'all', items: [office] }, SUNDAY, 'hand')).toMatch(/^Right now it would be skipped\. It is 04:30 in Europe\/Berlin\. It runs only between 08:00 and 18:00/)
+    expect(skipLine({ mode: 'all', items: [weekdays] }, SUNDAY, null)).toBe('Right now it would be skipped. It is Sunday in Europe/Berlin. It runs only Monday to Friday.')
+    expect(skipLine({ mode: 'all', items: [office] }, SUNDAY, null)).toMatch(/^Right now it would be skipped\. It is 04:30 in Europe\/Berlin\. It runs only between 08:00 and 18:00/)
   })
 
   it('goes ahead when one condition of any holds, and a file condition does not apply by hand', () => {
-    expect(skipLine({ mode: 'any', items: [weekdays, { ...office, from: '04:00', to: '05:00' }] }, SUNDAY, 'hand')).toBe('')
-    expect(skipLine({ mode: 'all', items: [{ kind: 'file', min_bytes: 1024 }] }, SUNDAY, 'hand')).toBe('')
-    expect(skipLine({ mode: 'any', items: [{ kind: 'file', min_bytes: 1024 }] }, SUNDAY, 'hand')).toBe('Right now it would be skipped. None of its conditions applies to a start by hand.')
+    expect(skipLine({ mode: 'any', items: [weekdays, { ...office, from: '04:00', to: '05:00' }] }, SUNDAY, null)).toBe('')
+    expect(skipLine({ mode: 'all', items: [{ kind: 'file', min_bytes: 1024 }] }, SUNDAY, null)).toBe('')
+    expect(skipLine({ mode: 'any', items: [{ kind: 'file', min_bytes: 1024 }] }, SUNDAY, null)).toBe('Right now it would be skipped. None of its conditions applies to this start.')
   })
 
-  it('claims nothing about the file of an event or an unknown zone', () => {
-    expect(skipLine({ mode: 'all', items: [{ kind: 'file', min_bytes: 1024 }] }, SUNDAY, 'event')).toBeNull()
-    expect(skipLine({ mode: 'all', items: [{ ...weekdays, zone: 'Nowhere/Here' }] }, SUNDAY, 'hand')).toBeNull()
+  it('checks the file of an uploaded event as the node does', () => {
+    const upload = { kind: 'data_uploaded', bucket: 'raw', key: 'run1/S05_R1.fastq', version_id: 'V', path: '/p', size_bytes: 512 } as const
+    expect(skipLine({ mode: 'all', items: [{ kind: 'file', min_bytes: 1024 }] }, SUNDAY, upload)).toMatch(/^Right now it would be skipped\. The file S05_R1\.fastq is 512\sB, less than 1\sKiB\.$/)
+    expect(skipLine({ mode: 'all', items: [{ kind: 'file', pattern: '*.fastq' }] }, SUNDAY, upload)).toBe('')
+    expect(skipLine({ mode: 'all', items: [{ kind: 'file', pattern: '*_R2.fastq' }] }, SUNDAY, upload)).toBe('Right now it would be skipped. The file S05_R1.fastq does not match *_R2.fastq.')
+    expect(skipLine({ mode: 'all', items: [{ kind: 'file', min_bytes: 1 }] }, SUNDAY, { ...upload, size_bytes: null })).toMatch(/size of file S05_R1\.fastq is not known/)
+  })
+
+  it('claims nothing in an unknown zone', () => {
+    expect(skipLine({ mode: 'all', items: [{ ...weekdays, zone: 'Nowhere/Here' }] }, SUNDAY, null)).toBeNull()
   })
 })
 

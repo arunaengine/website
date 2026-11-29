@@ -1,6 +1,7 @@
 // Whether a start would be skipped or refused if it went now, as the node checks it first
 // (rules.rs evaluate_conditions, admit.rs): a line for the launch page, never a promise.
-import type { AutomationConditions, AutomationLimits, AutomationRun } from '@/lib/api/automations'
+import type { AutomationCondition, AutomationConditions, AutomationLimits, AutomationRun, TriggerEvent } from '@/lib/api/automations'
+import { formatBytes } from '@/lib/utils'
 import { holdsNow } from './plan'
 import { runEnded } from './states'
 import { conditionSummary } from './words'
@@ -8,20 +9,36 @@ import { conditionSummary } from './words'
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
 
+// A file name pattern as the node matches it: `*` is any run of characters, `?` one character.
+const globOf = (pattern: string) => new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`)
+
+/** A file condition against the file of an upload; null when the start has no file, so it does not apply. */
+function fileHolds(condition: Extract<AutomationCondition, { kind: 'file' }>, event: TriggerEvent | null): { held: boolean; why: string } | null {
+  if (event?.kind !== 'data_uploaded') return null
+  const name = event.key.split('/').pop() ?? event.key
+  if (condition.pattern && !globOf(condition.pattern).test(name)) return { held: false, why: `The file ${name} does not match ${condition.pattern}.` }
+  const size = event.size_bytes
+  if ((condition.min_bytes != null || condition.max_bytes != null) && size === null) return { held: false, why: `The size of file ${name} is not known.` }
+  if (condition.min_bytes != null && size! < condition.min_bytes) return { held: false, why: `The file ${name} is ${formatBytes(size!)}, less than ${formatBytes(condition.min_bytes)}.` }
+  if (condition.max_bytes != null && size! > condition.max_bytes) return { held: false, why: `The file ${name} is ${formatBytes(size!)}, more than ${formatBytes(condition.max_bytes)}.` }
+  return { held: true, why: '' }
+}
+
 /**
- * The line when a condition would skip the start now; '' when they hold, null when unknown. A start by
- * hand has no file, so a file condition does not apply to it; an event's file is not checked here.
+ * The line when a condition would skip the start now; '' when they hold, null when unknown. `event` is the
+ * kept event it starts from, or null by hand: a file condition applies only to the file of an upload.
  */
-export function skipLine(conditions: AutomationConditions, at: Date, from: 'hand' | 'event'): string | null {
-  const items = conditions.items
-  if (from === 'event' && items.some((item) => item.kind === 'file')) return null
-  const checks = items.filter((item) => item.kind !== 'file').map((item) => ({ item, found: holdsNow(item, at) }))
+export function skipLine(conditions: AutomationConditions, at: Date, event: TriggerEvent | null): string | null {
+  const checks = conditions.items
+    .map((item) => ({ item, found: item.kind === 'file' ? fileHolds(item, event) : holdsNow(item, at), applies: item.kind !== 'file' || event?.kind === 'data_uploaded' }))
+    .filter((check) => check.applies)
   if (checks.some((check) => check.found === null)) return null
   const failed = checks.filter((check) => !check.found!.held)
   const skipped = conditions.mode === 'all' ? failed.length > 0 : !checks.length || failed.length === checks.length
   if (!skipped) return ''
-  if (!checks.length) return 'Right now it would be skipped. None of its conditions applies to a start by hand.'
+  if (!checks.length) return 'Right now it would be skipped. None of its conditions applies to this start.'
   const first = failed[0]!
+  if (first.item.kind === 'file') return `Right now it would be skipped. ${first.found!.why}`
   const rule = conditionSummary(first.item, at)
   const only = first.item.kind === 'time_of_day' ? rule.charAt(0).toLowerCase() + rule.slice(1) : rule
   return `Right now it would be skipped. ${first.found!.why} It runs only ${only}.`
