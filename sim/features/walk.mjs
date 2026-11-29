@@ -1,0 +1,230 @@
+// Walks the feature switches: a realm admin turns features off and on and sets a group exception,
+// members of two groups see different menus, a page whose feature is off says why, a node that does
+// not answer stays unknown, and a person hides a feature. Leaves the realm policy as it found it.
+// Usage: CHROME=/usr/bin/google-chrome-stable node sim/features/walk.mjs http://127.0.0.1:<port> [shots folder]
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
+
+const require = createRequire(new URL('../../package.json', import.meta.url))
+const { chromium } = require('playwright-core')
+const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
+if (shots) mkdirSync(resolve(shots), { recursive: true })
+const results = []
+const sim = (body) => fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams(body), redirect: 'manual' })
+await sim({ action: 'reset' })
+const world = await (await fetch(`${base}/__sim/state.json`)).json()
+const patterns = world.table.map((route) => {
+  const [method, path] = route.key.split(' ')
+  return { method, area: route.area, pattern: new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`) }
+})
+const areaOf = (method, url) => {
+  const path = new URL(url).pathname.replace(/^(\/__sim\/nodes\/n\d+)?\/api\/v1/, '')
+  return patterns.find((entry) => entry.method === method && entry.pattern.test(path))?.area ?? 'not in the table'
+}
+
+function step(name, ok, detail = '') {
+  results.push({ name, ok })
+  console.log(`${ok ? 'ok' : 'FAILED'}: ${name}${detail ? `, ${detail}` : ''}`)
+}
+
+async function signIn(browser, person, scheme = 'light') {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, colorScheme: scheme })
+  const page = await context.newPage()
+  const settle = watchRequests(page)
+  page.setDefaultTimeout(20_000)
+  const problems = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+  })
+  page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
+  page.on('response', (response) => {
+    const method = response.request().method()
+    if (response.status() >= 500 && response.status() !== 502 && areaOf(method, response.url()) === 'realm') problems.push(`${response.status()} ${method} ${response.url().replace(base, '')}`)
+  })
+  await page.goto(`${base}/`)
+  await page.getByRole('button', { name: /^Sign in$/ }).first().click()
+  await page.getByRole('button', { name: /Realm account/ }).click()
+  await page.waitForURL(/__sim\/idp\/authorize/)
+  await page.getByRole('button', { name: new RegExp(person) }).click()
+  await page.waitForURL(/\/app/)
+  await settle()
+  return { context, page, problems, settle, person }
+}
+
+async function shot(session, name) {
+  if (shots) await session.page.screenshot({ path: resolve(shots, `${session.person.split(' ')[0].toLowerCase()}-${name}.png`), fullPage: true })
+}
+
+async function open(session, path, name) {
+  await session.page.goto(`${base}${path}`)
+  await session.settle()
+  if (name) await shot(session, name)
+}
+
+const text = (session) => session.page.locator('main').innerText()
+const has = async (session, words) => (await text(session)).includes(words)
+
+async function check(name, test) {
+  try {
+    // A test returns nothing or true when it passed, and a string that says what it found otherwise.
+    const outcome = await test()
+    step(name, outcome === undefined || outcome === true, typeof outcome === 'string' ? outcome : '')
+  } catch (error) {
+    step(name, false, String(error).split('\n')[0].slice(0, 240))
+  }
+}
+
+// Saves the draft through the review dialog and waits for the node's answer.
+async function savePolicy(session, expect = '') {
+  const page = session.page
+  await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Save the feature policy' })
+  await dialog.waitFor()
+  const review = await dialog.innerText()
+  await dialog.getByRole('button', { name: 'Save policy' }).click()
+  await page.getByText('The feature policy was saved.').waitFor()
+  await session.settle()
+  return !expect || review.includes(expect) ? true : `review said: ${review.slice(0, 200)}`
+}
+
+// Returns a key to its built-in default through its dialog, so the realm ends as it started.
+async function useBuiltIn(session, label) {
+  const page = session.page
+  await page.getByRole('button', { name: `Groups and nodes of ${label}` }).click()
+  const dialog = page.getByRole('dialog', { name: `${label} by group and node` })
+  await dialog.getByRole('button', { name: 'Use the built-in default' }).click()
+  await dialog.getByRole('button', { name: 'Apply' }).click()
+}
+
+const realmSwitch = (session, label) => session.page.getByRole('switch', { name: `${label} on for the realm` })
+const browser = await chromium.launch({ executablePath: process.env.CHROME })
+const maria = await signIn(browser, 'Maria Keller')
+const lena = await signIn(browser, 'Lena Fischer')
+const tom = await signIn(browser, 'Tom Becker')
+
+await check('Maria opens Admin, Features with a switch for every feature', async () => {
+  await open(maria, '/app/admin?tab=portal-features', 'admin-features')
+  const count = await maria.page.getByRole('switch', { name: / on for the realm$/ }).count()
+  return count === 16 || `${count} switches`
+})
+
+await check('Maria turns Workflows off and sees what follows for its dependents', async () => {
+  await realmSwitch(maria, 'Workflows').click()
+  const pending = await text(maria)
+  if (!pending.includes('1 change not saved')) return 'no pending change'
+  if (!pending.includes('Off, needs Workflows') || !pending.includes('Changes with Workflows')) return 'the dependent row did not follow'
+  await shot(maria, 'admin-features-draft')
+  return savePolicy(maria, 'Automatic workflow starts (needs Workflows)')
+})
+
+await check('the Compute page of Lena and Tom offers no Workflows tab', async () => {
+  for (const session of [lena, tom]) {
+    await open(session, '/app/compute')
+    if (await session.page.getByRole('tab', { name: 'Workflows' }).count()) return `${session.person} still sees it`
+  }
+})
+
+await check('the address of the workflow studio says why it is off and who can turn it on', async () => {
+  await open(tom, '/app/compute/workflows/new', 'workflows-off')
+  const words = await text(tom)
+  return (words.includes('Workflows are off') && words.includes('Ask a realm admin to turn Workflows on.') && words.includes('Running work continues.')) || words.slice(0, 300)
+})
+
+let plant = ''
+await check('Maria sets Workflows on for Plant genomics on the group page', async () => {
+  await open(maria, '/app/groups')
+  await maria.page.getByRole('link', { name: /Plant genomics/ }).first().click()
+  await maria.page.waitForURL(/\/app\/groups\/[0-9A-Z]{26}/)
+  plant = maria.page.url().match(/groups\/([0-9A-Z]{26})/)[1]
+  await open(maria, `/app/groups/${plant}?tab=features`)
+  await maria.page.getByRole('combobox', { name: 'Setting of Plant genomics for Workflows' }).click()
+  await maria.page.getByRole('option', { name: 'On', exact: true }).click()
+  if (!(await has(maria, '1 change not saved.'))) return 'no pending change on the group page'
+  await shot(maria, 'group-features-draft')
+  return savePolicy(maria, 'Plant genomics')
+})
+
+await check('Lena of Plant genomics gets the Workflows tab, Tom of Soil microbiome does not', async () => {
+  await open(lena, '/app/compute', 'compute-with-workflows')
+  await open(tom, '/app/compute', 'compute-without-workflows')
+  const lenaSees = await lena.page.getByRole('tab', { name: 'Workflows' }).count()
+  const tomSees = await tom.page.getByRole('tab', { name: 'Workflows' }).count()
+  return (lenaSees === 1 && tomSees === 0) || `Lena ${lenaSees}, Tom ${tomSees}`
+})
+
+await check('Maria turns Applets and Automatic workflow starts off and on again', async () => {
+  await open(maria, '/app/admin?tab=portal-features')
+  for (const label of ['Applets', 'Automatic workflow starts']) await realmSwitch(maria, label).click()
+  const off = await savePolicy(maria)
+  if (off !== true) return off
+  await open(lena, '/app/settings?tab=appearance', 'settings-applets-off')
+  const offWords = await text(lena)
+  if (!offWords.includes('Why Applets are off') && !(await lena.page.getByRole('button', { name: 'Why Applets are off' }).count())) return 'Lena still has an Applets switch'
+  if (await lena.page.getByRole('switch', { name: 'Automatic workflow starts', exact: true }).count()) return 'Lena still has a switch for automatic starts'
+  await open(maria, '/app/admin?tab=portal-features')
+  for (const label of ['Applets', 'Automatic workflow starts']) await realmSwitch(maria, label).click()
+  const on = await savePolicy(maria)
+  if (on !== true) return on
+  await open(lena, '/app/settings?tab=appearance')
+  return (await lena.page.getByRole('switch', { name: 'Applets', exact: true }).count()) === 1 || 'Applets did not come back'
+})
+
+await check('a node that does not answer stays unknown on the group page', async () => {
+  await sim({ action: 'offline', value: 'n3' })
+  await open(lena, '/app/settings?tab=appearance')
+  await open(lena, `/app/groups/${plant}?tab=features`, 'group-features-node-silent')
+  const words = await text(lena)
+  await sim({ action: 'offline', value: '' })
+  if (!words.includes('did not answer.') || !words.includes('Not known on')) return words.slice(0, 300)
+  await lena.page.getByRole('button', { name: 'Ask again' }).click()
+  await lena.settle()
+  return !(await has(lena, 'did not answer.')) || 'the node stays silent after it came back'
+})
+
+await check('Lena opens the realm settings and sees her group read-only', async () => {
+  await open(lena, '/app/admin?tab=portal-features', 'admin-features-member')
+  if (!(await has(lena, 'Only realm admins set the feature policy'))) return 'no read-only note'
+  await lena.page.getByRole('link', { name: /Features of / }).click()
+  await lena.settle()
+  await shot(lena, 'group-features-member')
+  const selects = await lena.page.getByRole('combobox', { name: /^Setting of / }).count()
+  const saves = await lena.page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).count()
+  return (selects === 0 && saves === 0 && (await has(lena, 'As the realm (on)'))) || `selects ${selects}, saves ${saves}`
+})
+
+await check('Lena hides Profiles for herself and shows it again', async () => {
+  await open(lena, '/app/settings?tab=appearance', 'settings-appearance')
+  const nav = () => lena.page.getByRole('navigation').getByRole('link', { name: 'Profiles' })
+  if (!(await nav().count())) return 'no Profiles entry at the start'
+  await lena.page.getByRole('switch', { name: 'Profiles', exact: true }).click()
+  await lena.settle()
+  if (await nav().count()) return 'the menu still offers Profiles'
+  await open(lena, '/app/profiles', 'profiles-hidden')
+  if (!(await has(lena, 'Profiles are hidden'))) return 'the page does not say it is hidden'
+  await lena.page.getByRole('button', { name: 'Show Profiles' }).click()
+  await lena.settle()
+  return (await nav().count()) > 0 || 'the menu did not offer Profiles again'
+})
+
+await check('Maria leaves the realm policy as the walk found it', async () => {
+  await open(maria, '/app/admin?tab=portal-features')
+  await useBuiltIn(maria, 'Workflows')
+  const result = await savePolicy(maria)
+  if (result !== true) return result
+  const on = async (label) => (await realmSwitch(maria, label).getAttribute('aria-checked')) === 'true'
+  const row = maria.page.getByRole('listitem').filter({ has: maria.page.getByRole('button', { name: 'Workflows', exact: true }) })
+  const all = (await on('Workflows')) && (await on('Applets')) && (await on('Automatic workflow starts'))
+  return (all && (await row.innerText()).includes('Built-in default') && !(await has(maria, 'Not saved'))) || 'a feature stays changed'
+})
+
+const state = await (await fetch(`${base}/__sim/state.json`)).json()
+const missed = (state.missed ?? []).filter((entry) => String(entry.key ?? entry).includes('/system/realm/features'))
+step('no unanswered route of the feature switches', missed.length === 0, missed.slice(0, 4).map((entry) => JSON.stringify(entry)).join(' | '))
+console.log(`Calls to the wrong node: ${(state.misdirected ?? []).length}`)
+for (const session of [maria, lena, tom]) step(`${session.person} had no page errors`, session.problems.length === 0, session.problems.slice(0, 4).join(' | '))
+await browser.close()
+const failed = results.filter((entry) => !entry.ok).length
+console.log(`${results.length - failed} passed, ${failed} failed`)
+process.exit(failed ? 1 : 0)
