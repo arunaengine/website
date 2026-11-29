@@ -2,8 +2,7 @@
 // One installed plugin: what it is and may do, its runs, its native work and its event delivery.
 // The node that runs the install keeps runs, work and delivery; each tab says when it does not answer.
 import { computed, ref, watch } from 'vue'
-import { Activity, Briefcase, FileText, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
-import Badge from '@/components/ui/Badge.vue'
+import { Activity, Briefcase, FileText, Inbox, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -21,8 +20,10 @@ import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
+import KindTile from '@/components/compute/KindTile.vue'
 import ActionMenu, { type MenuAction } from './ActionMenu.vue'
 import RunDialog from './RunDialog.vue'
+import StatePill from './StatePill.vue'
 import SummaryView from './SummaryView.vue'
 import { pluginClient, useLoaded, usePersonName } from './usePlugins'
 import { sessionEpoch } from '@/composables/aruna/state'
@@ -31,7 +32,6 @@ import { dropJob, getDelivery, getInstall, listRuns, listWork, retryRun, type In
 import { formatCount } from '@/lib/formatCount'
 import { belowGroup } from '@/lib/plugins/rules'
 import { gapReason, INSTALL_STATES, installKey, refusalText, runState, RUN_CHIPS, slotName, triggerList, triggerWord, uncertain, workKind } from '@/lib/plugins/words'
-import { toneVariant } from '@/lib/stateBadge'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; installId: string; group: string; groupName: string; line: string; actions: MenuAction[][]; primary: MenuAction | null; refresh: number }>()
@@ -44,8 +44,10 @@ const workRound = ref(0)
 const sameInstall = (key: readonly [string, ...unknown[]]) => key[0]
 const installKeyed = () => (props.open ? [props.installId, props.refresh] as const : null)
 const install = useLoaded(installKeyed, ([id], client) => getInstall(id, client), sameInstall)
-const runs = useLoaded(() => (props.open && tab.value === 'runs' ? [props.installId, props.refresh, runRound.value] as const : null), ([id], client) => listRuns(id, client), sameInstall)
 const work = useLoaded(() => (props.open && tab.value === 'work' ? [props.installId, props.refresh, workRound.value] as const : null), ([id], client) => listWork(id, client), sameInstall)
+// The Work tab reads the runs too while a finished job waits for one, to word that run's state.
+const waiting = computed(() => (work.value.value ?? []).some((entry) => entry.waits_for))
+const runs = useLoaded(() => (props.open && (tab.value === 'runs' || (tab.value === 'work' && waiting.value)) ? [props.installId, props.refresh, runRound.value] as const : null), ([id], client) => listRuns(id, client), sameInstall)
 const delivery = useLoaded(() => (props.open && tab.value === 'delivery' ? [props.installId, props.refresh] as const : null), ([id], client) => getDelivery(id, client), sameInstall)
 const view = computed(() => install.value.value)
 const state = computed(() => (view.value ? INSTALL_STATES[installKey(view.value)] : null))
@@ -148,6 +150,26 @@ function pickRun(run: RunView, key: string) {
 function runDone(tone: 'success' | 'warning' | 'error', text: string) {
   paneNote.value = { tone, text }
   runRound.value++
+  workRound.value++
+}
+
+/** The line of a finished job whose follow-up run waits, around the ID of the run it waits for. */
+function waitWords(runId: string): { before: string; after: string } {
+  const found = runs.value.value?.find((run) => run.id === runId)
+  switch (found?.state) {
+    case 'needs-attention':
+      return { before: 'Its job finished, but run', after: ' needs attention, so the follow-up run waits. Resolve that run, or skip the follow-up.' }
+    case 'failed':
+    case 'cancelled':
+      return { before: 'Its job finished, but run', after: ' did not succeed, so the follow-up run waits. Retry that run, or skip the follow-up.' }
+    case 'queued':
+    case 'running':
+      return { before: 'Its job finished. Run', after: ` ${found.state === 'queued' ? 'is queued again' : 'runs again'}, and the follow-up run waits for it. You can still skip the follow-up.` }
+    case 'succeeded':
+      return { before: 'Its job finished. Run', after: ' is completed, so the follow-up run can run now. You can still skip the follow-up.' }
+    default:
+      return { before: 'Its job finished, and the follow-up run waits for run', after: '. Open that run, or skip the follow-up.' }
+  }
 }
 
 const unreadable = (error: string) => `${error} The node that runs this plugin keeps its runs, work and delivery.`
@@ -159,7 +181,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
     <template #header>
       <h2 class="text-base font-semibold text-foreground">{{ view?.summary.title || view?.plugin || 'Plugin' }}</h2>
       <p class="mt-0.5 text-xs text-muted-foreground">{{ view ? `${view.plugin} in ${groupName}` : 'Reading the install' }}</p>
-      <Badge v-if="state" :variant="toneVariant(state.tone)" size="sm" class="mt-2">{{ state.label }}</Badge>
+      <StatePill v-if="state" :word="state" class="mt-2" />
     </template>
     <template v-if="view && headerActions.some((group) => group.length)" #actions>
       <ActionMenu :name="view.summary.title || view.plugin" :groups="headerActions" @pick="(key) => emit('act', key, view!)" />
@@ -193,19 +215,20 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <Notice v-if="paneNote" :tone="paneNote.tone">{{ paneNote.text }}</Notice>
         <SectionSkeleton v-if="runs.state.value === 'loading' && !runs.value.value" :lines="4" :header="false" />
         <ErrorPanel v-else-if="runs.state.value === 'error'" :message="unreadable(runs.error.value)" @retry="runs.reload" />
-        <EmptyState v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${triggerList(view.summary.triggers).toLowerCase()}.`" />
+        <EmptyState v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${view.summary.triggers.length === 1 && view.summary.triggers[0] === 'manual' ? 'when someone starts one by hand' : triggerList(view.summary.triggers).toLowerCase()}.`" />
         <div v-else class="surface overflow-hidden">
           <div v-if="many" class="border-b border-border px-4 py-2.5"><FilterChips v-model="chip" :options="chips" aria-label="Filter runs by state" @update:model-value="page = 1" /></div>
           <table class="data-table data-table-tall">
-            <thead><tr><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               <tr v-for="run in pageRuns" :key="run.id" :data-run="run.id">
+                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Play" :tone="run.state === 'cancelled' ? 'muted' : 'royal'" label="Run" /></td>
                 <td class="w-full max-w-0 pl-4">
                   <button type="button" class="block truncate text-left font-medium text-foreground hover:underline" @click="showRun(run.id)">{{ triggerWord(run.event?.kind ?? run.trigger) }}</button>
                   <p class="truncate font-mono text-xs text-muted-foreground">{{ truncateMiddle(run.id, 6, 4) }}</p>
                   <p v-if="run.message" class="truncate text-xs text-muted-foreground" :title="run.message">{{ run.message }}</p>
                 </td>
-                <td class="whitespace-nowrap"><Badge :variant="toneVariant(runState(run.state).tone)" size="sm">{{ runState(run.state).label }}</Badge></td>
+                <td class="whitespace-nowrap"><StatePill :word="runState(run.state)" /></td>
                 <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ formatDateTime(run.created_ms) }}</td>
                 <td class="hidden text-right text-xs tabular-nums sm:table-cell">{{ run.attempts }}</td>
                 <td class="whitespace-nowrap pr-3 text-right">
@@ -214,7 +237,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
                   <ActionMenu :name="`run ${truncateMiddle(run.id, 6, 4)}`" :groups="runActions(run)" @pick="(key) => pickRun(run, key)" />
                 </td>
               </tr>
-              <tr v-if="!pageRuns.length"><td colspan="5" class="py-6 text-center text-xs text-muted-foreground">No run in this state.</td></tr>
+              <tr v-if="!pageRuns.length"><td colspan="6" class="py-6 text-center text-xs text-muted-foreground">No run in this state.</td></tr>
             </tbody>
           </table>
           <div v-if="shownRuns.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="shownRuns.length" /></div>
@@ -230,15 +253,19 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
           <p class="text-xs text-muted-foreground">Copies, transfers and container tasks the plugin started. Their arguments and answers stay hidden.</p>
           <div class="surface overflow-hidden">
             <table class="data-table data-table-tall">
-              <thead><tr><th class="pl-4">Work</th><th>State</th><th class="hidden md:table-cell">Writes to</th><th class="hidden sm:table-cell">Started</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Work</th><th>State</th><th class="hidden md:table-cell">Writes to</th><th class="hidden sm:table-cell">Started</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>
-                <tr v-for="entry in work.value.value ?? []" :key="entry.id">
+                <tr v-for="entry in work.value.value ?? []" :key="entry.id" :data-work="entry.id">
+                  <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Briefcase" :tone="entry.state === 'cancelled' ? 'muted' : 'royal'" label="Work" /></td>
                   <td class="w-full max-w-0 pl-4">
                     <p class="font-medium text-foreground">{{ workKind(entry.kind) }}</p>
                     <p class="truncate font-mono text-xs text-muted-foreground">{{ truncateMiddle(entry.id, 6, 4) }}</p>
-                    <p v-if="entry.waits_for" class="text-xs text-muted-foreground">Its job finished, but run {{ truncateMiddle(entry.waits_for, 6, 4) }} did not succeed, so the follow-up run waits. Retry that run, or skip the follow-up.</p>
+                    <p v-if="entry.waits_for" class="text-xs text-muted-foreground" data-waits>
+                      {{ waitWords(entry.waits_for).before }}
+                      <button type="button" class="font-mono text-primary hover:underline" :title="`Open run ${entry.waits_for}`" @click="showRun(entry.waits_for)">{{ truncateMiddle(entry.waits_for, 6, 4) }}</button>{{ waitWords(entry.waits_for).after }}
+                    </p>
                   </td>
-                  <td class="whitespace-nowrap"><Badge :variant="toneVariant(runState(entry.state).tone)" size="sm">{{ runState(entry.state).label }}</Badge></td>
+                  <td class="whitespace-nowrap"><StatePill :word="runState(entry.state)" /></td>
                   <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell" :title="entry.target ?? undefined">{{ entry.target ? truncateMiddle(belowGroup(entry.target, group), 14, 18) : 'Not stated' }}</td>
                   <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ formatDateTime(entry.created_ms) }}</td>
                   <td class="whitespace-nowrap pr-3 text-right">
@@ -263,12 +290,13 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
               { label: 'Replay note', value: delivery.value.value.note || 'None' },
             ]"
           />
-          <h3 class="text-sm font-semibold">Events not delivered</h3>
+          <h3 class="flex items-center gap-1.5 text-sm font-semibold"><Inbox class="size-4 text-muted-foreground" aria-hidden="true" />Events not delivered</h3>
           <div v-if="delivery.value.value.gaps.length" class="surface overflow-hidden">
             <table class="data-table">
-              <thead><tr><th class="pl-4">Event</th><th>Why</th><th class="text-right">Events</th><th class="hidden sm:table-cell">From</th><th class="hidden sm:table-cell">To</th></tr></thead>
+              <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Event</th><th>Why</th><th class="text-right">Events</th><th class="hidden sm:table-cell">From</th><th class="hidden sm:table-cell">To</th></tr></thead>
               <tbody>
                 <tr v-for="(gap, index) in delivery.value.value.gaps" :key="index">
+                  <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Inbox" label="Event" /></td>
                   <td class="pl-4">{{ triggerWord(gap.kind) }}</td>
                   <td class="text-xs">{{ gapReason(gap.reason) }}</td>
                   <td class="text-right text-xs tabular-nums">{{ gap.unknown ? 'At least ' : '' }}{{ formatCount(gap.count) }}</td>

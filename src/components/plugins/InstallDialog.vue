@@ -2,7 +2,7 @@
 // Installs a published plugin in a group, or resumes an install that stopped at a step. Check asks
 // the node what the plugin may do and writes nothing; Install then sends exactly that request once.
 import { computed, ref, watch } from 'vue'
-import { ShieldCheck } from '@lucide/vue'
+import { Lock, Settings2, ShieldCheck } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import Input from '@/components/ui/Input.vue'
@@ -257,7 +257,7 @@ function readAgain() {
       </div>
 
       <section v-if="fields.length" class="space-y-2" aria-label="Settings">
-        <h3 class="text-sm font-semibold text-foreground">Settings</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Settings2 class="size-4 text-muted-foreground" aria-hidden="true" />Settings</h3>
         <label v-for="field in fields" :key="field.name" class="block space-y-1 text-xs font-medium text-foreground">{{ slotName(field.name) }}
           <Input :model-value="field.text" :invalid="bad === field.name ? 'error' : undefined" :data-setting="field.name" @update:model-value="(value: string | number) => edit(() => (field.text = String(value)))" />
         </label>
@@ -265,12 +265,12 @@ function readAgain() {
       </section>
 
       <section v-if="lines.length" class="space-y-2" aria-label="Rights">
-        <h3 class="text-sm font-semibold text-foreground">Rights</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><ShieldCheck class="size-4 text-muted-foreground" aria-hidden="true" />Rights</h3>
         <RightsFields :model-value="parts" :lines="lines" :group="group" :group-name="groupName" :bad="bad" @update:model-value="(value) => edit(() => (parts = value))" />
       </section>
 
       <section v-if="secretFields.length" class="space-y-2" aria-label="Secrets">
-        <h3 class="text-sm font-semibold text-foreground">Secrets</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Lock class="size-4 text-muted-foreground" aria-hidden="true" />Secrets</h3>
         <label v-for="field in secretFields" :key="field.slot" class="block space-y-1 text-xs font-medium text-foreground">{{ slotName(field.slot) }} secret
           <Select
             :model-value="field.value"

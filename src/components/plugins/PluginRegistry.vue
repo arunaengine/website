@@ -3,7 +3,6 @@
 // read only, where a group admin installs one. Any realm token may read the registry.
 import { computed, ref, watch } from 'vue'
 import { Blocks, FileText, Plug, Upload } from '@lucide/vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -142,7 +141,7 @@ function published(tone: 'success' | 'warning', value: string) {
                 <p class="text-muted-foreground">{{ personName(grouped.get(name)![0]!.published_by) }}</p>
               </td>
               <td v-if="mode === 'group' && isAdmin && installed" class="hidden whitespace-nowrap sm:table-cell">
-                <Badge v-if="installed.includes(name)" variant="success" size="sm">Installed</Badge>
+                <span v-if="installed.includes(name)" class="text-xs text-foreground">Installed</span>
                 <span v-else class="text-xs text-muted-foreground">Not installed</span>
               </td>
               <td class="whitespace-nowrap pr-3 text-right"><ActionMenu :name="grouped.get(name)![0]!.title || name" :groups="menu(name)" @pick="(key) => pick(name, key)" /></td>

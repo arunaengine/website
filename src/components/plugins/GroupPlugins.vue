@@ -4,7 +4,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ClipboardCheck, Lock, Pause, Play, Plug, RotateCcw, Settings2, ShieldCheck, Trash2, ArrowUpCircle, Blocks } from '@lucide/vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -24,6 +23,7 @@ import InstallDialog from './InstallDialog.vue'
 import PluginRegistry from './PluginRegistry.vue'
 import PluginReview, { type ReviewOutcome } from './PluginReview.vue'
 import RunNowDialog from './RunNowDialog.vue'
+import StatePill from './StatePill.vue'
 import { pluginClient, useLoaded } from './usePlugins'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { sessionEpoch } from '@/composables/aruna/state'
@@ -32,7 +32,6 @@ import type { ApiClientOptions } from '@/lib/api/client'
 import { listInstalls, listPlugins, listRuns, pauseInstall, removeInstall, resumeInstall, type InstallView } from '@/lib/api/plugins'
 import { byPlugin, compareVersions, groupPath, missingRights } from '@/lib/plugins/rules'
 import { INSTALL_STATES, installKey, refusalText, triggerList, uncertain, type InstallKey } from '@/lib/plugins/words'
-import { toneVariant } from '@/lib/stateBadge'
 
 const props = defineProps<{ groupId: string; groupName: string; realmId: string; isAdmin: boolean }>()
 const route = useRoute()
@@ -304,7 +303,7 @@ function openReview(id: string) {
                   <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" @click="detailId = install.id; detailOpen = true">{{ install.summary.title || install.plugin }}</button>
                   <p class="text-xs text-muted-foreground" :class="line(install) ? '' : 'truncate font-mono'">{{ line(install) || install.plugin }}</p>
                 </td>
-                <td class="whitespace-nowrap"><Badge :variant="toneVariant(INSTALL_STATES[installKey(install)].tone)" size="sm">{{ INSTALL_STATES[installKey(install)].label }}</Badge></td>
+                <td class="whitespace-nowrap"><StatePill :word="INSTALL_STATES[installKey(install)]" /></td>
                 <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell">{{ install.version }}</td>
                 <td class="hidden whitespace-nowrap text-xs lg:table-cell"><NodeLabel :node-id="install.receiver" size="sm" /></td>
                 <td class="hidden min-w-40 text-xs xl:table-cell">{{ triggerList(install.summary.triggers) }}</td>

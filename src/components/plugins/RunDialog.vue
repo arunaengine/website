@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // One run of an install with its outcome and log lines; a run that needs attention can be resolved
-// here as done or not done, once.
+// here as done or not done, once, and a failed or canceled run retried.
 import { computed, ref, watch } from 'vue'
 import { FileInput, FileOutput, ScrollText } from '@lucide/vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -12,11 +11,12 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import StatePill from './StatePill.vue'
 import { pluginClient, useLoaded, usePersonName } from './usePlugins'
 import { sessionEpoch } from '@/composables/aruna/state'
-import { readRun, resolveRun, type RunView } from '@/lib/api/plugins'
+import { ApiError } from '@/lib/api/client'
+import { readRun, resolveRun, retryRun, type RunView } from '@/lib/api/plugins'
 import { refusalText, runState, triggerWord, uncertain } from '@/lib/plugins/words'
-import { toneVariant } from '@/lib/stateBadge'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; installId: string; runId: string }>()
@@ -25,11 +25,12 @@ const personName = usePersonName()
 
 const loaded = useLoaded(() => (props.open && props.runId ? [props.installId, props.runId] as const : null), ([install, run], client) => readRun(install, run, client))
 const run = computed<RunView | null>(() => loaded.value.value)
-const busy = ref<boolean | null>(null)
-const unconfirmed = ref(false)
+// The action under way: an answer (true or false) or a retry.
+const busy = ref<boolean | 'retry' | null>(null)
+const unconfirmed = ref<'resolve' | 'retry' | null>(null)
 const problem = ref('')
 watch(() => props.open, () => {
-  unconfirmed.value = false
+  unconfirmed.value = null
   problem.value = ''
 })
 
@@ -60,8 +61,30 @@ async function resolve(done: boolean) {
     emit('update:open', false)
   } catch (cause) {
     if (epoch !== sessionEpoch.value) return
-    if (uncertain(cause)) unconfirmed.value = true
+    if (uncertain(cause)) unconfirmed.value = 'resolve'
     else problem.value = refusalText(cause)
+  } finally {
+    busy.value = null
+  }
+}
+
+// At the node's limit of unfinished runs the refusal shows here and Retry stays; nothing is sent again by itself.
+async function retry() {
+  if (busy.value !== null) return
+  busy.value = 'retry'
+  problem.value = ''
+  const epoch = sessionEpoch.value
+  try {
+    await retryRun(props.installId, props.runId, await pluginClient())
+    if (epoch !== sessionEpoch.value) return
+    emit('done', 'success', 'Queued the run again. It makes the same calls in the same order.')
+    emit('update:open', false)
+  } catch (cause) {
+    if (epoch !== sessionEpoch.value) return
+    if (uncertain(cause)) unconfirmed.value = 'retry'
+    else problem.value = refusalText(cause)
+    // Any other refusal means the run changed: read it again so only what it allows stays offered.
+    if (cause instanceof ApiError && ![429, 503].includes(cause.status)) void loaded.reload()
   } finally {
     busy.value = null
   }
@@ -77,7 +100,7 @@ async function resolve(done: boolean) {
     <SectionSkeleton v-if="loaded.state.value === 'loading'" :lines="4" :header="false" />
     <ErrorPanel v-else-if="loaded.state.value === 'error'" :message="`${loaded.error.value} The node that runs this plugin keeps its runs.`" @retry="loaded.reload" />
     <div v-else-if="run" class="space-y-4 text-sm">
-      <div><Badge :variant="toneVariant(runState(run.state).tone)" size="sm">{{ runState(run.state).label }}</Badge></div>
+      <div><StatePill :word="runState(run.state)" /></div>
       <DetailList :items="facts" class="lg:grid-cols-3">
         <template #id><span :title="run.id">{{ truncateMiddle(run.id, 8, 6) }}</span><CopyButton :value="run.id" label="Copy the run ID" class="ml-1" /></template>
       </DetailList>
@@ -96,7 +119,7 @@ async function resolve(done: boolean) {
         <p v-else class="text-xs text-muted-foreground">No log lines.</p>
       </section>
       <Notice v-if="problem" tone="error">{{ problem }}</Notice>
-      <Notice v-if="unconfirmed" tone="warning" title="Not confirmed">The node did not confirm the decision. Nothing is sent again by itself; read the runs to see where it stands.</Notice>
+      <Notice v-if="unconfirmed" tone="warning" title="Not confirmed">The node did not confirm the {{ unconfirmed === 'retry' ? 'retry' : 'decision' }}. Nothing is sent again by itself; read the runs to see where it stands.</Notice>
     </div>
     <template #footer>
       <div class="flex flex-wrap items-center justify-end gap-2">
@@ -106,6 +129,7 @@ async function resolve(done: boolean) {
           <Button variant="outline" size="sm" :disabled="busy !== null" @click="resolve(false)"><Spinner v-if="busy === false" class="size-3.5" /> It did not happen</Button>
           <Button size="sm" :disabled="busy !== null" @click="resolve(true)"><Spinner v-if="busy === true" class="size-3.5" /> It happened</Button>
         </template>
+        <Button v-if="(run?.state === 'failed' || run?.state === 'cancelled') && !unconfirmed" size="sm" :disabled="busy !== null" @click="retry()"><Spinner v-if="busy === 'retry'" class="size-3.5" /> Retry</Button>
       </div>
     </template>
   </DetailDialog>
