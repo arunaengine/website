@@ -52,6 +52,12 @@ watch(() => [props.open, props.kind, props.trigger] as const, ([open]) => {
 }, { immediate: true })
 
 const problem = computed(() => triggerProblem(draft.value))
+// A missing time or day is named next to its field, so the form says it once.
+const missing = computed(() => {
+  const value = draft.value
+  if (!tried.value || value.kind !== 'schedule') return { at: null, days: null }
+  return { at: value.at ? null : 'Choose a time.', days: value.every === 'week' && !value.days?.length ? 'Choose at least one day.' : null }
+})
 const sentence = computed(() => (problem.value ? 'Fill in the fields to see the sentence.' : `${triggerSummary(draft.value, props.now, { workflow: (id) => props.workflows.find((entry) => entry.id === id)?.name })}.`))
 const bucketOptions = computed(() => [{ value: '', label: 'Choose a bucket' }, ...props.buckets.map((name) => ({ value: name, label: name }))])
 const workflowOptions = computed(() => [{ value: '', label: 'Choose a workflow' }, ...props.workflows.map((entry) => ({ value: entry.id, label: entry.name }))])
@@ -92,7 +98,7 @@ const takesOutside = computed(() => props.kind === 'run_finished' || props.kind 
     :icon="TRIGGER_ICONS[kind]"
     :description="`${TRIGGER_LINES[kind]}.`"
     :primary="editable ? (trigger ? 'Done' : 'Add') : null"
-    :problem="tried ? problem : null"
+    :problem="tried && !missing.at && !missing.days ? problem : null"
     :removable="removable && Boolean(trigger)"
     remove-label="Remove trigger"
     @update:open="(value: boolean) => emit('update:open', value)"
@@ -133,7 +139,8 @@ const takesOutside = computed(() => props.kind === 'run_finished' || props.kind 
           </label>
           <label class="space-y-1 text-xs font-medium text-foreground">
             {{ draft.every === 'hours' ? 'From' : 'At' }}<Input type="time" :model-value="draft.at" aria-label="Time" @update:model-value="(value: string | number) => patch({ at: String(value) })" />
-            <span class="block font-normal text-muted-foreground">As HH:MM.</span>
+            <span v-if="missing.at" class="block font-normal text-destructive" data-field-problem>{{ missing.at }}</span>
+            <span v-else class="block font-normal text-muted-foreground">In the chosen time zone.</span>
           </label>
           <label class="space-y-1 text-xs font-medium text-foreground">Time zone<Select :model-value="draft.zone" :options="zoneOptions(draft.zone)" aria-label="Time zone" @update:model-value="(value: string) => patch({ zone: value })" /></label>
         </div>
@@ -144,6 +151,7 @@ const takesOutside = computed(() => props.kind === 'run_finished' || props.kind 
               <input type="checkbox" :checked="draft.days?.includes(day)" @change="toggleDay(day)" />{{ DAY_NAMES[day] }}
             </label>
           </div>
+          <p v-if="missing.days" class="text-xs text-destructive" data-field-problem>{{ missing.days }}</p>
         </div>
       </div>
 

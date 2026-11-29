@@ -47,6 +47,16 @@ watch(() => [props.open, props.kind, props.condition] as const, ([open]) => {
 }, { immediate: true })
 
 const problem = computed(() => conditionProblem(draft.value, props.others))
+// A missing time or day is named next to its field, so the form says it once.
+const missing = computed(() => {
+  const value = draft.value
+  if (!tried.value) return { from: null, to: null, days: null }
+  return {
+    from: value.kind === 'time_of_day' && !value.from ? 'Choose a time.' : null,
+    to: value.kind === 'time_of_day' && !value.to ? 'Choose a time.' : null,
+    days: value.kind === 'weekdays' && !value.days.length ? 'Choose at least one day.' : null,
+  }
+})
 const test = computed(() => (draft.value.kind === 'time_of_day' || draft.value.kind === 'weekdays') && !problem.value ? holdsNow(draft.value, props.now) : null)
 const sentence = computed(() => {
   if (problem.value) return 'Fill in the fields to see the sentence.'
@@ -96,7 +106,7 @@ const startsHelp = computed(() => props.effective
     :icon="CONDITION_ICONS[kind]"
     :description="`${CONDITION_LINES[kind]}.`"
     :primary="editable ? (condition ? 'Done' : 'Add') : null"
-    :problem="tried ? problem : null"
+    :problem="tried && !missing.from && !missing.to && !missing.days ? problem : null"
     :removable="Boolean(condition)"
     remove-label="Remove condition"
     @update:open="(value: boolean) => emit('update:open', value)"
@@ -107,8 +117,14 @@ const startsHelp = computed(() => props.effective
       <template v-if="draft.kind === 'time_of_day'">
         <p class="text-xs text-muted-foreground">A start at the To time no longer goes ahead. From after To spans midnight.</p>
         <div class="grid gap-3 sm:grid-cols-3">
-          <label class="space-y-1 text-xs font-medium text-foreground">From<Input type="time" :model-value="draft.from" aria-label="From" @update:model-value="(value: string | number) => patch({ from: String(value) })" /></label>
-          <label class="space-y-1 text-xs font-medium text-foreground">To<Input type="time" :model-value="draft.to" aria-label="To" @update:model-value="(value: string | number) => patch({ to: String(value) })" /></label>
+          <label class="space-y-1 text-xs font-medium text-foreground">
+            From<Input type="time" :model-value="draft.from" aria-label="From" @update:model-value="(value: string | number) => patch({ from: String(value) })" />
+            <span v-if="missing.from" class="block font-normal text-destructive" data-field-problem>{{ missing.from }}</span>
+          </label>
+          <label class="space-y-1 text-xs font-medium text-foreground">
+            To<Input type="time" :model-value="draft.to" aria-label="To" @update:model-value="(value: string | number) => patch({ to: String(value) })" />
+            <span v-if="missing.to" class="block font-normal text-destructive" data-field-problem>{{ missing.to }}</span>
+          </label>
           <label class="space-y-1 text-xs font-medium text-foreground">Time zone<Select :model-value="draft.zone" :options="zoneOptions(draft.zone)" aria-label="Time zone" @update:model-value="(value: string) => patch({ zone: value })" /></label>
         </div>
       </template>
@@ -120,6 +136,7 @@ const startsHelp = computed(() => props.effective
             <input type="checkbox" :checked="draft.days.includes(day)" @change="toggleDay(day)" />{{ DAY_NAMES[day] }}
           </label>
         </div>
+        <p v-if="missing.days" class="text-xs text-destructive" data-field-problem>{{ missing.days }}</p>
         <label class="block max-w-xs space-y-1 text-xs font-medium text-foreground">Time zone<Select :model-value="draft.zone" :options="zoneOptions(draft.zone)" aria-label="Time zone" @update:model-value="(value: string) => patch({ zone: value })" /></label>
       </template>
 

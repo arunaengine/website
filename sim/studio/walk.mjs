@@ -104,7 +104,7 @@ async function buildNew(session) {
   step('a new workflow opens the Studio at once with Manual and no conditions', (await text(page)).includes('No conditions. Every start goes ahead.') && !(await dialog(page).count()))
   await page.getByRole('button', { name: 'Add Schedule' }).click()
   await dialog(page).getByRole('button', { name: 'Add', exact: true }).click()
-  step('Add refuses a schedule without its time', (await dialog(page).innerText()).includes('Give the time as HH:MM.'))
+  step('Add refuses a schedule without its time', (await dialog(page).innerText()).includes('Choose a time.'))
   await dialog(page).getByLabel('Time', { exact: true }).fill('06:00')
   await shot(session, 'member-trigger-form')
   await press(page, 'Add')
