@@ -1,0 +1,373 @@
+// The work on an applet's files: the review diff, source and commits, releases, builds and drafts,
+// custom domains and the visitor sign-in the portal calls (review.rs, source.rs, builds.rs,
+// domains.rs, signin.rs), plus a stand-in page per version for the portal's preview.
+import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
+import { makeUlid } from '../random'
+import { json, refuse } from '../router'
+import type { SimState } from '../state'
+import { alive, changed, hosting, requireFeature } from './records'
+import {
+  accessible,
+  appletArea,
+  CATALOGUE,
+  DRAFT_TTL_HOURS,
+  domainBody,
+  digestOf,
+  hostingOf,
+  MAX_DRAFTS,
+  onHost,
+  servingOf,
+  type AppletEntry,
+  type DraftEntry,
+  type SourceEntry,
+  type VersionEntry,
+} from './store'
+
+const BUILD_MS = 2 * 60_000
+const METADATA_FILES = /(^|\/)(ro-crate-metadata|aruna-metadata)\.json$/
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+
+export const workRoutes: Record<string, Handler> = {
+  'GET /applets/{applet_id}/versions/{version}/diff': versionDiff,
+  'GET /applets/{applet_id}/source': sourceFiles,
+  'POST /applets/{applet_id}/source/commits': commitSource,
+  'POST /applets/{applet_id}/versions': releaseVersion,
+  'POST /applets/{applet_id}/builds': startBuild,
+  'GET /applets/{applet_id}/drafts': listDrafts,
+  'POST /applets/{applet_id}/drafts': captureDraft,
+  'DELETE /applets/{applet_id}/drafts/{build_id}': deleteDraft,
+  'POST /applets/{applet_id}/drafts/{build_id}/keep': keepDraft,
+  'GET /applets/{applet_id}/domains': (context) => json(accessible(context).applet.domains.map(domainBody)),
+  'POST /applets/{applet_id}/domains': addDomain,
+  'DELETE /applets/{applet_id}/domains/{domain}': removeDomain,
+  'POST /applets/{applet_id}/domains/{domain}/verify': verifyDomain,
+  'GET /applets/{applet_id}/signin-info': signinInfo,
+  'POST /applets/{applet_id}/signin-code': signinCode,
+}
+
+const diffOf = <T>(before: T[], after: T[], key: (item: T) => string) => ({
+  added: after.filter((item) => !before.some((other) => key(other) === key(item))),
+  removed: before.filter((item) => !after.some((other) => key(other) === key(item))),
+})
+
+function packageBody(entry: { name: string; version: string }) {
+  const catalog = CATALOGUE.find((item) => item.name === entry.name)
+  return { name: entry.name, version: entry.version, catalogue_version: catalog?.version ?? null, license: catalog?.license ?? null }
+}
+
+function versionDiff(context: Context): Response {
+  const { applet } = accessible(context, 'write')
+  const number = Number(context.params.version)
+  const entry = applet.versions.find((item) => item.version === number && item.state !== 'taken_down') ?? refuse(404, 'Not found')
+  const earlier = applet.versions.filter((item) => item.state === 'approved' && item.version < number).map((item) => item.version)
+  const base = applet.live !== null && applet.live !== number ? applet.live : earlier.length ? Math.max(...earlier) : null
+  const before = applet.versions.find((item) => item.version === base) ?? null
+  const pending = applet.pending?.version === number ? applet.pending : null
+  const request = pending ?? { access: applet.access, grants: applet.grants, origins: applet.embedding.origins }
+  const beforeFiles = before?.files ?? {}
+  const paths = diffOf(Object.keys(beforeFiles), Object.keys(entry.files), (path) => path)
+  const packages = diffOf(before?.packages ?? [], entry.packages, (item) => item.name)
+  return json({
+    version: number,
+    base,
+    live: applet.live,
+    pending: pending !== null,
+    commit_before: before?.commit ?? null,
+    commit_after: entry.commit,
+    access_before: applet.access,
+    access_after: request.access,
+    files: { added: paths.added, removed: paths.removed, changed: Object.keys(entry.files).filter((path) => path in beforeFiles && beforeFiles[path] !== entry.files[path]) },
+    packages: {
+      added: packages.added.map(packageBody),
+      removed: packages.removed.map(packageBody),
+      changed: entry.packages.filter((item) => before?.packages.some((other) => other.name === item.name && other.version !== item.version)).map(packageBody),
+    },
+    grants_before: applet.grants,
+    grants_after: request.grants,
+    origins_added: request.origins.filter((origin) => !applet.embedding.origins.includes(origin)),
+    domains: applet.domains.map((domain) => domain.host),
+    shared_domains: [],
+    // The simulated compute backends declare no kernel sandbox, so any start is unsandboxed.
+    unsandboxed: request.grants.start !== null,
+  })
+}
+
+function repositoryOf(context: Context, applet: AppletEntry): SourceEntry {
+  const found = applet.repository ? appletArea(context.state).sources.get(applet.repository) : undefined
+  return found ?? refuse(409, 'the applet has no repository')
+}
+
+/** The files of a revision below `root`; `main` is the head. */
+function treeOf(source: SourceEntry, revision: string, root: string): { commit: string; files: Record<string, string> } {
+  const commit = revision === 'main' ? source.head : revision
+  const all = source.commits.get(commit) ?? refuse(404, 'Not found')
+  const prefix = root ? `${root.replace(/\/+$/, '')}/` : ''
+  const files = Object.fromEntries(Object.entries(all).filter(([path]) => path.startsWith(prefix)).map(([path, content]) => [path.slice(prefix.length), content]))
+  return { commit, files }
+}
+
+function sourceFiles(context: Context): Response {
+  const { applet } = accessible(context)
+  const source = repositoryOf(context, applet)
+  const query = context.url.searchParams
+  const tree = treeOf(source, query.get('revision') ?? 'main', query.get('root') ?? '')
+  const contents = query.get('contents') === 'true'
+  return json({ commit: tree.commit, files: Object.entries(tree.files).map(([path, content]) => ({ path, content: contents ? content : null })) })
+}
+
+async function commitSource(context: Context): Promise<Response> {
+  const { applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  const source = repositoryOf(context, applet)
+  const body = await readJson<{ base?: string; message?: string; files?: Record<string, string | null> }>(context)
+  const files = Object.entries(body.files ?? {})
+  if (!files.length) refuse(400, 'empty change')
+  for (const [path, content] of files) {
+    if (METADATA_FILES.test(path)) refuse(400, `${path} stays with the metadata document and cannot be committed here`)
+    if (content !== null && !BASE64.test(content)) refuse(400, `${path} is not base64`)
+  }
+  if (body.base !== source.head) refuse(412, 'main moved since the base commit; read the source again', 'Precondition failed')
+  const next = { ...source.commits.get(source.head)! }
+  for (const [path, content] of files) {
+    if (content === null) delete next[path]
+    else next[path] = content
+  }
+  const head = digestOf(applet.id, source.head, body.message ?? '', JSON.stringify(next))
+  source.commits.set(head, next)
+  source.head = head
+  return json({ commit: head })
+}
+
+/** The next private version; the node's upkeep prunes old versions later, which this leaves out. */
+function addVersion(applet: AppletEntry, entry: Omit<VersionEntry, 'version'>): VersionEntry {
+  alive(applet)
+  const version = { ...entry, version: Math.max(0, ...applet.versions.map((item) => item.version)) + 1 }
+  applet.versions.push(version)
+  applet.revision++
+  return version
+}
+
+const released = (version: VersionEntry) => ({ version: version.version, commit: version.commit, state: version.state })
+
+async function releaseVersion(context: Context): Promise<Response> {
+  const { person, applet } = accessible(context)
+  requireFeature(context, applet.groupId)
+  const body = await readJson<{ revision?: string; root?: string }>(context)
+  onHost(context, applet)
+  if (!applet.repository) refuse(400, 'the applet has no repository')
+  const source = repositoryOf(context, applet)
+  const commit = body.revision === undefined || body.revision === 'main' ? source.head : body.revision
+  if (!source.commits.has(commit)) refuse(400, 'the revision or folder does not exist')
+  const tree = treeOf(source, commit, body.root ?? '')
+  if (!Object.keys(tree.files).length) refuse(400, 'the revision or folder does not exist')
+  if (!('index.html' in tree.files)) refuse(400, 'the release has no index.html at its root')
+  const files = Object.fromEntries(Object.entries(tree.files).filter(([path]) => path !== 'package-lock.json').map(([path, content]) => [path, digestOf(path, content)]))
+  const version = addVersion(applet, { commit, state: 'private', createdBy: person.id, createdAtMs: context.state.now(), approvedBy: null, files, packages: [{ name: 'vue', version: '3.5.42' }] })
+  return json(released(version), 201)
+}
+
+function building(context: Context) {
+  return hostingOf(context.state, context.node.slug, context.origin).building ?? refuse(503, 'this node builds no applets', 'Service unavailable')
+}
+
+function draftBody(context: Context, draft: DraftEntry) {
+  return {
+    build_id: draft.buildId,
+    job_id: draft.jobId,
+    state: draft.files ? 'ready' : draft.failed ? 'failed' : 'building',
+    commit: draft.commit,
+    started_by: draft.startedBy,
+    started_at: isoTime(draft.startedAtMs),
+    expires_at: isoTime(draft.expiresAtMs),
+    reason: draft.failed,
+  }
+}
+
+/** The drafts that have not expired by now; expired ones go, as the node's upkeep drops them. */
+function liveDrafts(context: Context, applet: AppletEntry): DraftEntry[] {
+  const now = context.state.now()
+  applet.drafts = applet.drafts.filter((draft) => draft.expiresAtMs > now)
+  return applet.drafts
+}
+
+async function startBuild(context: Context): Promise<Response> {
+  const { person, applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  building(context)
+  const body = await readJson<{ revision?: string; root?: string }>(context)
+  onHost(context, applet)
+  const source = repositoryOf(context, applet)
+  const commit = body.revision === undefined || body.revision === 'main' ? source.head : body.revision
+  if (!source.commits.has(commit)) refuse(400, 'the revision or folder does not exist')
+  const tree = treeOf(source, commit, body.root ?? '')
+  if (!Object.keys(tree.files).length) refuse(400, `the folder ${body.root || '/'} is empty`)
+  alive(applet)
+  if (liveDrafts(context, applet).length >= MAX_DRAFTS) refuse(409, `the applet keeps at most ${MAX_DRAFTS} drafts; keep or delete one first`)
+  const now = context.state.now()
+  const draft: DraftEntry = {
+    buildId: makeUlid(now, context.state.seed, 'build', applet.id, applet.drafts.length), jobId: makeUlid(now, context.state.seed, 'build-job', applet.id, applet.drafts.length),
+    commit, startedBy: person.id, startedAtMs: now, expiresAtMs: now + DRAFT_TTL_HOURS * 3_600_000, endsAtMs: now + BUILD_MS,
+    outcome: 'index.html' in tree.files ? 'succeeded' : 'failed',
+    output: Object.fromEntries(Object.entries(tree.files).map(([path, content]) => [path, digestOf('build', path, content)])), files: null, failed: null,
+  }
+  applet.drafts.push(draft)
+  applet.revision++
+  return json(draftBody(context, draft), 202)
+}
+
+function listDrafts(context: Context): Response {
+  const { applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  building(context)
+  const drafts = liveDrafts(context, applet)
+  return json({ max: MAX_DRAFTS, remaining: Math.max(0, MAX_DRAFTS - drafts.length), ttl_hours: DRAFT_TTL_HOURS, drafts: drafts.map((draft) => draftBody(context, draft)) })
+}
+
+function draftOf(context: Context, applet: AppletEntry, buildId: string | undefined): DraftEntry {
+  return liveDrafts(context, applet).find((draft) => draft.buildId === buildId) ?? refuse(404, 'Not found')
+}
+
+async function captureDraft(context: Context): Promise<Response> {
+  const { applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  const body = await readJson<{ build_id?: string }>(context)
+  onHost(context, applet)
+  const draft = draftOf(context, applet, body.build_id)
+  if (draft.files || draft.failed) refuse(409, 'the build already finished')
+  if (context.state.now() < draft.endsAtMs) refuse(409, 'the build still runs')
+  if (draft.outcome === 'succeeded') draft.files = draft.output
+  else draft.failed = 'the build ended failed'
+  applet.revision++
+  return json(draftBody(context, draft))
+}
+
+function deleteDraft(context: Context): Response {
+  const { applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  onHost(context, applet)
+  const draft = draftOf(context, applet, context.params.build_id)
+  applet.drafts = applet.drafts.filter((entry) => entry !== draft)
+  applet.revision++
+  return new Response(null, { status: 204 })
+}
+
+function keepDraft(context: Context): Response {
+  const { person, applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  onHost(context, applet)
+  const draft = draftOf(context, applet, context.params.build_id)
+  if (!draft.files) refuse(409, 'the draft is not ready')
+  const version = addVersion(applet, { commit: draft.commit, state: 'private', createdBy: person.id, createdAtMs: context.state.now(), approvedBy: null, files: draft.files, packages: [{ name: 'vue', version: '3.5.42' }] })
+  applet.drafts = applet.drafts.filter((entry) => entry !== draft)
+  return json(released(version), 201)
+}
+
+const HOST = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/
+/** The portal, API, S3 and sign-in hosts of the simulated realm share this registered domain. */
+const PROTECTED_SITE = 'aruna.example.org'
+
+async function addDomain(context: Context): Promise<Response> {
+  const settings = hosting(context)
+  if (!settings.custom_domains) refuse(409, 'this node does not serve custom domains')
+  const body = await readJson<{ host?: string }>(context)
+  const host = (body.host ?? '').trim().replace(/\.$/, '').toLowerCase()
+  if (!HOST.test(host)) refuse(400, 'not a valid host name')
+  if (host.split('.').length < 3 || host === settings.applet_domain || host.endsWith(`.${settings.applet_domain}`)) refuse(400, 'a custom domain must be a subdomain outside the applet domain')
+  if (host === PROTECTED_SITE || host.endsWith(`.${PROTECTED_SITE}`)) refuse(400, 'a custom domain cannot share a registered domain with the portal, API, S3 or sign-in service')
+  const { applet } = accessible(context, 'write')
+  requireFeature(context, applet.groupId)
+  changed(context, applet, null, (entry) => {
+    if (entry.domains.some((domain) => domain.host === host)) refuse(409, `${host} is already added`)
+    // The owner publishes the records a minute later, so a check after that passes.
+    entry.domains.push({ host, nonce: digestOf(entry.id, host).slice(0, 32), state: 'pending', failures: 0, checkedAtMs: context.state.now(), publishedAtMs: context.state.now() + 60_000 })
+  })
+  return json(domainBody(applet.domains.find((domain) => domain.host === host)!), 201)
+}
+
+const hostParam = (context: Context) => context.params.domain!.trim().replace(/\.$/, '').toLowerCase()
+
+function removeDomain(context: Context): Response {
+  const { applet } = accessible(context, 'write')
+  const host = hostParam(context)
+  changed(context, applet, null, (entry) => {
+    if (!entry.domains.some((domain) => domain.host === host)) refuse(404, 'Not found')
+    entry.domains = entry.domains.filter((domain) => domain.host !== host)
+  })
+  return new Response(null, { status: 204 })
+}
+
+function verifyDomain(context: Context): Response {
+  const { applet } = accessible(context, 'write')
+  const host = hostParam(context)
+  const now = context.state.now()
+  const domain = applet.domains.find((entry) => entry.host === host) ?? refuse(404, 'Not found')
+  const published = domain.publishedAtMs !== null && now >= domain.publishedAtMs
+  // A domain another applet serves already fails its check.
+  const elsewhere = appletArea(context.state).applets.some((other) => other !== applet && other.domains.some((entry) => entry.host === host && entry.state === 'active'))
+  changed(context, applet, null, () => {
+    domain.checkedAtMs = now
+    if (published && !elsewhere) {
+      domain.state = 'active'
+      domain.failures = 0
+    } else {
+      domain.failures++
+      if (domain.failures >= 2 && domain.state !== 'pending') domain.state = 'suspended'
+    }
+  })
+  return json(domainBody(domain))
+}
+
+function previewer(context: Context, applet: AppletEntry, personId: string): boolean {
+  const person = context.state.world.people.find((entry) => entry.id === personId)
+  return applet.createdBy === personId || Boolean(person && context.state.world.groups.find((group) => group.id === applet.groupId)?.members.includes(person.id))
+}
+
+function signinInfo(context: Context): Response {
+  const person = signedIn(context)
+  const applet = appletArea(context.state).applets.find((entry) => entry.id === context.params.applet_id) ?? refuse(404, 'applet not found')
+  onHost(context, applet)
+  if (context.url.searchParams.get('host') !== applet.host) refuse(400, "the host is not the applet's own host")
+  const member = context.state.world.groups.find((group) => group.id === applet.groupId)?.members.includes(person.id) ?? false
+  const confirms = applet.access === 'public' || (applet.access === 'group_members' ? member : previewer(context, applet, person.id))
+  if (!confirms) refuse(404, 'applet not found')
+  const serving = servingOf(context, applet)
+  if (serving === 'paused') refuse(503, 'this applet is paused', 'applet_paused')
+  if (serving === 'feature_paused') refuse(403, 'applets are disabled for this group or node', 'feature_disabled')
+  if (serving === 'gone' || (serving === 'preview' && !previewer(context, applet, person.id))) refuse(410, 'this applet was taken down', 'applet_gone')
+  const approver = applet.versions.find((entry) => entry.version === applet.live)?.approvedBy ?? null
+  return json({
+    name: applet.name,
+    slug: applet.slug,
+    host: applet.host,
+    host_node: applet.hostNode,
+    group_id: applet.groupId,
+    group_name: context.state.world.groups.find((group) => group.id === applet.groupId)?.name ?? applet.groupId,
+    access: applet.access,
+    published_by: approver ? (context.state.world.people.find((entry) => entry.id === approver)?.name ?? approver) : null,
+    grants: applet.grants,
+    session_ttl_s: 3600,
+  })
+}
+
+async function signinCode(context: Context): Promise<Response> {
+  const person = signedIn(context)
+  hosting(context)
+  const applet = appletArea(context.state).applets.find((entry) => entry.id === context.params.applet_id) ?? refuse(404, 'applet not found')
+  const body = await readJson<{ host?: string; preview?: boolean }>(context)
+  if (body.host !== applet.host) refuse(400, "the host is not the applet's own host")
+  if (body.preview && !previewer(context, applet, person.id)) refuse(403, 'Forbidden')
+  return json({ code: digestOf(applet.id, person.id, context.state.now()), expires_in: 30 })
+}
+
+/** A stand-in page for each version, at /__sim/applets/{applet_id}/versions/{version}/. */
+export function standInPage(state: SimState, path: string): Response | null {
+  const found = /^\/__sim\/applets\/([0-9A-Z]{26})\/versions\/(\d+)\/?$/.exec(path)
+  if (!found) return null
+  const applet = appletArea(state).applets.find((entry) => entry.id === found[1])
+  const version = applet?.versions.find((entry) => entry.version === Number(found[2]))
+  if (!applet || !version || version.state === 'taken_down') return new Response('Not found', { status: 404 })
+  const name = applet.name.replace(/[&<>"]/g, '')
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title></head>`
+    + `<body style="font:14px system-ui;margin:2rem"><h1>${name}</h1><p>Version ${version.version} on the simulated node. The real page is the applet's own files.</p></body></html>`
+  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+}

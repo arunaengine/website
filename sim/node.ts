@@ -1,5 +1,7 @@
 // The simulated realm's entry point: one `handle(request)` for every node, the identity provider and /__sim.
 // Portable on purpose: Fetch API types only, with the clock, the waiting and the seed passed in.
+import { appletRoutes } from './applets/routes'
+import { standInPage } from './applets/work'
 import { accountRoutes } from './areas/account'
 import { adminRoutes } from './areas/admin'
 import { assistantRoutes } from './areas/assistant'
@@ -65,6 +67,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     ...vaultRoutes,
     ...assistantRoutes,
     ...pluginRoutes,
+    ...appletRoutes,
   })
 
   async function handle(request: Request): Promise<Response> {
@@ -72,6 +75,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const path = url.pathname
     if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
+    if (path.startsWith('/__sim/applets/')) return standInPage(state, path) ?? new Response('Not found', { status: 404 })
     if (path === '/portal-config.json') return json({ apiBaseUrl: `${url.origin}/api/v1`, features: { workflows: true } })
     const api = API_PATH.exec(path)
     const s3 = api ? null : S3_PATH.exec(path)
