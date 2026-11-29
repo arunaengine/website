@@ -95,6 +95,37 @@ async function asReader(session) {
   })
 }
 
+async function readerKey(session) {
+  const label = 'paul'
+  const { page } = session
+  await act(session, label, 'is told in Mount as folder that only a long-lived S3 key works (finding 16)', async () => {
+    await open(session, `/app/buckets/${images.name}?group=${plant}`)
+    await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+    return seen(page.getByRole('dialog').getByText('Only a long-lived S3 key of Plant genomics on Marburg storage works here, and you have none.'))
+  })
+  await act(session, label, 'creates a key whose label names it and claims no write (findings 15 and 17)', async () => {
+    const dialog = page.getByRole('dialog', { name: /Mount as folder/ })
+    await dialog.getByRole('button', { name: /Create a key/ }).first().click()
+    await page.getByRole('textbox', { name: 'Key name' }).fill('Reader key')
+    await page.getByRole('button', { name: /^Create key$/ }).click()
+    await session.settle()
+    await page.keyboard.press('Escape')
+    await session.settle()
+    if (await page.getByRole('dialog', { name: /Mount as folder/ }).count() === 0) {
+      await open(session, `/app/buckets/${images.name}?group=${plant}`)
+      await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+    }
+    const select = page.getByRole('dialog').getByRole('combobox', { name: 'S3 key' })
+    if (!(await seen(select))) return false
+    const text = await select.evaluate((element) => element.textContent ?? '')
+    return text.includes('Reader key') && !/write/i.test(text) && !text.includes('/g/')
+  })
+  await act(session, label, 'finds the key by its name in Settings, Access (finding 17)', async () => {
+    await open(session, '/app/settings?tab=access')
+    return seen(main(session).getByText('Reader key'))
+  })
+}
+
 async function asOutsider(session) {
   const label = 'tom'
   await act(session, label, 'gets no Delete bucket on the settings of a Plant genomics bucket (finding 5)', async () => {
@@ -195,6 +226,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 try {
   const paul = await signIn(browser, 'Paul Schneider')
   await asReader(paul)
+  await readerKey(paul)
   await paul.context.close()
   const tom = await signIn(browser, 'Tom Becker')
   await asOutsider(tom)
