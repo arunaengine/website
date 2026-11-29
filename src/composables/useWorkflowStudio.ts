@@ -787,7 +787,8 @@ export function useWorkflowStudio(options: StudioOptions) {
       const answer = await saveWorkflowBundle({
         group_id: options.groupId.value,
         workflow: {
-          ...(workflowId ? { workflow_id: workflowId } : { name: wanted, description: identity.description || null, language: language.value }),
+          // One stored workflow has one name: a rename reaches the workflow of tools too.
+          ...(workflowId ? { workflow_id: workflowId, ...(wanted ? { name: wanted } : {}), description: identity.description || null } : { name: wanted, description: identity.description || null, language: language.value }),
           ...(message ? { message } : {}),
           ...(sendTools ? { source: source() } : {}),
         },

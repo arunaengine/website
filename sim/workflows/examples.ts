@@ -237,7 +237,7 @@ export const EXAMPLES: ExampleWorkflow[] = [
     versions: [{ message: 'Imported from the bucket', entrypoint: 'Snakefile', files: [text('Snakefile', amplicons), text('config.yaml', 'reads: raw/S01_R1.fastq\nprimer: GTGYCAGCMGCCGCGGTAA\n')] }],
   },
   {
-    key: 'variants', name: 'Variant calls', description: 'A draft that names a tool the catalog does not hold.', language: 'uwe', visibility: 'group',
+    key: 'variants', name: 'Variant calls', description: 'Names a tool the catalog does not hold.', language: 'uwe', visibility: 'group',
     versions: [{ message: 'Draft', files: [text('workflow.uwe.yaml', variantDraft)], entrypoint: 'workflow.uwe.yaml' }],
   },
   {

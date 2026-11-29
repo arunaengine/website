@@ -6,7 +6,7 @@ import { writersOf, type Group } from '../world'
 import type { AutomationEntry } from './automations'
 import type { FiringEntry, KeptEntry } from './firings'
 import { normalSpec, type Spec } from './rules'
-import type { WorkflowEntry } from './store'
+import { digestOf, type WorkflowEntry } from './store'
 
 const ZONE = 'Europe/Berlin'
 const HOUR_MS = 3_600_000
@@ -19,11 +19,19 @@ interface Seeded {
 
 export function seedAutomations(state: SimState, workflows: WorkflowEntry[]): Seeded {
   const seeded: Seeded = { automations: [], firings: [], kept: [] }
-  for (const group of state.world.groups.slice(0, 4)) groupAutomations(state, group, workflows.filter((entry) => entry.groupId === group.id), seeded)
+  for (const group of state.world.groups.slice(0, 4)) groupAutomations(state, group, workflows.filter((entry) => entry.groupId === group.id), seeded, (entry) => workflows.push(entry))
   return seeded
 }
 
-function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntry[], seeded: Seeded) {
+// A Studio save stores one workflow with its own tools and its automation under one name (commit_bundle.rs),
+// so a seeded workflow with triggers holds a copy of an example's tools, not the shared example itself.
+function ownCopy(state: SimState, example: WorkflowEntry, key: string, name: string, description: string): WorkflowEntry {
+  const id = makeUlid(example.createdAtMs, state.seed, 'own-workflow', example.groupId, key)
+  const versions = example.versions.map((version) => ({ ...version, digest: digestOf(state.seed, example.groupId, `own-${key}`, version.number) }))
+  return { ...example, id, name, description, visibility: 'group', versions, automationId: null }
+}
+
+function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntry[], seeded: Seeded, add: (entry: WorkflowEntry) => void) {
   const now = state.now()
   const quality = workflows.find((entry) => entry.name === 'Read quality')!
   const counts = workflows.find((entry) => entry.name === 'RNA-seq counts')!
@@ -52,21 +60,29 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
     return entry
   }
 
-  const nightly = make('nightly', 'Nightly quality check', 'Checks the reads of the day and tells the admins.', 'active', {
+  const held = (key: string, example: WorkflowEntry, name: string, description: string) => {
+    const entry = ownCopy(state, example, key, name, description)
+    add(entry)
+    return entry
+  }
+
+  const nightlyTools = held('nightly', quality, 'Nightly quality check', 'Checks the reads of the day and tells the admins.')
+  const nightly = make('nightly', nightlyTools.name, nightlyTools.description!, 'active', {
     triggers: [{ kind: 'manual' }, { kind: 'schedule', every: 'day', at: '06:00', zone: ZONE }],
     conditions: { mode: 'all', items: [{ kind: 'weekdays', days: ['mon', 'tue', 'wed', 'thu', 'fri'], zone: ZONE }] },
-    stages: [run('quality', quality, 3, 'nightly/'), { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The nightly quality check finished.' }],
-    scope: scope(quality, 3, 'nightly/'),
-  }, quality, 20 * 24 * HOUR_MS)
+    stages: [run('quality', nightlyTools, 3, 'nightly/'), { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The nightly quality check finished.' }],
+    scope: scope(nightlyTools, 3, 'nightly/'),
+  }, nightlyTools, 20 * 24 * HOUR_MS)
   seeded.firings.push(pastFiring(state, nightly, 'done', lastWeekday(now - 30 * HOUR_MS), 'succeeded'))
   seeded.firings.push(skippedFiring(state, nightly, lastSaturday(now)))
 
-  const ingest = make('ingest', 'Ingest new reads', 'Counts genes for every new read file.', 'paused', {
+  const ingestTools = held('ingest', counts, 'Ingest new reads', 'Counts genes for every new read file.')
+  const ingest = make('ingest', ingestTools.name, ingestTools.description!, 'paused', {
     triggers: [{ kind: 'data_uploaded', bucket: raw.name, prefix: 'raw/', pattern: '*.fastq' }],
     conditions: { mode: 'all', items: [{ kind: 'file', min_bytes: 1024 }] },
-    stages: [run('count', counts, 2, 'ingest/')],
-    scope: { ...scope(counts, 2, 'ingest/'), audiences: [] },
-  }, counts, 9 * 24 * HOUR_MS)
+    stages: [run('count', ingestTools, 2, 'ingest/')],
+    scope: { ...scope(ingestTools, 2, 'ingest/'), audiences: [] },
+  }, ingestTools, 9 * 24 * HOUR_MS)
   for (const [turn, key] of ['raw/S05_R1.fastq', 'raw/S06_R1.fastq'].entries()) {
     const keptAtMs = now - (turn + 2) * HOUR_MS
     const version = makeUlid(keptAtMs, state.seed, 'kept-version', group.id, key)
@@ -90,11 +106,12 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const archive = make('archive', 'Archive quality reports', 'Keeps the quality reports in the archive folder.', 'active', archiveSpec, null, 12 * 24 * HOUR_MS)
   archive.pending = { spec: normalSpec({ ...archiveSpec, stages: [...archiveSpec.stages, { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The reports are archived.' }] }), requestedBy: author, requestedAtMs: now - 5 * HOUR_MS }
 
-  make('draft', 'Share results', 'A draft that copies results once an admin agrees.', 'draft', {
+  const shareTools = held('draft', hello, 'Share results', 'A draft that copies results once an admin agrees.')
+  make('draft', shareTools.name, shareTools.description!, 'draft', {
     triggers: [{ kind: 'manual' }],
-    stages: [run('hello', hello, 1, 'share/', { message: 'Hello' }), { name: 'agree', kind: 'approval', message: 'Share these results?' }, { name: 'copy', kind: 'copy', needs: ['agree', 'hello'], from_stage: 'hello', dest_bucket: results.name, dest_template: 'shared/{date}/{filename}' }],
-    scope: scope(hello, 1, 'share/', { write: [data(results.name, 'share/'), data(results.name, 'shared/')] }),
-  }, hello, 5 * HOUR_MS)
+    stages: [run('hello', shareTools, 1, 'share/', { message: 'Hello' }), { name: 'agree', kind: 'approval', message: 'Share these results?' }, { name: 'copy', kind: 'copy', needs: ['agree', 'hello'], from_stage: 'hello', dest_bucket: results.name, dest_template: 'shared/{date}/{filename}' }],
+    scope: scope(shareTools, 1, 'share/', { write: [data(results.name, 'share/'), data(results.name, 'shared/')] }),
+  }, shareTools, 5 * HOUR_MS)
 
   make('hello', 'Say hello on demand', 'Starts at most twice an hour, one run at a time.', 'active', {
     triggers: [{ kind: 'manual' }],

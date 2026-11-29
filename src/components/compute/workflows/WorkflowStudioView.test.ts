@@ -450,6 +450,8 @@ describe('what starts a workflow', () => {
     await flush()
     expect(text(root)).toContain('Someone changed this workflow since you opened it. Nothing was saved.')
     expect(has(root, 'Load the saved version')).toBe(true)
+    // One stored workflow keeps one name: the save names the workflow of tools as its automation.
+    expect(vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0].workflow).toMatchObject({ workflow_id: 'w1', name: 'Align' })
 
     vi.mocked(AutomationApi.saveWorkflowBundle).mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await click(button(root, 'Save version'))
