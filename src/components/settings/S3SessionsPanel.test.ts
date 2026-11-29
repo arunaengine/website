@@ -48,11 +48,26 @@ const aruna = {
 const routeQuery = ref<Record<string, string>>({})
 const DialogStub = defineComponent({ props: { open: Boolean }, setup: (props) => () => h('div', props.open ? 'create dialog open' : '') })
 
+const LOCAL = { nodeId: 'n1', label: 'Giessen main', local: true, client: {} }
+const OTHER = { nodeId: 'n2', label: 'Marburg storage', local: false, client: { baseUrl: 'https://n2.test/api/v1', token: 'bearer-1' } }
+const remoteRows = ref<Array<{ node: typeof OTHER; item: { keys: unknown[]; sessions: unknown[] } }>>([])
+const failed = ref<Array<typeof OTHER>>([])
+const reload = vi.fn(async () => undefined)
+const revokeDeviceCredential = vi.fn(async () => undefined)
+
 const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefusalNote.vue': moduleDefault(NoteStub),
+  '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/components/settings/nodeLists': {
+    useListNodes: () => ref([LOCAL, OTHER]),
+    useNodeLists: () => ({ rows: remoteRows, failed, loaded: ref(true), load: vi.fn(), reload }),
+    joinNames: (names: string[]) => names.join(' and '),
+  },
+  '@/lib/deviceApi': { listDeviceCredentials: vi.fn(), revokeDeviceCredential },
   '@/components/ui/Badge.vue': moduleDefault(defineComponent((_, { slots }) => () => h('span', slots.default?.()))),
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(DialogStub),
   'vue-router': { RouterLink: defineComponent((_, { slots }) => () => h('a', slots.default?.())), useRoute: () => ({ query: routeQuery.value }) },
@@ -78,6 +93,9 @@ beforeEach(() => {
   aruna.credentials.value = []
   aruna.revokeS3Credential.mockClear()
   routeQuery.value = {}
+  remoteRows.value = []
+  failed.value = []
+  revokeDeviceCredential.mockClear()
 })
 
 afterEach(() => {
@@ -131,8 +149,8 @@ describe('S3SessionsPanel', () => {
     await vi.waitFor(() => expect(content(root)).toContain('AK1'))
     const text = content(root)
 
-    expect(text).toMatch(/LONG1\s*Genomics\s*Key/)
-    expect(text).toMatch(/AK1\s*Genomics\s*Temporary/)
+    expect(text).toMatch(/LONG1\s*Genomics\s*Giessen main\s*Key/)
+    expect(text).toMatch(/AK1\s*Genomics\s*Giessen main\s*Temporary/)
     await click(button(root, 'Revoke'))
     expect(aruna.revokeS3Credential).toHaveBeenCalledWith('LONG1')
   })
@@ -155,6 +173,21 @@ describe('S3SessionsPanel', () => {
     await flush()
 
     expect(content(root)).toBe('')
+  })
+
+  it('lists the keys of another node with its name and revokes them there', async () => {
+    stubFetch([{ payload: { sessions: [] } }])
+    remoteRows.value = [{ node: OTHER, item: { keys: [{ access_key_id: 'FAR1', group_id: 'g1', status: 'active', expires_at: new Date(Date.now() + 86_400_000).toISOString() }], sessions: [] } }]
+    failed.value = [{ ...OTHER, nodeId: 'n3', label: 'Frankfurt compute' }]
+    const { root } = await mountApp(S3SessionsPanel)
+    await flush()
+
+    expect(content(root)).toMatch(/FAR1\s*Genomics\s*Marburg storage\s*Key/)
+    expect(content(root)).toContain('Frankfurt compute did not answer. Your keys there are unknown.')
+    await click(button(root, 'Revoke'))
+    expect(revokeDeviceCredential).toHaveBeenCalledWith('FAR1', OTHER.client)
+    expect(aruna.revokeS3Credential).not.toHaveBeenCalled()
+    expect(reload).toHaveBeenCalledWith('n2')
   })
 
   it('opens the create dialog when the first steps link here for a key', async () => {

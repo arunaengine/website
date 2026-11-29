@@ -24,6 +24,13 @@ const sessionEpoch = ref(1)
 const revoke = vi.fn(async () => false)
 const load = vi.fn(async () => undefined)
 const signOut = vi.fn(async () => undefined)
+const revokeSession = vi.fn(async () => undefined)
+const remoteLoad = vi.fn(async () => undefined)
+const reload = vi.fn(async () => undefined)
+const LOCAL = { nodeId: 'n1', label: 'Giessen main', local: true, client: {} }
+const OTHER = { nodeId: 'n2', label: 'Marburg storage', local: false, client: { baseUrl: 'https://n2.test/api/v1' } }
+const remoteRows = ref<Array<{ node: typeof OTHER; item: UserSession }>>([])
+const failed = ref<Array<typeof OTHER>>([])
 
 const ButtonStub = defineComponent({
   inheritAttrs: false,
@@ -39,6 +46,17 @@ const SessionsPanel = compileClientComponent(new URL('./SessionsPanel.vue', impo
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefusalNote.vue': moduleDefault(EmptyStub),
+  '@/components/ui/Notice.vue': moduleDefault(SpanStub),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({
+    props: ['page', 'pageSize', 'total'],
+    emits: ['update:page'],
+    setup: (props, { emit }) => () => h('button', { onClick: () => emit('update:page', props.page + 1) }, `Next page of ${props.total}`),
+  })),
+  '@/components/settings/nodeLists': {
+    useListNodes: () => ref([LOCAL, OTHER]),
+    useNodeLists: () => ({ rows: remoteRows, failed, loaded: ref(true), load: remoteLoad, reload }),
+    joinNames: (names: string[]) => names.join(' and '),
+  },
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u1' }), sessionEpoch }) },
   '@/composables/useAuth': { useAuth: () => ({ signOut }) },
   '@/composables/useUserSessions': {
@@ -52,7 +70,7 @@ const SessionsPanel = compileClientComponent(new URL('./SessionsPanel.vue', impo
       revoke,
     }),
   },
-  '@/lib/api': { SESSION_KIND_LABELS },
+  '@/lib/api': { SESSION_KIND_LABELS, listSessions: vi.fn(), revokeSession, apiErrorMessage: String },
   '@/lib/utils': { formatDateTime, relativeTime },
 })
 
@@ -62,6 +80,10 @@ beforeEach(() => {
   revoke.mockClear()
   revoke.mockResolvedValue(false)
   signOut.mockClear()
+  revokeSession.mockClear()
+  reload.mockClear()
+  remoteRows.value = []
+  failed.value = []
 })
 
 describe('SessionsPanel', () => {
@@ -75,7 +97,7 @@ describe('SessionsPanel', () => {
     expect(where.props.title).toBe('Portal sign-in, s1')
   })
 
-  it('shows this browser and the newest five first, the rest on request', async () => {
+  it('shows this browser and the newest ten first, the rest on the next page', async () => {
     sessions.value = Array.from({ length: 13 }, (_, index) =>
       session({ session_id: `s${index}`, created_at: new Date(Date.UTC(2026, 9, 1 + index)).toISOString() }))
     sessions.value[0] = { ...sessions.value[0], current: true }
@@ -83,9 +105,33 @@ describe('SessionsPanel', () => {
     const ids = () =>
       nodes(root).filter((node) => node.tag === 'td' && /, s\d+$/.test(String(node.props.title))).map((node) => String(node.props.title).split(', ').pop())
 
-    expect(ids()).toEqual(['s0', 's12', 's11', 's10', 's9'])
-    await click(button(root, 'Show all 13'))
-    expect(ids()).toHaveLength(13)
+    expect(ids()).toEqual(['s0', 's12', 's11', 's10', 's9', 's8', 's7', 's6', 's5', 's4'])
+    await click(button(root, 'Next page of 13'))
+    expect(ids()).toEqual(['s3', 's2', 's1'])
+  })
+
+  it('lists the sign-ins of another node with its name and revokes them there', async () => {
+    sessions.value = [session({ session_id: 'here', current: true })]
+    remoteRows.value = [{ node: OTHER, item: session({ session_id: 'far', kind: 'api', label: 'Laptop script' }) }]
+    const { root } = await mountApp(SessionsPanel)
+
+    expect(content(root)).toContain('Marburg storage')
+    expect(content(root)).toContain('Giessen main')
+    await click(button(root, 'Revoke'))
+    await click(button(root, 'Revoke'))
+    expect(revokeSession).toHaveBeenCalledWith('far', OTHER.client)
+    expect(revoke).not.toHaveBeenCalled()
+    expect(reload).toHaveBeenCalledWith('n2')
+  })
+
+  it('names a node that did not answer, so its sign-ins read as unknown', async () => {
+    sessions.value = [session({ session_id: 'here', current: true })]
+    failed.value = [OTHER]
+    const { root } = await mountApp(SessionsPanel)
+
+    expect(content(root)).toContain('Marburg storage did not answer. Your sign-ins there are unknown.')
+    await click(button(root, 'Try again'))
+    expect(remoteLoad).toHaveBeenCalled()
   })
 
   it('signs out every other open sign-in after asking, never this browser', async () => {

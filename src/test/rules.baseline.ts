@@ -58,7 +58,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/metadata/history/DatasetHistory.vue': 1,
     'src/components/metadata/view/DatasetFiles.vue': 1,
     'src/components/notebook/NotebookPicker.vue': 2,
-    'src/components/settings/SessionsPanel.vue': 1,
     'src/components/storage/PolicyLibrary.vue': 1,
     'src/components/ui/CompactList.vue': 1,
     'src/views/desktop/FolderDetailView.vue': 1,

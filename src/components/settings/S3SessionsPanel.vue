@@ -1,22 +1,29 @@
 <script setup lang="ts">
-// Every S3 access key of this account in one table: the long-lived keys and the temporary S3
-// sessions on the connected node. A node that does not list sessions yet (404/405) shows keys only.
+// Every S3 access key of this account in one table: the long-lived keys and the temporary S3 sessions.
+// Each node lists and revokes only the keys it made, so every node is asked; a node that does not list
+// sessions yet (404/405) shows keys only.
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import CreateCredentialDialog from '@/components/data/CreateCredentialDialog.vue'
+import { joinNames, useListNodes, useNodeLists, type ListNode } from '@/components/settings/nodeLists'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import {
   apiErrorMessage,
   listS3Sessions,
   revokeS3Session,
+  type ApiClientOptions,
+  type S3CredentialSummary,
   type S3SessionSummary,
 } from '@/lib/api'
+import { listDeviceCredentials, revokeDeviceCredential } from '@/lib/deviceApi'
 import { relativeTime } from '@/lib/utils'
 import { RouterLink } from 'vue-router'
-import { Ban, Eye, EyeOff, KeyRound, Plus } from '@lucide/vue'
+import { Ban, Eye, EyeOff, KeyRound, Plus, RotateCw } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 /** `keys`: also list and create the long-lived keys (the desktop lists them elsewhere). */
@@ -35,6 +42,23 @@ const createOpen = ref(props.keys && useRoute()?.query.create === 'key')
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
 }
+
+// The keys and sessions of every other node; the connected node's come from the lists above.
+const listNodes = useListNodes()
+const here = computed(() => listNodes.value.find((node) => node.local)!)
+interface NodeKeys {
+  keys: S3CredentialSummary[]
+  sessions: S3SessionSummary[]
+}
+async function readNode(target: ApiClientOptions): Promise<NodeKeys[]> {
+  const sessionList = listS3Sessions(target).then((answer) => answer.sessions ?? [], (cause) => {
+    if (isUnsupportedEndpoint(cause)) return []
+    throw cause
+  })
+  const [keys, sessions] = await Promise.all([listDeviceCredentials({ baseUrl: target.baseUrl ?? '', token: target.token }), sessionList])
+  return [{ keys: props.keys ? keys : [], sessions }]
+}
+const remote = useNodeLists(listNodes, readNode)
 
 async function load() {
   if (!authToken.value) return
@@ -57,9 +81,11 @@ watch(currentUser, (user) => {
   void load()
 }, { immediate: true })
 
-// The page header's refresh reads the list again.
+// The page header's refresh reads every list again; a key made in the dialog shows at once.
 watch(() => props.refreshRevision, () => {
-  if (currentUser.value) void load()
+  if (!currentUser.value) return
+  void load()
+  void remote.load()
 })
 
 const groupNames = computed(() => {
@@ -72,7 +98,7 @@ const groupName = (id: string) => groupNames.value.get(id) ?? id.slice(0, 8)
 // Revoked and expired keys stay listed by the node; they show on request.
 const showInactive = ref(false)
 const keyList = computed(() => (props.keys ? credentials.value : []))
-const inactiveCount = computed(() => keyList.value.filter((key) => key.status !== 'active').length)
+const inactiveCount = computed(() => keyList.value.filter((key) => key.status !== 'active').length + inactiveRemote.value)
 const shownKeys = computed(() => (showInactive.value ? keyList.value : keyList.value.filter((key) => key.status === 'active')))
 
 interface KeyRow {
@@ -82,31 +108,52 @@ interface KeyRow {
   kind: 'Key' | 'Temporary'
   expires: string | null
   status: string
+  node: ListNode
 }
-const rows = computed<KeyRow[]>(() => [
-  ...shownKeys.value.map((key) => ({ id: key.access_key_id, group: groupName(key.group_id), groupId: key.group_id, kind: 'Key' as const, expires: key.expires_at, status: key.status })),
-  ...sessions.value.map((session) => {
-    const id = session.group_id ?? session.group?.id ?? ''
-    const group = session.group_name ?? session.group?.name ?? groupName(id)
-    return { id: session.access_key_id, group, groupId: id, kind: 'Temporary' as const, expires: session.expires_at ?? null, status: 'active' }
-  }),
+const keyRow = (key: S3CredentialSummary, node: ListNode): KeyRow =>
+  ({ id: key.access_key_id, group: groupName(key.group_id), groupId: key.group_id, kind: 'Key', expires: key.expires_at, status: key.status, node })
+function sessionRow(session: S3SessionSummary, node: ListNode): KeyRow {
+  const id = session.group_id ?? session.group?.id ?? ''
+  const group = session.group_name ?? session.group?.name ?? groupName(id)
+  return { id: session.access_key_id, group, groupId: id, kind: 'Temporary', expires: session.expires_at ?? null, status: 'active', node }
+}
+const remoteKeys = computed(() => remote.rows.value.flatMap(({ node, item }) => item.keys.map((key) => ({ key, node }))))
+const inactiveRemote = computed(() => remoteKeys.value.filter(({ key }) => key.status !== 'active').length)
+const allRows = computed<KeyRow[]>(() => [
+  ...shownKeys.value.map((key) => keyRow(key, here.value)),
+  ...sessions.value.map((session) => sessionRow(session, here.value)),
+  ...remoteKeys.value.filter(({ key }) => showInactive.value || key.status === 'active').map(({ key, node }) => keyRow(key, node)),
+  ...remote.rows.value.flatMap(({ node, item }) => item.sessions.map((session) => sessionRow(session, node))),
 ])
+const page = ref(1)
+const pageSize = ref(10)
+const rows = computed(() => allRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+watch(() => allRows.value.length, (count) => {
+  if ((page.value - 1) * pageSize.value >= count) page.value = 1
+})
+const rowKey = (row: KeyRow) => `${row.node.nodeId}/${row.kind}/${row.id}`
 
 const expired = (iso: string | null) => Boolean(iso) && new Date(iso!).getTime() <= Date.now()
 
+// A key is revoked on the node that made it.
 async function revoke(row: KeyRow) {
-  busyIds.value = [...busyIds.value, row.id]
+  const key = rowKey(row)
+  busyIds.value = [...busyIds.value, key]
   error.value = null
   try {
-    if (row.kind === 'Key') await revokeS3Credential(row.id)
+    if (!row.node.local) {
+      if (row.kind === 'Key') await revokeDeviceCredential(row.id, { baseUrl: row.node.client.baseUrl ?? '', token: row.node.client.token })
+      else await revokeS3Session(row.id, row.node.client)
+    } else if (row.kind === 'Key') await revokeS3Credential(row.id)
     else {
       await revokeS3Session(row.id, client())
       sessions.value = sessions.value.filter((entry) => entry.access_key_id !== row.id)
     }
   } catch (cause) {
-    error.value = apiErrorMessage(cause)
+    error.value = `${row.node.local ? '' : `${row.node.label}: `}${apiErrorMessage(cause)}`
   } finally {
-    busyIds.value = busyIds.value.filter((entry) => entry !== row.id)
+    busyIds.value = busyIds.value.filter((entry) => entry !== key)
+    if (!row.node.local) await remote.reload(row.node.nodeId)
   }
 }
 </script>
@@ -126,24 +173,32 @@ async function revoke(row: KeyRow) {
     <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to see your S3 access keys.</p>
     <template v-else>
       <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />
+      <Notice v-if="remote.failed.value.length" tone="warning" class="mx-5 mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ joinNames(remote.failed.value.map((node) => node.label)) }} did not answer. Your keys there are unknown.</span>
+          <Button variant="outline" size="sm" @click="remote.load()"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+        </div>
+      </Notice>
       <div class="min-w-0 overflow-x-auto">
         <table class="data-table min-w-max">
           <thead>
             <tr>
               <th class="px-5 py-2 text-left font-semibold">Access key</th>
               <th class="px-5 py-2 text-left font-semibold">Group</th>
+              <th class="px-5 py-2 text-left font-semibold">Node</th>
               <th class="px-5 py-2 text-left font-semibold">Kind</th>
               <th class="px-5 py-2 text-left font-semibold">Expires</th>
               <th class="px-5 py-2"></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="`${row.kind}/${row.id}`" class="border-t border-border">
+            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border">
               <td class="px-5 py-2.5 font-mono text-xs text-foreground">{{ row.id }}</td>
               <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>
                 <template v-else>{{ row.group }}</template>
               </td>
+              <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
               <td class="px-5 py-2.5 text-xs text-muted-foreground">
                 {{ row.kind }}
                 <Badge v-if="row.status !== 'active'" size="sm" :variant="row.status === 'revoked' ? 'destructive' : 'secondary'" class="ml-1.5">{{ row.status }}</Badge>
@@ -157,19 +212,20 @@ async function revoke(row: KeyRow) {
                   variant="outline"
                   size="sm"
                   class="text-destructive hover:text-destructive"
-                  :disabled="busyIds.includes(row.id)"
+                  :disabled="busyIds.includes(rowKey(row))"
                   @click="revoke(row)"
                 ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
               </td>
             </tr>
             <tr v-if="!rows.length">
-              <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">
-                {{ loading ? 'Loading S3 access keys…' : 'No keys yet' }}
+              <td colspan="6" class="px-5 py-6 text-center text-xs text-muted-foreground">
+                {{ loading || !remote.loaded.value ? 'Loading S3 access keys…' : remote.failed.value.length ? 'No keys listed by the nodes that answered.' : 'No keys yet' }}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
+      <ListPager v-if="allRows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="allRows.length" class="border-t border-border" />
     </template>
     </div>
     <CreateCredentialDialog v-if="keys" v-model:open="createOpen" />
