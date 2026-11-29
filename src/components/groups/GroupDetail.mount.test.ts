@@ -158,6 +158,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/groups/ConnectorsSection.vue': moduleDefault(Empty),
   '@/components/groups/GroupAuditTrail.vue': moduleDefault(Empty),
   '@/components/settings/GroupFeatures.vue': moduleDefault(Empty),
+  '@/components/plugins/GroupPlugins.vue': moduleDefault(Empty),
   '@/components/groups/RepositoriesSection.vue': moduleDefault(Empty),
   '@/components/groups/StorageSection.vue': moduleDefault(
     defineComponent({ props: { datasetBucket: String }, setup: (p) => () => h('div', { 'data-dataset-bucket': p.datasetBucket }) }),
