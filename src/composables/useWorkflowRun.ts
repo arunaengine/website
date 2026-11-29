@@ -36,6 +36,12 @@ import { requireDevice } from '@/lib/deviceApi'
 import { isActiveRun } from '@/lib/workflows/runState'
 
 /** The pause before connecting again: 1 s, doubling per failed try, at most 30 s. */
+
+/** A node that does not answer is said in words; a refusal keeps the node's own message. */
+export function runError(cause: unknown): string {
+  return cause instanceof ApiError && cause.status < 500 ? apiErrorMessage(cause) : 'The node that holds this run did not answer.'
+}
+
 export function reconnectDelay(attempt: number): number {
   return Math.min(1000 * 2 ** Math.max(0, attempt - 1), 30_000)
 }
@@ -176,7 +182,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
         // A refusal does not change by asking again; a lost connection may.
         if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 408 && cause.status !== 429) {
           live.value = 'failed'
-          streamError.value = apiErrorMessage(cause)
+          streamError.value = runError(cause)
           return
         }
       }
@@ -224,7 +230,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     } catch (cause) {
       if (!guard.current()) return
       loadState.value = 'error'
-      error.value = apiErrorMessage(cause)
+      error.value = runError(cause)
     }
   }
 
@@ -325,7 +331,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     } catch (cause) {
       if (!guard.current()) return null
       const status = cause instanceof ApiError ? cause.status : 0
-      actionError.value = refused(status) ?? apiErrorMessage(cause)
+      actionError.value = refused(status) ?? runError(cause)
       return null
     } finally {
       if (acting.value === name) acting.value = ''

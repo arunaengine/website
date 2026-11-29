@@ -22,7 +22,7 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
 
 const Api = await import('@/lib/api/workflows')
 const { nodeClientReady } = await import('@/composables/aruna/state')
-const { reconnectDelay, useWorkflowRun } = await import('./useWorkflowRun')
+const { reconnectDelay, runError, useWorkflowRun } = await import('./useWorkflowRun')
 
 const snapshot = (runId: string, state: WorkflowRunSnapshot['state'] = 'running'): WorkflowRunSnapshot => ({
   run_id: runId,
@@ -209,5 +209,16 @@ describe('run actions', () => {
     expect(run.snapshot.value?.state).toBe('cancelling')
     expect(streams[0].options.signal?.aborted).toBe(false)
     scope.stop()
+  })
+})
+
+describe('the words for a run page error', () => {
+  it('says that the node did not answer instead of the browser error', () => {
+    expect(runError(new TypeError('Failed to fetch'))).toBe('The node that holds this run did not answer.')
+    expect(runError(new ApiError(503, 'Service Unavailable'))).toBe('The node that holds this run did not answer.')
+  })
+
+  it('keeps the message of a node that answered with a refusal', () => {
+    expect(runError(new ApiError(403, 'You may not read this run.'))).toBe('You may not read this run.')
   })
 })
