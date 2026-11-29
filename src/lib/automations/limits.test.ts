@@ -44,7 +44,7 @@ describe('limits', () => {
     expect(limitProblem(field('per_day'), 20)).toBeNull()
     expect(limitHelp(field('per_hour'), effective)).toBe('Node default: 30 starts.')
     expect(limitHelp(field('cpu_cores'), effective)).toBe('Empty means no limit.')
-    expect(limitHelp(field('per_hour'), null)).toBe('Empty keeps the node\'s default.')
+    expect(limitHelp(field('per_hour'), null)).toBe('')
     expect(durationText(2 * 86_400_000)).toBe('2 days')
   })
 })

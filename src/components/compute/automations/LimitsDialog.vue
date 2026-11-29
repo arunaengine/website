@@ -91,6 +91,7 @@ function apply() {
       <p class="text-xs text-muted-foreground">{{ setLine }}</p>
     </div>
     <fieldset :disabled="!editable" class="space-y-4">
+      <p class="text-xs text-muted-foreground">An empty field takes the node's default.</p>
       <section v-for="group in LIMIT_GROUPS" :key="group.key" class="space-y-2 border-t border-border pt-3">
         <h3 class="flex items-center gap-2 text-sm font-semibold text-foreground"><component :is="ICONS[group.key]" class="size-4" aria-hidden="true" />{{ group.title }}</h3>
         <p class="text-xs text-muted-foreground">{{ group.help }}</p>
@@ -103,7 +104,7 @@ function apply() {
               <Select v-else-if="field.unit === 'bytes'" class="w-24" :model-value="String(unitOf(field))" :options="BYTE_UNITS" :aria-label="`Unit of ${field.label}`" @update:model-value="(value: string) => setUnit(field, value)" />
               <Select v-else-if="field.unit === 'time'" class="w-28" :model-value="String(unitOf(field))" :options="TIME_UNITS" :aria-label="`Unit of ${field.label}`" @update:model-value="(value: string) => setUnit(field, value)" />
             </div>
-            <p class="font-normal text-muted-foreground">{{ [limitHelp(field, effective), field.note].filter(Boolean).join(' ') }}</p>
+            <p v-if="limitHelp(field, effective) || field.note" class="font-normal text-muted-foreground">{{ [limitHelp(field, effective), field.note].filter(Boolean).join(' ') }}</p>
           </div>
         </div>
       </section>

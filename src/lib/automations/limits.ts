@@ -120,7 +120,8 @@ export function limitValue(field: LimitField, value: number | null | undefined):
 export function limitHelp(field: LimitField, effective: EffectiveLimits | null | undefined): string {
   if (NO_DEFAULT.includes(field.key)) return 'Empty means no limit.'
   const value = effective?.[field.key as keyof EffectiveLimits]
-  return value != null ? `Node default: ${limitValue(field, value)}.` : 'Empty keeps the node\'s default.'
+  // While the node names no value, the dialog's one line about empty fields says it.
+  return value != null ? `Node default: ${limitValue(field, value)}.` : ''
 }
 
 /** Whether a value a person typed is one the node takes; the one sentence why not, else null. */
