@@ -5,6 +5,8 @@ import { isoTime, readJson, signedIn, type Context, type Handler } from '../cont
 import { makeUlid } from '../random'
 import { json, refuse } from '../router'
 import type { SimState } from '../state'
+import type { SimJob } from '../compute/model'
+import { computeArea } from '../compute/store'
 import { alive, changed, hosting, requireFeature } from './records'
 import {
   accessible,
@@ -23,7 +25,9 @@ import {
   type VersionEntry,
 } from './store'
 
-const BUILD_MS = 2 * 60_000
+const BUILD_MS = 20_000
+/** The node's limit for one request body (listener.rs); a larger commit answers 413. */
+const BODY_LIMIT = 1024 * 1024
 const METADATA_FILES = /(^|\/)(ro-crate-metadata|aruna-metadata)\.json$/
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
 
@@ -119,7 +123,14 @@ async function commitSource(context: Context): Promise<Response> {
   const { applet } = accessible(context, 'write')
   requireFeature(context, applet.groupId)
   const source = repositoryOf(context, applet)
-  const body = await readJson<{ base?: string; message?: string; files?: Record<string, string | null> }>(context)
+  const raw = await context.request.text()
+  if (new TextEncoder().encode(raw).length > BODY_LIMIT) return new Response('Failed to buffer the request body', { status: 413, headers: { 'Content-Type': 'text/plain' } })
+  let body: { base?: string; message?: string; files?: Record<string, string | null> } = {}
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    refuse(400, 'Bad request')
+  }
   const files = Object.entries(body.files ?? {})
   if (!files.length) refuse(400, 'empty change')
   for (const [path, content] of files) {
@@ -211,15 +222,30 @@ async function startBuild(context: Context): Promise<Response> {
     output: Object.fromEntries(Object.entries(tree.files).map(([path, content]) => [path, digestOf('build', path, content)])), files: null, failed: null,
   }
   applet.drafts.push(draft)
+  builderJob(context, applet, draft)
   applet.revision++
   return json(draftBody(context, draft), 202)
 }
 
+/** The builder job of a draft, as the node submits it for the caller; the job routes read it. */
+function builderJob(context: Context, applet: AppletEntry, draft: DraftEntry) {
+  const jobs = computeArea(context.state).jobs
+  if (jobs.some((job) => job.id === draft.jobId)) return
+  const runMs = Math.max(1_000, draft.endsAtMs - draft.startedAtMs - 2_000)
+  const job: SimJob = {
+    id: draft.jobId, kind: 'execution', userId: draft.startedBy, groupId: applet.groupId, home: context.node.slug, executor: context.node.slug,
+    submittedMs: draft.startedAtMs, cancelMs: null, deleted: false, workspace: { mode: 'none' }, progress: { unit: 'phases' }, transfer: 0, written: [],
+    plan: { queueMs: 1_000, prepareMs: 1_000, runMs, fate: draft.outcome, exitCode: draft.outcome === 'succeeded' ? 0 : 1, stdout: '', stderr: '' },
+    spec: { name: `applet-build-${draft.buildId}`, image: 'applet-builder', command: [], env: {}, tags: { 'aruna-engine.org/group': applet.groupId }, workdir: null, resources: {}, inputs: [], outputs: [] },
+  }
+  jobs.push(job)
+}
+
 function listDrafts(context: Context): Response {
-  const { applet } = accessible(context, 'write')
-  requireFeature(context, applet.groupId)
   building(context)
+  const { applet } = accessible(context, 'write')
   const drafts = liveDrafts(context, applet)
+  for (const draft of drafts) builderJob(context, applet, draft)
   return json({ max: MAX_DRAFTS, remaining: Math.max(0, MAX_DRAFTS - drafts.length), ttl_hours: DRAFT_TTL_HOURS, drafts: drafts.map((draft) => draftBody(context, draft)) })
 }
 
