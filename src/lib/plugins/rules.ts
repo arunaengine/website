@@ -1,6 +1,6 @@
 // What the plugin screens decide from the node's answers alone: rights paths below the group, the
 // order of versions, what changes between two summaries, and what an approval grants.
-import type { Grants, InstallSummary, InstallView, PluginView } from '@/lib/api/plugins'
+import type { Grants, InstallSummary, InstallView, PermissionLine, PluginView } from '@/lib/api/plugins'
 
 /** The group's policy path, `/<realm>/g/<group>`; rights of a plugin lie below it. */
 export function groupPath(realmId: string, groupId: string): string {
@@ -146,4 +146,29 @@ export function settingValue(text: string, asText: boolean): unknown {
   if (/^-?\d+$/.test(value)) return Number(value)
   if (value === 'true' || value === 'false') return value === 'true'
   return value
+}
+
+/** The typed parts as the parts of a form start: the granted folder, else the whole group. */
+export function startParts(lines: readonly PermissionLine[], group: string): Record<string, string> {
+  return Object.fromEntries(lines.map((line) => [line.permission, line.granted.length ? line.granted.map((pattern) => belowGroup(pattern, group)).join(', ') : '/**']))
+}
+
+/** The grants to send: the whole group is left out, as the node then grants all of it. */
+export function partsGrants(parts: Record<string, string>, group: string): Grants {
+  const grants: Grants = {}
+  for (const [permission, text] of Object.entries(parts)) {
+    const patterns = text.split(',').map((part) => part.trim()).filter(Boolean).map((part) => fullPattern(group, part))
+    if (!(patterns.length === 1 && patterns[0] === `${group}/**`)) grants[permission] = patterns
+  }
+  return grants
+}
+
+/** The first typed part the node would refuse, with its reason. */
+export function partsProblem(parts: Record<string, string>): { permission: string; text: string } | null {
+  for (const [permission, text] of Object.entries(parts)) {
+    const pieces = text.split(',').map((part) => part.trim())
+    const wrong = pieces.map((part) => pathProblem(part)).find(Boolean)
+    if (wrong || !pieces.some(Boolean)) return { permission, text: `${permission === 'write' ? 'Write' : 'Read'}: ${wrong ?? 'Enter a folder, or /** for the whole group.'}` }
+  }
+  return null
 }

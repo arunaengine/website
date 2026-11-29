@@ -114,12 +114,12 @@ export function secretName(binding: string): string {
 
 const METHODS: Record<string, string> = { GET: 'reads', POST: 'sends', PUT: 'replaces', PATCH: 'changes', DELETE: 'deletes', HEAD: 'checks' }
 
-/** ['POST', 'PUT'] reads "Sends and replaces data (POST, PUT)". */
-export function methodsWord(methods: readonly string[]): string {
-  if (!methods.length) return 'Calls it'
+/** ['POST', 'PUT'] reads "Sends and replaces data (POST, PUT)"; `low` keeps the first word small. */
+export function methodsWord(methods: readonly string[], low = false): string {
+  if (!methods.length) return low ? 'calls it' : 'Calls it'
   const words = methods.map((method) => METHODS[method] ?? method.toLowerCase())
   const joined = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]!
-  return `${joined.charAt(0).toUpperCase()}${joined.slice(1)} data (${methods.join(', ')})`
+  return `${low ? joined.charAt(0) : joined.charAt(0).toUpperCase()}${joined.slice(1)} data (${methods.join(', ')})`
 }
 
 export function taskLimits(task: { cpu: number; memory_bytes: number; time_secs: number; open_network: boolean }): string {
@@ -167,7 +167,7 @@ export function changeText(key: ChangeGroup['key'], change: Change, groupName: s
   if (key === 'services') {
     if (kind === 'new') return `New: ${subject}. ${methodsWord((detail ?? '').split(' ').filter(Boolean))}.`
     if (kind === 'moved') return `Calls ${subject} instead of ${detail}`
-    if (kind === 'more') return `${subject}: now also ${methodsWord((detail ?? '').split(' ')).toLowerCase()}`
+    if (kind === 'more') return `${subject}: now also ${methodsWord((detail ?? '').split(' '), true)}`
     if (kind === 'stored') return `${subject}: whole answers may now be stored in buckets`
     return `No longer calls ${subject}`
   }
