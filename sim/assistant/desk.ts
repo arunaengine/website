@@ -76,7 +76,8 @@ function targetOf(desk: DeskView, asked: string) {
   const elements = desk.windows.filter((entry) => entry.element)
   const attached = desk.attached && elements.find((entry) => entry.window_id === desk.attached!.window_id)
   if (attached) return attached
-  const named = elements.find((entry) => entry.title && asked.toLowerCase().includes(entry.title.toLowerCase()))
+  // The longest title named wins: "Failed runs" is asked about, not a List called "Runs".
+  const named = elements.filter((entry) => entry.title && asked.toLowerCase().includes(entry.title.toLowerCase())).sort((a, b) => b.title!.length - a.title!.length)[0]
   return named ?? elements.filter((entry) => entry.kind === 'number').at(-1) ?? elements.at(-1) ?? null
 }
 

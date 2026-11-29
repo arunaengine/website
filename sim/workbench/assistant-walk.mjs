@@ -237,7 +237,7 @@ try {
   await check('the ready instruction changes the attached Number; declining leaves it', async () => {
     await ask(lena, win, 'Change what Failed runs shows: only the completed ones')
     const lines = await cardLines(win)
-    if (!lines.at(-2)?.includes('whose state is Completed, was')) throw new Error(lines.slice(-3).join(' | '))
+    if (!lines.at(-2)?.includes('whose state is Completed, was')) throw new Error(lines.slice(-3).join(' | ') || await lastReply(win))
     await approve(lena, win, false)
     const reply = await lastReply(win)
     if (!reply.includes('You declined')) throw new Error(reply)
