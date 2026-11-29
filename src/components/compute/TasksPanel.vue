@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -68,14 +68,19 @@ const { authPending } = useAuth()
 
 // Deep-linkable run drawer driven by the :taskId route param (the back button
 // closes it, DataManagerView's bucket-param precedent).
-const openTaskId = computed(() =>
-  route.name === 'task' && route.params.taskId ? String(route.params.taskId) : '',
-)
+// With `inPlace` the open run is the ?run= query of the current page, as JobsPanel keeps ?job=.
+const openTaskId = computed(() => {
+  if (props.inPlace) return typeof route.query.run === 'string' ? route.query.run : ''
+  return route.name === 'task' && route.params.taskId ? String(route.params.taskId) : ''
+})
+function taskLink(id: string): RouteLocationRaw {
+  return props.inPlace ? { query: { ...route.query, run: id }, hash: route.hash } : { name: 'task', params: { taskId: id } }
+}
 function closeTask() {
-  void router.push({ name: 'compute' })
+  void router.push(props.inPlace ? { query: { ...route.query, run: undefined }, hash: route.hash } : { name: 'compute' })
 }
 function openTask(id: string) {
-  void router.push({ name: 'task', params: { taskId: id } })
+  void router.push(taskLink(id))
 }
 function rerun(id: string) {
   void router.push({ name: 'compute-new', query: { rerun: id } })
@@ -170,9 +175,12 @@ const kinds = ref<string[]>([])
 
 const tasks = ref<TesTask[]>([])
 const now = useNow(60_000)
+// `sessions` false leaves notebook sessions out, for a page that lists them apart; `groupId` keeps one group.
+const ownTasks = computed(() => tasks.value.filter((task) => (props.sessions || kindOf(task) !== 'notebook')
+  && (!props.groupId || task.tags?.[TES_GROUP_TAG] === props.groupId)))
 // Finished runs older than the list window drop out; a link still opens them.
-const shownTasks = computed(() => tasks.value.filter((task) => runListed(task, now.value)))
-const olderCount = computed(() => tasks.value.length - shownTasks.value.length)
+const shownTasks = computed(() => ownTasks.value.filter((task) => runListed(task, now.value)))
+const olderCount = computed(() => ownTasks.value.length - shownTasks.value.length)
 
 // The desktop lists the runs of this computer and of the realm in one table.
 const desktop = isDesktop()
@@ -210,7 +218,7 @@ const stateOptions = computed(() => (Object.keys(GROUP_LABELS) as StateFilterGro
     + placedStarts.value.filter((run) => startGroup(run.state) === group).length,
 })))
 const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
-  .filter((kind) => (kind === 'workflow' ? props.workflows : props.tes))
+  .filter((kind) => (kind === 'workflow' ? props.workflows : props.tes) && (kind !== 'notebook' || props.sessions))
   .map((kind) => ({
     value: kind,
     label: KIND_FILTER_LABEL[kind],
@@ -324,7 +332,7 @@ async function fetchWorkflowRuns(): Promise<{ runs: Array<WorkflowRun & { holder
   const asked = [{ nodeId: null as string | null, name: null as string | null }, ...others.map((node) => ({ nodeId: node.nodeId, name: node.name ?? node.nodeId }))]
   const answers = await Promise.all(asked.map(async (entry) => {
     try {
-      const page = await listWorkflowRuns({ limit: 50 }, await nodeClientReady(entry.nodeId))
+      const page = await listWorkflowRuns({ limit: 50, ...(props.groupId ? { group_id: props.groupId } : {}) }, await nodeClientReady(entry.nodeId))
       const full = Boolean(page.next_cursor) || page.items.length >= 50
       return { entry, full, runs: page.items.map((run) => ({ ...run, holder: entry.nodeId ?? run.node_id ?? null })) }
     } catch {
@@ -414,13 +422,15 @@ const otherNodes = ref<{ failed: string[]; truncated: string[] }>({ failed: [], 
 function otherNodeTasks() {
   const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
   return Promise.all(others.map((node) =>
-    listTasks({ view: 'BASIC', page_size: 50 }, node.apiBase!).then((page) => ({ node, page }), () => ({ node, page: null }))))
+    listTasks({ view: 'BASIC', page_size: 50, ...groupTag() }, node.apiBase!).then((page) => ({ node, page }), () => ({ node, page: null }))))
 }
 // The node each run from another node came from; the serving node's own runs are not in it.
 const remoteNode = ref(new Map<string, string>())
 function nodeOf(task: TesTask): string | null {
   return (task.id && remoteNode.value.get(task.id)) || localNodeId.value
 }
+// With `groupId` each node lists only the runs of that group.
+const groupTag = () => (props.groupId ? { tag_key: TES_GROUP_TAG, tag_value: props.groupId } : {})
 // Stale responses are dropped via a request id (ObjectBrowserPanel pattern).
 let listRequestId = 0
 
@@ -509,6 +519,26 @@ const stats = computed(() => {
     local: list.filter((task) => isLocalRun(task.tags)).length + flows.filter((run) => Boolean(run.local_only)).length,
   }
 })
+// The figures of every listed run, null until each list answered; `missing` names the nodes that did not.
+interface RunTally { total: number; active: number; failed: number; completed: number; canceled: number; missing: string[]; partial: boolean }
+const tally = computed<RunTally | null>(() => {
+  if (listState.value !== 'ready' || (props.workflows && !starts.loaded.value && !starts.failed.value.length)) return null
+  const list = placedTasks.value
+  const flows = placedWorkflowRuns.value
+  const begun = placedStarts.value
+  const count = (group: StateFilterGroup) => list.filter((task) => inGroup(task, group)).length
+    + flows.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length
+    + begun.filter((run) => startGroup(run.state) === group).length
+  return {
+    total: list.length + flows.length + begun.length,
+    active: list.filter((task) => isActiveTesState(task.state)).length + flows.filter((run) => isActiveRun(run.state)).length + begun.filter((run) => !runEnded(run.state)).length,
+    failed: count('failed'),
+    completed: count('done'),
+    canceled: count('canceled'),
+    missing: [...new Set([...otherNodes.value.failed, ...workflowFailed.value, ...starts.failed.value.map((node) => node.name)])],
+    partial: Boolean(otherNodes.value.truncated.length || workflowTruncated.value.length || starts.truncated.value.length || moreListed.value),
+  }
+})
 const statsNote = computed(() =>
   otherNodes.value.failed.length || workflowFailed.value.length || workflowTruncated.value.length || starts.failed.value.length || starts.truncated.value.length || moreListed.value || olderHidden.value
     ? 'Counts the loaded runs only.'
@@ -556,6 +586,7 @@ async function fetchList({ more = false, silent = false } = {}) {
           view: 'BASIC',
           page_size: 50,
           page_token: more ? nextPageToken.value : undefined,
+          ...groupTag(),
         })
         : Promise.resolve({ tasks: [] as TesTask[], next_page_token: undefined }),
       more || !props.tes ? null : otherNodeTasks(),
@@ -617,9 +648,25 @@ function reload() {
 
 const { busy: reloadBusy, refresh: onReload } = useRefresh(reload)
 // The page header's refresh reads the runs again.
-const props = withDefaults(defineProps<{ refreshRevision?: number; tes?: boolean; workflows?: boolean }>(), { tes: true })
+// `groupId` narrows the list to one group, `overview` false leaves out the cells and the heading
+// for a page that draws its own, and `tally` hands the figures of the whole list up to it.
+const props = withDefaults(defineProps<{
+  refreshRevision?: number
+  tes?: boolean
+  workflows?: boolean
+  inPlace?: boolean
+  groupId?: string
+  sessions?: boolean
+  overview?: boolean
+}>(), { tes: true, groupId: '', sessions: true, overview: true })
+const emit = defineEmits<{ (e: 'tally', value: RunTally | null): void }>()
 watch(() => props.workflows, (shown) => (startsShown.value = Boolean(shown)), { immediate: true })
 watch(() => props.refreshRevision, () => void onReload())
+watch(() => props.groupId, () => {
+  tasks.value = []
+  workflowRuns.value = []
+  void fetchList()
+})
 const spinning = computed(() => reloadBusy.value || refreshing.value)
 
 // No listed run brings the run-mode chooser back.
@@ -630,6 +677,7 @@ const moreListed = computed(() => {
   return Boolean(nextPageToken.value) && (!last || runListed({ creation_time: last }, now.value))
 })
 const olderHidden = computed(() => olderCount.value > 0 || (Boolean(nextPageToken.value) && !moreListed.value))
+watch(tally, (value) => emit('tally', value), { immediate: true })
 const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
   switch (listState.value) {
     case 'idle':
@@ -737,7 +785,7 @@ onUnmounted(() => {
     <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">Only the newest 50 runs of {{ otherNodes.truncated.join(', ') }} are shown.</p>
     <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
 
-    <section v-if="painted && shellState === 'ready'">
+    <section v-if="overview && painted && shellState === 'ready'">
     <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below. Finished tool runs and notebook sessions count from the last 48 hours only, workflow runs without that limit." />
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <OverviewCell label="Runs" :icon="Workflow" tone="ok" :info="statsNote">
@@ -768,7 +816,7 @@ onUnmounted(() => {
 
     <!-- 'loading' also covers the pre-fetch gap while init() awaits service
          info and a session that has not resolved yet. -->
-    <SectionHeading v-if="painted && shellState === 'ready'" title="Runs" :icon="List" class="!mb-0 pt-2" />
+    <SectionHeading v-if="overview && painted && shellState === 'ready'" title="Runs" :icon="List" class="!mb-0 pt-2" />
     <ListShell
       v-if="painted"
       :state="shellState"
@@ -820,7 +868,7 @@ onUnmounted(() => {
               <th>State</th>
               <th v-if="desktop" class="hidden md:table-cell">Runs on</th>
               <th v-else class="hidden md:table-cell">Node</th>
-              <th class="hidden xl:table-cell">Group</th>
+              <th v-if="!groupId" class="hidden xl:table-cell">Group</th>
               <th class="hidden lg:table-cell">Resources</th>
               <th class="hidden text-right sm:table-cell">Created</th>
               <th class="num hidden sm:table-cell">Duration</th>
@@ -844,7 +892,7 @@ onUnmounted(() => {
                     <RouterLink
                       v-if="task.id"
                       class="line-clamp-2 break-words font-medium text-foreground hover:underline"
-                      :to="{ name: 'task', params: { taskId: task.id } }"
+                      :to="taskLink(task.id)"
                       @click.stop
                     >{{ task.name || 'Untitled run' }}</RouterLink>
                     <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ task.name || 'Untitled run' }}</span>
@@ -874,7 +922,7 @@ onUnmounted(() => {
                   <Server class="h-3.5 w-3.5 text-muted-foreground" />{{ displayName(nodeOf(task)) }}
                 </RouterLink>
               </td>
-              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">
                 <RouterLink v-if="taskGroup(task)" :to="{ name: 'group', params: { id: taskGroup(task)!.id } }" class="inline-flex items-center gap-1.5 hover:underline" @click.stop>
                   <Users class="h-3.5 w-3.5 text-muted-foreground" /><span :class="taskGroup(task)!.mono ? 'font-mono text-xs' : ''">{{ taskGroup(task)!.text }}</span>
                 </RouterLink>
@@ -909,7 +957,7 @@ onUnmounted(() => {
               <td class="whitespace-nowrap"><StatusPill :state="runStateLabel(run.state)" /></td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
               <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
-              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
               <td class="hidden text-xs text-muted-foreground lg:table-cell">-</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="run.created_at ? formatDateTime(run.created_at) : undefined">
                 {{ run.created_at ? relativeTime(run.created_at) : '-' }}
@@ -937,7 +985,7 @@ onUnmounted(() => {
               </td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">Realm</td>
               <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
-              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
               <td class="hidden text-xs text-muted-foreground lg:table-cell">-</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="formatDateTime(run.created_at)">{{ relativeTime(run.created_at) }}</td>
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ startDuration(run) || '-' }}</td>
@@ -971,7 +1019,7 @@ onUnmounted(() => {
       :api-base="openTaskApi"
       :open="!!openTaskId"
       @update:open="(v) => !v && closeTask()"
-      @resolved="(id) => router.replace({ name: 'task', params: { taskId: id } })"
+      @resolved="(id) => router.replace(taskLink(id))"
       @canceled="reload"
       @deleted="onDeleted"
     />

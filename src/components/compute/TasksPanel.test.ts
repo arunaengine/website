@@ -642,3 +642,64 @@ describe('starts of workflows in the run list', () => {
     off.app.unmount()
   })
 })
+
+describe('the run list of one group in the Monitor', () => {
+  const group = (id: string) => ({ [Tes.TES_GROUP_TAG]: id })
+  const session = { ...localRun, id: 'J5', name: 'bakta-summary.ipynb', tags: { session: 'python', ...group('g1') } }
+  const mine = { ...localRun, tags: { ...localRun.tags, ...group('g1') } }
+  const other = { ...realmRun, tags: { ...realmRun.tags, ...group('g2') } }
+
+  it('asks for the group, leaves out other groups and sessions, and hands its figures up', async () => {
+    desktopMode.value = false
+    listTasks.mockReset().mockResolvedValue({ tasks: [mine, other, session] })
+    listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'W1', group_id: 'g1', workflow_id: 'wf-1', version: '1', workflow_name: 'Align reads', state: 'failed', created_at: created }] })
+    const tally = vi.fn()
+    const mounted = await mountApp(TasksPanel, { props: { groupId: 'g1', sessions: false, overview: false, workflows: true, onTally: tally } })
+    await flush()
+
+    expect(listTasks).toHaveBeenCalledWith(expect.objectContaining({ tag_key: Tes.TES_GROUP_TAG, tag_value: 'g1' }))
+    expect(listWorkflowRuns).toHaveBeenCalledWith(expect.objectContaining({ group_id: 'g1' }), expect.anything())
+    const text = rows(mounted.root).join(' ')
+    expect(text).toContain('qc-sample42')
+    expect(text).not.toContain('assemble-run-17')
+    expect(text).not.toContain('bakta-summary')
+    expect(content(mounted.root)).not.toContain('Compute time')
+    expect(content(mounted.root)).not.toContain('Notebook sessions')
+    expect(tally).toHaveBeenLastCalledWith({ total: 2, active: 1, failed: 1, completed: 0, canceled: 0, missing: [], partial: false })
+    mounted.app.unmount()
+  })
+
+  it('names the node that did not answer in its figures', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listTasks.mockReset().mockImplementation(async (_query: unknown, apiBase?: string) => {
+      if (apiBase) throw new TypeError('Failed to fetch')
+      return { tasks: [mine] }
+    })
+    const tally = vi.fn()
+    const mounted = await mountApp(TasksPanel, { props: { groupId: 'g1', onTally: tally } })
+    await flush()
+
+    expect(tally).toHaveBeenLastCalledWith(expect.objectContaining({ total: 1, missing: ['node-2'] }))
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('opens a run in place in ?run= and shows its details there', async () => {
+    desktopMode.value = false
+    listTasks.mockReset().mockResolvedValue({ tasks: [mine] })
+    const mounted = await mountApp(TasksPanel, { props: { groupId: 'g1', inPlace: true } })
+    await flush()
+
+    await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && content(node).includes('qc-sample42')))
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ query: { run: 'J1' } }))
+    mounted.app.unmount()
+
+    route.query = { run: 'J1' }
+    const again = await mountApp(TasksPanel, { props: { groupId: 'g1', inPlace: true } })
+    await flush()
+    expect(content(again.root)).toContain('detail J1')
+    route.query = {}
+    again.app.unmount()
+  })
+})
