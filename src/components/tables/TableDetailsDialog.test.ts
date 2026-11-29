@@ -14,6 +14,7 @@ const details = {
   loaded: ref({ metadataLocation: 'm', metadata: { 'format-version': 2, 'table-uuid': 'u', location: 's3://lake/t', 'current-schema-id': 0, schemas: [{ 'schema-id': 0, fields }], snapshots: [] } }),
   loadError: ref(null),
   sample: ref({ metadata_location: 'm', snapshot_id: null, columns: [], rows: [{}], row_count: 1, truncated: false }),
+  sampledFrom: ref<{ release?: string } | null>({}),
   sampleError: ref(null),
   sampling: ref(false),
   reload: () => {},
@@ -51,5 +52,19 @@ describe('table details', () => {
     expect(nodes(root).some((node) => node.props['data-pager'] === 12)).toBe(true)
     expect(content(root)).toContain('1 rows of the current snapshot')
     expect(content(root)).not.toContain('none')
+  })
+
+  it('names the release a sample was asked for, also when its snapshot has no id', async () => {
+    details.sampledFrom.value = { release: 'v1' }
+    try {
+      const { root } = await mountApp(defineComponent(() => () =>
+        h(Dialog, { open: true, bucket: 'lake', nodeId: 'node-2', target: { namespace: 'lab', table: 'samples' } })))
+      await flush()
+
+      expect(content(root)).toContain('1\u00a0rows of release v1')
+      expect(content(root)).not.toContain('the current snapshot')
+    } finally {
+      details.sampledFrom.value = {}
+    }
   })
 })

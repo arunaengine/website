@@ -515,6 +515,14 @@ function sessionForNode(nodeId?: string | null): PortalS3Session | null {
   return requiredNodeId === session.issuerNodeId ? session : null
 }
 
+/** WRITE on the group's data root on one node through the person's own roles, as jobs need. */
+export function canWriteGroup(groupId: string | null | undefined, nodeId?: string | null): boolean {
+  const realmId = realmInfo.value?.realm_id ?? nodeInfo.value?.node.realm_id
+  const node = normalizeNodeId(nodeId ?? null)
+  const group = userInfo.value?.groups.find((entry) => entry.group_id === groupId)
+  return Boolean(realmId && node && group && ownRolesWrite(group.roles, `/${realmId}/g/${groupId}/data/${node}`))
+}
+
 // A portal session carries no restrictions on the node, which checks each write against the
 // person's roles; a viewer's session reads only.
 function roleWrites(session: PortalS3Session, path: string): boolean {

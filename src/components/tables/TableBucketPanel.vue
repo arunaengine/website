@@ -59,7 +59,8 @@ const ACTIONS: Record<TableActionKind, { label: string; icon: Component }> = {
 function actionsFor(table: TableRef) {
   const writeTable = s3.canWrite(props.bucket, `_tables/${table.namespace}/${table.table}`, props.nodeId)
   const writeRelease = s3.canWrite(props.bucket, `_releases/${table.namespace}/${table.table}/`, props.nodeId)
-  return allowedSteps({ writeTable, writeRelease, runs: runs.value, executor: executor.value }).map((kind) => ({ kind, ...ACTIONS[kind] }))
+  const groupWrite = s3.canWriteGroup(props.groupId, props.nodeId)
+  return allowedSteps({ writeTable, writeRelease, groupWrite, runs: runs.value, executor: executor.value }).map((kind) => ({ kind, ...ACTIONS[kind] }))
 }
 
 const catalogOpen = ref(false)

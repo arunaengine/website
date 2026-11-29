@@ -24,7 +24,7 @@ import { activeGroupId } from '@/composables/useGroupSelection'
 import { computerName, THIS_COMPUTER, useRealmNodes, type RealmNodeDisplay } from '@/composables/useRealmNodes'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { useTableBuckets } from '@/composables/useTableBuckets'
-import { failureText } from '@/lib/api/client'
+import { stepFailure } from '@/lib/stepFailure'
 import { ApiError } from '@/lib/api'
 import type { BindSource } from '@/lib/bindSource'
 import { bucketNameProblem } from '@/lib/bucketName'
@@ -191,7 +191,7 @@ async function submit() {
     emit('created', target)
     emit('update:open', false)
   } catch (err) {
-    if (current()) error.value = table ? failureText(err) : local ? s3ErrorMessage(err, target.bucket) : refusal(err, entry, target.bucket)
+    if (current()) error.value = table ? stepFailure(err, 'Check the bucket list before you create it again.') : local ? s3ErrorMessage(err, target.bucket) : refusal(err, entry, target.bucket)
   } finally {
     if (run === generation) creating.value = false
   }

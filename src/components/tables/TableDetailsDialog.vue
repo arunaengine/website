@@ -178,7 +178,8 @@ watch(() => [props.open, props.target], () => {
           <template v-if="details.sample.value">
             <p class="text-xs text-muted-foreground">
               {{ formatCount(details.sample.value.row_count) }}&nbsp;rows of
-              <span v-if="details.sample.value.snapshot_id">snapshot <span class="font-mono">{{ details.sample.value.snapshot_id }}</span></span>
+              <span v-if="details.sampledFrom.value?.release">release <span class="font-mono">{{ details.sampledFrom.value.release }}</span></span>
+              <span v-else-if="details.sample.value.snapshot_id">snapshot <span class="font-mono">{{ details.sample.value.snapshot_id }}</span></span>
               <span v-else>the current snapshot</span>
             </p>
             <Notice v-if="details.sample.value.truncated" tone="warning">The node cut the answer short.</Notice>

@@ -22,7 +22,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { useTableBuckets } from '@/composables/useTableBuckets'
-import { failureText } from '@/lib/api/client'
+import { stepFailure } from '@/lib/stepFailure'
 import type { AdmissionResponse } from '@/lib/api'
 import type { BindSource } from '@/lib/bindSource'
 import { BUCKET_NAME_REQUIREMENT, bucketNameProblem } from '@/lib/bucketName'
@@ -222,7 +222,7 @@ async function submit() {
     emit('created', target, kind.value === 'referenced' ? source.value.trim() : undefined)
     emit('update:open', false)
   } catch (err) {
-    if (current()) error.value = table ? failureText(err) : s3ErrorMessage(err, target.bucket)
+    if (current()) error.value = table ? stepFailure(err, 'Check the bucket list before you create it again.') : s3ErrorMessage(err, target.bucket)
   } finally {
     if (run === generation) creating.value = false
   }

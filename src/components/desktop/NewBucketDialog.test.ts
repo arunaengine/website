@@ -1,6 +1,8 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as StepFailure from '@/lib/stepFailure'
+import { ApiError as RealApiError } from '@/lib/api/client'
 import { ApiError } from '@/lib/api'
 import * as BucketName from '@/lib/bucketName'
 import * as BucketPlace from '@/lib/bucketPlace'
@@ -104,7 +106,7 @@ const NewBucketDialog = compileClientComponent(new URL('./NewBucketDialog.vue', 
     s3ErrorMessage: (err: Error) => err.message,
   },
   '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
-  '@/lib/api/client': { failureText: (err: Error) => err.message },
+  '@/lib/stepFailure': StepFailure,
   '@/lib/api': { ApiError, apiRequest },
   '@/lib/deviceApi': { createRealmBucket, requireDevice: (client: unknown) => client },
   '@/lib/bucketName': BucketName,
@@ -214,6 +216,16 @@ describe('a new bucket in the desktop', () => {
     expect(createRealmBucket).not.toHaveBeenCalled()
     expect(onLink).not.toHaveBeenCalled()
     expect(onCreated).toHaveBeenCalledWith({ bucket: 'lab-data', nodeId: 'node-1', groupId: 'g1' })
+    mounted.app.unmount()
+  })
+
+  it('says a table bucket create without an answer may have happened', async () => {
+    tableBuckets.create.mockReset().mockRejectedValueOnce(new RealApiError(504, 'Gateway Timeout'))
+    const mounted = await mountNamed()
+    await (input(mounted.root, 'aria-label', 'Holds Iceberg tables').props.onChange as (event: unknown) => void)({ target: { checked: true } })
+    await click(button(mounted.root, 'Create bucket'))
+
+    expect(content(mounted.root)).toContain('The node answered 504 before it finished. It may have taken effect.\nCheck the bucket list before you create it again.')
     mounted.app.unmount()
   })
 

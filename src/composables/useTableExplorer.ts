@@ -20,7 +20,10 @@ import {
   type TableInspectReport,
   type TableReleaseResponse,
 } from '@/lib/api/tables'
-import { ApiError, apiErrorMessage, failureText } from '@/lib/api/client'
+import { failureText } from '@/lib/api/client'
+import { StaleStep } from '@/lib/stepFailure'
+
+export { StaleStep, stepFailure } from '@/lib/stepFailure'
 
 export interface TableRef {
   namespace: string
@@ -105,6 +108,8 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
   const sample = ref<TableInspectReport | null>(null)
   const sampleError = ref<string | null>(null)
   const sampling = ref(false)
+  /** What the shown sample was asked for: a snapshot, a release, or the current snapshot. */
+  const sampledFrom = ref<{ snapshotId?: string | null; release?: string | null } | null>(null)
   const scopeKey = () => `${active.value}|${bucket.value}|${nodeId.value ?? ''}|${target.value?.namespace}|${target.value?.table}`
   const startLoad = guard(scopeKey)
   const startSample = guard(scopeKey)
@@ -129,6 +134,7 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
   async function inspect(pick: { snapshotId?: string | null; release?: string | null } = {}, rows = 50) {
     const current = startSample()
     sample.value = null
+    sampledFrom.value = null
     sampleError.value = null
     const [table, name, node] = [target.value, bucket.value, nodeId.value]
     if (!table || !active.value) return
@@ -137,7 +143,9 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
       const client = await nodeClientReady(node)
       if (!current()) return
       const answer = await inspectTable(name, table.namespace, table.table, { rows, ...pick }, client)
-      if (current()) sample.value = answer
+      if (!current()) return
+      sample.value = answer
+      sampledFrom.value = { ...pick }
     } catch (cause) {
       if (current()) sampleError.value = failureText(cause)
     } finally {
@@ -148,12 +156,13 @@ export function useTableDetails(bucket: Ref<string>, nodeId: Ref<string | null>,
   watch([bucket, nodeId, target, active, sessionEpoch], () => {
     startSample()
     sample.value = null
+    sampledFrom.value = null
     sampleError.value = null
     sampling.value = false
     void load()
   }, { immediate: true })
 
-  return { loaded, loadError, sample, sampleError, sampling, reload: load, inspect }
+  return { loaded, loadError, sample, sampledFrom, sampleError, sampling, reload: load, inspect }
 }
 
 export type TableAction =
@@ -165,14 +174,6 @@ export type TableAction =
 export type TableActionKind = TableAction['kind']
 
 export type TableActionAnswer = QueryJobAccepted | TableCollectReport | TableReleaseResponse
-
-/** Thrown instead of sending a step whose bucket, table or session changed meanwhile. */
-export class StaleStep extends Error {
-  constructor() {
-    super('The bucket or the table changed before the step was sent, so it was not sent.')
-    this.name = 'StaleStep'
-  }
-}
 
 /**
  * Sends one maintenance step to the table's node, once: an unknown outcome is never sent again.
@@ -192,19 +193,4 @@ export async function runTableAction(scope: Scope, table: TableRef, action: Tabl
     case 'release':
       return releaseTable(...names, action.label, client)
   }
-}
-
-/**
- * Words a failed step or job admission. A refusal of the node keeps its own sentence, also a
- * 503 that names its reason. A timeout (also 408), a lost connection or another 5xx leaves the
- * outcome unknown: the text says so and asks to `check` before the step is sent again.
- */
-export function stepFailure(cause: unknown, check: string): string {
-  if (cause instanceof StaleStep) return cause.message
-  if (cause instanceof ApiError && cause.status !== 408) {
-    const reason = cause.details?.message ?? cause.details?.error
-    if (cause.status < 500 || (cause.status === 503 && typeof reason === 'string' && reason.trim())) return apiErrorMessage(cause)
-  }
-  const said = cause instanceof ApiError ? `The node answered ${cause.status} before it finished.` : 'The node did not answer in time.'
-  return `${said} It may have taken effect.\n${check}`
 }

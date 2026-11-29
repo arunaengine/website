@@ -1,6 +1,8 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as StepFailure from '@/lib/stepFailure'
+import { ApiError as RealApiError } from '@/lib/api/client'
 import * as BucketName from '@/lib/bucketName'
 import * as BucketNaming from '@/lib/bucketNaming'
 import * as Distribution from '@/lib/distribution'
@@ -61,7 +63,7 @@ const Dialog = compileClientComponent(new URL('./CreateBucketDialog.vue', import
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodes: nodeList, displayName: (id: string) => `name-${id}`, isLocalNode: () => false }) },
   '@/composables/useS3': { useS3: () => s3, s3ErrorMessage: (err: Error) => err.message },
   '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
-  '@/lib/api/client': { failureText: (err: Error) => err.message },
+  '@/lib/stepFailure': StepFailure,
   '@/lib/bucketName': BucketName,
   '@/lib/bucketNaming': BucketNaming,
   '@/lib/bucketPlace': { readFreeSpace: async (base: string) => free.get(base) ?? null },
@@ -197,7 +199,7 @@ describe('new bucket dialog', () => {
   })
 
   it('keeps a refused table bucket open with the node\'s reason', async () => {
-    tableBuckets.create.mockRejectedValueOnce(new Error('a bucket of this name exists'))
+    tableBuckets.create.mockRejectedValueOnce(new RealApiError(409, 'a bucket of this name exists'))
     const { root, name, create, radios, open, created } = await mount('one')
     await typeValue(name(), 'lake')
     ;(radios()[2].props.onChange as () => void)()
@@ -207,6 +209,18 @@ describe('new bucket dialog', () => {
     expect(content(root)).toContain('a bucket of this name exists')
     expect(open.value).toBe(true)
     expect(created).toEqual([])
+  })
+
+  it('says a table bucket create without an answer may have happened', async () => {
+    tableBuckets.create.mockRejectedValueOnce(new DOMException('Request timed out.', 'TimeoutError'))
+    const { root, name, create, radios, open } = await mount('one')
+    await typeValue(name(), 'lake')
+    ;(radios()[2].props.onChange as () => void)()
+    await flush()
+    await click(create())
+
+    expect(content(root)).toContain('The node did not answer in time. It may have taken effect.\nCheck the bucket list before you create it again.')
+    expect(open.value).toBe(true)
   })
 
   it('sets the nodes and copies of a spread bucket before it shows each node\'s answer', async () => {

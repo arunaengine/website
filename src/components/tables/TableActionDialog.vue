@@ -145,7 +145,8 @@ async function submit() {
   } catch (cause) {
     if (!current()) return
     // Without the node's refusal the step may have run, so it is not sent again by itself.
-    error.value = stepFailure(cause, 'Check the table before you send it again.')
+    // A collect may have expired snapshots before it stopped, so even a refusal asks to check.
+    error.value = stepFailure(cause, 'Check the table before you send it again.', props.kind === 'collect')
   } finally {
     if (run === generation) busy.value = false
   }

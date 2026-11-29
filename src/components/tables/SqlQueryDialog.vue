@@ -19,7 +19,9 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
+import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { sessionEpoch } from '@/composables/aruna/state'
+import { useS3 } from '@/composables/useS3'
 import { useSqlQuery } from '@/composables/useSqlQuery'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
 import type { TableRef } from '@/composables/useTableExplorer'
@@ -64,8 +66,14 @@ const buckets = useNodeBuckets(toRef(props, 'groupId'), toRef(props, 'nodeId'), 
 const bucketOptions = computed(() => (buckets.names.value ?? []).map((name) => ({ value: name, label: name })))
 const tableOptions = computed(() => (props.tables ?? []).map((table) => ({ value: `${table.namespace}.${table.table}`, label: `${table.namespace}.${table.table}` })))
 
-// A job reads only Parquet files and Iceberg tables, so it is offered only for those.
-const jobs = computed(() => jobReadable(entries.value))
+// A job reads only Parquet files and Iceberg tables, and needs WRITE on the group's data root
+// and runs in effect for the group whose bucket takes its result; only then is it offered.
+const s3 = useS3()
+watch(() => [props.open, props.groupId, props.nodeId], () => {
+  if (props.open && props.groupId) void loadFeatures(props.groupId, props.nodeId)
+}, { immediate: true })
+const jobs = computed(() => jobReadable(entries.value) && s3.canWriteGroup(props.groupId, props.nodeId)
+  && featureInEffect('runs', props.groupId, props.nodeId) === 'on')
 const MODES = computed(() => [
   { value: 'inline', label: 'Show the rows' },
   { value: 'stored', label: 'Store the result as a file' },

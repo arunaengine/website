@@ -40,6 +40,8 @@ const query = {
   reset: vi.fn(),
 }
 const epoch = ref(1)
+const runs = ref<'on' | 'off' | 'unknown'>('on')
+const groupWrite = ref(true)
 const confirm = vi.fn(async (_name: string): Promise<string | null> => null)
 const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -63,6 +65,8 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/composables/useSqlQuery': { useSqlQuery: () => query },
   '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: ref(['results']), error: ref(null), confirm }) },
   '@/composables/aruna/state': { sessionEpoch: epoch },
+  '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureInEffect: () => runs.value },
+  '@/composables/useS3': { useS3: () => ({ canWriteGroup: () => groupWrite.value }) },
   '@/lib/formatCount': FormatCount,
   '@/lib/sqlSources': SqlSources,
   '@/lib/utils': Utils,
@@ -100,6 +104,20 @@ describe('SQL dialog', () => {
 
     const csv = await mount({ alias: 't1', source: { key: 'a.csv' } })
     expect(content(csv.field('Answer'))).toBe('inline|stored')
+  })
+
+  it('offers no job without runs in effect or WRITE on the group', async () => {
+    for (const [state, writes] of [['off', true], ['unknown', true], ['on', false]] as const) {
+      runs.value = state
+      groupWrite.value = writes
+      try {
+        const { field } = await mount({ alias: 't1', source: { key: 'a.parquet' } })
+        expect(content(field('Answer'))).toBe('inline|stored')
+      } finally {
+        runs.value = 'on'
+        groupWrite.value = true
+      }
+    }
   })
 
   it('submits no job for another account or a dialog that is gone', async () => {

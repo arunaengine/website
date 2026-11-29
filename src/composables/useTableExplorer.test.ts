@@ -117,6 +117,18 @@ describe('table details', () => {
     scope.stop()
   })
 
+  it('keeps what a sample was asked for beside its rows', async () => {
+    api.loadTable.mockResolvedValue({ metadataLocation: 'm', metadata: {} })
+    api.inspectTable.mockResolvedValueOnce({ metadata_location: 'm', snapshot_id: null, columns: [], rows: [], row_count: 0, truncated: false })
+    const scope = effectScope()
+    const details = scope.run(() => useTableDetails(ref('lake'), ref('node-2'), ref({ namespace: 'lab', table: 'samples' }), ref(true)))!
+
+    await details.inspect({ release: 'v1' })
+
+    expect(details.sampledFrom.value).toEqual({ release: 'v1' })
+    scope.stop()
+  })
+
   it('reads nothing while closed and drops the rows of a dialog that closed', async () => {
     api.loadTable.mockResolvedValue({ metadataLocation: 'm', metadata: {} })
     const late = deferred<unknown>()
@@ -191,6 +203,11 @@ describe('table actions', () => {
     const check = 'Check the table before you send it again.'
     expect(stepFailure(new ApiError(403, 'No WRITE on the table'), check)).toBe('No WRITE on the table')
     expect(stepFailure(new ApiError(503, 'no executor', undefined, { message: 'no executor' }), check)).toBe('no executor')
+    // A collect may have expired snapshots before a refusal, so it asks to check, keeping the reason.
+    const busy = new ApiError(503, 'storage cleanup capacity exhausted; retry', undefined, { message: 'storage cleanup capacity exhausted; retry' })
+    expect(stepFailure(busy, check, true)).toBe(`storage cleanup capacity exhausted; retry\n${check}`)
+    expect(stepFailure(new ApiError(409, 'The table changed during the collection'), check, true)).toBe(`The table changed during the collection\n${check}`)
+    expect(stepFailure(new ApiError(403, 'No WRITE on the table'), check, true)).toBe('No WRITE on the table')
     for (const unknown of [new ApiError(408, 'Request Timeout'), new ApiError(503, 'Service Unavailable'), new ApiError(500, 'oops'), new TypeError('Failed to fetch'), new DOMException('Request timed out.', 'TimeoutError')]) {
       expect(stepFailure(unknown, check)).toMatch(/It may have taken effect\.\nCheck the table before you send it again\.$/)
     }

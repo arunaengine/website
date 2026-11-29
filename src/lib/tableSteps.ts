@@ -7,6 +7,8 @@ export interface StepFacts {
   writeTable: boolean
   /** The session may write the table's release crates. */
   writeRelease: boolean
+  /** The person may write the group's data root on the table's node, as a table job needs. */
+  groupWrite: boolean
   /** Runs are in effect for the group on the table's node, as a table job needs. */
   runs: boolean
   /** The table's node advertises an executor that runs the job. */
@@ -16,6 +18,6 @@ export interface StepFacts {
 const ORDER: TableActionKind[] = ['ingest', 'compact', 'release', 'collect']
 
 export function allowedSteps(facts: StepFacts): TableActionKind[] {
-  const jobs = facts.writeTable && facts.runs && facts.executor
+  const jobs = facts.writeTable && facts.groupWrite && facts.runs && facts.executor
   return ORDER.filter((kind) => (kind === 'release' ? facts.writeRelease : kind === 'collect' ? facts.writeTable : jobs))
 }
