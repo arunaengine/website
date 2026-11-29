@@ -222,21 +222,25 @@ try {
   // ---- To points and back ----
   async function settings(window) {
     await window.getByRole('button', { name: /^Menu of / }).click()
-    await page.getByRole('menuitem', { name: 'Settings' }).click()
+    await page.getByRole('menuitem', { name: 'All settings' }).click()
     await page.locator('[data-save]').waitFor()
     await calm(lena)
   }
-  await settings(chart)
+  // Points from the panel at the window, which the window shows at once; back to bars in All settings.
+  await chart.getByRole('button', { name: /^Menu of / }).click()
+  await page.getByRole('menuitem', { name: 'Configure' }).click()
+  await page.locator('[data-configure]').waitFor()
   await choose(page, 'Kind of chart', 'Points')
   await calm(lena)
-  const pointsSaid = await page.locator('[data-say]').innerText()
-  const pointLabels = await page.locator('[data-chart-fields]').innerText()
-  const previewPoints = await page.locator('[data-preview] [data-points]').count()
-  await shot(lena, 'chart-points-settings')
-  await page.locator('[data-save]').click()
+  const pointsSaid = await page.locator('[data-configure] [data-say]').innerText()
+  const pointLabels = await page.locator('[data-configure] [data-chart-fields]').innerText()
+  const shownAtOnce = await chart.locator('[data-points]').count()
+  await page.locator('[data-configure] [data-done]').click()
   await calm(lena)
+  // After Done: a picture of the whole page resizes it, and a moved window closes its panel.
+  await shot(lena, 'chart-points')
   const asPoints = await chart.locator('[data-points]').count()
-  step('the chart switches to a clean chart of points', previewPoints === 1 && asPoints === 1 && /against/.test(pointsSaid) && /Across/.test(pointLabels) && /Upward/.test(pointLabels) && !/Length|Bar length/.test(pointLabels), pointsSaid)
+  step('the chart switches to a clean chart of points', shownAtOnce === 1 && asPoints === 1 && /against/.test(pointsSaid) && /Across/.test(pointLabels) && /Upward/.test(pointLabels) && !/Length|Bar length/.test(pointLabels), pointsSaid)
   await settings(chart)
   await choose(page, 'Kind of chart', 'Bars')
   await calm(lena)
@@ -339,13 +343,14 @@ try {
   step('no page error as Lena', lena.problems.length === 0, lena.problems.slice(0, 3).join(' | '))
 
   // ---- Dark, 1280 by 800, and a phone ----
-  for (const [width, height, scheme] of [[1440, 1200, 'dark'], [1280, 800, 'light'], [1280, 800, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) {
-    const other = await signIn(browser, 'Lena Fischer', { width, height }, scheme)
+  // The realm admin and the group admin see the default Desk of their own account.
+  for (const [person, width, height, scheme] of [['Lena Fischer', 1440, 1200, 'dark'], ['Lena Fischer', 1280, 800, 'light'], ['Lena Fischer', 1280, 800, 'dark'], ['Lena Fischer', 390, 844, 'light'], ['Lena Fischer', 390, 844, 'dark'], ['Maria Keller', 1440, 1200, 'light'], ['Jonas Weber', 1280, 800, 'dark']]) {
+    const other = await signIn(browser, person, { width, height }, scheme)
     await openDesk(other)
     const found = await cutOrWide(other.page)
     await shot(other, 'desk')
-    step(`at ${width} px, ${scheme}, nothing is cut and nothing scrolls sideways`, found.length === 0, found.slice(0, 4).join(' | '))
-    step(`no page error at ${width} px, ${scheme}`, other.problems.length === 0, other.problems.slice(0, 2).join(' | '))
+    step(`as ${person} at ${width} px, ${scheme}, nothing is cut and nothing scrolls sideways`, found.length === 0, found.slice(0, 4).join(' | '))
+    step(`no page error as ${person} at ${width} px, ${scheme}`, other.problems.length === 0, other.problems.slice(0, 2).join(' | '))
     await other.context.close()
   }
 
