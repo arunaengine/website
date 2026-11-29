@@ -191,7 +191,8 @@ function addItem(field: FormField) {
             </div>
             <IconButton v-if="isItem(row)" :label="`Remove ${row.field.title}`" @click="emit('set', row.field.pointer, undefined)"><X class="size-3.5" /></IconButton>
           </div>
-          <p v-if="row.field.description && !isItem(row)" class="text-xs text-muted-foreground">{{ row.field.description }}</p>
+          <!-- A sample sheet says how to fill it under its input instead. -->
+          <p v-if="row.field.description && !isItem(row) && row.field.kind !== 'sample-sheet'" class="text-xs text-muted-foreground">{{ row.field.description }}</p>
           <p v-for="(entry, index) in faults(row.field)" :key="index" class="text-xs" :class="entry.severity === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-destructive'">
             {{ entry.message }}
           </p>

@@ -120,7 +120,7 @@ function remove(index: number) {
     <div v-if="field.fileFormats.length || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       <Badge v-for="format in field.fileFormats" :key="format" variant="outline" size="sm">{{ formatLabel(format) }}</Badge>
       <span v-if="field.secondaryFiles.length">With <span class="font-mono">{{ field.secondaryFiles.join(', ') }}</span> next to it</span>
-      <span v-if="field.kind === 'sample-sheet'">A sheet with one row per sample, checked by the node.</span>
+      <span v-if="field.kind === 'sample-sheet'" data-sheet-hint>Pick a sample sheet, or pick FASTQ files to build one.</span>
     </div>
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
