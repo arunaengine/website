@@ -44,7 +44,7 @@ async function signIn(browser, person, { theme = 'light', width = 1440, height =
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
   await settle()
-  return { context, page, problems, settle, person }
+  return { context, page, problems, settle, person, browser }
 }
 
 async function shot(session, name) {
@@ -253,6 +253,43 @@ async function resolvedStep(session, world) {
   step('Jonas: a step resolved as It happened says how it was resolved and not that it failed', !said.includes('This step failed.') && said.includes('It happened, by Jonas Weber') && said.includes('The files are in the shared folder.'), said.slice(0, 200))
 }
 parts.push(['a resolved step', resolvedStep, 'jonas'])
+
+// Findings 16, 37 and groups 1: one group's runs of every kind, filters in the address, and runs
+// that stay listed while Workflows is off for the group.
+async function runsOfGroup(session, world) {
+  const { page } = session
+  const look = async () => {
+    await go(session, '/app/compute?tab=monitor#monitor-runs')
+    const section = page.locator('#monitor-runs')
+    await section.getByRole('button', { name: /^Kind/ }).click()
+    await page.getByRole('menuitemcheckbox', { name: /^Workflows/ }).click()
+    await page.keyboard.press('Escape')
+    await session.settle()
+    return {
+      url: page.url(),
+      flows: await section.locator('tr[data-workflow-run]').count(),
+      starts: await section.locator('tr[data-start-run]').count(),
+      again: await section.locator('tr[data-workflow-run] [aria-label="Run again"]').count(),
+      soil: (await section.innerText()).includes('Soil microbiome'),
+      workflowsSection: await page.locator('#monitor-workflows').count(),
+    }
+  }
+  const before = await look()
+  step('Jonas: the runs list shows workflow runs and starts of his group only', before.flows > 0 && before.starts > 0 && !before.soil, JSON.stringify(before))
+  step('Jonas: the Kind filter is kept in the address under a key of the runs', before.url.includes('run-kind=workflow') && !/[?&]state=/.test(before.url), before.url.replace(base, ''))
+  const maria = await signIn(session.browser, 'Maria Keller')
+  const realm = await tokenOf(maria)
+  const put = (features) => fetch(`${base}/api/v1/system/realm/features`, { method: 'PUT', headers: { Authorization: realm, 'Content-Type': 'application/json' }, body: JSON.stringify({ features }) })
+  const kept = (await (await fetch(`${base}/api/v1/system/realm/features`, { headers: { Authorization: realm } })).json()).features ?? {}
+  const answer = await put({ ...kept, workflows: { mode: 'scoped', default: true, groups: { [world.plant]: false } } })
+  step('Maria turns Workflows off for Plant genomics', answer.ok, String(answer.status))
+  const after = await look()
+  await shot(session, 'jonas-runs-workflows-off')
+  await put(kept)
+  await maria.context.close()
+  step('Jonas: with Workflows off for his group the runs that exist stay listed, without Run again', after.workflowsSection === 0 && after.flows === before.flows && after.starts === before.starts && after.again === 0, JSON.stringify(after))
+}
+parts.push(['the runs of a group', runsOfGroup, 'jonas'])
 
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
