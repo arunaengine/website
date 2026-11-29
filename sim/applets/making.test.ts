@@ -61,7 +61,13 @@ describe('making an applet on the simulated node', () => {
     // The version serves the applet's folder only, never the Dataset's metadata file.
     const served = (path: string) => sim.handle(new Request(`${ORIGIN}/__sim/applets/${applet.applet_id}/versions/1/${path}`))
     expect((await served('')).status).toBe(200)
+    expect(await (await served('index.html')).text()).toContain('<h1>Submit plates</h1>')
     expect((await served('ro-crate-metadata.json')).status).toBe(404)
+    // As the node does, a release of the top copies the Dataset's metadata file and serves it.
+    const head = (await api.getSource(applet.applet_id, {}, jonas)).commit
+    await api.commitSource(applet.applet_id, { base: head, message: 'A page at the top', files: { 'index.html': btoa('<h1>Top</h1>') } }, jonas)
+    const top = await api.releaseVersion(applet.applet_id, { revision: 'main' }, jonas)
+    expect(await (await sim.handle(new Request(`${ORIGIN}/__sim/applets/${applet.applet_id}/versions/${top.version}/ro-crate-metadata.json`))).text()).toContain('"@graph"')
     expect(sim.state.misdirected).toEqual([])
 
     const again = await makeApplet(NOTHING_MADE, input(plant, 'submit-plates', null), calls(sim, jonas.token), jonas, () => undefined)

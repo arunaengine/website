@@ -20,6 +20,8 @@ export interface VersionEntry {
   /** The served files with their digests, as the version's manifest pins them. */
   files: Record<string, string>
   packages: Array<{ name: string; version: string }>
+  /** A released version's files as base64, served by the stand-in page; seeded versions have none. */
+  contents?: Record<string, string>
 }
 
 export interface DraftEntry {

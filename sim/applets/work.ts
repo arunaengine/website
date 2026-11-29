@@ -176,8 +176,10 @@ async function releaseVersion(context: Context): Promise<Response> {
   const tree = treeOf(source, commit, body.root ?? '')
   if (!Object.keys(tree.files).length) refuse(400, 'the revision or folder does not exist')
   if (!('index.html' in tree.files)) refuse(400, 'a version holds no index.html at its root')
-  const files = Object.fromEntries(Object.entries(tree.files).filter(([path]) => path !== 'package-lock.json').map(([path, content]) => [path, digestOf(path, content)]))
-  const version = addVersion(applet, { commit, state: 'private', createdBy: person.id, createdAtMs: context.state.now(), approvedBy: null, files, packages: [{ name: 'vue', version: '3.5.42' }] })
+  // Every file of the folder is served, the Dataset's metadata files too, as the node copies them.
+  const contents = Object.fromEntries(Object.entries(tree.files).filter(([path]) => path !== 'package-lock.json'))
+  const files = Object.fromEntries(Object.entries(contents).map(([path, content]) => [path, digestOf(path, content)]))
+  const version = addVersion(applet, { commit, state: 'private', createdBy: person.id, createdAtMs: context.state.now(), approvedBy: null, files, packages: [{ name: 'vue', version: '3.5.42' }], contents })
   return json(released(version), 201)
 }
 
@@ -391,13 +393,21 @@ async function signinCode(context: Context): Promise<Response> {
 
 /** A stand-in page for each version, at /__sim/applets/{applet_id}/versions/{version}/. */
 export function standInPage(state: SimState, path: string): Response | null {
-  const found = /^\/__sim\/applets\/([0-9A-Z]{26})\/versions\/(\d+)\/?$/.exec(path)
+  const found = /^\/__sim\/applets\/([0-9A-Z]{26})\/versions\/(\d+)(?:\/(.*))?$/.exec(path)
   if (!found) return null
   const applet = appletArea(state).applets.find((entry) => entry.id === found[1])
   const version = applet?.versions.find((entry) => entry.version === Number(found[2]))
   if (!applet || !version || version.state === 'taken_down') return new Response('Not found', { status: 404 })
+  // A released version serves its own files; a seeded one only the stand-in below.
+  const file = found[3] || 'index.html'
+  const stored = version.contents?.[file]
+  if (stored !== undefined) return new Response(Uint8Array.from(atob(stored), (char) => char.charCodeAt(0)), { status: 200, headers: { 'Content-Type': contentTypeOf(file) } })
+  if (found[3]) return new Response('Not found', { status: 404 })
   const name = applet.name.replace(/[&<>"]/g, '')
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title></head>`
     + `<body style="font:14px system-ui;margin:2rem"><h1>${name}</h1><p>Version ${version.version} on the simulated node. The real page is the applet's own files.</p></body></html>`
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
+
+const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json' }
+const contentTypeOf = (file: string) => TYPES[file.split('.').pop() ?? ''] ?? 'application/octet-stream'
