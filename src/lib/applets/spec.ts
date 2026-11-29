@@ -121,3 +121,26 @@ export function readSpec(text: string): AppletSpec | null {
     return null
   }
 }
+
+/** What the builder wished for in applet.json: who may open it and the workflow its form starts. */
+export interface SpecWishes {
+  access: AppletAccess | null
+  automation: string | null
+}
+
+const ACCESS_KINDS: readonly AppletAccess[] = ['private', 'group_members', 'public']
+
+/** The wishes of an applet.json; a value of another kind reads as no wish. */
+export function specWishes(text: string): SpecWishes {
+  const spec = readSpec(text)
+  const automation = spec?.form?.automation
+  return {
+    access: spec && ACCESS_KINDS.includes(spec.access) ? spec.access : null,
+    automation: typeof automation === 'string' && automation ? automation : null,
+  }
+}
+
+/** The first request of an applet that was never approved and waits for nothing. */
+export function firstRequest(applet: { pending: unknown; versions: Array<{ approved_by: string | null }> }): boolean {
+  return applet.pending === null && applet.versions.every((entry) => entry.approved_by === null)
+}

@@ -27,7 +27,8 @@ import { mayLink } from '@/lib/applets/rights'
 import { featureText } from '@/lib/automations/refusals'
 import { workflowState } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import { Pencil, Trash2, Workflow } from '@lucide/vue'
+import { Link2, Pencil, Trash2, Workflow } from '@lucide/vue'
+import { useWishes } from './wishes'
 import { useWorkspace } from './workspace'
 
 const { applet, access, features, record, change } = useWorkspace()
@@ -70,6 +71,17 @@ async function saveChoice() {
   else chooseError.value = result.text
 }
 
+// The workflow the builder wished its form to start, offered in one click until it is linked.
+const wishes = useWishes(applet, computed(() => access.value.write === true))
+const wishedFlow = computed(() => {
+  const id = wishes.value?.automation
+  return id && canChange.value && !ids.value.includes(id) ? (candidates.value.find((entry) => entry.automation_id === id) ?? null) : null
+})
+async function linkWished(flow: Automation) {
+  const next = [...ids.value, flow.automation_id]
+  await change('links', (client, current) => linkAutomations(current.applet_id, next, current.revision, client), (applied) => `A submission to ${applied.name} starts ${startsWords(next.length)} now.`)
+}
+
 const removing = ref<{ ids: string[]; title: string } | null>(null)
 const removeError = ref<string | null>(null)
 function askRemove(id: string | null) {
@@ -102,6 +114,10 @@ async function confirmRemove() {
         <span class="flex-1">Workflows on {{ flows.failed.value.map((node) => node.name).join(', ') }} could not be read. Their names and states are not known.</span>
         <Button variant="outline" size="sm" :disabled="flows.loading.value" @click="flows.reload">Retry</Button>
       </Notice>
+      <div v-if="wishedFlow" class="flex flex-wrap items-center gap-3 rounded-md bg-muted/60 px-3 py-2" data-applet-link-wish>
+        <p class="min-w-0 flex-1 text-sm text-foreground">When the applet was made, its form was set to start {{ wishedFlow.name }}.</p>
+        <Button variant="outline" size="sm" :disabled="record.acting.value === 'links'" @click="linkWished(wishedFlow)"><Link2 class="h-3.5 w-3.5" /> Link {{ wishedFlow.name }}</Button>
+      </div>
       <ul v-if="linked.length" class="divide-y divide-border">
         <li v-for="entry in linked" :key="entry.id" class="flex flex-wrap items-center gap-3 py-2" data-applet-link>
           <div class="min-w-0 flex-1">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newForm, newSpec, openStep, readSpec, slugOf, specGrants, specText } from './spec'
+import { firstRequest, newForm, newSpec, openStep, readSpec, slugOf, specGrants, specText, specWishes } from './spec'
 
 describe('applet built by hand', () => {
   it('starts private and asks the steps in order', () => {
@@ -24,5 +24,20 @@ describe('applet built by hand', () => {
     expect(readSpec(specText(spec))).toEqual(spec)
     expect(readSpec('{"kind":"numbers"}')).toBeNull()
     expect(readSpec('not json')).toBeNull()
+  })
+})
+
+describe('the wishes of a builder applet', () => {
+  it('reads who may open it and the workflow its form starts, and nothing from another file', () => {
+    const spec = { ...newSpec(), kind: 'form' as const, access: 'group_members' as const, form: { ...newForm(), bucket: 'reads', automation: '01KAUTO' } }
+    expect(specWishes(specText(spec))).toEqual({ access: 'group_members', automation: '01KAUTO' })
+    expect(specWishes('{"kind":"table","access":"everyone"}')).toEqual({ access: null, automation: null })
+    expect(specWishes('not json')).toEqual({ access: null, automation: null })
+  })
+
+  it('counts a request as the first only while no version was approved and none waits', () => {
+    expect(firstRequest({ pending: null, versions: [{ approved_by: null }] })).toBe(true)
+    expect(firstRequest({ pending: {}, versions: [] })).toBe(false)
+    expect(firstRequest({ pending: null, versions: [{ approved_by: 'u2' }] })).toBe(false)
   })
 })

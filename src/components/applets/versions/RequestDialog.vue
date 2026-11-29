@@ -23,7 +23,9 @@ import { requestApproval } from '@/lib/api/applets'
 import { ACCESS_ORDER, ACCESS_WORDS } from '@/lib/applets/access'
 import { grantLines, limitWords, runWords, shortPath } from '@/lib/applets/grants'
 import { dataRoot, formRequest, NO_USE, OFTEN_SETS, requestForm, RUN_SETS, UPLOAD_SIZES, type RequestForm } from '@/lib/applets/requesting'
+import { firstRequest } from '@/lib/applets/spec'
 import { formatBytes } from '@/lib/utils'
+import { useWishes } from '../wishes'
 import { useWorkspace } from '../workspace'
 
 const props = defineProps<{ open: boolean; version: number | null }>()
@@ -38,6 +40,14 @@ watch(() => props.open, (open) => {
   if (!open) return
   form.value = requestForm(applet.value, props.version)
   error.value = null
+}, { immediate: true })
+
+// The first request proposes who may open it as the builder wished; a choice of the person stays.
+const first = computed(() => firstRequest(applet.value))
+const wishes = useWishes(applet, computed(() => props.open && first.value))
+const wished = computed(() => (first.value ? (wishes.value?.access ?? null) : null))
+watch([wished, () => props.open], ([access, open]) => {
+  if (open && access && form.value.access === requestForm(applet.value, props.version).access) form.value.access = access
 }, { immediate: true })
 
 const hosting = computed(() => record.settings.value?.hosting ?? null)
@@ -137,7 +147,7 @@ function useNames() {
               <Select v-model="form.access" :options="accessOptions" aria-label="Who can open it" class="mt-1" data-request-access />
             </label>
           </div>
-          <p class="text-xs text-muted-foreground">{{ ACCESS_WORDS[form.access].visitors }}</p>
+          <p class="text-xs text-muted-foreground">{{ ACCESS_WORDS[form.access].visitors }}<template v-if="wished && form.access === wished"> Proposed as chosen when the applet was made.</template></p>
         </section>
 
         <section class="space-y-3 border-t border-border pt-4">
