@@ -126,6 +126,19 @@ async function readerKey(session) {
   })
 }
 
+async function offlineBucket(session) {
+  await control('offline', 'n2')
+  try {
+    await act(session, 'jonas', 'reads that Marburg storage did not answer, without a raw error (finding 22)', async () => {
+      await open(session, bucketPath(images))
+      if (!(await seen(main(session).getByText('The node did not answer. Retry when it is back.')))) return false
+      return absent(main(session).getByText(/TypeError|Failed to fetch/))
+    })
+  } finally {
+    await control('offline', '')
+  }
+}
+
 async function asOutsider(session) {
   const label = 'tom'
   await act(session, label, 'gets no Delete bucket on the settings of a Plant genomics bucket (finding 5)', async () => {
@@ -233,6 +246,7 @@ try {
   await tom.context.close()
   const jonas = await signIn(browser, 'Jonas Weber')
   await asGroupAdmin(jonas)
+  await offlineBucket(jonas)
   await jonas.context.close()
   const laptop = await signIn(browser, 'Jonas Weber', { width: 1280, height: 800 })
   await asLaptop(laptop)
