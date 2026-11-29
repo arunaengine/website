@@ -235,6 +235,8 @@ async function realmAdmin(session, groupId) {
   const { page } = session
   await visit(session, `/app/groups/${groupId}?tab=approvals`, 'realm-admin-approvals')
   await views(session, 'realm-admin-approvals')
+  // The rows come from every node that answers; read them once the first one is drawn.
+  await page.locator('tr[data-approval-row]').first().waitFor({ timeout: 15000 }).catch(() => {})
   const found = await rows(page)
   step('realm admin decides in a group they administer', found.length > 0 && (await page.locator('tr[data-approval-row]').getByRole('button', { name: 'Review' }).count()) > 0, JSON.stringify(found))
 }
