@@ -1,11 +1,25 @@
-// The workflow studio state: the model and its `.uwe.yaml` text in step, imported code, undo,
-// the live check, the node's debounced `validate`, the session draft and saving. Async answers
-// are bound to the session, the workflow and a request generation; an older one never lands.
+// The workflow studio state: the model and its `.uwe.yaml` text in step, imported code, the outer
+// level (triggers, conditions, steps around the tools, limits), undo, the live check, the node's
+// debounced `validate`, the session draft and saving. Async answers are bound to the session, the
+// workflow and a request generation; an older one never lands.
 import dagre from 'dagre'
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage } from '@/lib/api'
+import {
+  automationRefusal,
+  createAutomation,
+  getAutomation,
+  listAutomations,
+  saveWorkflowBundle,
+  updateAutomation,
+  type Automation,
+  type AutomationRefusal,
+} from '@/lib/api/automations'
+import { flowIds, flowWires } from '@/lib/automations/flow'
+import { blankPlan, copyPlan, needsAutomation, planFrom, specFrom, type PathOf, type Plan } from '@/lib/automations/plan'
+import { refusalText } from '@/lib/automations/refusals'
 import {
   createWorkflow,
   createWorkflowVersion,
@@ -79,17 +93,26 @@ export interface StudioDiagnostic {
 interface Snapshot {
   model: ComposedModel
   positions: Record<string, Position>
+  plan: Plan
 }
 
 interface Draft {
   language: WorkflowLanguage
   name: string
+  description?: string
   groupId: string
   text: string
   files: SourceFile[]
   savedText: string
   positions: Record<string, Position>
+  plan?: Plan
+  savedPlan?: string
 }
+
+/** How a save ended: saved, refused with plain words, or sent without an answer (never sent again). */
+export type SaveResult =
+  | { saved: 'tools' | 'workflow' | 'both' | 'starts'; workflowId: string | null; automationId: string | null }
+  | null
 
 /** A tool summary of the catalog as the canvas draws it. */
 export function cardOf(tool: ToolSummary): ToolCard {
@@ -106,19 +129,31 @@ export function cardOf(tool: ToolSummary): ToolCard {
   }
 }
 
-/** Places nodes left to right in columns by their depth, as dagre lays them out. */
-export function autoLayout(ids: readonly string[], edges: ReadonlyArray<{ from: string; to: string }>): Record<string, Position> {
+/** Places nodes left to right in columns by their depth, as dagre lays them out; `heights` makes room for tall cards. */
+export function autoLayout(ids: readonly string[], edges: ReadonlyArray<{ from: string; to: string }>, heights: Record<string, number> = {}): Record<string, Position> {
   const graph = new dagre.graphlib.Graph()
   graph.setGraph({ rankdir: 'LR', nodesep: 40, ranksep: 90, marginx: 20, marginy: 20 })
   graph.setDefaultEdgeLabel(() => ({}))
-  for (const id of ids) graph.setNode(id, { width: NODE_WIDTH, height: NODE_HEIGHT })
+  for (const id of ids) graph.setNode(id, { width: NODE_WIDTH, height: heights[id] ?? NODE_HEIGHT })
   for (const edge of edges) if (ids.includes(edge.from) && ids.includes(edge.to)) graph.setEdge(edge.from, edge.to)
   dagre.layout(graph)
   return Object.fromEntries(ids.map((id) => {
     const placed = graph.node(id)
-    return [id, { x: Math.round((placed?.x ?? 0) - NODE_WIDTH / 2), y: Math.round((placed?.y ?? 0) - NODE_HEIGHT / 2) }]
+    return [id, { x: Math.round((placed?.x ?? 0) - NODE_WIDTH / 2), y: Math.round((placed?.y ?? 0) - (heights[id] ?? NODE_HEIGHT) / 2) }]
   }))
 }
+
+/** Every card of the canvas: the outer level and the tools, with the wires between them. */
+export function graphIds(model: ComposedModel, plan: Plan): string[] {
+  return [...flowIds(plan), ...modelNodeIds(model)]
+}
+
+export function graphWires(model: ComposedModel, plan: Plan): Array<{ from: string; to: string }> {
+  const wires = modelWires(model)
+  return [...wires, ...flowWires(plan, { ids: modelNodeIds(model), wires })]
+}
+
+const planHeights = (plan: Plan) => ({ conditions: 120 + 64 * (plan.conditions.items.length + plan.starts.length) })
 
 export function modelNodeIds(model: ComposedModel): string[] {
   return [...model.inputs.map((input) => input.id), ...model.steps.map((step) => step.id), ...model.outputs.map((output) => output.id)]
@@ -155,12 +190,43 @@ export interface StudioOptions {
   workflowId: () => string | null
   /** The group a new workflow is saved in. */
   groupId: Ref<string>
+  /** A workflow that starts by itself and runs no tools of its own, opened by its own id. */
+  automationId?: () => string | null
+  /** The node that hosts it, when the address says so. */
+  node?: () => string | null
+  /** A workflow to start from a copy of. */
+  copyOf?: () => string | null
+  /** Where scope paths of a bucket point; the page knows the buckets and their nodes. */
+  pathOf?: () => PathOf
+}
+
+/** The node that hosts a workflow's automation: the first realm node whose list of the group has it. */
+async function findHost(groupId: string, workflowId: string, automationId: string, nodes: readonly string[], epoch: number): Promise<string | null> {
+  const found = await Promise.all(nodes.map(async (node) => {
+    try {
+      const page = await listAutomations({ group_id: groupId, workflow_id: workflowId }, await nodeClientReady(node, epoch))
+      return page.items.some((item) => item.automation_id === automationId) ? node : null
+    } catch {
+      return null
+    }
+  }))
+  return found.find((node) => node !== null) ?? null
 }
 
 export function useWorkflowStudio(options: StudioOptions) {
-  const { sessionEpoch, userInfo } = useAruna()
+  const { sessionEpoch, userInfo, realmInfo } = useAruna()
   const language = ref<WorkflowLanguage>('uwe')
-  const name = ref('workflow')
+  const name = ref('')
+  const description = ref('')
+  const plan = shallowRef<Plan>(blankPlan())
+  const savedPlan = ref(JSON.stringify(plan.value))
+  const automation = shallowRef<Automation | null>(null)
+  const host = ref<string | null>(null)
+  /** The version of the own tools the automation runs; null when it runs none yet. */
+  const pinned = ref<number | null>(null)
+  const refusal = shallowRef<AutomationRefusal | null>(null)
+  const unconfirmed = ref(false)
+  const copiedFrom = ref<string | null>(null)
   const workflow = shallowRef<WorkflowSummary | null>(null)
   const baseVersion = ref<string | null>(null)
   const loadState = ref<'loading' | 'ready' | 'error'>('loading')
@@ -193,21 +259,31 @@ export function useWorkflowStudio(options: StudioOptions) {
   let validateAbort: AbortController | null = null
 
   const editable = computed(() => language.value === 'uwe')
-  const draftKey = computed(() => `aruna.workflow.draft:${userInfo.value?.user.user_id ?? ''}:${options.workflowId() ?? 'new'}`)
-  const dirty = computed(() => (editable.value ? text.value !== savedText.value : JSON.stringify(files.value) !== savedFiles.value))
+  const ownId = () => options.workflowId() ?? automation.value?.workflow_id ?? null
+  const draftKey = computed(() => {
+    const id = options.workflowId() ?? (options.automationId?.() ? `a:${options.automationId()}` : options.copyOf?.() ? `copy:${options.copyOf()}` : 'new')
+    return `aruna.workflow.draft:${userInfo.value?.user.user_id ?? ''}:${id}`
+  })
+  const toolsDirty = computed(() => (editable.value ? text.value !== savedText.value : JSON.stringify(files.value) !== savedFiles.value))
+  const planDirty = computed(() => JSON.stringify(plan.value) !== savedPlan.value)
+  const dirty = computed(() => toolsDirty.value || planDirty.value || Boolean(copiedFrom.value && !ownId() && !automation.value))
+  /** Whether the workflow runs tools of its own: steps on the canvas, imported code, or a saved workflow. */
+  const hasTools = computed(() => (editable.value ? model.value.steps.length > 0 : files.value.length > 0 || Boolean(ownId())))
+  /** The node's second object is needed once anything besides one plain Manual trigger is set. */
+  const startsItself = computed(() => Boolean(automation.value) || needsAutomation(plan.value))
   const check = computed(() => checkModel(model.value))
 
   // ── Model and text in step ────────────────────────────────────────────────
 
   function snapshot(): Snapshot {
-    return { model: model.value, positions: positions.value }
+    return { model: model.value, positions: positions.value, plan: plan.value }
   }
 
-  function placeNew(next: ComposedModel) {
-    const ids = modelNodeIds(next)
+  function placeNew(next: ComposedModel, outer: Plan = plan.value) {
+    const ids = graphIds(next, outer)
     const missing = ids.filter((id) => !positions.value[id])
     if (!missing.length) return
-    const laid = autoLayout(ids, modelWires(next))
+    const laid = autoLayout(ids, graphWires(next, outer), planHeights(outer))
     // Nodes the user placed keep their place; only new ones take the layout's.
     positions.value = { ...positions.value, ...Object.fromEntries(missing.map((id) => [id, laid[id]])) }
   }
@@ -224,8 +300,17 @@ export function useWorkflowStudio(options: StudioOptions) {
     void loadCards()
   }
 
+  /** Puts a new outer level in place as one undo step. */
+  function applyPlan(next: Plan) {
+    past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
+    future.value = []
+    plan.value = next
+    placeNew(model.value, next)
+  }
+
   function restore(target: Snapshot) {
     model.value = target.model
+    plan.value = target.plan
     positions.value = target.positions
     text.value = workflowText(target.model)
     syntaxError.value = null
@@ -324,7 +409,7 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   function layout() {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
-    positions.value = autoLayout(modelNodeIds(model.value), modelWires(model.value))
+    positions.value = autoLayout(graphIds(model.value, plan.value), graphWires(model.value, plan.value), planHeights(plan.value))
   }
 
   // ── Tool cards of the steps ───────────────────────────────────────────────
@@ -400,12 +485,15 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   // ── The draft of this browser session ─────────────────────────────────────
 
-  watch([text, files, name, positions], () => {
+  watch([text, files, name, description, positions, plan], () => {
     clearTimeout(draftTimer)
     if (loadState.value !== 'ready') return
     draftTimer = setTimeout(() => {
       writeDraft(draftKey.value, dirty.value
-        ? { language: language.value, name: name.value, groupId: options.groupId.value, text: text.value, files: files.value, savedText: savedText.value, positions: positions.value }
+        ? {
+          language: language.value, name: name.value, description: description.value, groupId: options.groupId.value, text: text.value, files: files.value,
+          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value,
+        }
         : null)
     }, DRAFT_DELAY_MS)
   }, { deep: true })
@@ -413,9 +501,11 @@ export function useWorkflowStudio(options: StudioOptions) {
   // ── Loading ───────────────────────────────────────────────────────────────
 
   // A reload of the same workflow keeps where the user placed its nodes.
-  function reset(fresh: ComposedModel, freshText: string, kept: Record<string, Position> = {}) {
+  function reset(fresh: ComposedModel, freshText: string, kept: Record<string, Position> = {}, outer: Plan = blankPlan()) {
     model.value = fresh
-    const ids = new Set(modelNodeIds(fresh))
+    plan.value = outer
+    savedPlan.value = JSON.stringify(outer)
+    const ids = new Set(graphIds(fresh, outer))
     positions.value = Object.fromEntries(Object.entries(kept).filter(([id]) => ids.has(id)))
     text.value = freshText
     savedText.value = freshText
@@ -434,9 +524,11 @@ export function useWorkflowStudio(options: StudioOptions) {
   function takeDraft() {
     const draft = readDraft(draftKey.value)
     // A draft made against another saved version is not laid over this one.
-    if (!draft || draft.savedText !== savedText.value) return
+    if (!draft || draft.savedText !== savedText.value || (draft.savedPlan ?? savedPlan.value) !== savedPlan.value) return
     language.value = draft.language
     name.value = draft.name
+    description.value = draft.description ?? description.value
+    if (draft.plan) plan.value = draft.plan
     if (!options.groupId.value) options.groupId.value = draft.groupId
     files.value = draft.files
     activeFile.value = draft.files[0]?.path ?? ''
@@ -446,71 +538,183 @@ export function useWorkflowStudio(options: StudioOptions) {
     restoredDraft.value = true
   }
 
+  // The automation of a workflow: its host from the address, or the realm node whose list holds it.
+  async function readAutomation(automationId: string, groupId: string | null, workflowId: string | null, epoch: number): Promise<Automation> {
+    let node = options.node?.() ?? null
+    if (!node && groupId && workflowId) {
+      const nodes = (realmInfo.value?.nodes ?? []).map((entry) => entry.node_id)
+      node = await findHost(groupId, workflowId, automationId, nodes, epoch)
+    }
+    const found = await getAutomation(automationId, await nodeClientReady(node, epoch))
+    host.value = found.host_node || node
+    return found
+  }
+
+  // The tools of one version: the model of `.uwe.yaml`, or imported code with the node's graph of it.
+  async function readTools(workflowId: string, version: string, epoch: number, kept: Record<string, Position>, outer: Plan) {
+    const client = await nodeClientReady(options.node?.() ?? null, epoch)
+    const read = await getWorkflowVersion(workflowId, version, client)
+    if (read.uwe_yaml) {
+      const parsed = readWorkflowText(read.uwe_yaml)
+      return { version: read.version, apply: () => {
+        reset(parsed.model, read.uwe_yaml!, kept, outer)
+        problems.value = parsed.problems
+        syntaxError.value = parsed.syntax ?? null
+        language.value = 'uwe'
+      } }
+    }
+    const graph = await getWorkflowGraph(workflowId, read.version, client)
+    return { version: read.version, apply: () => {
+      reset(blankModel('workflow'), workflowText(blankModel('workflow')), kept, outer)
+      serverGraph.value = graph
+    } }
+  }
+
   async function load() {
     const id = ++loadGeneration
     const epoch = sessionEpoch.value
     const workflowId = options.workflowId()
+    const automationId = options.automationId?.() ?? null
+    const copyOf = options.copyOf?.() ?? null
     const kept = positions.value
+    const current = () => id === loadGeneration && epoch === sessionEpoch.value
     loadState.value = 'loading'
     loadError.value = null
     restoredDraft.value = false
+    refusal.value = null
+    unconfirmed.value = false
     workflow.value = null
+    automation.value = null
+    host.value = null
+    pinned.value = null
     baseVersion.value = null
+    copiedFrom.value = null
     language.value = 'uwe'
     const fresh = blankModel('workflow')
-    name.value = 'workflow'
+    name.value = ''
+    description.value = ''
     reset(fresh, workflowText(fresh))
-    if (!workflowId) {
-      takeDraft()
-      loadState.value = 'ready'
-      return
-    }
     try {
-      const client = await nodeClientReady(null, epoch)
-      const summary = await getWorkflow(workflowId, client)
-      if (id !== loadGeneration || epoch !== sessionEpoch.value) return
+      if (!workflowId && !automationId) {
+        if (copyOf) await loadCopy(copyOf, epoch, current)
+        if (!current()) return
+        takeDraft()
+        loadState.value = 'ready'
+        return
+      }
+      const client = await nodeClientReady(options.node?.() ?? null, epoch)
+      let summary = workflowId ? await getWorkflow(workflowId, client) : null
+      if (!current()) return
+      const linked = automationId ?? summary?.automation_id ?? null
+      const found = linked ? await readAutomation(linked, summary?.group_id ?? null, workflowId, epoch) : null
+      if (!current()) return
+      if (!summary && found?.workflow_id) summary = await getWorkflow(found.workflow_id, client)
+      if (!current()) return
+      const own = summary?.workflow_id ?? null
+      const read = found ? planFrom(found.pending?.spec ?? found.spec, own) : null
+      const outer = read?.plan ?? blankPlan()
       workflow.value = summary
-      name.value = summary.name
-      language.value = summary.language
-      if (!options.groupId.value) options.groupId.value = summary.group_id
-      if (summary.latest_version) {
-        const version = await getWorkflowVersion(workflowId, summary.latest_version, client)
-        if (id !== loadGeneration || epoch !== sessionEpoch.value) return
-        baseVersion.value = version.version
-        if (version.uwe_yaml) {
-          const read = readWorkflowText(version.uwe_yaml)
-          reset(read.model, version.uwe_yaml, kept)
-          problems.value = read.problems
-          syntaxError.value = read.syntax ?? null
-          language.value = 'uwe'
-        } else {
-          // Imported code lives in its source; its graph is shown, not edited here.
-          const graph = await getWorkflowGraph(workflowId, version.version, client)
-          if (id !== loadGeneration || epoch !== sessionEpoch.value) return
-          serverGraph.value = graph
-        }
+      automation.value = found
+      pinned.value = read?.pinned ?? null
+      name.value = found?.name ?? summary?.name ?? ''
+      description.value = found?.description ?? summary?.description ?? ''
+      language.value = summary?.language ?? 'uwe'
+      if (!options.groupId.value) options.groupId.value = found?.group_id ?? summary?.group_id ?? ''
+      const version = pinned.value !== null ? String(pinned.value) : summary?.latest_version ?? null
+      if (summary && version) {
+        const tools = await readTools(summary.workflow_id, version, epoch, kept, outer)
+        if (!current()) return
+        tools.apply()
+        baseVersion.value = tools.version
+      } else {
+        reset(fresh, workflowText(fresh), kept, outer)
       }
       takeDraft()
       loadState.value = 'ready'
       void loadCards()
     } catch (cause) {
       if (id !== loadGeneration) return
-      loadError.value = apiErrorMessage(cause)
+      const refused = automationRefusal(cause)
+      loadError.value = refused ? refusalText(refused, 'workflow') : apiErrorMessage(cause)
       loadState.value = 'error'
     }
   }
 
-  watch([options.workflowId, sessionEpoch], () => void load(), { immediate: true })
+  // A copy keeps the tools, conditions, steps and limits; it starts with Manual and nobody approved it.
+  async function loadCopy(sourceId: string, epoch: number, current: () => boolean) {
+    const client = await nodeClientReady(options.node?.() ?? null, epoch)
+    const summary = await getWorkflow(sourceId, client)
+    if (!current()) return
+    const found = summary.automation_id ? await readAutomation(summary.automation_id, summary.group_id, sourceId, epoch).catch(() => null) : null
+    if (!current()) return
+    const read = found ? planFrom(found.pending?.spec ?? found.spec, sourceId) : null
+    const outer = read ? copyPlan(read.plan) : blankPlan()
+    host.value = null
+    const version = read?.pinned != null ? String(read.pinned) : summary.latest_version ?? null
+    if (version) {
+      const versionRead = await getWorkflowVersion(sourceId, version, client)
+      if (!current()) return
+      if (versionRead.uwe_yaml) {
+        const parsed = readWorkflowText(versionRead.uwe_yaml)
+        reset(parsed.model, workflowText(blankModel('workflow')), {}, blankPlan())
+        text.value = workflowText(parsed.model)
+        problems.value = parsed.problems
+      }
+    }
+    // The node answers no file contents of imported code, so such a copy starts without tools.
+    language.value = 'uwe'
+    plan.value = outer
+    placeNew(model.value, outer)
+    copiedFrom.value = found?.name ?? summary.name
+  }
+
+  watch([options.workflowId, () => options.automationId?.(), () => options.copyOf?.(), sessionEpoch], () => void load(), { immediate: true })
 
   // ── Saving ────────────────────────────────────────────────────────────────
 
-  /** Saves a version once; an unknown outcome is never sent again by itself. Answers the new workflow id. */
-  async function save(message?: string): Promise<string | null> {
+  function failed(cause: unknown, epoch: number) {
+    if (epoch !== sessionEpoch.value) return
+    const refused = automationRefusal(cause)
+    // No answer of the node: the save may have happened, so it is never sent again by itself.
+    if (!refused) {
+      unconfirmed.value = true
+      saveError.value = 'The node did not answer, so this save is not confirmed. Look again before you save once more.'
+      return
+    }
+    refusal.value = refused
+    saveError.value = refused.kind === 'stale'
+      ? 'Someone changed this workflow since you opened it. Nothing was saved. Load the saved version to see their change.'
+      : refusalText(refused, 'workflow')
+  }
+
+  /** The source of the tools as a save sends it. */
+  function source() {
+    return editable.value
+      ? { uwe_yaml: text.value }
+      : { upload: { files: files.value, entrypoint: files.value[0]?.path ?? ENTRYPOINTS[language.value] } }
+  }
+
+  function settleSaved(sentText: string, sentFiles: string, version: string | null) {
+    savedText.value = sentText
+    savedFiles.value = sentFiles
+    if (version) baseVersion.value = version
+    copiedFrom.value = null
+    writeDraft(draftKey.value, null)
+  }
+
+  /**
+   * Saves once; an unknown outcome is never sent again by itself. Without anything but one plain
+   * Manual trigger the tools are saved as a version, as before. Otherwise the tools and the outer
+   * level are saved in one call (both or neither), or the outer level alone when there are no tools.
+   */
+  async function save(message?: string): Promise<SaveResult> {
     if (saving.value) return null
     const epoch = sessionEpoch.value
-    const workflowId = options.workflowId()
+    const workflowId = ownId()
     saving.value = true
     saveError.value = null
+    refusal.value = null
+    unconfirmed.value = false
     // The name of a new composed workflow is its `name` in the YAML too.
     const wanted = name.value.trim()
     if (editable.value && !workflowId && wanted && model.value.name !== wanted) {
@@ -519,26 +723,103 @@ export function useWorkflowStudio(options: StudioOptions) {
     }
     const sentText = text.value
     const sentFiles = JSON.stringify(files.value)
-    const source = editable.value
-      ? { uwe_yaml: sentText }
-      : { upload: { files: files.value, entrypoint: files.value[0]?.path ?? ENTRYPOINTS[language.value] } }
+    const sentPlan = plan.value
     try {
-      const client = await nodeClientReady(null, epoch)
-      const created = workflowId
-        ? await createWorkflowVersion(workflowId, { ...source, ...(message ? { message } : {}) }, client)
-        : await createWorkflow({ group_id: options.groupId.value, name: name.value.trim() || 'workflow', language: language.value, ...source }, client)
+      const stored = automation.value
+      const tools = hasTools.value
+      // A change to the tools alone keeps what a workflow that starts by itself runs until it is moved.
+      const toolsOnly = Boolean(stored && workflowId && toolsDirty.value && !planDirty.value)
+      if (!startsItself.value || toolsOnly) {
+        const client = await nodeClientReady(options.node?.() ?? null, epoch)
+        const created = workflowId
+          ? await createWorkflowVersion(workflowId, { ...source(), ...(message ? { message } : {}) }, client)
+          : await createWorkflow({ group_id: options.groupId.value, name: wanted || 'workflow', ...(description.value.trim() ? { description: description.value.trim() } : {}), language: language.value, ...source() }, client)
+        if (epoch !== sessionEpoch.value) return null
+        settleSaved(sentText, sentFiles, created.version)
+        return { saved: toolsOnly ? 'tools' : 'workflow', workflowId: created.workflow_id, automationId: stored?.automation_id ?? null }
+      }
+      const client = await nodeClientReady(host.value ?? options.node?.() ?? null, epoch)
+      const sendTools = tools && (toolsDirty.value || !workflowId)
+      const spec = specFrom(sentPlan, {
+        ownWorkflow: workflowId,
+        ownVersion: sendTools ? (pinned.value ?? 0) : sentPlan.own.version ?? pinned.value ?? Number(baseVersion.value ?? 0),
+        hasOwn: tools,
+        pathOf: options.pathOf?.() ?? (() => null),
+        kept: stored ? { metadata: stored.spec.scope.metadata, secrets: stored.spec.scope.secrets } : undefined,
+      })
+      const identity = { name: wanted, description: description.value.trim() }
+      if (!tools) {
+        const answer = stored
+          ? await updateAutomation(stored.automation_id, { expected_revision: stored.revision, ...identity, spec }, client)
+          : await createAutomation({ group_id: options.groupId.value, ...identity, spec }, client)
+        if (epoch !== sessionEpoch.value) return null
+        takeAnswer(answer, null)
+        settleSaved(sentText, sentFiles, null)
+        return { saved: 'starts', workflowId: null, automationId: answer.automation_id }
+      }
+      const answer = await saveWorkflowBundle({
+        group_id: options.groupId.value,
+        workflow: {
+          ...(workflowId ? { workflow_id: workflowId } : { name: wanted, description: identity.description || null, language: language.value }),
+          ...(message ? { message } : {}),
+          ...(sendTools ? { source: source() } : {}),
+        },
+        automation: { ...(stored ? { automation_id: stored.automation_id, expected_revision: stored.revision } : {}), ...identity, spec, pin_version: true },
+      }, client)
       if (epoch !== sessionEpoch.value) return null
-      savedText.value = sentText
-      savedFiles.value = sentFiles
-      baseVersion.value = created.version
-      writeDraft(draftKey.value, null)
-      return created.workflow_id
+      workflow.value = { ...answer.workflow }
+      takeAnswer(answer.automation, answer.workflow.workflow_id)
+      settleSaved(sentText, sentFiles, answer.version?.version ?? null)
+      return { saved: 'both', workflowId: answer.workflow.workflow_id, automationId: answer.automation.automation_id }
     } catch (cause) {
-      if (epoch === sessionEpoch.value) saveError.value = apiErrorMessage(cause)
+      failed(cause, epoch)
       return null
     } finally {
       saving.value = false
     }
+  }
+
+  /** Keeps the node's answer: its revision is the next expected one, its spec the saved plan. */
+  function takeAnswer(answer: Automation, workflowId: string | null) {
+    automation.value = answer
+    host.value = answer.host_node || host.value
+    const read = planFrom(answer.pending?.spec ?? answer.spec, workflowId ?? answer.workflow_id)
+    pinned.value = read.pinned
+    const kept = positions.value
+    plan.value = read.plan
+    savedPlan.value = JSON.stringify(read.plan)
+    positions.value = kept
+    placeNew(model.value, read.plan)
+  }
+
+  /** Shows the newest version of the tools and lets the outer level run it; saving that waits for approval. */
+  async function useNewest() {
+    const workflowId = ownId()
+    const latest = workflow.value?.latest_version
+    if (!workflowId || !latest) return
+    const epoch = sessionEpoch.value
+    const id = ++loadGeneration
+    try {
+      const tools = await readTools(workflowId, latest, epoch, positions.value, plan.value)
+      if (id !== loadGeneration || epoch !== sessionEpoch.value) return
+      const outer = plan.value
+      tools.apply()
+      baseVersion.value = tools.version
+      savedPlan.value = JSON.stringify(outer)
+      plan.value = { ...outer, own: { ...outer.own, version: Number(latest) } }
+      void loadCards()
+    } catch (cause) {
+      if (id === loadGeneration) saveError.value = apiErrorMessage(cause)
+    }
+  }
+
+  /** A pause, resume, request or decision answered elsewhere on the page: keep its record. */
+  function keepAutomation(answer: Automation) {
+    if (answer.automation_id !== automation.value?.automation_id) return
+    const editing = planDirty.value
+    automation.value = answer
+    // Unsaved edits stay; the next save then meets the newer revision.
+    if (!editing) takeAnswer(answer, ownId())
   }
 
   /** Forgets the unsaved changes of this session. */
@@ -596,6 +877,21 @@ export function useWorkflowStudio(options: StudioOptions) {
   return {
     language,
     name,
+    description,
+    plan,
+    automation,
+    host,
+    pinned,
+    refusal,
+    unconfirmed,
+    copiedFrom,
+    hasTools,
+    startsItself,
+    toolsDirty,
+    planDirty,
+    applyPlan,
+    keepAutomation,
+    useNewest,
     workflow,
     baseVersion,
     loadState,

@@ -30,6 +30,8 @@ export interface OwnRun {
   output_prefix: string
   values_json: string
   provenance_crate: boolean
+  /** The version of the tools it runs; absent until a saved workflow pins one. */
+  version?: number
 }
 
 export interface Plan {
@@ -76,7 +78,10 @@ export function planFrom(spec: AutomationSpec, ownWorkflow: string | null): { pl
     return next
   })
   const ownRun: OwnRun = own?.kind === 'run'
-    ? { name: own.name, needs: own.needs ?? [], when: own.when ?? 'passed', output_bucket: own.output_bucket ?? '', output_prefix: own.output_prefix ?? '', values_json: own.values_json ?? '{}', provenance_crate: own.provenance_crate ?? false }
+    ? {
+      name: own.name, needs: own.needs ?? [], when: own.when ?? 'passed', output_bucket: own.output_bucket ?? '', output_prefix: own.output_prefix ?? '',
+      values_json: own.values_json ?? '{}', provenance_crate: own.provenance_crate ?? false, version: own.version,
+    }
     : blankOwn()
   const limits = spec.scope.limits ?? {}
   return {
@@ -130,7 +135,7 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   const map = (name: string) => rename(name, OWN, ownName)
   const stages: AutomationStage[] = []
   if (context.hasOwn) {
-    const { name, needs, when, ...run } = plan.own
+    const { name, needs, when, version: _version, ...run } = plan.own
     stages.push({ name, needs: [...needs], when, kind: 'run', workflow_id: context.ownWorkflow ?? NEW_WORKFLOW, version: context.ownWorkflow ? context.ownVersion : 0, secrets: {}, ...run })
   }
   for (const stage of plan.stages) {

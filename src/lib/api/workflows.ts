@@ -48,6 +48,8 @@ export interface WorkflowSummary {
   created_by?: string | null
   /** Whether the caller may edit, version and delete it; the node decides. */
   can_write?: boolean
+  /** The workflow that starts by itself and runs this one, when there is one. */
+  automation_id?: string | null
 }
 
 export interface WorkflowListQuery {
