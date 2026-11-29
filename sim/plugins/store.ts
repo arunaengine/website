@@ -1,6 +1,7 @@
 // The plugins of the simulated realm: published versions with the manifest the node reads from each
 // artifact, installs in groups, their runs, work and event delivery, and the group secrets slots bind.
 import type { InstallSummary, InstallView, RunView, WorkView } from '../../src/lib/api/plugins'
+import { datasetStore } from '../datasets/store'
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
 
@@ -118,14 +119,17 @@ function seedPlugins(state: SimState): PluginWorld {
   const qc: Install = { ...base, id: id(world.epochMs - 20 * DAY_MS, 'fastq'), plugin: 'fastq-qc', digest: digestOf('fastq-qc', '0.4.0'), state: 'blocked', settings: { min_quality: 28 }, revision: 7, activeSinceMs: world.epochMs - 20 * DAY_MS }
   const states = ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'failed', 'succeeded', 'succeeded', 'succeeded', 'needs-attention', 'succeeded', 'succeeded', 'cancelled', 'succeeded', 'running', 'queued'] as const
   const lena = person('Lena Fischer')
+  // The run that needs attention names a dataset the catalog holds; the others name removed ones.
+  const kept = [...datasetStore(state).documents.values()].find((document) => document.groupId === plant.id)
   const runs: PluginWorld['runs'] = states.map((runState, index) => {
     const created = world.epochMs - (states.length - index) * 7 * 3_600_000
     const manual = index === 9
     const done = runState !== 'running' && runState !== 'queued'
+    const dataset = runState === 'needs-attention' && kept ? kept.id : makeUlid(created, state.seed, 'ds', index)
     return {
       id: makeUlid(created, state.seed, 'plugin-run', index), install: announcer.id, state: runState, handler: manual ? 'manual' : 'on_dataset', trigger: manual ? 'manual' : 'event',
       started_by: manual ? lena : null, input: manual ? '{"dataset":"01JD3XQ7M2V8K4R6T9B1N5H0PC"}' : null, occurrence_ms: null,
-      event: manual ? null : { kind: 'dataset_created', path: `/${world.realmId}/g/${plant.id}/meta/datasets/${makeUlid(created, state.seed, 'ds', index)}`, resource: makeUlid(created, state.seed, 'ds', index), revision: makeUlid(created, state.seed, 'ev', index), source: `dataset_created/${makeUlid(created, state.seed, 'src', index)}`, actor: [lena, jonas][index % 2]! },
+      event: manual ? null : { kind: 'dataset_created', path: `/${world.realmId}/g/${plant.id}/meta/datasets/${dataset}`, resource: dataset, revision: makeUlid(created, state.seed, 'ev', index), source: `dataset_created/${makeUlid(created, state.seed, 'src', index)}`, actor: [lena, jonas][index % 2]! },
       delivery_id: null, revision: index < 6 ? 2 : 3, attempts: runState === 'failed' ? 3 : runState === 'queued' ? 0 : 1, due_ms: created, created_ms: created, finished_ms: done ? created + 240_000 : null,
       message: runState === 'failed' ? 'the catalog answered 502 three times' : runState === 'needs-attention' ? 'the catalog call timed out after the request was sent; it may have arrived' : runState === 'cancelled' ? 'canceled when the install was paused' : null,
       output: runState === 'succeeded' ? '{"announced":true}' : null, log: [],

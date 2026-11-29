@@ -14,6 +14,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import StatePill from './StatePill.vue'
 import { pluginClient, useLoaded, usePersonName } from './usePlugins'
 import { sessionEpoch } from '@/composables/aruna/state'
+import { useAruna } from '@/composables/useAruna'
 import { ApiError } from '@/lib/api/client'
 import { readRun, resolveRun, retryRun, type RunView } from '@/lib/api/plugins'
 import { refusalText, runState, triggerWord, uncertain } from '@/lib/plugins/words'
@@ -45,9 +46,20 @@ const facts = computed(() => {
     { label: 'Install revision', value: String(found.revision) },
     { label: 'Started by', value: found.trigger === 'manual' ? personName(found.started_by) : triggerWord(found.event?.kind ?? found.trigger) },
   ]
-  if (found.event) rows.push({ key: 'resource', label: 'Resource', value: truncateMiddle(found.event.resource, 8, 6), mono: true }, { label: 'Changed by', value: personName(found.event.actor) })
+  if (found.event) rows.push({ key: 'resource', label: 'Resource', value: truncateMiddle(found.event.resource, 8, 6) }, { label: 'Changed by', value: personName(found.event.actor) })
   return rows
 })
+
+// A dataset event names its dataset by title once the catalog has it; any other resource keeps its ID.
+const { getMetadataItem, toMetadataDoc } = useAruna()
+const resourceName = ref<string | null>(null)
+watch(() => run.value?.event, async (event) => {
+  resourceName.value = null
+  if (!event?.kind.startsWith('dataset_') || !event.resource) return
+  const epoch = sessionEpoch.value
+  const title = await getMetadataItem(event.resource).then((item) => toMetadataDoc(item).title || null, () => null)
+  if (epoch === sessionEpoch.value && run.value?.event?.resource === event.resource) resourceName.value = title
+}, { immediate: true })
 const log = computed(() => (run.value?.log ?? []).map((line) => `${formatDateTime(line.at_ms)}  ${line.level.toUpperCase()}  ${line.message}`).join('\n'))
 
 async function resolve(done: boolean) {
@@ -103,6 +115,10 @@ async function retry() {
       <div><StatePill :word="runState(run.state)" /></div>
       <DetailList :items="facts" class="lg:grid-cols-3">
         <template #id><span :title="run.id">{{ truncateMiddle(run.id, 8, 6) }}</span><CopyButton :value="run.id" label="Copy the run ID" class="ml-1" /></template>
+        <template #resource="{ item }">
+          <span v-if="resourceName" class="block">{{ resourceName }}</span>
+          <span :class="resourceName ? 'font-mono text-xs text-muted-foreground' : 'font-mono text-[12.5px]'" :title="run.event?.resource">{{ item.value }}</span>
+        </template>
       </DetailList>
       <Notice v-if="run.message" :tone="run.state === 'succeeded' ? 'info' : 'warning'">{{ run.message }}</Notice>
       <section v-if="run.input" class="space-y-1.5" aria-label="Input">
@@ -122,8 +138,8 @@ async function retry() {
       <Notice v-if="unconfirmed" tone="warning" title="Not confirmed">The node did not confirm the {{ unconfirmed === 'retry' ? 'retry' : 'decision' }}. Nothing is sent again by itself; read the runs to see where it stands.</Notice>
     </div>
     <template #footer>
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <span v-if="run?.state === 'needs-attention' && !unconfirmed" class="mr-auto text-xs text-muted-foreground">The plugin cannot tell whether its effects happened. Check, then say what you found.</span>
+      <p v-if="run?.state === 'needs-attention' && !unconfirmed" class="mb-2 text-xs text-muted-foreground">The plugin cannot tell whether its effects happened. Check, then say what you found.</p>
+      <div class="flex items-center justify-end gap-2">
         <Button variant="outline" size="sm" @click="emit('update:open', false)">Close</Button>
         <template v-if="run?.state === 'needs-attention' && !unconfirmed">
           <Button variant="outline" size="sm" :disabled="busy !== null" @click="resolve(false)"><Spinner v-if="busy === false" class="size-3.5" /> It did not happen</Button>
