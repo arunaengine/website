@@ -80,6 +80,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', { 'data-pager': props.total }) })),
   '@/components/compute/FilterMenu.vue': moduleDefault(FilterMenuStub),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
@@ -399,7 +400,7 @@ describe('workflow runs in the run list', () => {
     await flush()
 
     expect(nodeClientReady.mock.calls.map(([nodeId]) => nodeId)).toEqual([null, 'node-2'])
-    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('Workflow run, wf-1@3')
+    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('Workflow run, version 3')
     await click(chip(mounted.root, 'Workflows 2'))
     expect(rows(mounted.root).join(' ')).toContain('Align reads')
     expect(rows(mounted.root).join(' ')).not.toContain('qc-sample42')
@@ -474,6 +475,54 @@ describe('workflow runs in the run list', () => {
     listWorkflowRuns.mockClear()
     await click(element(mounted.root, (node) => content(node) === 'Retry' && typeof node.props.onClick === 'function'))
     expect(listWorkflowRuns).toHaveBeenCalled()
+    mounted.app.unmount()
+  })
+
+  it('narrows the list to the runs of one workflow and leaves tool runs out then', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded'), { ...workflowRun('W3', 'Count genes', 'failed'), workflow_id: 'wf-2' }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    await click(chip(mounted.root, 'Count genes 1'))
+    const shown = rows(mounted.root).join(' ')
+    expect(shown).toContain('Count genes')
+    expect(shown).not.toContain('Align reads')
+    expect(shown).not.toContain('qc-sample42')
+    mounted.app.unmount()
+  })
+
+  it('offers Run again on an ended workflow run the caller may repeat, and it opens the launch page', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => ({
+      items: client.baseUrl.includes('node-2')
+        ? [workflowRun('W2', 'Align far reads', 'failed'), workflowRun('W4', 'Still aligning', 'running'), { ...workflowRun('W5', 'Read only', 'succeeded'), writable: false }]
+        : [],
+    }))
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    const again = (name: string) => {
+      const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined && content(node).includes(name))
+      return nodes(row).find((node) => node.props['aria-label'] === 'Run again')
+    }
+    expect(again('Still aligning')).toBeUndefined()
+    expect(again('Read only')).toBeUndefined()
+    await bubbleClick(again('Align far reads')!)
+    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'W2', node: 'node-2' } })
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('pages a list of more than ten runs with the Data-style pager', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: Array.from({ length: 12 }, (_, index) => workflowRun(`W${index}`, `Run ${index}`, 'succeeded')) })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(nodes(mounted.root).some((node) => node.props['data-pager'] === 14)).toBe(true)
+    expect(nodes(mounted.root).filter((node) => node.tag === 'tr' && (node.props['data-workflow-run'] !== undefined || typeof node.props.onClick === 'function')).length).toBe(10)
     mounted.app.unmount()
   })
 

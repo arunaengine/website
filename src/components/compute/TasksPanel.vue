@@ -11,6 +11,7 @@ import KindTile from '@/components/compute/KindTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
@@ -32,7 +33,7 @@ import { sessionRuntimeById } from '@/lib/notebook/runtimes'
 import { isDesktop } from '@/lib/desktop'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
-import { isActiveRun, runStateLabel } from '@/lib/workflows/runState'
+import { isActiveRun, isFinishedRun, runStateLabel } from '@/lib/workflows/runState'
 import { STATE_WORDS } from '@/lib/terms'
 import {
   TES_GROUP_TAG,
@@ -178,6 +179,8 @@ const query = ref('')
 const visibleTasks = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
   const text = query.value.trim().toLowerCase()
+  // A chosen workflow narrows the list to its runs; tool runs and sessions belong to none.
+  if (workflowIds.value.length) return []
   return placedTasks.value.filter((task) =>
     (!groups.length || groups.some((group) => inGroup(task, group)))
     && (!kinds.value.length || kinds.value.includes(kindOf(task)))
@@ -210,12 +213,23 @@ const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<string[]>([])
 const workflowTruncated = ref<string[]>([])
 const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => place.value === 'all' || Boolean(run.local_only) === (place.value === 'local')))
+const workflowIds = ref<string[]>([])
+const workflowOptions = computed(() => {
+  const found = new Map<string, { value: string; label: string; count: number }>()
+  for (const run of placedWorkflowRuns.value) {
+    const entry = found.get(run.workflow_id) ?? { value: run.workflow_id, label: run.workflow_name || run.workflow_id, count: 0 }
+    entry.count++
+    found.set(run.workflow_id, entry)
+  }
+  return [...found.values()].sort((left, right) => left.label.localeCompare(right.label))
+})
 const visibleWorkflowRuns = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
   const text = query.value.trim().toLowerCase()
   return placedWorkflowRuns.value.filter((run) =>
     (!groups.length || groups.some((group) => WORKFLOW_GROUP_STATES[group].includes(run.state)))
     && (!kinds.value.length || kinds.value.includes('workflow'))
+    && (!workflowIds.value.length || workflowIds.value.includes(run.workflow_id))
     && (!text || [run.workflow_name, run.run_id, run.workflow_id].some((value) => value?.toLowerCase().includes(text))))
 })
 
@@ -247,6 +261,11 @@ function openWorkflowRun(run: WorkflowRun & { holder: string | null }) {
     query: { ...(run.holder ? { node: run.holder } : {}), ...(run.local_only ? { place: 'local' } : {}) },
   })
 }
+// Run again fills the launch page from the run; nothing starts from the list itself.
+const mayRunAgain = (run: WorkflowRun) => isFinishedRun(run.state) && run.writable !== false && !run.local_only
+function runAgain(run: WorkflowRun & { holder: string | null }) {
+  void router.push({ name: 'workflow-launch', params: { workflowId: run.workflow_id }, query: { again: run.run_id, ...(run.holder ? { node: run.holder } : {}) } })
+}
 function workflowDuration(run: WorkflowRun): string {
   const start = run.created_at ? Date.parse(run.created_at) : NaN
   const end = run.finished_at ? Date.parse(run.finished_at) : isActiveRun(run.state) ? Date.now() : NaN
@@ -259,10 +278,20 @@ const rows = computed(() => [
   ...visibleTasks.value.map((task) => ({ key: `tes:${task.id || task.name}`, created: task.creation_time ?? '', tes: [task], workflow: [] as Array<WorkflowRun & { holder: string | null }> })),
   ...visibleWorkflowRuns.value.map((run) => ({ key: `workflow:${run.run_id}`, created: run.created_at ?? '', tes: [] as TesTask[], workflow: [run] })),
 ].sort((a, b) => b.created.localeCompare(a.created)))
+const page = ref(1)
+const pageSize = ref(10)
+const pagedRows = computed(() => (rows.value.length > 10 ? rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value) : rows.value))
+watch([query, kinds, stateGroups, workflowIds, place], () => (page.value = 1))
+// A page that emptied after a refresh falls back to the last page that still has rows.
+watch(() => rows.value.length, (count) => {
+  const last = Math.max(1, Math.ceil(count / pageSize.value))
+  if (page.value > last) page.value = last
+})
 function clearFilters() {
   query.value = ''
   kinds.value = []
   stateGroups.value = []
+  workflowIds.value = []
 }
 // What a row says under its name: the kind and the tool or notebook runtime.
 function kindLine(task: TesTask): string {
@@ -662,6 +691,7 @@ onUnmounted(() => {
             <span class="h-4 w-px bg-border" aria-hidden="true" />
           </template>
           <FilterMenu v-model="kinds" label="Kind" :options="kindOptions" />
+          <FilterMenu v-if="workflowOptions.length" v-model="workflowIds" label="Workflow" :options="workflowOptions" />
           <FilterMenu v-model="stateGroups" label="State" :options="stateOptions" />
         </div>
       </template>
@@ -703,7 +733,7 @@ onUnmounted(() => {
             </tr>
           </thead>
           <tbody>
-            <template v-for="row in rows" :key="row.key">
+            <template v-for="row in pagedRows" :key="row.key">
             <tr
               v-for="task in row.tes"
               :key="task.id || task.name"
@@ -779,7 +809,7 @@ onUnmounted(() => {
               </td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
-                <span class="mt-1 block truncate text-xs text-muted-foreground">{{ KIND_META.workflow.label }}, {{ run.workflow_id }}@{{ run.version }}</span>
+                <span class="mt-1 block truncate text-xs text-muted-foreground">{{ KIND_META.workflow.label }}, version {{ run.version }}</span>
               </td>
               <td class="whitespace-nowrap"><StatusPill :state="runStateLabel(run.state)" /></td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
@@ -791,7 +821,10 @@ onUnmounted(() => {
               </td>
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ workflowDuration(run) || '-' }}</td>
               <td class="w-10 pr-4 sm:w-28">
-                <span class="flex items-center justify-end"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+                <span class="flex items-center justify-end gap-1">
+                  <IconButton v-if="mayRunAgain(run)" label="Run again" class="hidden sm:inline-flex" @click.stop="runAgain(run)"><RotateCcw class="h-4 w-4" /></IconButton>
+                  <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </span>
               </td>
             </tr>
             </template>
@@ -801,7 +834,8 @@ onUnmounted(() => {
 
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          <span>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length }} {{ placedTasks.length + placedWorkflowRuns.length === 1 ? 'run' : 'runs' }}</span>
+          <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <span v-else>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length }} {{ placedTasks.length + placedWorkflowRuns.length === 1 ? 'run' : 'runs' }}</span>
           <Button v-if="moreListed" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>
