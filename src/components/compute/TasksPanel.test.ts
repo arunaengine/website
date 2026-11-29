@@ -11,6 +11,7 @@ import * as Terms from '@/lib/terms'
 import * as Utils from '@/lib/utils'
 import * as RunState from '@/lib/workflows/runState'
 import * as Builds from '@/lib/applets/builds'
+import * as Monitor from '@/components/workbench/monitor'
 import { bubbleClick, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 
 const desktopMode = ref(true)
@@ -132,6 +133,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/lib/api/workflows': { listWorkflowRuns },
   '@/lib/workflows/runState': RunState,
   '@/lib/applets/builds': Builds,
+  '@/components/workbench/monitor': Monitor,
   '@/components/compute/starts/started': {
     useHostedStarts: (groupId: { value: string }) => ({ items: computed(() => (groupId.value ? startItems.value : [])), failed: startsFailed, truncated: ref([]), loaded: ref(true), reload: reloadStarts }),
   },

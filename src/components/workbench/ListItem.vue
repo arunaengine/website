@@ -11,7 +11,7 @@ import WorkflowActions from '@/components/compute/starts/WorkflowActions.vue'
 import AppletActions from '@/components/applets/AppletActions.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import { useStartAccess } from '@/components/compute/starts/access'
-import { isFinishedRun } from '@/lib/workflows/runState'
+import { againRun, useWorkflowStarts } from './monitor'
 import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
 import { columnWriter } from './element'
 import type { Fields, Naming, Row } from './expression'
@@ -22,6 +22,7 @@ const emit = defineEmits<{ details: [id: string, nodeId: string | null]; preview
 
 const router = useRouter()
 const starts = useStartAccess()
+const workflowStarts = useWorkflowStarts()
 const applets = useAppletAccess()
 
 const text = (field: string) => (props.row[field] === null || props.row[field] === undefined ? '' : String(props.row[field]))
@@ -84,7 +85,7 @@ const size = computed(() => (props.thing?.kind === 'file' && typeof props.row.si
 const again = computed<RouteLocationRaw | null>(() => {
   const thing = props.thing
   if (thing?.kind === 'task' && !session.value && ['Completed', 'Failed', 'Canceled'].includes(state.value)) return { name: 'compute-new', query: { rerun: thing.id } }
-  if (thing?.kind === 'run' && isFinishedRun(thing.run.state) && thing.run.writable !== false && !thing.run.local_only) return { name: 'workflow-launch', params: { workflowId: thing.run.workflow_id }, query: { again: thing.run.run_id, ...(thing.nodeId ? { node: thing.nodeId } : {}) } }
+  if (thing?.kind === 'run') return againRun(thing.run, thing.nodeId, workflowStarts.value)
   return null
 })
 </script>
@@ -115,6 +116,7 @@ const again = computed<RouteLocationRaw | null>(() => {
       :features="starts.features(thing.automation.group_id, thing.automation.host_node)"
       :busy="false"
       :changes="false"
+      :starts="workflowStarts"
     />
     <AppletActions
       v-else-if="thing?.kind === 'applet'"

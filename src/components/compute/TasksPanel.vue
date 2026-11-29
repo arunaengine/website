@@ -44,8 +44,9 @@ import { progressText, startGroup } from '@/lib/automations/listing'
 import { againLead } from '@/lib/automations/starting'
 import { runEnded, runState } from '@/lib/automations/states'
 import { startedText } from '@/lib/automations/words'
-import { isActiveRun, isFinishedRun, runStateLabel } from '@/lib/workflows/runState'
+import { isActiveRun, runStateLabel } from '@/lib/workflows/runState'
 import { appletBuild, buildTitle, BUILD_KIND } from '@/lib/applets/builds'
+import { againRun } from '@/components/workbench/monitor'
 import { STATE_WORDS } from '@/lib/terms'
 import {
   TES_GROUP_TAG,
@@ -305,6 +306,7 @@ function startDuration(run: HeldStart): string {
 // cannot go or is not known yet, such as a start made by an event, whose kept events the list does not read.
 const startAccess = useStartAccess()
 function againOf(run: HeldStart) {
+  if (!props.workflows) return null
   const automation = hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id) ?? null
   if (!automation) return null
   const lead = againLead(run, automation, null, startAccess.access(run.group_id), startAccess.features(run.group_id, automation.host_node), '')
@@ -375,7 +377,7 @@ function openWorkflowRun(run: WorkflowRun & { holder: string | null }) {
   })
 }
 // Run again fills the launch page from the run; nothing starts from the list itself.
-const mayRunAgain = (run: WorkflowRun) => Boolean(props.workflows) && isFinishedRun(run.state) && run.writable !== false && !run.local_only
+const mayRunAgain = (run: WorkflowRun) => againRun(run, null, Boolean(props.workflows)) !== null
 function runAgain(run: WorkflowRun & { holder: string | null }) {
   void router.push({ name: 'workflow-launch', params: { workflowId: run.workflow_id }, query: { again: run.run_id, ...(run.holder ? { node: run.holder } : {}) } })
 }

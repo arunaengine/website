@@ -19,7 +19,8 @@ import { waitingFor } from '@/lib/automations/states'
 import { Ellipsis, List, Pause, Pencil, Play, Radio, Trash2 } from '@lucide/vue'
 
 // `changes` false leaves out Review, Pause, Resume and Delete, for a list that only reads the workflow.
-const props = withDefaults(defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean; changes?: boolean }>(), { changes: true })
+// `starts` false (workflows off for the group or hidden by the person) leaves out Run.
+const props = withDefaults(defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean; changes?: boolean; starts?: boolean }>(), { changes: true, starts: true })
 const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'): void; (e: 'reviewed', said: { ok: boolean; text: string } | null): void }>()
 
 const node = computed(() => ({ node: props.automation.host_node }))
@@ -30,6 +31,7 @@ const resumable = computed(() => props.changes && mayResume(props.automation, pr
 const editable = computed(() => props.changes && (props.workflow?.can_write ?? props.access.write === true))
 // Run opens a launch page by the one rule of every page; a row says no why, it leaves Run out.
 const run = computed(() => {
+  if (!props.starts) return null
   const lead = runLead(props.automation, props.access, props.features, '')
   return lead && lead.kind !== 'why' ? lead.to : null
 })

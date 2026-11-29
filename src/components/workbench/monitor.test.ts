@@ -20,7 +20,7 @@ vi.mock('@/lib/config', async (original) => ({ ...(await original<typeof import(
 vi.mock('@/lib/api/workflows', async (original) => ({ ...(await original<typeof import('@/lib/api/workflows')>()), listWorkflowRuns: (...args: unknown[]) => listWorkflowRuns(...args) }))
 vi.mock('@/lib/poll', () => ({ follow: () => () => {}, onWake: () => () => {} }))
 
-const { clearProgress, reportProgress, sessionRows, sessionState, useGroupTasks, useInProgress } = await import('./monitor')
+const { againRun, clearProgress, reportProgress, sessionRows, sessionState, useGroupTasks, useInProgress, useWorkflowStarts } = await import('./monitor')
 
 const settle = async () => {
   for (let turn = 0; turn < 5; turn++) await nextTick()
@@ -149,5 +149,27 @@ describe('the count on the Monitor tab', () => {
     reportProgress('other', 7)
     expect(count.value).toBe(1)
     scope.stop()
+  })
+})
+
+describe('the one rule for starting a workflow', () => {
+  const ended = { workflow_id: 'wf1', run_id: 'r1', state: 'succeeded' as const, writable: true, local_only: false }
+
+  it('takes Run again away while workflows are off for the group or hidden, and keeps it otherwise', () => {
+    features.value = { ...features.value, workflows: false }
+    const scope = effectScope()
+    const starts = scope.run(() => useWorkflowStarts())!
+    expect(starts.value).toBe(false)
+    expect(againRun(ended, 'n3', starts.value)).toBeNull()
+    features.value = { ...features.value, workflows: true }
+    expect(starts.value).toBe(true)
+    expect(againRun(ended, 'n3', starts.value)).toEqual({ name: 'workflow-launch', params: { workflowId: 'wf1' }, query: { again: 'r1', node: 'n3' } })
+    scope.stop()
+  })
+
+  it('offers no Run again for a run that still works, may not be repeated or ran only on a computer', () => {
+    expect(againRun({ ...ended, state: 'running' }, null, true)).toBeNull()
+    expect(againRun({ ...ended, writable: false }, null, true)).toBeNull()
+    expect(againRun({ ...ended, local_only: true }, null, true)).toBeNull()
   })
 })

@@ -16,7 +16,7 @@ import type { FoundNotebook } from '@/lib/notebook/finder'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { follow, onWake } from '@/lib/poll'
 import { isActiveTesState, TES_GROUP_TAG, TES_NODE_TAG, type TesState, type TesTask } from '@/lib/tes'
-import { isActiveRun } from '@/lib/workflows/runState'
+import { isActiveRun, isFinishedRun } from '@/lib/workflows/runState'
 
 /** The figures of the Runs section as TasksPanel hands them up. */
 export interface RunTally {
@@ -44,11 +44,23 @@ export interface SessionTally {
 }
 
 /** The sections the group of the top bar shows, by the rules of the Compute page's tabs. */
+/** Whether workflows may be started here: off for the group or hidden by the person takes every way to start. */
+export function useWorkflowStarts(): ComputedRef<boolean> {
+  const { shown } = usePortalFeatures()
+  return computed(() => featureEnabled('workflows') && shown('workflows'))
+}
+
+/** Where Run again of a workflow run leads, or null: it must have ended, be repeatable here, and starts allowed. */
+export function againRun(run: Pick<WorkflowRun, 'workflow_id' | 'run_id' | 'state' | 'writable' | 'local_only'>, nodeId: string | null, starts: boolean) {
+  if (!starts || !isFinishedRun(run.state) || run.writable === false || run.local_only) return null
+  return { name: 'workflow-launch', params: { workflowId: run.workflow_id }, query: { again: run.run_id, ...(nodeId ? { node: nodeId } : {}) } }
+}
+
 export function useMonitorShown() {
   const { tesEnabled } = useTes()
   const { jobsEnabled } = useJobs()
   const { shown } = usePortalFeatures()
-  const workflows = computed(() => featureEnabled('workflows') && shown('workflows'))
+  const workflows = useWorkflowStarts()
   // Workflow runs stay listed while the portal has workflows at all; off or hidden takes only the ways to start.
   const workflowRuns = computed(() => featureEnabled('workflows'))
   return {
