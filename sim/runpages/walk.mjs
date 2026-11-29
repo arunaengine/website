@@ -477,6 +477,18 @@ async function fitNames(session, world, token) {
 }
 for (const view of [{ width: 1440, height: 1200 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) parts.push([`long names at ${view.width} px`, fitNames, { person: 'Jonas Weber', view }])
 
+// Verify entry 15: a rejected start is counted apart from failed ones.
+async function rejectedApart(session) {
+  const { page } = session
+  await go(session, '/app/compute?tab=monitor')
+  const cell = await text(page.locator('[data-monitor-cell="runs"]'))
+  await page.locator('#monitor-runs').getByRole('button', { name: /^State/ }).click()
+  const states = (await page.getByRole('menuitemcheckbox').allInnerTexts()).map((name) => name.replace(/\s+/g, ' ').trim())
+  await page.keyboard.press('Escape')
+  step('Jonas: a rejected start has its own state in the filter and in the overview', states.some((name) => /^Rejected \d+$/.test(name)) && /\d+ rejected/.test(cell), `${states.join(', ')} | ${cell}`)
+}
+parts.push(['rejected starts', rejectedApart, 'jonas'])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id

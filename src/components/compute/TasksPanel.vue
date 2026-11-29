@@ -42,7 +42,7 @@ import { activeGroupId } from '@/composables/useGroupSelection'
 import { featureEnabled } from '@/lib/config'
 import { progressText, startGroup } from '@/lib/automations/listing'
 import { againLead } from '@/lib/automations/starting'
-import { runEnded, runState } from '@/lib/automations/states'
+import { runEnded, runRejected, runState } from '@/lib/automations/states'
 import { startedText } from '@/lib/automations/words'
 import { isActiveRun, runStateLabel } from '@/lib/workflows/runState'
 import { appletBuild, buildTitle, BUILD_KIND } from '@/lib/applets/builds'
@@ -142,11 +142,12 @@ async function loadServiceInfo(): Promise<number> {
 // Chips cover only states the facade actually emits (aruna api tes.rs):
 // PAUSED and PREEMPTED never occur; UNKNOWN (indeterminate) stays apart from failed.
 // Starts of workflows add the states waiting, attention and skipped (lib/automations/listing.ts).
-type StateFilterGroup = 'active' | 'done' | 'failed' | 'canceled' | 'waiting' | 'attention' | 'skipped' | 'unknown'
+type StateFilterGroup = 'active' | 'done' | 'failed' | 'rejected' | 'canceled' | 'waiting' | 'attention' | 'skipped' | 'unknown'
 const GROUP_STATES: Record<StateFilterGroup, TesState[]> = {
   active: ['QUEUED', 'INITIALIZING', 'RUNNING', 'CANCELING'],
   done: ['COMPLETE'],
   failed: ['EXECUTOR_ERROR', 'SYSTEM_ERROR'],
+  rejected: [],
   canceled: ['CANCELED'],
   waiting: [],
   attention: [],
@@ -157,6 +158,7 @@ const GROUP_LABELS: Record<StateFilterGroup, string> = {
   active: STATE_WORDS.active,
   done: STATE_WORDS.completed,
   failed: STATE_WORDS.failed,
+  rejected: 'Rejected',
   canceled: STATE_WORDS.cancelled,
   waiting: 'Waiting for approval',
   attention: 'Needs attention',
@@ -222,7 +224,7 @@ const stateOptions = computed(() => (Object.keys(GROUP_LABELS) as StateFilterGro
   label: GROUP_LABELS[group],
   count: placedTasks.value.filter((task) => inGroup(task, group)).length
     + placedWorkflowRuns.value.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length
-    + placedStarts.value.filter((run) => startGroup(run.state) === group).length,
+    + placedStarts.value.filter((run) => startPart(run) === group).length,
 })))
 const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
   .filter((kind) => (kind === 'workflow' ? listsWorkflows.value : props.tes) && (kind !== 'notebook' || props.sessions))
@@ -238,12 +240,15 @@ const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
   active: ['queued', 'planning', 'running', 'cancelling'],
   done: ['succeeded'],
   failed: ['failed'],
+  rejected: [],
   canceled: ['cancelled'],
   waiting: [],
   attention: [],
   skipped: [],
   unknown: ['unknown'],
 }
+// A start an admin rejected is a state of its own, so "Failed" counts only what failed.
+const startPart = (run: HeldStart): StateFilterGroup => (runRejected(run) ? 'rejected' : startGroup(run.state))
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<string[]>([])
 const workflowTruncated = ref<string[]>([])
@@ -286,7 +291,7 @@ const visibleStarts = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
   const text = query.value.trim().toLowerCase()
   return placedStarts.value.filter((run) =>
-    (!groups.length || groups.includes(startGroup(run.state)))
+    (!groups.length || groups.includes(startPart(run)))
     && (!kinds.value.length || kinds.value.includes('workflow'))
     && (!workflowIds.value.length || workflowIds.value.includes(run.automation_id))
     && (!text || [startName(run), run.firing_id, startText(run), run.reason ?? ''].some((value) => value.toLowerCase().includes(text))))
@@ -556,7 +561,7 @@ const tally = computed<RunTally | null>(() => {
   const begun = placedStarts.value
   const count = (group: StateFilterGroup) => list.filter((task) => inGroup(task, group)).length
     + flows.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length
-    + begun.filter((run) => startGroup(run.state) === group).length
+    + begun.filter((run) => startPart(run) === group).length
   // A run that is neither in progress nor failed, completed or canceled is counted by its own state;
   // a run whose state is not known is not counted as in progress.
   const working = (task: TesTask) => isActiveTesState(task.state) && task.state !== undefined && task.state !== 'UNKNOWN'
@@ -566,7 +571,7 @@ const tally = computed<RunTally | null>(() => {
   const add = (label: string) => other.set(label, (other.get(label) ?? 0) + 1)
   for (const task of list) if (!working(task) && !ended.some((group) => inGroup(task, group))) add(stateLabel(task))
   for (const run of flows) if (!isActiveRun(run.state) && !ended.some((group) => WORKFLOW_GROUP_STATES[group].includes(run.state))) add(GROUP_LABELS.unknown)
-  for (const run of begun) if (!going(run.state) && !ended.includes(startGroup(run.state))) add(GROUP_LABELS[startGroup(run.state)])
+  for (const run of begun) if (!going(run.state) && !ended.includes(startPart(run))) add(GROUP_LABELS[startPart(run)])
   return {
     total: list.length + flows.length + begun.length,
     active: list.filter(working).length + flows.filter((run) => isActiveRun(run.state)).length + begun.filter((run) => going(run.state)).length,

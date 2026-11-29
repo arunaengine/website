@@ -625,6 +625,21 @@ describe('starts of workflows in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('keeps a rejected start apart from failed ones in the filter and the figures', async () => {
+    desktopMode.value = false
+    const rejected = { ...stage('review', 'failed'), receipt: { rejected_by: 'u2' } }
+    startItems.value = [start('F1', 'failed', { stages: [stage('check', 'succeeded'), rejected] }), start('F2', 'failed')]
+    const tally = vi.fn()
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true, onTally: tally } })
+    await flush()
+
+    expect(() => chip(mounted.root, 'Failed 1')).not.toThrow()
+    await click(chip(mounted.root, 'Rejected 1'))
+    expect(startRows(mounted.root)).toHaveLength(1)
+    expect(tally).toHaveBeenLastCalledWith(expect.objectContaining({ failed: 1, other: [{ label: 'Rejected', count: 1 }] }))
+    mounted.app.unmount()
+  })
+
   it('filters by the states starts add and lists the run a start made only in its row', async () => {
     desktopMode.value = false
     startItems.value = [start('F1', 'waiting_for_approval'), start('F2', 'skipped', { stages: [], reason: 'It was Saturday.' })]
