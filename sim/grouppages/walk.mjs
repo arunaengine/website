@@ -248,6 +248,35 @@ async function workflowsOff(session) {
   })
 }
 
+/** No way to start a workflow is left on the Desk's lists and the Monitor's runs; the runs themselves stay. */
+async function noRunAgain(session, label, why) {
+  await act(session, label, `finds no Run again of a workflow on the Desk while ${why} (point 1)`, async () => {
+    await open(session, '/app/compute')
+    if (!(await seen(main(session).locator('[data-thing="run"]')))) return false
+    return absent(main(session).locator('[data-thing="run"], [data-thing="start"]').getByRole('button', { name: 'Run again' }))
+  })
+  await act(session, label, `finds the workflow runs on the Monitor without Run again while ${why} (point 1)`, async () => {
+    await open(session, '/app/compute?tab=monitor#monitor-runs')
+    if (!(await seen(main(session).locator('tr[data-workflow-run]')))) return false
+    return (await absent(main(session).locator('[data-start-again]'))) && absent(main(session).locator('tr[data-workflow-run]').getByRole('button', { name: 'Run again' }))
+  })
+}
+
+/** Jonas hides Workflows in his own Appearance settings, checks the lists, and shows it again. */
+async function personalHide(session) {
+  const workflows = () => main(session).getByRole('switch', { name: 'Workflows', exact: true })
+  await open(session, '/app/settings?tab=appearance')
+  await workflows().click()
+  await session.settle()
+  try {
+    await noRunAgain(session, 'jonas', 'he hides Workflows')
+  } finally {
+    await open(session, '/app/settings?tab=appearance')
+    await workflows().click()
+    await session.settle()
+  }
+}
+
 async function approvalsOff(session) {
   await act(session, 'jonas', 'reads that Workflows are off for Plant genomics on Approvals (finding 12)', async () => {
     await open(session, `/app/groups/${plant}?tab=approvals`)
@@ -268,6 +297,7 @@ try {
   await asGroupAdmin(jonas)
   await offlineBucket(jonas)
   await compareVersions(jonas)
+  await personalHide(jonas)
   await jonas.context.close()
   const laptop = await signIn(browser, 'Jonas Weber', { width: 1280, height: 800 })
   await asLaptop(laptop)
@@ -282,6 +312,7 @@ try {
   await maria.context.close()
   const jonasLater = await signIn(browser, 'Jonas Weber')
   await approvalsOff(jonasLater)
+  await noRunAgain(jonasLater, 'jonas', 'Workflows are off for Plant genomics')
   await jonasLater.context.close()
 } finally {
   await browser.close()
