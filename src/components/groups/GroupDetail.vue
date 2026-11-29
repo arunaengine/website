@@ -18,6 +18,7 @@ import RepositoriesSection from '@/components/groups/RepositoriesSection.vue'
 import StorageSection from '@/components/groups/StorageSection.vue'
 import GroupLocationSection from '@/components/groups/GroupLocationSection.vue'
 import GroupAuditTrail from '@/components/groups/GroupAuditTrail.vue'
+import GroupFeatures from '@/components/settings/GroupFeatures.vue'
 import PoliciesSection from '@/components/policies/PoliciesSection.vue'
 import EffectivePolicies from '@/components/policies/EffectivePolicies.vue'
 import GroupMembers from '@/components/groups/GroupMembers.vue'
@@ -37,7 +38,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, ScrollText, Server, ShieldAlert, ShieldCheck, Trash2, Users, Workflow } from '@lucide/vue'
+import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, ScrollText, Server, ShieldAlert, SlidersHorizontal, ShieldCheck, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -85,6 +86,7 @@ const {
   saving,
   currentUser,
   canAdminGroups,
+  isRealmAdmin,
 } = useAruna()
 const { writesDisabled } = useConnectivity()
 const { joinRequestsEnabled } = useJoinRequests()
@@ -258,9 +260,11 @@ const { shown } = usePortalFeatures()
 // Hidden features lose their tab trigger and sections; a deep link still opens them.
 const sourcesVisible = computed(() => isMember.value && (shown('connectors') || shown('repositories')))
 const connectorLinked = computed(() => typeof route.query.connector === 'string')
+// The node lets a member of the group or a realm admin read its features in effect.
+const featuresVisible = computed(() => isMember.value || isRealmAdmin.value)
 
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
-const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit']
+const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features']
 const routeTab = useRouteTab(TAB_NAMES, 'stats')
 // The bare ?connector=<id> deep link is one-shot: picking any tab releases it so
 // the stats tab does not bounce back to sources.
@@ -274,6 +278,7 @@ const tab = computed({
     if (value === 'storage' && !canAdminStorage.value) return 'stats'
     if (value === 'policies' && !policiesTabVisible.value) return 'stats'
     if (value === 'audit' && !canAdminGroup.value) return 'stats'
+    if (value === 'features' && !featuresVisible.value) return 'stats'
     return value
   },
   set(next: string) {
@@ -594,6 +599,9 @@ async function leave() {
             <TabsTrigger v-if="canAdminGroup" value="audit" class="gap-1.5">
               <ScrollText class="h-3.5 w-3.5" /> Audit trail
             </TabsTrigger>
+            <TabsTrigger v-if="featuresVisible" value="features" class="gap-1.5">
+              <SlidersHorizontal class="h-3.5 w-3.5" /> Features
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -796,6 +804,10 @@ async function leave() {
 
         <TabsContent v-if="canAdminGroup" value="audit" class="mt-0">
           <GroupAuditTrail v-if="tab === 'audit'" :group-id="group.group_id" />
+        </TabsContent>
+
+        <TabsContent v-if="featuresVisible" value="features" class="mt-0">
+          <GroupFeatures v-if="tab === 'features'" :group-id="group.group_id" :group-name="group.display_name" />
         </TabsContent>
       </Tabs>
     </template>

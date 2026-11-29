@@ -125,6 +125,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
       saving: ref(false),
       currentUser: ref({ id: 'user-1' }),
       canAdminGroups,
+      isRealmAdmin: ref(false),
     }),
   },
   '@/components/dashboard/PageHeader.vue': moduleDefault(
@@ -156,6 +157,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/TabsContent.vue': moduleDefault(PanelStub),
   '@/components/groups/ConnectorsSection.vue': moduleDefault(Empty),
   '@/components/groups/GroupAuditTrail.vue': moduleDefault(Empty),
+  '@/components/settings/GroupFeatures.vue': moduleDefault(Empty),
   '@/components/groups/RepositoriesSection.vue': moduleDefault(Empty),
   '@/components/groups/StorageSection.vue': moduleDefault(
     defineComponent({ props: { datasetBucket: String }, setup: (p) => () => h('div', { 'data-dataset-bucket': p.datasetBucket }) }),
