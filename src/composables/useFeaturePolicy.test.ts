@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { ApiError, getFeaturePolicy, setFeaturePolicy, type FeaturePolicy } from '@/lib/api'
+import { ApiError, getFeaturePolicy, setFeaturePolicy, type FeatureKey, type FeaturePolicy, type FeatureSetting } from '@/lib/api'
+import { settingOf, switchOn } from '@/lib/featurePolicy'
+import { nodeFeature } from '@/lib/features'
 
 const sessionEpoch = ref(1)
+let olderSwitches: Record<string, boolean> = { compute: false }
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   getFeaturePolicy: vi.fn(),
   setFeaturePolicy: vi.fn(),
-  getPortalFeatures: vi.fn(async () => ({ features: { compute: false } })),
+  getPortalFeatures: vi.fn(async () => ({ features: olderSwitches })),
   listGroupStatistics: vi.fn(async () => ({ groups: [{ group_id: 'G1', display_name: 'Plant genomics' }] })),
 }))
 vi.mock('@/composables/aruna/state', () => ({ sessionEpoch, refreshContext: () => ({ epoch: sessionEpoch.value, client: {} }) }))
@@ -29,6 +32,7 @@ async function loaded(stored: FeaturePolicy = EMPTY) {
 }
 
 beforeEach(() => {
+  olderSwitches = { compute: false }
   sessionEpoch.value++
   vi.mocked(getFeaturePolicy).mockReset()
   vi.mocked(setFeaturePolicy).mockReset()
@@ -110,5 +114,117 @@ describe('feature policy draft', () => {
     await save
     expect(setFeaturePolicy).toHaveBeenCalledTimes(1)
     expect(policy.draft.value).toBeNull()
+  })
+})
+
+// Seeded random edits through the controls: the switch, a group's choice, the dialog and Undo.
+const KEYS: FeatureKey[] = ['runs', 'applets', 'assistant', 'vault', 'plugins']
+const GROUPS = ['G1', 'G2', 'G3']
+const SEQUENCES = 300
+
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let value = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function anySetting(next: () => number): FeatureSetting | null {
+  const pick = next()
+  if (pick < 0.3) return null
+  if (pick < 0.45) return { mode: 'forced_off' }
+  const groups: Record<string, boolean> = {}
+  for (const group of GROUPS) if (next() < 0.4) groups[group] = next() < 0.5
+  return { mode: 'scoped', default: next() < 0.5, groups }
+}
+
+/** Where the controls of a key stand: forced off, the realm switch, and each group's choice. */
+function controls(policy: FeaturePolicy | null, key: FeatureKey): string {
+  const setting = settingOf(policy, key)
+  const older = typeof olderSwitches.compute === 'boolean' ? olderSwitches.compute : undefined
+  const own = (group: string) => (setting?.mode === 'scoped' && group in setting.groups ? String(setting.groups[group]) : 'realm')
+  return JSON.stringify([setting?.mode === 'forced_off', switchOn(policy, key, older), ...GROUPS.map(own)])
+}
+
+type Policy = Awaited<ReturnType<typeof loaded>>
+
+/** One random edit; returns the edit that puts the controls back where they stood. */
+function step(policy: Policy, next: () => number): () => void {
+  const key = KEYS[Math.floor(next() * KEYS.length)]!
+  const before = settingOf(policy.current.value, key)
+  const kind = next()
+  if (kind < 0.35) {
+    const on = switchOn(policy.current.value, key, policy.legacyCompute.value)
+    policy.setSwitch(key, !on)
+    return () => policy.setSwitch(key, on)
+  }
+  if (kind < 0.7 && before?.mode !== 'forced_off') {
+    const group = GROUPS[Math.floor(next() * GROUPS.length)]!
+    const was = before?.mode === 'scoped' && group in before.groups ? (before.groups[group] ? 'on' : 'off') : 'realm'
+    const choice = (['realm', 'on', 'off'] as const)[Math.floor(next() * 3)]!
+    policy.setGroup(key, group, choice, !nodeFeature(key)?.offByDefault)
+    return () => policy.setGroup(key, group, was, !nodeFeature(key)?.offByDefault)
+  }
+  if (kind < 0.85 && policy.changed.value.includes(key)) policy.undo(key)
+  else policy.setFeature(key, anySetting(next))
+  return () => policy.setFeature(key, before)
+}
+
+function expectCount(policy: Policy) {
+  const differ = KEYS.filter((key) => controls(policy.stored.value, key) !== controls(policy.current.value, key))
+  expect([...policy.changed.value].sort()).toEqual(differ.sort())
+  expect(policy.draft.value === null).toBe(differ.length === 0)
+}
+
+async function start(next: () => number): Promise<Policy> {
+  olderSwitches = next() < 0.5 ? {} : { compute: next() < 0.5 }
+  const features: FeaturePolicy['features'] = {}
+  for (const key of KEYS) {
+    const setting = anySetting(next)
+    if (setting) features[key] = setting
+  }
+  const policy = await loaded({ features })
+  policy.discard()
+  return policy
+}
+
+describe('a draft that equals the stored policy', () => {
+  it(`is no draft after ${SEQUENCES} seeded random edits that go back the way they came`, async () => {
+    let drafted = 0
+    for (let seed = 1; seed <= SEQUENCES; seed++) {
+      const next = random(seed)
+      const policy = await start(next)
+      const back: (() => void)[] = []
+      for (let count = 1 + Math.floor(next() * 12); count > 0; count--) back.push(step(policy, next))
+      if (policy.draft.value) drafted++
+      while (back.length) {
+        back.pop()!()
+        expectCount(policy)
+      }
+      expect(policy.changed.value, `seed ${seed}`).toEqual([])
+      expect(policy.draft.value, `seed ${seed}`).toBeNull()
+    }
+    expect(drafted).toBeGreaterThan(SEQUENCES / 2)
+  })
+
+  it(`counts exactly the features that differ after ${SEQUENCES} seeded random edits`, async () => {
+    for (let seed = 1001; seed <= 1000 + SEQUENCES; seed++) {
+      const next = random(seed)
+      const policy = await start(next)
+      for (let count = 1 + Math.floor(next() * 12); count > 0; count--) {
+        step(policy, next)
+        expectCount(policy)
+      }
+    }
+  })
+
+  it('keeps the older Runs switch taken over although it has the same effect', async () => {
+    const policy = await loaded()
+    policy.setFeature('runs', { mode: 'scoped', default: false, groups: {} }, true)
+    expect(policy.changed.value).toEqual(['runs'])
+    policy.setSwitch('applets', true)
+    expect(policy.changed.value).toEqual(['runs', 'applets'])
   })
 })

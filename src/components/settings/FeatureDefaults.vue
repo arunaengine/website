@@ -70,7 +70,7 @@ function olderNote(info: FeatureInfo) {
 
 /** Puts the older switch into the policy as off, so the older entry no longer counts. */
 function takeOver(info: FeatureInfo) {
-  policy.setFeature(info.node, { mode: 'scoped', default: false, groups: {} })
+  policy.setFeature(info.node, { mode: 'scoped', default: false, groups: {} }, true)
   saver.value?.openReview()
 }
 
@@ -88,15 +88,6 @@ function sourceWord(info: FeatureInfo) {
   if (settingOf(current.value, info.node)) return ''
   const older = info.node === 'runs' ? typeof legacyCompute.value === 'boolean' : olderNote(info) !== ''
   return older ? 'Older portal switch' : 'Built-in default'
-}
-
-// The plain switch: on or off for the realm; group settings stay. Off again restores a stored "off for all groups".
-function flip(info: FeatureInfo, on: boolean) {
-  const setting = settingOf(current.value, info.node)
-  const saved = settingOf(stored.value, info.node)
-  const groups = setting?.mode === 'scoped' ? setting.groups : {}
-  if (!on && saved?.mode === 'forced_off' && !Object.keys(groups).length) return policy.setFeature(info.node, saved)
-  policy.setFeature(info.node, { mode: 'scoped', default: on, groups: { ...groups } })
 }
 
 function neededBy(info: FeatureInfo) {
@@ -183,7 +174,7 @@ function confirmDiscard() {
                     :class="held(info) ? 'opacity-50' : ''"
                     :aria-label="`${info.label} on for the realm`"
                     :aria-describedby="note(info) ? `feature-note-${info.key}` : undefined"
-                    @update:checked="(on: boolean) => flip(info, on)"
+                    @update:checked="(on: boolean) => policy.setSwitch(info.node, on)"
                   />
                   <IconButton :label="`Groups and nodes of ${info.label}`" @click="editing = info.node"><Pencil class="size-4" /></IconButton>
                   <DropdownMenu>

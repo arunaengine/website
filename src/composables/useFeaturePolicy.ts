@@ -3,7 +3,7 @@
 // the policy is read again right before the save and a change by someone else stops it.
 import { computed, ref, watch } from 'vue'
 import { ApiError, getFeaturePolicy, getPortalFeatures, listGroupStatistics, setFeaturePolicy, type FeatureKey, type FeaturePolicy, type FeatureSetting } from '@/lib/api'
-import { settingOf } from '@/lib/featurePolicy'
+import { settingOf, switchOn } from '@/lib/featurePolicy'
 import { FEATURES } from '@/lib/features'
 import { errorMessage } from '@/lib/utils'
 import { reloadFeatures } from './aruna/effectiveFeatures'
@@ -87,29 +87,61 @@ async function load() {
   readError.value = errorMessage(error)
 }
 
-function edit(change: (features: FeaturePolicy['features']) => void) {
+/** The start value of a key the realm does not set: an older Runs switch, or the built-in default. */
+function startValue(key: FeatureKey): boolean {
+  const older = olderCompute()
+  return key === 'runs' && older !== undefined ? older : switchOn(null, key)
+}
+
+function olderCompute(): boolean | undefined {
+  return typeof older.value?.compute === 'boolean' ? older.value.compute : undefined
+}
+
+/** What a setting does, so that two forms with the same effect compare equal. */
+function effect(setting: FeatureSetting | null, key: FeatureKey): string {
+  const value = setting ?? { mode: 'scoped' as const, default: startValue(key), groups: {} }
+  if (value.mode === 'forced_off') return 'forced_off'
+  return JSON.stringify([value.default, Object.entries(value.groups).sort(([left], [right]) => left.localeCompare(right))])
+}
+
+// A key edited back to the effect of its stored setting takes the stored form again, unless `exact`.
+function edit(key: FeatureKey, change: (features: FeaturePolicy['features']) => void, exact = false) {
   const base = draft.value?.base ?? stored.value
   if (!base) return
   const features = clone(draft.value?.features ?? base.features)
   change(features)
-  draft.value = same(features, stored.value?.features) ? null : { features, base: draft.value?.base ?? clone(base) }
+  const saved = settingOf(stored.value, key)
+  if (!exact && effect(settingOf({ features }, key), key) === effect(saved, key)) {
+    if (saved) features[key] = clone(saved)
+    else delete features[key]
+  }
+  draft.value = changedKeys(stored.value, { features }).length ? { features, base: draft.value?.base ?? clone(base) } : null
   outcome.value = null
 }
 
-/** Sets a key's realm setting; null returns it to its built-in default. */
-function setFeature(key: FeatureKey, setting: FeatureSetting | null) {
-  edit((features) => {
+/** Sets a key's realm setting; null returns it to its built-in default. `exact` keeps a same-effect form. */
+function setFeature(key: FeatureKey, setting: FeatureSetting | null, exact = false) {
+  edit(key, (features) => {
     if (setting) features[key] = clone(setting)
     else delete features[key]
-  })
+  }, exact)
+}
+
+// The plain switch: on or off for the realm; group settings stay. Off again restores a stored "off for all groups".
+function setSwitch(key: FeatureKey, on: boolean) {
+  const setting = settingOf(draft.value ? { features: draft.value.features } : stored.value, key)
+  const saved = settingOf(stored.value, key)
+  const groups = setting?.mode === 'scoped' ? setting.groups : {}
+  if (!on && saved?.mode === 'forced_off' && !Object.keys(groups).length) return setFeature(key, saved)
+  setFeature(key, { mode: 'scoped', default: on, groups: { ...groups } })
 }
 
 /** A group's own setting: `realm` follows the realm, a missing setting starts at the built-in value. */
 function setGroup(key: FeatureKey, groupId: string, value: 'realm' | 'on' | 'off', builtIn: boolean) {
-  edit((features) => {
+  edit(key, (features) => {
     const setting = features[key]
     if (setting?.mode === 'forced_off') return
-    const next = setting ? clone(setting) : { mode: 'scoped' as const, default: builtIn, groups: {} }
+    const next = setting ? clone(setting) : { mode: 'scoped' as const, default: key === 'runs' ? (olderCompute() ?? builtIn) : builtIn, groups: {} }
     if (value === 'realm') delete next.groups[groupId]
     else next.groups[groupId] = value === 'on'
     features[key] = next
@@ -233,6 +265,6 @@ export function useFeaturePolicy() {
   }
   return {
     stored, read, readError, older, draft, current, changed, legacyCompute, saving, outcome, conflict,
-    groupNames, groupName, load, setFeature, setGroup, undo, discard, save, reread, keepMine, discardMine,
+    groupNames, groupName, load, setFeature, setSwitch, setGroup, undo, discard, save, reread, keepMine, discardMine,
   }
 }
