@@ -31,7 +31,7 @@ describe('S3 keys', () => {
     const path = `/data/buckets/${bucket.name}/nfs/stages`
     expect((await onNode(sim, bucket.nodeSlug, `${path}?access_key=AKNONE`, { token })).status).toBe(403)
     const { access_key_id: key } = await body(onNode(sim, bucket.nodeSlug, '/access/credentials', { method: 'POST', token, body: JSON.stringify({ group_id: bucket.groupId }) }))
-    expect(await body(onNode(sim, bucket.nodeSlug, `${path}?access_key=${key}`, { token }))).toEqual({ items: [] })
+    expect(await body(onNode(sim, bucket.nodeSlug, `${path}?access_key=${key}`, { token }))).toMatchObject({ items: expect.any(Array), next_cursor: null })
   })
 })
 

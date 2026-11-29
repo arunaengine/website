@@ -10,6 +10,7 @@ import { settleRuns } from './compute/store'
 import { dataRoutes } from './areas/data'
 import { datasetRoutes } from './areas/datasets'
 import { deviceRoutes } from './areas/devices'
+import { fileRoutes } from './mounts/files'
 import { federationRoutes } from './areas/federation'
 import { groupRoutes } from './areas/groups'
 import { handleIdentity } from './areas/identity'
@@ -68,6 +69,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     ...assistantRoutes,
     ...pluginRoutes,
     ...appletRoutes,
+    ...fileRoutes,
   })
 
   async function handle(request: Request): Promise<Response> {

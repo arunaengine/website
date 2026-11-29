@@ -1,5 +1,4 @@
-// Long-lived S3 keys, extra sessions and the caller's devices, each held by the node that issued it,
-// and the NFS stages a bucket admin reads through one of those keys.
+// Long-lived S3 keys, extra sessions and the caller's devices, each held by the node that issued it.
 import type {
   CreateS3CredentialsRequest,
   CreateS3CredentialsResponse,
@@ -10,7 +9,7 @@ import type {
   UserSession,
 } from '../../src/lib/api'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
-import { bucketAdmin, noContent } from '../data/access'
+import { noContent } from '../data/access'
 import { json, refuse } from '../router'
 import type { Person } from '../world'
 import { accessArea, type SimCredential } from './store'
@@ -32,9 +31,6 @@ export const credentialRoutes: Record<string, Handler> = {
     return noContent()
   },
   'PATCH /access/users/me/devices/{id}': renameDevice,
-  'GET /data/buckets/{bucket}/nfs/stages': (context) => (stageKey(context), json({ items: [] })),
-  // No file server is enrolled in the simulated realm, so no stage is ever retained.
-  'DELETE /data/buckets/{bucket}/nfs/stages/{stage_id}': (context) => (stageKey(context), refuse(404, 'Not found')),
 }
 
 const MAX_ACTIVE = 16
@@ -146,14 +142,4 @@ async function renameDevice(context: Context): Promise<Response> {
   if ('display_name' in body) names.set(device.node_id!, name)
   context.state.changed()
   return json({ node_id: device.node_id, display_name: names.get(device.node_id!) ?? null, place: null, coordinates: null })
-}
-
-/** The bucket admin's own live S3 key of this node, which an NFS stage route acts through. */
-function stageKey(context: Context) {
-  const access = bucketAdmin(context)
-  const key = context.url.searchParams.get('access_key') ?? refuse(400, 'Missing access_key')
-  const now = context.state.now()
-  const credential = accessArea(context.state).credentials.find((entry) => entry.access_key_id === key && entry.userId === access.person.id && entry.nodeSlug === context.node.slug && statusOf(entry, now) === 'active')
-  if (!credential || credential.group_id !== access.group.id) refuse(403, 'The access key is not a live key of the caller with COPY on the bucket.')
-  return access
 }
