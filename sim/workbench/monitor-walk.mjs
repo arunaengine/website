@@ -207,6 +207,8 @@ try {
     const name = await live.getAttribute('data-applet-row')
     await live.locator('[data-applet-menu]').click()
     await jonas.page.getByRole('menuitem', { name: 'Pause' }).click()
+    // A live applet serves visitors, so the page asks before it pauses.
+    await jonas.page.getByRole('dialog').getByRole('button', { name: 'Pause' }).click()
     await jonas.page.locator('[data-applets-said]').filter({ hasText: 'is paused' }).waitFor()
     await jonas.page.locator(`[data-applet-row="${name}"]`).filter({ hasText: 'Paused' }).waitFor()
     await jonas.page.locator(`[data-applet-row="${name}"] [data-applet-menu]`).click()
