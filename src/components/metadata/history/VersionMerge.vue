@@ -164,7 +164,7 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
             </thead>
             <tbody>
               <tr v-for="entry in conflict.properties" :key="`${entry.entity} ${entry.property}`" class="border-t border-border align-top">
-                <td class="px-3 py-2">
+                <td class="min-w-36 px-3 py-2">
                   <span class="font-medium text-foreground">{{ labels.get(entry.entity) || entry.entity }}</span>
                   <span v-if="labels.get(entry.entity)" class="block font-mono text-xs text-muted-foreground">{{ entry.entity }}</span>
                 </td>
@@ -212,7 +212,7 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
               <tbody>
                 <template v-for="row in preview.entities" :key="row.entity.id">
                   <tr v-for="(property, index) in row.properties" :key="property.name" class="border-t border-border align-top">
-                    <td v-if="index === 0" :rowspan="row.properties.length" class="px-3 py-2">
+                    <td v-if="index === 0" :rowspan="row.properties.length" class="min-w-36 px-3 py-2">
                       <span class="font-medium text-foreground">{{ row.entity.label || row.entity.id }}</span>
                       <span v-if="row.entity.change === 'added'" class="ml-1.5 text-xs text-muted-foreground">added</span>
                       <span v-if="row.entity.label" class="block font-mono text-xs text-muted-foreground">{{ row.entity.id }}</span>
