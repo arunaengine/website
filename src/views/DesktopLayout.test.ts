@@ -100,6 +100,8 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
     assistantUnread: ref(0),
   },
   '@/composables/useTour': { bindTourRouter: () => {}, tourActive: ref(false) },
+  // No Desk shows in these tests, so the assistant has no window there and the floating panel is the chat.
+  '@/composables/useAssistantDesk': { useAssistantDesk: () => ({ chatWindow: ref(null) }) },
   '@/lib/tutorial/session': { bindTutorialRouter: () => {}, tutorialActive: ref(false) },
   '@/composables/useDeviceStatus': {
     useDeviceStatus: () => ({
