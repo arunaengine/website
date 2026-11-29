@@ -133,8 +133,8 @@ async function copyJob(draft: AppletDraft) {
               <tbody>
                 <tr v-for="draft in rows" :key="draft.build_id" :data-applet-draft="draft.state">
                   <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Hammer" :tone="draft.state === 'failed' ? 'muted' : 'royal'" label="Draft" /></td>
-                  <td class="whitespace-nowrap pl-5 text-[13px]">{{ formatDateTime(draft.started_at) }}</td>
-                  <td class="max-w-0 min-w-[10rem]">
+                  <td class="pl-5 text-[13px] sm:whitespace-nowrap">{{ formatDateTime(draft.started_at) }}</td>
+                  <td class="max-w-0 min-w-[8rem] sm:min-w-[10rem]">
                     <StatusPill v-if="draftState(draft).tone === 'done'" :state="draftState(draft).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                     <StatusPill v-else :state="draftState(draft).label" :tone="draftState(draft).tone" />
                     <p v-if="draft.state === 'failed'" class="mt-1 text-xs text-muted-foreground" data-applet-draft-reason>
@@ -146,10 +146,11 @@ async function copyJob(draft: AppletDraft) {
                   <td class="hidden whitespace-nowrap font-mono text-xs lg:table-cell" :title="draft.commit">{{ truncateMiddle(draft.commit, 7, 4) }}</td>
                   <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ person(draft.started_by) }}</td>
                   <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ formatDateTime(draft.expires_at) }}</td>
-                  <td class="whitespace-nowrap pr-4 text-right">
+                  <td class="whitespace-nowrap pr-3 text-right sm:pr-4">
                     <div class="inline-flex items-center gap-1.5">
-                      <Button v-if="rights(draft).collect" variant="outline" size="sm" :disabled="busy(`collect:${draft.build_id}`)" data-applet-draft-collect @click="list.collect(draft)">
-                        <Spinner v-if="busy(`collect:${draft.build_id}`)" label="Collecting" class="text-current" /><PackageOpen v-else class="h-3.5 w-3.5" /> Collect
+                      <!-- A phone shows the icon alone, so the row keeps its menu in view. -->
+                      <Button v-if="rights(draft).collect" variant="outline" size="sm" aria-label="Collect" :disabled="busy(`collect:${draft.build_id}`)" data-applet-draft-collect @click="list.collect(draft)">
+                        <Spinner v-if="busy(`collect:${draft.build_id}`)" label="Collecting" class="text-current" /><PackageOpen v-else class="h-3.5 w-3.5" /><span class="hidden sm:inline">Collect</span>
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger as-child>
