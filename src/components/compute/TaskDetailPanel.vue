@@ -40,6 +40,7 @@ import { resolveObjectUrl } from '@/composables/s3/endpoints'
 import { downloadCrateJson } from '@/lib/crateImport'
 import { getLocalRunCrate, requireDevice } from '@/lib/deviceApi'
 import { deleteErrorMessage, formatJobProgress, type JobStatusResponse } from '@/lib/jobs'
+import { appletBuild, buildTitle } from '@/lib/applets/builds'
 import { groupInputs, type FileGroup } from '@/lib/fileGroups'
 import { POLL_ACTIVE_MS, follow, onWake } from '@/lib/poll'
 import { parseRunCrate, servedSource, sourceHost, type RunCrateModel } from '@/lib/runCrate'
@@ -240,7 +241,11 @@ async function findStartedRun(id: string, key: string, requestId: number) {
 }
 
 // ── Derived ──────────────────────────────────────────────────────────────────
-const headerTitle = computed(() => task.value?.name || truncateMiddle(props.taskId))
+// A run that builds an applet's draft is named for the applet, as in the runs list.
+const headerTitle = computed(() => {
+  const build = task.value ? appletBuild(task.value) : null
+  return build ? buildTitle(build) : task.value?.name || truncateMiddle(props.taskId)
+})
 // What ran in one line: the tool and its version, then what the run says about itself.
 const headerSubtitle = computed(() => {
   const image = task.value?.executors?.[0]?.image ?? ''

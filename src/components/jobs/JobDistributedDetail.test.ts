@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api'
 import * as Jobs from '@/lib/jobs'
 import * as ObjectLinks from '@/lib/assistant/objectLinks'
 import * as Poll from '@/lib/poll'
+import * as Builds from '@/lib/applets/builds'
 import * as FileGroups from '@/lib/fileGroups'
 import * as RunCrate from '@/lib/runCrate'
 import * as Tes from '@/lib/tes'
@@ -354,6 +355,7 @@ function panelModules(
     '@/lib/quickRuntimes': { detectQuickRun: () => false },
     '@/lib/jobs': Jobs,
     '@/lib/poll': Poll,
+    '@/lib/applets/builds': Builds,
     '@/lib/fileGroups': FileGroups,
     '@/lib/runCrate': RunCrate,
     '@/lib/tes': Tes,
