@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The actions of one applet in the list: Open, which opens the applet itself in a new tab, and a
 // menu. A further action is one entry in `entries`: a link, an address or a step the list runs.
-// `review` puts Review first, for a waiting applet whose review the person may decide.
+// `review` puts a Review button on the row, for a waiting applet whose review the person may decide.
 import { computed, type Component } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -30,7 +30,6 @@ interface Entry {
 
 const opens = computed(() => props.applet.serving === 'live')
 const entries = computed<Entry[]>(() => [
-  ...(props.review ? [{ key: 'review', label: 'Review', icon: ClipboardCheck, run: () => emit('review') }] : []),
   { key: 'workspace', label: 'Open the workspace', icon: LayoutDashboard, to: props.workspace },
   ...(props.changes && mayPause(props.applet, props.access) ? [{ key: 'pause', label: 'Pause', icon: Pause, run: () => emit('change', 'pause') }] : []),
   ...(props.changes && mayResume(props.applet, props.access) ? [{ key: 'resume', label: 'Resume', icon: Play, run: () => emit('change', 'resume') }] : []),
@@ -40,6 +39,7 @@ const entries = computed<Entry[]>(() => [
 
 <template>
   <div class="inline-flex items-center gap-1.5">
+    <Button v-if="review" variant="outline" size="sm" :aria-label="`Review ${applet.name}`" data-applet-review @click="emit('review')"><ClipboardCheck class="h-3.5 w-3.5" /> Review</Button>
     <Button v-if="opens" variant="outline" size="sm" as-child>
       <a :href="addressOf(applet.host)" target="_blank" rel="noopener" :aria-label="`Open ${applet.name} in a new tab`" data-applet-open><AppWindow class="h-3.5 w-3.5" /> Open</a>
     </Button>

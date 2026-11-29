@@ -243,8 +243,7 @@ try {
   await check('Review on a waiting applet opens the review of that applet', async () => {
     const waiting = jonas.page.locator('#monitor-applets tbody tr').filter({ hasText: 'Waiting for approval' }).first()
     const name = await waiting.getAttribute('data-applet-row')
-    await waiting.locator('[data-applet-menu]').click()
-    await jonas.page.getByRole('menuitem', { name: 'Review' }).click()
+    await waiting.getByRole('button', { name: `Review ${name}` }).click()
     const dialog = jonas.page.getByRole('dialog')
     await dialog.waitFor()
     await jonas.settle()
