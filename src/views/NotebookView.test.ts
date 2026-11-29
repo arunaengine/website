@@ -5,7 +5,7 @@ import * as Runtimes from '@/lib/notebook/runtimes'
 import { newCell, type CellKind } from '@/lib/notebook/nbformat'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
-async function render() {
+async function render(roles = 'user') {
   const cells = ref(['a', 'b', 'c'].map((id) => ({ ...newCell('code', id), id })))
   const activeCellId = ref('a')
   const ended = ref(false)
@@ -51,6 +51,7 @@ async function render() {
     '@/lib/notebook/bridge': { createNotebookBridge: vi.fn() },
     '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([{ id: 'group' }]) }) },
     '@/composables/useGroupSelection': { activeGroupId: ref('group') },
+    '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([{ group_id: 'group', display_name: 'Lab' }]), canWrite: () => roles !== 'viewer' }) },
     '@/composables/useNotebookLocation': { useNotebookLocation: () => ({ scope: ref('scope'), remember: vi.fn() }) },
     '@/composables/useTes': { useTes: () => ({ tesEnabled: ref(true) }) },
     '@/lib/notebook/runtimes': Runtimes,
@@ -69,6 +70,15 @@ async function render() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('notebook workspace controls', () => {
+  it('reads only for a viewer of the group: no kernel, no edits, no save', async () => {
+    const { root, app } = await render('viewer')
+    const text = content(root)
+    expect(text).toContain('You may only read notebooks of Lab.')
+    for (const label of ['Add cell', 'Save', 'Lock Markdown', 'Show files']) expect(() => button(root, label)).toThrow()
+    expect(element(root, (node) => node.props.locked !== undefined).props.locked).toBe(true)
+    app.unmount()
+  })
+
   it('shows the save state in the toolbar and saves on leave', async () => {
     const { root, app, notebook } = await render()
     notebook.lastSavedMs.value = 1

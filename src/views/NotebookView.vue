@@ -29,6 +29,7 @@ import { createNotebookBridge } from '@/lib/notebook/bridge'
 import { useAruna } from '@/composables/useAruna'
 import { useTes } from '@/composables/useTes'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useNotebookLocation } from '@/composables/useNotebookLocation'
 import NotebookPicker from '@/components/notebook/NotebookPicker.vue'
 import { SESSION_RUNTIMES } from '@/lib/notebook/runtimes'
@@ -132,6 +133,15 @@ const filesPane = ref<InstanceType<typeof NotebookFiles> | null>(null)
 const reportOpen = ref(false)
 watch([notebook.generation, session.jobId], () => { reportOpen.value = false })
 const markdownLocked = ref(false)
+// A viewer of the bucket's group only reads the notebook: no kernel, no edits and so no saves.
+const workflowGroups = useWorkflowGroups()
+const readOnly = computed(() => Boolean(routeGroup.value) && workflowGroups.groups.value.some((group) => group.group_id === routeGroup.value) && !workflowGroups.canWrite(routeGroup.value))
+const groupName = computed(() => workflowGroups.groups.value.find((group) => group.group_id === routeGroup.value)?.display_name || 'this group')
+watch(readOnly, (only) => {
+  if (!only) return
+  filesOpen.value = false
+  markdownLocked.value = true
+}, { immediate: true })
 const imageError = ref('')
 watch(notebook.generation, () => { imageError.value = '' })
 async function addCell(index?: number) {
@@ -163,7 +173,7 @@ function fileOver(event: DragEvent) {
 }
 async function dropImages(event: DragEvent, index?: number, cellId?: string) {
   const files = Array.from(event.dataTransfer?.files ?? [])
-  if (!files.length) return
+  if (!files.length || readOnly.value) return
   imageError.value = ''
   if (markdownLocked.value) { imageError.value = 'Unlock Markdown to add PNG images.'; return }
   const generation = notebook.generation.value
@@ -236,6 +246,7 @@ const savedLabel = computed(() => {
       <div class="w-full px-4 sm:px-6 space-y-6 py-6">
         <Notice v-if="notebook.loadError.value" tone="error">{{ notebook.loadError.value }}</Notice>
         <Notice v-if="notebook.saveError.value" tone="error">{{ notebook.saveError.value }}</Notice>
+        <Notice v-if="readOnly" tone="info">You may only read notebooks of {{ groupName }}.</Notice>
 
         <div class="grid items-start gap-x-6 gap-y-3" :class="filesOpen ? 'xl:grid-cols-[18rem_minmax(0,1fr)] xl:grid-rows-[auto_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'">
           <!-- Document order is toolbar, files panel, cells; at xl the panel takes the
@@ -243,17 +254,21 @@ const savedLabel = computed(() => {
                template keeps the toolbar row at its own height: a panel spanning both
                rows would otherwise grow the first one and push the cells down. -->
           <div class="sticky top-14 z-10 flex flex-wrap items-center gap-2 bg-background/95 py-2 backdrop-blur" :class="filesOpen ? 'xl:col-start-2 xl:row-start-1' : ''">
-            <IconButton v-if="!filesOpen" label="Show files" aria-expanded="false" class="h-8 w-8" @click="filesOpen = true"><PanelLeft class="size-4" /></IconButton>
-            <NotebookSessionBar ref="sessionBar" />
-            <Button size="sm" variant="outline" @click="addCell()"><Plus class="size-3.5" /> Add cell</Button>
+            <IconButton v-if="!filesOpen && !readOnly" label="Show files" aria-expanded="false" class="h-8 w-8" @click="filesOpen = true"><PanelLeft class="size-4" /></IconButton>
+            <NotebookSessionBar v-if="!readOnly" ref="sessionBar" />
+            <Button v-if="!readOnly" size="sm" variant="outline" @click="addCell()"><Plus class="size-3.5" /> Add cell</Button>
             <span class="flex-1" />
-            <span class="text-xs text-muted-foreground">{{ savedLabel }}</span>
-            <NotebookCapture />
+            <template v-if="!readOnly">
+              <span class="text-xs text-muted-foreground">{{ savedLabel }}</span>
+              <NotebookCapture />
+            </template>
             <IconButton v-if="session.ended.value && session.jobId.value" label="Session report" @click="reportOpen = true"><FileText class="size-3.5" /></IconButton>
-            <IconButton :label="markdownLocked ? 'Unlock Markdown' : 'Lock Markdown'" :aria-pressed="markdownLocked" @click="markdownLocked = !markdownLocked"><component :is="markdownLocked ? Lock : Unlock" class="size-3.5" /></IconButton>
-            <Button size="sm" :disabled="notebook.saving.value" @click="notebook.save()">
-              <Spinner v-if="notebook.saving.value" class="text-current" aria-hidden="true" /><Save v-else class="size-3.5" /> Save
-            </Button>
+            <template v-if="!readOnly">
+              <IconButton :label="markdownLocked ? 'Unlock Markdown' : 'Lock Markdown'" :aria-pressed="markdownLocked" @click="markdownLocked = !markdownLocked"><component :is="markdownLocked ? Lock : Unlock" class="size-3.5" /></IconButton>
+              <Button size="sm" :disabled="notebook.saving.value" @click="notebook.save()">
+                <Spinner v-if="notebook.saving.value" class="text-current" aria-hidden="true" /><Save v-else class="size-3.5" /> Save
+              </Button>
+            </template>
           </div>
 
           <NotebookFiles v-if="filesOpen" ref="filesPane" class="max-h-[70vh] overflow-auto xl:sticky xl:top-16 xl:mt-2 xl:col-start-1 xl:row-start-1 xl:row-span-2" @start="sessionBar?.startKernel()" @hide="filesOpen = false" />
@@ -272,7 +287,7 @@ const savedLabel = computed(() => {
                 @dragover="dragOver($event, index)"
                 @drop.stop.prevent="dropCell($event, index + 1, cell.id)"
               >
-                <NotebookCellView :cell="cell" :index="index" :markdown-locked="markdownLocked" @run-to-here="runToHere(cell.id)" @drag-cell="startDrag($event, cell.id)" @add-below="addCell(index + 1)" />
+                <NotebookCellView :cell="cell" :index="index" :markdown-locked="markdownLocked" :read-only="readOnly" @run-to-here="runToHere(cell.id)" @drag-cell="startDrag($event, cell.id)" @add-below="addCell(index + 1)" />
               </div>
               <div v-if="draggedCell" class="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground" :class="dropIndex === notebook.cells.value.length ? 'border-primary bg-primary/5' : ''" @dragover.prevent="dropIndex = notebook.cells.value.length" @drop.stop.prevent="dropCell($event)">Drop cell here</div>
             </div>

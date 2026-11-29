@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import * as Nbformat from '@/lib/notebook/nbformat'
 import * as Outputs from '@/lib/notebook/outputs'
 import * as Runtimes from '@/lib/notebook/runtimes'
-import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
-async function render(kind: Nbformat.CellKind, source: string, markdownLocked = false) {
+async function render(kind: Nbformat.CellKind, source: string, markdownLocked = false, readOnly = false) {
   const cell = reactive(Nbformat.newCell(kind, source))
   const activeCellId = ref(cell.id)
   const lastSavedMs = ref(0)
@@ -16,7 +16,7 @@ async function render(kind: Nbformat.CellKind, source: string, markdownLocked = 
   const setCellType = vi.fn()
   const drag = vi.fn()
   const Slotted = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
-  const Editor = defineComponent({ props: ['modelValue', 'language'], setup: (props) => () => h('textarea', { value: props.modelValue, language: props.language }) })
+  const Editor = defineComponent({ props: ['modelValue', 'language', 'disabled'], setup: (props) => () => h('textarea', { value: props.modelValue, language: props.language, disabled: props.disabled }) })
   const component = compileClientComponent(new URL('./NotebookCell.vue', import.meta.url), {
     vue: { ...VueRuntime, defineAsyncComponent: () => Editor },
     '@lucide/vue': new Proxy({}, { get: () => Slotted }),
@@ -36,11 +36,21 @@ async function render(kind: Nbformat.CellKind, source: string, markdownLocked = 
     '@/lib/notebook/runtimes': Runtimes,
     '@/lib/notebook/outputs': Outputs,
   })
-  const { root, app } = await mountApp(defineComponent({ setup: () => () => h(component, { cell, index: 0, markdownLocked, onDragCell: drag }) }))
+  const { root, app } = await mountApp(defineComponent({ setup: () => () => h(component, { cell, index: 0, markdownLocked, readOnly, onDragCell: drag }) }))
   return { root, app, cell, activeCellId, runCell, drag, lastSavedMs, dirty, setCellType }
 }
 
 describe('notebook cells', () => {
+  it('offers no edits and no runs while the notebook is read only', async () => {
+    const { root, app } = await render('code', 'print(1)', true, true)
+    for (const label of ['Run', 'Run to here', 'Add cell below', 'Move the cell up', 'Move the cell down', 'Delete the cell', 'Drag to reorder cell']) {
+      expect(nodes(root).some((node) => node.props.label === label || content(node).trim() === label)).toBe(false)
+    }
+    expect(nodes(root).some((node) => node.tag === 'select')).toBe(false)
+    expect(element(root, (node) => node.tag === 'textarea').props.disabled).toBe(true)
+    app.unmount()
+  })
+
   it('edits Markdown on focus and renders on blur', async () => {
     const { root, app } = await render('markdown', '# Heading')
     expect(content(element(root, (node) => node.tag === 'article'))).toBe('# Heading')
