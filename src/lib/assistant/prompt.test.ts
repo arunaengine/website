@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { systemPrompt } from './prompt'
+import { STUDIO_PAGE, systemPrompt } from './prompt'
 import { CARD_NOTE_PREFIX } from './cardNote'
 
 describe('systemPrompt', () => {
@@ -297,5 +297,14 @@ describe('systemPrompt', () => {
 
     expect(prompt).not.toContain('This realm currently')
     expect(prompt).not.toContain('answer count questions from them directly')
+  })
+
+  it('adds the rules of building a workflow only while the Studio is open', () => {
+    const studio = systemPrompt({ route: '/app/compute/workflows/new', page: { kind: STUDIO_PAGE, title: 'New workflow', details: {} } })
+    const elsewhere = systemPrompt({ route: '/app', page: { kind: 'compute page', title: '', details: {} } })
+
+    expect(studio).toContain('ask one short question at a time')
+    expect(studio).toContain('Never save, request approval, start, pause or delete a workflow here')
+    expect(elsewhere).not.toContain('read_workflow_draft')
   })
 })

@@ -159,6 +159,8 @@ export interface ToolCallView {
   error?: string
   /** Set by a render tool: the card the message shows in place of raw output. */
   view?: RenderView
+  /** What the call changes, in the portal's own words, shown while it asks for approval. */
+  changes?: string[]
 }
 
 /** Which model wrote an answer, as the picker named it at the time. */
@@ -193,6 +195,8 @@ export interface ApprovalRequest {
   id: string
   name: string
   input: unknown
+  /** What the call changes, in the portal's own words; shown in place of the raw input. */
+  changes?: string[]
 }
 
 /**

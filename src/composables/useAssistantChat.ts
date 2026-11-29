@@ -22,6 +22,7 @@ import { useAssistantEditor } from './useAssistantEditor'
 import { useAssistantProfileForm } from './useAssistantProfileForm'
 import { useAssistantRunForm } from './useAssistantRunForm'
 import { useAssistantNotebook } from './useAssistantNotebook'
+import { useAssistantStudio } from './useAssistantStudio'
 import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
@@ -484,7 +485,7 @@ function pumpApprovals() {
     return
   }
   activeApproval = entry
-  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { state: 'approval' })
+  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { state: 'approval', ...(entry.request.changes ? { changes: entry.request.changes } : {}) })
   pending.value = {
     request: entry.request,
     always: entry.always,
@@ -761,10 +762,12 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { bridge: runForm } = useAssistantRunForm()
   const { bridge: profileForm } = useAssistantProfileForm()
   const { bridge: notebook } = useAssistantNotebook()
+  const { bridge: studio } = useAssistantStudio()
   const { editorTools } = await import('@/lib/assistant/editorTools')
   const { runFormTools } = await import('@/lib/assistant/runFormTools')
   const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
   const { notebookTools } = await import('@/lib/assistant/notebookTools')
+  const { studioTools } = await import('@/lib/assistant/studioTools')
   const { watchTools } = await import('@/lib/assistant/watchTools')
   const { mergeTools } = await import('@/lib/assistant/tools')
   const { searchTools } = await import('@/lib/assistant/webSearch')
@@ -776,6 +779,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     runForm.value ? runFormTools(runForm.value, gate) : {},
     profileForm.value ? profileFormTools(profileForm.value, gate) : {},
     notebook.value ? notebookTools(notebook.value, gate) : {},
+    studio.value ? studioTools(studio.value, gate) : {},
     await searchTools(search),
   )
   try {

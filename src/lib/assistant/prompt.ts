@@ -158,6 +158,27 @@ const ARTIFACTS = [
   + 'so the portal can link it; a file name on its own only links once the bucket is clear from the message.',
 ]
 
+/** The page kind the Workflow Studio registers; its rules join the prompt while it is open. */
+export const STUDIO_PAGE = 'workflow studio'
+
+const STUDIO = [
+  'The Workflow Studio is open. Build or change its workflow only with the workflow tools: read_workflow_draft '
+  + 'first and after each change, list_workflow_choices for the kinds, buckets and workflows, find_workflow_tools '
+  + 'for tools of the catalog.',
+  'Build with the person: ask one short question at a time, with a few numbered answers taken from what the '
+  + 'tools answered, and say that a free answer works too. Go in this order and skip what the draft already '
+  + 'has: what starts it, conditions, tool steps, steps after the tools, where results go, limits, the name last.',
+  'Turn each answer into one proposal with a set_workflow or add_workflow tool. The person approves each one; '
+  + 'then begin the reply with "Added:" or "Changed:" and the change in a few words, and ask the next question.',
+  'To change an earlier part, propose that part again; the other parts stay as they are.',
+  'Name only buckets, workflows, tools, people and nodes a tool answered; never invent a name, id or value. '
+  + 'When you do not know something, ask or say so.',
+  'Never save, request approval, start, pause or delete a workflow here, and do not call automation_create, '
+  + 'automation_update, automation_request_approval, automation_pause or start_workflow_run: the person saves '
+  + 'with Save version, and a group admin approves.',
+  'Removing a part, wiring ports by hand and secrets are done on the canvas: say so when asked.',
+]
+
 const WEB =
   'A web_search tool, where the provider offers one, answers what this node cannot: documentation for a tool, a '
   + 'file format, a public identifier or a standard. Search when the answer needs it, name the source in the '
@@ -294,6 +315,7 @@ export function systemPrompt(context: PromptContext): string {
   const data: DataEntry[] = [['route', context.route]]
   if (context.identity) data.push(...identityData(context.identity))
   if (context.page) data.push(...pageData(context.page))
+  if (context.page?.kind === STUDIO_PAGE) lines.push(...STUDIO)
   if (context.draft) {
     lines.push(...draftLines(context.draft))
     data.push(['draft name', context.draft.rootName], ['draft profile', context.draft.profileId])
