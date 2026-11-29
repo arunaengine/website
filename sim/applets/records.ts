@@ -14,7 +14,6 @@ import {
   appletBody,
   appletsOn,
   canWrite,
-  digestOf,
   fullGrants,
   hostingOf,
   isEmpty,
@@ -157,11 +156,13 @@ async function createApplet(context: Context): Promise<Response> {
     createdBy: person.id, createdAtMs: now, revision: 1, automations: [],
   }
   area.applets.push(applet)
-  // A Dataset of the group keeps its Git repository from its creation; this area holds it from first use.
-  const kept = body.repository ? datasetStore(context.state).documents.get(body.repository) : undefined
+  // The source is the main branch of the named Dataset's repository: its head and its metadata file.
+  const store = datasetStore(context.state)
+  const kept = body.repository ? store.documents.get(body.repository) : undefined
   if (kept && kept.groupId === body.group_id && !area.sources.has(kept.id)) {
-    const head = digestOf(kept.id, 'main')
-    area.sources.set(kept.id, { head, commits: new Map([[head, { 'ro-crate-metadata.json': btoa('{}\n') }]]) })
+    const head = store.head(kept).commit
+    const crate = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(store.copyCrate(kept)))))
+    area.sources.set(kept.id, { head, commits: new Map([[head, { 'ro-crate-metadata.json': crate }]]) })
   }
   return json(appletBody(context, applet), 201)
 }

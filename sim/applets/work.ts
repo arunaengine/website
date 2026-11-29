@@ -4,6 +4,7 @@
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { makeUlid } from '../random'
 import { json, refuse } from '../router'
+import { datasetStore } from '../datasets/store'
 import type { SimState } from '../state'
 import type { SimJob } from '../compute/model'
 import { computeArea } from '../compute/store'
@@ -143,7 +144,10 @@ async function commitSource(context: Context): Promise<Response> {
     if (content === null) delete next[path]
     else next[path] = content
   }
-  const head = digestOf(applet.id, source.head, body.message ?? '', JSON.stringify(next))
+  // A commit lands on the main branch of the named Dataset, so its history shows it; nothing else changes.
+  const store = datasetStore(context.state)
+  const kept = applet.repository ? store.documents.get(applet.repository) : undefined
+  const head = kept ? store.commit(kept, store.copyCrate(kept), signedIn(context).id, body.message ?? 'Change the applet files').commit : digestOf(applet.id, source.head, body.message ?? '', JSON.stringify(next))
   source.commits.set(head, next)
   source.head = head
   return json({ commit: head })
