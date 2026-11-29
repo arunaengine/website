@@ -262,6 +262,7 @@ const browserLink = computed(() => ({
           :node-id="nodeId"
           :owner-nodes="ownerNodes"
           :group-id="groupId"
+          :reads-only="readsOnly"
           :focus-sync="typeof route.query.sync === 'string' ? route.query.sync : null"
         />
       </TabsContent>
