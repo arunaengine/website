@@ -171,7 +171,7 @@ const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params
 
 <template>
   <div>
-    <PageHeader title="New applet" :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'applets' } } }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
+    <PageHeader title="New applet" :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'applets' } } }]" :docs="{ topic: 'applets', section: 'Make an applet' }">
       <template v-if="gate === 'open' && ready && !locked && !page.size.value && !nowhere" #actions>
         <Button size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
       </template>

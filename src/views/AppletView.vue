@@ -91,7 +91,7 @@ async function copyAddress() {
     <PageHeader
       :title="applet?.name ?? 'Applet'"
       :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'applets' } } }]"
-      :docs="{ topic: 'compute-run', section: 'Follow the run' }"
+      :docs="{ topic: 'applets', section: 'What an applet is' }"
     >
       <template v-if="applet" #actions>
         <Button v-if="opens" variant="outline" size="sm" as-child>

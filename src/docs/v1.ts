@@ -717,6 +717,72 @@ export const docsTopics: DocsTopic[] = [
     ],
   },
   {
+    slug: 'applets',
+    kind: 'Guide',
+    title: 'Make and share an applet',
+    summary: 'A small web page or form that a group builds on its data and serves at its own address.',
+    sections: [
+      {
+        title: 'What an applet is',
+        icon: 'LayoutDashboard',
+        paragraphs: [
+          'An applet is a small web app of a group: a table or chart of its data, or a form that takes in files and can start a workflow. A node of the realm serves it at its own address, for example https://reads.apps.example.org/.',
+          'Applets are listed under the Applets tab in [Compute](page:compute). Each applet has a workspace with the tabs Overview, Source, Drafts, Versions and Settings, and Domains where its node allows custom domains.',
+        ],
+      },
+      {
+        title: 'Make an applet',
+        icon: 'CirclePlus',
+        paragraphs: [
+          'New applet opens the builder. Fill in the form, or build it with the assistant: pick what it shows or takes in, its look, its name and who may open it.',
+          'The builder makes the applet with its first files as a private version. Nobody but its creator and the people who approve it sees it until a version is approved.',
+        ],
+      },
+      {
+        title: 'Source and drafts',
+        icon: 'GitBranch',
+        paragraphs: [
+          'An applet made from source keeps its files in a source repository. The Source tab shows them and takes changes as commits.',
+          'Build draft builds a commit on a node that builds applets. A ready draft lives for a time its node sets, unless you keep it as a private version. Release static files makes a private version of a commit without a build.',
+        ],
+      },
+      {
+        title: 'Versions and approval',
+        icon: 'BadgeCheck',
+        paragraphs: [
+          'Every version starts private. Request approval names the version, who may open it, and what it may read, start or take in. Someone who may publish the group’s applets approves or rejects it; grants need a group admin.',
+          'Approving puts the version live. Roll back serves an earlier approved version again, Pause stops serving until you resume it, and Take down ends the applet for good. Its address is never given to another applet.',
+          'Before an applet is live, its creator and approvers can preview its newest private version at its own address.',
+        ],
+      },
+      {
+        title: 'Who may open it',
+        icon: 'Users',
+        bullets: [
+          'Only its creator and approvers: for trying it out.',
+          'Members of the group: they sign in before it opens.',
+          'Anyone with the address: it opens without signing in. Sending its forms and files needs a sign-in, unless guests are allowed.',
+        ],
+      },
+      {
+        title: 'Embedding and domains',
+        icon: 'Globe',
+        paragraphs: [
+          'Settings switches embedding on for approved web addresses, so other sites can show the applet in a frame. Adding an address needs approval.',
+          'Where the node allows it, Domains adds a custom domain. It serves the applet once its DNS records check out. A custom domain never signs visitors in.',
+        ],
+      },
+      {
+        title: 'What a visitor meets',
+        icon: 'KeyRound',
+        paragraphs: [
+          'When an applet needs to know who visits, it sends the visitor to a sign-in page of the portal. The page names the applet, its group, its address and who may open it, and says what the applet will get.',
+          'After Continue the browser goes back to the applet’s own address with a code that works once. The applet then knows the visitor’s account ID and, when it takes in files, a folder name of its own. It gets no sign-in of the portal and no access to the visitor’s data.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'storage-backend',
     kind: 'Guide',
     title: 'Use your own storage',
