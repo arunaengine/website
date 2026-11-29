@@ -63,6 +63,11 @@ const figure = (part: { missing: string[] } | null, count: number) => (known(par
 
 const toSection = (id: string, query: Record<string, string> = {}): RouteLocationRaw => ({ query: { ...route.query, ...query }, hash: `#${id}` })
 const approvals = computed<RouteLocationRaw>(() => ({ name: 'group', params: { id: groupId.value }, query: { tab: 'approvals' } }))
+// One waiting workflow opens its review on the Approvals page at once; several leave the list to choose from.
+const firstWaiting = computed<RouteLocationRaw>(() => {
+  const waiting = (flows.value?.rows ?? []).filter((row) => row.state === 'waiting_for_approval' && row.automation)
+  return waiting.length === 1 ? { name: 'group', params: { id: groupId.value }, query: { tab: 'approvals', open: `workflow:${waiting[0]!.automation!.automation_id}` } } : approvals.value
+})
 
 const inUse = computed(() => (applets.value?.applets ?? []).filter((applet) => applet.lifecycle !== 'taken_down'))
 const appletCount = (label: string) => inUse.value.filter((applet) => appletState(applet).label === label).length
@@ -133,7 +138,7 @@ onUnmounted(clearProgress)
             <span><CircleCheck /><RouterLink :to="toSection('monitor-workflows', { state: 'on' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('on')) }}</b> on</RouterLink></span>
             <span><CirclePause /><RouterLink :to="toSection('monitor-workflows', { state: 'paused' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('paused')) }}</b> paused</RouterLink></span>
             <span v-if="flowCount('draft')"><CircleDashed /><RouterLink :to="toSection('monitor-workflows', { state: 'draft' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('draft')) }}</b> draft</RouterLink></span>
-            <span v-if="flowCount('waiting_for_approval')"><TriangleAlert /><RouterLink :to="approvals" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('waiting_for_approval')) }}</b> waiting for approval</RouterLink></span>
+            <span v-if="flowCount('waiting_for_approval')"><TriangleAlert /><RouterLink :to="firstWaiting" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('waiting_for_approval')) }}</b> waiting for approval</RouterLink></span>
             <span v-if="changesWaiting"><TriangleAlert /><RouterLink :to="approvals" class="hover:text-foreground hover:underline"><b>{{ formatCount(changesWaiting) }}</b> {{ changesWaiting === 1 ? 'change waits' : 'changes wait' }} for approval</RouterLink></span>
           </template>
         </OverviewCell>

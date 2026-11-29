@@ -3,7 +3,7 @@ import type { Automation, StageRun } from '@/lib/api/automations'
 import type { InstallView } from '@/lib/api/plugins'
 import type { Access, Features } from '@/lib/automations/rights'
 import { NO_GRANTS, sampleApplet } from '@/lib/applets/testing'
-import { appletRow, approvalCount, byAge, DECIDES, endLine, KINDS, pluginRow, stepRows, whoLine, workflowRow, type HeldRun } from './rules'
+import { appletRow, approvalCount, byAge, DECIDES, endLine, KINDS, openedRow, pluginRow, stepRows, whoLine, workflowRow, type HeldRun, type PartState } from './rules'
 
 const admin: Access = { write: true, admin: true }
 const member: Access = { write: true, admin: false }
@@ -127,5 +127,23 @@ describe('the line after a review', () => {
     expect(endLine('meantime', 'Count genes')?.tone).toBe('warning')
     expect(endLine('decided', 'Check FASTQ quality')?.text).toContain('no longer waits')
     expect(endLine('stale', 'Count genes')).toBeNull()
+  })
+})
+
+describe('an item named in the address', () => {
+  const rows = [workflowRow(automation({ lifecycle: 'waiting_for_approval', pending }), true, NOW)!]
+  const parts = (workflow: PartState, plugin: PartState = 'ready', applet: PartState = 'ready') => ({ workflow: { state: workflow }, plugin: { state: plugin }, applet: { state: applet } })
+
+  it('finds its row, or says it no longer waits once its kind is read', () => {
+    expect(openedRow('workflow:a1', rows, parts('loading'))).toBe(rows[0])
+    expect(openedRow('workflow:a2', rows, parts('ready'))).toBe('gone')
+    expect(openedRow('applet:x1', rows, parts('ready'))).toBe('gone')
+  })
+
+  it('waits while its kind is read or unknown, and says nothing where the person may not see it', () => {
+    expect(openedRow('workflow:a2', rows, parts('loading'))).toBeNull()
+    expect(openedRow('step:f1:review', rows, parts('unknown'))).toBeNull()
+    expect(openedRow('plugin:i1', rows, parts('ready', 'refused'))).toBe('hidden')
+    expect(openedRow('workflow:a2', rows, parts('off'))).toBe('hidden')
   })
 })

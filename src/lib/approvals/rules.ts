@@ -124,6 +124,16 @@ export function byAge(rows: ApprovalRow[]): ApprovalRow[] {
 /** How a kind stands for this person: read, still reading, not read, off, or not for them. */
 export type PartState = 'ready' | 'loading' | 'unknown' | 'off' | 'refused'
 
+/** The row `?open=<kind>:<id>` names: 'gone' once its kind is read without it, 'hidden' when the
+ *  kind is off or not for this person, null while its kind is still read or unknown. */
+export function openedRow(key: string, rows: ApprovalRow[], parts: Record<ApprovalKind, { state: PartState }>): ApprovalRow | 'gone' | 'hidden' | null {
+  const row = rows.find((entry) => entry.key === key)
+  if (row) return row
+  const kind: ApprovalKind = key.startsWith('plugin:') ? 'plugin' : key.startsWith('applet:') ? 'applet' : 'workflow'
+  const state = parts[kind].state
+  return state === 'ready' ? 'gone' : state === 'off' || state === 'refused' ? 'hidden' : null
+}
+
 /** The count of the tab: every row, once each part asked has answered; null while one is not known. */
 export function approvalCount(parts: PartState[], rows: number): number | null {
   return parts.every((part) => part === 'ready' || part === 'off' || part === 'refused') ? rows : null

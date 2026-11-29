@@ -172,6 +172,24 @@ async function adminList(session, groupId) {
   return found.length
 }
 
+// `?open=workflow:<id>` opens that review at once; the Monitor leads one waiting workflow there.
+async function byAddress(session, groupId) {
+  const { page } = session
+  await page.evaluate((id) => window.localStorage.setItem('aruna.lastGroupId', id), groupId)
+  await visit(session, '/app/workbench?tab=monitor', 'admin-monitor')
+  const waiting = page.locator('[data-monitor-cell="workflows"]').getByRole('link', { name: /waiting for approval/ })
+  await waiting.click()
+  await dialog(page).getByText('What changes').waitFor()
+  await session.idle()
+  await shot(session, 'admin-approvals-opened')
+  const box = await text(dialog(page))
+  step('waiting for approval in the Monitor opens the review of the one waiting workflow', box.includes('Review Count genes in office hours') && page.url().includes('tab=approvals') && !page.url().includes('open='), page.url().replace(base, ''))
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await visit(session, `/app/groups/${groupId}?tab=approvals&open=workflow:01AAAAAAAAAAAAAAAAAAAAAAAA`, 'admin-approvals-gone')
+  await page.locator('[data-approvals-said]').waitFor()
+  step('an address of a request that no longer waits says so in one line', (await said(page)) === 'This request no longer waits for approval.' && !(await dialog(page).count()), await said(page))
+}
+
 async function decide(session, name, button, expect) {
   const { page } = session
   const before = await count(page)
@@ -257,6 +275,7 @@ try {
   const jonasToken = await tokenOf(jonas)
   await attempt('group-admin reviews from the Workflows list', () => workflowsList(jonas))
   await attempt('group-admin reads the list', () => adminList(jonas, plant))
+  await attempt('group-admin opens a request by its address', () => byAddress(jonas, plant))
   await attempt('group-admin approves a first approval', () => decide(jonas, 'Count genes in office hours', 'Approve', 'Approved Count genes in office hours.'))
   await attempt('group-admin rejects a change', async () => {
     const before = await automationNamed(jonasToken, plant, 'Archive quality reports')

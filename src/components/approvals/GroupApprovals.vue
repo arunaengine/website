@@ -2,8 +2,9 @@
 // A group's Approvals tab: one list of everything that waits for a decision, with search, a chip per
 // kind and the pager. Each row opens the review of its kind; a waiting step leads to its run page.
 // Who decides is said once per kind, and a kind that is off, not for this person or unknown says so.
-import { computed, ref, shallowRef, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+// `?open=<kind>:<id>` (the row's key, such as workflow:<id>) opens that item's review at once.
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { AppWindow, ClipboardCheck, GitBranch, Plug } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -22,7 +23,7 @@ import { usePersonName } from '@/components/plugins/usePlugins'
 import type { Applet } from '@/lib/api/applets'
 import type { Automation } from '@/lib/api/automations'
 import type { InstallView } from '@/lib/api/plugins'
-import { endLine, KINDS, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
+import { endLine, KINDS, openedRow, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
 import { mayDecide } from '@/lib/automations/rights'
 import { groupPath } from '@/lib/plugins/rules'
 import { formatDateTime } from '@/lib/utils'
@@ -79,7 +80,7 @@ watch(hits, (list) => {
 })
 
 // ---- After a review: one line, and the list follows at once.
-const said = ref<{ tone: 'success' | 'warning'; text: string } | null>(null)
+const said = ref<{ tone: 'success' | 'warning' | 'info'; text: string } | null>(null)
 watch(() => props.groupId, () => (said.value = null))
 function ended(row: ApprovalRow, outcome: ReviewEnd, answer: Automation | InstallView | Applet | null) {
   // A review that could not confirm its decision asks to read again: no line, only the read.
@@ -106,6 +107,34 @@ function nameRoute(row: ApprovalRow) {
   if (row.subject === 'applet') return { name: 'applet', params: { appletId: row.applet.applet_id }, query: { node: row.applet.host_node } }
   return { query: { tab: 'plugins' } }
 }
+
+// ---- An item named in the address: its review opens once its kind is read, or one line says it no longer waits.
+const route = useRoute()
+const router = useRouter()
+const opening = ref('')
+let handled = ''
+watch([() => route.query.open, all, parts], async ([asked]) => {
+  if (typeof asked !== 'string' || !asked) return void (handled = '')
+  if (asked === handled) return
+  const row = openedRow(asked, all.value, parts.value)
+  if (!row) return
+  handled = asked
+  // A waiting step is decided on its run page, which takes the place of this address.
+  if (typeof row !== 'string' && row.subject === 'step') return void router.replace(runRoute(row))
+  const query = { ...route.query }
+  delete query.open
+  void router.replace({ query })
+  if (row === 'gone') said.value = { tone: 'info', text: 'This request no longer waits for approval.' }
+  if (typeof row === 'string') return
+  clearFilters()
+  await nextTick()
+  page.value = Math.floor(all.value.indexOf(row) / size.value) + 1
+  if (row.subject !== 'workflow') return openReview(row)
+  // The row's own Review reads the workflow again and opens; a later mount of the row does not.
+  opening.value = row.key
+  await nextTick()
+  opening.value = ''
+}, { immediate: true })
 </script>
 
 <template>
@@ -148,6 +177,7 @@ function nameRoute(row: ApprovalRow) {
               <td class="whitespace-nowrap pr-4 text-right">
                 <ReviewEntry
                   v-if="row.subject === 'workflow'"
+                  :opening="opening === row.key"
                   :automation="row.automation"
                   :access="access(groupId)"
                   :features="features(groupId, row.automation.host_node)"

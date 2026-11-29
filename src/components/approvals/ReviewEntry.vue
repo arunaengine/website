@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // "Review" on a workflow whose start or change waits, or "Show changes" for a person who may only
 // look. It reads the workflow again on its host node first, so a request decided elsewhere ends in
-// the review's `meantime` answer and is never decided twice.
-import { computed, ref, shallowRef } from 'vue'
+// the review's `meantime` answer and is never decided twice. `opening` opens it without a click.
+import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ReviewDialog from '@/components/compute/automations/ReviewDialog.vue'
@@ -14,7 +14,7 @@ import { ApiError } from '@/lib/api/client'
 import { DECIDES, type ReviewEnd } from '@/lib/approvals/rules'
 import type { Access, Features } from '@/lib/automations/rights'
 
-const props = defineProps<{ automation: Automation; access: Access; features: Features }>()
+const props = defineProps<{ automation: Automation; access: Access; features: Features; opening?: boolean }>()
 const emit = defineEmits<{ (e: 'reviewed', outcome: ReviewEnd, answer: Automation | null): void }>()
 
 const { userInfo } = useAruna()
@@ -45,6 +45,7 @@ async function review() {
   subject.value = found
   shown.value = true
 }
+watch(() => props.opening, (value) => void (value && review()), { immediate: true })
 </script>
 
 <template>
