@@ -120,3 +120,19 @@ export function startGroup(state: string): StartGroup {
       return 'unknown'
   }
 }
+
+// Why the node kept an event instead of starting a run (matcher.rs write_kept).
+const KEPT_REASONS: Record<string, string> = {
+  paused: 'It was paused.',
+  draft: 'It was a draft.',
+  waiting_for_approval: 'It waited for its first approval.',
+  chain_depth: 'Too many workflows started one another in a row.',
+  feature_disabled: 'Automatic starts were off.',
+  applets_disabled: 'Applets were off.',
+  max_active_firings: 'Too many of its runs went on at once.',
+  rate_limited: 'The limit on starts per hour or day was reached.',
+}
+
+export function keptReason(reason: string): string {
+  return KEPT_REASONS[reason] ?? 'The node kept it.'
+}
