@@ -17,7 +17,7 @@ const shownSteps: Array<Record<string, unknown>> = []
 type Made = { access_key_id: string; access_secret: string }
 const handles: { askKey?: () => void; created?: (made: { accessKeyId: string; secret: string }) => void; create?: (groupId: string, seconds: number) => Promise<Made> } = {}
 const Tunnel = defineComponent({
-  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'readable', 'smb', 'offerKey'],
+  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'readable', 'smb', 'smbPending', 'offerKey'],
   emits: ['create-key'],
   setup: (props, { emit }) => {
     handles.askKey = () => emit('create-key')
@@ -51,6 +51,8 @@ const api = {
   smbTunnelEnabled,
 }
 const sessionEpoch = ref(1)
+const nodeB = { nodeId: 'n2', label: 'Node B', local: false, client: { baseUrl: 'https://node-b.test/api/v1', token: 't' } }
+const nodeList = ref([nodeB])
 const roles = ref<Array<{ permissions: Record<string, string> }>>([])
 const features = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
 const featureRead = ref<'idle' | 'loading' | 'ready' | 'failed' | 'absent'>('ready')
@@ -79,9 +81,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/mounts/MountStep.vue': moduleDefault(Plain('li')),
   '@/components/mounts/NfsSteps.vue': moduleDefault(Empty),
   '@/components/mounts/TunnelSteps.vue': moduleDefault(Tunnel),
-  '@/components/settings/nodeLists': {
-    useListNodes: () => ref([{ nodeId: 'n2', label: 'Node B', local: false, client: { baseUrl: 'https://node-b.test/api/v1', token: 't' } }]),
-  },
+  '@/components/settings/nodeLists': { useListNodes: () => nodeList },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value, reloadFeatures },
   '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: ref([]), loading: ref(false), error: ref(null) }) },
   '@/composables/useAruna': {
@@ -135,7 +135,8 @@ beforeEach(() => {
   vi.stubGlobal('window', { location: { origin: 'https://portal.test' }, localStorage: undefined })
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })
   state.open = true
-  state.target = { ...state.target, groupId: 'g1', prefix: 'reads' }
+  state.target = { ...state.target, nodeId: 'n2', groupId: 'g1', prefix: 'reads' }
+  nodeList.value = [nodeB]
   sessionEpoch.value = 1
   roles.value = [{ permissions: { '/r/g/g1/**': 'WRITE' } }]
   for (const name of Object.keys(features)) delete features[name]
@@ -315,6 +316,53 @@ describe('mount as folder', () => {
     await settle()
     expect(content(mounted.root)).not.toContain('LATE-SECRET')
     expect(content(mounted.root)).not.toContain('Your new key is ready')
+  })
+
+  it('keeps each key creation to its own context, and drops the secret when the node ID changes', async () => {
+    state.target = { ...state.target, nodeId: null as unknown as string, prefix: 'QC [reviewed]' }
+    nodeList.value = [{ ...nodeB, local: true }]
+    const first = deferred<Made>()
+    createDeviceCredential.mockReturnValueOnce(first.promise).mockResolvedValueOnce({ access_key_id: 'AK-B', access_secret: 'SECRET-B' })
+    const mounted = await open()
+    const making = handles.create!('g1', 60)
+    await handles.create!('g1', 60)
+    first.resolve({ access_key_id: 'AK-A', access_secret: 'SECRET-A' })
+    const made = await making
+    handles.created!({ accessKeyId: made.access_key_id, secret: made.access_secret })
+    await settle()
+    expect(content(mounted.root)).toContain('SECRET-A')
+
+    nodeList.value = [{ ...nodeB, local: true, nodeId: 'n3' }]
+    await settle()
+    expect(content(mounted.root)).not.toContain('SECRET-A')
+  })
+
+  it('shows Cloud Files on Windows while the SMB key policy is still being read', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
+    featureRead.value = 'loading'
+    const mounted = await open()
+    expect(content(mounted.root)).not.toContain('Reading what Node B allows for this folder…')
+    expect(shownSteps.at(-1)).toMatchObject({ system: 'windows', smb: false, smbPending: true })
+
+    featureRead.value = 'ready'
+    await settle()
+    expect(shownSteps.at(-1)).toMatchObject({ smb: true, smbPending: false })
+  })
+
+  it('creates a mount only with a key and a computer listed by the current node', async () => {
+    smbTunnelEnabled.mockResolvedValue(false)
+    state.target = { ...state.target, nodeId: null as unknown as string }
+    nodeList.value = [{ ...nodeB, local: true }]
+    const host = { host_id: 'H1', allowed_networks: [], created_at_ms: 0, worker_pool: false, revoked_at_ms: null }
+    listDeviceCredentials.mockResolvedValue([key('AK1')])
+    listHosts.mockResolvedValueOnce({ items: [host], next_cursor: null }).mockReturnValueOnce(new Promise(() => {}))
+    const mounted = await open()
+    const createButton = () => nodes(mounted.root).some((node) => node.tag === 'button' && content(node).includes('Create mount'))
+    expect(createButton()).toBe(true)
+
+    nodeList.value = [{ ...nodeB, local: true, nodeId: 'n3', client: { baseUrl: 'https://node-c.test/api/v1', token: 't' } }]
+    await settle()
+    expect(createButton()).toBe(false)
   })
 
   it('says that direct SMB is not checked on the node', async () => {

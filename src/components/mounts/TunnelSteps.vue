@@ -25,8 +25,10 @@ const props = withDefaults(defineProps<{
   readable?: boolean
   /** The node takes SMB over its HTTPS tunnel; without it only Cloud Files on Windows is left. */
   smb?: boolean
+  /** Whether SMB can be offered is still being read; Cloud Files on Windows shows meanwhile. */
+  smbPending?: boolean
   offerKey?: boolean
-}>(), { blocked: null, readable: true, smb: true, offerKey: false })
+}>(), { blocked: null, readable: true, smb: true, smbPending: false, offerKey: false })
 const emit = defineEmits<{ (e: 'create-key'): void }>()
 const keyId = defineModel<string>('keyId', { default: '' })
 
@@ -58,7 +60,8 @@ const fallback = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <Notice v-if="!smb" tone="info">SMB over HTTPS is not on or not confirmed for this node. Cloud Files works without it.</Notice>
+    <p v-if="!smb && smbPending" class="text-xs text-muted-foreground">Checking SMB over HTTPS on this node. Cloud Files works without it.</p>
+    <Notice v-else-if="!smb" tone="info">SMB over HTTPS is not on or not confirmed for this node. Cloud Files works without it.</Notice>
     <Notice v-else-if="blocked" tone="warning">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span>{{ blocked }} {{ fallback }}</span>

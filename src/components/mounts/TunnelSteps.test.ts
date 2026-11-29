@@ -93,6 +93,15 @@ describe('the aruna-cli mount steps', () => {
     mounted.app.unmount()
   })
 
+  it('says SMB is still being checked while it shows Cloud Files on Windows', async () => {
+    const mounted = await mountApp(Steps, { props: { ...base, system: 'windows', smb: false, smbPending: true, keyOptions: [] } })
+    await flush()
+    expect(content(mounted.root)).toContain('Checking SMB over HTTPS on this node. Cloud Files works without it.')
+    expect(content(mounted.root)).not.toContain('is not on or not confirmed')
+    expect(content(mounted.root)).toContain('--driver cloud-files')
+    mounted.app.unmount()
+  })
+
   it('starts only the tunnel with the picked long-lived key, the secret asked for and never written', async () => {
     const picked: string[] = []
     const mounted = await mountApp(Steps, { props: { ...base, readOnly: true, keyOptions: key, keyId: '', 'onUpdate:keyId': (value: string) => picked.push(value) } })

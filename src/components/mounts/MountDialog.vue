@@ -231,6 +231,10 @@ const keysOffered = computed(() => Boolean(shown('s3-keys') && createKey.value &
 // Without the tunnel only Cloud Files remains, and it needs neither the key policy nor keys.
 const tunnelSettled = computed(() => distribution.value === 'single'
   && (tunnel.value !== 'on' || (['ready', 'failed', 'absent'].includes(keysLoad.value) && (keys.value !== null || keyError.value !== null))))
+// Cloud Files on Windows waits only for the bucket; SMB joins it once its own facts are read.
+const cloudReady = computed(() => system.value === 'windows' && distribution.value === 'single')
+const stepsReady = computed(() => tunnelSettled.value || cloudReady.value)
+const smbPending = computed(() => tunnel.value === 'checking' || (tunnel.value === 'on' && !tunnelSettled.value))
 const autoBlocked = computed(() =>
   target.value
     ? autoKeyBlock({ keys: keysFeature.value, legacy: keysLoad.value === 'absent', access: folderAccess.value, bucket: target.value.bucket, prefix: target.value.prefix, groupName: groupName.value, nodeName: nodeName.value })
@@ -250,24 +254,24 @@ const modeShown = computed(() => mode.value || (readOnly.value ? '0555' : '0755'
 const fresh = ref<{ accessKeyId: string; secret: string } | null>(null)
 const keyOpen = ref(false)
 const enrollOpen = ref(false)
-// A new key and its secret belong to the account, node and group it was made in; a late answer
-// after any of them changed is dropped.
+// A new key and its secret belong to the account, node and group it was made in. Each creation keeps
+// its own context by key ID, so overlapping ones never mix; a late answer after a change is dropped.
 const keyContext = () => JSON.stringify([sessionEpoch.value, node.value?.nodeId, node.value?.client.baseUrl, target.value?.groupId])
-let sentKey: { context: string; id: string; groupId: string } | null = null
+const madeKeys = new Map<string, { context: string; groupId: string }>()
 const createKey = computed(() => {
   const at = node.value
   if (!at) return undefined
   return async (groupId: string, seconds: number) => {
     const context = keyContext()
     const answer = await createDeviceCredential({ group_id: groupId, expires_in_seconds: seconds }, { baseUrl: at.client.baseUrl ?? '', token: at.client.token })
-    sentKey = { context, id: answer.access_key_id, groupId }
+    madeKeys.set(answer.access_key_id, { context, groupId })
     return answer
   }
 })
 async function onKey(made: { accessKeyId: string; secret: string }): Promise<void> {
-  const sent = sentKey
-  sentKey = null
-  if (!sent || sent.id !== made.accessKeyId || sent.context !== keyContext()) return
+  const sent = madeKeys.get(made.accessKeyId)
+  madeKeys.delete(made.accessKeyId)
+  if (!sent || sent.context !== keyContext()) return
   fresh.value = { accessKeyId: made.accessKeyId, secret: made.secret }
   if (sent.groupId === target.value?.groupId) keyId.value = made.accessKeyId
   await load()
@@ -283,15 +287,15 @@ const createError = ref<string | null>(null)
 const unconfirmed = ref<{ sentAt: number; host: string; key: string } | null>(null)
 
 watch(
-  () => [props.open, target.value?.bucket, target.value?.nodeId, target.value?.prefix, target.value?.groupId, node.value?.client.baseUrl, sessionEpoch.value] as const,
+  () => [props.open, target.value?.bucket, node.value?.nodeId, target.value?.prefix, target.value?.groupId, node.value?.client.baseUrl, sessionEpoch.value] as const,
   ([open, , nodeId, , groupId, baseUrl, epoch], before) => {
     // A secret is shown only for the account, node and group it was made in.
     if (before && (before[2] !== nodeId || before[4] !== groupId || before[5] !== baseUrl || before[6] !== epoch)) {
       fresh.value = null
-      sentKey = null
+      madeKeys.clear()
     }
-    // Another account never sees the keys or computers of the one before.
-    if (before && before[6] !== epoch) {
+    // Another account or node never keeps the key or computer chosen for the one before.
+    if (before && (before[2] !== nodeId || before[5] !== baseUrl || before[6] !== epoch)) {
       keyId.value = ''
       hostId.value = ''
     }
@@ -337,7 +341,7 @@ function mountRequest() {
 
 async function create(): Promise<void> {
   const at = node.value
-  if (!at || !target.value || busy.value) return
+  if (!at || !target.value || busy.value || !chosenListed.value) return
   const request = mountRequest()
   if (badNetwork(request.allowed_networks)) return void (createError.value = `${badNetwork(request.allowed_networks)} is no network in CIDR notation, such as 10.20.0.0/16.`)
   if (![request.display_uid, request.display_gid].every((id) => Number.isInteger(id) && id >= 0)) return void (createError.value = 'File owner and group IDs are whole numbers.')
@@ -396,7 +400,9 @@ const hostOptions = computed(() =>
     label: `${host.allowed_networks.join(', ') || 'No network'}${host.worker_pool ? ', worker pool' : ''}, enrolled ${formatDate(new Date(host.created_at_ms))}, ID ${truncateMiddle(host.host_id, 6, 4)}`,
   })),
 )
-const canCreate = computed(() => way.value === 'nfs' && !viaTunnel.value && !created.value && !unconfirmed.value && Boolean(keyId.value && hostId.value) && !why.value)
+// Both choices must be in the lists just read from this node, never left over from another one.
+const chosenListed = computed(() => Boolean(keys.value?.some((entry) => entry.access_key_id === keyId.value) && hosts.value?.some((host) => host.host_id === hostId.value)))
+const canCreate = computed(() => way.value === 'nfs' && !viaTunnel.value && !created.value && !unconfirmed.value && chosenListed.value && !why.value)
 const userId = computed(() => currentUser.value?.id ?? '')
 </script>
 
@@ -495,8 +501,8 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 </div>
               </Notice>
 
-              <p v-if="viaTunnel && !tunnelSettled && distribution !== 'failed'" class="text-xs text-muted-foreground">Reading what {{ nodeName }} allows for this folder…</p>
-              <template v-if="viaTunnel && tunnelSettled && system && cliApi">
+              <p v-if="viaTunnel && !stepsReady && distribution !== 'failed'" class="text-xs text-muted-foreground">Reading what {{ nodeName }} allows for this folder…</p>
+              <template v-if="viaTunnel && stepsReady && system && cliApi">
                 <Notice v-if="tunnel === 'on' && keysLoad === 'failed'" tone="error">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span>The S3 key policy of {{ nodeName }} could not be read.</span>
@@ -528,7 +534,8 @@ const userId = computed(() => currentUser.value?.id ?? '')
                   :key-options="keyOptions"
                   :blocked="autoBlocked"
                   :readable="folderAccess !== 'none'"
-                  :smb="tunnel === 'on'"
+                  :smb="tunnel === 'on' && tunnelSettled"
+                  :smb-pending="smbPending"
                   :offer-key="keysOffered"
                   @create-key="keyOpen = true"
                 />
