@@ -59,6 +59,8 @@ const failure = computed(() => (props.stage.state === 'succeeded' || (props.stag
 const resolved = computed(() => (props.step?.kind === 'approval' ? null : [...props.run.resolutions].reverse().find((entry) => entry.stage === props.stage.name) ?? null))
 const resolvable = computed(() => mayResolveStage(props.run, props.stage, props.access))
 const attention = computed(() => props.stage.state === 'needs_attention')
+// A person who may not resolve the step is told who does, not asked to act.
+const READER_ATTENTION = 'The node could not confirm what this step did. A member of this group who may change its workflows says whether it happened.'
 const failedTask = useFailedTask(() => (props.stage.state === 'failed' && receipt.value.workflow_run_id ? { runId: receipt.value.workflow_run_id, nodeId: props.hostNode } : null))
 const failedRun = computed(() => failedTask.found.value)
 const ended = computed(() => {
@@ -133,7 +135,7 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
     </div>
 
     <template v-if="failure">
-      <Notice :tone="stage.state === 'needs_attention' ? 'warning' : 'error'" class="mt-3">{{ failure.text }}</Notice>
+      <Notice :tone="stage.state === 'needs_attention' ? 'warning' : 'error'" class="mt-3">{{ attention && !resolvable ? READER_ATTENTION : failure.text }}</Notice>
       <details v-if="failure.reported" class="mt-2 text-xs text-muted-foreground">
         <summary class="cursor-pointer">What the node reported</summary>
         <p class="mt-1 break-words font-mono">{{ failure.reported }}</p>
