@@ -34,7 +34,7 @@ async function signIn(browser, person) {
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
   const problems = []
-  const session = { context, page, problems, token: '', settle: watchRequests(page) }
+  const session = { context, page, problems, token: '', settle: watchRequests(page), cdp: await context.newCDPSession(page) }
   page.on('request', (request) => {
     const header = request.headers().authorization
     if (header?.startsWith('Bearer ') && request.url().includes('/api/v1/')) session.token = header.slice(7)
@@ -66,6 +66,9 @@ async function visit(session, path, label, name) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
   await session.settle()
+  // A person pauses between pages and the browser frees the old ones then. Hundreds of loads in a row
+  // without that pause grow the tab past a gigabyte, until Chrome moves it to a new process mid-load.
+  await session.cdp.send('HeapProfiler.collectGarbage')
   await look(session, label, name)
   const found = session.problems.slice(before)
   step(`${label} opens ${name}`, found.length === 0, found.slice(0, 6).join(' | '))
