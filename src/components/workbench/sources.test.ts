@@ -63,6 +63,19 @@ describe('reading the runs of a group', () => {
     expect(evaluate(failed, read.rows, read.fields!).rows[0]![0]).toBe(2)
   })
 
+  it('counts a start a group admin rejected as Rejected, not as Failed', async () => {
+    vi.mocked(listWorkflowRuns).mockResolvedValue(page([]) as never)
+    vi.mocked(listAutomations).mockResolvedValue(page([]) as never)
+    const start = (id: string, stages: unknown[]) => ({ firing_id: id, automation_id: 'a', group_id: GROUP, state: 'failed', stages, created_at: '2026-11-29T09:00:00Z', finished_at: '2026-11-29T09:05:00Z' })
+    vi.mocked(listAutomationRuns).mockImplementation(async (_query, client) => page((client as { nodeId: string | null }).nodeId ? [] : [
+      start('s1', [{ name: 'review', state: 'failed', receipt: { rejected_by: 'u1' } }]),
+      start('s2', [{ name: 'copy', state: 'failed', receipt: null }]),
+    ]) as never)
+    const read = readOf(await readSource('runs', context()))
+    const count = (state: string) => evaluate(checkModel(parseExpression(`count() from runs where state = '${state}'`), read.fields!, 'runs'), read.rows, read.fields!).rows[0]![0]
+    expect([count('Rejected'), count('Failed')]).toEqual([1, 1])
+  })
+
   it('reads every node in full as ready, and a whole failure as unavailable with no rows', async () => {
     vi.mocked(listWorkflowRuns).mockResolvedValue(page([]) as never)
     vi.mocked(listAutomationRuns).mockResolvedValue(page([]) as never)

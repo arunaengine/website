@@ -21,7 +21,7 @@ import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
 import { appletBuild, buildTitle, BUILD_KIND } from '@/lib/applets/builds'
 import { appletState } from '@/lib/applets/states'
 import { LIST_STATES, startGroup } from '@/lib/automations/listing'
-import { workflowState } from '@/lib/automations/states'
+import { runRejected, workflowState } from '@/lib/automations/states'
 import type { PortalFeature } from '@/lib/features'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { sharedPoll } from '@/lib/poll'
@@ -112,12 +112,18 @@ const START_WORDS: Record<ReturnType<typeof startGroup>, string> = {
   skipped: 'Skipped',
   unknown: STATE_WORDS.unknown,
 }
-const startWord = (state: string) => (state === 'cancelling' ? STATE_WORDS.cancelling : START_WORDS[startGroup(state)])
+// A start a group admin rejected is a state of its own, as in the runs list; "Failed" is what failed.
+const REJECTED = 'Rejected'
+function startWord(start: Pick<AutomationRun, 'state' | 'stages'>): string {
+  if (start.state === 'cancelling') return STATE_WORDS.cancelling
+  return runRejected(start) ? REJECTED : START_WORDS[startGroup(start.state)]
+}
 // Every word a run can have as its state, from the words above.
 const RUN_STATES: readonly string[] = [...new Set([
   ...Object.keys(TES_STATE_META).map((state) => tesWord(state as TesState)),
   ...['queued', 'planning', 'running', 'cancelling', 'succeeded', 'failed', 'cancelled', 'unknown'].map(flowWord),
   ...Object.values(START_WORDS),
+  REJECTED,
   STATE_WORDS.cancelling,
 ])]
 
@@ -232,7 +238,7 @@ async function readFlows(context: ReadContext): Promise<Part> {
     rows.push(tagged({
       name: names.get(start.automation_id) ?? 'Workflow',
       kind: 'Workflow run',
-      state: startWord(start.state),
+      state: startWord(start),
       node: nodeName(context, nodeId),
       started: start.created_at,
       ended: start.finished_at,
