@@ -16,6 +16,8 @@ export interface FileTable {
   columns: Column[]
   /** Every row after the header, one string per column. */
   rows: string[][]
+  /** Rows left out because they hold another number of fields than the header, such as a cut last line. */
+  skipped: number
 }
 
 export const COLUMN_WORDS: Record<ColumnKind, string> = { number: 'number', whole: 'whole number', time: 'time', text: 'text' }
@@ -47,12 +49,14 @@ export function readTable(text: string, key: string): FileTable | string {
   if (!body.length) return 'The file has column names but no rows.'
   const names = header.map((cell, index) => cell.trim() || `column ${index + 1}`)
   if (new Set(names).size !== names.length) return 'Two columns of the file have the same name.'
-  const rows = body.map((row) => names.map((_, index) => (row[index] ?? '').trim()))
+  const whole = body.filter((row) => row.length === header.length)
+  if (!whole.length) return 'No row of the file has as many fields as its header.'
+  const rows = whole.map((row) => names.map((_, index) => (row[index] ?? '').trim()))
   const columns = names.map((name, index) => {
     const values = rows.map((row) => row[index]!)
     return { name, kind: kindOf(values), distinct: new Set(values).size }
   })
-  return { columns, rows }
+  return { columns, rows, skipped: body.length - whole.length }
 }
 
 export const numeric = (column: Column) => column.kind === 'number' || column.kind === 'whole'

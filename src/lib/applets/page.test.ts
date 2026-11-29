@@ -25,6 +25,8 @@ describe('the rows of a file', () => {
     expect((readTable('gene\tcount\nA\t3\n', 'x/counts.tsv') as FileTable).columns.map((column) => column.kind)).toEqual(['text', 'whole'])
     expect(readTable('a,b\n', 'x.csv')).toBe('The file has column names but no rows.')
     expect(readTable('a,a\n1,2\n', 'x.csv')).toBe('Two columns of the file have the same name.')
+    // A file cut in the middle of its last line keeps its whole rows.
+    expect(readTable('a,b\n1,2\n3\n', 'x.csv')).toMatchObject({ rows: [['1', '2']], skipped: 1 })
   })
 })
 
@@ -63,7 +65,7 @@ describe('the files of an applet built by hand', () => {
     const files = appletFiles(chart, 'Yield', table())
     expect(commitBytes(files, 'm')).toBeLessThan(MAX_BODY)
     expect(atob(encodedFiles({ 'a.txt': 'Größe' })['a.txt']!)).toBe(String.fromCharCode(...new TextEncoder().encode('Größe')))
-    const big = { ...table(), rows: Array.from({ length: 40_000 }, (_, index) => [`S${index}`, 'control', '1', '12.5', '2026-01-10']) }
+    const big = { ...table(), skipped: 0, rows: Array.from({ length: 40_000 }, (_, index) => [`S${index}`, 'control', '1', '12.5', '2026-01-10']) }
     expect(commitBytes(appletFiles(chart, 'Yield', big), 'm')).toBeGreaterThan(MAX_BODY)
   })
 })
