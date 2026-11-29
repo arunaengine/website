@@ -105,7 +105,7 @@ function remove(index: number) {
               <span v-else-if="pin.version_id" class="hash text-muted-foreground" :title="pin.version_id">version {{ pin.version_id.slice(0, 8) }}</span>
               <span v-else class="text-muted-foreground">Latest at run start</span>
               <NodeLabel v-if="pin.source_node_id" :node-id="pin.source_node_id" size="sm" />
-              <InputLocalityHint :url="`s3://${pin.bucket}/${pin.key}`" />
+              <InputLocalityHint :url="`s3://${pin.bucket}/${pin.key}`" :node-id="pin.source_node_id ?? null" />
             </div>
           </div>
           <IconButton :label="`Remove ${pin.key}`" @click="remove(index)"><X class="size-3.5" /></IconButton>

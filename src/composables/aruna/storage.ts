@@ -243,15 +243,16 @@ export async function putBucketRouting(
 }
 
 // Where the copies of one object version physically live. Omitting versionId
-// asks about the current version; the response names the one it resolved.
+// asks about the current version; `nodeId` names the node that holds the bucket.
 export async function getBlobLocations(
   bucket: string,
   path: string,
   versionId?: string,
+  nodeId?: string | null,
 ): Promise<BlobLocationsResponse> {
   return request<BlobLocationsResponse>('/data/blobs/locations', {
     query: { bucket, path, version_id: versionId },
-  })
+  }, nodeId)
 }
 
 // Asks one node to fetch a copy. Answered 202: the copy is queued, not stored
