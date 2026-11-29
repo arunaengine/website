@@ -642,25 +642,30 @@ const runTarget = computed(() => {
       <template #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
+          <!-- On a phone Undo, Redo, Run and Check move into the "..." menu, so the row fits. -->
           <template v-if="canEdit">
-            <IconButton label="Undo" variant="outline" size="icon-sm" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
-            <IconButton label="Redo" variant="outline" size="icon-sm" :disabled="!studio.canRedo.value" @click="studio.redo"><Redo2 class="size-4" /></IconButton>
+            <IconButton label="Undo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
+            <IconButton label="Redo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canRedo.value" @click="studio.redo"><Redo2 class="size-4" /></IconButton>
           </template>
-          <Button v-if="runTarget" variant="outline" size="sm" as-child>
+          <Button v-if="runTarget" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
-          <Button variant="outline" size="sm" :disabled="studio.validating.value" @click="check">
+          <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
             <Spinner v-if="studio.validating.value" class="size-3.5" /> Check
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
             <Spinner v-if="studio.saving.value" class="size-3.5" /> Save version
           </Button>
-          <DropdownMenu v-if="stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove)">
+          <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <IconButton label="More" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
+              <IconButton label="More" variant="outline" size="icon-sm" :class="stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove) ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-56 p-1.5">
-              <DropdownMenuItem v-if="waitingFor(stored)" class="cursor-pointer" @click="reviewOpen = true">{{ reviewWord }}</DropdownMenuItem>
+              <DropdownMenuItem v-if="canEdit && studio.canUndo.value" class="cursor-pointer sm:hidden" @click="studio.undo">Undo</DropdownMenuItem>
+              <DropdownMenuItem v-if="canEdit && studio.canRedo.value" class="cursor-pointer sm:hidden" @click="studio.redo">Redo</DropdownMenuItem>
+              <DropdownMenuItem v-if="runTarget" class="cursor-pointer sm:hidden" as-child><RouterLink :to="runTarget">Run</RouterLink></DropdownMenuItem>
+              <DropdownMenuItem v-if="!studio.validating.value" class="cursor-pointer sm:hidden" @click="check">Check</DropdownMenuItem>
+              <DropdownMenuItem v-if="stored && waitingFor(stored)" class="cursor-pointer" @click="reviewOpen = true">{{ reviewWord }}</DropdownMenuItem>
               <DropdownMenuItem v-if="mayAsk" class="cursor-pointer" @click="act('request-approval')">Ask for approval</DropdownMenuItem>
               <DropdownMenuItem v-if="mayStop" class="cursor-pointer" @click="act('pause')">Pause</DropdownMenuItem>
               <DropdownMenuItem v-if="mayGoOn" class="cursor-pointer" @click="act('resume')">Resume</DropdownMenuItem>

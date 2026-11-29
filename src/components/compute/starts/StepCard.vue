@@ -149,11 +149,16 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
 
     <div v-if="receipt.copied.length" class="mt-3 overflow-x-auto">
       <table class="data-table">
-        <thead><tr><th>Copied from</th><th>Copied to</th><th class="num">Size</th></tr></thead>
+        <thead><tr><th class="hidden sm:table-cell">Copied from</th><th>Copied to</th><th class="num">Size</th></tr></thead>
         <tbody>
           <tr v-for="file in receipt.copied" :key="file.dest_key + file.dest_version">
-            <td class="font-mono text-xs" :title="file.source_key">{{ truncateMiddle(file.source_key, 30, 28) }}</td>
-            <td class="font-mono text-xs" :title="`${file.dest_bucket}/${file.dest_key}`">{{ truncateMiddle(`${file.dest_bucket}/${file.dest_key}`, 30, 30) }}</td>
+            <td class="hidden font-mono text-xs sm:table-cell" :title="file.source_key">{{ truncateMiddle(file.source_key, 30, 28) }}</td>
+            <!-- On a phone the source goes under the target, both shortened further. -->
+            <td class="font-mono text-xs" :title="`${file.dest_bucket}/${file.dest_key}`">
+              <span class="hidden sm:inline">{{ truncateMiddle(`${file.dest_bucket}/${file.dest_key}`, 30, 30) }}</span>
+              <span class="sm:hidden">{{ truncateMiddle(`${file.dest_bucket}/${file.dest_key}`, 10, 14) }}</span>
+              <span class="block text-muted-foreground sm:hidden" :title="file.source_key">From {{ truncateMiddle(file.source_key, 8, 14) }}</span>
+            </td>
             <td class="num whitespace-nowrap text-xs">{{ formatBytes(file.bytes) }}</td>
           </tr>
         </tbody>

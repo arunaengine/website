@@ -39,7 +39,7 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
-import { CircleCheck, Ellipsis, GitBranch, List, Plus, Trash2, Upload } from '@lucide/vue'
+import { CircleCheck, Ellipsis, Eye, GitBranch, List, Pencil, Plus, Trash2, Upload } from '@lucide/vue'
 
 // `heading` false leaves the heading to a page that draws its own; `listed` hands the group's rows up
 // to it, null until every host node answered or while the list cannot be read.
@@ -232,7 +232,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
               <th class="hidden w-12 pl-5 pr-0 sm:table-cell"><span class="sr-only">Type</span></th>
               <th class="pl-5">Workflow</th>
               <th class="hidden md:table-cell">Starts when</th>
-              <th>State</th>
+              <th class="hidden sm:table-cell">State</th>
               <th class="hidden xl:table-cell">Language</th>
               <th v-if="!grouped" class="hidden md:table-cell">Group</th>
               <th class="hidden 2xl:table-cell">Version</th>
@@ -248,12 +248,17 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 <RouterLink v-else-if="row.workflow" :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <span v-else class="line-clamp-2 break-words font-medium text-foreground" :title="row.name">{{ row.name }}</span>
                 <p v-if="rowNote(row)" class="mt-1 truncate text-xs text-muted-foreground" :title="rowNote(row) ?? undefined">{{ rowNote(row) }}</p>
+                <!-- On a phone the state goes under the name, so the actions keep their room. -->
+                <p class="mt-1 sm:hidden">
+                  <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
+                </p>
               </td>
               <td class="hidden min-w-48 text-[13px] md:table-cell">
                 <p v-for="(line, index) in startsWhen(row)" :key="index">{{ line }}</p>
                 <span v-if="!startsWhen(row).length" class="text-muted-foreground">Not known</span>
               </td>
-              <td class="whitespace-nowrap">
+              <td class="hidden whitespace-nowrap sm:table-cell">
                 <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                 <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
               </td>
@@ -286,10 +291,10 @@ async function changeFlow(target: Automation, what: HostedChange) {
                   <Button v-if="row.state && mayRun" variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'workflow-launch', params: { workflowId: row.workflow.workflow_id } }">Run</RouterLink>
                   </Button>
-                  <Button v-if="canWrite(row.workflow) && row.workflow.language === 'uwe'" variant="outline" size="sm" as-child>
+                  <Button v-if="canWrite(row.workflow) && row.workflow.language === 'uwe'" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
                     <RouterLink :to="{ name: 'workflow-edit', params: { workflowId: row.workflow.workflow_id } }">Edit</RouterLink>
                   </Button>
-                  <Button v-else variant="outline" size="sm" as-child>
+                  <Button v-else variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
                     <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }">View</RouterLink>
                   </Button>
                   <DropdownMenu>
@@ -299,8 +304,12 @@ async function changeFlow(target: Automation, what: HostedChange) {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem class="sm:hidden" as-child>
+                        <RouterLink v-if="canWrite(row.workflow) && row.workflow.language === 'uwe'" :to="{ name: 'workflow-edit', params: { workflowId: row.workflow.workflow_id } }"><Pencil class="h-3.5 w-3.5" /> Edit</RouterLink>
+                        <RouterLink v-else :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }"><Eye class="h-3.5 w-3.5" /> View</RouterLink>
+                      </DropdownMenuItem>
                       <DropdownMenuItem as-child>
-                        <RouterLink :to="{ name: 'compute', query: { tab: 'runs', workflow: row.workflow.workflow_id } }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
+                        <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: row.workflow.workflow_id }, hash: '#monitor-runs' }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
                       </DropdownMenuItem>
                       <DropdownMenuItem v-if="canWrite(row.workflow) && row.state" class="text-destructive focus:text-destructive" @click="deleting = row.workflow">
                         <Trash2 class="h-3.5 w-3.5" /> Delete

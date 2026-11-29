@@ -16,7 +16,7 @@ import { hasEvents } from '@/lib/automations/listing'
 import { mayDelete, mayPause, mayResume, type Access, type Features } from '@/lib/automations/rights'
 import { runLead } from '@/lib/automations/starting'
 import { waitingFor } from '@/lib/automations/states'
-import { Ellipsis, List, Radio, Trash2 } from '@lucide/vue'
+import { Ellipsis, List, Pause, Pencil, Play, Radio, Trash2 } from '@lucide/vue'
 
 // `changes` false leaves out Review, Pause, Resume and Delete, for a list that only reads the workflow.
 const props = withDefaults(defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean; changes?: boolean }>(), { changes: true })
@@ -25,6 +25,9 @@ const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'
 const node = computed(() => ({ node: props.automation.host_node }))
 const events = computed(() => hasEvents(props.automation.spec))
 const deletable = computed(() => props.changes && mayDelete(props.automation, props.access))
+const pausable = computed(() => props.changes && mayPause(props.automation, props.access))
+const resumable = computed(() => props.changes && mayResume(props.automation, props.access, props.features))
+const editable = computed(() => props.changes && (props.workflow?.can_write ?? props.access.write === true))
 // Run opens a launch page by the one rule of every page; a row says no why, it leaves Run out.
 const run = computed(() => {
   const lead = runLead(props.automation, props.access, props.features, '')
@@ -43,9 +46,10 @@ function reviewed(outcome: ReviewEnd) {
     <Button v-if="run" variant="outline" size="sm" as-child>
       <RouterLink :to="run">Run</RouterLink>
     </Button>
-    <Button v-if="changes && mayPause(automation, access)" variant="outline" size="sm" :disabled="busy" @click="emit('pause')">Pause</Button>
-    <Button v-else-if="changes && mayResume(automation, access, features)" variant="outline" size="sm" :disabled="busy" @click="emit('resume')">Resume</Button>
-    <Button v-if="changes && (workflow?.can_write ?? access.write === true)" variant="outline" size="sm" as-child>
+    <!-- On a phone Pause, Resume and Edit move into the menu, so the row keeps its width. -->
+    <Button v-if="pausable" variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="busy" @click="emit('pause')">Pause</Button>
+    <Button v-else-if="resumable" variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="busy" @click="emit('resume')">Resume</Button>
+    <Button v-if="editable" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
       <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }">Edit</RouterLink>
     </Button>
     <DropdownMenu>
@@ -55,6 +59,11 @@ function reviewed(outcome: ReviewEnd) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem v-if="pausable" class="sm:hidden" :disabled="busy" @click="emit('pause')"><Pause class="h-3.5 w-3.5" /> Pause</DropdownMenuItem>
+        <DropdownMenuItem v-else-if="resumable" class="sm:hidden" :disabled="busy" @click="emit('resume')"><Play class="h-3.5 w-3.5" /> Resume</DropdownMenuItem>
+        <DropdownMenuItem v-if="editable" class="sm:hidden" as-child>
+          <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }"><Pencil class="h-3.5 w-3.5" /> Edit</RouterLink>
+        </DropdownMenuItem>
         <DropdownMenuItem as-child>
           <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: automation.automation_id }, hash: '#monitor-runs' }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
         </DropdownMenuItem>

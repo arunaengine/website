@@ -195,7 +195,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                   <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
                   <th class="pl-5">What</th>
                   <th>Outcome</th>
-                  <th class="text-right">When</th>
+                  <th class="hidden text-right sm:table-cell">When</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,11 +205,11 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                   </td>
                   <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="ICONS[row.kind as keyof typeof ICONS] ?? FileUp" tone="aqua" :label="TRIGGER_NAMES[row.kind] ?? 'Event'" /></td>
                   <td class="w-full max-w-0 pl-5 text-[13px]">
-                    <span class="block truncate font-mono text-xs text-foreground" :title="what(row).main">{{ what(row).main }}</span>
+                    <span class="block truncate font-mono text-xs text-foreground" :title="what(row).main">{{ truncateMiddle(what(row).main, 16, 22) }}</span>
                     <span v-if="what(row).sub" class="block text-xs text-muted-foreground">{{ what(row).sub }}</span>
                     <span v-if="row.actor" class="block text-xs text-muted-foreground">By {{ person(row.actor) }}</span>
                   </td>
-                  <td class="min-w-56 text-[13px]">
+                  <td class="text-[13px] sm:min-w-56">
                     <StatusPill v-if="row.outcome === 'started'" state="Started a run" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                     <StatusPill v-else-if="row.outcome === 'skipped'" state="Skipped" tone="idle" />
                     <StatusPill v-else state="Kept" tone="idle" :icon="Archive" />
@@ -219,8 +219,9 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                       <RouterLink v-if="againOf(row.runId)" :to="againOf(row.runId)!" class="ml-2 text-primary hover:underline" data-again>Run again</RouterLink>
                       <RouterLink v-if="row.eventId && canStart" :to="reviewRoute(row.eventId)" class="ml-1 text-primary hover:underline" data-review>Review and start</RouterLink>
                     </span>
+                    <span class="mt-1 block whitespace-nowrap text-xs text-muted-foreground sm:hidden">{{ formatDateTime(row.at) }}</span>
                   </td>
-                  <td class="whitespace-nowrap text-right text-xs text-muted-foreground">{{ formatDateTime(row.at) }}</td>
+                  <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ formatDateTime(row.at) }}</td>
                 </tr>
               </tbody>
             </table>

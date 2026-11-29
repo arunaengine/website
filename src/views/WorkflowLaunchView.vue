@@ -166,7 +166,7 @@ async function run() {
     <div class="w-full px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="launch.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'The workflow could not be read.'" @retry="launch.reload" />
-      <div v-else class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-6">
           <section class="surface p-5" data-about>
             <SectionHeading title="About this workflow" :icon="Info">

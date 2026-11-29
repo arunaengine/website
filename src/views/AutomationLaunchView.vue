@@ -137,7 +137,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
       <ErrorPanel v-else-if="whole.loadState.value === 'error'" :message="whole.error.value || 'The workflow could not be read.'" @retry="whole.reload" />
-      <div v-else-if="automation" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div v-else-if="automation" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-6">
           <section class="surface p-5" data-about>
             <SectionHeading title="About this workflow" :icon="Info" />
