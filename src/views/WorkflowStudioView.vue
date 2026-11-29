@@ -38,7 +38,7 @@ import ToolPalette from '@/components/compute/workflows/ToolPalette.vue'
 import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { flowGraph, flowHeights, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
-import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealm } from '@/composables/useRealm'
@@ -46,9 +46,9 @@ import { useStudioChoices } from '@/composables/useStudioChoices'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { autoLayout, ENTRYPOINTS, graphWires, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
+import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
 import { type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
-import { flowIds, toolEnds } from '@/lib/automations/flow'
+import { flowIds, flowWires, toolEnds } from '@/lib/automations/flow'
 import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
 import { featureText } from '@/lib/automations/refusals'
 import type { Access, Features } from '@/lib/automations/rights'
@@ -103,6 +103,7 @@ const host = computed(() => studio.host.value)
 watch([groupId, host], ([group, node]) => {
   if (group) void loadFeatures(group, node)
 }, { immediate: true })
+const offReason = computed(() => (groupId.value ? featureAnswer(groupId.value, host.value)?.features.automations?.reason ?? null : null))
 const automationsFeature = computed(() => (groupId.value ? featureInEffect('automations', groupId.value, host.value) : 'unknown'))
 const features = computed<Features>(() => ({
   automations: automationsFeature.value === 'unknown' ? null : automationsFeature.value === 'on',
@@ -171,9 +172,10 @@ const toolGraph = computed(() => {
 const outerPositions = computed(() => {
   if (studio.editable.value) return studio.positions.value
   const tools = toolGraph.value
-  const ids = [...flowIds(studio.plan.value), ...tools.nodes.map((node) => node.id)]
-  const wires = [...tools.edges.map((edge) => ({ from: edge.source, to: edge.target })), ...graphWires({ ...studio.model.value, inputs: [], steps: [], outputs: [], edges: [] }, studio.plan.value)]
-  return autoLayout(ids, wires, flowHeights(studio.plan.value))
+  const toolIds = tools.nodes.map((node) => node.id)
+  const toolWires = tools.edges.map((edge) => ({ from: edge.source, to: edge.target }))
+  const wires = [...toolWires, ...flowWires(studio.plan.value, { ids: toolIds, wires: toolWires })]
+  return autoLayout([...flowIds(studio.plan.value), ...toolIds], wires, flowHeights(studio.plan.value))
 })
 const graph = computed(() => {
   const tools = toolGraph.value
@@ -243,12 +245,18 @@ const triggerForm = ref<{ kind: TriggerKind; index: number | null } | null>(null
 const conditionForm = ref<{ kind: CheckKind; index: number | null; start: boolean } | null>(null)
 const stageForm = ref<{ stage: AutomationStage | null; adding: boolean; own: OwnRun | null } | null>(null)
 const limitsOpen = ref(false)
+// A form keeps its subject while it closes, so its title does not change during the fade.
+const formOpen = ref<'trigger' | 'condition' | 'stage' | null>(null)
+watch(triggerForm, (form) => { if (form) formOpen.value = 'trigger' })
+watch(conditionForm, (form) => { if (form) formOpen.value = 'condition' })
+watch(stageForm, (form) => { if (form) formOpen.value = 'stage' })
 const plan = computed(() => studio.plan.value)
 const firstBucket = computed(() => choices.bucketNames.value[0] ?? '')
 
 /** A change of the outer level as one undo step; the own tools get a results bucket when they need one. */
 function change(edit: (next: Plan) => void) {
-  const next = structuredClone(plan.value)
+  // A copy by JSON: values from a form arrive as reactive objects, which structuredClone refuses.
+  const next = JSON.parse(JSON.stringify(plan.value)) as Plan
   edit(next)
   if (!next.own.output_bucket && firstBucket.value) next.own.output_bucket = firstBucket.value
   studio.applyPlan(next)
@@ -612,8 +620,8 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
         </div>
         <Notice v-if="actError" tone="error">{{ actError }}</Notice>
         <Notice v-if="removed" tone="error">This workflow was deleted. It starts nothing. Runs it started stay.</Notice>
-        <Notice v-else-if="featureOff && (stored || studio.startsItself.value || isNew)" tone="warning" data-feature-off>
-          {{ featureText('automations', null) }} Workflows still run with Run; triggers, conditions and steps after the tools are not available here.
+        <Notice v-else-if="featureOff" tone="warning" data-feature-off>
+          {{ featureText('automations', offReason) }} Workflows still run with Run; triggers, conditions and steps after the tools are not available here.
         </Notice>
         <Notice v-else-if="stored && !canWrite" tone="info">You may only read workflows of {{ groupName || 'this group' }}.</Notice>
         <Notice v-else-if="stored && waitingFor(stored)" tone="warning" data-waiting>
@@ -675,7 +683,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
                 <Button variant="outline" size="sm" @click="addOutput">Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
-              <Button v-if="showOuter && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
+              <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
             </div>
             <div class="grid gap-3" :class="mode === 'split' ? 'lg:grid-cols-2' : ''">
               <WorkflowDagCanvas
@@ -760,7 +768,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
     />
     <DiscardDraftConfirm :open="confirmOpen" @keep="keepEditing" @discard="discard" />
     <TriggerDialog
-      :open="Boolean(triggerForm)"
+      :open="formOpen === 'trigger'"
       :kind="triggerForm?.kind ?? 'manual'"
       :trigger="triggerForm && triggerForm.index !== null ? plan.triggers[triggerForm.index] ?? null : null"
       :editable="outerEditable"
@@ -769,24 +777,24 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
       :outside="plan.outside"
       :removable="plan.triggers.length > 1"
       :now="now"
-      @update:open="(open: boolean) => { if (!open) triggerForm = null }"
+      @update:open="(open: boolean) => { if (!open) formOpen = null }"
       @apply="applyTrigger"
       @remove="removeTrigger"
     />
     <ConditionDialog
-      :open="Boolean(conditionForm)"
+      :open="formOpen === 'condition'"
       :kind="conditionForm?.kind ?? 'time_of_day'"
       :condition="conditionDraft"
       :editable="outerEditable"
       :others="otherConditions"
       :effective="effective"
       :now="now"
-      @update:open="(open: boolean) => { if (!open) conditionForm = null }"
+      @update:open="(open: boolean) => { if (!open) formOpen = null }"
       @apply="applyCondition"
       @remove="removeCondition"
     />
     <StageDialog
-      :open="Boolean(stageForm)"
+      :open="formOpen === 'stage'"
       :stage="stageForm?.stage ?? null"
       :adding="stageForm?.adding ?? false"
       :own="stageForm?.own ?? null"
@@ -795,7 +803,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
       :editable="outerEditable"
       :buckets="choices.bucketNames.value"
       :workflows="workflowChoices"
-      @update:open="(open: boolean) => { if (!open) stageForm = null }"
+      @update:open="(open: boolean) => { if (!open) formOpen = null }"
       @apply="applyStage"
       @apply-own="applyOwn"
       @remove="removeStage"
