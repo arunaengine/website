@@ -492,6 +492,16 @@ describe('workflow runs in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('tells apart workflows of the same name in different groups by the group', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Counts', 'succeeded'), { ...workflowRun('W2', 'Counts', 'failed'), workflow_id: 'wf-9', group_id: 'g9' }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(() => chip(mounted.root, 'Counts (another group) 1')).not.toThrow()
+    mounted.app.unmount()
+  })
+
   it('offers Run again on an ended workflow run the caller may repeat, and it opens the launch page', async () => {
     desktopMode.value = false
     realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]

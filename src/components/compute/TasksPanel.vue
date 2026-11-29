@@ -221,7 +221,15 @@ const workflowOptions = computed(() => {
     entry.count++
     found.set(run.workflow_id, entry)
   }
-  return [...found.values()].sort((left, right) => left.label.localeCompare(right.label))
+  // Workflows of different groups may share a name; the group tells them apart.
+  const named = [...found.values()]
+  for (const entry of named) {
+    if (named.some((other) => other !== entry && other.label === entry.label)) {
+      const run = placedWorkflowRuns.value.find((item) => item.workflow_id === entry.value)
+      entry.label = `${entry.label} (${groupNameById.value.get(run?.group_id ?? '') ?? 'another group'})`
+    }
+  }
+  return named.sort((left, right) => left.label.localeCompare(right.label))
 })
 const visibleWorkflowRuns = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
