@@ -108,6 +108,28 @@ describe('notebook session', () => {
   })
 })
 
+describe('sessions of other people', () => {
+  it('lists only the caller own and counts what it may not read', async () => {
+    const { sim, lena } = simulation()
+    const token = (name: string) => sim.state.issueToken(sim.state.world.people.find((person) => person.name === name)!)
+    const jonas = token('Jonas Weber')
+    const own = (await (await call(sim, `${N3}/compute/jobs`, jonas)).json()).jobs.filter((job: { session_runtime?: string }) => job.session_runtime === 'python-notebook')
+    expect(own.map((job: { state: string }) => job.state).sort()).toEqual(['running', 'succeeded'])
+    const jonasIds = own.map((job: { job_id: string }) => job.job_id)
+    const lenaJobs = (await (await call(sim, `${N3}/compute/jobs`, lena)).json()).jobs.map((job: { job_id: string }) => job.job_id)
+    expect(lenaJobs.filter((id: string) => jonasIds.includes(id))).toEqual([])
+    const tasks = (await (await call(sim, `${N3}/ga4gh/tes/v1/tasks`, lena)).json()).tasks.map((task: { id: string }) => task.id)
+    expect(tasks.filter((id: string) => jonasIds.includes(id))).toEqual([])
+    for (const id of jonasIds) expect((await call(sim, `${N3}/compute/jobs/${id}/session`, lena)).status).toBe(404)
+    // The node shows a running job in detail to whoever may read what it works on.
+    const running = async (bearer: string) => (await call(sim, `${N3}/system/jobs?kind=session`, bearer)).json()
+    const forLena = await running(lena)
+    expect(forLena.jobs.map((job: { job_id: string }) => job.job_id)).toContain(jonasIds[own.findIndex((job: { state: string }) => job.state === 'running')])
+    const forTom = await running(token('Tom Becker'))
+    expect([forTom.jobs.length, forTom.hidden]).toEqual([0, forLena.jobs.length])
+  })
+})
+
 describe('kernel answers', () => {
   it('prepares known patterns', () => {
     expect(cellAnswer('print("hi")', 'python-notebook').outputs).toEqual([{ output_type: 'stream', name: 'stdout', text: 'hi\n' }])

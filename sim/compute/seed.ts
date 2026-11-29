@@ -234,4 +234,15 @@ const DRAFTS: Draft[] = [
     spec: TOOL('Rarefy samples', 'docker.io/library/r-base:4.4.2', ['Rscript', '/inputs/rarefy.R']),
     output: { key: 'results/rarefied.tsv', path: '/outputs/rarefied.tsv' },
   },
+  // Sessions of a second person, after the others so no seeded id moves; the older one ended idle.
+  {
+    person: 'Jonas Weber', group: 'Plant genomics', ago: 12, runtime: 'python-notebook',
+    plan: { queueMs: 2_000, prepareMs: 3_000, runMs: HOUR },
+    spec: { name: 'expression-check.ipynb', image: 'ghcr.io/arunaengine/aruna-session-python:0.2.0', command: ['/opt/aruna/session-start'], env: { PYTHONUNBUFFERED: '1' }, tags: {}, inputs: [], outputs: [] },
+  },
+  {
+    person: 'Jonas Weber', group: 'Plant genomics', ago: 240, runtime: 'python-notebook',
+    plan: { queueMs: 2_000, prepareMs: 3_000, runMs: HOUR },
+    spec: { name: 'leaf-area.ipynb', image: 'ghcr.io/arunaengine/aruna-session-python:0.2.0', command: ['/opt/aruna/session-start'], env: { PYTHONUNBUFFERED: '1' }, tags: {}, inputs: [], outputs: [] },
+  },
 ]
