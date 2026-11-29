@@ -1,0 +1,235 @@
+// Walks the pages where a workflow is started and followed: the launch pages, a run, a start, the
+// events page and the runs list, as the people the use reviews named, against `npm run sim`.
+// Usage: CHROME=/usr/bin/google-chrome-stable node sim/runpages/walk.mjs http://127.0.0.1:<port> [shots folder]
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
+
+const require = createRequire(new URL('../../package.json', import.meta.url))
+const { chromium } = require('playwright-core')
+const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
+if (shots) mkdirSync(resolve(shots), { recursive: true })
+const results = []
+const control = (action, extra = {}) => fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action, ...extra }), redirect: 'manual' })
+await control('reset')
+
+function step(name, ok, detail = '') {
+  results.push({ name, ok })
+  console.log(`${ok ? 'ok' : 'FAILED'}: ${name}${detail ? `, ${detail}` : ''}`)
+}
+
+const misdirected = async () => (await (await fetch(`${base}/__sim/state.json`)).json()).misdirected ?? []
+
+async function signIn(browser, person, { theme = 'light', width = 1440, height = 1200 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height } })
+  // Every address outside the simulated node is answered here, so the browser never leaves the machine.
+  await context.route((url) => !url.href.startsWith(base), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>An address outside the simulated node.</p>' }))
+  await context.addInitScript((mode) => window.localStorage.setItem('aruna.theme', mode), theme)
+  const page = await context.newPage()
+  const settle = watchRequests(page)
+  page.setDefaultTimeout(20_000)
+  const problems = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(`console: ${message.text().slice(0, 240)}`)
+  })
+  page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
+  page.on('response', (response) => {
+    if (response.status() >= 500 && !response.url().includes('/__sim/nodes/')) problems.push(`${response.status()} ${response.request().method()} ${response.url().replace(base, '')}`)
+  })
+  await page.goto(`${base}/`)
+  await page.getByRole('button', { name: /^Sign in$/ }).first().click()
+  await page.getByRole('button', { name: /Realm account/ }).click()
+  await page.waitForURL(/__sim\/idp\/authorize/)
+  await page.getByRole('button', { name: new RegExp(person) }).click()
+  await page.waitForURL(/\/app/)
+  await settle()
+  return { context, page, problems, settle, person }
+}
+
+async function shot(session, name) {
+  if (shots) await session.page.screenshot({ path: resolve(shots, `${name}.png`), fullPage: true })
+}
+
+async function go(session, path) {
+  await session.page.goto(`${base}${path}`)
+  await session.settle()
+}
+
+async function attempt(name, part) {
+  try {
+    await part()
+  } catch (error) {
+    step(name, false, String(error.message ?? error).split('\n')[0].slice(0, 200))
+  }
+}
+
+const text = async (locator) => ((await locator.count()) ? (await locator.first().innerText()).replace(/\s+/g, ' ').trim() : '')
+
+/** The realm token the page sends, to look up ids the way the page does. */
+async function tokenOf(session) {
+  const seen = session.page.waitForRequest((request) => Boolean(request.headers().authorization), { timeout: 20_000 })
+  await session.page.goto(`${base}/app/compute?tab=monitor`)
+  return (await seen).headers().authorization
+}
+
+async function api(token, path, init = {}, node = 'n1') {
+  const prefix = node === 'n1' ? '/api/v1' : `/__sim/nodes/${node}/api/v1`
+  const response = await fetch(`${base}${prefix}${path}`, { ...init, headers: { Authorization: token, 'Content-Type': 'application/json' } })
+  return response.json()
+}
+
+const parts = []
+
+// Finding 3: every link from the launch page of a workflow with triggers keeps the node that holds it.
+async function crumbNode(session, world) {
+  const { page } = session
+  const before = (await misdirected()).length
+  await go(session, `/app/compute/automations/${world.share.automation_id}/run?node=${world.n3}`)
+  await page.locator('nav[aria-label="Breadcrumb"]').getByRole('link', { name: 'Share checked reads' }).click()
+  await page.waitForURL(/\/automations\/[^/]+\/edit/)
+  await session.settle()
+  const main = await text(page.locator('main'))
+  step('Jonas: the name in the trail of the launch page opens the workflow on its node', page.url().includes(`node=${world.n3}`) && !main.includes('is not known'), page.url().replace(base, ''))
+  await go(session, `/app/compute/workflow-events/${world.ingest.automation_id}?node=${world.n3}`)
+  await page.locator('nav[aria-label="Breadcrumb"]').getByRole('link', { name: 'Ingest new reads' }).click()
+  await page.waitForURL(/\/automations\/[^/]+\/edit/)
+  await session.settle()
+  step('Jonas: the name in the trail of the events page opens the workflow on its node', page.url().includes(`node=${world.n3}`) && !(await text(page.locator('main'))).includes('is not known'), page.url().replace(base, ''))
+  await go(session, `/app/compute/workflow-starts/${world.attention}?node=${world.n3}`)
+  await page.locator('section[aria-label="Summary"]').getByRole('link', { name: 'Share checked reads' }).click()
+  await page.waitForURL(/\/automations\/[^/]+\/edit/)
+  await session.settle()
+  step('Jonas: the workflow named on a start opens on its node', page.url().includes(`node=${world.n3}`), page.url().replace(base, ''))
+  const after = await misdirected()
+  step('Jonas: these links ask no wrong node', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
+}
+
+// Finding 4: the place of a file is asked from the node that holds its bucket.
+async function filePlace(session, world) {
+  const { page } = session
+  const before = (await misdirected()).length
+  await go(session, `/app/compute/workflows/${world.quality.workflow_id}/run`)
+  await page.getByRole('button', { name: 'Browse data' }).first().click()
+  const browse = page.getByRole('dialog')
+  await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
+  await session.settle()
+  await browse.getByRole('button', { name: 'raw/' }).click()
+  await session.settle()
+  await browse.locator('[data-pick-reads]').click()
+  await browse.getByRole('button', { name: /^Add \d+ selected$/ }).click()
+  await session.settle()
+  await page.getByRole('dialog').waitFor({ state: 'detached' }).catch(() => {})
+  await session.settle()
+  await shot(session, 'jonas-launch-files-n3')
+  const main = await text(page.locator('main'))
+  const after = await misdirected()
+  step('Jonas: files on Frankfurt are placed without an error under them', !main.includes('cannot say where files are stored') && !main.includes('Checking where this file is'), main.match(/(This node cannot[^.]*\.|not known right now)/)?.[0] ?? '')
+  step('Jonas: the place of files on Frankfurt is asked from Frankfurt', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
+}
+
+// Finding 4 reached from the Workbench: a file of Frankfurt chosen on the Desk and run from Start.
+async function deskPlace(session) {
+  const { page } = session
+  const before = (await misdirected()).length
+  await go(session, '/app/workbench')
+  const desk = page.locator('[data-desk]')
+  const files = desk.locator('[data-window][data-kind="files"]')
+  const start = desk.locator('[data-window][data-kind="start"]')
+  await start.locator('[data-start-find]').waitFor()
+  await files.locator('[data-files-add-first]').click()
+  await session.settle()
+  const add = page.locator('[data-files-add]')
+  await add.locator('[data-files-bucket="plant-genomics-images-2"]').click()
+  await session.settle()
+  await add.getByRole('checkbox', { name: /^Select (folder )?raw$/ }).check()
+  await add.getByRole('button', { name: /^Add \d+ selected$/ }).click()
+  await session.settle()
+  await add.getByRole('button', { name: 'Done' }).click()
+  await session.settle()
+  await files.locator('[data-files-row="raw/"]').getByRole('button', { name: 'raw/' }).click()
+  await session.settle()
+  const read = (await files.locator('[data-files-row]').evaluateAll((rows) => rows.map((row) => row.dataset.filesRow))).find((name) => name.endsWith('.fastq'))
+  await files.locator(`[data-files-row="${read}"]`).getByRole('checkbox').check()
+  await session.settle()
+  await start.locator('[data-start-row="Read quality"] [data-start-act]').click()
+  await page.waitForURL(/\/compute\/workflows\/[^/]+\/run/)
+  await session.settle()
+  await page.locator('main').getByText(read).first().waitFor()
+  await session.settle()
+  await shot(session, 'lena-launch-from-desk')
+  const main = await text(page.locator('main'))
+  const after = await misdirected()
+  step('Lena: a Frankfurt file run from the Desk shows no error under it', !main.includes('cannot say where files are stored'), read)
+  step('Lena: its place is asked from Frankfurt', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
+}
+parts.push(['a file of another node from the Desk', deskPlace, { person: 'Lena Fischer' }])
+
+// Finding 9: Run again opens the version that ran, with that run's values, and its settings.
+async function againVersion(session, world, token) {
+  const { page } = session
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const old = runs.find((run) => run.workflow_name === 'RNA-seq counts' && String(run.version) === '1' && run.state === 'succeeded')
+    ?? runs.find((run) => run.workflow_name === 'RNA-seq counts' && String(run.version) === '1')
+  await go(session, `/app/compute/workflow-runs/${old.run_id}?node=${old.node_id}`)
+  await page.getByRole('button', { name: 'Run again' }).click()
+  await page.waitForURL(/\/run\?again=/)
+  await session.settle()
+  await page.locator('[data-again]').waitFor()
+  await shot(session, 'jonas-run-again-version-1')
+  const chosen = await text(page.getByRole('combobox', { name: 'Version' }))
+  step('Jonas: Run again on a version 1 run opens version 1', chosen === 'Version 1', chosen)
+  await page.getByRole('combobox', { name: 'Version' }).click()
+  await page.getByRole('option', { name: 'Version 2, newest' }).click()
+  await session.settle()
+  await page.locator('[data-settings]').waitFor()
+  step('Jonas: the newest version chosen after it shows its settings', (await text(page.locator('[data-settings]'))).includes('Strandedness') && (await text(page.getByRole('combobox', { name: 'Version' }))) === 'Version 2, newest')
+}
+parts.push(['Run again', againVersion, 'jonas'])
+
+async function worldOf(token) {
+  const groups = (await api(token, '/access/groups')).groups ?? []
+  const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
+  const workflows = (await api(token, `/compute/workflows?group_id=${plant}`)).items
+  const automations = (await api(token, `/compute/automations?group_id=${plant}`, {}, 'n3')).items
+  const starts = (await api(token, `/compute/automation-runs?group_id=${plant}`, {}, 'n3')).items ?? []
+  const share = automations.find((entry) => entry.name === 'Share checked reads')
+  return {
+    plant,
+    quality: workflows.find((entry) => entry.name === 'Read quality'),
+    rnaseq: workflows.find((entry) => entry.name === 'RNA-seq counts'),
+    share,
+    ingest: automations.find((entry) => entry.name === 'Ingest new reads'),
+    n3: share?.host_node,
+    attention: starts.find((entry) => entry.state === 'failed' && entry.stages?.some((stage) => stage.state === 'needs_attention'))?.firing_id
+      ?? starts.find((entry) => entry.stages?.some((stage) => stage.state === 'needs_attention'))?.firing_id,
+  }
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined })
+try {
+  const jonas = await signIn(browser, 'Jonas Weber')
+  const token = await tokenOf(jonas)
+  const world = await worldOf(token)
+  step('the walk found its workflows and starts', Boolean(world.quality && world.rnaseq && world.share && world.ingest && world.n3 && world.attention), JSON.stringify({ n3: Boolean(world.n3), attention: Boolean(world.attention) }))
+  for (const [name, part] of [['links keep their node', crumbNode], ['files on another node', filePlace], ...parts.filter((entry) => entry[2] === 'jonas')]) {
+    await attempt(`Jonas: ${name} went on`, () => part(jonas, world, token))
+  }
+  step('Jonas saw no page errors and no 5xx answers', jonas.problems.length === 0, jonas.problems.slice(0, 4).join(' | '))
+  await jonas.context.close()
+  for (const [name, part, who] of parts.filter((entry) => entry[2] !== 'jonas')) {
+    const session = await signIn(browser, who.person, who.view ?? {})
+    await attempt(`${who.person}: ${name} went on`, () => part(session, world, token))
+    step(`${who.person} saw no page errors and no 5xx answers in ${name}`, session.problems.length === 0, session.problems.slice(0, 4).join(' | '))
+    await session.context.close()
+  }
+} finally {
+  await browser.close()
+}
+const state = await (await fetch(`${base}/__sim/state.json`)).json()
+await control('reset')
+console.log(`Calls to the wrong node: ${state.misdirected.length}`)
+for (const entry of state.misdirected) console.log(`  ${entry.path} asked ${entry.node}, held by ${entry.owner}`)
+const failed = results.filter((entry) => !entry.ok)
+console.log(`${results.length - failed.length} of ${results.length} steps passed`)
+process.exit(failed.length || state.misdirected.length ? 1 : 0)
