@@ -1,22 +1,31 @@
 <script setup lang="ts">
 // The Overview tab: what waits for approval, the facts of the applet, and the grants it was approved
 // with. The node counts no use of an applet, so no numbers of use show here.
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { useStartNames } from '@/components/compute/starts/names'
+import { useAruna } from '@/composables/useAruna'
+import { changeApplet, type Applet } from '@/lib/api/applets'
+import { DECIDES, endLine, type ReviewEnd } from '@/lib/approvals/rules'
+import { ownRequest } from '@/lib/applets/deciding'
+import { mayReject, mayRequest } from '@/lib/applets/rights'
 import { ACCESS_WORDS, addressOf } from '@/lib/applets/access'
 import { grantLines } from '@/lib/applets/grants'
 import { servingText } from '@/lib/applets/outcome'
 import { appletNote, appletState } from '@/lib/applets/states'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CircleCheck, Clock, Info, ShieldCheck } from '@lucide/vue'
+import { CircleCheck, ClipboardCheck, Clock, Info, Pencil, ShieldCheck, Undo2 } from '@lucide/vue'
 import { useWorkspace } from './workspace'
+import RequestDialog from './versions/RequestDialog.vue'
+import ReviewDialog from './versions/ReviewDialog.vue'
 
-const { applet } = useWorkspace()
+const { applet, access, features, record, said, change } = useWorkspace()
 const { names, want } = useStartNames()
 watch(applet, (found) => void want([found.created_by, found.pending?.requested_by], [found.grants.start?.kind === 'workflow' ? found.grants.start.workflow_id : null]), { immediate: true })
 const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
@@ -52,15 +61,57 @@ const waiting = computed<Detail[]>(() => {
     ...grantLines(pending.grants, names).map(([label, value]) => ({ label, value })),
   ]
 })
+
+// The person who asked changes or withdraws the request; a person who may decide reviews it.
+const { userInfo } = useAruna()
+const groupName = computed(() => userInfo.value?.groups.find((group) => group.group_id === applet.value.group_id)?.display_name ?? 'the group')
+const mine = computed(() => ownRequest(applet.value, userInfo.value?.user.user_id ?? null))
+const decision = computed(() => DECIDES.applet(applet.value, access.value, features.value))
+const canChange = computed(() => mine.value && Boolean(record.settings.value?.hosting) && mayRequest(applet.value, access.value, features.value))
+const canWithdraw = computed(() => mine.value && mayReject(applet.value, access.value))
+const reviewing = ref(false)
+const changing = ref(false)
+const withdrawing = ref(false)
+const withdrawError = ref<string | null>(null)
+function reviewed(outcome: ReviewEnd, answer: Applet | null) {
+  if (answer && answer.applet_id === applet.value.applet_id) record.applet.value = answer
+  const line = endLine(outcome, applet.value.name)
+  said.value = line ? { ok: true, text: line.text } : null
+  if (!answer || outcome === 'meantime') void record.reload()
+}
+async function withdraw() {
+  withdrawError.value = null
+  const result = await change('withdraw', (client, current) => changeApplet(current.applet_id, 'reject', current.revision, client), (next) => `Withdrew the request for ${next.name}.`, 'version', 'dialog')
+  if (result.ok) withdrawing.value = false
+  else withdrawError.value = result.text
+}
 </script>
 
 <template>
   <div class="space-y-6">
     <section v-if="applet.pending" data-applet-waiting>
-      <SectionHeading :title="`Version ${applet.pending.version} waits for approval`" :icon="Clock" />
+      <SectionHeading :title="`Version ${applet.pending.version} waits for approval`" :icon="Clock">
+        <template v-if="canChange || canWithdraw || decision.approve || decision.reject" #actions>
+          <Button v-if="canChange" variant="outline" size="sm" data-applet-request-change @click="changing = true"><Pencil class="h-3.5 w-3.5" /> Change the request</Button>
+          <Button v-if="canWithdraw" variant="outline" size="sm" data-applet-withdraw @click="withdrawError = null; withdrawing = true"><Undo2 class="h-3.5 w-3.5" /> Withdraw</Button>
+          <Button v-if="decision.approve || decision.reject" variant="outline" size="sm" data-applet-review @click="said = null; reviewing = true"><ClipboardCheck class="h-3.5 w-3.5" /> Review</Button>
+        </template>
+      </SectionHeading>
       <div class="surface p-5">
         <DetailList :items="waiting" />
       </div>
+      <ReviewDialog v-model:open="reviewing" :applet="applet" :group-name="groupName" @decided="reviewed" />
+      <RequestDialog v-model:open="changing" :version="applet.pending.version" />
+      <ConfirmDialog
+        :open="withdrawing"
+        title="Withdraw the request?"
+        :description="applet.live_version !== null ? `Version ${applet.live_version} keeps serving.` : 'The applet is private again.'"
+        confirm-label="Withdraw"
+        :busy="record.acting.value === 'withdraw'"
+        :error="withdrawError"
+        @update:open="(open: boolean) => (withdrawing = open)"
+        @confirm="withdraw"
+      />
     </section>
 
     <div class="grid gap-6 xl:grid-cols-2">
