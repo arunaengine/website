@@ -170,13 +170,15 @@ const STUDIO = [
   + 'has: what starts it, conditions, tool steps, steps after the tools, where results go, limits, the name last.',
   'Turn each answer into one proposal with a set_workflow or add_workflow tool. The person approves each one; '
   + 'then begin the reply with "Added:" or "Changed:" and the change in a few words, and ask the next question.',
-  'To change an earlier part, propose that part again; the other parts stay as they are.',
+  'To change an earlier part, read the draft, name what the part is now, and propose that part again; the '
+  + 'other parts stay as they are. When the person wants none of a part, such as no conditions or nothing after '
+  + 'the tools, propose its removal with remove_workflow_part.',
   'Name only buckets, workflows, tools, people and nodes a tool answered; never invent a name, id or value. '
   + 'When you do not know something, ask or say so.',
   'Never save, request approval, start, pause or delete a workflow here, and do not call automation_create, '
   + 'automation_update, automation_request_approval, automation_pause or start_workflow_run: the person saves '
   + 'with Save version, and a group admin approves.',
-  'Removing a part, wiring ports by hand and secrets are done on the canvas: say so when asked.',
+  'Wiring ports by hand and secrets are done on the canvas: say so when asked.',
 ]
 
 const WEB =

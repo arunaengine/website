@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankModel, type ToolCard } from '@/lib/workflows/composedModel'
 import { blankPlan, OWN, type Plan } from './plan'
-import { proposeCondition, proposeLimits, proposeName, proposeStep, proposeTool, proposeTrigger, type DraftState, type GroupOffer, type Outcome, type Proposal } from './proposal'
+import { proposeCondition, proposeLimits, proposeName, proposeRemoval, proposeStep, proposeTool, proposeTrigger, type DraftState, type GroupOffer, type Outcome, type Proposal } from './proposal'
 
 const FASTQ = 'http://edamontology.org/format_1930'
 const HTML = 'http://edamontology.org/format_2331'
@@ -168,5 +168,39 @@ describe('limits, the name and the tools', () => {
     const plan = { ...blankPlan(), triggers: [{ kind: 'schedule' as const, every: 'day' as const, at: '02:00', zone: 'UTC' }] }
     expect('refused' in proposeCondition(draft(plan), offer(), { condition: { kind: 'one_at_a_time' } })).toBe(false)
     expect(proposeTrigger(draft(), offer(), { trigger: { kind: 'manual' }, add: true })).toEqual({ refused: 'There is more than one Manual trigger.' })
+  })
+})
+
+describe('removals', () => {
+  it('names each removal and keeps the other parts', () => {
+    const days = accepted(proposeCondition(draft(), offer(), { condition: { kind: 'weekdays', days: ['mon', 'tue', 'wed', 'thu', 'fri'] } }))
+    const limit = accepted(proposeCondition(draft(days.plan), offer(), { condition: { kind: 'one_at_a_time' } }))
+
+    const result = accepted(proposeRemoval(draft(limit.plan), offer(), { part: 'condition', kind: 'weekdays' }))
+
+    expect(result.lines).toEqual(['Removes: Days of the week: Monday to Friday.'])
+    expect(result.plan!.conditions.items).toEqual([])
+    expect(result.plan!.starts).toEqual([{ kind: 'one_at_a_time', max: 1 }])
+  })
+
+  it('keeps one trigger and refuses to cut a step another one takes files from', () => {
+    expect(proposeRemoval(draft(), offer(), { part: 'trigger', index: 0 })).toEqual({ refused: 'A workflow keeps one trigger at least. Propose another trigger in its place instead.' })
+    const run = accepted(proposeStep(draft(), offer(), { kind: 'run', name: 'check', workflow_id: WORKFLOW, output_bucket: 'plant-results' }))
+    const copy = accepted(proposeStep(draft(run.plan), offer(), { kind: 'copy', from_stage: 'check', dest_bucket: 'plant-raw' }))
+
+    expect(proposeRemoval(draft(copy.plan), offer(), { part: 'step', name: 'check' })).toEqual({ refused: 'The step copy takes its files from check. Remove or change copy first.' })
+    const gone = accepted(proposeRemoval(draft(copy.plan), offer(), { part: 'step', name: 'copy' }))
+    expect(gone.plan!.stages.map((stage) => stage.name)).toEqual(['check'])
+    expect(gone.lines[0]).toMatch(/^Removes: Copy files: Copies the files of check to plant-raw/)
+  })
+
+  it('removes a tool step with its wires', () => {
+    const added = accepted(proposeTool(draft(), offer(), FASTQC, null))
+
+    const result = accepted(proposeRemoval({ plan: blankPlan(), model: added.model!, hasTools: true }, offer(), { part: 'tool', name: 'fastqc' }))
+
+    expect(result.model!.steps).toEqual([])
+    expect(result.model!.edges).toEqual([])
+    expect(result.lines).toEqual(['Removes: the tool step fastqc (FastQC 0.12.1) and its wires.'])
   })
 })

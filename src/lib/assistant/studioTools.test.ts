@@ -11,6 +11,7 @@ const SUMMARY: StudioSummary = {
   triggers: [{ index: 0, kind: 'manual', words: 'Someone starts it with the Run button' }],
   conditions: { mode: 'all', items: [] },
   tools: [],
+  tools_step: null,
   results: null,
   steps: [],
   limits: 'Standard, the node\'s defaults',
@@ -49,6 +50,7 @@ describe('studio tools', () => {
       'find_workflow_tools',
       'list_workflow_choices',
       'read_workflow_draft',
+      'remove_workflow_part',
       'set_workflow_condition',
       'set_workflow_limits',
       'set_workflow_name',
@@ -115,6 +117,7 @@ describe('studio tools', () => {
       set_workflow_step: 'step',
       set_workflow_results: 'results',
       set_workflow_name: 'name',
+      remove_workflow_part: 'remove',
       undo_workflow_change: 'undo',
     }
 

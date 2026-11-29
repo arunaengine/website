@@ -16,7 +16,7 @@ import {
   withLimitConditions,
   type LimitCondition,
 } from './words'
-import { addInput, addOutput, addStep, checkModel, connect, inputId, type ComposedModel, type ToolCard } from '@/lib/workflows/composedModel'
+import { addInput, addOutput, addStep, checkModel, connect, inputId, removeNode, type ComposedModel, type ToolCard } from '@/lib/workflows/composedModel'
 import { checkConnection, outputSupply } from '@/lib/workflows/portCompat'
 
 /** The draft as the Studio holds it when a proposal is made. */
@@ -434,4 +434,45 @@ export function proposeName(input: Input): Outcome {
   if (name.length > MAX_NAME) return refuse(`A name has at most ${MAX_NAME} characters.`)
   const description = input.description === undefined ? null : text(input.description)
   return { lines: [`Named ${name}. Save asks for the name again.`], naming: { name, description } }
+}
+
+/** Removes one part: a trigger by its place, a condition by its kind, a step or a tool step by its name. */
+export function proposeRemoval(state: DraftState, offer: GroupOffer, input: Input): Outcome {
+  const next = copy(state.plan)
+  if (input.part === 'tool') {
+    if (!offer.tools) return refuse('The tools of this workflow cannot change here.')
+    const step = state.model.steps.find((entry) => entry.id === text(input.name, 64))
+    if (!step) return refuse('There is no tool step with this name.')
+    return { lines: [`Removes: the tool step ${step.id} (${step.card?.title ?? step.tool} ${step.version}) and its wires.`], model: removeNode(state.model, step.id) }
+  }
+  if (!offer.outer) return refuse('This part cannot change here: automatic starts are off or this person may not change them.')
+  if (input.part === 'trigger') {
+    const index = typeof input.index === 'number' ? input.index : -1
+    const trigger = next.triggers[index]
+    if (!trigger) return refuse('There is no trigger at this place.')
+    if (next.triggers.length === 1) return refuse('A workflow keeps one trigger at least. Propose another trigger in its place instead.')
+    next.triggers.splice(index, 1)
+    return finish(state, offer, next, [`Removes: ${triggerSummary(trigger, offer.now, names(offer))}.`])
+  }
+  if (input.part === 'condition') {
+    const wanted = { kind: input.kind, per: input.per === 'hour' ? 'hour' : 'day' } as AnyCondition
+    const limit = wanted.kind === 'starts' || wanted.kind === 'one_at_a_time'
+    const list: AnyCondition[] = limit ? next.starts : next.conditions.items
+    const at = list.findIndex((entry) => sameSlot(entry, wanted))
+    if (at < 0) return refuse('There is no such condition.')
+    const [gone] = list.splice(at, 1)
+    if (next.conditions.items.length < 2) next.conditions.mode = 'all'
+    return finish(state, offer, next, [`Removes: ${CONDITION_NAMES[gone!.kind]}: ${conditionWords(gone!, offer.now)}.`])
+  }
+  if (input.part === 'step') {
+    const name = text(input.name, 64)
+    const stage = next.stages.find((entry) => entry.name === name)
+    if (!stage) return refuse('There is no step with this name.')
+    const taker = next.stages.find((entry) => 'from_stage' in entry && entry.from_stage === name)
+    if (taker) return refuse(`The step ${taker.name} takes its files from ${name}. Remove or change ${taker.name} first.`)
+    next.stages = next.stages.filter((entry) => entry !== stage).map((entry) => ({ ...entry, needs: (entry.needs ?? []).filter((need) => need !== name) }) as AutomationStage)
+    next.own.needs = next.own.needs.filter((need) => need !== name)
+    return finish(state, offer, next, [`Removes: ${stageWords(stage, offer)}`])
+  }
+  return refuse('The parts are trigger, condition, step and tool.')
 }

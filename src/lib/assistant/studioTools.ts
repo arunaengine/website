@@ -24,6 +24,8 @@ export interface StudioSummary {
   triggers: DraftPart[]
   conditions: { mode: 'all' | 'any'; items: DraftPart[] }
   tools: DraftPart[]
+  /** The name other steps use for the workflow's own tools; null while it has none. */
+  tools_step: string | null
   results: { bucket: string; prefix: string } | null
   steps: DraftPart[]
   limits: string
@@ -57,7 +59,7 @@ export interface StudioOffer {
   apply: () => string | null
 }
 
-export type StudioPart = 'trigger' | 'condition' | 'tool' | 'step' | 'limits' | 'results' | 'name' | 'undo'
+export type StudioPart = 'trigger' | 'condition' | 'tool' | 'step' | 'limits' | 'results' | 'name' | 'remove' | 'undo'
 
 /** The small API the Studio lends the assistant while it is open. */
 export interface StudioBridge {
@@ -201,7 +203,7 @@ export function studioTools(bridge: StudioBridge, gate: ApprovalGate): ToolSet {
         + 'run (workflow_id, output_bucket, output_prefix); approval (message, timeout_hours); copy '
         + '(from_stage, file pattern, dest_bucket, dest_template with {date} and {filename}); dataset '
         + '(from_stage, metadata_path, name_template, description); notify (audience group_admins or '
-        + 'group_members, message). from_stage is the name of the tools or of a run step; when is '
+        + 'group_members, message). from_stage is tools_step of the draft or a run step; when is '
         + `passed, failed or always. ${ASK}`,
       inputSchema: schema<Record<string, unknown>>({
         kind: { type: 'string', enum: ['run', 'approval', 'copy', 'dataset', 'notify'] },
@@ -256,6 +258,24 @@ export function studioTools(bridge: StudioBridge, gate: ApprovalGate): ToolSet {
         + `saves; Save asks for the name again, filled with this one. ${ASK}`,
       inputSchema: schema<{ name: string; description?: string }>({ name: STRING, description: STRING }, ['name']),
       execute: (input, { toolCallId }) => change('set_workflow_name', toolCallId, 'name', input),
+    }),
+
+    remove_workflow_part: tool({
+      description:
+        'Proposes to remove one part: a trigger by its index, a condition by its kind (and per for '
+        + 'starts), a step after the tools by its name, or a tool step by its step name. Use it when the '
+        + `person wants no conditions or nothing more after the tools. ${ASK}`,
+      inputSchema: schema<{ part: string; index?: number; kind?: string; per?: string; name?: string }>(
+        {
+          part: { type: 'string', enum: ['trigger', 'condition', 'step', 'tool'] },
+          index: NUMBER,
+          kind: { type: 'string', enum: ['time_of_day', 'weekdays', 'file', 'starts', 'one_at_a_time'] },
+          per: { type: 'string', enum: ['hour', 'day'] },
+          name: STRING,
+        },
+        ['part'],
+      ),
+      execute: (input, { toolCallId }) => change('remove_workflow_part', toolCallId, 'remove', input),
     }),
 
     undo_workflow_change: tool({
