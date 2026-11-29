@@ -19,13 +19,14 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
-import { useSqlQuery, type SqlSeed } from '@/composables/useSqlQuery'
+import { useSqlQuery } from '@/composables/useSqlQuery'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
 import type { TableRef } from '@/composables/useTableExplorer'
-import type { SourceFormat, StoredFormat, TableSource } from '@/lib/api/tables'
+import type { StoredFormat, TableSource } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
+import { aliasProblem, entryOf, jobReadable, located, pinNote, sourceOf, type SourceEntry, type SqlSeed } from '@/lib/sqlSources'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { Play, Plus, Square, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -36,28 +37,21 @@ const props = defineProps<{
   tableBucket?: boolean
   /** The bucket's tables, offered for a name. */
   tables?: TableRef[]
-  /** What the statement starts with, such as the table it was opened for. */
+  /** What the statement starts with, such as the file or table it was opened for. */
   seed?: SqlSeed | null
 }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
-type Kind = 'table' | 'key' | 'prefix'
-interface Entry { alias: string; kind: Kind; value: string; format: SourceFormat }
 const KINDS = computed(() => [
   ...(props.tableBucket ? [{ value: 'table', label: 'Iceberg table' }] : []),
   { value: 'key', label: 'One file' },
   { value: 'prefix', label: 'Files below a folder' },
 ])
 const FORMATS = (['parquet', 'csv', 'tsv', 'json_lines', 'arrow_ipc'] as const).map((value) => ({ value, label: { parquet: 'Parquet', csv: 'CSV', tsv: 'TSV', json_lines: 'JSON Lines', arrow_ipc: 'Arrow IPC' }[value] }))
-const MODES = [
-  { value: 'inline', label: 'Show the rows' },
-  { value: 'stored', label: 'Store the result as a file' },
-  { value: 'job', label: 'Run as a job' },
-]
 const STORED = [{ value: 'parquet', label: 'Parquet' }, { value: 'csv', label: 'CSV' }, { value: 'arrow_ipc', label: 'Arrow IPC' }]
 
 const query = useSqlQuery(toRef(props, 'bucket'), toRef(props, 'nodeId'))
-const entries = ref<Entry[]>([])
+const entries = ref<SourceEntry[]>([])
 const sql = ref('')
 const mode = ref<'inline' | 'stored' | 'job'>('inline')
 const outputBucket = ref('')
@@ -69,31 +63,31 @@ const buckets = useNodeBuckets(toRef(props, 'groupId'), toRef(props, 'nodeId'), 
 const bucketOptions = computed(() => (buckets.names.value ?? []).map((name) => ({ value: name, label: name })))
 const tableOptions = computed(() => (props.tables ?? []).map((table) => ({ value: `${table.namespace}.${table.table}`, label: `${table.namespace}.${table.table}` })))
 
-function entryOf(seed: SqlSeed): Entry {
-  const source = seed.source
-  if ('table' in source) return { alias: seed.alias, kind: 'table', value: source.table, format: 'parquet' }
-  if ('key' in source) return { alias: seed.alias, kind: 'key', value: source.key, format: 'parquet' }
-  return { alias: seed.alias, kind: 'prefix', value: source.prefix, format: source.format }
-}
+// A job reads only Parquet files and Iceberg tables, so it is offered only for those.
+const jobs = computed(() => jobReadable(entries.value))
+const MODES = computed(() => [
+  { value: 'inline', label: 'Show the rows' },
+  { value: 'stored', label: 'Store the result as a file' },
+  ...(jobs.value ? [{ value: 'job', label: 'Run as a job' }] : []),
+])
+watch(jobs, (offered) => {
+  if (!offered && mode.value === 'job') mode.value = 'inline'
+})
+
 function addEntry() {
   entries.value = [...entries.value, { alias: `t${entries.value.length + 1}`, kind: props.tableBucket ? 'table' : 'prefix', value: '', format: 'parquet' }]
 }
 
-// A name is a plain SQL identifier; the statement uses it as written.
-const aliasProblem = computed(() => {
-  const names = entries.value.map((entry) => entry.alias.trim())
-  if (names.some((name) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))) return 'Table names are letters, digits and "_", not starting with a digit.'
-  return new Set(names).size === names.length ? null : 'Each table name is used once.'
-})
-const sources = computed<Record<string, TableSource>>(() => Object.fromEntries(entries.value.map((entry) => {
-  const value = entry.value.trim()
-  const source: TableSource = entry.kind === 'table' ? { table: value } : entry.kind === 'key' ? { key: value } : { prefix: value, format: entry.format }
-  return [entry.alias.trim(), source]
-})))
+const namesProblem = computed(() => aliasProblem(entries.value))
+const sources = computed<Record<string, TableSource>>(() => Object.fromEntries(entries.value.map((entry) => [entry.alias, sourceOf(entry)])))
 const ready = computed(() =>
-  Boolean(sql.value.trim()) && !query.running.value && !aliasProblem.value
-  && entries.value.every((entry) => entry.kind === 'prefix' || entry.value.trim())
+  Boolean(sql.value.trim()) && !query.running.value && !namesProblem.value && entries.value.every(located)
   && (mode.value === 'inline' || Boolean(outputBucket.value)))
+
+// An answer shows only while the form still says what was sent.
+const formKey = computed(() => JSON.stringify([sql.value, sources.value, mode.value, outputBucket.value, outputKey.value, outputFormat.value, outputPrefix.value]))
+const sentKey = ref<string | null>(null)
+const current = computed(() => sentKey.value === formKey.value)
 
 // The result bucket is named again by the node right before the request names it.
 const confirming = ref(false)
@@ -101,16 +95,19 @@ const confirmError = ref<string | null>(null)
 async function run() {
   if (!ready.value || confirming.value) return
   confirmError.value = null
+  const sent = formKey.value
   if (mode.value !== 'inline') {
     confirming.value = true
     const refusal = await buckets.confirm(outputBucket.value).finally(() => (confirming.value = false))
+    if (!props.open || sent !== formKey.value) return
     if (refusal) return void (confirmError.value = refusal)
   }
+  sentKey.value = sent
   if (mode.value === 'job') {
-    const prefix = outputPrefix.value.trim()
+    const prefix = outputPrefix.value
     return void query.submit({ sql: sql.value, tables: sources.value, output_bucket: outputBucket.value, ...(prefix ? { output_prefix: prefix } : {}) })
   }
-  const key = outputKey.value.trim()
+  const key = outputKey.value
   const output = mode.value === 'stored' ? { output: { bucket: outputBucket.value, format: outputFormat.value, ...(key ? { key } : {}) } } : {}
   void query.run({ sql: sql.value, tables: sources.value, ...output })
 }
@@ -120,8 +117,12 @@ watch(() => [props.bucket, props.nodeId, props.groupId], () => {
   if (props.open) emit('update:open', false)
 })
 
+// Closing drops every answer and request on its way, so a reopened dialog starts empty.
 watch(() => props.open, (open) => {
-  if (!open) return query.cancel()
+  query.reset()
+  sentKey.value = null
+  confirmError.value = null
+  if (!open) return
   entries.value = props.seed ? [entryOf(props.seed)] : []
   if (!entries.value.length) addEntry()
   sql.value = `SELECT * FROM ${entries.value[0].alias} LIMIT 100`
@@ -163,9 +164,10 @@ const storedItems = computed(() => {
             <Select v-if="entry.kind === 'prefix'" v-model="entry.format" :options="FORMATS" :aria-label="`Format of table ${index + 1}`" class="w-32 shrink-0" />
           </div>
           <IconButton v-if="entries.length > 1" :label="`Remove ${entry.alias}`" @click="entries.splice(index, 1)"><X class="h-4 w-4" /></IconButton>
+          <p v-if="pinNote(entry)" class="text-xs text-muted-foreground sm:col-start-3">Reads <span class="font-mono">{{ pinNote(entry) }}</span></p>
         </div>
-        <p v-if="aliasProblem" class="text-xs text-destructive">{{ aliasProblem }}</p>
-        <Button variant="outline" size="sm" @click="addEntry"><Plus class="h-4 w-4" /> Add a table</Button>
+        <p v-if="namesProblem" class="text-xs text-destructive">{{ namesProblem }}</p>
+        <Button variant="outline" size="sm" @click="addEntry">Add a table</Button>
       </section>
 
       <label class="block">
@@ -197,11 +199,9 @@ const storedItems = computed(() => {
           </label>
         </template>
         <div class="ml-auto flex gap-2">
-          <Button v-if="query.running.value && mode !== 'job'" variant="outline" @click="query.cancel()"><Square class="h-4 w-4" /> Cancel</Button>
-          <Button :disabled="!ready" @click="run">
-            <Spinner v-if="query.running.value" label="Running…" />
-            <Play v-else class="h-4 w-4" />
-            {{ mode === 'job' ? 'Submit job' : 'Run' }}
+          <Button v-if="query.running.value && mode !== 'job'" variant="outline" @click="query.cancel()">Cancel</Button>
+          <Button :disabled="!ready || confirming" @click="run">
+            {{ query.running.value || confirming ? (mode === 'job' ? 'Submitting…' : 'Running…') : mode === 'job' ? 'Submit job' : 'Run' }}
           </Button>
         </div>
       </div>
@@ -212,13 +212,14 @@ const storedItems = computed(() => {
       <RefusalNote v-if="confirmError" :message="confirmError" />
       <RefusalNote v-if="query.error.value" :message="query.error.value" />
       <Notice v-if="query.canceled.value">Canceled. The node may still finish the statement.</Notice>
-      <template v-if="query.rows.value">
+      <Notice v-if="sentKey && !current && (query.rows.value || query.stored.value || query.job.value)">The statement changed since it ran. Run it again for its answer.</Notice>
+      <template v-if="query.rows.value && current">
         <p class="text-xs tabular-nums text-muted-foreground">{{ formatCount(query.rows.value.row_count) }}&nbsp;rows in {{ elapsed }}</p>
         <Notice v-if="query.rows.value.truncated" tone="warning">The answer was cut at the inline limit. Store the result as a file for every row.</Notice>
         <ResultGrid :columns="query.rows.value.columns" :rows="query.rows.value.rows" label="Result" />
       </template>
-      <DetailList v-if="query.stored.value" :items="storedItems" />
-      <template v-if="query.job.value">
+      <DetailList v-if="query.stored.value && current" :items="storedItems" />
+      <template v-if="query.job.value && current">
         <Notice tone="success">The job is {{ query.job.value.state }}. Its files land in <span class="font-mono">{{ query.job.value.output_bucket }}/{{ query.job.value.output_prefix }}</span>.</Notice>
         <RouterLink :to="{ name: 'task', params: { taskId: query.job.value.job_id } }" class="text-sm text-primary hover:underline">Open the run</RouterLink>
       </template>

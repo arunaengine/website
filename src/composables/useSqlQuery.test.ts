@@ -112,6 +112,24 @@ describe('inline SQL', () => {
     scope.stop()
   })
 
+  it('drops every answer and the request on its way on a reset', async () => {
+    const late = deferred<unknown>()
+    api.runSql.mockResolvedValueOnce(rows(1)).mockReturnValueOnce(late.promise)
+    const { query, scope } = start()
+    await query.run(request)
+
+    const running = query.run(request)
+    await vi.waitFor(() => expect(api.runSql).toHaveBeenCalledTimes(2))
+    query.reset()
+    late.resolve(rows(2))
+    await running
+
+    expect(query.rows.value).toBeNull()
+    expect(query.running.value).toBe(false)
+    expect((api.runSql.mock.calls[1][3] as AbortSignal).aborted).toBe(true)
+    scope.stop()
+  })
+
   it('drops an answer for a bucket that is no longer open', async () => {
     const late = deferred<unknown>()
     api.runSql.mockReturnValueOnce(late.promise)

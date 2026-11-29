@@ -14,14 +14,9 @@ import {
   type SqlRequest,
   type SqlRows,
   type SqlStored,
-  type TableSource,
 } from '@/lib/api/tables'
 
-/** A table name the statement starts with, such as the table the query was opened for. */
-export interface SqlSeed {
-  alias: string
-  source: TableSource
-}
+export type { SqlSeed } from '@/lib/sqlSources'
 
 export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now: () => number = Date.now) {
   const running = ref(false)
@@ -77,6 +72,15 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
     }
   }
 
+  /** Drops the answers and every request still on its way, as a closed dialog does. */
+  function reset() {
+    controller?.abort()
+    controller = null
+    start()
+    clear()
+    running.value = false
+  }
+
   /** Stops waiting for the answer; the read-only statement may still finish on the node. */
   function cancel() {
     controller?.abort()
@@ -110,7 +114,7 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
     running.value = false
   })
 
-  return { running, rows, stored, job, error, canceled, elapsedMs, run, cancel, submit }
+  return { running, rows, stored, job, error, canceled, elapsedMs, run, cancel, submit, reset }
 }
 
 // A too large answer is said in words, and so is a 503 without a reason; other refusals keep
