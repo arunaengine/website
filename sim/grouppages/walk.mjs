@@ -126,6 +126,26 @@ async function readerKey(session) {
   })
 }
 
+async function compareVersions(session) {
+  const { page } = session
+  await act(session, 'jonas', 'reads every property name of Compare versions on one line (finding 19)', async () => {
+    await open(session, '/app/datasets')
+    const dataset = await main(session).getByRole('link', { name: 'Greenhouse batch 3 notes' }).first().getAttribute('href')
+    await open(session, `${dataset}?tab=history`)
+    await main(session).getByRole('button', { name: /Compare versions/ }).first().click()
+    const dialog = page.getByRole('dialog')
+    if (!(await seen(dialog.getByRole('columnheader', { name: 'Property' })))) return false
+    // A cell is as tall as its row, so the lines of the name's own text are counted.
+    const lines = await dialog.locator('tbody td.font-mono').evaluateAll((cells) => cells.map((cell) => {
+      const range = document.createRange()
+      range.selectNodeContents(cell)
+      return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size
+    }))
+    await page.keyboard.press('Escape')
+    return lines.length > 0 && lines.every((count) => count === 1)
+  })
+}
+
 async function offlineBucket(session) {
   await control('offline', 'n2')
   try {
@@ -247,6 +267,7 @@ try {
   const jonas = await signIn(browser, 'Jonas Weber')
   await asGroupAdmin(jonas)
   await offlineBucket(jonas)
+  await compareVersions(jonas)
   await jonas.context.close()
   const laptop = await signIn(browser, 'Jonas Weber', { width: 1280, height: 800 })
   await asLaptop(laptop)
