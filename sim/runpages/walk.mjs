@@ -151,6 +151,8 @@ async function toolPlace(session) {
   const after = await misdirected()
   step('Jonas: a Frankfurt file in the tool run form is placed without an error under it', !/cannot say where files are stored|needs an s3:\/\/ input|Checking where this file is/.test(main), main.match(/(This node cannot[^.]*\.|Locality needs[^.]*\.|not known right now)/)?.[0] ?? '')
   step('Jonas: its place is asked from Frankfurt', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
+  const outputs = await text(page.locator('main h3', { hasText: /^Outputs$/ }).locator('..'))
+  step('Jonas: under Outputs the tool run form offers Add output and no Add input', outputs.includes('Add output') && !outputs.includes('Add input'), outputs.slice(-80))
   step('Jonas: the tool run form gives memory and disk in GiB', main.includes('2 GiB') && main.includes('10 GiB') && !/\bGB\b/.test(main), main.match(/RAM.{0,40}/)?.[0] ?? '')
 }
 parts.push(['a file of another node in the tool run form', toolPlace, 'jonas'])
@@ -279,6 +281,28 @@ async function narrowPages(session, world, token) {
     if (name === 'Workflows list' || name === 'new workflow in the Studio' || name === 'launch page') await shot(session, `jonas-390-${name.replace(/ /g, '-')}`)
     step(`Jonas at 390 px: the ${name} fits, its tables too, and its header actions keep one row`, found.page <= 0 && found.outside === 0 && found.sideways === 0 && found.rows <= 1, JSON.stringify(found))
   }
+  await go(session, pages['run page'])
+  await page.getByRole('tab', { name: 'Timeline' }).click()
+  await page.locator('[data-critical-path]').waitFor()
+  await session.settle()
+  const tables = await page.evaluate(() => [...document.querySelectorAll('main table')].map((table) => table.scrollWidth - table.parentElement.clientWidth))
+  step('Jonas at 390 px: the tables of the Timeline fit without a sideways scrollbar', tables.length >= 2 && tables.every((over) => over <= 1), JSON.stringify(tables))
+  await go(session, pages['events page'])
+  const ends = await page.evaluate(() => [...document.querySelectorAll('main td span[title]')].filter((el) => /\.fastq$/.test(el.title)).map((el) => {
+    const tail = el.lastElementChild.getBoundingClientRect()
+    return el.title.endsWith(el.lastElementChild.textContent) && tail.right <= el.closest('td').getBoundingClientRect().right + 1
+  }))
+  step('Jonas at 390 px: each path on the events page keeps its file name in view', ends.length > 0 && ends.every(Boolean), JSON.stringify(ends))
+  await go(session, '/app/compute/new')
+  const clash = await page.evaluate(() => {
+    const run = [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === 'Run' && getComputedStyle(el.closest('div')).position === 'fixed')
+    const help = document.querySelector('button[data-assistant-layer]')
+    if (!run || !help) return 'missing'
+    const a = run.getBoundingClientRect()
+    const b = help.getBoundingClientRect()
+    return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom ? 'covered' : 'clear'
+  })
+  step('Jonas at 390 px: the Run button of the tool run form is clear of the assistant button', clash === 'clear', clash)
   await go(session, pages['run page'])
   await page.getByRole('button', { name: 'More actions' }).click()
   const items = await page.getByRole('menuitem').allInnerTexts()
