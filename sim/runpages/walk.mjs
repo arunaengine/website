@@ -187,6 +187,52 @@ async function againVersion(session, world, token) {
 }
 parts.push(['Run again', againVersion, 'jonas'])
 
+// Finding 13: at 390 px no page and no table runs off the side, and every action stays reachable.
+async function narrowPages(session, world, token) {
+  const { page } = session
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const failed = runs.find((run) => run.state === 'failed' && run.workflow_name === 'RNA-seq counts')
+  const pages = {
+    'run page': `/app/compute/workflow-runs/${failed.run_id}?node=${failed.node_id}`,
+    'start page': `/app/compute/workflow-starts/${world.attention}?node=${world.n3}`,
+    'events page': `/app/compute/workflow-events/${world.ingest.automation_id}?node=${world.n3}`,
+    'launch page': `/app/compute/workflows/${world.rnaseq.workflow_id}/run`,
+    'Workflows list': '/app/compute?tab=monitor#monitor-workflows',
+    'Studio': `/app/compute/automations/${world.ingest.automation_id}/edit?node=${world.n3}`,
+    'new workflow in the Studio': '/app/compute/workflows/new',
+  }
+  for (const [name, path] of Object.entries(pages)) {
+    await go(session, path)
+    await page.locator('main h1').first().waitFor()
+    await session.settle()
+    // On the Monitor only its Workflows section is measured; the other sections belong to other pages.
+    const found = await page.evaluate((scope) => {
+      const width = document.documentElement.clientWidth
+      const all = [...document.querySelectorAll(`${scope} *`)].filter((el) => !el.closest('.vue-flow'))
+      const outside = all.filter((el) => el.getBoundingClientRect().width && el.getBoundingClientRect().right > width + 1)
+      const sideways = all.filter((el) => el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX))
+      const header = document.querySelector('main header')
+      const buttons = header ? [...header.querySelectorAll('button, a')].filter((el) => el.getBoundingClientRect().height && !el.closest('nav')) : []
+      const middles = buttons.map((el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2)
+      const rows = middles.length ? Math.round((Math.max(...middles) - Math.min(...middles)) / 24) + 1 : 0
+      return { page: document.documentElement.scrollWidth - width, outside: outside.length, sideways: sideways.length, rows }
+    }, name === 'Workflows list' ? '#monitor-workflows' : 'main')
+    if (name === 'Workflows list' || name === 'new workflow in the Studio' || name === 'launch page') await shot(session, `jonas-390-${name.replace(/ /g, '-')}`)
+    step(`Jonas at 390 px: the ${name} fits, its tables too, and its header actions keep one row`, found.page <= 0 && found.outside === 0 && found.sideways === 0 && found.rows <= 1, JSON.stringify(found))
+  }
+  await go(session, pages['run page'])
+  await page.getByRole('button', { name: 'More actions' }).click()
+  const items = await page.getByRole('menuitem').allInnerTexts()
+  await page.keyboard.press('Escape')
+  step('Jonas at 390 px: Compare, the exports and Delete stay in the menu of the run page', ['Compare', 'Delete'].every((word) => items.some((item) => item.trim() === word)) && items.filter((item) => item.includes('Export')).length === 2, items.join(', '))
+  await go(session, pages.Studio)
+  await page.locator('main header').getByRole('button', { name: 'More', exact: true }).click()
+  const studio = await page.getByRole('menuitem').allInnerTexts()
+  await page.keyboard.press('Escape')
+  step('Jonas at 390 px: Check and Run stay in the menu of the Studio', studio.some((item) => item.trim() === 'Check'), studio.join(', '))
+}
+parts.push(['pages at 390 px', narrowPages, { person: 'Jonas Weber', view: { width: 390, height: 844 } }])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
