@@ -111,6 +111,7 @@ export class DatasetStore {
       createdAtMs: this.state.now(),
       branches: new Map(),
       tags: new Map(),
+      conflicts: [],
       location: { bucket: `datasets-${input.groupId.toLowerCase()}`, prefix: '', default: true },
     }
     document.location.prefix = `${document.id}/`
@@ -148,13 +149,29 @@ export class DatasetStore {
     }
   }
 
-  /** Every revision of every branch, once each, found by commit. */
+  /** Every revision of every branch and kept change, found by commit. */
   findRevision(document: SimDocument, commit: string): Revision | undefined {
     for (const line of document.branches.values()) {
       const found = line.find((revision) => revision.commit === commit)
       if (found) return found
     }
-    return undefined
+    return document.conflicts.find((kept) => kept.revision.commit === commit)?.revision
+  }
+
+  /** The revision and all it descends from, newest first, as `git log` lists them. */
+  lineOf(document: SimDocument, head: Revision): Revision[] {
+    const found = new Map<string, Revision>()
+    const open = [head]
+    for (let next = open.pop(); next; next = open.pop()) {
+      if (found.has(next.commit)) continue
+      found.set(next.commit, next)
+      for (const parent of next.parents) {
+        const revision = this.findRevision(document, parent)
+        if (revision) open.push(revision)
+      }
+    }
+    found.delete(head.commit)
+    return [head, ...[...found.values()].sort((left, right) => right.atMs - left.atMs)]
   }
 
   copyCrate(document: SimDocument, branch = 'main'): Crate {

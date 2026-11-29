@@ -31,7 +31,7 @@ describe('versions', () => {
     const versions = await body(call(sim, `/metadata/${item.document_id}/versions?branch=main`, { token }))
     expect(versions.versions).toHaveLength(4)
     expect(versions.versions[0].message).toBe('Describe the batches')
-    const comparison = await body(call(sim, `/metadata/${item.document_id}/compare?to=${versions.versions[0].version}`, { token }))
+    const comparison = await body(call(sim, `/metadata/${item.document_id}/compare?from=${versions.versions[1].version}&to=${versions.versions[0].version}`, { token }))
     expect(comparison.entities).toEqual([{ id: './', label: WHEAT, change: 'changed', properties: [expect.objectContaining({ name: 'description', after: ['A new description.'] })] }])
     const old = await body(call(sim, `/metadata/${item.document_id}/versions/${versions.versions[1].version}/rocrate`, { token }))
     expect(old.rocrate['@graph'][1].description).not.toBe('A new description.')
@@ -53,6 +53,15 @@ describe('versions', () => {
     const after = await body(call(sim, `/metadata/${item.document_id}/rocrate`, { token }))
     expect(after.rocrate['@graph'][1].name).toBe('Wheat drought draft')
     expect((await call(sim, `/metadata/${item.document_id}/branches/main`, { method: 'DELETE', token })).status).toBe(400)
+  })
+
+  it('compares with nothing', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const item = await documentNamed(sim, token, WHEAT)
+    const comparison = await body(call(sim, `/metadata/${item.document_id}/compare?to=main`, { token }))
+    expect(comparison.from).toBeNull()
+    expect(comparison.entities.every((entity: any) => entity.change === 'added')).toBe(true)
   })
 
   it('needs a session', async () => {
@@ -183,5 +192,81 @@ describe('sparql', () => {
     const hidden = await body(call(sim, '/metadata/sparql/query', { method: 'POST', token: tokenOf(sim, 'Tom Becker'), body: JSON.stringify({ query: `ASK { ?d <http://schema.org/name> "${WHEAT}" }` }) }))
     expect(hidden.value).toBe(false)
     expect((await call(sim, '/metadata/sparql/query', { method: 'POST', token, body: JSON.stringify({ query: 'CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }' }) })).status).toBe(400)
+  })
+})
+
+describe('branches and kept changes', () => {
+  async function wheat() {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const id = (await documentNamed(sim, token, WHEAT)).document_id
+    const merge = (name: string, head?: string) => call(sim, `/metadata/${id}/branches/${encodeURIComponent(name)}/merge`, { method: 'POST', token, body: JSON.stringify({ into: 'main' }), headers: head ? { 'If-Match': `"${head}"` } : {} })
+    const main = async () => (await body(call(sim, `/metadata/${id}/versions?branch=main`, { token }))).versions
+    return { sim, token, id, merge, main }
+  }
+
+  it('lists what a draft adds', async () => {
+    const { sim, token, id } = await wheat()
+    const own = await body(call(sim, `/metadata/${id}/versions?branch=${encodeURIComponent('draft/heat-stress')}&since=main`, { token }))
+    expect(own.versions.map((version: any) => version.message)).toEqual(['Describe the heat treatment period', 'Add the heat stress keyword'])
+    expect((await body(call(sim, `/metadata/${id}/branches`, { token }))).branches.map((branch: any) => branch.name)).toEqual(['aruna', 'draft/heat-stress', 'main'])
+  })
+
+  it('merges nothing twice', async () => {
+    const { sim, token, id, merge, main } = await wheat()
+    const head = (await main())[0].version
+    expect((await call(sim, `/metadata/${id}/branches`, { method: 'POST', token, body: JSON.stringify({ name: 'draft/empty', from: 'main' }) })).status).toBe(201)
+    expect(await body(merge('draft/empty', head))).toEqual({ version: head, fast_forward: false })
+    expect(await main()).toHaveLength(3)
+    expect((await call(sim, `/metadata/${id}/branches`, { method: 'POST', token, body: JSON.stringify({ name: 'draft/empty', from: 'main' }) })).status).toBe(409)
+  })
+
+  it('merges a draft after main moved', async () => {
+    const { sim, token, id, merge, main } = await wheat()
+    const live = await body(call(sim, `/metadata/${id}/rocrate`, { token }))
+    live.rocrate['@graph'][1].name = 'Wheat drought and heat'
+    expect((await call(sim, `/metadata/${id}/rocrate`, { method: 'PUT', token, body: JSON.stringify({ rocrate: live.rocrate, message: 'Rename' }) })).status).toBe(200)
+    const head = (await main())[0].version
+    const merged = await body(merge('draft/heat-stress', head))
+    expect(merged.fast_forward).toBe(false)
+    const after = (await body(call(sim, `/metadata/${id}/rocrate`, { token }))).rocrate['@graph'][1]
+    expect(after.name).toBe('Wheat drought and heat')
+    expect(after.keywords).toContain('heat stress')
+    const list = await main()
+    expect(list[0]).toMatchObject({ version: merged.version, parents: [head, expect.any(String)], message: 'Merge into main' })
+    expect(list.map((version: any) => version.message)).toContain('Add the heat stress keyword')
+    expect((await merge('draft/heat-stress', head)).status).toBe(412)
+  })
+
+  it('resolves kept changes', async () => {
+    const { sim, token, id, main } = await wheat()
+    const kept = (await body(call(sim, `/metadata/${id}/conflicts`, { token }))).conflicts
+    expect(kept.map((entry: any) => [entry.branch, entry.tag, entry.version.message])).toEqual([
+      ['main', null, 'Add the sampling days to the description'],
+      ['main', null, 'Name the contributor'],
+      [null, 'v1.0', expect.any(String)],
+    ])
+    const resolve = (entry: any) => call(sim, `/metadata/${id}/conflicts/${entry.id}/merge`, { method: 'POST', token })
+    const clash = await resolve(kept[1])
+    expect(clash.status).toBe(409)
+    expect((await clash.json()).properties).toEqual([expect.objectContaining({ entity: './', property: 'contributor' })])
+    expect((await resolve(kept[2])).status).toBe(400)
+    expect((await resolve(kept[0])).status).toBe(200)
+    expect((await body(call(sim, `/metadata/${id}/rocrate`, { token }))).rocrate['@graph'][1].description).toContain('7, 14 and 21 days')
+    expect((await main())[0].message).toBe(`Merge kept conflict ${kept[0].id} into main`)
+    expect((await call(sim, `/metadata/${id}/conflicts/${kept[2].id}`, { method: 'DELETE', token })).status).toBe(204)
+    const draft = await call(sim, `/metadata/${id}/branches`, { method: 'POST', token, body: JSON.stringify({ name: 'draft/kept', from: kept[1].version.version }) })
+    expect(draft.status).toBe(201)
+    expect((await body(call(sim, `/metadata/${id}/conflicts`, { token }))).conflicts.map((entry: any) => entry.id)).toEqual([kept[1].id])
+  })
+
+  it('lets a reader only look', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const id = (await documentNamed(sim, token, 'Soil carbon reference set')).document_id
+    const kept = (await body(call(sim, `/metadata/${id}/conflicts`, { token }))).conflicts
+    expect(kept).toHaveLength(1)
+    expect((await call(sim, `/metadata/${id}/conflicts/${kept[0].id}/merge`, { method: 'POST', token })).status).toBe(403)
+    expect((await call(sim, `/metadata/${id}/branches`, { method: 'POST', token, body: JSON.stringify({ name: 'draft/x', from: 'main' }) })).status).toBe(403)
   })
 })

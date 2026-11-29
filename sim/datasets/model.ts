@@ -16,6 +16,13 @@ export interface Revision {
   message: string
 }
 
+export interface KeptChange {
+  id: string
+  branch: string | null
+  tag: string | null
+  revision: Revision
+}
+
 export interface SimDocument {
   id: string
   groupId: string
@@ -25,6 +32,8 @@ export interface SimDocument {
   /** Newest first per branch; `main` holds the live metadata. */
   branches: Map<string, Revision[]>
   tags: Map<string, string>
+  /** Writes that lost a race between two holders, kept until merged or discarded. */
+  conflicts: KeptChange[]
   location: { bucket: string; prefix: string; default: boolean }
 }
 

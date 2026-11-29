@@ -12,9 +12,10 @@ import type {
 } from '../../src/lib/api/versions'
 import { readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse } from '../router'
-import { copyOf, dataEntityIds, textOf, withGraphRoot, type Crate } from './crate'
+import { dataEntityIds, textOf, withGraphRoot, type Crate } from './crate'
 import { readable, writable } from './documents'
-import type { Revision, SimDocument } from './model'
+import { mergeCrates } from './merge'
+import type { KeptChange, Revision, SimDocument } from './model'
 import type { DatasetStore } from './store'
 
 const PROTECTED = new Set(['main', 'aruna'])
@@ -33,10 +34,10 @@ export const historyRoutes: Record<string, Handler> = {
   'GET /metadata/{document_id}/tags': listTags,
   'POST /metadata/{document_id}/tags': createTag,
   'DELETE /metadata/{document_id}/tags/{name}': deleteTag,
-  // Kept conflicts come from concurrent pushes on two holders; one simulated holder never makes one.
-  'GET /metadata/{document_id}/conflicts': (context) => (member(context), json({ conflicts: [] })),
-  'POST /metadata/{document_id}/conflicts/{id}/merge': (context) => (writable(context), refuse(404, 'Not found')),
-  'DELETE /metadata/{document_id}/conflicts/{id}': (context) => (writable(context), refuse(404, 'Not found')),
+  // Kept conflicts come from concurrent pushes on two holders; the example data seeds some.
+  'GET /metadata/{document_id}/conflicts': listConflicts,
+  'POST /metadata/{document_id}/conflicts/{id}/merge': mergeConflict,
+  'DELETE /metadata/{document_id}/conflicts/{id}': discardConflict,
   'GET /metadata/{document_id}/git': gitStatus,
   'GET /metadata/{document_id}/git/rocrate': gitCrate,
   // Only the node's own Git receive hook may call it, proven by a push key no client holds.
@@ -58,14 +59,14 @@ function gitView(crate: Crate): Crate {
 
 function branchLine(document: SimDocument, name: string): Revision[] {
   const line = document.branches.get(name === 'aruna' ? 'main' : name)
-  if (!line) refuse(404, 'Not found')
+  if (!line) refuse(404, 'the branch does not exist', 'branch_missing')
   return line
 }
 
 function resolve(store: DatasetStore, document: SimDocument, name: string): Revision {
   const tagged = document.tags.get(name)
   const found = document.branches.get(name === 'aruna' ? 'main' : name)?.[0] ?? store.findRevision(document, tagged ?? name)
-  if (!found) refuse(404, 'Not found')
+  if (!found) refuse(404, 'Not found', 'not_found')
   return found
 }
 
@@ -85,10 +86,12 @@ function listVersions(context: Context): Response {
     pinned = line.slice(at)
     start = Number(offset)
   }
+  // `since` names a branch, tag or version whose history is left out, as `git log since..branch`.
   const since = context.url.searchParams.get('since')
-  const until = since ? pinned.findIndex((revision) => revision.commit === since) : -1
-  const window = (until >= 0 ? pinned.slice(0, until) : pinned).slice(start, start + limit)
-  const more = start + limit < (until >= 0 ? until : pinned.length)
+  const skip = new Set(since ? store.lineOf(document, resolve(store, document, since)).map((revision) => revision.commit) : [])
+  const shown = pinned.filter((revision) => !skip.has(revision.commit))
+  const window = shown.slice(start, start + limit)
+  const more = start + limit < shown.length
   const page: VersionPage = { versions: window.map((revision) => store.version(document, revision)), next_cursor: more ? `${pinned[0]!.commit}.${start + limit}` : null }
   return json(page)
 }
@@ -145,7 +148,8 @@ function compare(context: Context): Response {
   const { store, document } = member(context)
   const to = resolve(store, document, context.url.searchParams.get('to') ?? refuse(400, 'Bad request'))
   const fromName = context.url.searchParams.get('from')
-  const from = fromName ? resolve(store, document, fromName) : to.parents[0] ? store.findRevision(document, to.parents[0]) : undefined
+  // Without `from` the node compares with an empty dataset, so everything counts as added.
+  const from = fromName ? resolve(store, document, fromName) : undefined
   const empty: Crate = { '@context': to.crate['@context'], '@graph': [] }
   const comparison: VersionComparison = { from: from?.commit ?? null, to: to.commit, entities: entityChanges(from?.crate ?? empty, to.crate), files: fileChanges(from?.crate, to.crate) }
   return json(comparison)
@@ -166,13 +170,10 @@ async function createBranch(context: Context): Promise<Response> {
   const { store, document } = writable(context)
   const body = await readJson<{ name?: string; from?: string }>(context)
   const name = body.name?.trim() ?? ''
-  if (!NAME.test(name) || PROTECTED.has(name) || name.startsWith('conflicts/')) refuse(400, 'Bad request')
-  if (document.branches.has(name)) refuse(409, 'The branch already exists', 'Conflict')
-  const start = store.findRevision(document, body.from ?? '') ?? (body.from ? document.branches.get(body.from)?.[0] : undefined)
-  if (!start) refuse(404, 'Not found')
-  const main = branchLine(document, 'main')
-  const line = main.slice(main.findIndex((revision) => revision.commit === start.commit))
-  document.branches.set(name, line.length && line[0] === start ? line : [start])
+  if (!NAME.test(name) || PROTECTED.has(name) || name.startsWith('conflicts/')) refuse(400, 'invalid reference name', 'invalid')
+  if (document.branches.has(name)) refuse(409, 'the reference already exists', 'exists')
+  const start = resolve(store, document, body.from ?? '')
+  document.branches.set(name, store.lineOf(document, start))
   context.state.changed()
   return json({ name, version: start.commit } satisfies DatasetTag, 201)
 }
@@ -188,7 +189,7 @@ function deleteBranch(context: Context): Response {
   if (PROTECTED.has(name)) refuse(400, 'Bad request')
   const line = branchLine(document, name)
   const expected = ifMatch(context)
-  if (expected && line[0]!.commit !== expected) refuse(412, 'The branch moved', 'Precondition failed')
+  if (expected && line[0]!.commit !== expected) refuse(412, 'The branch moved', 'stale')
   document.branches.delete(name)
   context.state.changed()
   return new Response(null, { status: 204 })
@@ -213,18 +214,66 @@ async function mergeBranch(context: Context): Promise<Response> {
   const source = branchLine(document, context.params.name!)
   const body = await readJson<{ into?: string; message?: string }>(context)
   const into = body.into ?? 'main'
-  if (into === 'aruna') refuse(400, 'Bad request')
+  if (into === 'aruna') refuse(400, 'aruna only records graph snapshots', 'refused')
   const target = branchLine(document, into)
   const expected = ifMatch(context)
-  if (expected && target[0]!.commit !== expected) refuse(412, 'The target branch moved', 'Precondition failed')
-  if (source.some((revision) => revision.commit === target[0]!.commit)) {
-    document.branches.set(into, [...source])
+  if (expected && target[0]!.commit !== expected) refuse(412, 'The target branch moved', 'stale')
+  return mergeInto(context, into, source[0]!, person.id, body.message || `Merge into ${into}`)
+}
+
+// merge.rs: a source the target holds is up to date and changes nothing; a target the source
+// holds moves forward; otherwise a merge commit, unless both sides changed one value differently.
+function mergeInto(context: Context, into: string, source: Revision, by: string, message: string): Response {
+  const { store, document } = member(context)
+  const head = branchLine(document, into)[0]!
+  const ours = store.lineOf(document, head)
+  if (ours.some((revision) => revision.commit === source.commit)) return json({ version: head.commit, fast_forward: false } satisfies MergeResult)
+  const theirs = store.lineOf(document, source)
+  if (theirs.some((revision) => revision.commit === head.commit)) {
+    document.branches.set(into, theirs)
     context.state.changed()
-    return json({ version: source[0]!.commit, fast_forward: true } satisfies MergeResult)
+    return json({ version: source.commit, fast_forward: true } satisfies MergeResult)
   }
-  const merged = store.commit(document, copyOf(source[0]!.crate), person.id, body.message || `Merge ${context.params.name} into ${into}`, into)
-  merged.parents = [target[0]!.commit, source[0]!.commit]
+  const base = theirs.find((revision) => ours.some((other) => other.commit === revision.commit))
+  const empty: Crate = { '@context': head.crate['@context'], '@graph': [] }
+  const { crate, clashes } = mergeCrates(gitView(base?.crate ?? empty), gitView(head.crate), gitView(source.crate))
+  if (clashes.length) return json({ files: [], properties: clashes }, 409)
+  const merged = store.commit(document, crate, by, message, into)
+  merged.parents = [head.commit, source.commit]
+  document.branches.set(into, store.lineOf(document, merged))
   return json({ version: merged.commit, fast_forward: false } satisfies MergeResult)
+}
+
+function listConflicts(context: Context): Response {
+  const { store, document } = member(context)
+  const conflicts = document.conflicts.map((kept) => ({ id: kept.id, branch: kept.branch, tag: kept.tag, version: store.version(document, kept.revision) }))
+  return json({ conflicts })
+}
+
+function keptChange(document: SimDocument, id: string): KeptChange {
+  return document.conflicts.find((kept) => kept.id === id) ?? refuse(404, 'Not found', 'not_found')
+}
+
+function mergeConflict(context: Context): Response {
+  const { document, person } = writable(context)
+  const kept = keptChange(document, context.params.id!)
+  if (!kept.branch) refuse(400, 'a kept tag can only be discarded', 'refused')
+  const expected = ifMatch(context)
+  if (expected && branchLine(document, kept.branch)[0]!.commit !== expected) refuse(412, 'The branch moved', 'stale')
+  const answer = mergeInto(context, kept.branch, kept.revision, person.id, `Merge kept conflict ${kept.id} into ${kept.branch}`)
+  if (answer.status === 200) {
+    document.conflicts = document.conflicts.filter((entry) => entry !== kept)
+    context.state.changed()
+  }
+  return answer
+}
+
+function discardConflict(context: Context): Response {
+  const { document } = writable(context)
+  const kept = keptChange(document, context.params.id!)
+  document.conflicts = document.conflicts.filter((entry) => entry !== kept)
+  context.state.changed()
+  return new Response(null, { status: 204 })
 }
 
 function listTags(context: Context): Response {
@@ -237,9 +286,9 @@ async function createTag(context: Context): Promise<Response> {
   const { store, document } = writable(context)
   const body = await readJson<{ name?: string; version?: string }>(context)
   const name = body.name?.trim() ?? ''
-  if (!NAME.test(name)) refuse(400, 'Bad request')
-  if (document.tags.has(name)) refuse(409, 'The tag already exists', 'Conflict')
-  const revision = store.findRevision(document, body.version ?? '') ?? refuse(404, 'Not found')
+  if (!NAME.test(name)) refuse(400, 'invalid reference name', 'invalid')
+  if (document.tags.has(name)) refuse(409, 'the reference already exists', 'exists')
+  const revision = resolve(store, document, body.version ?? '')
   document.tags.set(name, revision.commit)
   context.state.changed()
   return json({ name, version: revision.commit } satisfies DatasetTag, 201)
@@ -247,9 +296,9 @@ async function createTag(context: Context): Promise<Response> {
 
 function deleteTag(context: Context): Response {
   const { document } = writable(context)
-  const version = document.tags.get(context.params.name!) ?? refuse(404, 'Not found')
+  const version = document.tags.get(context.params.name!) ?? refuse(404, 'Not found', 'not_found')
   const expected = ifMatch(context)
-  if (expected && expected !== version) refuse(412, 'The tag names another version', 'Precondition failed')
+  if (expected && expected !== version) refuse(412, 'The tag names another version', 'stale')
   document.tags.delete(context.params.name!)
   context.state.changed()
   return new Response(null, { status: 204 })
@@ -261,6 +310,7 @@ function gitStatus(context: Context): Response {
   const refs: Record<string, string> = { 'refs/heads/aruna': head.commit }
   for (const [name, line] of document.branches) refs[`refs/heads/${name}`] = line[0]!.commit
   for (const [name, commit] of document.tags) refs[`refs/tags/${name}`] = commit
+  for (const kept of document.conflicts) refs[`refs/conflicts/${kept.branch ? `heads/${kept.branch}` : `tags/${kept.tag}`}/${kept.id}`] = kept.revision.commit
   const repository: GitRepository = {
     document_id: document.id,
     clone_url: `${context.apiBase}/git/${document.id}.git`,

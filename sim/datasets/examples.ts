@@ -5,7 +5,7 @@ import type { SimState } from '../state'
 import type { Group, World } from '../world'
 import { Builder, createdAt, type Template } from './builder'
 import type { Crate, Entity } from './crate'
-import { commitId, GRAPH_PREFIX, type Revision, type SimDocument } from './model'
+import { commitId, GRAPH_PREFIX, type KeptChange, type Revision, type SimDocument } from './model'
 
 const DAY_MS = 86_400_000
 
@@ -21,7 +21,7 @@ const CORE: Record<string, Template[]> = {
   ],
   'Soil microbiome': [
     { kind: 'long', name: '16S amplicon survey of agricultural soils across the long-term fertilization trial plots of the experimental station', description: 'Amplicon sequencing of the V4 region from 48 soil cores; the record carries long identifiers and links from the source repositories.', keywords: ['16S', 'amplicon', 'soil', 'microbiome'], revisions: 2 },
-    { kind: 'plain', name: 'Soil carbon reference set', description: 'Measured organic carbon and nitrogen of reference soils, shared with partner groups.', keywords: ['soil carbon', 'reference data'], public: true },
+    { kind: 'plain', name: 'Soil carbon reference set', description: 'Measured organic carbon and nitrogen of reference soils, shared with partner groups.', keywords: ['soil carbon', 'reference data'], public: true, revisions: 2 },
     { kind: 'run-ok', name: 'Taxonomy assignment of the survey', description: 'DADA2 and SILVA based taxonomy assignment of the amplicon survey.', keywords: ['taxonomy'] },
   ],
   'Imaging core': [
@@ -82,10 +82,46 @@ function build(state: SimState, group: Group, template: Template, index: number,
     path,
     public: template.public ?? false,
     createdAtMs: startMs,
-    branches: new Map([['main', line]]),
+    ...sideLines(state, group, id, line),
     tags,
     location: { bucket: `datasets-${group.id.toLowerCase()}`, prefix: `${id}/`, default: true },
   }
+}
+
+// Writes another holder kept after a race, and a draft with two versions of its own.
+function sideLines(state: SimState, group: Group, id: string, line: Revision[]) {
+  const branches = new Map([['main', line]])
+  const conflicts: KeptChange[] = []
+  const [head, before] = line
+  if (!head || !before) return { branches, conflicts }
+  let turn = 10
+  const write = (parent: Revision, message: string, change: (root: Entity) => void): Revision => {
+    const atMs = head.atMs + ++turn * 3_600_000
+    const crate = structuredClone(parent.crate)
+    change(crate['@graph'][1]!)
+    const by = group.members[turn % group.members.length] ?? parent.by
+    return { event: makeUlid(atMs, state.world.seed, 'event', id, turn), commit: commitId(id, 'side', parent.commit, atMs, turn), parents: [parent.commit], crate, atMs, by, message }
+  }
+  const kept = (branch: string | null, tag: string | null, revision: Revision): KeptChange =>
+    ({ id: makeUlid(revision.atMs, state.world.seed, 'conflict', id, turn), branch, tag, revision })
+  // Pushed on the version before the head; main changed other values meanwhile, so it merges cleanly.
+  conflicts.push(kept('main', null, write(before, 'Add the sampling days to the description', (root) => {
+    root.description = `${String(root.description)} Samples were taken at 7, 14 and 21 days.`
+  })))
+  if (line.length < 3) return { branches, conflicts }
+  // Main named a contributor meanwhile, so this one clashes.
+  conflicts.push(kept('main', null, write(before, 'Name the contributor', (root) => {
+    root.contributor = structuredClone(root.author)
+  })))
+  conflicts.push(kept(null, 'v1.0', before))
+  const first = write(head, 'Add the heat stress keyword', (root) => {
+    root.keywords = [...(Array.isArray(root.keywords) ? root.keywords : []), 'heat stress']
+  })
+  const second = write(first, 'Describe the heat treatment period', (root) => {
+    root.temporalCoverage = '2026-06-01/2026-08-31'
+  })
+  branches.set('draft/heat-stress', [second, first, ...line])
+  return { branches, conflicts }
 }
 
 // Earlier revisions lack the keywords and then the contributors, as if added over time.
