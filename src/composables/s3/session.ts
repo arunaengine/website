@@ -10,7 +10,7 @@ import { destroyClients, dropClients } from './cache'
 import { connectedEndpoint, endpointForNode, localNodeId, nodeApiBase } from './endpoints'
 import { S3SessionUnavailableError, s3ErrorMessage } from './errors'
 import { formatClock } from '@/lib/utils'
-import { ownRolesWrite } from '@/lib/groupAdmin'
+import { ownRolesAllowWrite, ownRolesWrite } from '@/lib/groupAdmin'
 
 export interface S3Key {
   accessKeyId: string
@@ -520,7 +520,7 @@ export function canWriteGroup(groupId: string | null | undefined, nodeId?: strin
   const realmId = realmInfo.value?.realm_id ?? nodeInfo.value?.node.realm_id
   const node = normalizeNodeId(nodeId ?? null)
   const group = userInfo.value?.groups.find((entry) => entry.group_id === groupId)
-  return Boolean(realmId && node && group && ownRolesWrite(group.roles, `/${realmId}/g/${groupId}/data/${node}`))
+  return Boolean(realmId && node && group && ownRolesAllowWrite(group.roles, `/${realmId}/g/${groupId}/data/${node}`))
 }
 
 // A portal session carries no restrictions on the node, which checks each write against the

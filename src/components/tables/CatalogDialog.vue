@@ -62,7 +62,8 @@ catalog = RestCatalog("aruna", **{
     {
       name: 'DuckDB',
       // DuckDB reads and writes the files with the S3 secret given here: the catalog hands out
-      // no credentials, creates no staged table, keeps one namespace level and purges itself.
+      // no credentials, creates no staged table, keeps one namespace level, commits one table at a
+      // time and removes table files itself.
       code: `INSTALL httpfs; LOAD httpfs;
 INSTALL iceberg; LOAD iceberg;
 CREATE SECRET aruna_s3 (TYPE s3, KEY_ID '<access key>', SECRET '<secret key>',
@@ -70,7 +71,8 @@ CREATE SECRET aruna_s3 (TYPE s3, KEY_ID '<access key>', SECRET '<secret key>',
 CREATE SECRET aruna_catalog (TYPE iceberg, TOKEN '<bearer token>');
 ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_catalog,
   ACCESS_DELEGATION_MODE 'none', STAGE_CREATE_TABLES false,
-  SUPPORT_NESTED_NAMESPACES false, PURGE_REQUESTED false);`,
+  SUPPORT_NESTED_NAMESPACES false, PURGE_REQUESTED false,
+  DISABLE_MULTI_TABLE_COMMIT true, REMOVE_FILES_ON_DELETE false);`,
     },
     {
       name: 'Spark',

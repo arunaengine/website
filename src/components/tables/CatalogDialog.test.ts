@@ -35,7 +35,7 @@ describe('catalog connection', () => {
 
     expect(content(root)).toContain('Catalog URI: https://node2.example/prefix/iceberg')
     const duckdb = nodes(root).map((node) => String(node.props['data-copy'] ?? '')).find((code) => code.startsWith('INSTALL httpfs')) ?? ''
-    for (const flag of ["ACCESS_DELEGATION_MODE 'none'", 'STAGE_CREATE_TABLES false', 'SUPPORT_NESTED_NAMESPACES false', 'PURGE_REQUESTED false']) {
+    for (const flag of ["ACCESS_DELEGATION_MODE 'none'", 'STAGE_CREATE_TABLES false', 'SUPPORT_NESTED_NAMESPACES false', 'PURGE_REQUESTED false', 'DISABLE_MULTI_TABLE_COMMIT true', 'REMOVE_FILES_ON_DELETE false']) {
       expect(duckdb).toContain(flag)
     }
     expect(duckdb).toContain("ENDPOINT 'https://node2.example/prefix/iceberg'")

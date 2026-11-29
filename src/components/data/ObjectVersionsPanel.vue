@@ -103,6 +103,7 @@ function target(entry: ObjectVersionEntry, option: DeletionOptionId): DeleteRequ
     isCurrent: entry.isLatest,
     headState: headIsMarker.value ? 'marker' : 'live',
     bytes: entry.size,
+    ...(props.bucketKind === 'table' ? { tableBucket: true } : {}),
   }
 }
 

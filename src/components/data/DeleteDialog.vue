@@ -34,6 +34,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { deletionOptions, type DeletionOption } from '@/lib/deletion/options'
+import { isReleaseCrate } from '@/lib/api/tables'
 import {
   requestLabel,
   requestName,
@@ -158,6 +159,10 @@ const counts = computed(() =>
     : null,
 )
 
+// A table bucket's node takes only the delete of a release crate's exact version.
+const tableDeleteAllowed = (current: DeleteRequest, option: DeletionOption | null) =>
+  !current.tableBucket || (option?.id === 'delete-version' && Boolean(current.versionId) && isReleaseCrate(current.key ?? ''))
+
 const options = computed<DeletionOption[]>(() => {
   const current = request.value
   if (!current) return []
@@ -173,7 +178,7 @@ const options = computed<DeletionOption[]>(() => {
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
     nodeName: remoteBucket.value ? nodeName.value : undefined,
     selectionCount: ids.value.length,
-  })
+  }).filter((option) => tableDeleteAllowed(current, option))
 })
 
 const selected = computed(
@@ -591,6 +596,7 @@ async function confirm() {
   const current = request.value
   const option = selected.value
   if (!current || !option || confirmBlocked.value || busy.value) return
+  if (!tableDeleteAllowed(current, option)) return
   busy.value = true
   error.value = null
   const id = requestId
