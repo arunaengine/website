@@ -27,7 +27,7 @@ import {
 import { BUILD_KIND } from '@/lib/applets/builds'
 import { formatCount } from '@/lib/formatCount'
 import { STATE_WORDS } from '@/lib/terms'
-import { relativeTime, truncateMiddle } from '@/lib/utils'
+import { relativeTime } from '@/lib/utils'
 import { ChevronRight, ListTodo } from '@lucide/vue'
 
 // System-jobs section of the unified Compute view. ComputeView gates the
@@ -208,16 +208,18 @@ onMounted(() => void list.load())
           </tr>
         </thead>
         <tbody>
-          <tr v-for="job in visibleJobs" :key="job.job_id" class="border-t border-border hover:bg-muted/40">
+          <!-- The whole row opens the details with the pointer; the button in the first cell is for the keyboard. -->
+          <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer border-t border-border hover:bg-muted/40" data-job-row @click="openJob(job)">
             <td class="px-5 py-2.5">
               <button
                 type="button"
                 class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                :aria-label="`Open ${jobLabel(job)} ${job.job_id}`"
-                @click="openJob(job)"
+                :aria-label="`Open ${jobLabel(job)}, started ${relativeTime(job.created_at)}`"
+                @click.stop="openJob(job)"
               >
                 <span class="font-medium text-foreground">{{ jobLabel(job) }}</span>
-                <span class="block font-mono text-xs text-muted-foreground" :title="job.job_id">{{ truncateMiddle(job.job_id) }}</span>
+                <!-- What it works on, where the record names it; the ID is in the details. -->
+                <span v-if="job.workspace_bucket" class="block truncate text-xs text-muted-foreground" :title="job.workspace_bucket">In {{ job.workspace_bucket }}</span>
               </button>
             </td>
             <td class="px-5 py-2.5">
