@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A sample sheet from picked FASTQ files: the mates pair into rows, the user checks names and the
 // other columns, and the sheet is written next to the first read on the node that holds it. The
-// written version is pinned and bound with the reads it names.
+// written version is pinned and bound with the reads it names. A person who may only read in the
+// group sees the paired files as a preview, with nothing to edit or write.
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -15,6 +16,7 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useS3 } from '@/composables/useS3'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
@@ -36,6 +38,10 @@ const emit = defineEmits<{
 
 const { sessionEpoch } = useAruna()
 const s3 = useS3()
+// Groups not known yet claim nothing, as on the launch page.
+const roles = useWorkflowGroups()
+const group = computed(() => roles.groups.value.find((entry) => entry.group_id === props.groupId) ?? null)
+const readOnly = computed(() => Boolean(group.value) && !roles.canWrite(props.groupId))
 
 const columns = computed(() => sheetColumns(props.field.sheetSchema))
 const extraColumns = computed(() => columns.value.filter((column) => column.role === 'text'))
@@ -141,17 +147,24 @@ async function save() {
               <th class="pl-3">Sample</th>
               <th>First read</th>
               <th>Second read</th>
-              <th v-for="column in extraColumns" :key="column.name">{{ column.name }}<span v-if="column.required" class="text-destructive" aria-hidden="true"> *</span></th>
+              <th v-for="column in extraColumns" :key="column.name">{{ column.name }}<span v-if="column.required && !readOnly" class="text-destructive" aria-hidden="true"> *</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in shown" :key="`${row.first.bucket}/${row.first.key}`">
-              <td class="pl-3">
+              <td v-if="readOnly" class="pl-3 font-mono text-xs">{{ row.sample }}</td>
+              <td v-else class="pl-3">
                 <Input :model-value="row.sample" class="h-8 w-40 font-mono text-xs" :aria-label="`Sample of ${fileName(row.first)}`" @update:model-value="(value: string | number) => setSample(row, value)" />
               </td>
               <td class="max-w-[14rem] truncate font-mono text-xs" :title="`s3://${row.first.bucket}/${row.first.key}`">{{ fileName(row.first) }}</td>
               <td class="max-w-[14rem] truncate font-mono text-xs" :title="row.second ? `s3://${row.second.bucket}/${row.second.key}` : undefined">{{ fileName(row.second) || 'Single-end' }}</td>
-              <td v-for="column in extraColumns" :key="column.name">
+              <template v-if="readOnly">
+                <td v-for="column in extraColumns" :key="column.name" class="text-xs">
+                  <template v-if="cellText(row, column).trim()">{{ cellText(row, column) }}</template>
+                  <span v-else class="text-muted-foreground">Not set</span>
+                </td>
+              </template>
+              <td v-for="column in readOnly ? [] : extraColumns" :key="column.name">
                 <Select
                   v-if="column.choices"
                   :model-value="row.cells[column.name] ?? column.default ?? ''"
@@ -174,7 +187,8 @@ async function save() {
         </table>
         <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
       </div>
-      <div v-if="rows.length > 1 && extraColumns.length" class="space-y-2" data-fill-columns>
+      <p v-if="readOnly" class="text-xs text-muted-foreground" data-sheet-read-only>You may read these files but not write a sample sheet in {{ group?.display_name ?? 'this group' }}.</p>
+      <div v-if="!readOnly && rows.length > 1 && extraColumns.length" class="space-y-2" data-fill-columns>
         <div v-for="column in extraColumns" :key="column.name" class="flex flex-wrap items-center gap-2 text-xs">
           <span class="text-muted-foreground">{{ column.name }} for every row without one</span>
           <Select
@@ -195,9 +209,9 @@ async function save() {
           <Button v-if="(fills[column.name] ?? '').trim()" variant="outline" size="sm" @click="fillColumn(column.name)">Fill</Button>
         </div>
       </div>
-      <p v-if="gaps.length" class="text-xs text-muted-foreground" data-sheet-need>Fill in {{ gapText }} for each row to write the sample sheet.</p>
-      <Notice v-if="shownProblems.length" tone="error" :lines="shownProblems.map((problem) => (problem.row === null ? problem.message : `Row ${problem.row + 1}: ${problem.message}`))" />
-      <label class="grid gap-1 text-sm">
+      <p v-if="!readOnly && gaps.length" class="text-xs text-muted-foreground" data-sheet-need>Fill in {{ gapText }} for each row to write the sample sheet.</p>
+      <Notice v-if="!readOnly && shownProblems.length" tone="error" :lines="shownProblems.map((problem) => (problem.row === null ? problem.message : `Row ${problem.row + 1}: ${problem.message}`))" />
+      <label v-if="!readOnly" class="grid gap-1 text-sm">
         <span class="text-muted-foreground">Write the sheet to</span>
         <span class="flex flex-wrap items-center gap-2">
           <span v-if="first" class="font-mono text-xs text-foreground">s3://{{ first.bucket }}/</span>
@@ -209,8 +223,8 @@ async function save() {
     <template #footer>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <Notice v-if="saveError" tone="error" class="mr-auto">{{ saveError }}</Notice>
-        <Button variant="ghost" @click="emit('update:open', false)">Cancel</Button>
-        <Button :disabled="!first || !path.trim() || problems.length > 0 || saving" @click="save">
+        <Button variant="ghost" @click="emit('update:open', false)">{{ readOnly ? 'Close' : 'Cancel' }}</Button>
+        <Button v-if="!readOnly" :disabled="!first || !path.trim() || problems.length > 0 || saving" @click="save">
           <Spinner v-if="saving" label="Writing" class="text-current" />
           Write and use sheet
         </Button>

@@ -137,6 +137,14 @@ async function sheetReads(session, label) {
   await sheet.getByText(/^Sample sheet for /).waitFor()
   await page.getByText(/^Browse data for /).waitFor({ state: 'detached' })
   await shot(session, `${label}-sample-sheet`)
+  if (label === 'viewer') {
+    const said = await text(sheet.locator('[data-sheet-read-only]'))
+    const fields = await sheet.locator('input, [role="combobox"]').count()
+    const writes = (await sheet.getByRole('button', { name: 'Write and use sheet' }).count()) + (await sheet.getByText('Write the sheet to').count()) + (await sheet.getByRole('button', { name: 'Fill' }).count())
+    step(`${label} sees the paired reads as a preview with nothing to edit or write, and why`, fields === 0 && writes === 0 && said === 'You may read these files but not write a sample sheet in Plant genomics.', `${fields} fields, ${writes} writes, ${said}`)
+    await sheet.getByRole('button', { name: 'Close' }).first().click()
+    return
+  }
   step(`${label} opens the sample sheet from the picked reads`, (await sheet.getByRole('button', { name: 'Write and use sheet' }).count()) === 1)
   await sheet.getByRole('button', { name: 'Cancel' }).click()
 }
@@ -231,6 +239,17 @@ try {
     if (label === 'member') await attempt(`${label} uses the tool catalog`, () => toolCatalog(session, label, workflows))
     await session.context.close()
   }
+  // Paul Schneider may only read in Plant genomics.
+  const viewer = await signIn(browser, 'Paul Schneider', { theme: 'light' })
+  step('viewer signs in', viewer.page.url().includes('/app'))
+  await attempt('viewer reads a sample sheet', async () => {
+    const token = await tokenOf(viewer)
+    const plant = ((await api(token, '/access/groups')).groups ?? []).find((entry) => entry.display_name === 'Plant genomics')
+    const rnaseq = (await api(token, `/compute/workflows?group_id=${plant.group_id}`)).items.find((entry) => entry.name === 'RNA-seq counts')
+    await visit(viewer, `/app/compute/workflows/${rnaseq.workflow_id}/run`, 'viewer-launch')
+    await sheetReads(viewer, 'viewer')
+  })
+  await viewer.context.close()
 } finally {
   await browser.close()
 }

@@ -32,6 +32,8 @@ const Sheet = compileClientComponent(new URL('./SampleSheetPreviewDialog.vue', i
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch: ref(1) }) },
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
+  // Lena writes in g1; in g2 she may only read.
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([{ group_id: 'g1', display_name: 'Plant genomics' }, { group_id: 'g2', display_name: 'Soil microbiome' }]), canWrite: (id: string) => id === 'g1' }) },
   '@/composables/useS3': { useS3: () => ({ referenceForNode: async () => null, putTextObject }) },
   '@/lib/formatCount': await import('@/lib/formatCount'),
   '@/lib/utils': await import('@/lib/utils'),
@@ -88,6 +90,23 @@ describe('the sample sheet review', () => {
     ;(byLabel(mounted.root, 'condition of row 2').props.onBlur as () => void)()
     await flush()
     expect(nodes(mounted.root).filter((node) => node.tag === 'aside')[0]?.props.lines).toHaveLength(3)
+    mounted.app.unmount()
+  })
+
+  it('shows a person who may only read the paired files as a preview, with nothing to edit or write', async () => {
+    const required = { ...SCHEMA, items: { ...SCHEMA.items, required: ['sample', 'fastq_1', 'condition'], properties: { ...SCHEMA.items.properties, condition: { type: 'string' } } } }
+    const mounted = await mountApp(Sheet, { props: { open: true, field: { title: 'Samples', sheetSchema: required }, files: FILES, groupId: 'g2' } })
+    await flush()
+    const text = content(mounted.root)
+
+    expect(nodes(mounted.root).filter((node) => node.tag === 'input')).toHaveLength(0)
+    expect(nodes(mounted.root).some((node) => 'data-fill-columns' in node.props || 'data-sheet-need' in node.props)).toBe(false)
+    expect(nodes(mounted.root).filter((node) => node.tag === 'aside')).toHaveLength(0)
+    expect(text).not.toContain('Write the sheet to')
+    expect(text).not.toContain('Write and use sheet')
+    expect(text).toContain('Close')
+    expect(content(nodes(mounted.root).find((node) => 'data-sheet-read-only' in node.props)!)).toBe('You may read these files but not write a sample sheet in Soil microbiome.')
+    expect(text).toContain('Not set')
     mounted.app.unmount()
   })
 })
