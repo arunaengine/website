@@ -19,7 +19,8 @@ import ConditionRows from './elements/ConditionRows.vue'
 import { KINDS } from './kinds'
 import type { WindowKind } from './types'
 
-const props = defineProps<{ kind: WindowKind; settings: ElementSettings; title: string | null; groupId: string | null }>()
+// `compact` is the panel at the window: the source, its conditions and the kind's fields, without title and expression.
+const props = defineProps<{ kind: WindowKind; settings: ElementSettings; title: string | null; groupId: string | null; compact?: boolean }>()
 const emit = defineEmits<{ 'update:settings': [settings: ElementSettings]; 'update:title': [title: string | null] }>()
 
 const element = computed(() => ELEMENTS[props.kind]!)
@@ -174,9 +175,9 @@ const columnsHint = computed(() => (fields.value && model.value ? `Columns of ${
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-5" data-element-settings>
+  <div class="grid grid-cols-[minmax(0,1fr)]" :class="compact ? 'gap-3' : 'gap-5'" data-element-settings>
     <section class="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <div>
+      <div v-if="!compact">
         <h3 class="flex items-center gap-2 text-sm font-semibold"><Database class="size-4 text-muted-foreground" aria-hidden="true" />Where the rows come from</h3>
         <p class="text-xs text-muted-foreground">The source, and which of its rows count.</p>
       </div>
@@ -199,8 +200,8 @@ const columnsHint = computed(() => (fields.value && model.value ? `Columns of ${
       </template>
     </section>
 
-    <section v-if="model && fields" class="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-4">
-      <div>
+    <section v-if="model && fields" class="grid grid-cols-[minmax(0,1fr)] gap-3" :class="compact ? '' : 'border-t pt-4'">
+      <div v-if="!compact">
         <h3 class="flex items-center gap-2 text-sm font-semibold"><component :is="KINDS[kind].icon" class="size-4 text-muted-foreground" aria-hidden="true" />{{ element.heading[0] }}</h3>
         <p class="text-xs text-muted-foreground">{{ element.heading[1] }}</p>
       </div>
@@ -215,12 +216,13 @@ const columnsHint = computed(() => (fields.value && model.value ? `Columns of ${
       />
     </section>
 
-    <p v-if="view.sentence.value" class="grid grid-cols-[minmax(0,1fr)] gap-0.5 border-t pt-4 text-sm">
+    <p v-if="view.sentence.value" class="grid grid-cols-[minmax(0,1fr)] gap-0.5 border-t text-sm" :class="compact ? 'pt-3' : 'pt-4'">
       <span class="text-xs font-medium text-muted-foreground">It shows</span>
       <span data-say>{{ view.sentence.value }}</span>
     </p>
+    <p v-if="compact && problem" class="text-xs text-destructive" data-expression-message>{{ problem }}</p>
 
-    <section class="grid grid-cols-[minmax(0,1fr)] gap-1.5 border-t pt-4">
+    <section v-if="!compact" class="grid grid-cols-[minmax(0,1fr)] gap-1.5 border-t pt-4">
       <h3 class="flex items-center gap-2 text-sm font-semibold"><Type class="size-4 text-muted-foreground" aria-hidden="true" />Title</h3>
       <Input
         :model-value="title ?? ''"
@@ -232,7 +234,7 @@ const columnsHint = computed(() => (fields.value && model.value ? `Columns of ${
       <span class="text-xs text-muted-foreground">Leave it empty to use the sentence under It shows.</span>
     </section>
 
-    <details class="group border-t pt-4" :open="more" data-more @toggle="more = ($event.target as HTMLDetailsElement).open">
+    <details v-if="!compact" class="group border-t pt-4" :open="more" data-more @toggle="more = ($event.target as HTMLDetailsElement).open">
       <summary class="cursor-pointer text-sm font-semibold">More settings ({{ element.options ? 'options and the expression' : 'the expression' }})</summary>
       <div class="mt-3 grid gap-3">
         <component :is="element.options" v-if="element.options" :settings="settings" @change="(patch: Record<string, unknown>) => emit('update:settings', { ...settings, ...patch })" />

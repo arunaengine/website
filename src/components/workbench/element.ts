@@ -1,7 +1,8 @@
 // The element kinds of the Desk (Number, Table and later Chart and List) and the one view of an element:
 // its stored text read into a model, its source read, the result worked out and said in a sentence.
 // A kind adds itself with a file in elements/ that exports `ELEMENT`; nothing here changes for it.
-import { computed, type Component, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, type Component, type ComputedRef, type Ref } from 'vue'
+import { Settings2, SlidersHorizontal } from '@lucide/vue'
 import { myGroups } from '@/composables/aruna/groups'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/utils'
@@ -20,6 +21,7 @@ import {
   type Result,
   type Value,
 } from './expression'
+import { useDeskWindow } from './frame'
 import { knownFields, namingOf, placeOf, useSourceRows, type SourceState } from './sources'
 import type { WindowKind } from './types'
 
@@ -48,7 +50,7 @@ export interface ElementKind {
 }
 
 // Whole modules: a helper file in elements/ has no `ELEMENT`, and a named import of it would not link.
-const found = import.meta.glob<{ ELEMENT?: ElementKind }>('./elements/*.ts', { eager: true })
+const found = import.meta.glob<{ ELEMENT?: ElementKind }>(['./elements/*.ts', '!./elements/*.test.ts'], { eager: true })
 
 /** The element kinds, by window kind; Chart and List join by adding their own file. */
 export const ELEMENTS: Partial<Record<WindowKind, ElementKind>> = Object.fromEntries(
@@ -159,3 +161,89 @@ export function numberText(value: Cell, type: FieldType | 'yes', counted: boolea
   if (counted && typeof value === 'number') return formatCount(value)
   return columnWriter(type, [value])(value)
 }
+
+// ---- An element's window: its panel at the window and its dialog ----
+
+const copy = (settings: ElementSettings): ElementSettings => JSON.parse(JSON.stringify(settings))
+
+/** The patch that makes stored settings equal `next`: a key `next` lacks becomes undefined, which storing drops. */
+export function replacing(before: Record<string, unknown>, next: ElementSettings): Record<string, unknown> {
+  return { ...Object.fromEntries(Object.keys(before).map((key) => [key, undefined])), ...next }
+}
+
+// The one open panel of the Desk; opening another one closes it first.
+let openPanel: (() => void) | null = null
+/** Below this width the panel would not fit beside its window, so Configure opens the dialog. */
+export const PANEL_LEAST = 640
+
+/**
+ * What the window of an element needs: the settings it shows (a panel's draft while one is open), its
+ * view, and its "..." menu with Configure (the panel at the window) and All settings (the dialog).
+ */
+export function useElementWindow(kind: WindowKind) {
+  const win = useDeskWindow()
+  const stored = computed(() => win.spec.value.settings as ElementSettings)
+  const draft = shallowRef<ElementSettings | null>(null)
+  const started = shallowRef<ElementSettings | null>(null)
+  const settings = computed(() => draft.value ?? stored.value)
+  const view = useElementView(kind, settings, win.groupId)
+  const panel = ref(false)
+  const dialog = ref(false)
+  const changed = computed(() => Boolean(draft.value && started.value && JSON.stringify(draft.value) !== JSON.stringify(started.value)))
+
+  /** Closes the panel; what it shows on the window is kept and saved, unless `keep` is false. */
+  function finish(keep = true) {
+    if (!panel.value) return
+    const next = draft.value
+    if (keep && next && changed.value) win.setSettings(replacing(stored.value, next))
+    panel.value = false
+    draft.value = null
+    started.value = null
+    if (openPanel === finish) openPanel = null
+  }
+  function configure() {
+    if (typeof window !== 'undefined' && window.innerWidth < PANEL_LEAST) {
+      dialog.value = true
+      return
+    }
+    if (panel.value) return
+    if (openPanel) openPanel()
+    started.value = copy(stored.value)
+    draft.value = copy(stored.value)
+    panel.value = true
+    openPanel = finish
+  }
+  function allSettings() {
+    finish()
+    dialog.value = true
+  }
+  function save(next: ElementSettings, title: string | null) {
+    win.setSettings(replacing(stored.value, next))
+    if (title !== win.spec.value.title) win.setTitle(title)
+  }
+  win.menu.value = [
+    { label: 'Configure', icon: SlidersHorizontal, run: configure },
+    { label: 'All settings', icon: Settings2, run: allSettings },
+  ]
+  onScopeDispose(() => finish())
+
+  return {
+    win,
+    kind,
+    settings,
+    view,
+    panel,
+    dialog,
+    changed,
+    configure,
+    finish,
+    allSettings,
+    save,
+    /** Shows a choice of the panel on the window at once; it is saved when the panel closes. */
+    change: (next: ElementSettings) => (draft.value = next),
+    /** Takes back every change made since the panel opened. */
+    revert: () => (draft.value = started.value && copy(started.value)),
+  }
+}
+
+export type ElementWindow = ReturnType<typeof useElementWindow>
