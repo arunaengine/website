@@ -43,11 +43,15 @@ const description = computed(() => {
     >
       <div class="w-full px-4 py-6 sm:px-6">
         <Tabs v-model="tab">
-          <TabsList aria-label="Workbench">
-            <TabsTrigger value="desk"><LayoutDashboard class="size-4" aria-hidden="true" />Desk</TabsTrigger>
-            <TabsTrigger value="catalog"><Library class="size-4" aria-hidden="true" />Catalog</TabsTrigger>
-            <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor</TabsTrigger>
-          </TabsList>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <TabsList aria-label="Workbench">
+              <TabsTrigger value="desk"><LayoutDashboard class="size-4" aria-hidden="true" />Desk</TabsTrigger>
+              <TabsTrigger value="catalog"><Library class="size-4" aria-hidden="true" />Catalog</TabsTrigger>
+              <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor</TabsTrigger>
+            </TabsList>
+            <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
+            <div id="workbench-tools" class="flex flex-wrap items-center gap-2" />
+          </div>
           <TabsContent value="desk" class="mt-6"><DeskTab /></TabsContent>
           <TabsContent value="catalog" class="mt-6"><CatalogTab /></TabsContent>
           <TabsContent value="monitor" class="mt-6"><MonitorTab /></TabsContent>
