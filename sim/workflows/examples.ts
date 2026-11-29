@@ -134,7 +134,7 @@ workflow {
 }
 `
 
-const rnaseqSchema = JSON.stringify({
+const rnaseqSchema = (strand: boolean) => JSON.stringify({
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'RNA-seq counts',
   type: 'object',
@@ -150,8 +150,18 @@ const rnaseqSchema = JSON.stringify({
         outdir: { type: 'string', format: 'directory-path', default: 'results' },
       },
     },
+    ...(strand ? {
+      analysis_options: {
+        title: 'Analysis',
+        type: 'object',
+        properties: {
+          strandedness: { type: 'string', enum: ['auto', 'unstranded', 'forward', 'reverse'], default: 'reverse', description: 'Strand orientation of the sequencing library.' },
+          min_mapped_reads: { type: 'integer', minimum: 0, maximum: 100, default: 5, description: 'Samples with fewer mapped reads, in percent, are left out.', hidden: true },
+        },
+      },
+    } : {}),
   },
-  allOf: [{ $ref: '#/$defs/input_output_options' }],
+  allOf: [{ $ref: '#/$defs/input_output_options' }, ...(strand ? [{ $ref: '#/$defs/analysis_options' }] : [])],
 }, null, 2)
 
 const sheetSchema = JSON.stringify({
@@ -218,8 +228,8 @@ export const EXAMPLES: ExampleWorkflow[] = [
   {
     key: 'rnaseq', name: 'RNA-seq counts', description: 'Counts reads per gene from a sample sheet. Imported from Nextflow files.', language: 'nextflow', visibility: 'group',
     versions: [
-      { message: 'Imported from uploaded files', entrypoint: 'main.nf', files: [text('main.nf', rnaseq(false)), text('nextflow_schema.json', rnaseqSchema), text('assets/schema_input.json', sheetSchema)] },
-      { message: 'Adds the strandedness parameter', entrypoint: 'main.nf', files: [text('main.nf', rnaseq(true)), text('nextflow_schema.json', rnaseqSchema), text('assets/schema_input.json', sheetSchema)] },
+      { message: 'Imported from uploaded files', entrypoint: 'main.nf', files: [text('main.nf', rnaseq(false)), text('nextflow_schema.json', rnaseqSchema(false)), text('assets/schema_input.json', sheetSchema)] },
+      { message: 'Adds the strandedness parameter', entrypoint: 'main.nf', files: [text('main.nf', rnaseq(true)), text('nextflow_schema.json', rnaseqSchema(true)), text('assets/schema_input.json', sheetSchema)] },
     ],
   },
   {
