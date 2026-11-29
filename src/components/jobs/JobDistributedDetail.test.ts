@@ -385,7 +385,10 @@ function jobPanel(job: JobStatusResponse): Component {
     '@/components/jobs/JobReportPanel.vue': moduleDefault(PassThroughStub),
     '@/components/jobs/JobStateBadge.vue': moduleDefault(JobStateBadgeStub),
     '@/components/federation/StopSharing.vue': moduleDefault(PassThroughStub),
+    '@/composables/useAruna': { useAruna: () => ({ authToken: ref(null) }) },
+    '@/composables/s3/endpoints': { localNodeId: () => null, nodeApiBase: () => null },
     '@/composables/useJobs': {
+      JOB_CLIENT: Symbol('job client'),
       useJobDetail: () => ({
         job: ref(job),
         loadState: ref('ready'),
