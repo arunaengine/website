@@ -12,12 +12,13 @@ import {
   listConflicts,
   listTags,
   listVersions,
+  showVersion,
   type DatasetBranch,
   type DatasetTag,
   type DatasetVersion,
   type VersionConflict,
 } from '@/lib/api'
-import { authorName, historyProblem, visibleBranches, type HistoryProblem } from '@/lib/versions'
+import { authorName, historyProblem, TAG_PREFIX, visibleBranches, type HistoryProblem } from '@/lib/versions'
 import { errorMessage } from '@/lib/utils'
 
 const PAGE_SIZE = 50
@@ -55,6 +56,8 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
   const selected = computed(() => branches.value?.find((entry) => entry.name === branch.value) ?? null)
   // Drafts are the unprotected branches; their list leaves out what main shares.
   const isDraft = computed(() => selected.value?.protected === false)
+  // A tag names one version; the selector holds it as `tag:<name>`.
+  const tagName = computed(() => (branch.value.startsWith(TAG_PREFIX) ? branch.value.slice(TAG_PREFIX.length) : null))
 
   const state = computed<HistoryProblem | 'loading' | 'ready'>(() => {
     const problem = refsProblem.value ?? listProblem.value
@@ -101,7 +104,8 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
       tags.value = tagList
       conflicts.value = conflictList.filter((conflict) => conflict.branch !== 'aruna')
       resolveAuthors(conflicts.value.map((conflict) => conflict.version))
-      if (branch.value !== 'main' && !branches.value.some((entry) => entry.name === branch.value)) branch.value = 'main'
+      const known = tagName.value !== null ? tags.value.some((tag) => tag.name === tagName.value) : branches.value.some((entry) => entry.name === branch.value)
+      if (branch.value !== 'main' && !known) branch.value = 'main'
       return true
     } catch (err) {
       if (!live()) return false
@@ -125,6 +129,13 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
     moreError.value = ''
     listProblem.value = null
     try {
+      if (tagName.value !== null) {
+        const tagged = await showVersion(documentId.value, tagName.value, client())
+        if (!live()) return
+        versions.value = [tagged]
+        resolveAuthors(versions.value)
+        return
+      }
       const since = isDraft.value ? 'main' : undefined
       const page = await listVersions(documentId.value, { branch: branch.value, since, limit: PAGE_SIZE }, client())
       if (!live()) return
@@ -166,6 +177,18 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
     if ((await loadRefs()) && active()) await loadList(true)
   }
 
+  // Outside the tab only the kept conflicts load, for the notice on the overview.
+  async function loadKept() {
+    const token = ++refsToken
+    const same = stamp()
+    try {
+      const list = await listConflicts(documentId.value, client())
+      if (token === refsToken && same()) conflicts.value = list.filter((conflict) => conflict.branch !== 'aruna')
+    } catch {
+      // The notice stays away; the History tab shows why when it opens.
+    }
+  }
+
   watch(
     [documentId, sessionEpoch, enabled],
     () => {
@@ -179,6 +202,7 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
       versions.value = null
       listProblem.value = null
       if (enabled() && active()) void refresh()
+      else if (enabled()) void loadKept()
     },
     { immediate: true },
   )
@@ -187,7 +211,7 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
     if (enabled() && active() && branches.value) void loadList()
   })
 
-  // Refs load when the tab opens, so the overview makes no history calls.
+  // Refs load when the tab opens; the overview reads only the kept conflicts.
   watch(active, (on) => {
     if (!on || !enabled()) return
     if (branches.value === null && !refsProblem.value) void refresh()
@@ -204,6 +228,7 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
     branch,
     selected,
     isDraft,
+    tagName,
     versions,
     nextCursor,
     loadingMore,

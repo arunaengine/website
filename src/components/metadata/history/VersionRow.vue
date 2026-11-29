@@ -16,7 +16,7 @@ import { isArunaUserId } from '@/lib/identifiers'
 import type { DatasetVersion } from '@/lib/api'
 import { shortVersion } from '@/lib/versions'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { FileJson, FilePen, FileText, GitBranch, GitCompare, GitMerge, MoreHorizontal, ShieldCheck, Tag, Waypoints, X } from '@lucide/vue'
+import { FileJson, FilePen, FileText, GitBranch, GitCompare, GitMerge, MoreHorizontal, Tag, Waypoints, X } from '@lucide/vue'
 
 const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean }>()
 const emit = defineEmits<{
@@ -57,9 +57,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
         <span v-if="merge">{{ mergeTitle }}</span>
         <span class="font-mono">{{ shortVersion(version.version) }}</span>
         <Badge v-for="name in version.tags" :key="name" variant="outline" size="sm" class="font-mono">{{ name }}</Badge>
-        <Tooltip v-if="version.signed" label="Carries a signature (not verified by this node)">
-          <span class="inline-flex items-center gap-1" aria-label="Carries a signature (not verified by this node)"><ShieldCheck class="h-3.5 w-3.5" /> Signed</span>
-        </Tooltip>
+        <span v-if="version.signed">Signed, not verified</span>
       </p>
     </div>
     <DropdownMenu>
