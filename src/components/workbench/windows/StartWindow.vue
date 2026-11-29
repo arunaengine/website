@@ -102,6 +102,8 @@ const root = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 const ROOMY = 420
 const roomy = ref(true)
+/** The line over the list leaves when even one row has no room beside it. */
+const tight = ref(false)
 let measuring = 0
 // The list may take the room the window leaves between the parts above it and the parts below.
 async function measure() {
@@ -111,14 +113,21 @@ async function measure() {
   if (win.focused.value) return
   const run = ++measuring
   fitted.value = null
-  await nextTick()
-  const box = list.value
-  if (run !== measuring || !root.value || !box) return
-  const outer = root.value.getBoundingClientRect()
-  const inner = box.getBoundingClientRect()
-  const room = area.clientHeight - (inner.top - outer.top) - (outer.bottom - inner.bottom)
-  const bottoms = [...box.querySelectorAll<HTMLElement>('[data-start-row]')].map((row) => row.getBoundingClientRect().bottom - inner.top)
-  fitted.value = rowsThatFit(room, bottoms).rows
+  tight.value = false
+  for (;;) {
+    await nextTick()
+    const box = list.value
+    if (run !== measuring || !root.value || !box) return
+    const outer = root.value.getBoundingClientRect()
+    const inner = box.getBoundingClientRect()
+    const room = area.clientHeight - (inner.top - outer.top) - (outer.bottom - inner.bottom)
+    const bottoms = [...box.querySelectorAll<HTMLElement>('[data-start-row]')].map((row) => row.getBoundingClientRect().bottom - inner.top)
+    const fit = rowsThatFit(room, bottoms)
+    fitted.value = fit.rows
+    if (!fit.scroll || tight.value || !line.value) return
+    tight.value = true
+    fitted.value = null
+  }
 }
 let observer: ResizeObserver | null = null
 onMounted(() => {
@@ -204,7 +213,7 @@ onBeforeUnmount(() => {
         <span class="flex-1">{{ missing }}</span>
         <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
       </Notice>
-      <p v-if="line" class="px-4 pt-2 text-xs text-muted-foreground" data-start-line>{{ line }}</p>
+      <p v-if="line && !tight" class="px-4 pt-2 text-xs text-muted-foreground" data-start-line>{{ line }}</p>
 
       <div ref="list" class="min-w-0 flex-1">
         <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border/60 px-4 py-2 hover:bg-muted/50" data-start-import>
