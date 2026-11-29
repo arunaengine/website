@@ -92,6 +92,8 @@ async function startToolRun(session, name, command) {
 async function memberWalk(session) {
   const { page } = session
   for (const [path, name] of [['/app/compute', 'runs'], ['/app/compute?tab=notebooks', 'notebooks'], ['/app/compute?tab=templates', 'templates'], ['/app/compute?tab=jobs', 'jobs']]) await visit(session, path, name)
+  const jobsText = await page.locator('main').innerText()
+  step('system jobs show copied bytes in binary units', /[\d.]+\u00a0(B|KiB|MiB|GiB) \/ 2\.4\u00a0GiB/.test(jobsText) && !/\d+ \/ \d+ bytes/.test(jobsText), (jobsText.match(/[^\n]*GiB[^\n]*/) ?? [''])[0])
 
   step('tool run starts', await startToolRun(session, 'walk tool run', 'wc -l /etc/hostname'))
   step('tool run completes', await completes(page))

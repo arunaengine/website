@@ -3,7 +3,8 @@ import { fetchWithRetry } from './fetch'
 import type { BadgeVariant } from '@/components/nodes/node-display'
 import { stateVariant } from './stateBadge'
 import { STATE_WORDS } from './terms'
-import { errorMessage } from './utils'
+import { formatCount } from './formatCount'
+import { errorMessage, formatBytes } from './utils'
 
 // Durable background jobs, verified against aruna api/src/routes/jobs.rs and
 // core/src/structs/job.rs. The surface is owner-scoped and rejects
@@ -796,10 +797,11 @@ export function jobKindLabel(kind: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : kind
 }
 
-// "12 / 40 steps" with a known total, "12 steps" without one.
+// "12 / 40 steps" with a known total, "12 steps" without one; bytes read "593.1 MiB / 2.4 GiB".
 export function formatJobProgress(progress: JobProgressResponse): string {
   const { current, total, unit } = progress
-  return total != null ? `${current} / ${total} ${unit}` : `${current} ${unit}`
+  if (unit === 'bytes') return total != null ? `${formatBytes(current)} / ${formatBytes(total)}` : formatBytes(current)
+  return total != null ? `${formatCount(current)} / ${formatCount(total)}\u00a0${unit}` : `${formatCount(current)}\u00a0${unit}`
 }
 
 // null when the total is unknown or zero; callers skip the bar then.

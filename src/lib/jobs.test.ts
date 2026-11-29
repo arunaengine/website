@@ -14,6 +14,7 @@ import {
   isSubmitRetryable,
   deleteErrorMessage,
   deleteJob,
+  formatJobProgress,
   jobKindLabel,
   jobLabel,
   listJobs,
@@ -424,6 +425,15 @@ describe('job label', () => {
     expect(jobKindLabel('email_delivery')).toBe('Email delivery')
     expect(jobKindLabel('plugin_work')).toBe('Plugin work')
     expect(jobKindLabel('future_kind')).toBe('Future kind')
+  })
+})
+
+describe('job progress', () => {
+  it('reads bytes in binary units and counts in full, each number with its unit', () => {
+    expect(formatJobProgress({ current: 621_896_232, total: 2_576_980_378, unit: 'bytes' })).toBe('593.1\u00a0MiB / 2.4\u00a0GiB')
+    expect(formatJobProgress({ current: 1_024, unit: 'bytes' })).toBe('1\u00a0KiB')
+    expect(formatJobProgress({ current: 1_234, total: 5_000, unit: 'records' })).toBe('1,234 / 5,000\u00a0records')
+    expect(formatJobProgress({ current: 0, unit: 'phases' })).toBe('0\u00a0phases')
   })
 })
 
