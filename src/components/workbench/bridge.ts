@@ -526,14 +526,16 @@ export async function askAbout(spec: WindowSpec): Promise<void> {
   chat.openWith(askText(name))
   chat.draft.value = askText(name)
   attached.value = { layout, window: spec.id, name, kind: spec.kind }
-  // The element goes with the next message only, and not into another chat.
+  // The element goes with the next message and stays for the turn it starts, not into another chat.
   unwatchSent?.()
   const chatId = chat.activeChatId.value
   const count = chat.messages.value.length
   const held = attached.value
-  unwatchSent = watch([() => chat.activeChatId.value, () => chat.messages.value.length, () => attached.value], ([id, length, now]) => {
+  let sent = false
+  unwatchSent = watch([() => chat.activeChatId.value, () => chat.messages.value.length, () => chat.busy.value, () => chat.pending.value, () => attached.value], ([id, length, busy, waiting, now]) => {
     if (now !== held) return unwatchSent?.()
-    if (id !== chatId || length > count) {
+    if (length > count) sent = true
+    if (id !== chatId || (sent && !busy && !waiting)) {
       attached.value = null
       unwatchSent?.()
     }
