@@ -3,7 +3,7 @@ import type { Automation, StageRun } from '@/lib/api/automations'
 import type { InstallView } from '@/lib/api/plugins'
 import type { Access, Features } from '@/lib/automations/rights'
 import { NO_GRANTS, sampleApplet } from '@/lib/applets/testing'
-import { appletRow, approvalCount, byAge, DECIDES, endLine, KINDS, openedRow, pluginRow, stepRows, whoLine, workflowRow, type HeldRun, type PartState } from './rules'
+import { appletRow, approvalCount, byAge, DECIDES, endLine, KINDS, offText, openedRow, pluginRow, stepRows, whoLine, workflowRow, type HeldRun, type PartState } from './rules'
 
 const admin: Access = { write: true, admin: true }
 const member: Access = { write: true, admin: false }
@@ -145,5 +145,33 @@ describe('an item named in the address', () => {
     expect(openedRow('step:f1:review', rows, parts('unknown'))).toBeNull()
     expect(openedRow('plugin:i1', rows, parts('ready', 'refused'))).toBe('hidden')
     expect(openedRow('workflow:a2', rows, parts('off'))).toBe('hidden')
+  })
+})
+
+describe('why a kind is off', () => {
+  const workflow = KINDS.find((kind) => kind.key === 'workflow')!
+
+  it('names Workflows off for the group, not the realm, when automatic starts only need them', () => {
+    const features = {
+      workflows: { state: 'off' as const, reason: 'group' as const },
+      automations: { state: 'off' as const, reason: 'dependency' as const, dependency: 'workflows' as const },
+    }
+    expect(offText(workflow, features, 'Plant genomics')).toBe('workflows are turned off for Plant genomics')
+  })
+
+  it('names Runs off on this node two steps down, and the kind itself when it is off', () => {
+    const chain = {
+      runs: { state: 'off' as const, reason: 'node' as const },
+      workflows: { state: 'off' as const, reason: 'dependency' as const, dependency: 'runs' as const },
+      automations: { state: 'off' as const, reason: 'dependency' as const, dependency: 'workflows' as const },
+    }
+    expect(offText(workflow, chain, 'Plant genomics')).toBe('runs are turned off on this node')
+    expect(offText(workflow, { automations: { state: 'off', reason: 'realm' } }, 'Plant genomics')).toBe('automatic workflow starts are turned off in this realm')
+  })
+
+  it('says nothing while the feature is on or not known', () => {
+    expect(offText(workflow, { automations: { state: 'on', reason: 'default' } }, 'Plant genomics')).toBeNull()
+    expect(offText(workflow, { automations: { state: 'unknown', reason: 'unreadable' } }, 'Plant genomics')).toBeNull()
+    expect(offText(workflow, undefined, 'Plant genomics')).toBeNull()
   })
 })

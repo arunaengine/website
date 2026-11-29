@@ -3,8 +3,10 @@
 // DECIDES; the list, its chips and the tab count follow from these.
 import type { Applet } from '@/lib/api/applets'
 import type { Automation, AutomationRun, StageRun } from '@/lib/api/automations'
+import type { FeatureState } from '@/lib/api/effectiveFeatures'
 import type { InstallView } from '@/lib/api/plugins'
 import { requestText } from '@/lib/applets/grants'
+import { featureVerb, nodeFeature } from '@/lib/features'
 import { mayApprove as mayApproveVersion, mayReject as mayRejectVersion, type Access as AppletAccess, type Features as AppletFeatures } from '@/lib/applets/rights'
 import { mayApprove, mayReject, stageDecision, type Access, type Features } from '@/lib/automations/rights'
 import { waitingFor } from '@/lib/automations/states'
@@ -162,4 +164,24 @@ export function endLine(outcome: ReviewEnd, name: string): { tone: 'success' | '
   if (outcome === 'withdraw') return { tone: 'success', text: `Withdrew the request for ${name}.` }
   if (outcome === 'meantime' || outcome === 'decided') return { tone: 'warning', text: `${name} no longer waits. It was decided or withdrawn in the meantime. The list shows what waits now.` }
   return null
+}
+
+/**
+ * Why a kind's feature is off, in words: a feature that is off only because a feature it needs is
+ * off names that one, with the layer that turned it off. Null while the feature is not off.
+ */
+export function offText(kind: KindInfo, features: Record<string, FeatureState> | undefined, groupName: string): string | null {
+  let key: string = kind.feature
+  let found = features?.[key]
+  if (found?.state !== 'off') return null
+  for (let depth = 0; found.reason === 'dependency' && found.dependency && depth < 4; depth++) {
+    const needed = features?.[found.dependency]
+    if (needed?.state !== 'off') break
+    key = found.dependency
+    found = needed
+  }
+  const info = key === kind.feature ? null : nodeFeature(key)
+  const name = info ? `${info.label.toLowerCase()} ${featureVerb(info)}` : `${kind.featureName} are`
+  const where = found.reason === 'group' ? `for ${groupName}` : found.reason === 'node' ? 'on this node' : 'in this realm'
+  return `${name} turned off ${where}`
 }

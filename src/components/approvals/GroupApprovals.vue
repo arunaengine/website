@@ -23,12 +23,13 @@ import { usePersonName } from '@/components/plugins/usePlugins'
 import type { Applet } from '@/lib/api/applets'
 import type { Automation } from '@/lib/api/automations'
 import type { InstallView } from '@/lib/api/plugins'
-import { endLine, KINDS, openedRow, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
+import { endLine, KINDS, offText, openedRow, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
 import { mayDecide } from '@/lib/automations/rights'
 import { groupPath } from '@/lib/plugins/rules'
 import { formatDateTime } from '@/lib/utils'
 import ReviewEntry from './ReviewEntry.vue'
 import type { Approvals } from './useApprovals'
+import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
 
 const props = defineProps<{ approvals: Approvals; groupId: string; groupName: string; realmId: string; groupAdmin: boolean }>()
 const { access, features } = useStartAccess()
@@ -44,11 +45,11 @@ const who = computed(() => whoLine(props.groupName, [...KINDS], props.groupAdmin
 const notes = computed(() => KINDS.flatMap((kind) => {
   const part = parts.value[kind.key]
   if (part.state === 'refused') return [`${kind.label} show only to a group admin.`]
-  const where = part.offBy === 'group' ? `for ${props.groupName}` : part.offBy === 'node' ? 'on this node' : 'in this realm'
+  const off = offText(kind, featureAnswer(props.groupId)?.features, props.groupName)
   // The node takes a rejection of an applet version while applets are off, so those rows stay.
-  if (kind.key === 'applet' && part.offBy) return [`${kind.label} can be rejected, not approved, while applets are turned off ${where}.`]
-  if (part.state !== 'off') return []
-  return [`${kind.label} do not show here: ${kind.featureName} are turned off ${where}.`]
+  if (kind.key === 'applet' && part.offBy && off) return [`${kind.label} can be rejected, not approved, while ${off}.`]
+  if (part.state !== 'off' || !off) return []
+  return [`${kind.label} do not show here: ${off}.`]
 }))
 const asked = computed(() => KINDS.filter((kind) => !['off', 'refused'].includes(parts.value[kind.key].state)))
 const emptyText = computed(() => {
