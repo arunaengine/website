@@ -311,7 +311,7 @@ async function nodeOffline(session, label) {
   await session.idle()
   await shot(session, `${label}-node-offline`)
   const notice = await page.getByText(/Workflows on .+ could not be read/).count()
-  const unknown = await row(page, 'Nightly quality check').getByText('Unknown').count()
+  const unknown = await row(page, 'Nightly quality check').locator('text=Unknown >> visible=true').count()
   step(`${label} sees the workflows of an offline node as unknown`, notice === 1 && unknown === 1)
   await page.goto(`${base}/app/compute?tab=runs`)
   await session.idle()
