@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The tools of the group's catalog to add as steps: search, language and curation filters, a
-// cursor pager and an always visible Add on every row. Extract turns the steps of an existing
-// workflow into tools.
+// cursor pager and an always visible Add on every row. A tool's name opens its details with the
+// tools that fit after it. Extract turns the steps of an existing workflow into tools.
 import { computed, ref } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -9,6 +9,7 @@ import Input from '@/components/ui/Input.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import Select from '@/components/ui/Select.vue'
+import ToolDetailDialog from './ToolDetailDialog.vue'
 import { PAGE_SIZES } from '@/composables/useListPages'
 import { useToolCatalog } from '@/composables/useWorkflowCatalog'
 import { languageLabel, WORKFLOW_LANGUAGES, type ToolCuration, type ToolSummary } from '@/lib/api/workflows'
@@ -35,6 +36,18 @@ const SIZES = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: S
 const rangeText = computed(() => pageRange(catalog.page.value, catalog.pageSize.value, catalog.items.value.length, !catalog.hasNext.value))
 const paged = computed(() => catalog.page.value > 1 || catalog.hasNext.value)
 const ports = (tool: ToolSummary) => `${tool.inputs.length} in, ${tool.outputs.length} out`
+const filtered = computed(() => Boolean(text.value || language.value || curation.value))
+function clearFilters() {
+  text.value = ''
+  language.value = ''
+  curation.value = ''
+}
+const shown = ref<ToolSummary | null>(null)
+const detailOpen = ref(false)
+function showTool(tool: ToolSummary) {
+  shown.value = tool
+  detailOpen.value = true
+}
 </script>
 
 <template>
@@ -50,15 +63,18 @@ const ports = (tool: ToolSummary) => `${tool.inputs.length} in, ${tool.outputs.l
         compact
         :rows="4"
         :error="catalog.error.value || 'The tools could not be listed.'"
-        :empty-title="text || language || curation ? 'No tools match' : 'No tools yet'"
-        :empty-description="editable ? 'Extract steps from a workflow to fill the catalog.' : undefined"
+        :empty-title="filtered ? 'No tools match' : 'No tools yet'"
+        :empty-description="!filtered && editable ? 'Extract steps from a workflow to fill the catalog.' : undefined"
         @retry="catalog.reload"
       >
+        <template v-if="filtered" #empty-actions>
+          <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
+        </template>
         <ul class="divide-y divide-border" aria-label="Tools">
           <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="space-y-1 px-3 py-2">
             <div class="flex items-start gap-2">
               <div class="min-w-0 flex-1">
-                <p class="truncate text-xs font-medium text-foreground" :title="tool.title">{{ tool.title }}</p>
+                <button type="button" class="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
                 <p class="truncate font-mono text-[11px] text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ tool.tool_id }}@{{ tool.version }}</p>
               </div>
               <Button v-if="editable" variant="outline" size="sm" class="h-7 shrink-0 px-2 text-xs" :aria-label="`Add ${tool.title}`" @click="emit('add', tool)">
@@ -96,5 +112,13 @@ const ports = (tool: ToolSummary) => `${tool.inputs.length} in, ${tool.outputs.l
       </ListShell>
     </div>
     <Button v-if="editable" variant="outline" size="sm" class="w-full text-xs" @click="emit('extract')">Extract step from workflow</Button>
+    <ToolDetailDialog
+      v-model:open="detailOpen"
+      :tool="shown"
+      :group-id="groupId"
+      :editable="editable"
+      @show="showTool"
+      @add="(tool: ToolSummary) => { emit('add', tool); detailOpen = false }"
+    />
   </div>
 </template>
