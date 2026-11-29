@@ -13,6 +13,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
+import { assistantAvailable } from '@/composables/assistantState'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { ELEMENTS, readText, type ElementSettings as Settings } from './element'
@@ -38,6 +39,7 @@ const ABOUT: Partial<Record<WindowKind, string>> = {
   files: 'Browse, select and add your files',
   start: 'Launch tools, workflows and notebooks',
   create: 'Start a new workflow, applet or notebook',
+  assistant: 'The chat with the assistant, which builds elements with you',
 }
 
 interface Entry {
@@ -56,8 +58,8 @@ const groupId = computed(() => activeGroupId.value || null)
 // The element being set up in the second step.
 const draft = ref<{ kind: WindowKind; settings: Settings; title: string | null } | null>(null)
 
-// The assistant comes onto the Desk from its own button; an applet only where applets are on.
-const offered = (kind: WindowKind) => kind !== 'assistant' && (kind !== 'applet' || shown('applets'))
+// The assistant only where it is on and can answer; an applet only where applets are on.
+const offered = (kind: WindowKind) => (kind !== 'assistant' || (shown('assistant') && assistantAvailable.value)) && (kind !== 'applet' || shown('applets'))
 const onLayout = (kind: WindowKind) => Boolean(desk.current.value?.windows.some((spec) => spec.kind === kind))
 const kindEntry = (kind: WindowKind): Entry => ({
   key: `kind:${kind}`,

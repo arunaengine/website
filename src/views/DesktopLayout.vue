@@ -19,6 +19,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { uploadQueueItems } from '@/composables/uploadQueueState'
 import { assistantAvailable, assistantOpen } from '@/composables/assistantState'
+import { useAssistantDesk } from '@/composables/useAssistantDesk'
 import { bindTourRouter, tourActive } from '@/composables/useTour'
 import { bindTutorialRouter, tutorialActive } from '@/lib/tutorial/session'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
@@ -41,6 +42,7 @@ const AssistantPanel = defineAsyncComponent({
   loader: () => import('@/components/assistant/AssistantPanel.vue'),
   onError: asyncChunkError,
 })
+const { chatWindow: deskChat } = useAssistantDesk()
 
 const TourOverlay = defineAsyncComponent({
   loader: () => import('@/components/docs/TourOverlay.vue'),
@@ -170,7 +172,8 @@ watch(
     </div>
     <TransfersPanel v-if="uploadQueueItems.length" />
     <KeyIssueNotice />
-    <AssistantPanel v-if="assistantOpen" />
+    <!-- While the Desk shows the Assistant window, the window holds the chat. -->
+    <AssistantPanel v-if="assistantOpen && !deskChat" />
     <AssistantLauncher />
     <TourOverlay v-if="tourActive" />
     <TutorialOverlay v-if="tutorialActive" />
