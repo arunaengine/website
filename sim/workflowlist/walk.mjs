@@ -99,6 +99,10 @@ async function listAsAdmin(session) {
   await page.getByText('Archive quality reports').first().waitFor()
   await shot(session, 'admin-studio-from-list')
   step('the title opens it in the Studio under the same name', (await page.locator('h1').innerText()).includes('Archive quality reports'))
+  await page.getByRole('radio', { name: 'Code' }).or(page.getByRole('button', { name: 'Code', exact: true })).first().click()
+  await page.locator('[data-no-code]').waitFor()
+  await shot(session, 'admin-studio-no-code')
+  step('the Code view of a workflow without tools says it has no tool code', (await page.locator('[data-no-code]').innerText()).includes('This workflow has no tool code.'))
 
   await openList(session)
   await row(page, 'Nightly quality check').getByRole('link', { name: 'Nightly quality check', exact: true }).click()

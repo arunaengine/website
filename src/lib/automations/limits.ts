@@ -112,7 +112,8 @@ export function limitValue(field: LimitField, value: number | null | undefined):
   if (value == null) return null
   if (field.unit === 'bytes') return formatBytes(value)
   if (field.unit === 'time') return durationText(value)
-  return field.noun ? `${formatNumber(value)} ${field.noun}` : formatNumber(value)
+  // The nouns are plain plurals: one value takes the singular, "1 run".
+  return field.noun ? `${formatNumber(value)} ${value === 1 ? field.noun.slice(0, -1) : field.noun}` : formatNumber(value)
 }
 
 /** The help under a field: the node's default when the effective set states it. */

@@ -769,7 +769,9 @@ const runTarget = computed(() => {
                 @move="studio.moveNode"
                 @layout="studio.layout"
               />
-              <div v-if="showCode" class="h-[62dvh] min-h-[420px]">
+              <!-- A saved workflow of triggers and steps alone holds no tool code to show. -->
+              <p v-if="showCode && stored && !studio.hasTools.value" class="surface px-4 py-3 text-sm text-muted-foreground" data-no-code>This workflow has no tool code. Its triggers and steps are in the visual view.</p>
+              <div v-else-if="showCode" class="h-[62dvh] min-h-[420px]">
                 <WorkflowCodeEditor
                   :files="codeFiles"
                   :active="codeActive"

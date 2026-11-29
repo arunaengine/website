@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { LIMIT_GROUPS, READY_SETS, durationText, limitHelp, limitProblem, limitSentences, readySet, readySetName } from './limits'
+import { LIMIT_GROUPS, READY_SETS, durationText, limitHelp, limitProblem, limitSentences, limitValue, readySet, readySetName } from './limits'
 
 const field = (key: string) => LIMIT_GROUPS.flatMap((group) => group.fields).find((entry) => entry.key === key)!
 const effective = { max_active_firings: 4, max_concurrent_workflows: 4, per_hour: 30, per_day: 200, bytes_per_day: 10 * 1024 ** 3, max_chain_depth: 3 }
 
 describe('limits', () => {
+  it('names one of a counted limit in the singular', () => {
+    expect(limitValue(field('max_active_firings'), 1)).toBe('1 run')
+    expect(limitValue(field('max_active_firings'), 2)).toBe('2 runs')
+    expect(limitValue(field('per_hour'), 1)).toBe('1 start')
+  })
+
   it('finds the ready set of a set of limits', () => {
     expect(readySet({})?.key).toBe('standard')
     expect(readySetName(READY_SETS[0]!.limits)).toBe('Small')
