@@ -63,33 +63,35 @@ watch(() => entries.value.length, (value) => emit('count', value), { immediate: 
 
 const gridClass = computed(() => cn(
   'grid gap-4',
-  props.compact ? 'grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-[repeat(var(--cells),minmax(0,1fr))]',
+  props.compact ? 'grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2' : 'grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-[repeat(var(--cells),minmax(0,1fr))]',
 ))
-// At two columns a last entry without a partner spans the row.
+// The columns follow the width of the page area; at two columns a last entry without a partner spans the row.
 const solo = (index: number) => !props.compact && index === entries.value.length - 1 && entries.value.length % 2 === 1
 </script>
 
 <template>
-  <div v-if="entries.length" :class="gridClass" :style="{ '--cells': entries.length }" data-create-cards>
-    <button
-      v-for="(entry, index) in entries"
-      :key="entry.key"
-      type="button"
-      :data-create="entry.key"
-      :class="cn(
-        'surface flex min-w-0 items-center text-left transition-colors hover:border-primary/40',
-        compact ? 'gap-2.5 px-3 py-2 shadow-none' : 'gap-3.5 px-5 py-4',
-        solo(index) && 'sm:max-xl:col-span-2',
-      )"
-      @click="entry.open()"
-    >
-      <IconTile :icon="entry.icon" :tone="entry.tone" :size="compact ? 'sm' : 'lg'" />
-      <span class="min-w-0 flex-1">
-        <span :class="cn('block font-semibold text-foreground', compact ? 'text-sm' : 'text-[15px]')">{{ entry.title }}</span>
-        <span class="type-secondary block">{{ entry.line }}</span>
-      </span>
-      <Plus v-if="!compact" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-    </button>
+  <div v-if="entries.length" class="@container">
+    <div :class="gridClass" :style="{ '--cells': entries.length }" data-create-cards>
+      <button
+        v-for="(entry, index) in entries"
+        :key="entry.key"
+        type="button"
+        :data-create="entry.key"
+        :class="cn(
+          'surface flex min-w-0 items-center text-left transition-colors hover:border-primary/40',
+          compact ? 'gap-2.5 px-3 py-2 shadow-none' : 'gap-3.5 px-5 py-4',
+          solo(index) && '@xl:@max-5xl:col-span-2',
+        )"
+        @click="entry.open()"
+      >
+        <IconTile :icon="entry.icon" :tone="entry.tone" :size="compact ? 'sm' : 'lg'" />
+        <span class="min-w-0 flex-1">
+          <span :class="cn('block font-semibold text-foreground', compact ? 'text-sm' : 'text-[15px]')">{{ entry.title }}</span>
+          <span class="type-secondary block">{{ entry.line }}</span>
+        </span>
+        <Plus v-if="!compact" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+    </div>
   </div>
 
   <NotebookPicker v-model:open="choosing" mode="new" @chosen="chosen" />
