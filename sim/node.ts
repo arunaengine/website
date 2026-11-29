@@ -12,6 +12,7 @@ import { federationRoutes } from './areas/federation'
 import { groupRoutes } from './areas/groups'
 import { handleIdentity } from './areas/identity'
 import { notificationRoutes } from './areas/notifications'
+import { pluginRoutes } from './plugins/routes'
 import { realmRoutes } from './areas/realm'
 import { handleS3 } from './areas/s3'
 import { handleMcp } from './assistant/mcp'
@@ -63,6 +64,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     ...deviceRoutes,
     ...vaultRoutes,
     ...assistantRoutes,
+    ...pluginRoutes,
   })
 
   async function handle(request: Request): Promise<Response> {
