@@ -11,6 +11,8 @@ const { chromium } = require('playwright-core')
 const [base = 'http://127.0.0.1:5173', shots = ''] = process.argv.slice(2)
 if (shots) mkdirSync(resolve(shots), { recursive: true })
 const results = []
+// The walk expects the seeded workflows and runs: other walks add versions and runs to them.
+await fetch(`${base}/__sim`, { method: 'POST', body: new URLSearchParams({ action: 'reset' }), redirect: 'manual' })
 
 function step(name, ok, detail = '') {
   results.push({ name, ok })
