@@ -128,6 +128,12 @@ async function listAsOtherGroup(session) {
   const text = await page.locator('table').first().innerText()
   await shot(session, 'other-group-public')
   step('a public workflow of another group never shows a raw ID', !/\b[0-9A-HJKMNP-TV-Z]{26}\b/.test(text), text.match(/\b[0-9A-HJKMNP-TV-Z]{26}\b/)?.[0] ?? '')
+  const counts = (await chips(page)).map((chip) => Number(chip.match(/(\d+)\s*$/)?.[1] ?? NaN))
+  step('with public the state chips add up to All', counts.length > 1 && counts[0] === counts.slice(1).reduce((sum, count) => sum + count, 0), (await chips(page)).join(', ').replace(/\s+/g, ' '))
+  await page.getByRole('searchbox', { name: 'Search workflows' }).fill('Nightly quality check')
+  await session.idle()
+  const nightly = (await row(page, 'Nightly quality check').filter({ hasText: 'Public' }).innerText()).replace(/\s+/g, ' ')
+  step('a public workflow with triggers of another group shows no Unknown and starts by hand', !nightly.includes('Unknown') && !nightly.includes('Not known') && nightly.includes('Run button'), nightly)
 }
 
 async function listAsReader(session) {

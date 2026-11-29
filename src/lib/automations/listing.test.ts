@@ -49,13 +49,13 @@ describe('starts in the list of runs', () => {
 })
 
 describe('publicRows', () => {
-  it('keeps only the public workflows of other groups, with an unknown state when they start by themselves', () => {
+  it('keeps only the public workflows of other groups, each as a workflow to run by hand', () => {
     const found = publicRows([
       { workflow_id: 'W1', group_id: 'g1', name: 'Own', visibility: 'public' },
       { workflow_id: 'W2', group_id: 'g2', name: 'Shared', visibility: 'public' },
       { workflow_id: 'W3', group_id: 'g2', name: 'Hidden', visibility: 'group' },
       { workflow_id: 'W4', group_id: 'g2', name: 'Nightly', visibility: 'public', automation_id: 'A1' },
     ] as Parameters<typeof publicRows>[0], 'g1')
-    expect(found.map((row) => [row.name, row.state])).toEqual([['Shared', 'on'], ['Nightly', null]])
+    expect(found.map((row) => [row.name, row.state])).toEqual([['Shared', 'on'], ['Nightly', 'on']])
   })
 })
