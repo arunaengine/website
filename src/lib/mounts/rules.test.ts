@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type S3CredentialSummary } from '@/lib/api'
-import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, keyText, mountAccess, parseMode, refusal, rememberPlace, startPlace, tunnelAddress } from './rules'
+import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, keyText, mountAccess, parseMode, refusal, rememberPlace, startPlace, tunnelAddress, autoKeyBlock, pathAccess, probePath } from './rules'
 
 const key = (change: Partial<S3CredentialSummary> = {}): S3CredentialSummary => ({
   access_key_id: 'AK1',
@@ -57,6 +57,28 @@ describe('mount rules', () => {
     expect(tunnelAddress('http://node-b.example/api/v1', 'https://portal.example')).toBeNull()
     expect(tunnelAddress('/api/v1', 'http://localhost:5173')).toBe('http://localhost:5173/api/v1')
     expect(tunnelAddress('http://127.0.0.1:8080/api/v1', 'https://portal.example')).toBe('http://127.0.0.1:8080/api/v1')
+    expect(tunnelAddress('http://[::1]:8080/api/v1', 'https://portal.example')).toBe('http://[::1]:8080/api/v1')
+    expect(tunnelAddress('http://127.example.org/api/v1', 'https://portal.example')).toBeNull()
+    expect(tunnelAddress('http://127.0.0.1.nip.io/api/v1', 'https://portal.example')).toBeNull()
+  })
+
+  it('reads the rights of the person on the folder a temporary key would cover', () => {
+    const target = probePath('r', 'G1', 'n2', 'lab', '/raw/2026/')
+    expect(target).toBe('/r/g/G1/data/n2/lab/raw/2026/.aruna-delegation-probe')
+    expect(probePath('r', 'G1', 'n2', 'lab', '')).toBe('/r/g/G1/data/n2/lab/.aruna-delegation-probe')
+    expect(pathAccess([{ permissions: { '/r/g/G1/**': 'WRITE' } }], target)).toBe('write')
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/*/lab/**': 'Read' } }], target)).toBe('read')
+    expect(pathAccess([{ permissions: { '/r/g/G1/**': 'WRITE' } }, { permissions: { '/r/g/G1/data/n2/lab/raw/**': 'DENY' } }], target)).toBe('none')
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/other/**': 'WRITE', '/r/g/G2/**': 'WRITE' } }], target)).toBe('none')
+  })
+
+  it('says why aruna-cli cannot make its own key, and nothing while that is unknown', () => {
+    const facts = { keys: 'on' as const, access: 'write' as const, bucket: 'lab', prefix: 'raw', groupName: 'Lab', nodeName: 'Node B' }
+    expect(autoKeyBlock(facts)).toBeNull()
+    expect(autoKeyBlock({ ...facts, keys: 'unknown', access: 'unknown' })).toBeNull()
+    expect(autoKeyBlock({ ...facts, keys: 'off' })).toBe('S3 keys are off for Lab on Node B, so aruna-cli cannot make its temporary key.')
+    expect(autoKeyBlock({ ...facts, access: 'none' })).toBe('You may not read this folder of Lab.')
+    expect(autoKeyBlock({ ...facts, prefix: 'QC [reviewed]' })).toMatch(/folder name with \?, \*, \[, \], \{ or \}/)
   })
 
   it('says why no file server serves a bucket', () => {

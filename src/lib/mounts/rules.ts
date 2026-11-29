@@ -1,6 +1,6 @@
 // What "Mount as folder" offers for a bucket and a person, and the words for each refusal.
 // The node checks every request again; these rules only leave out what would fail.
-import { ApiError, type S3CredentialSummary } from '@/lib/api'
+import { ApiError, type ApiRole, type FeatureStateValue, type S3CredentialSummary } from '@/lib/api'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import type { System } from './commands'
 
@@ -75,15 +75,61 @@ export function serverName(apiBase: string, origin: string): string {
   }
 }
 
-/** The node's REST address for aruna-cli, or null when the CLI refuses it: plain HTTP only on loopback. */
+/** The node's REST address for aruna-cli, or null when the CLI refuses it (tunnel.rs validate_mount_url). */
 export function tunnelAddress(apiBase: string, origin: string): string | null {
   try {
     const url = new URL(apiBase, origin)
-    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname.toLowerCase()) || /^127\./.test(url.hostname)
+    // Loopback is an IP literal or localhost; a DNS name such as 127.example.org is not.
+    const host = url.hostname.toLowerCase()
+    const loopback = host === 'localhost' || host === '[::1]' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
     return url.protocol === 'https:' || (url.protocol === 'http:' && loopback) ? url.href.replace(/\/+$/, '') : null
   } catch {
     return null
   }
+}
+
+// A role pattern over a path: `*` is one segment, a final `**` any number, as the node writes them.
+function covers(pattern: string, target: string): boolean {
+  const want = pattern.split('/')
+  const have = target.split('/')
+  const walk = (at: number, on: number): boolean => {
+    if (at === want.length) return on === have.length
+    if (want[at] === '**') return Array.from({ length: have.length - on + 1 }, (_, skip) => on + skip).some((next) => walk(at + 1, next))
+    return on < have.length && (want[at] === '*' || want[at] === have[on]) && walk(at + 1, on + 1)
+  }
+  return walk(0, 0)
+}
+
+/** What the caller's own roles allow on `target`; a matching Deny wins. The node decides again. */
+export function pathAccess(roles: readonly Pick<ApiRole, 'permissions'>[], target: string): 'write' | 'read' | 'none' {
+  let best: 'write' | 'read' | 'none' = 'none'
+  for (const role of roles) {
+    for (const [pattern, value] of Object.entries(role.permissions)) {
+      if (!covers(pattern, target)) continue
+      const permission = value.toLowerCase()
+      if (permission === 'deny') return 'none'
+      if (permission === 'write') best = 'write'
+      else if (permission === 'read' && best === 'none') best = 'read'
+    }
+  }
+  return best
+}
+
+/** The path the node checks before it issues a key for a folder (credentials mod.rs authorization_probe_path). */
+export function probePath(realmId: string, groupId: string, nodeId: string, bucket: string, prefix: string): string {
+  const folder = prefix.replace(/^\/+|\/+$/g, '')
+  return `/${realmId}/g/${groupId}/data/${nodeId}/${bucket}${folder ? `/${folder}` : ''}/.aruna-delegation-probe`
+}
+
+/**
+ * Why `aruna-cli mount` cannot issue its own temporary key for the folder, or null. It needs S3 keys
+ * in the group on the node, rights on the folder, and a folder the key scope can name.
+ */
+export function autoKeyBlock(facts: { keys: FeatureStateValue; access: 'write' | 'read' | 'none' | 'unknown'; bucket: string; prefix: string; groupName: string; nodeName: string }): string | null {
+  if (facts.keys === 'off') return `S3 keys are off for ${facts.groupName} on ${facts.nodeName}, so aruna-cli cannot make its temporary key.`
+  if (facts.access === 'none') return `You may not read this folder of ${facts.groupName}.`
+  if (/[?*[\]{}]/.test(`${facts.bucket}/${facts.prefix}`)) return 'aruna-cli cannot make a temporary key for a folder name with ?, *, [, ], { or }.'
+  return null
 }
 
 /** A key that names only read restrictions may only read; one without restrictions has the group's rights. */
