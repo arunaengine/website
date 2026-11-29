@@ -52,7 +52,7 @@ describe('the Workbench page', () => {
 
   it('shows the count of what is in progress on the Monitor tab, and nothing while it is none or not known', async () => {
     inProgress.value = 3
-    expect(await render('/app/workbench')).toContain('3 in progress')
+    expect(await render('/app/workbench')).toContain('3 runs in progress')
     for (const value of [0, null]) {
       inProgress.value = value
       expect(await render('/app/workbench')).not.toContain('in progress')

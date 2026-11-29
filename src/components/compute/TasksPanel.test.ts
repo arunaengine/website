@@ -713,7 +713,7 @@ describe('the run list of one group in the Monitor', () => {
     expect(text).not.toContain('bakta-summary')
     expect(content(mounted.root)).not.toContain('Compute time')
     expect(content(mounted.root)).not.toContain('Notebook sessions')
-    expect(tally).toHaveBeenLastCalledWith({ total: 2, active: 1, failed: 1, completed: 0, canceled: 0, missing: [], partial: false })
+    expect(tally).toHaveBeenLastCalledWith({ total: 2, active: 1, failed: 1, completed: 0, canceled: 0, other: [], missing: [], partial: false })
     mounted.app.unmount()
   })
 
