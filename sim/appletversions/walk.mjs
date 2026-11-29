@@ -102,6 +102,8 @@ async function dialogViews(session, name) {
   if (!shots) return
   for (const dark of [false, true]) {
     await session.page.evaluate((on) => document.documentElement.classList.toggle('dark', on), dark)
+    // Colors change through CSS transitions; the picture waits until they ended.
+    await session.page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))))
     await shot(session, `${name}-${dark ? 'dark' : 'light'}`, false)
   }
   await session.page.evaluate(() => document.documentElement.classList.remove('dark'))
