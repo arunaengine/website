@@ -29,6 +29,7 @@ describe('applet states', () => {
     expect(versionState({ version: 2, state: 'private' }, applet).label).toBe('Waiting for approval')
     expect(versionState({ version: 3, state: 'private' }, applet).label).toBe('Private')
     expect(versionState({ version: 4, state: 'taken_down' }, applet).label).toBe('Taken down')
+    expect(versionState({ version: 1, state: 'approved' }, { ...applet, lifecycle: 'taken_down' }).label).toBe('Approved')
   })
 
   it('words drafts and custom domains', () => {

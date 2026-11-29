@@ -92,8 +92,9 @@ export function mayTakeDown(applet: Pick<Applet, 'lifecycle'>, access: Access): 
   return writes(access) && alive(applet)
 }
 
-export function mayTakeVersion(version: Pick<AppletVersion, 'state'>, access: Access): boolean {
-  return writes(access) && version.state !== 'taken_down'
+/** On a taken down applet the node would turn its live version's take down into a pause. */
+export function mayTakeVersion(applet: Pick<Applet, 'lifecycle'>, version: Pick<AppletVersion, 'state'>, access: Access): boolean {
+  return writes(access) && alive(applet) && version.state !== 'taken_down'
 }
 
 /** The creator and approvers preview; the node needs a portal origin for the frame. */

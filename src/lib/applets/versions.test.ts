@@ -27,6 +27,12 @@ describe('the steps of a version', () => {
     expect(versionActions(applet, entry(4, 'taken_down'), writer, on, true)).toEqual({ changes: false, request: null, rollback: false, takeDown: false })
   })
 
+  it('offers no step the node would refuse or turn into a pause on a taken down applet', () => {
+    const gone = { ...applet, lifecycle: 'taken_down' as const }
+    expect(versionActions(gone, entry(2, 'approved'), writer, on, true)).toEqual({ changes: true, request: null, rollback: false, takeDown: false })
+    expect(versionActions(gone, entry(3, 'private'), writer, on, true).takeDown).toBe(false)
+  })
+
   it('leaves the request out while applets are off or the node hosts none', () => {
     expect(versionActions(applet, entry(3, 'private'), writer, off, true).request).toBeNull()
     expect(versionActions(applet, entry(3, 'private'), writer, on, false).request).toBeNull()

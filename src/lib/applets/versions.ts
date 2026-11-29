@@ -33,7 +33,7 @@ export function versionActions(applet: Entry, version: Pick<AppletVersion, 'vers
     changes: open && access.write === true,
     request: !asks ? null : pending?.version === version.version ? 'change' : pending ? 'move' : 'ask',
     rollback: rollbackTargets(applet, access).includes(version.version),
-    takeDown: mayTakeVersion(version, access),
+    takeDown: mayTakeVersion(applet, version, access),
   }
 }
 

@@ -58,9 +58,9 @@ const VERSION_WORDS: Record<AppletVersion['state'], StateWord> = {
   taken_down: { label: 'Taken down', tone: 'idle' },
 }
 
-/** Live and Waiting for approval come from the record; otherwise the version's own state. */
-export function versionState(version: Pick<AppletVersion, 'version' | 'state'>, applet: Pick<Applet, 'live_version' | 'pending'>): StateWord {
-  if (version.version === applet.live_version) return { label: 'Live', tone: 'done' }
+/** Live and Waiting for approval come from the record; a taken down applet has no live version. */
+export function versionState(version: Pick<AppletVersion, 'version' | 'state'>, applet: Pick<Applet, 'live_version' | 'pending' | 'lifecycle'>): StateWord {
+  if (version.version === applet.live_version && applet.lifecycle !== 'taken_down') return { label: 'Live', tone: 'done' }
   if (applet.pending?.version === version.version) return { label: 'Waiting for approval', tone: 'attention' }
   return VERSION_WORDS[version.state] ?? UNKNOWN
 }
