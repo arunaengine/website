@@ -289,8 +289,10 @@ async function narrowPages(session, world, token) {
   step('Jonas at 390 px: the tables of the Timeline fit without a sideways scrollbar', tables.length >= 2 && tables.every((over) => over <= 1), JSON.stringify(tables))
   await go(session, pages['events page'])
   const ends = await page.evaluate(() => [...document.querySelectorAll('main td span[title]')].filter((el) => /\.fastq$/.test(el.title)).map((el) => {
-    const tail = el.lastElementChild.getBoundingClientRect()
-    return el.title.endsWith(el.lastElementChild.textContent) && tail.right <= el.closest('td').getBoundingClientRect().right + 1
+    const range = document.createRange()
+    range.selectNodeContents(el.lastChild)
+    const tail = range.getBoundingClientRect()
+    return el.lastChild.textContent.length > 4 && el.title.endsWith(el.lastChild.textContent) && tail.right <= el.getBoundingClientRect().right + 1
   }))
   step('Jonas at 390 px: each path on the events page keeps its file name in view', ends.length > 0 && ends.every(Boolean), JSON.stringify(ends))
   await go(session, '/app/compute/new')
