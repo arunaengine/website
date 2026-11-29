@@ -309,7 +309,7 @@ async function narrowPages(session, world, token) {
   await page.getByRole('button', { name: 'More actions' }).click()
   const items = await page.getByRole('menuitem').allInnerTexts()
   await page.keyboard.press('Escape')
-  step('Jonas at 390 px: Compare, the exports and Delete stay in the menu of the run page', ['Compare', 'Delete'].every((word) => items.some((item) => item.trim() === word)) && items.filter((item) => item.includes('Export')).length === 2, items.join(', '))
+  step('Jonas at 390 px: Compare, the exports and Delete stay in the menu of the run page', ['Compare', 'Delete run'].every((word) => items.some((item) => item.trim() === word)) && items.filter((item) => item.includes('Export')).length === 2, items.join(', '))
   await go(session, pages.Studio)
   await page.locator('main header').getByRole('button', { name: 'More', exact: true }).click()
   const studio = await page.getByRole('menuitem').allInnerTexts()
@@ -488,6 +488,22 @@ async function rejectedApart(session) {
   step('Jonas: a rejected start has its own state in the filter and in the overview', states.some((name) => /^Rejected \d+$/.test(name)) && /\d+ rejected/.test(cell), `${states.join(', ')} | ${cell}`)
 }
 parts.push(['rejected starts', rejectedApart, 'jonas'])
+
+// Verify entry 33: Delete of a run sits in the header's "..." menu as a red entry, never as a borderless button.
+async function deleteLook(session, world, token) {
+  const { page } = session
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const failed = runs.find((run) => run.state === 'failed' && run.workflow_name === 'RNA-seq counts')
+  await go(session, `/app/compute/workflow-runs/${failed.run_id}?node=${failed.node_id}`)
+  const header = page.locator('main header')
+  const loose = await header.getByRole('button', { name: /^Delete/ }).count()
+  await header.getByRole('button', { name: 'More actions' }).click()
+  const entry = page.getByRole('menuitem', { name: 'Delete run' })
+  const red = (await entry.count()) === 1 && (await entry.getAttribute('class')).includes('text-destructive')
+  await page.keyboard.press('Escape')
+  step('Jonas: Delete of a run is a red entry of the header menu, no borderless button', loose === 0 && red, `loose ${loose}, red ${red}`)
+}
+parts.push(['the Delete of a run', deleteLook, 'jonas'])
 
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []

@@ -172,6 +172,8 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
     ui('DropdownMenuContent'),
     ui('DropdownMenuItem', Plain('button', { role: 'menuitem' })),
     ui('DropdownMenuTrigger'),
+    ui('DropdownMenuSeparator', Empty),
+    ui('IconButton', Plain('button')),
     ui('EmptyState'),
     ui('ErrorPanel'),
     ui('FilterChips', Empty),
@@ -295,7 +297,7 @@ describe('the live run page', () => {
       await flush()
       expect(buttons(mounted.root).includes('Run again')).toBe(offered)
       expect(buttons(mounted.root).includes('Repeat')).toBe(false)
-      expect(buttons(mounted.root).includes('Delete')).toBe(offered)
+      expect(buttons(mounted.root).includes('Delete run')).toBe(offered)
       expect(buttons(mounted.root).includes('Publish results to group')).toBe(offered)
       mounted.app.unmount()
     }
@@ -325,7 +327,7 @@ describe('the live run page', () => {
       fake.snapshot.value = { ...snapshot, state, writable: false }
       const mounted = await mountApp(view)
       await flush()
-      for (const action of ['Cancel', 'Resume', 'Run again', 'Delete']) expect(buttons(mounted.root)).not.toContain(action)
+      for (const action of ['Cancel', 'Resume', 'Run again', 'Delete run']) expect(buttons(mounted.root)).not.toContain(action)
       mounted.app.unmount()
     }
     fake.snapshot.value = snapshot

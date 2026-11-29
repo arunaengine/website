@@ -15,6 +15,8 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -53,7 +55,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
-import { ChevronDown, CircleCheck, Download, Ellipsis } from '@lucide/vue'
+import { ChevronDown, CircleCheck, Download, Ellipsis, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -266,22 +268,31 @@ async function publish() {
           <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
           <Button v-if="resumable" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="resume">Resume</Button>
           <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain">Run again</Button>
-          <!-- On a phone Compare and Delete join the export entries in one "..." menu. -->
+          <!-- Delete sits in the "..." menu, as on the dataset page; on a phone Compare and the exports join it. -->
           <Button v-if="!local" variant="outline" size="sm" class="hidden sm:inline-flex" @click="comparing = true">Compare</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="sm" class="max-sm:w-8 max-sm:px-0">
-                <Download class="size-3.5 max-sm:hidden" /><span class="max-sm:hidden">Export</span><ChevronDown class="size-3.5 max-sm:hidden" /><Ellipsis class="size-3.5 sm:hidden" /><span class="sr-only sm:hidden">More actions</span>
-              </Button>
+              <Button variant="outline" size="sm" class="hidden sm:inline-flex"><Download class="size-3.5" /> Export <ChevronDown class="size-3.5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-64 p-1.5">
+              <DropdownMenuItem class="cursor-pointer" @click="saveCrate">RO-Crate metadata (JSON-LD)</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer" @click="saveReport">Report (.html file)</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <IconButton label="More actions" variant="outline" size="icon-sm" :class="finished && mayAct ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-64 p-1.5">
               <DropdownMenuItem v-if="!local" class="cursor-pointer sm:hidden" @click="comparing = true">Compare</DropdownMenuItem>
-              <DropdownMenuItem class="cursor-pointer" @click="saveCrate"><span class="sm:hidden">Export</span> RO-Crate metadata (JSON-LD)</DropdownMenuItem>
-              <DropdownMenuItem class="cursor-pointer" @click="saveReport"><span class="sm:hidden">Export</span> Report (.html file)</DropdownMenuItem>
-              <DropdownMenuItem v-if="finished && mayAct" class="cursor-pointer text-destructive sm:hidden" @click="deleting = true">Delete</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveCrate">Export RO-Crate metadata (JSON-LD)</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveReport">Export report (.html file)</DropdownMenuItem>
+              <template v-if="finished && mayAct">
+                <DropdownMenuSeparator class="sm:hidden" />
+                <DropdownMenuItem class="cursor-pointer gap-2 text-destructive focus:text-destructive" @click="deleting = true"><Trash2 class="size-3.5" /> Delete run</DropdownMenuItem>
+              </template>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button v-if="finished && mayAct" variant="ghost" size="sm" class="hidden sm:inline-flex" @click="deleting = true">Delete</Button>
         </div>
       </template>
     </PageHeader>
