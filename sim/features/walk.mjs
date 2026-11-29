@@ -171,6 +171,26 @@ await check('Maria turns Applets and Automatic workflow starts off and on again'
   return (await lena.page.getByRole('switch', { name: 'Applets', exact: true }).count()) === 1 || 'Applets did not come back'
 })
 
+await check('the assistant button and menu entry follow the assistant feature', async () => {
+  const offered = async () => [await lena.page.locator('button[data-assistant-layer]').count(), await lena.page.getByRole('navigation').getByRole('link', { name: 'Assistant' }).count()]
+  await open(lena, '/app/datasets')
+  const before = await offered()
+  if (before[0] !== 1 || before[1] < 1) return `at the start: button ${before[0]}, entry ${before[1]}`
+  await open(maria, '/app/admin?tab=portal-features')
+  await realmSwitch(maria, 'Assistant').click()
+  const off = await savePolicy(maria)
+  if (off !== true) return off
+  await open(lena, '/app/datasets', 'assistant-off')
+  const during = await offered()
+  await open(maria, '/app/admin?tab=portal-features')
+  await useBuiltIn(maria, 'Assistant')
+  const on = await savePolicy(maria)
+  if (on !== true) return on
+  await open(lena, '/app/datasets')
+  const after = await offered()
+  return (during.join() === '0,0' && after[0] === 1) || `while off ${during.join()}, after ${after.join()}`
+})
+
 await check('a node that does not answer stays unknown on the group page', async () => {
   await sim({ action: 'offline', value: 'n3' })
   await open(lena, '/app/settings?tab=appearance')
@@ -212,10 +232,44 @@ await check('Lena hides Profiles for herself and shows it again', async () => {
   return (await nav().count()) > 0 || 'the menu did not offer Profiles again'
 })
 
+// The older flat map is set through the node's own route, as a deployment set it before the policy.
+async function setOlder(features) {
+  const token = await maria.page.evaluate(() => Object.entries(localStorage).find(([key]) => key.startsWith('aruna.authToken:'))?.[1])
+  const answer = await fetch(`${base}/api/v1/system/realm/portal-features`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ features }) })
+  if (!answer.ok) throw new Error(`the older map was not stored: ${answer.status}`)
+}
+
+await check('an older portal switch keeps Watches from Lena while the policy says nothing, and not from Maria', async () => {
+  await setOlder({ watches: false })
+  await open(lena, '/app/settings?tab=appearance', 'settings-older-switch')
+  if (!(await has(lena, 'Off by an older portal switch'))) return 'Lena still has a Watches switch'
+  await open(lena, '/app/settings/watches', 'watches-older-switch')
+  const words = await text(lena)
+  if (!words.includes('A realm admin hid Watches from members with an older portal switch.') || !words.includes('Ask a realm admin to turn Watches on.')) return words.slice(0, 300)
+  await open(maria, '/app/settings/watches')
+  if (await has(maria, 'older portal switch')) return 'Maria is kept out too'
+  await open(maria, '/app/admin?tab=portal-features', 'admin-older-switch')
+  return (await has(maria, 'Hidden from members by an older portal switch.')) || 'the row does not say it'
+})
+
+await check('Maria takes the older switch over into the policy with one save', async () => {
+  await maria.page.getByRole('button', { name: 'More for Watches' }).click()
+  await maria.page.getByRole('menuitem', { name: 'Take over the older switch' }).click()
+  const dialog = maria.page.getByRole('dialog', { name: 'Save the feature policy' })
+  await dialog.getByRole('button', { name: 'Save policy' }).click()
+  await maria.page.getByText('The feature policy was saved.').waitFor()
+  await maria.settle()
+  if (await has(maria, 'Hidden from members by an older portal switch.')) return 'the row still names the older switch'
+  await open(lena, '/app/settings?tab=appearance')
+  return (await has(lena, 'Off in the realm')) || 'Lena does not see Watches off by the policy'
+})
+
 await check('Maria leaves the realm policy as the walk found it', async () => {
   await open(maria, '/app/admin?tab=portal-features')
   await useBuiltIn(maria, 'Workflows')
+  await useBuiltIn(maria, 'Watches')
   const result = await savePolicy(maria)
+  await setOlder({})
   if (result !== true) return result
   const on = async (label) => (await realmSwitch(maria, label).getAttribute('aria-checked')) === 'true'
   const row = maria.page.getByRole('listitem').filter({ has: maria.page.getByRole('button', { name: 'Workflows', exact: true }) })
