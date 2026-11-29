@@ -62,7 +62,7 @@ async function attempt(name, part) {
   try {
     await part()
   } catch (error) {
-    step(name, false, String(error.message ?? error).split('\n')[0].slice(0, 200))
+    step(name, false, String(error.message ?? error).split('\n').slice(0, 3).join(' ').slice(0, 300))
   }
 }
 
@@ -115,11 +115,17 @@ async function eventWorkflow(token, world, minBytes) {
 }
 
 const row = (page, name) => page.locator(`tr[data-workflow-row="${name}"]`)
+// The list pages above ten rows: the walk finds its workflow by name first.
+async function found(session, name) {
+  await session.page.getByLabel('Search workflows').fill(name)
+  await session.idle()
+  return row(session.page, name)
+}
 
 async function startByHand(session, label, world) {
   const { page } = session
   await visit(session, '/app/compute?tab=workflows', `${label}-workflows`)
-  await row(page, 'Sample greeting').getByRole('link', { name: 'Run' }).click()
+  await (await found(session, 'Sample greeting')).getByRole('link', { name: 'Run' }).click()
   await page.waitForURL(/compute\/automations\/.+\/run/)
   await session.idle()
   await shot(session, `${label}-whole-launch`)
@@ -159,7 +165,7 @@ async function skipped(session, label) {
   const { page } = session
   await page.goto(`${base}/app/compute?tab=workflows`)
   await session.idle()
-  await row(page, 'Weekend greeting').getByRole('link', { name: 'Run' }).click()
+  await (await found(session, 'Weekend greeting')).getByRole('link', { name: 'Run' }).click()
   await page.waitForURL(/compute\/automations\/.+\/run/)
   await session.idle()
   await shot(session, `${label}-whole-would-skip`)
@@ -244,7 +250,7 @@ async function oneTool(session, label) {
   const { page } = session
   await page.goto(`${base}/app/compute?tab=workflows`)
   await session.idle()
-  await row(page, 'Say hello on demand').getByRole('link', { name: 'Run' }).click()
+  await (await found(session, 'Say hello on demand')).getByRole('link', { name: 'Run' }).click()
   await page.waitForURL(/compute\/workflows\/.+\/run/)
   await session.idle()
   await shot(session, `${label}-tools-launch`)
