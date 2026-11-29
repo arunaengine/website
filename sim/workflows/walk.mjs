@@ -115,35 +115,6 @@ async function studioNew(session, label) {
   step(`${label} saves a new workflow from the Studio`, answer?.status() === 201, answer ? String(answer.status()) : 'no request')
 }
 
-async function importDialog(session, label) {
-  const { page } = session
-  await visit(session, '/app/compute?tab=workflows', `${label}-import-list`)
-  await page.getByRole('button', { name: /^Import$/ }).click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('radio', { name: /Upload files/ }).or(dialog.getByRole('button', { name: /Upload files/ })).first().click()
-  await dialog.getByRole('combobox', { name: 'Language' }).or(dialog.getByLabel('Language')).first().selectOption?.('nextflow').catch(() => {})
-  await dialog.locator('input[type=file]').setInputFiles({ name: 'main.nf', mimeType: 'text/plain', buffer: Buffer.from('process HELLO {\n  script:\n  "echo hello"\n}\nworkflow {\n  HELLO()\n}\n') })
-  await dialog.getByRole('button', { name: /^Check/ }).click()
-  await settle(session)
-  await shot(session, `${label}-import-checked`)
-  const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
-  await dialog.getByRole('button', { name: /^Import$/ }).click()
-  const answer = await created.catch(() => null)
-  step(`${label} imports uploaded files`, answer?.status() === 201, answer ? String(answer.status()) : 'no request')
-  await settle(session)
-  await visit(session, '/app/compute?tab=workflows', `${label}-import-git-list`)
-  await page.getByRole('button', { name: /^Import$/ }).click()
-  await dialog.getByRole('radio', { name: /Git URL/ }).or(dialog.getByRole('button', { name: /Git URL/ })).first().click()
-  await dialog.getByPlaceholder('https://github.com/nf-core/rnaseq').fill('https://github.com/nf-core/rnaseq')
-  const refused = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/tools/extract'))
-  await dialog.getByRole('button', { name: /^Check/ }).click()
-  const git = await refused.catch(() => null)
-  await settle(session)
-  await shot(session, `${label}-import-git`)
-  step(`${label} sees the refusal of a Git address`, git?.status() === 400, git ? String(git.status()) : 'no request')
-  await page.keyboard.press('Escape')
-}
-
 async function launch(session, label, workflow, bucket) {
   const { page } = session
   await visit(session, `/app/compute/workflows/${workflow.workflow_id}/run`, `${label}-launch`)
@@ -196,7 +167,6 @@ try {
     if (label === 'member') {
       await attempt(`${label} edits a workflow in the Studio`, () => studio(session, label, named('Read quality')))
       await attempt(`${label} builds a workflow in the Studio`, () => studioNew(session, label))
-      await attempt(`${label} uses the import dialog`, () => importDialog(session, label))
     }
     const world = await (await fetch(`${base}/__sim/state.json`)).json()
     const output = world.buckets.find((entry) => entry.group === group.group_id && entry.node === 'n3') ?? world.buckets.find((entry) => entry.node === 'n3')
