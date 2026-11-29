@@ -62,6 +62,12 @@ describe('EDAM formats', () => {
     expect(formatLabel('http://edamontology.org/format_3987')).toBe('ZIP')
   })
 
+  it('names a format from the node\'s list and keeps a code no list knows', () => {
+    const listed = hierarchyFrom([['format_3016', 'VCF', []]])
+    expect(formatLabel('edam:format_3016', listed)).toBe('VCF')
+    expect(formatLabel('format_9999', listed)).toBe('format_9999')
+  })
+
   it('matches exact, more general, unknown and mismatching formats', () => {
     expect(pairMatch('format_2572', 'format_2572', edam)).toBe('exact')
     expect(pairMatch('format_2572', 'format_1921', edam)).toBe('general')

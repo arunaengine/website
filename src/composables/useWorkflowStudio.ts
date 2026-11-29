@@ -993,6 +993,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     problems,
     cards,
     check,
+    edam,
     serverCheck,
     serverGraph,
     validating,

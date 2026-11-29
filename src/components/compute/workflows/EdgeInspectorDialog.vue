@@ -21,13 +21,15 @@ import {
   conditionText,
   formatLabel,
   sameCondition,
+  termId,
   termIri,
   type Condition,
+  type EdamHierarchy,
   type Flow,
 } from '@/lib/workflows/portCompat'
 import type { CanvasEdge } from './nodeData'
 
-const props = defineProps<{ open: boolean; model: ComposedModel; check: ModelCheck; edge: CanvasEdge | null; editable: boolean }>()
+const props = defineProps<{ open: boolean; model: ComposedModel; check: ModelCheck; edge: CanvasEdge | null; editable: boolean; edam?: EdamHierarchy }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'apply', model: ComposedModel): void }>()
 
 const wire = computed(() => (props.edge?.data.wire ? props.model.edges.find((entry) => entry.id === props.edge!.data.wire) ?? null : null))
@@ -107,8 +109,8 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
           <p class="text-xs text-muted-foreground">Cardinality: {{ end.value?.cardinality ?? 'one' }}</p>
           <ul v-if="end.value?.formats.length" class="space-y-0.5 text-xs">
             <li v-for="format in end.value.formats" :key="format" class="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" size="sm">{{ formatLabel(format) }}</Badge>
-              <ExternalLink :href="termIri(format)" :label="termIri(format)" class="truncate font-mono text-[11px]" />
+              <Badge variant="outline" size="sm">{{ formatLabel(format, edam) }}</Badge>
+              <ExternalLink :href="termIri(format)" :label="termId(format)" class="truncate font-mono text-[11px]" />
             </li>
           </ul>
           <p v-else-if="end.title === 'From' && source && 'follows' in source && source.follows" class="text-xs text-muted-foreground">Format follows input {{ source.follows }}</p>

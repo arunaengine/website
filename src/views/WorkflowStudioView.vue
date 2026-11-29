@@ -817,6 +817,7 @@ const runTarget = computed(() => {
       :open="Boolean(configuring)"
       :model="studio.model.value"
       :node-id="configuring"
+      :edam="studio.edam.value"
       @update:open="(open: boolean) => { if (!open) configuring = null }"
       @apply="studio.apply"
       @remove="studio.removeNode"
@@ -827,6 +828,7 @@ const runTarget = computed(() => {
       :check="studio.check.value"
       :edge="inspecting"
       :editable="canEdit"
+      :edam="studio.edam.value"
       @update:open="(open: boolean) => { if (!open) inspecting = null }"
       @apply="studio.apply"
     />

@@ -19,6 +19,7 @@ import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { languageLabel } from '@/lib/api/workflows'
+import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
 import {
   isInputNode,
   isOutputNode,
@@ -32,7 +33,7 @@ import {
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { JsonObject } from '@/lib/workflows/yamlText'
 
-const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null }>()
+const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'apply', model: ComposedModel): void
@@ -56,6 +57,7 @@ function patchInput(patch: Partial<ModelInput>) {
   if (inputDraft.value) inputDraft.value = { ...inputDraft.value, ...patch }
 }
 const formatsText = ref('')
+const formatCodes = computed(() => formatsText.value.split(',').map((entry) => entry.trim()).filter(Boolean))
 const outputDescription = ref('')
 const renameError = ref<string | null>(null)
 
@@ -328,7 +330,13 @@ const title = computed(() => {
 
     <div v-else-if="input && inputDraft" class="grid max-w-2xl gap-3 sm:grid-cols-2">
       <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
-      <label class="space-y-1 text-xs font-medium text-foreground">EDAM formats<Input v-model="formatsText" class="font-mono" placeholder="format_1930" /></label>
+      <label class="space-y-1 text-xs font-medium text-foreground">
+        Formats<Input v-model="formatsText" class="font-mono" placeholder="format_1930" />
+        <span class="block font-normal text-muted-foreground">EDAM codes, separated by commas.</span>
+        <span v-for="code in formatCodes" :key="code" class="mr-3 inline-flex items-baseline gap-1.5 font-normal" data-format>
+          <span class="text-foreground">{{ formatLabel(code, edam) }}</span><span v-if="formatLabel(code, edam) !== termId(code)" class="font-mono text-[11px] text-muted-foreground">{{ termId(code) }}</span>
+        </span>
+      </label>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" />A list of items</span>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" />Required</span>
