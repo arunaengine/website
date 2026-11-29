@@ -28,7 +28,7 @@ import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
-import { ApiError, createMount, listHosts, listMounts, readAll, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
+import { ApiError, createMount, getBucketDistribution, listHosts, listMounts, readAll, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
 import { createDeviceCredential, listDeviceCredentials } from '@/lib/deviceApi'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { smbLines, type System } from '@/lib/mounts/commands'
@@ -84,8 +84,10 @@ const group = computed(() => userInfo.value?.groups.find((entry) => entry.group_
 const groupName = computed(() => myGroups.value.find((entry) => entry.id === target.value?.groupId)?.name ?? 'this group')
 const groupWrites = computed(() => Boolean(group.value && writesInGroup(group.value.roles)))
 const bucketAdmin = computed(() => Boolean(group.value && ownRolesWrite(group.value.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.value.group_id}/admin/**`)))
+// The node that holds the bucket says whether it is spread over several nodes; the page may not know yet.
+const spread = ref(false)
 const why = computed(() =>
-  target.value ? blocker({ name: target.value.bucket, distributed: target.value.distributed, locked: target.value.locked, reachable: Boolean(node.value), nodeName: nodeName.value }) : null,
+  target.value ? blocker({ name: target.value.bucket, distributed: target.value.distributed || spread.value, locked: target.value.locked, reachable: Boolean(node.value), nodeName: nodeName.value }) : null,
 )
 const server = computed(() => (node.value ? serverName(node.value.client.baseUrl ?? '', window.location.origin) : ''))
 
@@ -104,9 +106,16 @@ async function load(): Promise<void> {
   keys.value = null
   hosts.value = null
   loadError.value = null
+  spread.value = false
   const at = node.value
   if (!props.open || !target.value || why.value || !at) return
   try {
+    const distributed = await getBucketDistribution(target.value.bucket, at.client).then(
+      () => true,
+      (cause: unknown) => (cause instanceof ApiError && cause.status === 404 ? false : Promise.reject(cause)),
+    )
+    if (mine !== reads) return
+    if (distributed) return void (spread.value = true)
     const [keyList, hostList] = await Promise.all([
       listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token }),
       readAll((cursor) => listHosts(at.client, cursor)),
