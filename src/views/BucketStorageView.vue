@@ -104,6 +104,8 @@ const canAdminGroup = computed(() => isGroupAdmin(group.value, currentUser.value
 // A viewer of the bucket's group reads these settings and changes none of them.
 const writableGroups = useWorkflowGroups()
 const readsOnly = computed(() => Boolean(groupId.value) && writableGroups.groups.value.some((entry) => entry.group_id === groupId.value) && !writableGroups.canWrite(groupId.value))
+// Deleting needs write in the group; a viewer or a person outside the group gets no Delete bucket.
+const mayChange = computed(() => !groupId.value || writableGroups.canWrite(groupId.value))
 // The node of the bucket answers for its settings, so they show for a bucket of any node.
 const backendVisible = computed(() => canAdminGroup.value)
 const placementVisible = computed(() => canAdminGroup.value || isRealmAdmin.value)
@@ -212,7 +214,7 @@ const browserLink = computed(() => ({
           How this bucket is stored could not be read: {{ distribution.error.value }}
         </Notice>
         <!-- A bucket still loading or unreadable is not taken for an ordinary one. -->
-        <details v-if="!readsOnly && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
+        <details v-if="mayChange && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
           <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-destructive">Delete bucket</summary>
           <SetDeleteSection v-if="live" bare :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
           <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" />
@@ -262,7 +264,7 @@ const browserLink = computed(() => ({
           :node-id="nodeId"
           :owner-nodes="ownerNodes"
           :group-id="groupId"
-          :reads-only="readsOnly"
+          :reads-only="!mayChange"
           :focus-sync="typeof route.query.sync === 'string' ? route.query.sync : null"
         />
       </TabsContent>

@@ -112,7 +112,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/lib/utils': Utils,
   '@/components/storage/TransfersTab.vue': moduleDefault(Marker('transfer rows')),
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => !hiddenFeatures.has(key) }) },
-  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
+  '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => writes.on }) },
   '@/composables/useAruna': {
     useAruna: () => ({
       currentUser: ref({ id: 'u-1' }),
@@ -141,6 +141,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
 })
 
 const hiddenFeatures = new Set<string>()
+const writes = { on: true }
 
 async function render(options: { admin?: boolean; realmAdmin?: boolean; stored?: unknown; query?: Record<string, string> } = {}) {
   setView.value = options.stored ?? null
@@ -241,6 +242,16 @@ describe('bucket storage page', () => {
   it('ends the overview with the bucket deletion and opens the access tab', async () => {
     expect(content(await render({ admin: true }))).toContain('bucket deletion')
     expect(content(await render({ query: { tab: 'access' } }))).toContain('public rules')
+  })
+
+  it('offers no bucket deletion to a person who may not write in the bucket group', async () => {
+    writes.on = false
+    try {
+      expect(content(await render({ query: { group: 'g-1' } }))).not.toContain('Delete bucket')
+    } finally {
+      writes.on = true
+    }
+    expect(content(await render({ query: { group: 'g-1' } }))).toContain('Delete bucket')
   })
 
   it('keeps the settings tabs for a bucket hosted elsewhere, since its node answers for them', async () => {
