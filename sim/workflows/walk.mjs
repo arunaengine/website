@@ -167,6 +167,17 @@ try {
     const workflows = (await api(token, `/compute/workflows?group_id=${group.group_id}`)).items
     const named = (name) => workflows.find((entry) => entry.name === name)
     await visit(session, '/app/compute?tab=workflows', `${label}-workflows`)
+    // The simulated node makes its applets, and the workflow one of them starts, on the first applet call.
+    if (label === 'member') await attempt(`${label} reads the applet that starts a workflow`, async () => {
+      await visit(session, '/app/compute?tab=applets', `${label}-applets`)
+      await visit(session, '/app/compute?tab=workflows', `${label}-workflows-again`)
+      await session.page.getByRole('searchbox', { name: 'Search workflows' }).fill('Sort leaf images')
+      const row = session.page.locator('tr[data-workflow-row="Sort leaf images"]')
+      const named = await row.getByText('Someone submits the applet Leaf image upload').waitFor({ timeout: 20_000 }).then(() => true, () => false)
+      const said = (await row.innerText()).replace(/\s+/g, ' ')
+      await shot(session, `${label}-workflows-applet`)
+      step(`${label} reads which applet starts a workflow, by its name`, named && !/applet applet/i.test(said), said.slice(0, 160))
+    })
     await visit(session, `/app/compute/workflows/${named('Read quality').workflow_id}`, `${label}-detail`)
     await visit(session, `/app/compute/workflows/${named('RNA-seq counts').workflow_id}`, `${label}-detail-imported`)
     if (label === 'member') {

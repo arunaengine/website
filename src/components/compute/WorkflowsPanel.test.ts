@@ -64,6 +64,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/hosted': {
     useHostedWorkflows: () => ({ items: hostedItems, failed: hostedFailed, loaded: ref(true), loading: ref(false), acting: ref(''), reload: vi.fn(), change }),
   },
+  '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: (id: string) => (id === 'A1' ? 'Leaf image upload' : null) }, want: vi.fn() }) },
   '@/composables/aruna/effectiveFeatures': { featureAnswer: () => ({ features: features.value }), loadFeatures: vi.fn() },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useListPages': { PAGE_SIZES: [10, 25] },
@@ -116,6 +117,20 @@ describe('the Workflows list', () => {
     expect(() => chip(mounted.root, 'On 2')).not.toThrow()
     expect(() => chip(mounted.root, 'Paused 1')).not.toThrow()
     expect(() => chip(mounted.root, 'Waiting for approval 1')).not.toThrow()
+    mounted.app.unmount()
+  })
+
+  it('names the applet that starts a workflow, and its short ID when the name is not known', async () => {
+    hostedItems.value = [
+      automation('Sort leaves', { spec: spec([{ kind: 'applet_submission', applet_id: 'A1' }]) }),
+      automation('Sort roots', { spec: spec([{ kind: 'applet_submission', applet_id: '01M65S44T1000000000079EDDH' }]) }),
+    ]
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+
+    expect(rows(mounted.root).find((row) => row.includes('Sort leaves'))).toContain('Someone submits the applet Leaf image upload')
+    expect(rows(mounted.root).find((row) => row.includes('Sort roots'))).toContain('Someone submits the applet 01M65S44T1…79EDDH')
+    expect(rows(mounted.root).every((row) => !/applet applet/i.test(row))).toBe(true)
     mounted.app.unmount()
   })
 

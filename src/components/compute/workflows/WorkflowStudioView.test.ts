@@ -216,6 +216,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   },
   '@/composables/useWorkflowLifecycle': Lifecycle,
   '@/composables/useUserDirectory': { useUserDirectory: () => ({ cachedUser: () => null, resolveUsers: async () => [] }) },
+  '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: () => null }, want: async () => {} }) },
   '@/lib/api/automations': AutomationApi,
   '@/lib/automations/flow': Flow,
   '@/lib/automations/plan': Plan,

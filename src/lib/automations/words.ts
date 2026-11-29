@@ -79,7 +79,8 @@ const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 const plural = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`
 const shortId = (id: string) => truncateMiddle(id, 10, 6)
 const workflowName = (id: string, names: Names) => names.workflow?.(id) || `Workflow ${shortId(id)}`
-const appletName = (id: string, names: Names) => names.applet?.(id) || `Applet ${shortId(id)}`
+// Every sentence says "the applet" before it, so the fallback is the short ID alone.
+const appletName = (id: string, names: Names) => names.applet?.(id) || shortId(id)
 
 /** The short name of a time zone at a moment, such as CET or CEST; the zone itself when unknown. */
 export function zoneName(zone: string, at: Date): string {

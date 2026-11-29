@@ -23,6 +23,7 @@ import WorkflowActions from '@/components/compute/starts/WorkflowActions.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { useGroupCatalog } from '@/components/compute/starts/catalog'
 import { useHostedWorkflows, type HostedChange } from '@/components/compute/starts/hosted'
+import { useStartNames } from '@/components/compute/starts/names'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { PAGE_SIZES } from '@/composables/useListPages'
@@ -56,6 +57,7 @@ const grouped = computed(() => scope.value === 'group')
 const whole = useGroupCatalog(groupId, () => grouped.value)
 const hosted = useHostedWorkflows(groupId)
 const { access, features } = useStartAccess()
+const { names } = useStartNames()
 watch(() => props.refreshRevision, () => {
   void catalog.reload()
   void whole.reload()
@@ -136,7 +138,7 @@ function rowOf(workflow: WorkflowSummary & { automation_id?: string | null }): L
 }
 function startsWhen(row: ListRow): string[] {
   const triggers = row.automation ? row.automation.spec.triggers : row.state ? [{ kind: 'manual' as const }] : []
-  return triggers.map((trigger) => triggerSummary(trigger, now))
+  return triggers.map((trigger) => triggerSummary(trigger, now, { applet: names.applet }))
 }
 function rowNote(row: ListRow): string | null {
   if (!row.automation) return row.workflow?.description || null

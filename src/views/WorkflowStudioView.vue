@@ -40,6 +40,7 @@ import ToolExtractDialog from '@/components/compute/workflows/ToolExtractDialog.
 import ToolPalette from '@/components/compute/workflows/ToolPalette.vue'
 import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
+import { useStartNames } from '@/components/compute/starts/names'
 import { flowGraph, flowHeights, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
@@ -83,6 +84,7 @@ const groups = useWorkflowGroups()
 const { isRealmAdmin, userInfo, sessionEpoch } = useAruna()
 const { realmId } = useRealm()
 const users = useUserDirectory()
+const { names: startNames } = useStartNames()
 const param = (key: string) => (typeof route.params[key] === 'string' ? (route.params[key] as string) : null)
 const query = (key: string) => (typeof route.query[key] === 'string' && route.query[key] ? (route.query[key] as string) : null)
 const workflowId = () => param('workflowId')
@@ -133,6 +135,7 @@ let clock: ReturnType<typeof setInterval> | undefined
 const names = computed(() => ({
   workflow: (id: string) => (id === studio.workflow.value?.workflow_id ? studio.name.value : choices.workflowName(id)),
   person: (id: string) => users.cachedUser(id)?.name ?? null,
+  applet: startNames.applet,
 }))
 watch(stored, (found) => {
   const people = [found?.pending?.requested_by, found?.approved_by].filter((id): id is string => Boolean(id))

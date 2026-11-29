@@ -19,6 +19,8 @@ describe('trigger and condition lines', () => {
     expect(triggerSummary({ kind: 'run_finished', workflow_id: 'w1', status: 'failed' }, winter, names)).toBe('The workflow RNA-seq QC fails a run')
     expect(triggerSummary({ kind: 'run_finished', workflow_id: '01K8W3A0000000000000000000' }, winter)).toMatch(/^The workflow Workflow 01K8W3A000…/)
     expect(triggerSummary({ kind: 'applet_submission' }, winter)).toBe('Someone submits an applet that starts this workflow')
+    expect(triggerSummary({ kind: 'applet_submission', applet_id: '01M65S44T1000000000079EDDH' }, winter, names)).toBe('Someone submits the applet Sample intake')
+    expect(triggerSummary({ kind: 'applet_submission', applet_id: '01M65S44T1000000000079EDDH' }, winter)).toBe('Someone submits the applet 01M65S44T1…79EDDH')
   })
 
   it('says days and conditions as the Studio shows them', () => {
