@@ -86,6 +86,10 @@ function sample(pickedSnapshot?: string) {
   void details.inspect(source.value === 'snapshot' ? { snapshotId: snapshotId.value } : source.value === 'release' ? { release: release.value.trim() } : {})
 }
 
+// A table opened again is read again, as tools may have committed to it meanwhile.
+watch(() => props.open, (open) => {
+  if (open && details.loaded.value) void details.reload()
+})
 watch(() => [props.open, props.target], () => {
   page.value = 1
   source.value = 'current'

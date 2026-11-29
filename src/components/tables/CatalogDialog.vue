@@ -63,9 +63,10 @@ catalog = RestCatalog("aruna", **{
     {
       name: 'DuckDB',
       code: `INSTALL iceberg; LOAD iceberg;
+CREATE SECRET aruna_catalog (TYPE iceberg, TOKEN '<bearer token>');
 CREATE SECRET aruna_s3 (TYPE s3, KEY_ID '<access key>', SECRET '<secret key>',
   ENDPOINT '${host}', URL_STYLE 'path', REGION 'us-east-1'${s3.startsWith('http://') ? ', USE_SSL false' : ''});
-ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', TOKEN '<bearer token>');`,
+ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_catalog);`,
     },
     {
       name: 'Spark',
