@@ -219,7 +219,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <div v-else class="surface overflow-hidden">
           <div v-if="many" class="border-b border-border px-4 py-2.5"><FilterChips v-model="chip" :options="chips" aria-label="Filter runs by state" @update:model-value="page = 1" /></div>
           <table class="data-table data-table-tall">
-            <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden whitespace-nowrap text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               <tr v-for="run in pageRuns" :key="run.id" :data-run="run.id">
                 <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Play" :tone="run.state === 'cancelled' ? 'muted' : 'royal'" label="Run" /></td>
