@@ -119,8 +119,8 @@ const access = computed<Access>(() => {
 const stored = computed(() => studio.automation.value)
 const removed = computed(() => stored.value?.lifecycle === 'removed')
 /** The outer level shows once the feature is on, or for a workflow that already starts by itself. */
-const showOuter = computed(() => automationsFeature.value === 'on' || Boolean(stored.value))
-const outerEditable = computed(() => canWrite.value && automationsFeature.value === 'on' && !removed.value)
+const showOuter = computed(() => (automationsFeature.value === 'on' || Boolean(stored.value)) && !studio.startsUnread.value)
+const outerEditable = computed(() => canWrite.value && automationsFeature.value === 'on' && !removed.value && !studio.startsUnread.value)
 const now = ref(new Date())
 let clock: ReturnType<typeof setInterval> | undefined
 const names = computed(() => ({
@@ -646,6 +646,7 @@ const runTarget = computed(() => (studio.workflow.value && !studio.dirty.value &
         <Notice v-else-if="featureOff" tone="warning" data-feature-off>
           {{ featureText('automations', offReason) }} Workflows still run with Run; triggers, conditions and steps after the tools are not available here.
         </Notice>
+        <Notice v-else-if="studio.startsUnread.value" tone="info" data-starts-unread>This workflow starts by itself in its group. You cannot read its triggers, conditions and steps; you see its tools.</Notice>
         <Notice v-else-if="stored && !canWrite" tone="info">You may only read workflows of {{ groupName || 'this group' }}.</Notice>
         <Notice v-else-if="stored && waitingFor(stored)" tone="warning" data-waiting>
           {{ waitingFor(stored) === 'change' ? 'A change waits for approval. You see the changed version; the approved one keeps working.' : 'It waits for approval and starts nothing before a group admin approves it.' }}

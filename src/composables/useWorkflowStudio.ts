@@ -227,6 +227,8 @@ export function useWorkflowStudio(options: StudioOptions) {
   const refusal = shallowRef<AutomationRefusal | null>(null)
   const unconfirmed = ref(false)
   const copiedFrom = ref<string | null>(null)
+  /** The workflow starts by itself, but this person cannot read how; its outer level is unknown. */
+  const startsUnread = ref(false)
   const workflow = shallowRef<WorkflowSummary | null>(null)
   const baseVersion = ref<string | null>(null)
   const loadState = ref<'loading' | 'ready' | 'error'>('loading')
@@ -543,11 +545,13 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   // The automation of a workflow: its host from the address, or the realm node whose list holds it.
-  async function readAutomation(automationId: string, groupId: string | null, workflowId: string | null, epoch: number): Promise<Automation> {
+  // Null when no node lists it for this person, such as a reader of a public workflow of another group.
+  async function readAutomation(automationId: string, groupId: string | null, workflowId: string | null, epoch: number): Promise<Automation | null> {
     let node = options.node?.() ?? null
     if (!node && groupId && workflowId) {
       const nodes = (realmInfo.value?.nodes ?? []).map((entry) => entry.node_id)
       node = await findHost(groupId, workflowId, automationId, nodes, epoch)
+      if (!node) return null
     }
     const found = await getAutomation(automationId, await nodeClientReady(node, epoch))
     host.value = found.host_node || node
@@ -593,6 +597,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     pinned.value = null
     baseVersion.value = null
     copiedFrom.value = null
+    startsUnread.value = false
     language.value = 'uwe'
     const fresh = blankModel('workflow')
     name.value = ''
@@ -612,6 +617,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       const linked = automationId ?? summary?.automation_id ?? null
       const found = linked ? await readAutomation(linked, summary?.group_id ?? null, workflowId, epoch) : null
       if (!current()) return
+      startsUnread.value = Boolean(linked) && !found
       if (!summary && found?.workflow_id) summary = await getWorkflow(found.workflow_id, client)
       if (!current()) return
       const own = summary?.workflow_id ?? null
@@ -889,6 +895,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     refusal,
     unconfirmed,
     copiedFrom,
+    startsUnread,
     hasTools,
     startsItself,
     toolsDirty,

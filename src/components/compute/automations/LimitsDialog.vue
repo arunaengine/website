@@ -99,11 +99,11 @@ function apply() {
             <label :for="`limit-${field.key}`">{{ field.label }}</label>
             <div class="flex items-center gap-2">
               <Input :id="`limit-${field.key}`" type="number" min="0" :placeholder="field.key === 'cpu_cores' || field.key === 'ram_bytes' || field.key === 'walltime_ms' ? 'No limit' : 'Default'" :model-value="shown(field)" @update:model-value="(value: string | number) => setValue(field, value)" />
-              <span v-if="field.unit === 'count' && field.noun" class="text-xs font-normal text-muted-foreground">{{ field.noun }}</span>
+              <span v-if="field.unit === 'count' && field.noun" class="whitespace-nowrap text-xs font-normal text-muted-foreground">{{ field.noun }}</span>
               <Select v-else-if="field.unit === 'bytes'" class="w-24" :model-value="String(unitOf(field))" :options="BYTE_UNITS" :aria-label="`Unit of ${field.label}`" @update:model-value="(value: string) => setUnit(field, value)" />
               <Select v-else-if="field.unit === 'time'" class="w-28" :model-value="String(unitOf(field))" :options="TIME_UNITS" :aria-label="`Unit of ${field.label}`" @update:model-value="(value: string) => setUnit(field, value)" />
             </div>
-            <p class="font-normal text-muted-foreground">{{ limitHelp(field, effective) }}<template v-if="field.note"> {{ field.note }}</template></p>
+            <p class="font-normal text-muted-foreground">{{ [limitHelp(field, effective), field.note].filter(Boolean).join(' ') }}</p>
           </div>
         </div>
       </section>
