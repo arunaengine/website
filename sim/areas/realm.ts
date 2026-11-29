@@ -31,7 +31,7 @@ export const realmRoutes: Record<string, Handler> = {
   'GET /system/realm/features/effective': (context) => json(effective(context)),
   'GET /system/realm/features': (context) => (realmAdmin(context), json({ features: settings(context.state).features })),
   'PUT /system/realm/features': putFeatures,
-  'GET /system/realm/portal-features': (context) => (signedIn(context), json({ features: settings(context.state).portal } satisfies PortalFeaturesResponse)),
+  'GET /system/realm/portal-features': (context) => (signedIn(context), json({ features: portalView(context.state) } satisfies PortalFeaturesResponse)),
   'PUT /system/realm/portal-features': putPortalFeatures,
   'PUT /system/realm/quota': putQuota,
   'PUT /system/realm/merge-coordinator': putCoordinator,
@@ -262,22 +262,38 @@ function usage(context: Context): UsageResponse {
 function effective(context: Context): EffectiveFeatures {
   const person = signedIn(context)
   const groupId = context.url.searchParams.get('group_id')
-  if (groupId) context.state.requireMember(person, context.state.group(groupId))
+  // The node lets a member of the group or a realm admin read a group's features.
+  if (groupId && !person.realmAdmin) context.state.requireMember(person, context.state.group(groupId))
   const features: Record<string, FeatureState> = {}
   for (const key of FEATURE_KEYS) features[key] = featureState(context.state, key, groupId)
   return { node_id: context.node.id, group_id: groupId, features }
 }
 
-/** A feature in effect for a group or the realm; automations need workflows (features.rs). */
+// Feature::parent of features.rs; a child is off while the feature it needs is off.
+const PARENT: Partial<Record<FeatureKey, FeatureKey>> = { workflows: 'runs', notebooks: 'runs', automations: 'workflows' }
+
+/** A feature in effect for a group or the realm, as resolve in features.rs. Unlike the node, every key starts on. */
 export function featureState(state: SimState, key: FeatureKey, groupId: string | null): FeatureState {
-  const setting = settings(state).features[key]
-  if (setting?.mode === 'forced_off') return { state: 'off', reason: 'realm' }
-  if (setting && groupId && groupId in setting.groups) return dependent(state, key, groupId, setting.groups[groupId] ? 'on' : 'off', 'group')
-  if (setting) return dependent(state, key, groupId, setting.default ? 'on' : 'off', 'realm')
-  return key === 'federation' ? { state: 'off', reason: 'default' } : dependent(state, key, groupId, 'on', 'default')
+  const own = ownState(state, key, groupId)
+  const parent = PARENT[key]
+  if (parent && own.state === 'on' && featureState(state, parent, groupId).state === 'off') return { state: 'off', reason: 'dependency', dependency: parent }
+  return own
 }
 
-function dependent(state: SimState, key: FeatureKey, groupId: string | null, own: 'on' | 'off', reason: FeatureState['reason']): FeatureState {
-  if (key === 'automations' && own === 'on' && featureState(state, 'workflows', groupId).state === 'off') return { state: 'off', reason: 'dependency', dependency: 'workflows' }
-  return { state: own, reason }
+function ownState(state: SimState, key: FeatureKey, groupId: string | null): FeatureState {
+  const setting = settings(state).features[key]
+  if (setting?.mode === 'forced_off') return { state: 'off', reason: 'realm' }
+  if (setting && groupId && groupId in setting.groups) return { state: setting.groups[groupId] ? 'on' : 'off', reason: 'group' }
+  if (setting) return { state: setting.default ? 'on' : 'off', reason: 'realm' }
+  // A realm without a `runs` entry follows the older portal default `compute`.
+  const compute = settings(state).portal.compute
+  if (key === 'runs' && typeof compute === 'boolean') return { state: compute ? 'on' : 'off', reason: 'realm' }
+  return { state: 'on', reason: 'default' }
+}
+
+/** The older flat map with `compute` read from the realm setting of `runs`, as portal.rs answers. */
+function portalView(state: SimState): Record<string, boolean> {
+  const { features, portal } = settings(state)
+  const runs = features.runs
+  return runs ? { ...portal, compute: runs.mode === 'scoped' && runs.default } : portal
 }

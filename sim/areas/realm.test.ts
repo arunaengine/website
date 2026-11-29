@@ -20,6 +20,25 @@ describe('feature policy', () => {
     expect((await body(call(sim, '/system/realm/features', { token: tokenOf(sim, 'Maria Keller') }))).features).toEqual({})
   })
 
+  it('turns dependents off with the feature they need', async () => {
+    const sim = simulation()
+    const admin = tokenOf(sim, 'Maria Keller')
+    const soil = groupId(sim, 'Soil microbiome')
+    await call(sim, '/system/realm/portal-features', { method: 'PUT', token: admin, body: JSON.stringify({ features: { compute: false } }) })
+    const legacy = await body(call(sim, '/system/realm/features/effective', { token: tokenOf(sim, 'Tom Becker') }))
+    expect(legacy.features.runs).toEqual({ state: 'off', reason: 'realm' })
+    expect(legacy.features.automations).toEqual({ state: 'off', reason: 'dependency', dependency: 'workflows' })
+    const policy = { features: { runs: { mode: 'scoped', default: true, groups: {} }, workflows: { mode: 'scoped', default: true, groups: { [soil]: false } } } }
+    await call(sim, '/system/realm/features', { method: 'PUT', token: admin, body: JSON.stringify(policy) })
+    expect((await body(call(sim, '/system/realm/portal-features', { token: admin }))).features.compute).toBe(true)
+    // A realm admin reads a group without being a member of it; another member is refused.
+    const forSoil = await body(call(sim, `/system/realm/features/effective?group_id=${soil}`, { token: admin }))
+    expect(forSoil.features.workflows).toEqual({ state: 'off', reason: 'group' })
+    expect(forSoil.features.notebooks).toEqual({ state: 'on', reason: 'default' })
+    expect(forSoil.features.automations).toEqual({ state: 'off', reason: 'dependency', dependency: 'workflows' })
+    expect((await call(sim, `/system/realm/features/effective?group_id=${soil}`, { token: tokenOf(sim, 'Lena Fischer') })).status).toBe(403)
+  })
+
   it('keeps the portal switches for every member to read', async () => {
     const sim = simulation()
     await call(sim, '/system/realm/portal-features', { method: 'PUT', token: tokenOf(sim, 'Maria Keller'), body: JSON.stringify({ features: { applets: false } }) })
