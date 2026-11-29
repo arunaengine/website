@@ -27,6 +27,7 @@ import PublicAccessDialog from '@/components/data/PublicAccessDialog.vue'
 import ObjectRulesEditor from '@/components/storage/ObjectRulesEditor.vue'
 import PolicyColumn from '@/components/storage/PolicyColumn.vue'
 import PreviewBody from '@/components/preview/PreviewBody.vue'
+import FileInspect from '@/components/tables/FileInspect.vue'
 import { endpointForNode, localNodeId, nodeApiBaseReady } from '@/composables/s3/endpoints'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -40,6 +41,7 @@ import { ApiError, apiRequest, type OriginResponse } from '@/lib/api'
 import { exactFileBacklinkPreflight } from '@/lib/backlinks'
 import { fileChecksums, type FileChecksum } from '@/lib/checksums'
 import { identifierUrl } from '@/lib/databases'
+import { tabularFormat } from '@/lib/api/tables'
 import { versionObjectId, type DrsObjectResponse } from '@/lib/contentIdentity'
 import { publicUrl, type PublicTarget } from '@/lib/publicAccess'
 import { arnLocationLabel, parseArunaArn } from '@/lib/sync'
@@ -110,7 +112,9 @@ const currentVersion = computed(() => pinnedVersion.value ?? head.value?.version
 // Preview is a mode of this dialog, not a tab: it fills the frame under the
 // same header, and the tabs are one click away.
 const previewMode = computed(() => props.tab === 'preview' && !props.folder)
-const detailsTab = computed(() => (previewMode.value ? 'general' : props.tab))
+// A Parquet, Arrow IPC, CSV, TSV or JSON Lines file shows its schema and rows in its own tab.
+const tabular = computed(() => !props.folder && tabularFormat(props.objectKey) !== null)
+const detailsTab = computed(() => (previewMode.value || (props.tab === 'table' && !tabular.value) ? 'general' : props.tab))
 const notebookLink = computed(() => !remote.value && !pinnedVersion.value && props.groupId &&
   isNotebookKey(props.objectKey) && featureEnabled('tes') && shown('notebooks')
   ? { name: 'notebook', params: { bucketId: props.bucket, key: props.objectKey }, query: { group: props.groupId } }
@@ -400,6 +404,7 @@ const generalItems = computed<Detail[]>(() => [
         <TabsTrigger value="general">General</TabsTrigger>
         <TabsTrigger value="versions">Versions</TabsTrigger>
         <TabsTrigger value="storage">Storage</TabsTrigger>
+        <TabsTrigger v-if="tabular" value="table">Table</TabsTrigger>
       </TabsList>
 
       <TabsContent value="general" class="surface p-4">
@@ -527,6 +532,17 @@ const generalItems = computed<Detail[]>(() => [
           @delete="(request: DeleteRequest) => emit('delete', request)"
           @preview="previewVersion"
           @changed="emit('changed')"
+        />
+      </TabsContent>
+
+      <TabsContent v-if="tabular" value="table" class="surface p-4">
+        <FileInspect
+          :active="props.open && props.tab === 'table'"
+          :bucket="props.bucket"
+          :object-key="props.objectKey"
+          :node-id="props.nodeId"
+          :group-id="props.groupId"
+          :version-id="pinnedVersion"
         />
       </TabsContent>
 

@@ -1,0 +1,142 @@
+<script setup lang="ts">
+// The schema, statistics and first rows of one Parquet, Arrow IPC, CSV, TSV or JSON Lines file,
+// read by a query worker on the node that holds the bucket. Parquet files also name their row
+// groups with each column's range. A query opened here names the file as its table.
+import { computed, ref, watch } from 'vue'
+import Button from '@/components/ui/Button.vue'
+import DetailList from '@/components/ui/DetailList.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import RefusalNote from '@/components/ui/RefusalNote.vue'
+import Spinner from '@/components/ui/Spinner.vue'
+import ResultGrid from '@/components/tables/ResultGrid.vue'
+import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
+import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { guard } from '@/composables/useTableExplorer'
+import { failureText } from '@/lib/api/client'
+import { inspectObject, type InspectReport } from '@/lib/api/tables'
+import { formatCount } from '@/lib/formatCount'
+import { formatBytes } from '@/lib/utils'
+import { SquareTerminal } from '@lucide/vue'
+
+const props = defineProps<{ active: boolean; bucket: string; objectKey: string; nodeId?: string | null; groupId: string | null; versionId?: string | null }>()
+
+const report = ref<InspectReport | null>(null)
+const error = ref<string | null>(null)
+const start = guard(() => `${props.bucket}|${props.objectKey}|${props.nodeId ?? ''}|${props.versionId ?? ''}`)
+// The answer read for one file version; a reopened tab shows it again without asking.
+let readFor = ''
+
+async function load() {
+  const current = start()
+  const scope = `${sessionEpoch.value}|${props.bucket}|${props.objectKey}|${props.nodeId ?? ''}|${props.versionId ?? ''}`
+  if (scope === readFor && report.value) return
+  report.value = null
+  error.value = null
+  try {
+    const client = await nodeClientReady(props.nodeId)
+    const answer = await inspectObject(props.bucket, { key: props.objectKey, versionId: props.versionId }, client)
+    if (!current()) return
+    report.value = answer
+    readFor = scope
+  } catch (cause) {
+    if (current()) error.value = failureText(cause)
+  }
+}
+watch(() => [props.active, props.bucket, props.objectKey, props.nodeId, props.versionId, sessionEpoch.value], () => {
+  if (props.active) void load()
+}, { immediate: true })
+
+const facts = computed(() => {
+  const answer = report.value
+  if (!answer) return []
+  return [
+    { label: 'Format', value: answer.format },
+    { label: 'Compression', value: answer.compression },
+    // Only Parquet files know their row count without a full read.
+    ...(answer.row_count !== null && answer.row_count !== undefined ? [{ label: 'Rows', value: formatCount(answer.row_count) }] : []),
+    ...(answer.row_groups.length ? [{ label: 'Row groups', value: formatCount(answer.row_groups.length) }] : []),
+  ]
+})
+const columns = computed(() => report.value?.columns ?? [])
+
+// One line per row group and column, paged as every long list is.
+const ranges = computed(() => (report.value?.row_groups ?? []).flatMap((group, index) =>
+  group.columns.map((column) => ({ group: index + 1, rows: group.rows, bytes: group.bytes, ...column }))))
+const page = ref(1)
+const pageSize = ref(10)
+watch(report, () => (page.value = 1))
+const shownRanges = computed(() => ranges.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+
+const queryOpen = ref(false)
+const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, version_id: props.versionId ?? null } }))
+</script>
+
+<template>
+  <div class="space-y-4">
+    <Spinner v-if="!report && !error" show-label label="Reading the file in a query worker…" />
+    <RefusalNote v-else-if="error" :message="error" />
+    <template v-else-if="report">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <DetailList :items="facts" class="min-w-0 flex-1" />
+        <Button variant="outline" size="sm" @click="queryOpen = true"><SquareTerminal class="h-4 w-4" /> Query this file</Button>
+      </div>
+
+      <section class="min-w-0">
+        <h3 class="type-label mb-1.5">Columns</h3>
+        <div class="overflow-x-auto rounded-md border border-border">
+          <table class="w-full text-left text-xs" aria-label="Columns">
+            <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+              <tr><th scope="col" class="px-3 py-2 font-medium">Name</th><th scope="col" class="px-3 py-2 font-medium">Type</th><th scope="col" class="px-3 py-2 font-medium">May be empty</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="column in columns" :key="column.name" class="border-b border-border-subtle last:border-0">
+                <td class="px-3 py-1.5 font-mono text-foreground">{{ column.name }}</td>
+                <td class="px-3 py-1.5 font-mono">{{ column.data_type }}</td>
+                <td class="px-3 py-1.5">{{ column.nullable ? 'Yes' : 'No' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section v-if="ranges.length" class="min-w-0">
+        <h3 class="type-label mb-1.5">Row group statistics</h3>
+        <div class="rounded-md border border-border">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs" aria-label="Row group statistics">
+              <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                <tr>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Group</th>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Rows</th>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Size</th>
+                  <th scope="col" class="px-3 py-2 font-medium">Column</th>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Empty values</th>
+                  <th scope="col" class="px-3 py-2 font-medium">Smallest</th>
+                  <th scope="col" class="px-3 py-2 font-medium">Largest</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="range in shownRanges" :key="`${range.group}-${range.column}`" class="border-b border-border-subtle last:border-0">
+                  <td class="px-3 py-1.5 text-right tabular-nums">{{ range.group }}</td>
+                  <td class="px-3 py-1.5 text-right tabular-nums">{{ formatCount(range.rows) }}</td>
+                  <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{{ formatBytes(range.bytes) }}</td>
+                  <td class="px-3 py-1.5 font-mono text-foreground">{{ range.column }}</td>
+                  <td class="px-3 py-1.5 text-right tabular-nums">{{ range.null_count === null || range.null_count === undefined ? 'Not recorded' : formatCount(range.null_count) }}</td>
+                  <td class="max-w-[12rem] truncate px-3 py-1.5 font-mono" :title="range.min ?? ''">{{ range.min ?? 'Not recorded' }}</td>
+                  <td class="max-w-[12rem] truncate px-3 py-1.5 font-mono" :title="range.max ?? ''">{{ range.max ?? 'Not recorded' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ListPager v-if="ranges.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="ranges.length" class="border-t border-border" />
+        </div>
+      </section>
+
+      <section class="min-w-0">
+        <h3 class="type-label mb-1.5">First rows</h3>
+        <ResultGrid :columns="columns" :rows="report.rows" label="First rows" />
+      </section>
+    </template>
+  </div>
+  <SqlQueryDialog v-model:open="queryOpen" :bucket="bucket" :node-id="nodeId ?? null" :group-id="groupId" :seed="seed" />
+</template>

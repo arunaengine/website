@@ -1273,7 +1273,7 @@ export function useDataManager() {
 
   // The open file and its tab live in the route (`?object=&tab=`), so a details
   // view is a link a person can share or reload into.
-  const DETAIL_TABS = ['general', 'preview', 'versions', 'storage'] as const
+  const DETAIL_TABS = ['general', 'preview', 'versions', 'storage', 'table'] as const
   const detailsKey = computed(() => routeString(route.query.object))
   const detailsTab = computed(() => {
     const value = routeString(route.query.tab)

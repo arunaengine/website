@@ -11,6 +11,7 @@ import * as SyncLib from '@/lib/sync'
 import * as ChecksumsLib from '@/lib/checksums'
 import * as ContentIdentity from '@/lib/contentIdentity'
 import * as DatabasesLib from '@/lib/databases'
+import * as TablesLib from '@/lib/api/tables'
 import {
   button,
   click,
@@ -104,6 +105,11 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   '@/components/data/PublicAccessDialog.vue': moduleDefault(defineComponent({ props: { open: Boolean }, setup: (props) => () => (props.open ? h('section', 'public access dialog') : null) })),
   '@/components/storage/ObjectRulesEditor.vue': moduleDefault(Marker('edit rules for this file')),
   '@/components/storage/PolicyColumn.vue': moduleDefault(Marker('rules this file carries')),
+  '@/components/tables/FileInspect.vue': moduleDefault(defineComponent({
+    props: { active: Boolean, bucket: String, objectKey: String, nodeId: String, versionId: String },
+    setup: (props) => () => h('section', `table of ${props.bucket}/${props.objectKey} on ${props.nodeId}${props.active ? ', read' : ''}`),
+  })),
+  '@/lib/api/tables': TablesLib,
   '@/components/preview/PreviewBody.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('section', [slots.actions?.(), 'preview']) })),
   '@/composables/useS3': {
     useS3: () => ({ headObject, hasActiveKey }),
@@ -573,5 +579,22 @@ describe('file details shared state and syncs', () => {
   it('has no sync section without a covering sync', async () => {
     const { root } = await mount('general')
     expect(content(root)).not.toContain('Manage syncs')
+  })
+})
+
+describe('file details table tab', () => {
+  it('reads a tabular file on the node that holds the bucket', async () => {
+    const { root } = await mount('table', { objectKey: 'runs/samples.csv.gz', name: 'samples.csv.gz', nodeId: 'node-2' })
+
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node) === 'Table')).toBe(true)
+    expect(content(root)).toContain('table of reef-survey/runs/samples.csv.gz on node-2, read')
+  })
+
+  it('offers no table tab for another file and opens its general details instead', async () => {
+    const { root } = await mount('table', { objectKey: 'raw/reads.fastq' })
+
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node) === 'Table')).toBe(false)
+    expect(content(root)).not.toContain('table of')
+    expect(content(root)).toContain('referencing datasets')
   })
 })
