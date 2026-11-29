@@ -430,6 +430,53 @@ async function oneWorkflow(session, world) {
 }
 parts.push(['the runs of one workflow', oneWorkflow, 'jonas'])
 
+// Long names stay readable and the tables of a run stay inside their frame, at each width.
+async function fitNames(session, world, token) {
+  const { page } = session
+  const { width } = page.viewportSize()
+  const ends = (selector, named = false) => page.locator(selector).evaluateAll((all, named) => all.map((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el.lastChild)
+    const end = el.lastChild.textContent
+    const whole = !named || end.includes(el.title.split('/').pop())
+    return end.length > 3 && whole && el.title.endsWith(end) && range.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1 ? '' : el.title
+  }), named)
+  await go(session, '/app/compute?tab=monitor#monitor-runs')
+  await page.locator('#monitor-runs tbody tr').filter({ hasText: 'Tool run' }).first().getByRole('link').first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await session.settle()
+  await dialog.locator('details').evaluateAll((all) => all.forEach((el) => (el.open = true)))
+  await dialog.locator('[data-output-table] tbody tr').first().waitFor()
+  const over = await dialog.locator('[data-output-table], section[data-tutorial="run-executors"] > div').evaluateAll((all) => all.map((el) => el.querySelector('table').scrollWidth - el.clientWidth))
+  step(`Jonas at ${width} px: the outputs and Execution tables of a tool run fit its dialog`, over.length === 2 && over.every((value) => value <= 1), JSON.stringify(over))
+  await page.keyboard.press('Escape')
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const failed = runs.find((run) => run.state === 'failed' && run.workflow_name === 'RNA-seq counts')
+  await go(session, `/app/compute/workflow-runs/${failed.run_id}?node=${failed.node_id}`)
+  const sizes = await page.locator('[data-placement-node] > span').first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el.closest('section')).fontSize])
+  step(`Jonas at ${width} px: the node under Placement has the size of the other values of the run`, sizes[0] === sizes[1], JSON.stringify(sizes))
+  if (width > 400) return
+  await page.getByRole('tab', { name: 'Timeline' }).click()
+  await page.locator('[data-path-task]').first().waitFor()
+  const names = await ends('[data-path-task]')
+  step('Jonas at 390 px: each task of the critical path keeps the end of its name in view', names.length > 0 && names.every((name) => !name), JSON.stringify(names))
+  await go(session, `/app/compute/workflows/${world.quality.workflow_id}/run`)
+  await page.getByRole('button', { name: 'Browse data' }).first().click()
+  const browse = page.getByRole('dialog')
+  await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
+  await session.settle()
+  await browse.getByRole('button', { name: 'raw/' }).click()
+  await session.settle()
+  await browse.locator('[data-pick-reads]').click()
+  await browse.getByRole('button', { name: /^Add \d+ selected$/ }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' }).catch(() => {})
+  await session.settle()
+  const files = await ends('main li span[title^="s3://"]', true)
+  step('Jonas at 390 px: each chosen file keeps its file name in view', files.length > 0 && files.every((name) => !name), JSON.stringify(files))
+}
+for (const view of [{ width: 1440, height: 1200 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) parts.push([`long names at ${view.width} px`, fitNames, { person: 'Jonas Weber', view }])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
