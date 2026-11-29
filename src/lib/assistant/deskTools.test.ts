@@ -92,7 +92,7 @@ describe('Desk tools', () => {
     const result = await call(bridge, approval.value, 'propose_desk_element', { kind: 'number', expression: "count() from runs where state = 'Canceled'", title: 'Canceled runs' })
     expect(approval.asked[0]!.title).toBe('Add a Number to the Desk')
     expect(approval.asked[0]!.changes).toContain('It shows: Number of your runs and workflow runs in Plant genomics whose state is Canceled')
-    expect(approval.asked[0]!.changes).toContain('Place: Row 1, column 17, 16 by 6')
+    expect(approval.asked[0]!.changes).toContain('Place: 16 steps from the left, at the top, 16 steps wide and 6 high')
     expect(result.applied).toEqual(approval.asked[0]!.changes)
     expect(state.layout.windows.at(-1)).toMatchObject({ kind: 'number', title: 'Canceled runs', x: 16, y: 0, settings: { expr: "count() from runs\nwhere state = 'Canceled'" } })
     expect(state.remembered).toEqual([true])

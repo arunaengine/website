@@ -61,7 +61,12 @@ export function elementWords(kind: WindowKind, settings: Record<string, unknown>
   return { shows, source: place.type === 'unknown' ? null : naming.label, problem, expression: printExpression(model) }
 }
 
-const placeWords = (spec: WindowSpec) => `Row ${spec.y + 1}, column ${spec.x + 1}, ${spec.w} by ${spec.h}`
+// In the steps the Desk moves a window by, from its top left corner.
+const placeWords = (spec: WindowSpec) => {
+  const across = spec.x ? `${spec.x} ${spec.x === 1 ? 'step' : 'steps'} from the left` : 'at the left edge'
+  const down = spec.y ? `${spec.y} from the top` : 'at the top'
+  return `${across}, ${down}, ${spec.w} steps wide and ${spec.h} high`.replace(/^./, (first) => first.toUpperCase())
+}
 
 /** Every place a window fills, in words. A place it leaves open is absent. */
 export function placesOf(spec: WindowSpec, names: DeskNames): Partial<Record<Place, string>> {
