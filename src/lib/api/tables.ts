@@ -308,11 +308,12 @@ export function createTableBucket(groupId: string, name: string, client: ApiClie
  */
 export function catalogBase(client: ApiClientOptions): string {
   const base = client.baseUrl || '/api/v1'
-  const absolute = /^[a-z][a-z0-9+.-]*:/i.test(base)
+  // Only a path of this origin stays relative; a protocol-relative base names its own host.
+  const relative = base.startsWith('/') && !base.startsWith('//')
   const url = new URL(base, window.location.origin)
   const path = url.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '')
   const catalog = /\/api\/v1$/.test(path) ? path.replace(/\/api\/v1$/, '/iceberg/v1') : '/iceberg/v1'
-  return absolute ? `${url.origin}${catalog}` : catalog
+  return relative ? catalog : `${url.origin}${catalog}`
 }
 
 // The catalog answers `{ error: { message, type, code } }`; its message is what the reader needs.

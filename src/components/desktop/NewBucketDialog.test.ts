@@ -229,6 +229,14 @@ describe('a new bucket in the desktop', () => {
     mounted.app.unmount()
   })
 
+  it('says what it creates in plain text, with no icon glued in front', async () => {
+    const mounted = await mountNamed()
+    const line = element(mounted.root, (node) => node.props['data-testid'] === 'new-bucket-summary')
+
+    expect(nodes(line).some((node) => node.tag === 'i')).toBe(false)
+    mounted.app.unmount()
+  })
+
   it('keeps a table bucket off this computer', async () => {
     const mounted = await mountNamed()
     await (input(mounted.root, 'aria-label', 'This computer').props.onChange as () => void)()

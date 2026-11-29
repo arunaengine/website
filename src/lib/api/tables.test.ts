@@ -69,6 +69,8 @@ describe('catalog requests', () => {
     // A path prefix in front of /api/v1 stays in front of the catalog, also with stray slashes.
     expect(catalogBase({ baseUrl: 'https://proxy.test/node2/api/v1//' })).toBe('https://proxy.test/node2/iceberg/v1')
     expect(catalogBase({ baseUrl: '/node2//api/v1' })).toBe('/node2/iceberg/v1')
+    // A protocol-relative base names its host, never the portal's.
+    expect(catalogBase({ baseUrl: '//node2.example/prefix/api/v1' })).toBe('https://node2.example/prefix/iceberg/v1')
   })
 
   it('tells one bucket\'s kind from the catalog configuration it is asked for', async () => {

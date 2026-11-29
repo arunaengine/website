@@ -33,7 +33,7 @@ import { createRealmBucket, requireDevice } from '@/lib/deviceApi'
 import { desktopContext } from '@/lib/desktop'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import { isWorkspaceBucket } from '@/lib/workspaces'
-import { Boxes, Laptop, Plus, Server } from '@lucide/vue'
+import { Laptop, Plus, Server } from '@lucide/vue'
 
 // forLink: opened from Link a local folder, which links the bucket next.
 const props = defineProps<{ open: boolean; name?: string; groupId?: string | null; forLink?: boolean }>()
@@ -322,7 +322,6 @@ async function submit() {
           class="surface-muted flex flex-wrap items-center gap-1.5 px-3 py-2 text-xs"
           data-testid="new-bucket-summary"
         >
-          <Boxes class="h-3.5 w-3.5 shrink-0 text-primary" />
           Creates {{ tables ? 'the table bucket' : '' }} <code class="font-mono">{{ trimmed }}</code> on {{ placeName(place) }} for
           {{ groupName }}{{ deferred ? ' when the folder is linked.' : '.' }}
         </p>
