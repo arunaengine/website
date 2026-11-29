@@ -204,6 +204,12 @@ export function useDeskLayouts() {
     if (spec) edit(windowId, { settings: { ...spec.settings, ...patch } })
   }
 
+  /** Sets the open layout's windows at once, as an approved change of the assistant; `remember` makes it an Undo step. */
+  function replace(windows: WindowSpec[], remember: boolean) {
+    const layout = current.value
+    if (layout) change(layout.id, windows, remember)
+  }
+
   /** Tidy up the open layout once: windows slide up and then left. */
   function tidy() {
     const layout = current.value
@@ -412,6 +418,7 @@ export function useDeskLayouts() {
     removeWindow,
     setSettings,
     setTitle: (windowId: string, title: string | null) => edit(windowId, { title }),
+    replace,
     tidy,
     undo,
     resetOverview,
