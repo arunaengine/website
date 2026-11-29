@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
 import {
   catalogBase,
+  collectTable,
   compactTable,
   createTableBucket,
   inspectObject,
@@ -124,6 +125,26 @@ describe('table actions', () => {
     expect(calls[0].url.searchParams.get('snapshot_id')).toBe('3051729675574597004')
     expect(calls[0].url.searchParams.has('release')).toBe(false)
     expect([calls[1].method, calls[1].url.pathname, calls[1].body]).toEqual(['POST', '/api/v1/data/buckets/lake/tables/lab/samples/compact', '{"workspace":"scratch"}'])
+  })
+})
+
+describe('waiting for a step', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('waits as long as the node may work on a step before it gives up', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    vi.stubGlobal('fetch', vi.fn((_input: URL, init?: RequestInit) => new Promise((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+    })))
+    let settled: unknown = 'pending'
+    const step = collectTable('lake', 'lab', 'samples', { grace_hours: 72 }, node2).catch((error: unknown) => (settled = error))
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(settled).toBe('pending')
+    await vi.advanceTimersByTimeAsync(65_000)
+    await step
+    expect(settled).toMatchObject({ name: 'TimeoutError' })
   })
 })
 

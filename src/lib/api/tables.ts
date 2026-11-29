@@ -184,8 +184,8 @@ export interface LoadedTable {
   metadata: IcebergMetadata
 }
 
-// The server answers with the whole result before its header, so it ends a query at its own
-// 120 second REST limit; the portal waits a little longer than that.
+// The server ends a query, a maintenance step or a job admission at its own 120 second REST
+// limit, and answers a query only once it holds the whole result; the portal waits a bit longer.
 const QUERY_TIMEOUT_MS = 125_000
 const ID_KEYS = ['snapshot_id', 'snapshot-id', 'parent-snapshot-id', 'current-snapshot-id']
 
@@ -299,7 +299,7 @@ export function listTableBuckets(groupId: string, cursor: string | null, client:
 /** Creates a table bucket on the client's node; 409 when a bucket of the name exists. */
 export function createTableBucket(groupId: string, name: string, client: ApiClientOptions): Promise<TableBucketView> {
   const body = JSON.stringify({ name })
-  return apiRequest(`/data/groups/${encodeURIComponent(groupId)}/table-buckets`, { method: 'POST', body }, client)
+  return apiRequest(`/data/groups/${encodeURIComponent(groupId)}/table-buckets`, { method: 'POST', body, timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
 /**
@@ -374,7 +374,7 @@ export function inspectTable(
 /** Publishes a release that pins the current snapshot; an unchanged release answers `replayed`. */
 export function releaseTable(bucket: string, namespace: string, table: string, label: string, client: ApiClientOptions): Promise<TableReleaseResponse> {
   const body = JSON.stringify({ label })
-  return apiRequest(tablePath(bucket, namespace, table, 'releases'), { method: 'POST', body, parse: exact }, client)
+  return apiRequest(tablePath(bucket, namespace, table, 'releases'), { method: 'POST', body, parse: exact, timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
 export function collectTable(
@@ -384,15 +384,15 @@ export function collectTable(
   body: { grace_hours?: number; expire_after_hours?: number },
   client: ApiClientOptions,
 ): Promise<TableCollectReport> {
-  return apiRequest(tablePath(bucket, namespace, table, 'collect'), { method: 'POST', body: JSON.stringify(body) }, client)
+  return apiRequest(tablePath(bucket, namespace, table, 'collect'), { method: 'POST', body: JSON.stringify(body), timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
 export function ingestTable(bucket: string, namespace: string, table: string, body: TableIngestRequest, client: ApiClientOptions): Promise<QueryJobAccepted> {
-  return apiRequest(tablePath(bucket, namespace, table, 'ingest'), { method: 'POST', body: stringifyExact(body) }, client)
+  return apiRequest(tablePath(bucket, namespace, table, 'ingest'), { method: 'POST', body: stringifyExact(body), timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
 export function compactTable(bucket: string, namespace: string, table: string, body: TableCompactRequest, client: ApiClientOptions): Promise<QueryJobAccepted> {
-  return apiRequest(tablePath(bucket, namespace, table, 'compact'), { method: 'POST', body: JSON.stringify(body) }, client)
+  return apiRequest(tablePath(bucket, namespace, table, 'compact'), { method: 'POST', body: JSON.stringify(body), timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
 /** Schema, statistics and sample rows of one Parquet, Arrow IPC, CSV, TSV or JSON Lines file. */
@@ -418,7 +418,7 @@ export function isStored(answer: SqlRows | SqlStored): answer is SqlStored {
 
 /** Admits a SQL job on the client's node, which must hold `bucket` and `output_bucket`. */
 export function submitSqlJob(body: SqlJobRequest, client: ApiClientOptions): Promise<QueryJobAccepted> {
-  return apiRequest('/data/sql/jobs', { method: 'POST', body: stringifyExact(body) }, client)
+  return apiRequest('/data/sql/jobs', { method: 'POST', body: stringifyExact(body), timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
 const EXTENSIONS: Record<string, SourceFormat> = {

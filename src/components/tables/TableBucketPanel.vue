@@ -60,6 +60,13 @@ const actionKind = ref<TableActionKind>('ingest')
 const target = ref<TableRef | null>(null)
 const nameOf = (table: TableRef) => `${table.namespace}.${table.table}`
 
+// Another bucket, node or group closes every dialog, so none acts on a bucket no longer open.
+watch(() => [props.bucket, props.nodeId, props.groupId], () => {
+  catalogOpen.value = detailsOpen.value = actionOpen.value = queryOpen.value = false
+  target.value = null
+  seed.value = null
+})
+
 function openDetails(table: TableRef) {
   target.value = table
   detailsOpen.value = true

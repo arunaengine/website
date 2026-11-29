@@ -3,7 +3,7 @@
 // bucket or another session drops the answer still on its way; nothing is sent again by itself.
 import { ref, watch, type Ref } from 'vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
-import { guard } from '@/composables/useTableExplorer'
+import { guard, stepFailure } from '@/composables/useTableExplorer'
 import { ApiError, failureText } from '@/lib/api/client'
 import {
   isStored,
@@ -52,10 +52,14 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
     controller = abort
     clear()
     running.value = true
+    // The bucket and node are taken now; a change while the address resolves sends nothing.
+    const target = bucket.value
+    const node = nodeId.value
     const began = now()
     try {
-      const client = await nodeClientReady(nodeId.value, sessionEpoch.value, abort.signal)
-      const answer = await runSql(bucket.value, request, client, abort.signal)
+      const client = await nodeClientReady(node, sessionEpoch.value, abort.signal)
+      if (!current()) return
+      const answer = await runSql(target, request, client, abort.signal)
       if (!current()) return
       elapsedMs.value = now() - began
       if (isStored(answer)) stored.value = answer
@@ -63,7 +67,8 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
     } catch (cause) {
       if (!current()) return
       if (abort.signal.aborted) canceled.value = true
-      else error.value = stated(cause)
+      // A stored result is a write: without an answer it may exist, so it is not run again.
+      else error.value = request.output ? stepFailure(cause, 'Check the result bucket before you run it again.') : stated(cause)
     } finally {
       if (current()) {
         running.value = false
@@ -83,14 +88,16 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
     const current = start()
     clear()
     running.value = true
+    const target = bucket.value
+    const node = nodeId.value
     try {
-      const client = await nodeClientReady(nodeId.value)
-      const accepted = await submitSqlJob({ ...body, bucket: bucket.value }, client)
+      const client = await nodeClientReady(node)
+      if (!current()) return
+      const accepted = await submitSqlJob({ ...body, bucket: target }, client)
       if (current()) job.value = accepted
     } catch (cause) {
       // Without the node's refusal the job may have been admitted, so it is not sent again.
-      const refused = cause instanceof ApiError && cause.status < 500
-      if (current()) error.value = refused ? stated(cause) : `${failureText(cause)}\nCheck the runs before you submit it again.`
+      if (current()) error.value = stepFailure(cause, 'Check the runs before you submit it again.')
     } finally {
       if (current()) running.value = false
     }
@@ -106,9 +113,13 @@ export function useSqlQuery(bucket: Ref<string>, nodeId: Ref<string | null>, now
   return { running, rows, stored, job, error, canceled, elapsedMs, run, cancel, submit }
 }
 
-// A busy worker pool or a too large answer is said in words; other refusals keep the node's text.
+// A too large answer is said in words, and so is a 503 without a reason; other refusals keep
+// the node's own text, also a 503 that names its reason.
 function stated(cause: unknown): string {
-  if (cause instanceof ApiError && cause.status === 503) return `Every query worker of the node is busy or none runs.\n${cause.message}`
+  if (cause instanceof ApiError && cause.status === 503) {
+    const reason = cause.details?.message ?? cause.details?.error
+    return typeof reason === 'string' && reason.trim() ? reason : 'Every query worker of the node is busy, or none runs.'
+  }
   if (cause instanceof ApiError && cause.status === 413) return 'The answer is larger than the inline limit. Store it as a file instead.'
   return failureText(cause)
 }

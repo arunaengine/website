@@ -88,6 +88,30 @@ describe('inline SQL', () => {
     scope.stop()
   })
 
+  it('runs nothing on the old bucket once the bucket changes while the address resolves', async () => {
+    let resolveClient: (value: unknown) => void = () => {}
+    state.nodeClientReady.mockReturnValueOnce(new Promise((resolve) => (resolveClient = resolve)))
+    const { query, scope, bucket } = start()
+
+    const running = query.run({ ...request, output: { bucket: 'results', format: 'parquet' } })
+    bucket.value = 'sensors'
+    resolveClient(clientOf('node-2'))
+    await running
+
+    expect(api.runSql).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('treats a stored result without an answer as an unknown outcome', async () => {
+    api.runSql.mockRejectedValueOnce(new DOMException('Request timed out.', 'TimeoutError'))
+    const { query, scope } = start()
+
+    await query.run({ ...request, output: { bucket: 'results', format: 'parquet' } })
+
+    expect(query.error.value).toBe('The node did not answer in time. It may have taken effect.\nCheck the result bucket before you run it again.')
+    scope.stop()
+  })
+
   it('drops an answer for a bucket that is no longer open', async () => {
     const late = deferred<unknown>()
     api.runSql.mockReturnValueOnce(late.promise)
@@ -107,7 +131,8 @@ describe('inline SQL', () => {
   it('tells a stored result from rows and words a busy worker pool', async () => {
     api.runSql
       .mockResolvedValueOnce({ query_id: 'q1', bucket: 'results', key: 'r.parquet', row_count: 3, bytes: 10 })
-      .mockRejectedValueOnce(new ApiError(503, 'every query worker slot is busy'))
+      .mockRejectedValueOnce(new ApiError(503, 'every query worker slot is busy', undefined, { message: 'every query worker slot is busy' }))
+      .mockRejectedValueOnce(new ApiError(503, 'Service Unavailable'))
     const { query, scope } = start()
 
     await query.run({ ...request, output: { bucket: 'results', format: 'parquet' } })
@@ -115,8 +140,10 @@ describe('inline SQL', () => {
     expect(query.rows.value).toBeNull()
 
     await query.run(request)
-    expect(query.error.value).toBe('Every query worker of the node is busy or none runs.\nevery query worker slot is busy')
+    expect(query.error.value).toBe('every query worker slot is busy')
     expect(query.stored.value).toBeNull()
+    await query.run(request)
+    expect(query.error.value).toBe('Every query worker of the node is busy, or none runs.')
     scope.stop()
   })
 })
@@ -148,8 +175,39 @@ describe('SQL jobs', () => {
     expect(query.error.value).toBe('No WRITE on the output bucket')
 
     await query.submit({ ...request, output_bucket: 'results' })
-    expect(query.error.value).toBe('The node did not answer.\nCheck the runs before you submit it again.')
+    expect(query.error.value).toBe('The node answered 502 before it finished. It may have taken effect.\nCheck the runs before you submit it again.')
     expect(api.submitSqlJob).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('counts a timeout as an unknown outcome and keeps the node\'s reason for a 503', async () => {
+    api.submitSqlJob
+      .mockRejectedValueOnce(new ApiError(408, 'Request Timeout'))
+      .mockRejectedValueOnce(new DOMException('Request timed out.', 'TimeoutError'))
+      .mockRejectedValueOnce(new ApiError(503, 'this node has no query job image', undefined, { message: 'this node has no query job image' }))
+    const { query, scope } = start()
+
+    await query.submit({ ...request, output_bucket: 'results' })
+    expect(query.error.value).toBe('The node answered 408 before it finished. It may have taken effect.\nCheck the runs before you submit it again.')
+    await query.submit({ ...request, output_bucket: 'results' })
+    expect(query.error.value).toBe('The node did not answer in time. It may have taken effect.\nCheck the runs before you submit it again.')
+    await query.submit({ ...request, output_bucket: 'results' })
+    expect(query.error.value).toBe('this node has no query job image')
+    scope.stop()
+  })
+
+  it('sends no job when the bucket changes while the node address resolves', async () => {
+    let resolveClient: (value: unknown) => void = () => {}
+    state.nodeClientReady.mockReturnValueOnce(new Promise((resolve) => (resolveClient = resolve)))
+    const { query, scope, bucket } = start()
+
+    const submitting = query.submit({ ...request, output_bucket: 'results' })
+    bucket.value = 'sensors'
+    resolveClient(clientOf('node-2'))
+    await submitting
+
+    expect(api.submitSqlJob).not.toHaveBeenCalled()
+    expect(query.job.value).toBeNull()
     scope.stop()
   })
 })

@@ -20,7 +20,7 @@ import {
   type TableInspectReport,
   type TableReleaseResponse,
 } from '@/lib/api/tables'
-import { failureText } from '@/lib/api/client'
+import { ApiError, apiErrorMessage, failureText } from '@/lib/api/client'
 
 export interface TableRef {
   namespace: string
@@ -160,9 +160,21 @@ export type TableActionKind = TableAction['kind']
 
 export type TableActionAnswer = QueryJobAccepted | TableCollectReport | TableReleaseResponse
 
-/** Sends one maintenance step to the table's node, once: an unknown outcome is never sent again. */
-export async function runTableAction(scope: Scope, table: TableRef, action: TableAction): Promise<TableActionAnswer> {
+/** Thrown instead of sending a step whose bucket, table or session changed meanwhile. */
+export class StaleStep extends Error {
+  constructor() {
+    super('The bucket or the table changed before the step was sent, so it was not sent.')
+    this.name = 'StaleStep'
+  }
+}
+
+/**
+ * Sends one maintenance step to the table's node, once: an unknown outcome is never sent again.
+ * `current` is asked once the node's address is known, right before the step goes out.
+ */
+export async function runTableAction(scope: Scope, table: TableRef, action: TableAction, current: () => boolean = () => true): Promise<TableActionAnswer> {
   const client = await nodeClientReady(scope.nodeId)
+  if (!current()) throw new StaleStep()
   const names = [scope.bucket, table.namespace, table.table] as const
   switch (action.kind) {
     case 'ingest':
@@ -174,4 +186,19 @@ export async function runTableAction(scope: Scope, table: TableRef, action: Tabl
     case 'release':
       return releaseTable(...names, action.label, client)
   }
+}
+
+/**
+ * Words a failed step or job admission. A refusal of the node keeps its own sentence, also a
+ * 503 that names its reason. A timeout (also 408), a lost connection or another 5xx leaves the
+ * outcome unknown: the text says so and asks to `check` before the step is sent again.
+ */
+export function stepFailure(cause: unknown, check: string): string {
+  if (cause instanceof StaleStep) return cause.message
+  if (cause instanceof ApiError && cause.status !== 408) {
+    const reason = cause.details?.message ?? cause.details?.error
+    if (cause.status < 500 || (cause.status === 503 && typeof reason === 'string' && reason.trim())) return apiErrorMessage(cause)
+  }
+  const said = cause instanceof ApiError ? `The node answered ${cause.status} before it finished.` : 'The node did not answer in time.'
+  return `${said} It may have taken effect.\n${check}`
 }

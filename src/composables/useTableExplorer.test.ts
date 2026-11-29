@@ -22,7 +22,7 @@ vi.mock('@/composables/aruna/state', async () => {
 })
 vi.mock('@/lib/api/tables', () => api)
 
-const { runTableAction, useTableDetails, useTableExplorer } = await import('./useTableExplorer')
+const { runTableAction, stepFailure, StaleStep, useTableDetails, useTableExplorer } = await import('./useTableExplorer')
 const { ApiError } = await import('@/lib/api/client')
 
 const clientOf = (nodeId: string | null) => ({ baseUrl: `https://${nodeId ?? 'node-1'}/api/v1`, token: 't' })
@@ -136,5 +136,21 @@ describe('table actions', () => {
 
     expect(api.ingestTable).toHaveBeenCalledWith('lake', 'lab', 'samples', body, clientOf('node-3'))
     expect(api.collectTable).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends no step once its scope changed while the node address resolved', async () => {
+    const step = runTableAction({ bucket: 'lake', nodeId: 'node-3' }, { namespace: 'lab', table: 'samples' }, { kind: 'release', label: 'v1' }, () => false)
+
+    await expect(step).rejects.toBeInstanceOf(StaleStep)
+    expect(api.releaseTable).not.toHaveBeenCalled()
+  })
+
+  it('words a refusal in the node\'s words and an unknown outcome as unknown', () => {
+    const check = 'Check the table before you send it again.'
+    expect(stepFailure(new ApiError(403, 'No WRITE on the table'), check)).toBe('No WRITE on the table')
+    expect(stepFailure(new ApiError(503, 'no executor', undefined, { message: 'no executor' }), check)).toBe('no executor')
+    for (const unknown of [new ApiError(408, 'Request Timeout'), new ApiError(503, 'Service Unavailable'), new ApiError(500, 'oops'), new TypeError('Failed to fetch'), new DOMException('Request timed out.', 'TimeoutError')]) {
+      expect(stepFailure(unknown, check)).toMatch(/It may have taken effect\.\nCheck the table before you send it again\.$/)
+    }
   })
 })

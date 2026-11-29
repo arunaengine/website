@@ -2,7 +2,8 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as FormatCount from '@/lib/formatCount'
-import { ApiError, failureText } from '@/lib/api/client'
+import { ApiError } from '@/lib/api/client'
+import { stepFailure } from '@/composables/useTableExplorer'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
 
 const Slotted = (tag: string) =>
@@ -47,17 +48,17 @@ const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/composables/aruna/state': { sessionEpoch: ref(1) },
-  '@/composables/useTableExplorer': { runTableAction },
+  '@/composables/useTableExplorer': { runTableAction, stepFailure },
   '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: bucketNames, error: ref(null), confirm }) },
-  '@/lib/api/client': { ApiError, failureText },
   '@/lib/formatCount': FormatCount,
 })
 
 const target = { namespace: 'lab', table: 'samples' }
 
-async function mount(kind: string) {
+async function mount(kind: string, bucket = ref('lake')) {
+  const open = ref(true)
   const { root } = await mountApp(defineComponent(() => () =>
-    h(Dialog, { open: true, kind, bucket: 'lake', nodeId: 'node-2', groupId: 'g1', target })))
+    h(Dialog, { open: open.value, kind, bucket: bucket.value, nodeId: 'node-2', groupId: 'g1', target, 'onUpdate:open': (value: boolean) => (open.value = value) })))
   await flush()
   const field = (label: string) => element(root, (node) => node.props['aria-label'] === label)
   const choose = async (label: string, value: string) => {
@@ -65,7 +66,7 @@ async function mount(kind: string) {
     await flush()
   }
   const submit = (label: string) => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === label).at(-1) as HostNode
-  return { root, field, choose, submit }
+  return { root, field, choose, submit, open }
 }
 
 describe('table maintenance steps', () => {
@@ -95,7 +96,7 @@ describe('table maintenance steps', () => {
         workspace: 'scratch',
         target_bytes: 256 * 1024 * 1024,
       },
-    })
+    }, expect.any(Function))
     expect(content(root)).toContain('The job is queued.')
     expect(element(root, (node) => node.tag === 'a').props['data-to']).toBe(JSON.stringify({ name: 'task', params: { taskId: 'j1' } }))
   })
@@ -106,7 +107,7 @@ describe('table maintenance steps', () => {
     await choose('Workspace bucket', 'scratch')
     await click(submit('Compact the table'))
 
-    expect(content(element(root, (node) => node.props.role === 'alert'))).toBe('The node did not answer.\nCheck the table before you send it again.')
+    expect(content(element(root, (node) => node.props.role === 'alert'))).toBe('The node answered 502 before it finished. It may have taken effect.\nCheck the table before you send it again.')
     expect(runTableAction).toHaveBeenCalledTimes(1)
   })
 
@@ -118,7 +119,7 @@ describe('table maintenance steps', () => {
     await typeValue(field('Release label'), 'v2')
     await click(submit('Publish a release'))
 
-    expect(runTableAction).toHaveBeenCalledWith({ bucket: 'lake', nodeId: 'node-2' }, target, { kind: 'release', label: 'v2' })
+    expect(runTableAction).toHaveBeenCalledWith({ bucket: 'lake', nodeId: 'node-2' }, target, { kind: 'release', label: 'v2' }, expect.any(Function))
     expect(content(root)).toContain('No permission to release')
   })
 
@@ -133,6 +134,24 @@ describe('table maintenance steps', () => {
     expect(confirm.mock.calls.map((call) => call[0])).toEqual(['raw', 'scratch'])
     expect(runTableAction).not.toHaveBeenCalled()
     expect(content(root)).toContain('scratch is not known as an ordinary bucket on this node.')
+  })
+
+  it('closes and sends nothing when another bucket opens while the step is prepared', async () => {
+    let answer: (value: string | null) => void = () => {}
+    confirm.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const bucket = ref('lake')
+    const { choose, submit, open } = await mount('compact', bucket)
+    await choose('Workspace bucket', 'scratch')
+    void click(submit('Compact the table'))
+    await flush()
+
+    bucket.value = 'sensors'
+    await flush()
+    answer(null)
+    await flush()
+
+    expect(open.value).toBe(false)
+    expect(runTableAction).not.toHaveBeenCalled()
   })
 
   it('offers no job step without an ordinary bucket of the group on the node', async () => {

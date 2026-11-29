@@ -20,8 +20,7 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { sessionEpoch } from '@/composables/aruna/state'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
-import { runTableAction, type TableAction, type TableActionAnswer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
-import { ApiError, failureText } from '@/lib/api/client'
+import { runTableAction, stepFailure, type TableAction, type TableActionAnswer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import type { QueryJobAccepted, TableCollectReport, TableReleaseResponse } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 
@@ -117,11 +116,17 @@ function action(): TableAction {
 
 // Bumped on every open and close, so an answer for a closed dialog is never shown.
 let generation = 0
+// What a step is sent for; any change of it closes the dialog, so a form never targets another.
+const scopeKey = () => `${props.bucket}|${props.nodeId ?? ''}|${props.groupId ?? ''}|${props.target?.namespace}|${props.target?.table}`
 async function submit() {
   if (!ready.value || !props.target) return
   const run = ++generation
   const epoch = sessionEpoch.value
-  const current = () => run === generation && epoch === sessionEpoch.value
+  const scope = scopeKey()
+  const sent = { bucket: props.bucket, nodeId: props.nodeId }
+  const table = props.target
+  const step = action()
+  const current = () => run === generation && epoch === sessionEpoch.value && scope === scopeKey() && props.open
   busy.value = true
   error.value = null
   try {
@@ -132,19 +137,23 @@ async function submit() {
       if (!current()) return
       if (refusal) return void (error.value = refusal)
     }
-    const result = await runTableAction({ bucket: props.bucket, nodeId: props.nodeId }, props.target, action())
+    const result = await runTableAction(sent, table, step, current)
     if (!current()) return
     answer.value = result
     emit('done')
   } catch (cause) {
     if (!current()) return
     // Without the node's refusal the step may have run, so it is not sent again by itself.
-    const refused = cause instanceof ApiError && cause.status < 500
-    error.value = refused ? failureText(cause) : `${failureText(cause)}\nCheck the table before you send it again.`
+    error.value = stepFailure(cause, 'Check the table before you send it again.')
   } finally {
     if (run === generation) busy.value = false
   }
 }
+
+watch(scopeKey, () => {
+  generation++
+  if (props.open) emit('update:open', false)
+})
 
 watch(() => props.open, (open) => {
   generation++

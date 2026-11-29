@@ -115,6 +115,11 @@ async function run() {
   void query.run({ sql: sql.value, tables: sources.value, ...output })
 }
 
+// Another bucket, node or group closes the dialog, so no statement goes to a bucket left behind.
+watch(() => [props.bucket, props.nodeId, props.groupId], () => {
+  if (props.open) emit('update:open', false)
+})
+
 watch(() => props.open, (open) => {
   if (!open) return query.cancel()
   entries.value = props.seed ? [entryOf(props.seed)] : []
