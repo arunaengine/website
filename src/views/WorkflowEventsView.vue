@@ -13,12 +13,14 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Notice from '@/components/ui/Notice.vue'
+import Select from '@/components/ui/Select.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { KEPT_LIMIT, useWorkflowEvents } from '@/components/compute/starts/events'
 import { useStartNames } from '@/components/compute/starts/names'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
+import { useNow } from '@/composables/useNow'
 import type { TriggerEvent, TriggerKind } from '@/lib/api/automations'
 import { keptReason } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
@@ -67,15 +69,21 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 const OUTCOMES: Array<{ value: Outcome | ''; label: string }> = [{ value: '', label: 'All' }, { value: 'started', label: 'Started a run' }, { value: 'skipped', label: 'Skipped' }, { value: 'kept', label: 'Kept' }]
 const outcome = ref<Outcome | ''>('')
 const text = ref('')
+// The period counts back from now: the last day, week or 30 days.
+const SINCE = [{ value: '', label: 'Any time' }, { value: '1', label: 'Last 24 hours' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }]
+const since = ref('')
+const now = useNow(60_000)
+const inPeriod = (row: Row) => !since.value || Date.parse(row.at) >= now.value - Number(since.value) * 86_400_000
 const found = (row: Row) => {
   const words = text.value.trim().toLowerCase()
+  if (!inPeriod(row)) return false
   return !words || [what(row).main, row.actor ? person(row.actor) : '', row.reason ?? '', row.eventId ?? '', row.runId ?? ''].join(' ').toLowerCase().includes(words)
 }
 const chips = computed(() => OUTCOMES.map((entry) => ({ value: entry.value, label: entry.label, count: rows.value.filter((row) => found(row) && (!entry.value || row.outcome === entry.value)).length })))
 const filtered = computed(() => rows.value.filter((row) => found(row) && (!outcome.value || row.outcome === outcome.value)))
 const page = ref(1)
 const pageSize = ref(10)
-watch([outcome, text], () => (page.value = 1))
+watch([outcome, text, since], () => (page.value = 1))
 const shown = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 // Only kept events the filters show can be chosen, so Start never acts on rows nobody sees.
@@ -105,6 +113,8 @@ function againOf(runId: string | null) {
   const lead = run && automation.value ? againLead(run, automation.value, events.kept.value, rights.value, flags.value, '') : null
   return lead && lead.kind !== 'why' ? lead.to : null
 }
+// The launch page of the whole workflow for one kept event; it starts nothing until Start is pressed.
+const reviewRoute = (eventId: string) => ({ name: 'automation-launch', params: { automationId: automationId.value }, query: { ...(nodeId.value ? { node: nodeId.value } : {}), event: eventId } })
 const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId: id }, query: nodeId.value ? { node: nodeId.value } : {} })
 </script>
 
@@ -145,6 +155,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
             <div class="flex flex-wrap items-center gap-3">
               <Input v-model="text" class="h-8 w-full text-xs sm:w-64" placeholder="Find an event" aria-label="Find an event" />
               <FilterChips v-model="outcome" :options="chips" aria-label="Filter events by outcome" />
+              <Select v-model="since" :options="SINCE" aria-label="When" class="h-8 w-40 text-xs" data-since />
             </div>
           </template>
           <template #tools>
@@ -152,7 +163,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
             <Button v-if="canStart && chosen.length" size="sm" :disabled="Boolean(events.acting.value)" data-start-kept @click="startChosen">Start {{ formatCount(chosen.length) }} {{ chosen.length === 1 ? 'run' : 'runs' }}</Button>
           </template>
           <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No event matches these filters.">
-            <Button variant="outline" size="sm" @click="text = ''; outcome = ''">Clear filters</Button>
+            <Button variant="outline" size="sm" @click="text = ''; outcome = ''; since = ''">Clear filters</Button>
           </EmptyState>
           <div v-else class="overflow-x-auto">
             <table class="data-table data-table-tall">
@@ -184,6 +195,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                       <template v-if="row.outcome !== 'started'">{{ row.reason || 'No reason was recorded.' }}</template>
                       <RouterLink v-if="row.runId" :to="startRoute(row.runId)" class="ml-1 text-primary hover:underline">{{ row.outcome === 'skipped' ? 'Open the skipped start' : 'Open the run' }}</RouterLink>
                       <RouterLink v-if="againOf(row.runId)" :to="againOf(row.runId)!" class="ml-2 text-primary hover:underline" data-again>Run again</RouterLink>
+                      <RouterLink v-if="row.eventId && canStart" :to="reviewRoute(row.eventId)" class="ml-1 text-primary hover:underline" data-review>Review and start</RouterLink>
                     </span>
                   </td>
                   <td class="whitespace-nowrap text-right text-xs text-muted-foreground">{{ formatDateTime(row.at) }}</td>
