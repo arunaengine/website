@@ -69,14 +69,14 @@ async function createCredential(context: Context): Promise<Response> {
   }
   const now = context.state.now()
   if (ownCredentials(context, person).filter((entry) => statusOf(entry, now) === 'active').length >= MAX_ACTIVE) refuse(409, 'The caller already holds 16 active credentials')
-  const base = `/${context.state.world.realmId}/g/${group.id}`
   const credential: SimCredential = {
     access_key_id: `AKSIM${context.state.secret(15, 'cli-access').toUpperCase().replace(/[^A-Z0-9]/g, 'Z')}`,
     group_id: group.id,
     expires_at: body.expires_in_seconds ? isoTime(now + body.expires_in_seconds * 1000) : (null as unknown as string),
     revoked_at: null,
     issued_by: context.node.id,
-    path_restrictions: body.path_restrictions?.length ? body.path_restrictions : [{ pattern: `${base}/data/**`, permission: 'Write' }],
+    // Without requested rules the node stores none and the key acts with its owner's own rights.
+    path_restrictions: body.path_restrictions ?? [],
     status: 'active',
     userId: person.id,
     nodeSlug: context.node.slug,

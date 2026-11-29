@@ -29,6 +29,8 @@ describe('S3 keys', () => {
     expect(secret).toHaveLength(40)
     const listed = await body(onNode(sim, 'n2', '/access/credentials', { token }))
     expect(listed.credentials).toEqual([expect.objectContaining({ access_key_id: key, status: 'active' })])
+    // Without requested rules the node stores none: the key acts with its owner's rights, not Write.
+    expect(listed.credentials[0].path_restrictions).toEqual([])
     expect((await body(onNode(sim, 'n1', '/access/credentials', { token }))).credentials).toEqual([])
     expect((await onNode(sim, 'n2', '/access/credentials', { method: 'POST', token, body: JSON.stringify({ group_id: groupId(sim, 'Soil microbiome') }) })).status).toBe(403)
     expect((await onNode(sim, 'n2', `/access/credentials/${key}`, { method: 'DELETE', token: tokenOf(sim, 'Tom Becker') })).status).toBe(403)
