@@ -104,16 +104,20 @@ function edit() {
   focusField()
 }
 
-watch([editing, dirty, mayWrite, stage, elsewhere], () => {
-  const shown = !elsewhere.value && (stage.value === 'new' || stage.value === 'ready')
-  if (!shown || !mayWrite.value) win.header.value = []
-  else if (!editing.value) win.header.value = [{ label: 'Edit', icon: Pencil, run: edit }]
-  else win.header.value = [dirty.value || !place.value ? { label: 'Save', icon: Save, run: () => void save() } : { label: 'Done', icon: Check, run: () => (editing.value = false) }]
-}, { immediate: true })
-watch([fileName, place], () => {
-  win.fallback.value = fileName.value
-  win.subtitle.value = place.value ? truncateMiddle(`${place.value.bucket}/${place.value.key.split('/').slice(0, -1).join('/')}`, 14, 14) : null
-}, { immediate: true })
+// The title row keeps its room for the name: Edit, Save and Done sit under the text, Edit also in "...".
+const shown = computed(() => !elsewhere.value && (stage.value === 'new' || stage.value === 'ready'))
+const action = computed(() => {
+  if (!shown.value || !mayWrite.value) return null
+  if (!editing.value) return 'edit'
+  return dirty.value || !place.value ? 'save' : 'done'
+})
+watch(action, (next) => (win.menu.value = next === 'edit' ? [{ label: 'Edit', icon: Pencil, run: edit }] : []), { immediate: true })
+function editAt(event: MouseEvent) {
+  if (action.value === 'edit' && !(event.target as Element).closest('a')) edit()
+}
+// A note is small: its title is the file's name alone, and the place is said under the text.
+watch(fileName, (name) => (win.fallback.value = name ? name.replace(/\.md$/i, '') : null), { immediate: true })
+const where = computed(() => (place.value ? truncateMiddle(`${place.value.bucket}/${place.value.key}`, 16, 20) : null))
 
 const problem = computed(() => {
   const found = failure.value
@@ -126,7 +130,7 @@ const problem = computed(() => {
 const said = computed(() => {
   const found = outcome.value
   if (!found) return null
-  if (found.kind === 'saved') return dirty.value ? null : { text: 'Saved.', tone: 'quiet' }
+  if (found.kind === 'saved') return dirty.value ? null : { text: `Saved in ${where.value}.`, tone: 'quiet' }
   if (found.kind === 'refused') return { text: `${found.message} Your text is kept here.`, tone: 'error' }
   if (found.kind === 'unsent') return { text: found.failure === 'offline' ? `${nodeName.value} does not answer. Nothing was saved; your text is kept here.` : `${found.message} Nothing was saved; your text is kept here.`, tone: 'error' }
   if (found.kind === 'unconfirmed') return { text: `${nodeName.value} did not confirm the save. Your text is kept here; save again to check.`, tone: 'error' }
@@ -154,15 +158,21 @@ const said = computed(() => {
         placeholder="Write here. Markdown works: # starts a heading, - a list."
         data-note-text
       />
-      <div v-else-if="text.trim()" data-note-shown>
-        <MarkdownPreview :text="text" class="max-h-none! overflow-visible! rounded-none! border-0! bg-transparent! p-0!" />
+      <div v-else-if="text.trim()" data-note-shown @click="editAt">
+        <MarkdownPreview :text="text" class="max-h-none! overflow-visible! rounded-none! border-0! bg-transparent! p-0! [&>:first-child]:mt-0!" />
       </div>
       <p v-else class="text-sm text-muted-foreground">This note is empty.</p>
+      <div v-if="action" class="flex flex-wrap items-center gap-2">
+        <Button v-if="action === 'save'" size="sm" :disabled="sending" @click="save"><Save class="size-4" aria-hidden="true" />Save</Button>
+        <Button v-else-if="action === 'done'" variant="outline" size="sm" @click="editing = false"><Check class="size-4" aria-hidden="true" />Done</Button>
+        <Button v-else variant="outline" size="sm" @click="edit"><Pencil class="size-4" aria-hidden="true" />Edit</Button>
+      </div>
       <p v-if="!mayWrite && !place" class="text-xs text-muted-foreground" data-note-line="reader">You may only read in {{ groupName }}, so this note cannot be saved.</p>
       <p v-else-if="said" class="text-xs" :class="said.tone === 'error' ? 'text-destructive' : 'text-muted-foreground'" :data-note-said="outcome?.kind">{{ said.text }}</p>
       <p v-else-if="restored" class="text-xs text-muted-foreground" data-note-line="restored">Your text from before is not saved yet.</p>
       <p v-else-if="sending" class="flex items-center gap-1.5 text-xs text-muted-foreground"><Spinner label="Saving" /> Saving…</p>
       <p v-else-if="dirty && place" class="text-xs text-muted-foreground" data-note-line="unsaved">Not saved yet.</p>
+      <p v-else-if="where" class="truncate font-mono text-xs text-muted-foreground" :title="`${place!.bucket}/${place!.key}`" data-note-where>{{ where }}</p>
       <div v-if="outcome?.kind === 'conflict' || outcome?.kind === 'deleted'" class="flex flex-wrap gap-2">
         <Button size="sm" :disabled="sending" data-note-keep @click="note.keepMine()">{{ outcome.kind === 'conflict' ? 'Save mine over it' : 'Save mine again' }}</Button>
         <Button v-if="outcome.kind === 'conflict'" variant="outline" size="sm" data-note-theirs @click="note.takeTheirs()">Show the saved text</Button>
