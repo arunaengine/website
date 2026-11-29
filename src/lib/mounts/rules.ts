@@ -1,7 +1,7 @@
 // What "Mount as folder" offers for a bucket and a person, and the words for each refusal.
 // The node checks every request again; these rules only leave out what would fail.
 import { ApiError, type S3CredentialSummary } from '@/lib/api'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 import type { System } from './commands'
 
 export type Place = System | 'jupyter'
@@ -78,6 +78,18 @@ export function serverName(apiBase: string, origin: string): string {
 /** A key that names only read restrictions may only read; one without restrictions has the group's rights. */
 export function keyWrites(key: Pick<S3CredentialSummary, 'path_restrictions'>): boolean {
   return !key.path_restrictions.length || key.path_restrictions.some((rule) => rule.permission.toLowerCase() === 'write')
+}
+
+/** A key as a person reads it: the name given to it in this app with its shortened ID, then its rules. */
+export function keyText(key: Pick<S3CredentialSummary, 'access_key_id' | 'path_restrictions'>, name: string | undefined, realmId: string, groupName: string, groupId: string): string {
+  const id = name ? `${name}, ${truncateMiddle(key.access_key_id, 6, 4)}` : key.access_key_id
+  const own = new RegExp(`^/${realmId}/g/${groupId}/data(/[^/*]+)?/\\*\\*$`)
+  const rules = key.path_restrictions.map((rule) => {
+    const permission = rule.permission.toLowerCase()
+    const verb = permission === 'write' ? 'reads and writes' : permission === 'deny' ? 'may not reach' : 'reads'
+    return `${verb} ${realmId && own.test(rule.pattern) ? `all data of ${groupName}` : `path ${truncateMiddle(rule.pattern, 12, 8)}`}`
+  })
+  return [id, ...rules].join(', ')
 }
 
 /** The live keys of the bucket's group that the bucket's node issued. */

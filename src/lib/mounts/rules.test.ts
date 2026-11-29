@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type S3CredentialSummary } from '@/lib/api'
-import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, mountAccess, parseMode, refusal, rememberPlace, startPlace } from './rules'
+import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, keyText, mountAccess, parseMode, refusal, rememberPlace, startPlace } from './rules'
 
 const key = (change: Partial<S3CredentialSummary> = {}): S3CredentialSummary => ({
   access_key_id: 'AK1',
@@ -15,6 +15,14 @@ const key = (change: Partial<S3CredentialSummary> = {}): S3CredentialSummary => 
 const facts = { name: 'lab', distributed: false, locked: false, reachable: true, nodeName: 'Marburg storage' }
 
 describe('mount rules', () => {
+  it('names a key by its name and short ID and its rules in words where they are the group data', () => {
+    const own = key({ access_key_id: 'AKSIMKJC0QVIUVI68PPY', path_restrictions: [{ pattern: '/vkEYV2/g/G1/data/**', permission: 'Write' }] })
+    expect(keyText(own, 'Mount review key', 'vkEYV2', 'Plant genomics', 'G1')).toBe('Mount review key, AKSIMK…8PPY, reads and writes all data of Plant genomics')
+    const narrow = key({ access_key_id: 'AK1', path_restrictions: [{ pattern: '/vkEYV2/g/G1/data/n2/images/raw/**', permission: 'Read' }] })
+    expect(keyText(narrow, undefined, 'vkEYV2', 'Plant genomics', 'G1')).toBe('AK1, reads path /vkEYV2/g/G1…s/raw/**')
+    expect(keyText(key({ access_key_id: 'AK2', path_restrictions: [] }), undefined, 'vkEYV2', 'Plant genomics', 'G1')).toBe('AK2')
+  })
+
   it('starts on the remembered place, else on the system of the browser', () => {
     const store = new Map<string, string>()
     const storage = { getItem: (name: string) => store.get(name) ?? null, setItem: (name: string, value: string) => void store.set(name, value) }

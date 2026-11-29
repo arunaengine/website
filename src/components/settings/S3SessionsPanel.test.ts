@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Api from '@/lib/api'
 import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
-import { relativeTime } from '@/lib/utils'
+import { relativeTime, truncateMiddle } from '@/lib/utils'
 
 interface Call {
   url: string
@@ -46,6 +46,7 @@ const aruna = {
 
 // The query of the settings route; the first steps link here with `create=key`.
 const routeQuery = ref<Record<string, string>>({})
+let names: Record<string, string> = {}
 const DialogStub = defineComponent({ props: { open: Boolean }, setup: (props) => () => h('div', props.open ? 'create dialog open' : '') })
 
 const LOCAL = { nodeId: 'n1', label: 'Giessen main', local: true, client: {} }
@@ -75,7 +76,8 @@ const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', 
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/composables/useAruna': { useAruna: () => aruna, isUnsupportedEndpoint },
   '@/lib/api': Api,
-  '@/lib/utils': { relativeTime },
+  '@/lib/utils': { relativeTime, truncateMiddle },
+  '@/lib/keyNames': { keyNames: () => names },
 })
 
 function session(overrides: Record<string, unknown> = {}) {
@@ -153,6 +155,19 @@ describe('S3SessionsPanel', () => {
     expect(text).toMatch(/AK1\s*Genomics\s*Giessen main\s*Temporary/)
     await click(button(root, 'Revoke'))
     expect(aruna.revokeS3Credential).toHaveBeenCalledWith('LONG1')
+  })
+
+  it('names a long-lived key by the name given to it here, with its shortened ID', async () => {
+    aruna.credentials.value = [{ access_key_id: 'AKSIMKJC0QVIUVI68PPY', group_id: 'g1', status: 'active', expires_at: null }]
+    names = { AKSIMKJC0QVIUVI68PPY: 'Mount review key' }
+    try {
+      stubFetch([{ payload: { sessions: [] } }])
+      const { root } = await mountApp(S3SessionsPanel)
+      await vi.waitFor(() => expect(content(root)).toContain('Mount review key'))
+      expect(content(root)).toMatch(/Mount review key\s*AKSIMK…8PPY/)
+    } finally {
+      names = {}
+    }
   })
 
   it('keeps the keys on a node without the session list', async () => {

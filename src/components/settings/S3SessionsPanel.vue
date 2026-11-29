@@ -21,7 +21,8 @@ import {
   type S3SessionSummary,
 } from '@/lib/api'
 import { listDeviceCredentials, revokeDeviceCredential } from '@/lib/deviceApi'
-import { relativeTime } from '@/lib/utils'
+import { relativeTime, truncateMiddle } from '@/lib/utils'
+import { keyNames } from '@/lib/keyNames'
 import { RouterLink } from 'vue-router'
 import { Ban, Eye, EyeOff, KeyRound, Plus, RotateCw } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -128,6 +129,11 @@ const allRows = computed<KeyRow[]>(() => [
 const page = ref(1)
 const pageSize = ref(10)
 const rows = computed(() => allRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+// Names given to keys in this app; the node keeps none. Read again whenever the rows change.
+const names = computed(() => {
+  void allRows.value
+  return keyNames()
+})
 watch(() => allRows.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = 1
 })
@@ -193,7 +199,10 @@ async function revoke(row: KeyRow) {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border">
-              <td class="px-5 py-2.5 font-mono text-xs text-foreground">{{ row.id }}</td>
+              <td v-if="row.kind === 'Key' && names[row.id]" class="px-5 py-2.5 text-xs text-foreground" :title="row.id">
+                {{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span>
+              </td>
+              <td v-else class="px-5 py-2.5 font-mono text-xs text-foreground">{{ row.id }}</td>
               <td class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>
                 <template v-else>{{ row.group }}</template>

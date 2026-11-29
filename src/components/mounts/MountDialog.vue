@@ -36,6 +36,7 @@ import {
   badNetwork,
   blocker,
   bucketKeys,
+  keyText,
   mountAccess,
   parseMode,
   PLACES,
@@ -49,6 +50,7 @@ import {
   type Place,
 } from '@/lib/mounts/rules'
 import { formatDate } from '@/lib/utils'
+import { keyNames } from '@/lib/keyNames'
 
 const props = defineProps<{ open: boolean; target: MountTarget | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'retained', target: MountTarget): void }>()
@@ -253,10 +255,15 @@ async function readAgain(): Promise<void> {
   }
 }
 
+// Names given to keys in this app; read again whenever the key list changes, as a new key brings one.
+const names = computed(() => {
+  void keys.value
+  return keyNames()
+})
 const keyOptions = computed(() =>
   (keys.value ?? []).map((entry) => ({
     value: entry.access_key_id,
-    label: `${entry.access_key_id}${entry.path_restrictions.length ? `, only ${entry.path_restrictions.map((rule) => `${rule.pattern} (${rule.permission})`).join(', ')}` : ''}${entry.expires_at ? `, expires ${formatDate(new Date(entry.expires_at))}` : ''}`,
+    label: `${keyText(entry, names.value[entry.access_key_id], userInfo.value?.realm.realm_id ?? '', groupName.value, entry.group_id)}${entry.expires_at ? `, expires ${formatDate(new Date(entry.expires_at))}` : ''}`,
   })),
 )
 const hostOptions = computed(() =>
@@ -329,7 +336,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 </div>
                 <Notice v-else-if="keys" tone="info">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span>You have no active key of {{ groupName }} on {{ nodeName }}. Keys of other nodes do not work here.</span>
+                    <span>Only a long-lived S3 key of {{ groupName }} on {{ nodeName }} works here, and you have none.</span>
                     <Button v-if="shown('s3-keys') && createKey" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
                   </div>
                 </Notice>
