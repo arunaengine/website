@@ -30,6 +30,7 @@ import { againLead, studioTo } from '@/lib/automations/starting'
 import { TRIGGER_NAMES } from '@/lib/automations/words'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
+import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import { Archive, CircleCheck, FileUp, GitBranch, Send } from '@lucide/vue'
 
 const route = useRoute()
@@ -205,7 +206,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                   </td>
                   <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="ICONS[row.kind as keyof typeof ICONS] ?? FileUp" tone="aqua" :label="TRIGGER_NAMES[row.kind] ?? 'Event'" /></td>
                   <td class="w-full max-w-0 pl-5 text-[13px]">
-                    <span class="block truncate font-mono text-xs text-foreground" :title="what(row).main">{{ truncateMiddle(what(row).main, 16, 22) }}</span>
+                    <MiddleText :text="what(row).main" :tail="22" class="font-mono text-xs text-foreground" />
                     <span v-if="what(row).sub" class="block text-xs text-muted-foreground">{{ what(row).sub }}</span>
                     <span v-if="row.actor" class="block text-xs text-muted-foreground">By {{ person(row.actor) }}</span>
                   </td>
