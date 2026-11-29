@@ -84,6 +84,20 @@ export async function nfcorePipelines(fetcher: Fetcher = fetch, signal?: AbortSi
   return found.sort((left, right) => left.name.localeCompare(right.name))
 }
 
+/** One release: its tag, and whether GitHub marks it as a pre-release. */
+export interface Release {
+  tag: string
+  prerelease: boolean
+}
+
+/** The releases of a repository in one request, newest first as GitHub lists them; drafts are left out. */
+export async function listReleases(where: Repository, fetcher: Fetcher = fetch, signal?: AbortSignal): Promise<Release[]> {
+  const named = `${where.owner}/${where.repo}`
+  const answer = await read(fetcher, `${API}/repos/${named}/releases?per_page=100`, signal, named)
+  const releases = (await answer.json()) as { tag_name: string; draft?: boolean; prerelease?: boolean }[]
+  return releases.filter((release) => !release.draft && release.tag_name).map((release) => ({ tag: release.tag_name, prerelease: Boolean(release.prerelease) }))
+}
+
 /** The commit a branch, tag or commit names (the default branch without one) and the files of a folder in it. */
 export async function listFiles(where: Repository, revision: string, folder: string, fetcher: Fetcher = fetch, signal?: AbortSignal): Promise<FileList> {
   const named = `${where.owner}/${where.repo}`

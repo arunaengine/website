@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchFiles, GithubError, listFiles, MAX_SOURCE_BYTES, nfcorePipelines, readAddress } from './github'
+import { fetchFiles, GithubError, listFiles, listReleases, MAX_SOURCE_BYTES, nfcorePipelines, readAddress } from './github'
 import { findEntry, languageOf, readableName } from './importFiles'
 
 const COMMIT = 'a'.repeat(40)
@@ -168,5 +168,21 @@ describe('what file names say', () => {
     expect(readableName('count-reads')).toBe('Count reads')
     expect(readableName('pipelines/trim_and_check/')).toBe('Trim and check')
     expect(readableName('main.nf')).toBe('')
+  })
+})
+
+describe('the releases of a repository', () => {
+  it('reads them in one anonymous request, newest first, without drafts', async () => {
+    const { fetcher, calls } = fakeFetch({
+      'https://api.github.com/repos/lab/count/releases?per_page=100': { body: JSON.stringify([{ tag_name: '2.0.0-rc1', prerelease: true }, { tag_name: '1.1.0' }, { tag_name: 'draft', draft: true }, { tag_name: '1.0.0' }]) },
+    })
+    expect(await listReleases(where, fetcher)).toEqual([{ tag: '2.0.0-rc1', prerelease: true }, { tag: '1.1.0', prerelease: false }, { tag: '1.0.0', prerelease: false }])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.init.credentials).toBe('omit')
+  })
+
+  it('says when the releases cannot be read, never an empty list', async () => {
+    const { fetcher } = fakeFetch({ 'https://api.github.com/repos/lab/count/releases?per_page=100': { status: 403, body: '{}', headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1795000000' } } })
+    await expect(listReleases(where, fetcher)).rejects.toMatchObject({ failure: 'limit' })
   })
 })
