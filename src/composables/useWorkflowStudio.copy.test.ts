@@ -26,7 +26,7 @@ const spec: AutomationSpec = {
     { name: 'check', kind: 'run', workflow_id: 'quality', version: 3, values_json: '{}', output_bucket: 'results', output_prefix: 'checked/', secrets: {}, provenance_crate: false },
     { name: 'review', kind: 'approval', message: 'Look first.', timeout_ms: 1000 },
   ] as AutomationSpec['stages'],
-  scope: { read: [], write: [], metadata: [], workflows: [], audiences: [], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: { per_day: 4 } },
+  scope: { read: [], write: [], metadata: [], workflows: [], audiences: [], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: { per_day: 4, cpu_cores: 2 } },
 }
 const source: Automation = {
   automation_id: 'share', group_id: 'plant', name: 'Share checked reads', description: 'Checks and shares.', host_node: 'n3', lifecycle: 'active',
@@ -60,7 +60,8 @@ describe('a copy of a workflow with triggers and steps only', () => {
     expect(api.getWorkflow).not.toHaveBeenCalled()
     expect(studio.plan.value.triggers.map((trigger) => trigger.kind)).toEqual(['manual', 'schedule'])
     expect(studio.plan.value.stages.map((stage) => stage.name)).toEqual(['check', 'review'])
-    expect(studio.plan.value.limits.per_day).toBe(4)
+    expect(studio.plan.value.starts).toEqual([{ kind: 'starts', per: 'day', max: 4 }])
+    expect(studio.plan.value.limits.cpu_cores).toBe(2)
     expect(studio.copiedFrom.value).toBe('Share checked reads')
   })
 
