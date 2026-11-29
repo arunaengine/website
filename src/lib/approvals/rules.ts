@@ -1,14 +1,17 @@
 // What waits for approval in a group, of every kind, and who may decide each kind as the node
-// checks it today. A further kind (applet versions) adds one entry to KINDS, one row shape and
-// its rule in DECIDES; the list, its chips and the tab count follow from these.
+// checks it today. A further kind adds one entry to KINDS, one row shape and its rule in
+// DECIDES; the list, its chips and the tab count follow from these.
+import type { Applet } from '@/lib/api/applets'
 import type { Automation, AutomationRun, StageRun } from '@/lib/api/automations'
 import type { InstallView } from '@/lib/api/plugins'
+import { requestText } from '@/lib/applets/grants'
+import { mayApprove as mayApproveVersion, mayReject as mayRejectVersion, type Access as AppletAccess, type Features as AppletFeatures } from '@/lib/applets/rights'
 import { mayApprove, mayReject, stageDecision, type Access, type Features } from '@/lib/automations/rights'
 import { waitingFor } from '@/lib/automations/states'
 import { startedText, triggerSummary } from '@/lib/automations/words'
 import { missingRights } from '@/lib/plugins/rules'
 
-export type ApprovalKind = 'workflow' | 'plugin'
+export type ApprovalKind = 'workflow' | 'plugin' | 'applet'
 
 export interface KindInfo {
   key: ApprovalKind
@@ -19,20 +22,24 @@ export interface KindInfo {
   /** What the kind holds, in the lines under the heading. */
   holds: string
   /** The feature that must be on for the group, else the kind is not asked for, and its words. */
-  feature: 'automations' | 'plugins'
+  feature: 'automations' | 'plugins' | 'applets'
   featureName: string
+  /** A member who writes the group's data decides the kind, not only a group admin. */
+  writer?: boolean
 }
 
 /** The kinds in the order the chips and the lines list them. */
 export const KINDS: readonly KindInfo[] = [
   { key: 'workflow', single: 'Workflow', label: 'Workflows', holds: 'workflows, runs that wait at a step', feature: 'automations', featureName: 'automatic workflow starts' },
   { key: 'plugin', single: 'Plugin', label: 'Plugin updates', holds: 'plugin updates', feature: 'plugins', featureName: 'plugins' },
+  { key: 'applet', single: 'Applet version', label: 'Applet versions', holds: 'applet versions', feature: 'applets', featureName: 'applets', writer: true },
 ]
 
 /**
  * Who may decide, one rule per kind, as the node checks it: a human group admin or realm groups
  * admin with WRITE for a workflow and a waiting step (lifecycle.rs, runs.rs), an admin of the
- * install's group for a plugin update (install_changes.rs). A permission check can replace these.
+ * install's group for a plugin update (install_changes.rs), WRITE for an applet version (applets/
+ * lifecycle.rs). A permission check of its own can replace any of these.
  */
 export const DECIDES = {
   workflow: (automation: Automation, access: Access, features: Features) => mayApprove(automation, access, features) || mayReject(automation, access),
@@ -41,6 +48,8 @@ export const DECIDES = {
     return open.approve || open.reject
   },
   plugin: (groupAdmin: boolean) => groupAdmin,
+  /** WRITE on the group's data rejects, also while applets are off; approving grants needs a group admin. */
+  applet: (applet: Applet, access: AppletAccess, features: AppletFeatures) => ({ approve: mayApproveVersion(applet, access, features), reject: mayRejectVersion(applet, access) }),
 }
 
 /** Who asked: a person by id, or what started a run when no person did. */
@@ -63,6 +72,7 @@ export type ApprovalRow =
   | (RowBase & { subject: 'workflow'; automation: Automation })
   | (RowBase & { subject: 'step'; run: HeldRun; stage: StageRun })
   | (RowBase & { subject: 'plugin'; install: InstallView })
+  | (RowBase & { subject: 'applet'; applet: Applet })
 
 export function workflowRow(automation: Automation, decides: boolean, now: Date): ApprovalRow | null {
   const waits = waitingFor(automation)
@@ -98,6 +108,13 @@ export function pluginRow(install: InstallView, decides: boolean): ApprovalRow {
   }
 }
 
+/** The applet's waiting version, or null when nothing waits. */
+export function appletRow(applet: Applet, decides: boolean): ApprovalRow | null {
+  const pending = applet.pending
+  if (!pending || applet.lifecycle === 'taken_down') return null
+  return { key: `applet:${applet.applet_id}`, kind: 'applet', subject: 'applet', applet, name: applet.name, what: `${requestText(applet)}.`, by: { person: pending.requested_by }, at: pending.requested_at, decides }
+}
+
 /** Oldest request first; a request without a time goes last. */
 export function byAge(rows: ApprovalRow[]): ApprovalRow[] {
   const ms = (row: ApprovalRow) => (row.at ? Date.parse(row.at) : Number.POSITIVE_INFINITY)
@@ -112,20 +129,27 @@ export function approvalCount(parts: PartState[], rows: number): number | null {
   return parts.every((part) => part === 'ready' || part === 'off' || part === 'refused') ? rows : null
 }
 
-/** Who decides, said once per decider, and what this person may do. */
-export function whoLine(groupName: string, kinds: KindInfo[], decidesAny: boolean): string {
+/** Who decides, said once per decider, and what this person may do; `writes` is WRITE on the group's data. */
+export function whoLine(groupName: string, kinds: KindInfo[], decidesAny: boolean, writes = false): string {
   if (!kinds.length) return ''
-  const holds = kinds.map((kind) => kind.holds)
+  const holds = kinds.filter((kind) => !kind.writer).map((kind) => kind.holds)
   const list = holds.length > 1 ? `${holds.slice(0, -1).join(', ')} and ${holds[holds.length - 1]}` : holds[0]
-  return `A group admin of ${groupName} decides ${list}.${decidesAny ? '' : ' You can read what waits.'}`
+  const writer = kinds.some((kind) => kind.writer)
+  const lines = [
+    list ? `A group admin of ${groupName} decides ${list}.` : '',
+    writer ? `A member who writes the group's data decides applet versions, a group admin those that ask for grants.` : '',
+    decidesAny ? '' : writer && writes ? 'You can reject applet versions and approve those without grants.' : 'You can read what waits.',
+  ]
+  return lines.filter(Boolean).join(' ')
 }
 
-export type ReviewEnd = 'approve' | 'reject' | 'stale' | 'meantime' | 'decided'
+export type ReviewEnd = 'approve' | 'reject' | 'withdraw' | 'stale' | 'meantime' | 'decided'
 
 /** The one line after a review: approved, rejected, or it no longer waits. Null when the review says it. */
 export function endLine(outcome: ReviewEnd, name: string): { tone: 'success' | 'warning'; text: string } | null {
   if (outcome === 'approve') return { tone: 'success', text: `Approved ${name}.` }
   if (outcome === 'reject') return { tone: 'success', text: `Rejected ${name}.` }
+  if (outcome === 'withdraw') return { tone: 'success', text: `Withdrew the request for ${name}.` }
   if (outcome === 'meantime' || outcome === 'decided') return { tone: 'warning', text: `${name} no longer waits. It was decided or withdrawn in the meantime. The list shows what waits now.` }
   return null
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Automation, StageRun } from '@/lib/api/automations'
 import type { InstallView } from '@/lib/api/plugins'
 import type { Access, Features } from '@/lib/automations/rights'
-import { approvalCount, byAge, DECIDES, endLine, KINDS, pluginRow, stepRows, whoLine, workflowRow, type HeldRun } from './rules'
+import { NO_GRANTS, sampleApplet } from '@/lib/applets/testing'
+import { appletRow, approvalCount, byAge, DECIDES, endLine, KINDS, pluginRow, stepRows, whoLine, workflowRow, type HeldRun } from './rules'
 
 const admin: Access = { write: true, admin: true }
 const member: Access = { write: true, admin: false }
@@ -67,8 +68,45 @@ describe('who decides', () => {
   })
 
   it('says who decides once, and what a person who may not decide can do', () => {
-    expect(whoLine('Plant genomics', [...KINDS], true)).toBe('A group admin of Plant genomics decides workflows, runs that wait at a step and plugin updates.')
+    expect(whoLine('Plant genomics', [...KINDS], true)).toBe("A group admin of Plant genomics decides workflows, runs that wait at a step and plugin updates. A member who writes the group's data decides applet versions, a group admin those that ask for grants.")
     expect(whoLine('Plant genomics', [KINDS[1]!], false)).toBe('A group admin of Plant genomics decides plugin updates. You can read what waits.')
+    expect(whoLine('Plant genomics', [...KINDS], false, true)).toContain('You can reject applet versions and approve those without grants.')
+    expect(whoLine('Plant genomics', [...KINDS], false, false)).toContain('You can read what waits.')
+  })
+})
+
+describe('applet versions', () => {
+  const writer = { read: true, write: true, admin: false }
+  const groupAdmin = { read: true, write: true, admin: true }
+  const reader = { read: true, write: false, admin: false }
+  const appletsOn = { applets: true, automations: true }
+  const appletsOff = { applets: false, automations: true }
+  const waiting = (grants = NO_GRANTS) => sampleApplet({ live_version: 1, versions: [...sampleApplet().versions, { version: 2, commit: null, state: 'private', created_by: 'u1', created_at: '2026-11-27T08:00:00Z', approved_by: null }],
+    pending: { version: 2, access: 'public', grants, origins: [], requested_by: 'u1', requested_at: '2026-11-28T08:00:00Z' } })
+  const reads = { ...NO_GRANTS, read: ['/r/g/g1/data/n1/raw/**'] }
+
+  it('lets a member who writes decide a version without grants, and only a group admin approve grants', () => {
+    expect(DECIDES.applet(waiting(), writer, appletsOn)).toEqual({ approve: true, reject: true })
+    expect(DECIDES.applet(waiting(reads), writer, appletsOn)).toEqual({ approve: false, reject: true })
+    expect(DECIDES.applet(waiting(reads), groupAdmin, appletsOn)).toEqual({ approve: true, reject: true })
+    expect(DECIDES.applet(waiting(), reader, appletsOn)).toEqual({ approve: false, reject: false })
+  })
+
+  it('keeps Reject while applets are off and leaves Approve out', () => {
+    expect(DECIDES.applet(waiting(), groupAdmin, appletsOff)).toEqual({ approve: false, reject: true })
+    expect(DECIDES.applet(waiting(), groupAdmin, { applets: null, automations: null })).toEqual({ approve: false, reject: true })
+  })
+
+  it('makes a row only for a version that waits, said in a few words', () => {
+    const row = appletRow(waiting(reads), true)
+    expect(row).toMatchObject({ key: 'applet:01KAPPLET0000000000000001', kind: 'applet', name: 'Submit reads', by: { person: 'u1' }, at: '2026-11-28T08:00:00Z', decides: true })
+    expect(row?.what).toBe('Version 2, update of version 1, 1 grant.')
+    expect(appletRow(sampleApplet(), true)).toBeNull()
+    expect(appletRow({ ...waiting(), lifecycle: 'taken_down' }, true)).toBeNull()
+  })
+
+  it('says a withdrawal in its own words', () => {
+    expect(endLine('withdraw', 'Submit reads')?.text).toBe('Withdrew the request for Submit reads.')
   })
 })
 
