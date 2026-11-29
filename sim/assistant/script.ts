@@ -2,6 +2,7 @@
 // then answers with one prepared step. Tool results are data: only fields are read from them.
 import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
 import { studioStep, studioTurn } from './studio'
+import { appletStep, appletTurn } from './applet'
 
 type Input = Record<string, unknown>
 
@@ -40,6 +41,7 @@ export const ABILITIES = [
   'how do I show this table to others',
   'how do I check my reads',
   'in the Workflow Studio: check new reads every night',
+  'in the applet builder: help me build this applet',
 ]
 const STOP = new Set(['the', 'and', 'for', 'from', 'with', 'files', 'file', 'dataset', 'datasets', 'create', 'make', 'new', 'start', 'run', 'tool', 'on', 'my', 'all', 'some', 'please', 'bucket', 'folder', 'called', 'named', 'find', 'search', 'about', 'what', 'where', 'can', 'you', 'count', 'lines', 'of', 'in', 'a', 'an'])
 
@@ -341,6 +343,7 @@ export function nextStep(turn: Turn): Step {
   const intent = intentOf(turn.asked)
   let step: Step
   if (studioTurn(turn)) step = studioStep(turn)
+  else if (appletTurn(turn)) step = appletStep(turn)
   else if (!intent) step = say(`This example assistant answers only prepared requests. It can answer:\n\n${ABILITIES.map((entry) => `- ${entry}`).join('\n')}`)
   else if (NEEDS[intent].some((name) => !turn.tools.has(name))) step = say('The node tools are not available in this chat, so this example cannot read or change the realm.')
   else step = PLANS[intent](new Plan(turn))
