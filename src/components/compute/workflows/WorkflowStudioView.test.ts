@@ -133,6 +133,7 @@ const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', impo
     ui('DetailDialog', DetailDialog),
     ui('DialogDescription', Stub('p')),
     ui('DialogTitle', Stub('h2')),
+    ui('IconButton', defineComponent({ props: ['label'], setup: (props, { attrs, slots }) => () => h('button', { ...attrs, label: props.label }, slots.default?.()) })),
     ui('Input', Stub('input')),
     ui('ListPager'),
     ui('NodeLabel'),
@@ -321,21 +322,29 @@ describe('workflow studio', () => {
     }
   })
 
-  it('adds extra arguments to a step of a command tool and saves them as extra_args', async () => {
+  it('offers extra arguments only for a container command tool and saves each row exactly', async () => {
     const { root } = await mountStudio()
-    palette.emit?.('add', { ...tool('sorter', 'uwe'), command: { base: ['sort'] } })
-    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    palette.emit?.('add', { ...tool('sorter', 'container'), command: { base: ['sort'] } })
+    palette.emit?.('add', { ...tool('cwl_sort', 'cwl'), command: { base: ['sort'] } })
+    palette.emit?.('add', { ...tool('blank', 'container'), command: { base: ['  '] } })
     await flush()
-    canvas.emit?.('configure', 'fastqc')
-    await flush()
-    expect(nodes(root).some((node) => node.props['aria-label'] === 'Extra arguments')).toBe(false)
-    await click(button(root, 'Cancel'))
+    for (const id of ['cwl_sort', 'blank']) {
+      canvas.emit?.('configure', id)
+      await flush()
+      expect(content(root)).not.toContain('Extra arguments')
+      await click(button(root, 'Cancel'))
+    }
 
     canvas.emit?.('configure', 'sorter')
     await flush()
-    const field = nodes(root).find((node) => node.props['aria-label'] === 'Extra arguments')!
-    ;(field.props['onUpdate:modelValue'] as (value: string) => void)(' -u \n\n--stable')
+    await click(button(root, 'Add argument'))
+    await click(button(root, 'Add argument'))
+    await click(button(root, 'Add argument'))
+    const row = (index: number) => nodes(root).find((node) => node.props['aria-label'] === `Extra argument ${index}`)!
+    ;(row(1).props['onUpdate:modelValue'] as (value: string) => void)(' -u ')
+    ;(row(3).props['onUpdate:modelValue'] as (value: string) => void)('--drop')
     await flush()
+    await click(nodes(root).find((node) => node.props.label === 'Remove extra argument 3')!)
     await click(button(root, 'Done'))
     await click(button(root, 'Save version'))
     forms.NameDialog!.emit('save', 'Sort', '')
@@ -343,8 +352,30 @@ describe('workflow studio', () => {
 
     const body = vi.mocked(Api.createWorkflow).mock.calls[0]![0] as { uwe_yaml?: string }
     const steps = ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps
-    expect(steps.find((step) => step.id === 'sorter')?.extraArgs).toEqual(['-u', '--stable'])
-    expect(steps.find((step) => step.id === 'fastqc')?.raw).not.toHaveProperty('extra_args')
+    expect(steps.find((step) => step.id === 'sorter')?.extraArgs).toEqual([' -u ', ''])
+    expect(steps.find((step) => step.id === 'cwl_sort')?.raw).not.toHaveProperty('extra_args')
+  })
+
+  it('replaces extra_args that is not a list only on an explicit choice', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Sort', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: 'uwe_version: "1"\nname: Sort\nsteps:\n  run:\n    tool: sorter\n    extra_args: "-u"\n' })
+    const { root } = await mountStudio()
+    await flush()
+    canvas.emit?.('configure', 'run')
+    await flush()
+    expect(content(root)).toContain('The text holds extra_args that is not a list of texts.')
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Extra argument 1')).toBe(false)
+
+    await click(button(root, 'Replace with a list'))
+    await click(button(root, 'Add argument'))
+    ;(nodes(root).find((node) => node.props['aria-label'] === 'Extra argument 1')!.props['onUpdate:modelValue'] as (value: string) => void)('-u')
+    await click(button(root, 'Done'))
+    await click(button(root, 'Save version'))
+    await flush()
+
+    const body = vi.mocked(Api.createWorkflowVersion).mock.calls[0]![1] as { uwe_yaml?: string }
+    expect(ComposedModel.readWorkflowText(body.uwe_yaml ?? '').model.steps[0].extraArgs).toEqual(['-u'])
   })
 
   it('opens the step settings for a problem the node names in extra_args', async () => {
@@ -357,7 +388,22 @@ describe('workflow studio', () => {
 
     const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
     expect(content(dialog)).toContain('Step plain')
-    expect(nodes(dialog).some((node) => node.props['aria-label'] === 'Extra arguments')).toBe(false)
+    expect(content(dialog)).not.toContain('Extra arguments')
+  })
+
+  it('shows a reader the line of an extra_args problem and never opens the step settings', async () => {
+    aruna.userInfo.value = { user: { user_id: 'u2' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('READ') }] }
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1' })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
+    const { root } = await mountStudio()
+    await flush()
+    const strip = nodes(root).find((node) => typeof node.props.onJump === 'function')!
+    ;(strip.props.onJump as (entry: unknown) => void)({ key: 'server:0', severity: 'error', message: 'step align: extra_args requires a container tool', node: 'align', field: 'extra_args', line: 7, source: 'node' })
+    await flush()
+
+    expect(nodes(root).some((node) => node.props['data-detail-dialog'] === 'centered')).toBe(false)
+    expect(router.replace).toHaveBeenCalledWith({ query: { view: 'split' } })
   })
 
   it('asks before leaving unsaved changes and leaves after discard', async () => {

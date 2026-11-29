@@ -8,6 +8,7 @@ import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Badge from '@/components/ui/Badge.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
@@ -36,7 +37,7 @@ import {
 } from '@/lib/workflows/composedModel'
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { JsonObject } from '@/lib/workflows/yamlText'
-import { X } from '@lucide/vue'
+import { Plus, X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy; formats?: readonly EdamFormat[] | null }>()
 const emit = defineEmits<{
@@ -54,9 +55,10 @@ const stepId = ref('')
 const parameters = shallowRef<JsonObject>({})
 const parametersText = ref('{}')
 const parametersError = ref<string | null>(null)
-// Extra arguments, one per line; the step keeps what it read until the text here changes.
-const extraText = ref('')
-const extraStart = ref('')
+// Extra arguments, one row each and kept exactly; the step keeps what it read until a row changes.
+const extraRows = ref<string[]>([])
+const extraStart = ref<string[]>([])
+const extraReplaced = ref(false)
 const settings = ref<StepSettings>({})
 const environment = ref<'container' | 'conda'>('container')
 const showHidden = ref(false)
@@ -90,7 +92,9 @@ watch(() => [props.open, props.nodeId], () => {
     stepId.value = step.value.id
     parameters.value = { ...(step.value.parameters ?? {}) }
     parametersText.value = JSON.stringify(step.value.parameters ?? {}, null, 2)
-    extraText.value = extraStart.value = (step.value.extraArgs ?? []).join('\n')
+    extraRows.value = [...(step.value.extraArgs ?? [])]
+    extraStart.value = [...extraRows.value]
+    extraReplaced.value = false
     settings.value = { ...step.value.settings }
     environment.value = step.value.settings.conda && !step.value.settings.container ? 'conda' : 'container'
   }
@@ -114,8 +118,11 @@ const schema = computed(() => {
 const fields = computed<FormField[]>(() => (schema.value ? leafFields(buildForm(schema.value, parameters.value)).filter((field) => field.pointer !== '') : []))
 const shownFields = computed(() => fields.value.filter((field) => showHidden.value || !field.hidden))
 const hiddenCount = computed(() => fields.value.filter((field) => field.hidden).length)
-const extraUnread = computed(() => Boolean(step.value && step.value.extraArgs === undefined && step.value.raw.extra_args !== undefined))
-const extraShown = computed(() => Boolean(step.value?.card?.runsCommand || step.value?.extraArgs?.length || extraUnread.value))
+const extraUnread = computed(() => Boolean(step.value && step.value.extraArgs === undefined && step.value.raw.extra_args !== undefined && !extraReplaced.value))
+const extraShown = computed(() => Boolean(step.value?.card?.runsCommand || step.value?.raw.extra_args !== undefined))
+function setExtra(index: number, value: string) {
+  extraRows.value = extraRows.value.map((word, at) => (at === index ? value : word))
+}
 
 function fieldText(field: FormField): string {
   const value = valueAt(parameters.value, field.pointer)
@@ -192,7 +199,8 @@ function applyStep(): ComposedModel | null {
   // The environment shown is the one kept; the other is cleared.
   const kept: StepSettings = { ...settings.value, ...(environment.value === 'container' ? { conda: undefined } : { container: undefined }) }
   const cleaned = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined)) as StepSettings
-  const extraArgs = extraText.value === extraStart.value ? step.value.extraArgs : extraText.value.split('\n').map((word) => word.trim()).filter(Boolean)
+  const extraChanged = extraReplaced.value || JSON.stringify(extraRows.value) !== JSON.stringify(extraStart.value)
+  const extraArgs = extraChanged ? [...extraRows.value] : step.value.extraArgs
   next = {
     ...next,
     steps: next.steps.map((entry) => (entry.id === step.value!.id ? { ...entry, parameters: Object.keys(parameters.value).length ? parameters.value : undefined, extraArgs, settings: cleaned } : entry)),
@@ -307,11 +315,25 @@ const title = computed(() => {
             <Textarea v-model="parametersText" class="min-h-40 font-mono text-xs" :invalid="parametersError ? 'error' : undefined" />
             <Notice v-if="parametersError" tone="error">{{ parametersError }}</Notice>
           </template>
-          <label v-if="extraShown" class="block max-w-xl space-y-1 text-xs font-medium text-foreground" data-extra-args>
-            Extra arguments
-            <Textarea v-model="extraText" class="min-h-20 font-mono text-xs" placeholder="--unique" aria-label="Extra arguments" />
-            <span class="block text-[11px] font-normal text-muted-foreground">{{ extraUnread ? 'The text holds them in another form. Typing here replaces it.' : 'One per line, added after the command of the tool.' }}</span>
-          </label>
+          <div v-if="extraShown" class="max-w-xl space-y-1.5 text-xs" data-extra-args>
+            <p class="font-medium text-foreground">Extra arguments</p>
+            <template v-if="extraUnread">
+              <Notice tone="warning">The text holds extra_args that is not a list of texts.</Notice>
+              <Button variant="outline" size="sm" @click="extraReplaced = true; extraRows = []">Replace with a list</Button>
+            </template>
+            <template v-else>
+              <ul v-if="extraRows.length" class="space-y-1.5" aria-label="Extra arguments">
+                <li v-for="(word, index) in extraRows" :key="index" class="flex items-start gap-2">
+                  <Textarea v-if="word.includes('\n')" :model-value="word" class="min-h-16 flex-1 font-mono text-xs" :aria-label="`Extra argument ${index + 1}`" @update:model-value="(value: string) => setExtra(index, value)" />
+                  <Input v-else :model-value="word" class="flex-1 font-mono" :aria-label="`Extra argument ${index + 1}`" @update:model-value="(value: string | number) => setExtra(index, String(value))" />
+                  <IconButton :label="`Remove extra argument ${index + 1}`" @click="extraRows = extraRows.filter((_, at) => at !== index)"><X class="size-3.5" /></IconButton>
+                </li>
+              </ul>
+              <p v-else class="text-muted-foreground">No extra arguments.</p>
+              <Button variant="outline" size="sm" @click="extraRows = [...extraRows, '']"><Plus class="size-3.5" /> Add argument</Button>
+              <p class="text-[11px] text-muted-foreground">Each row is one argument after the command of the tool, kept exactly as typed.</p>
+            </template>
+          </div>
         </TabsContent>
 
         <TabsContent value="environment" class="mt-4 space-y-3">

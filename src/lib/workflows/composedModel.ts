@@ -365,13 +365,14 @@ function stepJson(step: ModelStep, model: ComposedModel): JsonObject {
     .filter((edge) => edge.to.node === step.id)
     .map((edge) => [edge.to.port, sourceJson(edge, model)])
   const parameters = step.parameters && Object.keys(step.parameters).length ? step.parameters : has(raw, 'parameters') ? step.parameters : undefined
+  const extraKept = step.extraArgs === undefined || (Array.isArray(raw.extra_args) && JSON.stringify(raw.extra_args) === JSON.stringify(step.extraArgs))
   return merged(raw, [
     ['tool', step.tool],
     ['version', has(raw, 'version') && String(raw.version) === step.version ? raw.version : step.version || undefined],
     ['in', wired.length ? ordered(raw.in, wired) : undefined],
     ['parameters', parameters],
-    // A value that does not read as a list stays as written, so the node's check can name it.
-    ['extra_args', step.extraArgs === undefined ? raw.extra_args : step.extraArgs.length ? step.extraArgs : undefined],
+    // An unchanged or unreadable value stays as written, so an imported [] stays and the check can name it.
+    ['extra_args', extraKept ? raw.extra_args : step.extraArgs!.length ? step.extraArgs : undefined],
     [SETTINGS_KEY, settingsJson(step.settings, raw[SETTINGS_KEY])],
   ])
 }

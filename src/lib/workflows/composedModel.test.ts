@@ -131,6 +131,11 @@ describe('composed model round trip', () => {
     expect(edited.run.extra_args).toEqual(['-u', '--stable'])
     expect(steps(updateStep(model, 'run', { extraArgs: [] })).run).not.toHaveProperty('extra_args')
 
+    const exact = updateStep(model, 'run', { extraArgs: [' -u ', '', 'two\nlines'] })
+    expect(readWorkflowText(workflowText(exact)).model.steps[0].extraArgs).toEqual([' -u ', '', 'two\nlines'])
+    const empty = readWorkflowText('steps:\n  run:\n    tool: sorter\n    extra_args: []\n').model
+    expect(steps(updateStep(empty, 'run', { settings: { cpus: 2 } })).run.extra_args).toEqual([])
+
     const malformed = readWorkflowText('steps:\n  run:\n    tool: sorter\n    extra_args: "-u"\n').model
     expect(malformed.steps[0].extraArgs).toBeUndefined()
     expect(steps(malformed).run.extra_args).toBe('-u')

@@ -134,7 +134,8 @@ export function cardOf(tool: ToolSummary): ToolCard {
     inputs: tool.inputs ?? [],
     outputs: tool.outputs ?? [],
     parameters: tool.parameters,
-    runsCommand: Boolean(tool.command),
+    // As uwe's runs_command: a nonblank executable and a container source or none (CWL tools are out).
+    runsCommand: Boolean(tool.command?.base?.[0]?.trim()) && (!tool.language || tool.language === 'container'),
   }
 }
 

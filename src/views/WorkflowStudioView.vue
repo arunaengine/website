@@ -435,9 +435,14 @@ function jumpTo(entry: StudioDiagnostic) {
     if (edge) inspecting.value = edge
     return
   }
-  // Extra arguments are edited in the step's settings, so the problem opens them.
-  if (entry.field === 'extra_args' && entry.node && studio.editable.value && studio.model.value.steps.some((step) => step.id === entry.node)) {
+  // Extra arguments are edited in the step's settings; a reader sees their line in the text.
+  if (entry.field === 'extra_args' && canEdit.value && entry.node && studio.model.value.steps.some((step) => step.id === entry.node)) {
     configuring.value = entry.node
+    return
+  }
+  if (entry.field === 'extra_args' && !canEdit.value && entry.line) {
+    if (!showCode.value) setMode('split')
+    jump.value = { file: entry.file, line: entry.line, at: Date.now() }
     return
   }
   if (entry.node) {
