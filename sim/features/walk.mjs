@@ -31,6 +31,8 @@ function step(name, ok, detail = '') {
 
 async function signIn(browser, person, scheme = 'light') {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, colorScheme: scheme })
+  // An address outside the simulated node gets a small local page; nothing leaves the machine.
+  await context.route((url) => url.origin !== new URL(base).origin, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Outside address, answered by the walk.</p>' }))
   const page = await context.newPage()
   const settle = watchRequests(page)
   page.setDefaultTimeout(20_000)
@@ -110,6 +112,25 @@ await check('Maria opens Admin, Features with a switch for every feature', async
   return count === 16 || `${count} switches`
 })
 
+await check('a realm switch flipped off and on again leaves nothing to save', async () => {
+  await realmSwitch(maria, 'Vault').click()
+  if (!(await has(maria, '1 change not saved'))) return 'no pending change after the first flip'
+  await realmSwitch(maria, 'Vault').click()
+  const discard = await maria.page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).count()
+  return (!(await has(maria, 'not saved')) && discard === 0) || 'a change stays after flipping back'
+})
+
+// The Features heading of a page: the class of the icon in front of it, to compare across pages.
+const headingIcon = (session, id) => session.page.locator(`#${id}`).evaluate((heading) => heading.previousElementSibling?.getAttribute('class') ?? 'no icon')
+
+await check('Admin, Features shows icons on Save and Discard', async () => {
+  await realmSwitch(maria, 'Vault').click()
+  const header = maria.page.locator('#features-heading').locator('xpath=../..')
+  const icons = await Promise.all(['Save', 'Discard'].map((name) => header.getByRole('button', { name, exact: true }).locator('svg').count()))
+  await realmSwitch(maria, 'Vault').click()
+  return icons.join() === '1,1' || `icons on Save and Discard: ${icons.join()}`
+})
+
 await check('Maria turns Workflows off and sees what follows for its dependents', async () => {
   await realmSwitch(maria, 'Workflows').click()
   const pending = await text(maria)
@@ -144,6 +165,45 @@ await check('Maria sets Workflows on for Plant genomics on the group page', asyn
   if (!(await has(maria, '1 change not saved.'))) return 'no pending change on the group page'
   await shot(maria, 'group-features-draft')
   return savePolicy(maria, 'Plant genomics')
+})
+
+// The draft lives in the page, so Admin and the group tab are reached by links and Back, not reloads.
+const groupRow = (session, label) => session.page.getByRole('listitem').filter({ has: session.page.getByRole('button', { name: label, exact: true }) })
+const groupSetting = async (session, label, option) => {
+  await session.page.getByRole('combobox', { name: `Setting of Plant genomics for ${label}` }).click()
+  await session.page.getByRole('option', { name: option }).click()
+}
+
+await check('on the group tab Off and then As the realm leaves nothing to save', async () => {
+  await open(maria, `/app/groups/${plant}?tab=features`)
+  await groupSetting(maria, 'Vault', 'Off')
+  if (!(await has(maria, '1 change not saved.'))) return 'no pending change after Off'
+  await groupSetting(maria, 'Vault', /^As the realm/)
+  return (!(await has(maria, 'not saved')) && !(await groupRow(maria, 'Vault').innerText()).includes('Not saved')) || 'a change stays after As the realm'
+})
+
+await check('a realm change marks only the rows it changes, and the node dialog says what holds after saving', async () => {
+  await groupSetting(maria, 'Vault', 'Off')
+  await maria.page.getByRole('link', { name: 'Admin, Features' }).click()
+  await maria.settle()
+  await realmSwitch(maria, 'Workflows').click()
+  await maria.page.goBack()
+  await maria.settle()
+  if (!(await has(maria, '2 changes not saved.'))) return 'the shared draft did not hold both changes'
+  const workflows = await groupRow(maria, 'Workflows').innerText()
+  const vault = await groupRow(maria, 'Vault').innerText()
+  if (workflows.includes('Not saved')) return 'the group\'s own On is marked Not saved'
+  if (!vault.includes('Not saved')) return 'the changed row is not marked'
+  await maria.page.getByRole('button', { name: 'Each node for Vault' }).click()
+  const each = await maria.page.getByRole('dialog').innerText()
+  await shot(maria, 'group-features-after-saving')
+  await maria.page.keyboard.press('Escape')
+  if (!each.includes('In effect for Plant genomics') || !each.includes('After saving: Off for this group.')) return each.slice(0, 300)
+  await groupSetting(maria, 'Vault', /^As the realm/)
+  await maria.page.getByRole('link', { name: 'Admin, Features' }).click()
+  await maria.settle()
+  await realmSwitch(maria, 'Workflows').click()
+  return !(await has(maria, 'not saved')) || 'a change stays after both went back'
 })
 
 await check('Lena of Plant genomics gets the Workflows tab, Tom of Soil microbiome does not', async () => {
@@ -216,6 +276,22 @@ await check('Lena opens the realm settings and sees her group read-only', async 
   const selects = await lena.page.getByRole('combobox', { name: /^Setting of / }).count()
   const saves = await lena.page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).count()
   return (selects === 0 && saves === 0 && (await has(lena, 'As the realm (on)'))) || `selects ${selects}, saves ${saves}`
+})
+
+await check('the three Features headings share one icon, and the system theme says what it follows', async () => {
+  await open(maria, '/app/admin?tab=portal-features')
+  const admin = await headingIcon(maria, 'features-heading')
+  await open(maria, `/app/groups/${plant}?tab=features`)
+  const group = await headingIcon(maria, 'group-features-heading')
+  await open(lena, '/app/settings?tab=appearance')
+  const mine = await headingIcon(lena, 'features-heading')
+  if (!(admin === group && group === mine && admin.includes('lucide'))) return `admin ${admin}, group ${group}, settings ${mine}`
+  await lena.page.getByRole('button', { name: /^System/ }).click()
+  const line = await has(lena, 'Follows your system setting, now light.')
+  await shot(lena, 'settings-system-theme')
+  // Lena starts on the portal's default, dark; the walk leaves it so.
+  await lena.page.getByRole('button', { name: /^Dark/ }).click()
+  return line || 'no line under System'
 })
 
 await check('Lena hides Profiles for herself and shows it again', async () => {
