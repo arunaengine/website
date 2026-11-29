@@ -15,11 +15,9 @@ import KindTile from '@/components/compute/KindTile.vue'
 import ActionMenu, { type MenuAction } from './ActionMenu.vue'
 import PublishDialog from './PublishDialog.vue'
 import VersionsDialog from './VersionsDialog.vue'
-import { pluginClient, useLoaded, usePersonName } from './usePlugins'
+import { useLoaded, usePersonName } from './usePlugins'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
-import { sessionEpoch } from '@/composables/aruna/state'
-import { ApiError } from '@/lib/api/client'
-import { listPlugins, previewInstall } from '@/lib/api/plugins'
+import { listPlugins } from '@/lib/api/plugins'
 import { byPlugin } from '@/lib/plugins/rules'
 import { formatBytes, formatDateTime } from '@/lib/utils'
 
@@ -47,24 +45,7 @@ const names = computed(() => [...grouped.value.keys()].filter((name) => !text.va
 const rows = computed(() => (names.value.length > 10 ? names.value.slice((page.value - 1) * size.value, page.value * size.value) : names.value))
 watch(text, () => (page.value = 1))
 
-// A plugin the node refuses for every group before any setting (it runs jobs) is not offered.
-const refusedHere = ref(new Set<string>())
-let checkRound = 0
-watch(() => [props.installed, grouped.value] as const, async ([installed]) => {
-  const mine = ++checkRound
-  const epoch = sessionEpoch.value
-  if (props.mode !== 'group' || !props.isAdmin || !installed || !props.groupId) return
-  const client = await pluginClient()
-  for (const name of grouped.value.keys()) {
-    if (installed.includes(name)) continue
-    try {
-      await previewInstall(name, { group: props.groupId }, client)
-    } catch (cause) {
-      if (mine === checkRound && epoch === sessionEpoch.value && cause instanceof ApiError && /jobs\.run/.test(cause.message)) refusedHere.value = new Set(refusedHere.value).add(name)
-    }
-  }
-})
-const canInstall = (name: string) => props.mode === 'group' && Boolean(props.isAdmin) && Boolean(props.installed) && !props.installed!.includes(name) && !refusedHere.value.has(name)
+const canInstall = (name: string) => props.mode === 'group' && Boolean(props.isAdmin) && Boolean(props.installed) && !props.installed!.includes(name)
 const hint = computed(() => {
   if (!props.isAdmin) return 'A group admin installs them in a group.'
   if (props.installed) return `Install one in ${props.groupName} from its menu.`
