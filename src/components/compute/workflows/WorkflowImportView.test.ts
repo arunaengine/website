@@ -26,6 +26,15 @@ const DetailList = defineComponent({
 })
 const Panel = defineComponent({ props: { open: Boolean }, setup: (props, { slots }) => () => (props.open ? h('section', [slots.default?.()]) : null) })
 const pipeline = { name: 'nf-core/demo', repo: 'demo', description: 'A small demo pipeline.', license: 'MIT', branch: 'master' }
+const releaseFor: unknown[] = []
+const ReleasePicker = defineComponent({
+  props: { repository: Object, label: String, modelValue: String },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => {
+    releaseFor.push(props.repository)
+    return h('button', { onClick: () => emit('update:modelValue', '1.2.0') }, `Choose release of ${props.label}`)
+  },
+})
 const NfcorePicker = defineComponent({ emits: ['pick'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('pick', pipeline) }, 'Pick demo') })
 let chosenBucket: { bucket: string; nodeId: string; groupId: string } | null = null
 const BucketChooser = defineComponent({ emits: ['choose'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('choose', chosenBucket) }, 'Pick bucket') })
@@ -37,6 +46,8 @@ const writable = ref(true)
 const features = ref<Record<string, { state: string; reason: string }>>({})
 const route = { query: {} as Record<string, string> }
 const nodeClientReady = vi.fn(async (node: string | null) => ({ node }))
+const getWorkflow = vi.fn(async (..._args: unknown[]): Promise<Record<string, unknown>> => ({ workflow_id: 'wf-9', group_id: 'g1', name: 'nf-core/demo', language: 'nextflow', latest_version: '2', version_count: 2, can_write: true }))
+const createWorkflowVersion = vi.fn(async (..._args: unknown[]) => ({ workflow_id: 'wf-9', version: '3' }))
 const createWorkflow = vi.fn(async (..._args: unknown[]) => ({ workflow_id: 'wf-1', version: '1' }))
 const checkWorkflowVersion = vi.fn(async (..._args: unknown[]) => ({ ok: true, diagnostics: [] }))
 const validateWorkflow = vi.fn(async (..._args: unknown[]) => ({ check: { ok: true, diagnostics: [] }, graph: { nodes: [{ id: 'a', kind: 'step', label: 'FASTQC' }], edges: [], complete: true } }))
@@ -62,13 +73,16 @@ const Outcome = compileClientComponent(new URL('./ImportOutcome.vue', import.met
 const View = compileClientComponent(new URL('../../../views/WorkflowImportView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain('a'), useRoute: () => route },
-  '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
+  '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent({ props: { title: String, description: String }, setup: (props) => () => h('header', `${props.title}. ${props.description}`) })),
   '@/components/compute/workflows/BucketChooser.vue': moduleDefault(BucketChooser),
   '@/components/compute/workflows/ImportOutcome.vue': moduleDefault(Outcome),
   '@/components/compute/workflows/NfcorePicker.vue': moduleDefault(NfcorePicker),
+  '@/components/compute/workflows/ReleasePicker.vue': moduleDefault(ReleasePicker),
   '@/components/compute/workflows/UploadedFiles.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Panel),
+  '@/components/ui/ErrorPanel.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/DetailList.vue': moduleDefault(DetailList),
   '@/components/ui/ExternalLink.vue': moduleDefault(Empty),
   '@/components/ui/Input.vue': moduleDefault(Field('input')),
@@ -90,7 +104,7 @@ const View = compileClientComponent(new URL('../../../views/WorkflowImportView.v
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: (id: string) => writable.value && Boolean(id) }) },
   '@/composables/useWorkflowStudio': { ENTRYPOINTS: { nextflow: 'main.nf' } },
   '@/lib/api': { ApiError, apiErrorMessage: (cause: Error) => cause.message },
-  '@/lib/api/workflows': { checkWorkflowVersion, createWorkflow, validateWorkflow, languageLabel: (language: string) => language, WORKFLOW_LANGUAGES: [{ value: 'nextflow', label: 'Nextflow' }] },
+  '@/lib/api/workflows': { checkWorkflowVersion, createWorkflow, createWorkflowVersion, getWorkflow, validateWorkflow, languageLabel: (language: string) => language, WORKFLOW_LANGUAGES: [{ value: 'nextflow', label: 'Nextflow' }] },
   '@/lib/workflows/github': { ...Github, listFiles, fetchFiles },
   '@/lib/workflows/importFiles': ImportFiles,
   '@/lib/formatCount': { formatCount: (count: number) => String(count) },
@@ -141,7 +155,7 @@ describe('importing from a GitHub repository', () => {
   it('takes nf-core pipelines from their list, with the description as it states it', async () => {
     const { root } = await mountApp(View)
     await click(button(root, 'Pick demo'))
-    await typeValue(element(root, (node) => node.props.placeholder === 'Newest release'), '1.2.0')
+    await click(button(root, 'Choose release of Release of nf-core/demo'))
     await click(button(root, 'Check'))
     await flush()
     expect(listFiles).toHaveBeenCalledWith({ owner: 'nf-core', repo: 'demo' }, '1.2.0', '', fetch, expect.any(AbortSignal))
@@ -240,5 +254,64 @@ describe('who may import', () => {
     await chooseGithub(root, 'https://git.example.org/plant/count-reads')
     expect(text(root)).toContain('this node does not fetch from git.example.org yet. Download the files and choose Upload files.')
     expect(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Check').props.disabled).toBe(true)
+  })
+})
+
+describe('a new version into an existing workflow', () => {
+  it('fixes the name and language, starts at the pipeline the workflow is named after and imports version 3 once', async () => {
+    route.query = { into: 'wf-9' }
+    const { root, errors } = await mountApp(View)
+    await flush()
+    expect(getWorkflow).toHaveBeenCalledWith('wf-9', { node: null })
+    expect(text(root)).toContain('Import a new version. Version 3 of nf-core/demo, from its source.')
+    expect(text(root)).toContain('Workflow: nf-core/demo')
+    expect(text(root)).toContain('Name, visibility, description: Stay as they are')
+    expect(nodes(root).some((node) => node.props.placeholder === 'rnaseq')).toBe(false)
+    expect(releaseFor.at(-1)).toEqual({ owner: 'nf-core', repo: 'demo' })
+
+    await click(button(root, 'Choose release of Release of nf-core/demo'))
+    await click(button(root, 'Check'))
+    await flush()
+    expect(validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ language: 'nextflow' }), { node: null }, expect.any(AbortSignal))
+    expect(element(root, (node) => node.props.placeholder === 'What this version brings').props.value).toBe('Imported from release 1.2.0')
+
+    await click(button(root, 'Import version 3'))
+    await flush()
+    expect(createWorkflowVersion).toHaveBeenCalledTimes(1)
+    expect(createWorkflowVersion).toHaveBeenCalledWith('wf-9', { upload: { files: expect.any(Array), entrypoint: 'main.nf' }, message: 'Imported from release 1.2.0' }, { node: null })
+    expect(createWorkflow).not.toHaveBeenCalled()
+    expect(text(root)).toContain('Version 3 of nf-core/demo is imported.')
+    expect(errors).toEqual([])
+  })
+
+  it('refuses a source of another language before anything is sent', async () => {
+    route.query = { into: 'wf-9', source: 'git' }
+    listFiles.mockResolvedValueOnce({ commit: COMMIT, files: [{ path: 'Snakefile', size: 30 }], bytes: 30 })
+    const { root } = await mountApp(View)
+    await flush()
+    await chooseGithub(root)
+    await click(button(root, 'Check'))
+    await flush()
+    expect(text(root)).toContain('nf-core/demo is a nextflow workflow. A new version must be one too, and this source holds a snakemake workflow.')
+    expect(fetchFiles).not.toHaveBeenCalled()
+    expect(validateWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('says why a workflow the person may not write takes no version, and imports a new one instead', async () => {
+    route.query = { into: 'wf-9' }
+    getWorkflow.mockResolvedValueOnce({ workflow_id: 'wf-9', group_id: 'g2', name: 'Read quality', language: 'uwe', latest_version: '4', can_write: false })
+    const { root } = await mountApp(View)
+    await flush()
+    expect(text(root)).toContain('You may not add versions to Read quality. This imports a new workflow.')
+    expect(text(root)).toContain('Import a workflow.')
+    expect(nodes(root).some((node) => node.props.placeholder === 'rnaseq')).toBe(true)
+  })
+
+  it('sends a person back to the Studio for a visual workflow', async () => {
+    route.query = { into: 'wf-9' }
+    getWorkflow.mockResolvedValueOnce({ workflow_id: 'wf-9', group_id: 'g1', name: 'Trim', language: 'uwe', latest_version: '1', can_write: true })
+    const { root } = await mountApp(View)
+    await flush()
+    expect(text(root)).toContain('Trim is built in the Studio. Change it there. This imports a new workflow.')
   })
 })
