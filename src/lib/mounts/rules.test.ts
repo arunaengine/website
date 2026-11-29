@@ -70,6 +70,15 @@ describe('mount rules', () => {
     expect(pathAccess([{ permissions: { '/r/g/G1/data/*/lab/**': 'Read' } }], target)).toBe('read')
     expect(pathAccess([{ permissions: { '/r/g/G1/**': 'WRITE' } }, { permissions: { '/r/g/G1/data/n2/lab/raw/**': 'DENY' } }], target)).toBe('none')
     expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/other/**': 'WRITE', '/r/g/G2/**': 'WRITE' } }], target)).toBe('none')
+    // Wildcards inside a segment match as the node's globs do, without crossing a slash.
+    const pilot = probePath('r', 'G1', 'n2', 'pilot-7', 'raw')
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/pilot-*/**': 'WRITE' } }], pilot)).toBe('write')
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/pilot-?/raw/**': 'READ' } }], pilot)).toBe('read')
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/pilot*': 'WRITE' } }], pilot)).toBe('none')
+    expect(pathAccess([{ permissions: { '/r/g/G1/**/raw/**': 'WRITE' } }], pilot)).toBe('write')
+    // A pattern this page does not read is unknown, never none; a Deny it reads still wins.
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/{pilot-7,other}/**': 'WRITE' } }], pilot)).toBe('unknown')
+    expect(pathAccess([{ permissions: { '/r/g/G1/data/n2/[p]ilot-7/**': 'WRITE', '/r/g/G1/data/n2/pilot-7/**': 'DENY' } }], pilot)).toBe('none')
   })
 
   it('says why aruna-cli cannot make its own key, and nothing while that is unknown', () => {

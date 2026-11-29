@@ -88,31 +88,53 @@ export function tunnelAddress(apiBase: string, origin: string): string | null {
   }
 }
 
-// A role pattern over a path: `*` is one segment, a final `**` any number, as the node writes them.
-function covers(pattern: string, target: string): boolean {
-  const want = pattern.split('/')
-  const have = target.split('/')
-  const walk = (at: number, on: number): boolean => {
-    if (at === want.length) return on === have.length
-    if (want[at] === '**') return Array.from({ length: have.length - on + 1 }, (_, skip) => on + skip).some((next) => walk(at + 1, next))
-    return on < have.length && (want[at] === '*' || want[at] === have[on]) && walk(at + 1, on + 1)
+// A role pattern as the node compiles it (permission_path.rs): `*` and `?` stay inside a segment,
+// `**` as a whole segment spans any. Classes, braces and escapes give null: they are not read here.
+function patternRegex(pattern: string): RegExp | null {
+  if (/[[\]{}\\]/.test(pattern)) return null
+  let out = ''
+  for (let at = 0; at < pattern.length;) {
+    const whole = (at === 0 || pattern[at - 1] === '/') && pattern.startsWith('**', at) && (at + 2 === pattern.length || pattern[at + 2] === '/')
+    if (whole) {
+      const last = at + 2 === pattern.length
+      out += last ? '.*' : '(?:.*/)?'
+      at += last ? 2 : 3
+    } else if (pattern[at] === '*') {
+      out += '[^/]*'
+      at++
+    } else if (pattern[at] === '?') {
+      out += '[^/]'
+      at++
+    } else {
+      out += pattern[at]!.replace(/[.+^$()|]/g, '\\$&')
+      at++
+    }
   }
-  return walk(0, 0)
+  return new RegExp(`^${out}$`)
 }
 
-/** What the caller's own roles allow on `target`; a matching Deny wins. The node decides again. */
-export function pathAccess(roles: readonly Pick<ApiRole, 'permissions'>[], target: string): 'write' | 'read' | 'none' {
+/**
+ * What the caller's own roles allow on `target`: a matching Deny wins, and a pattern this page cannot
+ * read makes the answer unknown, never none. The node decides again.
+ */
+export function pathAccess(roles: readonly Pick<ApiRole, 'permissions'>[], target: string): 'write' | 'read' | 'none' | 'unknown' {
   let best: 'write' | 'read' | 'none' = 'none'
+  let unread = false
   for (const role of roles) {
     for (const [pattern, value] of Object.entries(role.permissions)) {
-      if (!covers(pattern, target)) continue
+      const matcher = patternRegex(pattern)
+      if (!matcher) {
+        unread = true
+        continue
+      }
+      if (!matcher.test(target)) continue
       const permission = value.toLowerCase()
       if (permission === 'deny') return 'none'
       if (permission === 'write') best = 'write'
       else if (permission === 'read' && best === 'none') best = 'read'
     }
   }
-  return best
+  return unread ? 'unknown' : best
 }
 
 /** The path the node checks before it issues a key for a folder (credentials mod.rs authorization_probe_path). */
