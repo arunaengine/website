@@ -2,6 +2,7 @@
 // decisions and expiry.
 import { describe, expect, it } from 'vitest'
 import { answer, clockedSimulation, groupId, post, tokenOf, type Clocked } from './testing'
+import { workflowArea } from './store'
 
 // 30 Nov 2026 10:00 in Berlin is a Monday in office hours.
 const MONDAY_MS = Date.UTC(2026, 10, 30, 9, 0, 0)
@@ -36,6 +37,21 @@ describe('kept events', () => {
     const again = await view.on(`/compute/automations/${ingest.automation_id}/events/start`, { token: view.lena, ...post({ event_ids: [kept[0]!.event_id] }) })
     expect(again).toMatchObject({ status: 202, body: [{ firing_id: first.body[0].firing_id }] })
     expect((await view.on(`/compute/automations/${ingest.automation_id}/events/start`, { token: view.lena, ...post({ event_ids: ['01K8W4B0000000000000000000'] }) })).status).toBe(404)
+  })
+
+  it('keeps an event whose start the conditions skipped', async () => {
+    const view = world()
+    const ingest = await named(view, 'Ingest new reads')
+    // Its condition needs at least 1 KiB; this file is smaller.
+    for (const entry of workflowArea(view.sim.state).kept) entry.event.size_bytes = 512
+    await view.on(`/compute/automations/${ingest.automation_id}/resume`, { token: view.lena, ...post({}) })
+    const kept = (await view.on(`/compute/automations/${ingest.automation_id}/events`, { token: view.lena })).body as Array<{ event_id: string }>
+
+    const first = await view.on(`/compute/automations/${ingest.automation_id}/events/start`, { token: view.lena, ...post({ event_ids: [kept[0]!.event_id] }) })
+    expect(first.body).toMatchObject([{ state: 'skipped' }])
+    expect((await view.on(`/compute/automations/${ingest.automation_id}/events`, { token: view.lena })).body).toHaveLength(kept.length)
+    const again = await view.on(`/compute/automations/${ingest.automation_id}/events/start`, { token: view.lena, ...post({ event_ids: [kept[0]!.event_id] }) })
+    expect(again.body[0].firing_id).not.toBe(first.body[0].firing_id)
   })
 })
 

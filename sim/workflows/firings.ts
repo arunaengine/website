@@ -203,11 +203,8 @@ async function startKept(context: Context): Promise<Response> {
       entry.firingId = firing.id
       return firing
     } catch (error) {
-      if (error instanceof SkippedStart) {
-        entry.started = true
-        entry.firingId = error.firing.id
-        return error.firing
-      }
+      // A skipped start leaves its event kept and writes no replay (admit.rs write_skipped).
+      if (error instanceof SkippedStart) return error.firing
       throw error
     }
   })
