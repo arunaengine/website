@@ -56,6 +56,7 @@ const router = { replace: vi.fn((next: { query: Record<string, string> }) => (ro
 const view = compileClientComponent(new URL('../../../views/WorkflowCompareView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain('a'), useRoute: () => route, useRouter: () => router },
+  '@/components/compute/starts/MiddleText.vue': moduleDefault(defineComponent({ props: { text: String }, setup: (props) => () => h('span', props.text) })),
   '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),
   '@/components/ui/Badge.vue': moduleDefault(Plain('b')),
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),

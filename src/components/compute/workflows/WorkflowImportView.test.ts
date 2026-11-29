@@ -67,6 +67,7 @@ const validateWorkflow = vi.fn(async (..._args: unknown[]) => ({ check: { ok: tr
 const Outcome = compileClientComponent(new URL('./ImportOutcome.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain('a') },
+  '@/components/compute/starts/MiddleText.vue': moduleDefault(defineComponent({ props: { text: String }, setup: (props) => () => h('span', props.text) })),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/DetailList.vue': moduleDefault(DetailList),
   '@/components/ui/ExternalLink.vue': moduleDefault(Empty),
