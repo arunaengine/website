@@ -15,15 +15,22 @@ function seeded() {
 }
 
 describe('the seeded starts of a workflow with an approval and a copy', () => {
-  it('waits for a group admin, needs attention and was rejected', async () => {
+  it('waits for a group admin, needs attention, was rejected and failed in its run', async () => {
     const { plant, lena, on } = seeded()
     const share = ((await on(`/compute/automations?group_id=${plant}`, { token: lena })).body.items as Array<{ automation_id: string; name: string; revision: number }>).find((item) => item.name === 'Share checked reads')!
     const runs = (await on(`/compute/automation-runs?automation_id=${share.automation_id}`, { token: lena })).body.items as Run[]
-    expect(runs.map((run) => run.state)).toEqual(['waiting_for_approval', 'needs_attention', 'failed'])
+    expect(runs.map((run) => run.state)).toEqual(['waiting_for_approval', 'needs_attention', 'failed', 'failed'])
     expect(runs[0]!.stages[0]!.receipt.workflow_run_id).not.toBeNull()
     expect(runs[2]!.stages[1]!.receipt.rejected_by).not.toBeNull()
     expect(runs[2]!.revision).toBeLessThan(share.revision)
     expect((await on(`/compute/workflow-runs/${runs[0]!.stages[0]!.receipt.workflow_run_id}`, { token: lena })).status).toBe(200)
+
+    // The failed task of the failed check run says why on stderr.
+    const broke = runs[3]!.stages[0]!.receipt.workflow_run_id!
+    expect(runs[3]!.stages.map((stage) => stage.state)).toEqual(['failed', 'skipped', 'skipped', 'skipped'])
+    const tasks = (await on(`/compute/workflow-runs/${broke}/tasks?state=failed`, { token: lena })).body.items as Array<{ task_id: string }>
+    const log = (await on(`/compute/workflow-runs/${broke}/tasks/${tasks[0]!.task_id}/logs?stream=stderr`, { token: lena })).body as { text: string }
+    expect(log.text).toContain('ERROR FastQC stopped')
   })
 
   it('lets only a group admin decide, and resumes a rejected start by asking again', async () => {

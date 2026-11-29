@@ -1,5 +1,5 @@
 // A seeded workflow that starts by itself with a run, an approval, a copy and a notice, and its starts
-// in the states a person acts on: waiting for approval, needing attention, and rejected.
+// in the states a person acts on: waiting for approval, needing attention, rejected, and failed in its run.
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
 import { writersOf, type Group } from '../world'
@@ -89,6 +89,18 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
     stage('tell', 'pending', null, null),
   ])
   seeded.firings.push(mark(lost))
+
+  // The run of its check failed (history.ts), so the steps after it were skipped.
+  const brokeAt = now - 5 * DAY_MS
+  const broke = runAt(5 * DAY_MS)
+  if (broke) {
+    seeded.firings.push(mark(firing('broke', brokeAt, 'failed', [
+      stage('check', 'failed', brokeAt, brokeAt + HOUR_MS, { workflow_run_id: broke }, `workflow run ${broke} failed`),
+      stage('review', 'skipped', null, brokeAt + HOUR_MS),
+      stage('share', 'skipped', null, brokeAt + HOUR_MS),
+      stage('tell', 'skipped', null, brokeAt + HOUR_MS),
+    ])))
+  }
 
   const rejectedAt = now - 4 * DAY_MS
   seeded.firings.push(mark(firing('rejected', rejectedAt, 'failed', [

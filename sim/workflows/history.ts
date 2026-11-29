@@ -29,6 +29,7 @@ const EXAMPLES: Example[] = [
   { key: 'running', workflow: 'quality', version: 3, agoMs: 6 * MINUTE, taskMs: [4 * MINUTE, 45 * MINUTE, 5 * MINUTE] },
   { key: 'failed', workflow: 'rnaseq', version: 2, agoMs: 26 * HOUR, taskMs: [5 * MINUTE, 12 * MINUTE, 3 * MINUTE], fail: { step: 1, message: 'EXITING because of FATAL ERROR: could not open genome file index/SA', exitCode: 104 } },
   { key: 'cancelled', workflow: 'amplicons', version: 1, agoMs: 3 * HOUR, taskMs: [4 * MINUTE, 20 * MINUTE, 2 * MINUTE], cancelAfterMs: 11 * MINUTE },
+  { key: 'quality-failed', workflow: 'quality', version: 3, agoMs: 5 * 24 * HOUR, taskMs: [3 * MINUTE, 2 * MINUTE, MINUTE], fail: { step: 1, message: 'FastQC stopped: S03_R1.fastq.gz ends early, the gzip stream is truncated', exitCode: 2 } },
   { key: 'protected', workflow: 'quality', version: 2, agoMs: 4 * 24 * HOUR, taskMs: [2 * MINUTE, 4 * MINUTE, MINUTE], protected: true },
   { key: 'scatter', workflow: 'quality', version: 3, agoMs: 7 * HOUR, taskMs: [3 * MINUTE, Array.from({ length: 32 }, (_, index) => 2 * MINUTE + index * 7000), 2 * MINUTE] },
   { key: 'elsewhere', workflow: 'hello', version: 1, agoMs: 20 * MINUTE, taskMs: [3 * HOUR], copies: ['n2'] },

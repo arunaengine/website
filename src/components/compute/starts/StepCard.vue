@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One step of a start: its state, what it did (the workflow run it made, the files it copied and
 // where, who decided), what is planned while it has not started, and the decision or answer it waits for.
+// A failed run step shows the last lines of its failed task; a copy that needs attention its target.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -8,6 +9,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import type { AutomationRun, AutomationStage, StageRun } from '@/lib/api/automations'
+import { useFailedTask } from './failed'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { mayResolveStage, stageDecision, type Access, type Features } from '@/lib/automations/rights'
@@ -48,10 +50,18 @@ const copied = computed(() => {
 const waits = computed(() => props.stage.state === 'waiting_for_approval')
 const decision = computed(() => stageDecision(props.run, props.stage, props.access, props.features, props.nowMs))
 const expired = computed(() => waits.value && Boolean(receipt.value.expires_at) && props.nowMs >= Date.parse(receipt.value.expires_at!))
-const message = computed(() => (props.step?.kind === 'approval' ? props.step.message : receipt.value.preview) || 'A group admin decides whether the next steps run.')
+// The node's preview is the step's message with its values filled in, as the approver should read it.
+const message = computed(() => receipt.value.preview || (props.step?.kind === 'approval' ? props.step.message : null) || 'A group admin decides whether the next steps run.')
 // A rejection without a note is said by the pill and "Rejected by" already.
 const failure = computed(() => (props.stage.receipt.rejected_by && props.stage.error === 'rejected by approver' ? null : stepError(props.stage)))
 const resolvable = computed(() => mayResolveStage(props.run, props.stage, props.access))
+const attention = computed(() => props.stage.state === 'needs_attention')
+const failedTask = useFailedTask(() => (props.stage.state === 'failed' && receipt.value.workflow_run_id ? { runId: receipt.value.workflow_run_id, nodeId: props.hostNode } : null))
+const failedRun = computed(() => failedTask.found.value)
+const ended = computed(() => {
+  const task = failedRun.value?.task
+  return [task?.exit_code !== null && task?.exit_code !== undefined ? `exit code ${task.exit_code}` : '', task?.finished_at ? `ended ${formatDateTime(task.finished_at)}` : ''].filter(Boolean).join(', ')
+})
 const runLink = computed(() => receipt.value.workflow_run_id && {
   name: 'workflow-run',
   params: { runId: receipt.value.workflow_run_id },
@@ -83,7 +93,7 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
         <dt class="text-xs text-muted-foreground">Written to</dt>
         <dd class="flex min-w-0 items-center gap-1"><RouterLink :to="runFolder.to" class="truncate font-mono text-xs text-primary hover:underline" :title="runFolder.text" data-step-written>{{ truncateMiddle(runFolder.text, 14, 14) }}</RouterLink><CopyButton :value="runFolder.text" label="Copy the results folder" /></dd>
       </div>
-      <div v-if="copied" class="min-w-0">
+      <div v-if="copied && !attention" class="min-w-0">
         <dt class="text-xs text-muted-foreground">Copied to</dt>
         <dd class="flex min-w-0 items-center gap-1"><RouterLink :to="copied.to" class="truncate font-mono text-xs text-primary hover:underline" :title="copied.text" data-step-folder>{{ truncateMiddle(copied.text, 14, 14) }}</RouterLink><CopyButton :value="copied.text" label="Copy the folder" /></dd>
       </div>
@@ -121,6 +131,21 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
         <p class="mt-1 break-words font-mono">{{ failure.reported }}</p>
       </details>
     </template>
+
+    <p v-if="copied && attention" class="mt-2 flex min-w-0 items-center gap-1 text-sm" data-step-target>
+      Target: <RouterLink :to="copied.to" class="truncate font-mono text-xs text-primary hover:underline" :title="copied.text" data-step-folder>{{ truncateMiddle(copied.text, 14, 14) }}</RouterLink><CopyButton :value="copied.text" label="Copy the target folder" />
+    </p>
+
+    <details v-if="failedRun" class="mt-3 text-xs" data-step-log>
+      <summary class="cursor-pointer text-muted-foreground">Output of the failed task {{ failedRun.task.step }}</summary>
+      <p class="mt-2 text-muted-foreground">
+        Task {{ failedRun.task.task_id }}{{ ended ? `, ${ended}` : '' }}.
+        <template v-if="failedRun.others">{{ formatCount(failedRun.others) }} more failed {{ failedRun.others === 1 ? 'task is' : 'tasks are' }} in the workflow run.</template>
+      </p>
+      <pre v-if="failedRun.lines.length" class="mt-2 whitespace-pre-wrap break-words rounded-md border border-border bg-muted/30 p-3 font-mono text-xs leading-relaxed" aria-label="Last lines of stderr"><template v-for="(line, index) in failedRun.lines" :key="index"><span :class="line.failure ? 'font-medium text-destructive' : undefined">{{ line.text }}</span>{{ index < failedRun.lines.length - 1 ? '\n' : '' }}</template></pre>
+      <p v-else class="mt-2 text-muted-foreground">The task wrote nothing to stderr.</p>
+    </details>
+    <p v-else-if="failedTask.state.value === 'error'" class="mt-3 text-xs text-muted-foreground">The output of its failed task could not be read here.</p>
 
     <div v-if="receipt.copied.length" class="mt-3 overflow-x-auto">
       <table class="data-table">

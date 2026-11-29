@@ -142,6 +142,7 @@ async function memberOnStarts(session, label) {
   step(`${label} reads why a start was skipped`, (await page.getByText('This start was skipped. No step ran.').count()) === 1 && conditions.includes('Not met.'), conditions.slice(0, 120))
   await openStart(session, 'needs_attention', `${label}-start-attention`)
   step(`${label} sees what a copy wrote where`, (await page.locator('[data-step-folder]').count()) === 1)
+  step(`${label} sees the target folder of a copy that needs attention before Resolve`, (await text(page.locator('[data-step="share"] [data-step-target]'))).startsWith('Target:') && (await page.locator('[data-step="share"] dt', { hasText: 'Copied to' }).count()) === 0)
   const folder = page.locator('[data-step-folder]')
   const [shown, whole] = [await text(folder), await folder.getAttribute('title')]
   const [head, tail] = shown.split('…')
@@ -167,6 +168,23 @@ async function memberOnStarts(session, label) {
   await session.idle()
   const link = page.locator('section[aria-label="Summary"]').getByRole('link', { name: 'Nightly quality check', exact: true })
   step(`${label} follows the workflow by its name from the summary`, (await link.count()) === 1)
+
+  // A start whose workflow run failed shows the last lines of the failed task, the failing ones marked.
+  await page.goto(`${base}/app/compute?tab=runs`)
+  await session.idle()
+  await page.getByRole('button', { name: /^State:/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: /Failed/ }).click()
+  await page.keyboard.press('Escape')
+  await session.idle()
+  await page.locator('tr[data-start-run="failed"]').filter({ hasText: '0 of 4 steps completed' }).first().click()
+  await page.waitForURL(/workflow-starts\//)
+  await session.idle()
+  const output = page.locator('[data-step="check"] [data-step-log]')
+  await output.locator('summary').click()
+  await shot(session, `${label}-start-failed-run`)
+  const lines = await output.locator('pre span').evaluateAll((spans) => spans.map((span) => [span.textContent, span.className.includes('text-destructive')]))
+  const marked = lines.filter(([, bad]) => bad).map(([line]) => line)
+  step(`${label} reads the output of the failed task on the step, the failing lines marked`, (await output.locator('summary').innerText()).startsWith('Output of the failed task') && marked.length > 0 && marked.every((line) => /error/i.test(line)) && lines.length > marked.length && (await page.locator('[data-step="check"] [data-step-run]').count()) === 1, JSON.stringify(marked))
 }
 
 async function adminOnList(session, label) {
