@@ -22,6 +22,7 @@ import { useBucketSearch } from '@/composables/useBucketSearch'
 import { useListedUsage } from '@/composables/useBucketUsage'
 import { useDatabases } from '@/composables/useDatabases'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useS3 } from '@/composables/useS3'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DataManager } from '@/composables/useDataManager'
@@ -232,6 +233,14 @@ const allRows = computed<AllRow[]>(() => {
   const rows = [...ranked(pins), ...ranked(rest)].filter((row) => passesFilters(row.bucket, row.hit?.node_id ?? row.nodeId, rowNodes(row), row.pinned))
   return hideDatabases.value ? rows.filter((row) => !databaseOf(row.bucket, row.hit?.node_id ?? row.nodeId)) : rows
 })
+// A table bucket shows the table icon: the node of each row names the group's table buckets.
+// A table bucket is never distributed, so a merged row is none.
+const tableBuckets = useTableBuckets()
+const rowGroup = (row: AllRow) => row.hit?.group_id ?? selectedGroupId.value
+const rowTable = (row: AllRow) => !row.hit?.set_id && tableBuckets.kindOf(row.bucket, rowGroup(row), row.hit?.node_id ?? row.nodeId) === 'table'
+watch(allRows, (rows) => {
+  for (const row of rows) if (!row.hit?.set_id) tableBuckets.ensure(rowGroup(row), row.hit?.node_id ?? row.nodeId)
+}, { immediate: true })
 // The nodes the listed rows are on, for the node filter.
 const filterNodes = computed(() => [...new Set(all.hits.value.flatMap((hit) => hit.nodes))]
   .sort((a, b) => realmNodes.displayName(a).localeCompare(realmNodes.displayName(b))))
@@ -579,6 +588,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                 v-if="row.hit"
                 :bucket="row.bucket"
                 :database="Boolean(databaseOf(row.bucket, row.hit.node_id))"
+                :table="rowTable(row)"
                 :is-public="rowPublic(row.bucket, row.hit.node_id)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.hit.node_id))"
                 :pinned="row.pinned"
@@ -614,6 +624,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                 :bucket="row.bucket"
                 :node-id="row.nodeId"
                 :database="Boolean(databaseOf(row.bucket, row.nodeId))"
+                :table="rowTable(row)"
                 :is-public="rowPublic(row.bucket, row.nodeId)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.nodeId))"
                 pinned

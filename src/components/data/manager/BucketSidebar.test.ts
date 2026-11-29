@@ -92,6 +92,7 @@ const RowStub = defineComponent({
     pinnable: { type: Boolean, default: true },
     pinned: Boolean,
     database: Boolean,
+    table: Boolean,
     subtitle: { type: String, default: null },
     facts: { type: String, default: null },
     parts: { type: Object, default: null },
@@ -110,6 +111,7 @@ const RowStub = defineComponent({
       ),
       h('span', { role: 'tooltip' }, slots.tooltip?.()),
       props.database ? h('i', { 'data-testid': 'database-icon' }, `${props.bucket} is a database`) : null,
+      props.table ? h('i', { 'data-testid': 'table-icon' }, `${props.bucket} holds tables`) : null,
       props.isPublic ? h('i', { 'data-testid': 'public-mark' }, props.bucket) : null,
       props.subtitle ? h('small', { 'data-testid': 'row-subtitle' }, `${props.bucket}: ${props.subtitle}`) : null,
       props.parts ? h('small', { 'data-testid': 'row-facts' }, `${props.bucket}: ${[props.parts.files, props.parts.stored, props.parts.referenced].filter(Boolean).join(' | ')}`) : null,
@@ -159,6 +161,17 @@ const InputStub = defineComponent({
     }),
 })
 
+// The table buckets each node names, keyed by group and node, and the nodes asked for them.
+const tableNames = new Map<string, Set<string>>()
+const tablesAsked: string[] = []
+const tableBuckets = {
+  ensure: (group: string, node: string | null) => tablesAsked.push(`${group}|${node}`),
+  kindOf: (name: string, group: string, node: string | null) => {
+    const names = tableNames.get(`${group}|${node}`)
+    return names ? (names.has(name) ? 'table' : 'ordinary') : null
+  },
+}
+
 // Buckets the group's public role covers, and the read in place answer of each listed bucket.
 const publicBuckets = new Set<string>()
 const referencedBuckets = new Map<string, boolean | null>()
@@ -201,6 +214,7 @@ const sidebarModules = {
   '@/lib/desktop': { isDesktop: () => desktopMode.on },
   '@/lib/formatCount': FormatCount,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, ensure: () => {} }) },
+  '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
       nodeById: (id: string | null) =>
@@ -1107,6 +1121,28 @@ describe('Bucket sidebar sections', () => {
       databaseRows.value = []
       allBuckets.hits.value = []
       listedParts.clear()
+    }
+  })
+
+  it('marks the table buckets each row\'s node names, and nothing a node has not answered for', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [
+      { bucket: 'lake', node_id: 'node-2', group_id: 'g1' },
+      { bucket: 'lake', node_id: 'node-3', group_id: 'g1' },
+      { bucket: 'raw', node_id: 'node-2', group_id: 'g1' },
+    ]
+    tableNames.set('g1|node-2', new Set(['lake']))
+    tablesAsked.length = 0
+    try {
+      const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
+      await flush()
+
+      expect(nodes(root).filter((node) => node.props['data-testid'] === 'table-icon').map((node) => content(node))).toEqual(['lake holds tables'])
+      // Earlier tests leave their lists mounted, so only this list's nodes are looked for.
+      expect(tablesAsked).toEqual(expect.arrayContaining(['g1|node-2', 'g1|node-3']))
+    } finally {
+      tableNames.clear()
+      allBuckets.hits.value = []
     }
   })
 

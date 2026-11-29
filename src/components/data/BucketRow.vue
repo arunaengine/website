@@ -5,7 +5,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketJob } from '@/lib/api'
 import type { UsageParts } from '@/composables/useBucketUsage'
-import { Database, Files, FolderSync, Globe, HardDrive, Link2, Network, Package, Pin, Server, TriangleAlert } from '@lucide/vue'
+import { Database, Files, FolderSync, Globe, HardDrive, Link2, Network, Package, Pin, Server, Table2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -43,6 +43,8 @@ const props = withDefaults(
     parts?: UsageParts | null
     /** The bucket is a database; it shows the database icon. */
     database?: boolean
+    /** The bucket holds Iceberg tables; it shows the table icon. */
+    table?: boolean
     /** Render as a combobox option (role/aria-selected). */
     option?: boolean
     /** Open on mousedown so combobox rows beat the input blur. */
@@ -73,6 +75,7 @@ const props = withDefaults(
     facts: null,
     parts: null,
     database: false,
+    table: false,
     option: false,
     openOnMousedown: false,
     pinnable: true,
@@ -168,7 +171,8 @@ function onClick() {
     @pointercancel="endPress"
     @contextmenu="pressed && $event.preventDefault()"
   >
-    <component :is="database ? Database : Package" class="mt-0.5 h-4 w-4 shrink-0" :class="database ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
+    <Table2 v-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
+    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
         <Tooltip v-if="$slots.tooltip" side="right">

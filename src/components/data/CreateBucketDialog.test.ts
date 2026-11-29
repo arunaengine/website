@@ -24,6 +24,7 @@ const StorageStub = defineComponent({ props: { open: Boolean }, setup: (props) =
 const ResultsStub = defineComponent({ props: { open: Boolean, name: String }, setup: (props) => () => h('aside', { 'data-results': props.open }, props.name) })
 
 const s3 = { activateContext: vi.fn(), createBucket: vi.fn() }
+const tableBuckets = { create: vi.fn() }
 // The group's routing and storages per node; a node missing here answers with no rule.
 const routings = new Map<string, object>()
 const getGroupRouting = vi.fn(async (_group: string, node: string) => routings.get(node) ?? { group_id: 'g1', warnings: [] })
@@ -59,6 +60,8 @@ const Dialog = compileClientComponent(new URL('./CreateBucketDialog.vue', import
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key !== 'connectors' || connectorsShown.value }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodes: nodeList, displayName: (id: string) => `name-${id}`, isLocalNode: () => false }) },
   '@/composables/useS3': { useS3: () => s3, s3ErrorMessage: (err: Error) => err.message },
+  '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
+  '@/lib/api/client': { failureText: (err: Error) => err.message },
   '@/lib/bucketName': BucketName,
   '@/lib/bucketNaming': BucketNaming,
   '@/lib/bucketPlace': { readFreeSpace: async (base: string) => free.get(base) ?? null },
@@ -174,6 +177,36 @@ describe('new bucket dialog', () => {
     await click(create())
     expect(content(root)).toContain('A bucket named reef already exists.')
     expect(open.value).toBe(true)
+  })
+
+  it('creates a table bucket on the chosen node without an S3 session', async () => {
+    s3.activateContext.mockClear()
+    tableBuckets.create.mockResolvedValueOnce({ name: 'lake', group_id: 'g1', created_at_ms: 1, created_by: 'u1' })
+    const { root, name, create, radios, pick, created, open } = await mount('one')
+    await typeValue(name(), 'lake')
+    ;(radios()[2].props.onChange as () => void)()
+    await flush()
+    expect(content(root)).not.toContain('Spread over several nodes')
+    await pick('name-two')
+    await click(create())
+
+    expect(tableBuckets.create).toHaveBeenCalledWith('g1', 'two', 'lake')
+    expect(s3.activateContext).not.toHaveBeenCalled()
+    expect(created).toEqual([{ bucket: 'lake', nodeId: 'two', groupId: 'g1' }])
+    expect(open.value).toBe(false)
+  })
+
+  it('keeps a refused table bucket open with the node\'s reason', async () => {
+    tableBuckets.create.mockRejectedValueOnce(new Error('a bucket of this name exists'))
+    const { root, name, create, radios, open, created } = await mount('one')
+    await typeValue(name(), 'lake')
+    ;(radios()[2].props.onChange as () => void)()
+    await flush()
+    await click(create())
+
+    expect(content(root)).toContain('a bucket of this name exists')
+    expect(open.value).toBe(true)
+    expect(created).toEqual([])
   })
 
   it('sets the nodes and copies of a spread bucket before it shows each node\'s answer', async () => {
