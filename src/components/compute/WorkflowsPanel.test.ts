@@ -158,7 +158,7 @@ describe('the Workflows list', () => {
     const reader = await mountApp(WorkflowsPanel)
     await flush()
     const soil = rows(reader.root).find((row) => row.includes('Soil amplicons'))!
-    expect(soil).toContain('-View Runs')
+    expect(soil).toContain('-View View Runs')
     reader.app.unmount()
   })
 
