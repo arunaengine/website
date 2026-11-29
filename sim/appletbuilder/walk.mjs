@@ -45,7 +45,7 @@ async function attempt(name, run) {
   }
 }
 
-async function signIn(browser, person, { reader = false } = {}) {
+async function signIn(browser, person, { reader = false, writer = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 } })
   const page = await context.newPage()
   const settle = watchRequests(page)
@@ -62,12 +62,13 @@ async function signIn(browser, person, { reader = false } = {}) {
     if (response.status() >= 500 && !expectOffline) problems.push(`${response.status()} ${method} ${response.url().replace(base, '')}`)
   })
   // The simulated realm has no member who only reads, so the account answer gives one the viewer role.
-  if (reader) await page.route(/\/api\/v1\/access\/users\/me$/, async (route) => {
+  // A writer here changes the group's data but only reads its metadata, so it may create no Dataset.
+  if (reader || writer) await page.route(/\/api\/v1\/access\/users\/me$/, async (route) => {
     const answer = await route.fetch()
     const body = await answer.json()
     for (const group of body.groups) {
       const root = `/${body.realm.realm_id}/g/${group.group_id}`
-      group.roles = [{ role_id: 'viewer', name: 'viewer', permissions: { [`${root}/meta/**`]: 'Read', [`${root}/data/**`]: 'Read' } }]
+      group.roles = [{ role_id: 'viewer', name: 'viewer', permissions: { [`${root}/meta/**`]: 'Read', [`${root}/data/**`]: writer ? 'Write' : 'Read' } }]
     }
     await route.fulfill({ response: answer, json: body })
   })
@@ -79,7 +80,7 @@ async function signIn(browser, person, { reader = false } = {}) {
   await page.waitForURL(/\/app/)
   await page.evaluate((id) => window.localStorage.setItem('aruna.lastGroupId', id), plant)
   await settle()
-  return { context, page, problems, settle, label: reader ? 'reader' : person.split(' ')[0].toLowerCase() }
+  return { context, page, problems, settle, label: reader ? 'reader' : writer ? 'writer' : person.split(' ')[0].toLowerCase() }
 }
 
 let expectOffline = false
@@ -117,13 +118,39 @@ async function openBuilder(session) {
 }
 
 /** The name part, last: name, address, Dataset and node; Save, then the workspace it lands in. */
-async function nameAndSave(session, name, { slug = null, node = null } = {}) {
+async function nameAndSave(session, name, { slug = null, node = null, existing = null } = {}) {
   const { page } = session
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
   if (slug) await page.getByRole('textbox', { name: 'Address' }).fill(slug)
-  await choose(page, 'Source kept in', /./)
+  if (existing) {
+    await page.locator('[data-builder-keep="existing"]').check()
+    await choose(page, 'Source kept in', existing)
+  }
   if (node) await choose(page, 'Node', node)
   await page.locator('[data-builder-save]').click()
+}
+
+/** Every Dataset of the group with the messages of the commits on its main branch, newest first. */
+async function histories(token) {
+  const listed = (await api(token, `/metadata?group_id=${plant}&limit=1000`)).body.documents
+  const out = {}
+  for (const entry of listed) out[entry.document_id] = { path: entry.document_path, messages: (await api(token, `/metadata/${entry.document_id}/versions?limit=200`)).body.versions.map((version) => version.message) }
+  return out
+}
+
+/** Only the new Dataset at applets/<slug> holds a new commit; every other Dataset is as it was. */
+function onlyNew(before, after, slug) {
+  const added = Object.keys(after).filter((id) => !(id in before))
+  const same = Object.keys(before).every((id) => JSON.stringify(after[id]?.messages) === JSON.stringify(before[id].messages))
+  return added.length === 1 && after[added[0]].path === `applets/${slug}` && after[added[0]].messages[0] === 'Made in the applet builder' && same
+}
+
+/** The preview frame is as tall as the page it shows: no row cut, no empty band below. */
+async function previewFits(page) {
+  return page.locator('[data-builder-preview] iframe').evaluate((frame) => {
+    const main = frame.contentDocument.querySelector('main')
+    return Math.abs(frame.clientHeight - main.getBoundingClientRect().bottom) <= 2 && frame.contentDocument.documentElement.scrollHeight <= frame.clientHeight + 2
+  })
 }
 
 async function landed(session) {
@@ -163,17 +190,21 @@ try {
     await page.locator('[data-builder-continue]').click()
     const frame = page.frameLocator('[data-builder-preview] iframe')
     step('the preview draws the chart of the file', (await frame.locator('svg rect').count()) > 0)
+    step('the chart preview frame is as tall as the chart', await previewFits(page))
     await shot(jonas, '2-look')
     await page.locator('[data-builder-continue]').click()
     await page.locator('[data-builder-continue]').click()
     step('the name is asked last, in the fourth part', (await page.getByRole('textbox', { name: 'Name', exact: true }).count()) === 1)
+    step('a new Dataset for its files is chosen first', await page.locator('[data-builder-keep="new"]').isChecked())
+    const before = await histories(token)
     await nameAndSave(jonas, 'Yield per condition')
     chartId = await landed(jonas)
     await shot(jonas, '3-workspace')
     const made = (await api(token, `/applets/${chartId}`)).body
     step('it lands in the workspace of a private applet with a private version 1', made.lifecycle === 'private' && made.versions.length === 1 && made.versions[0].version === 1 && made.versions[0].state === 'private' && (await text(page.locator('h1'))).includes('Yield per condition'), JSON.stringify(made.versions))
+    step('by hand, a new Dataset keeps its files and no other Dataset has a new commit', onlyNew(before, await histories(token), 'yield-per-condition'))
     const tree = (await api(token, `/applets/${chartId}/source?contents=true`)).body
-    const data = JSON.parse(Buffer.from(tree.files.find((file) => file.path === 'data.json').content, 'base64').toString())
+    const data = JSON.parse(Buffer.from(tree.files.find((file) => file.path === 'applet/data.json').content, 'base64').toString())
     step('its version ships the rows of the file', data.rows.length > 10 && data.columns.some((column) => column.name === 'yield_g'), `${data.rows.length} rows`)
   })
 
@@ -187,6 +218,7 @@ try {
     await choose(page, 'Files per upload', 'Two files, such as paired reads')
     const frame = page.frameLocator('[data-builder-preview] iframe')
     step('the preview shows the form with its fields and two files', (await frame.locator('input[type=file]').count()) === 2 && (await frame.locator('input[data-label="Notes"]').count()) === 1)
+    step('the form preview frame is as tall as the form', await previewFits(page))
     await page.locator('[data-builder-continue]').click()
     await choose(page, 'Who may open it', /^Members of/)
     await page.locator('[data-builder-continue]').click()
@@ -197,20 +229,84 @@ try {
     step('the form lives on the node chosen for it', made.host.endsWith('apps.marburg.example.org') && made.versions.length === 1, made.host)
   })
 
+  // ── A table kept in a Dataset that exists, chosen on purpose ─────────────
+  await attempt('a group admin keeps the files in a Dataset that exists', async () => {
+    await openBuilder(jonas)
+    await choose(page, 'What it does', 'Shows a file as a table people can search')
+    await choose(page, 'Bucket', 'plant-genomics-raw')
+    await choose(page, 'File', /metadata\/samples\.csv/)
+    await page.locator('[data-builder-sample]').waitFor()
+    await page.locator('[data-builder-continue]').click()
+    await jonas.settle()
+    const frame = page.frameLocator('[data-builder-preview] iframe')
+    const count = await text(frame.locator('[data-table-count]'))
+    step('the table preview shows the first 10 rows and says how many', (await frame.locator('tbody tr').count()) === 10 && /^The first 10 of [\d,]+ rows$/.test(count), count)
+    step('the table preview frame is as tall as the table', await previewFits(page))
+    await shot(jonas, '4-table')
+    await page.locator('[data-builder-continue]').click()
+    await page.locator('[data-builder-continue]').click()
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Sample table')
+    await page.locator('[data-builder-keep="existing"]').check()
+    step('the Dataset that exists says what happens', (await text(page.locator('[data-builder-source]'))).includes("Its files and every later change of them become part of that Dataset's history."))
+    await shot(jonas, '4-existing')
+    const before = await histories(token)
+    await page.getByRole('combobox', { name: 'Source kept in', exact: true }).click()
+    const options = await page.getByRole('option').allInnerTexts()
+    await page.getByRole('option').first().click()
+    await page.locator('[data-builder-save]').click()
+    await landed(jonas)
+    const after = await histories(token)
+    const changed = Object.keys(before).filter((id) => JSON.stringify(after[id].messages) !== JSON.stringify(before[id].messages))
+    step('it commits to that Dataset only, and makes none', changed.length === 1 && after[changed[0]].messages[0] === 'Made in the applet builder' && Object.keys(after).length === Object.keys(before).length, `${changed.length} changed of ${options.length} offered`)
+  })
+
+  // ── A file whose rows do not fit one save ──────────────────────────────
+  await attempt('a file too large to ship is stopped before anything is made', async () => {
+    const rows = (count) => `sample_id,condition,replicate,yield_g,collected\n${Array.from({ length: count }, (_, index) => `S${index},control,${index % 3},${(index % 97) + 0.5},2026-01-10`).join('\n')}\n`
+    const big = rows(28_000)
+    await page.route(/plant-genomics-raw\/metadata\/samples\.csv/, (route) => route.fulfill({ status: 200, contentType: 'text/csv', body: big }))
+    const before = (await api(token, `/applets?group_id=${plant}`)).body.items.length
+    const datasets = Object.keys(await histories(token)).length
+    await openBuilder(jonas)
+    await choose(page, 'What it does', 'Shows a file as a table people can search')
+    await choose(page, 'Bucket', 'plant-genomics-raw')
+    await choose(page, 'File', /metadata\/samples\.csv/)
+    await page.locator('[data-builder-sample]').waitFor()
+    const words = await text(page.locator('[data-builder-size]'))
+    // The text read here has every space folded, the unit's no-break space too.
+    step('it says the file size, the limit in binary units and what to do', /^metadata\/samples\.csv holds [\d.]+ KiB\. With the rows it ships, the applet's files take [\d.]+ MiB \([\d,]+ bytes\) to save, and the node takes at most 1\.0 MiB \(1,048,576 bytes\) at once\. Choose a smaller file, or fewer columns\. Nothing is made until it fits\.$/.test(words), words)
+    step('no Save is offered while it does not fit', (await page.locator('[data-builder-save]').count()) === 0)
+    await shot(jonas, '5-too-large')
+    await page.locator('[data-builder-continue]').click()
+    for (const column of ['sample_id', 'collected', 'replicate']) {
+      if (!(await page.locator('[data-builder-size]').count())) break
+      await page.getByRole('checkbox', { name: new RegExp(`^${column} `) }).first().uncheck()
+    }
+    step('fewer columns make it fit', (await page.locator('[data-builder-size]').count()) === 0)
+    for (let index = 0; index < 2; index++) await page.locator('[data-builder-continue]').click()
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Yield list')
+    await page.locator('[data-builder-save]').click()
+    await landed(jonas)
+    const after = (await api(token, `/applets?group_id=${plant}`)).body.items.length
+    step('until then nothing was made; then one applet and one Dataset', after === before + 1 && Object.keys(await histories(token)).length === datasets + 1)
+    await page.unroute(/plant-genomics-raw\/metadata\/samples\.csv/)
+  })
+
   // ── A taken address ─────────────────────────────────────────────────────
   await attempt('a taken address is said at the address', async () => {
     await openBuilder(jonas)
     await chartByHand(jonas)
     for (let index = 0; index < 3; index++) await page.locator('[data-builder-continue]').click()
+    const datasets = await histories(token)
     await nameAndSave(jonas, 'Yield again', { slug: 'yield-per-condition' })
     await page.getByText('This address is taken. Choose another one.').first().waitFor()
     const before = (await api(token, `/applets?group_id=${plant}`)).body.items.filter((item) => item.name === 'Yield again').length
-    step('nothing is made and the address says it is taken', before === 0)
+    step('nothing is made, no Dataset either, and the address says it is taken', before === 0 && Object.keys(await histories(token)).length === Object.keys(datasets).length)
     await shot(jonas, '5-taken')
     await page.getByRole('textbox', { name: 'Address' }).fill('yield-again')
     await page.locator('[data-builder-save]').click()
     await landed(jonas)
-    step('another address makes it', (await text(page.locator('h1'))).includes('Yield again'))
+    step('another address makes it, with one new Dataset', (await text(page.locator('h1'))).includes('Yield again') && onlyNew(datasets, await histories(token), 'yield-again'))
   })
 
   // ── The node stops answering while the applet is made ──────────────────
@@ -287,7 +383,9 @@ try {
     await answer(/^Members of/)
     lines = await approve()
     step('who may open it says the place and what it was', lines.join() === 'Who may open it: Members of Plant genomics, was Only me and approvers for now', lines.join(' | '))
-    await asked('Which Dataset should keep its files?')
+    await asked('Where should its files be kept?')
+    const offered = await card().getByRole('button').allInnerTexts()
+    step('the assistant proposes a new Dataset first', offered[0]?.trim() === 'A new Dataset for its files', offered.join(' | '))
     await shot(jonas, '7-assistant')
 
     // A reload in the middle: the applet so far stays, the open question is answered by typing.
@@ -299,15 +397,11 @@ try {
     await composer.waitFor()
     await jonas.settle()
     await typed('Go on')
-    await asked('Which Dataset should keep its files?')
-    const dataset = await text(card().getByRole('button').nth(1))
-    await typed(dataset)
-    lines = await approve()
-    step('a typed answer after the reload is taken', lines.some((entry) => entry.startsWith('Source kept in:')), lines.join(' | '))
+    // The draft keeps a new Dataset for its files already, so the next open part is the name.
     await asked('What should it be called?')
-    await answer(/per/)
+    await typed('Yield g per condition')
     lines = await approve()
-    step('the name comes last, with its address', lines.some((entry) => entry.startsWith('Name: ')) && lines.some((entry) => entry.startsWith('Address: ')), lines.join(' | '))
+    step('a typed answer after the reload is taken; the name comes last, with its address', lines.includes('Name: Yield g per condition') && lines.some((entry) => entry.startsWith('Address: ')), lines.join(' | '))
     await page.locator('.assistant-markdown', { hasText: 'The applet is ready' }).last().waitFor()
 
     // Each earlier answer changed: another proposed answer, then a typed one.
@@ -348,19 +442,38 @@ try {
     lines = await approve()
     step('a typed access: the change and the line agree', lines.join() === 'Who may open it: Members of Plant genomics, was Anyone with the address' && (await line(page, 'who')) === 'Members of Plant genomics', lines.join(' | '))
     await typed('Change where its files are kept')
-    await asked('Which Dataset should keep its files?')
-    const kept = await line(page, 'name')
-    const other = (await card().getByRole('button').allInnerTexts()).map((entry) => entry.trim()).find((entry) => !kept.includes(`Source kept in: ${entry}.`))
+    await asked('Where should its files be kept?')
+    const other = (await card().getByRole('button').allInnerTexts()).map((entry) => entry.trim())[1]
     await card().getByRole('button', { name: other, exact: true }).click()
     lines = await approve()
-    step('another Dataset: the change and the line agree', lines.some((entry) => entry.startsWith(`Source kept in: ${other}, was `)) && (await line(page, 'name')).includes(`Source kept in: ${other}`), `${lines.join(' | ')} / ${await line(page, 'name')}`)
+    step('a Dataset that exists: the change says its history takes the files, and the line agrees', lines.includes(`Source kept in: ${other}, its files join its history, was A new Dataset for its files`) && (await line(page, 'name')).includes(`Source kept in: ${other}, its files join its history`), `${lines.join(' | ')} / ${await line(page, 'name')}`)
+    await typed('Change where its files are kept')
+    await asked('Where should its files be kept?')
+    await answer('A new Dataset for its files')
+    lines = await approve()
+    step('back to a new Dataset: the change and the line agree', lines.join() === `Source kept in: A new Dataset for its files, was ${other}, its files join its history` && (await line(page, 'name')).includes('Source kept in: A new Dataset for its files'), lines.join(' | '))
     const questions = await page.locator('[data-question]').allInnerTexts()
     step('every answered question shows the answer that was applied', questions.filter((entry) => entry.includes('Answer:')).length >= 9, `${questions.length} questions`)
     await shot(jonas, '8-changed')
+    const before = await histories(token)
     await page.locator('[data-builder-save]').click()
     const id = await landed(jonas)
     const made = (await api(token, `/applets/${id}`)).body
     step('it is made as the summary said', made.name === 'Yield report' && made.versions.length === 1, made.name)
+    step('with the assistant, a new Dataset keeps its files and no other Dataset has a new commit', onlyNew(before, await histories(token), 'yield-report'))
+  })
+
+  // ── A member who may change data but no metadata ───────────────────────
+  const writer = await signIn(browser, 'Lena Fischer', { writer: true })
+  sessions.push(writer)
+  await attempt('a member who may not create a Dataset', async () => {
+    await openBuilder(writer)
+    await choose(writer.page, 'What it does', 'Takes uploads')
+    await choose(writer.page, 'Uploads go to', 'plant-genomics-raw')
+    for (let index = 0; index < 3; index++) await writer.page.locator('[data-builder-continue]').click()
+    const words = await text(writer.page.locator('[data-builder-source]'))
+    await shot(writer, 'source')
+    step('is offered no new Dataset and no Save, and told in one line why the applet cannot be made', (await writer.page.locator('[data-builder-keep="new"]').count()) === 0 && (await writer.page.locator('[data-builder-save]').count()) === 0 && words.includes('may change none of its Datasets'), words.slice(0, 200))
   })
 
   // ── A member who may only read ─────────────────────────────────────────
