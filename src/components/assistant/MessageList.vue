@@ -64,8 +64,9 @@ function questions(message: ChatMessage): Array<{ id: string; view: QuestionView
   return message.calls.flatMap((call) => (call.view?.kind === 'question' ? [{ id: call.id, view: call.view }] : []))
 }
 
-function foldedCalls(message: ChatMessage) {
-  return message.calls.filter((call) => !call.view)
+// A call that waits for approval stands at the end of the message, where the turn waits on it.
+function foldedCalls(message: ChatMessage, waiting = false) {
+  return message.calls.filter((call) => !call.view && (call.state === 'approval') === waiting)
 }
 
 function ago(at: number): string {
@@ -220,6 +221,12 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
               :has-card="shownCards(message).length > 0"
             />
             <QuestionCard v-for="question in questions(message)" :key="question.id" :view="question.view" :call-id="question.id" />
+            <ToolCallDrawer
+              v-if="foldedCalls(message, true).length"
+              :calls="foldedCalls(message, true)"
+              :delete-call-id="deleteCallId"
+              @decide="(approved) => emit('decide', approved)"
+            />
             <div v-if="message.error" class="flex items-start gap-2">
               <Notice v-if="message.limited" tone="warning" title="Daily limit reached" class="min-w-0 flex-1">
                 {{ message.error }}

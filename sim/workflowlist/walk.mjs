@@ -201,12 +201,47 @@ async function copyAsAdmin(session) {
   step('a copy lays its cards out apart', overlaps(await boxes(page)).length === 0, overlaps(await boxes(page)).join(', '))
 }
 
+// The scripted Studio assistant: each question is answered with its first choice until a change waits.
+async function assistantAsAdmin(session) {
+  const { page } = session
+  await page.goto(`${base}/app/compute/workflows/new`)
+  await session.idle()
+  await page.getByRole('button', { name: 'Check new reads every night' }).click()
+  await page.getByRole('button', { name: 'Send' }).click()
+  const approve = page.getByRole('button', { name: 'Approve' }).last()
+  // The third change of the turns, when earlier answers and changes already fill the panel.
+  for (let change = 0; change < 3; change++) {
+    if (change) {
+      await approve.click()
+      await session.idle()
+    }
+    for (let turn = 0; turn < 12 && !(await approve.isVisible()); turn++) {
+      await page.locator('[data-question] [data-answer]').last().or(approve).first().waitFor()
+      if (await approve.isVisible()) break
+      await page.locator('[data-question]').last().locator('[data-answer]').first().click()
+      await session.idle()
+    }
+    await approve.waitFor()
+    await session.idle()
+  }
+  await shot(session, 'admin-assistant-approval')
+  const seen = await approve.evaluate((button) => {
+    let box = button.parentElement
+    while (box && getComputedStyle(box).overflowY !== 'auto') box = box.parentElement
+    const area = (box ?? document.documentElement).getBoundingClientRect()
+    const own = button.getBoundingClientRect()
+    return own.top >= area.top && own.bottom <= area.bottom
+  })
+  step('the change that waits for approval shows at the end of the conversation, in view', seen)
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome-stable', headless: true })
 try {
   const parts = [
     ['Jonas Weber', 'group admin lists the workflows', listAsAdmin],
     ['Jonas Weber', 'group admin builds in the Studio', studioAsAdmin],
     ['Jonas Weber', 'group admin starts from a copy', copyAsAdmin],
+    ['Jonas Weber', 'group admin builds with the assistant', assistantAsAdmin],
     ['Tom Becker', 'a member of another group lists the public workflows', listAsOtherGroup],
     ['Paul Schneider', 'a reader opens a workflow with triggers', listAsReader],
   ]

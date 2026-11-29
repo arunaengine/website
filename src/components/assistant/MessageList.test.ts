@@ -123,6 +123,20 @@ describe('MessageList', () => {
     expect(seen).toEqual([{ top: 1000 }])
   })
 
+  it('puts a call that waits for approval at the end of the message, below its text', async () => {
+    const calls: ToolCallView[] = [
+      { id: 'c-1', name: 'studio_read', input: {}, state: 'done' },
+      { id: 'c-2', name: 'studio_apply', input: {}, state: 'approval' },
+    ]
+    const { root } = await mountApp(MessageList, { props: { messages: [{ id: 'm-1', role: 'assistant', text: 'Here is the plan.', calls }], working: false } })
+    const order = nodes(root).flatMap((node) => {
+      if (node.props.text === 'Here is the plan.') return ['text']
+      const listed = node.props.calls as ToolCallView[] | undefined
+      return listed ? [listed.map((call) => call.id).join(',')] : []
+    })
+    expect(order).toEqual(['c-1', 'text', 'c-2'])
+  })
+
   it('follows a new card only near the end', async () => {
     const { root, calls } = await turn({ id: 'c-1', name: 'stat_object', input: {}, state: 'running' })
     const node = scroller(root)

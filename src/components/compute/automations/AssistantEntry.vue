@@ -39,7 +39,7 @@ async function open(sentence: string) {
     <Button variant="outline" size="sm" @click="open('')"><Sparkles class="size-3.5" /> Build with the assistant</Button>
     <!-- While the panel is open the starts step aside, so it covers none of them. -->
     <template v-if="fresh && !assistantOpen">
-      <Button v-for="sentence in STARTS" :key="sentence" variant="ghost" size="sm" data-start @click="open(sentence)">{{ sentence }}</Button>
+      <Button v-for="sentence in STARTS" :key="sentence" variant="outline" size="sm" data-start @click="open(sentence)">{{ sentence }}</Button>
     </template>
   </div>
   <p v-else-if="loaded" class="text-xs text-muted-foreground" data-assistant-entry>
