@@ -3,6 +3,7 @@ import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import * as NodeDisplay from '@/components/nodes/node-display'
+import * as Promotion from '@/components/nodes/promotion'
 import { compileClientComponent, element, mountApp } from '@/test/clientRender'
 import RealmTopology from './RealmTopology.vue'
 
@@ -28,6 +29,14 @@ describe('realm topology', () => {
     expect(html).toContain('All nodes are in Giessen')
     expect(html).toContain('Connected')
     expect(html).not.toContain('Device link')
+  })
+
+  it('names a server that runs jobs Compute, as its node card does', async () => {
+    const html = await render({ nodes: [...nodes, realmNode('dddd-compute', 'server', 'Frankfurt compute', { info: { executors: [{ kind: 'tes' }] } })] })
+
+    expect(html).toMatch(/>\s*Frankfurt compute\s*<\/text>/)
+    expect(html.match(/>\s*Compute\s*<\/text>/g)).toHaveLength(1)
+    expect(html.match(/>\s*Storage\s*<\/text>/g)).toHaveLength(2)
   })
 
   it('lifts the storage nodes above the hub and joins them with a straight line', async () => {
@@ -63,6 +72,7 @@ describe('realm topology', () => {
       vue: VueRuntime,
       '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
       '@/components/nodes/node-display': NodeDisplay,
+      '@/components/nodes/promotion': Promotion,
       '@/composables/useRealmNodes': { THIS_COMPUTER: 'This computer' },
       '@vueuse/core': { useElementSize: () => ({ width: { value: 0 }, height: { value: 0 } }) },
     })
