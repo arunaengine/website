@@ -241,6 +241,9 @@ const referencedLink = computed(() => {
   }
   return group?.originNodeId ? { name: 'status', query: { node: group.originNodeId } } : null
 })
+const writableGroups = useWorkflowGroups()
+// A viewer of the group adds nothing here, so Upload, New folder and New notebook are left out.
+const groupReads = computed(() => Boolean(activeGroupId.value) && !writableGroups.canWrite(activeGroupId.value))
 // Why nothing can be added here; Upload and New folder stay in place, disabled, with this hint.
 const addReason = computed(() =>
   remoteBlocked.value ? 'This node cannot be browsed from here, so nothing can be added.'
@@ -322,7 +325,6 @@ function openObject(object: ObjectEntry) {
   })
 }
 
-const writableGroups = useWorkflowGroups()
 // One entry for everything this bucket stores: its settings page, left out for a group's
 // viewer, who may change nothing there. The count says the bucket carries syncs or
 // placement policies, which only a person the node lets read bucket placement asks for.
@@ -828,10 +830,10 @@ async function onDrop(event: DragEvent) {
               @back="backToFolder"
             />
             <Button v-if="desktop && currentBindSource && !currentLinkedFolder && !remoteBlocked" variant="outline" size="sm" aria-label="Link a local folder" title="Keep a folder on this computer and this bucket in step" @click="emit('sync-to-computer', currentBindSource)"><FolderSync class="h-4 w-4" /><span :class="toolbarLabel">Link a local folder</span></Button>
-            <Button v-if="notebooks && !remoteNodeId" variant="outline" size="sm" :disabled="!canWriteCurrentPrefix" aria-label="New notebook" :title="writeRestrictionMessage ?? 'Create a notebook here'" @click="emit('new-notebook')"><NotebookPen class="h-4 w-4" /><span :class="toolbarLabel">New notebook</span></Button>
+            <Button v-if="notebooks && !remoteNodeId && !groupReads" variant="outline" size="sm" :disabled="!canWriteCurrentPrefix" aria-label="New notebook" :title="writeRestrictionMessage ?? 'Create a notebook here'" @click="emit('new-notebook')"><NotebookPen class="h-4 w-4" /><span :class="toolbarLabel">New notebook</span></Button>
             <!-- Upload files is the same upload a drop on the list starts; Add from opens every other
                  source for the open bucket and folder. -->
-            <DropdownMenu v-model:open="uploadMenuOpen">
+            <DropdownMenu v-if="!groupReads" v-model:open="uploadMenuOpen">
               <DropdownMenuTrigger as-child>
                 <Button data-tour="bucket-add-data" size="sm" :disabled="Boolean(addReason)" aria-label="Upload" :title="addReason ?? 'Upload files or add data from other sources'"><Upload class="h-4 w-4" /><span :class="desktop ? '' : '@max-[360px]:sr-only'">Upload</span><ChevronDown class="h-3.5 w-3.5" /></Button>
               </DropdownMenuTrigger>
@@ -841,8 +843,8 @@ async function onDrop(event: DragEvent) {
               </DropdownMenuContent>
             </DropdownMenu>
             <input ref="filePicker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="onPicked" />
-            <Button variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
-            <Tooltip v-if="addReason" :label="addReason">
+            <Button v-if="!groupReads" variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
+            <Tooltip v-if="addReason && !groupReads" :label="addReason">
               <button type="button" class="inline-flex shrink-0 rounded-full text-muted-foreground hover:text-foreground" :aria-label="addReason"><Info class="size-4" /></button>
             </Tooltip>
           </div>

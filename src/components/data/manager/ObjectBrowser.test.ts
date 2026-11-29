@@ -307,12 +307,13 @@ describe('object browser toolbar', () => {
     )
   })
 
-  it('leaves the bucket settings and Copy to out for a viewer of the group', async () => {
+  it('leaves Upload, New folder, the bucket settings and Copy to out for a viewer of the group', async () => {
     groupWrites.on = false
     try {
       const root = await render()
       expect(nodes(root).some((node) => node.props['aria-label'] === 'Bucket settings')).toBe(false)
       expect(nodes(root).some((node) => node.props.role === 'menuitem' && content(node).trim() === 'Copy to')).toBe(false)
+      for (const label of ['Upload', 'New folder']) expect(nodes(root).some((node) => node.props['aria-label'] === label)).toBe(false)
     } finally {
       groupWrites.on = true
     }
