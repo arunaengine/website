@@ -24,6 +24,7 @@ import {
   type JobState,
   type JobStatusResponse,
 } from '@/lib/jobs'
+import { BUILD_KIND } from '@/lib/applets/builds'
 import { formatCount } from '@/lib/formatCount'
 import { STATE_WORDS } from '@/lib/terms'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
@@ -50,8 +51,10 @@ function openJob(job: JobStatusResponse) {
 }
 // The node that holds the open job, as the address names it; none is the connected node.
 const openJobNode = computed(() => (props.inPlace && typeof route.query.node === 'string' && route.query.node ? route.query.node : null))
+// A job record names no applet; the draft that opens its build says so in the address.
+const openJobLabel = computed(() => (props.inPlace && route.query.build === '1' ? BUILD_KIND : null))
 function closeJob() {
-  if (props.inPlace) void router.push({ query: { ...route.query, job: undefined, node: undefined } })
+  if (props.inPlace) void router.push({ query: { ...route.query, job: undefined, node: undefined, build: undefined } })
   else void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-jobs' })
 }
 
@@ -264,6 +267,7 @@ onMounted(() => void list.load())
       :key="`${openJobNode ?? ''}:${openJobId}`"
       :job-id="openJobId"
       :node-id="openJobNode"
+      :label="openJobLabel"
       :open="!!openJobId"
       @update:open="(v) => !v && closeJob()"
       @changed="reload"

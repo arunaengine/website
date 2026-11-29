@@ -43,7 +43,7 @@ const jobLink = (draft: AppletDraft) => {
   const host = applet.value.host_node
   const local = !host || host === localNodeId()
   if (!jobsEnabled.value || (!local && !nodeApiBase(host))) return null
-  return { name: 'compute', query: { tab: 'monitor', job: draft.job_id, ...(local ? {} : { node: host }) }, hash: '#monitor-jobs' }
+  return { name: 'compute', query: { tab: 'monitor', job: draft.job_id, build: '1', ...(local ? {} : { node: host }) }, hash: '#monitor-jobs' }
 }
 const { names, want } = useStartNames()
 const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)

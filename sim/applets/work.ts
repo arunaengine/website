@@ -7,7 +7,7 @@ import { json, refuse } from '../router'
 import { datasetStore } from '../datasets/store'
 import type { SimState } from '../state'
 import type { SimJob } from '../compute/model'
-import { computeArea } from '../compute/store'
+import { computeArea, seededJobs } from '../compute/store'
 import { alive, changed, hosting, requireFeature } from './records'
 import { CODE_MS, rememberCode } from './gateway'
 import {
@@ -236,25 +236,35 @@ async function startBuild(context: Context): Promise<Response> {
   return json(draftBody(context, draft), 202)
 }
 
-/** The builder job of a draft, as the node submits it for the caller; the job routes read it. */
-function builderJob(context: Context, applet: AppletEntry, draft: DraftEntry) {
-  const jobs = computeArea(context.state).jobs
-  if (jobs.some((job) => job.id === draft.jobId)) return
+/**
+ * The builder job of a draft, as the node submits it for the caller (build.rs `build_spec`): an
+ * execution job in the applet's group named "<applet> build" and tagged for staging its files.
+ */
+function buildJob(applet: AppletEntry, draft: DraftEntry, node: string): SimJob {
   const runMs = Math.max(1_000, draft.endsAtMs - draft.startedAtMs - 2_000)
-  const job: SimJob = {
-    id: draft.jobId, kind: 'execution', userId: draft.startedBy, groupId: applet.groupId, home: context.node.slug, executor: context.node.slug,
+  return {
+    id: draft.jobId, kind: 'execution', userId: draft.startedBy, groupId: applet.groupId, home: node, executor: node,
     submittedMs: draft.startedAtMs, cancelMs: null, deleted: false, workspace: { mode: 'none' }, progress: { unit: 'phases' }, transfer: 0, written: [],
     plan: { queueMs: 1_000, prepareMs: 1_000, runMs, fate: draft.outcome, exitCode: draft.outcome === 'succeeded' ? 0 : 1, stdout: '', stderr: '' },
-    spec: { name: `applet-build-${draft.buildId}`, image: 'applet-builder', command: [], env: {}, tags: { 'aruna-engine.org/group': applet.groupId }, workdir: null, resources: {}, inputs: [], outputs: [] },
+    spec: { name: `${applet.name} build`, image: 'applet-builder', command: [], env: {}, tags: { 'aruna-engine.org/group': applet.groupId, 'aruna-engine.org/staging': 'files' }, workdir: null, resources: {}, inputs: [], outputs: [] },
   }
-  jobs.push(job)
 }
+
+function builderJob(context: Context, applet: AppletEntry, draft: DraftEntry) {
+  const jobs = computeArea(context.state).jobs
+  if (!jobs.some((job) => job.id === draft.jobId)) jobs.push(buildJob(applet, draft, context.node.slug))
+}
+
+// The builds of the seeded drafts are jobs from the start, as on a node that ran them.
+seededJobs.push((state) => appletArea(state).applets.flatMap((applet) => {
+  const node = state.world.nodes.find((entry) => entry.id === applet.hostNode)?.slug ?? 'n1'
+  return applet.drafts.map((draft) => buildJob(applet, draft, node))
+}))
 
 function listDrafts(context: Context): Response {
   building(context)
   const { applet } = accessible(context, 'write')
   const drafts = liveDrafts(context, applet)
-  for (const draft of drafts) builderJob(context, applet, draft)
   return json({ max: MAX_DRAFTS, remaining: Math.max(0, MAX_DRAFTS - drafts.length), ttl_hours: DRAFT_TTL_HOURS, drafts: drafts.map((draft) => draftBody(context, draft)) })
 }
 

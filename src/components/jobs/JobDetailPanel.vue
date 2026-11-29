@@ -25,7 +25,8 @@ import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { Ban, History } from '@lucide/vue'
 
 // `nodeId` names the node that holds the job, so the details are read there; none is the connected node.
-const props = defineProps<{ jobId: string; open: boolean; nodeId?: string | null }>()
+// `label` names the job where its record cannot, such as the build of an applet's draft.
+const props = defineProps<{ jobId: string; open: boolean; nodeId?: string | null; label?: string | null }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'changed'): void }>()
 
 const { authToken } = useAruna()
@@ -84,7 +85,7 @@ async function confirmCancel() {
       <DialogDescription class="sr-only">Progress, result and errors of this system job.</DialogDescription>
       <div v-if="job" class="space-y-2">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ jobLabel(job) }}</h2>
+          <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ label || jobLabel(job) }}</h2>
           <JobStateBadge :state="job.state" />
           <Badge v-if="job.cancel_requested && !terminal" variant="warn">cancel requested</Badge>
         </div>

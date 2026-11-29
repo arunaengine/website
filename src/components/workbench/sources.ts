@@ -18,6 +18,7 @@ import { referenceForNode } from '@/composables/s3/session'
 import { listApplets, type Applet } from '@/lib/api/applets'
 import { listAutomationRuns, listAutomations, type Automation, type AutomationRun } from '@/lib/api/automations'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
+import { appletBuild, buildTitle, BUILD_KIND } from '@/lib/applets/builds'
 import { appletState } from '@/lib/applets/states'
 import { LIST_STATES, startGroup } from '@/lib/automations/listing'
 import { workflowState } from '@/lib/automations/states'
@@ -186,9 +187,10 @@ function taskRow(task: TesTask, node: string, now: number): Row {
   const started = log?.start_time ?? null
   const ended = log?.end_time ?? null
   const active = task.state === 'RUNNING' || task.state === 'CANCELING'
+  const build = appletBuild(task)
   return {
-    name: task.name ?? task.id ?? '',
-    kind: sessionRuntime(task.tags) !== null ? 'Notebook session' : 'Tool run',
+    name: build ? buildTitle(build) : (task.name ?? task.id ?? ''),
+    kind: build ? BUILD_KIND : sessionRuntime(task.tags) !== null ? 'Notebook session' : 'Tool run',
     state: tesWord(task.state),
     node,
     started: started ?? task.creation_time ?? null,

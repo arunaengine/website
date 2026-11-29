@@ -45,6 +45,7 @@ import { againLead } from '@/lib/automations/starting'
 import { runEnded, runState } from '@/lib/automations/states'
 import { startedText } from '@/lib/automations/words'
 import { isActiveRun, isFinishedRun, runStateLabel } from '@/lib/workflows/runState'
+import { appletBuild, buildTitle, BUILD_KIND } from '@/lib/applets/builds'
 import { STATE_WORDS } from '@/lib/terms'
 import {
   TES_GROUP_TAG,
@@ -406,8 +407,14 @@ function clearFilters() {
   stateGroups.value = []
   workflowIds.value = []
 }
+// The build of an applet's draft is named for its applet.
+const runTitle = (task: TesTask) => {
+  const build = appletBuild(task)
+  return build ? buildTitle(build) : task.name || 'Untitled run'
+}
 // What a row says under its name: the kind and the tool or notebook runtime.
 function kindLine(task: TesTask): string {
+  if (appletBuild(task)) return BUILD_KIND
   const runtime = sessionRuntime(task.tags)
   const detail = runtime !== null ? (sessionRuntimeById(runtime)?.label ?? runtime) : tool(task)
   return detail ? `${KIND_META[kindOf(task)].label}, ${detail}` : KIND_META[kindOf(task)].label
@@ -927,8 +934,8 @@ onUnmounted(() => {
                       class="line-clamp-2 break-words font-medium text-foreground hover:underline"
                       :to="taskLink(task.id)"
                       @click.stop
-                    >{{ task.name || 'Untitled run' }}</RouterLink>
-                    <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ task.name || 'Untitled run' }}</span>
+                    >{{ runTitle(task) }}</RouterLink>
+                    <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ runTitle(task) }}</span>
                     <span class="mt-1 block text-xs text-muted-foreground">{{ kindLine(task) }}</span>
                   </span>
                 </span>

@@ -42,11 +42,14 @@ export interface ComputeArea {
 
 const KIB = 1024
 
+/** Other areas add the jobs their example data started, such as the builds of seeded applet drafts. */
+export const seededJobs: Array<(state: SimState) => SimJob[]> = []
+
 export function computeArea(state: SimState): ComputeArea {
   return state.area('compute', () => {
     const seeded = seedJobs(state)
     return {
-      jobs: seeded.jobs,
+      jobs: [...seeded.jobs, ...seededJobs.flatMap((more) => more(state))],
       sessions: seeded.sessions,
       origins: new Map(),
       config: {
