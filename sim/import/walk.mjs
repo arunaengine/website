@@ -212,6 +212,37 @@ async function importBucket(session, label) {
   step(`${label} has the bucket's node read and check the files`, check.status() === 200 && same && sent.objects?.entrypoint === 'main.nf' && !sent.files, `${check.status()}, ${JSON.stringify(sent.objects)}`)
 }
 
+// The whole bucket, with the folder left empty: the node answers at once with its limit, in plain words.
+async function wholeBucket(session, label) {
+  await open(session, `${label}-bucket-whole`, '?source=bucket')
+  const { page } = session
+  await page.getByRole('button', { name: 'Choose bucket' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /plant-genomics-raw/ }).first().click()
+  await page.getByPlaceholder('rnaseq', { exact: true }).fill('Whole bucket import')
+  const help = await page.getByText('Empty takes the whole bucket, at most 64\u00a0MiB and 1,024 files.').isVisible()
+  const created = page.waitForResponse(isPost('/compute/workflows'))
+  await page.getByRole('button', { name: /^Import$/ }).click()
+  const answer = await created
+  const said = await page.locator('[data-save-error]').filter({ hasText: 'Name the folder that holds only the workflow.' }).waitFor().then(() => true, () => false)
+  await session.idle()
+  const spinning = await page.getByRole('button', { name: /^Import$/ }).locator('svg').count()
+  await shot(session, `${label}-bucket-whole`)
+  step(`${label} imports a whole bucket: the node answers with its limit, nothing spins`, help && answer.status() === 400 && said && spinning === 0, `${answer.status()}, ${spinning} spinners`)
+}
+
+// A page that is no JSON list in place of the nf-core list: plain words and Retry, no parser text.
+async function nfcoreUnread(session, label) {
+  const { page } = session
+  await page.route('https://api.github.com/orgs/nf-core/repos**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Sign in to the network</title>' }))
+  await open(session, `${label}-nfcore-unread`)
+  const said = await page.getByText('The list of nf-core pipelines could not be read: GitHub sent another page. Try again later, or give the Git address or upload the files.').waitFor().then(() => true, () => false)
+  const raw = await page.getByText(/Unexpected token|is not valid JSON|Failed to fetch/).count()
+  const retry = await page.getByRole('button', { name: 'Retry' }).isVisible()
+  await shot(session, `${label}-nfcore-unread`)
+  await page.unroute('https://api.github.com/orgs/nf-core/repos**')
+  step(`${label} is told in plain words that the nf-core list could not be read`, said && raw === 0 && retry, `${raw} raw texts`)
+}
+
 async function importGithub(session, label) {
   await open(session, `${label}-git`, '?source=git')
   const { page } = session
@@ -399,6 +430,8 @@ try {
   step('member signs in', member.page.url().includes('/app'))
   await attempt('member imports uploaded files', () => importFiles(member, 'member'))
   await attempt('member imports from a bucket', () => importBucket(member, 'member'))
+  await attempt('member imports a whole bucket', () => wholeBucket(member, 'member'))
+  await attempt('member reads an nf-core list that is no list', () => nfcoreUnread(member, 'member'))
   await attempt('member imports from a GitHub address', async () => {
     const created = await importGithub(member, 'member')
     if (created?.workflow_id) await storedFiles(member, 'member', created)
