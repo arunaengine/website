@@ -1,6 +1,9 @@
 import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as Listing from '@/lib/automations/listing'
+import * as States from '@/lib/automations/states'
+import * as Words from '@/lib/automations/words'
 import * as Tes from '@/lib/tes'
 import * as Terms from '@/lib/terms'
 import * as Utils from '@/lib/utils'
@@ -15,11 +18,15 @@ const getRun = vi.fn()
 const listWorkflowRuns = vi.fn()
 // The client of a node names it, so a test sees which node a list was asked of.
 const nodeClientReady = vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' }))
-const route: { name: string; params: Record<string, string> } = { name: 'compute', params: {} }
+const route: { name: string; params: Record<string, string>; query: Record<string, string> } = { name: 'compute', params: {}, query: {} }
 const DetailStub = defineComponent({
   props: { taskId: String, apiBase: String },
   setup: (props) => () => h('aside', `detail ${props.taskId} at ${props.apiBase ?? 'serving node'}`),
 })
+// Starts of the active group's workflows, as the node lists them; asked only with a group.
+const startItems = ref<Array<Record<string, unknown>>>([])
+const startsFailed = ref<Array<{ nodeId: string | null; name: string }>>([])
+const reloadStarts = vi.fn()
 const realmNodes = ref<Array<{ name: string; nodeId?: string; isLocal: boolean; apiBase: string | null; kind?: string }>>([])
 
 const Plain = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
@@ -116,6 +123,17 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/composables/aruna/state': { nodeClientReady },
   '@/lib/api/workflows': { listWorkflowRuns },
   '@/lib/workflows/runState': RunState,
+  '@/components/compute/starts/started': {
+    useHostedStarts: (groupId: { value: string }) => ({ items: computed(() => (groupId.value ? startItems.value : [])), failed: startsFailed, truncated: ref([]), loaded: ref(true), reload: reloadStarts }),
+  },
+  '@/components/compute/starts/hosted': {
+    useHostedWorkflows: () => ({ items: ref([{ automation_id: 'A1', name: 'Share checked reads', spec: { triggers: [] } }]), failed: ref([]), loaded: ref(true) }),
+  },
+  '@/components/compute/starts/names': { useStartNames: () => ({ names: { person: (id: string) => (id === 'u1' ? 'Lena Fischer' : null) }, want: async () => {} }) },
+  '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/lib/automations/listing': Listing,
+  '@/lib/automations/states': States,
+  '@/lib/automations/words': Words,
 })
 
 const created = new Date().toISOString()
@@ -143,6 +161,8 @@ beforeEach(() => {
   listTasks.mockReset().mockResolvedValue({ tasks: [localRun, realmRun] })
   listWorkflowRuns.mockReset().mockResolvedValue({ items: [] })
   push.mockClear()
+  startItems.value = []
+  startsFailed.value = []
 })
 
 describe('the run list in the desktop', () => {
@@ -548,5 +568,74 @@ describe('workflow runs in the run list', () => {
     expect(content(mounted.root)).not.toContain('workflow runs of this node')
     realmNodes.value = []
     mounted.app.unmount()
+  })
+})
+
+describe('starts of workflows in the run list', () => {
+  const stage = (name: string, state: string) => ({ name, state, attempt: 1, started_at: null, finished_at: null, error: null, receipt: {} })
+  const start = (id: string, state: string, extra: Record<string, unknown> = {}) => ({
+    firing_id: id, automation_id: 'A1', group_id: 'g1', revision: 1, attempt: 1, state, trigger_kind: 'manual', trigger_event: { kind: 'manual', actor: 'u1', values: {} },
+    stages: [stage('check', 'succeeded'), stage('review', state === 'waiting_for_approval' ? 'waiting_for_approval' : 'pending')], resolutions: [], created_at: created, updated_at: created,
+    finished_at: null, error: null, reason: null, conditions_checked: [], holder: 'node-3', ...extra,
+  })
+  const startRows = (root: HostNode) => nodes(root).filter((node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined).map((node) => content(node))
+
+  it('lists a start with what started it and its progress, and opens it on its node', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'waiting_for_approval')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(startRows(mounted.root)[0]).toContain('Share checked reads')
+    expect(startRows(mounted.root)[0]).toContain('Lena Fischer started it with the Run button')
+    expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
+    await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined))
+    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-start', params: { startId: 'F1' }, query: { node: 'node-3' } })
+    mounted.app.unmount()
+  })
+
+  it('filters by the states starts add and lists the run a start made only in its row', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'waiting_for_approval'), start('F2', 'skipped', { stages: [], reason: 'It was Saturday.' })]
+    listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'W1', group_id: 'g1', workflow_id: 'wf-1', version: '3', workflow_name: 'Read quality', state: 'succeeded', created_at: created, firing_id: 'F1' }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).not.toContain('Read quality')
+    await click(chip(mounted.root, 'Skipped 1'))
+    expect(startRows(mounted.root)).toHaveLength(1)
+    expect(startRows(mounted.root)[0]).toContain('Not started. It was Saturday.')
+    await click(chip(mounted.root, 'Skipped 1'))
+    await click(chip(mounted.root, 'Waiting for approval 1'))
+    expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
+    mounted.app.unmount()
+  })
+
+  it('opens filtered to the workflow the address names', async () => {
+    desktopMode.value = false
+    route.query = { workflow: 'A1' }
+    startItems.value = [start('F1', 'running'), { ...start('F2', 'running'), automation_id: 'A2' }]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(startRows(mounted.root)).toHaveLength(1)
+    expect(content(mounted.root)).not.toContain('qc-sample42')
+    route.query = {}
+    mounted.app.unmount()
+  })
+
+  it('names a node whose starts could not be read and asks no node without a group', async () => {
+    desktopMode.value = false
+    startsFailed.value = [{ nodeId: 'node-3', name: 'node-3' }]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    expect(content(mounted.root)).toContain('Starts of workflows on node-3 could not be read.')
+    mounted.app.unmount()
+    startItems.value = [start('F1', 'running')]
+    const off = await mountApp(TasksPanel)
+    await flush()
+    expect(nodes(off.root).some((node) => node.props['data-start-run'] !== undefined)).toBe(false)
+    off.app.unmount()
   })
 })

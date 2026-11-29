@@ -33,6 +33,13 @@ import { sessionRuntimeById } from '@/lib/notebook/runtimes'
 import { isDesktop } from '@/lib/desktop'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
+import { useHostedWorkflows } from '@/components/compute/starts/hosted'
+import { useHostedStarts, type HeldStart } from '@/components/compute/starts/started'
+import { useStartNames } from '@/components/compute/starts/names'
+import { activeGroupId } from '@/composables/useGroupSelection'
+import { progressText, startGroup } from '@/lib/automations/listing'
+import { runEnded, runState } from '@/lib/automations/states'
+import { startedText } from '@/lib/automations/words'
 import { isActiveRun, isFinishedRun, runStateLabel } from '@/lib/workflows/runState'
 import { STATE_WORDS } from '@/lib/terms'
 import {
@@ -123,12 +130,16 @@ async function loadServiceInfo(): Promise<number> {
 // ── State filter ─────────────────────────────────────────────────────────────
 // Chips cover only states the facade actually emits (aruna api tes.rs):
 // PAUSED and PREEMPTED never occur; UNKNOWN (indeterminate) stays apart from failed.
-type StateFilterGroup = 'active' | 'done' | 'failed' | 'canceled' | 'unknown'
+// Starts of workflows add the states waiting, attention and skipped (lib/automations/listing.ts).
+type StateFilterGroup = 'active' | 'done' | 'failed' | 'canceled' | 'waiting' | 'attention' | 'skipped' | 'unknown'
 const GROUP_STATES: Record<StateFilterGroup, TesState[]> = {
   active: ['QUEUED', 'INITIALIZING', 'RUNNING', 'CANCELING'],
   done: ['COMPLETE'],
   failed: ['EXECUTOR_ERROR', 'SYSTEM_ERROR'],
   canceled: ['CANCELED'],
+  waiting: [],
+  attention: [],
+  skipped: [],
   unknown: ['UNKNOWN'],
 }
 const GROUP_LABELS: Record<StateFilterGroup, string> = {
@@ -136,6 +147,9 @@ const GROUP_LABELS: Record<StateFilterGroup, string> = {
   done: STATE_WORDS.completed,
   failed: STATE_WORDS.failed,
   canceled: STATE_WORDS.cancelled,
+  waiting: 'Waiting for approval',
+  attention: 'Needs attention',
+  skipped: 'Skipped',
   unknown: STATE_WORDS.unknown,
 }
 const stateGroups = ref<string[]>([])
@@ -190,14 +204,15 @@ const stateOptions = computed(() => (Object.keys(GROUP_LABELS) as StateFilterGro
   value: group,
   label: GROUP_LABELS[group],
   count: placedTasks.value.filter((task) => inGroup(task, group)).length
-    + placedWorkflowRuns.value.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length,
+    + placedWorkflowRuns.value.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length
+    + placedStarts.value.filter((run) => startGroup(run.state) === group).length,
 })))
 const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
   .filter((kind) => (kind === 'workflow' ? props.workflows : props.tes))
   .map((kind) => ({
     value: kind,
     label: KIND_FILTER_LABEL[kind],
-    count: kind === 'workflow' ? placedWorkflowRuns.value.length : placedTasks.value.filter((task) => kindOf(task) === kind).length,
+    count: kind === 'workflow' ? placedWorkflowRuns.value.length + placedStarts.value.length : placedTasks.value.filter((task) => kindOf(task) === kind).length,
   })))
 
 // ── Workflow runs ────────────────────────────────────────────────────────────
@@ -207,13 +222,57 @@ const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
   done: ['succeeded'],
   failed: ['failed'],
   canceled: ['cancelled'],
+  waiting: [],
+  attention: [],
+  skipped: [],
   unknown: ['unknown'],
 }
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<string[]>([])
 const workflowTruncated = ref<string[]>([])
-const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => place.value === 'all' || Boolean(run.local_only) === (place.value === 'local')))
-const workflowIds = ref<string[]>([])
+const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => (place.value === 'all' || Boolean(run.local_only) === (place.value === 'local'))
+  && !startIds.value.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')))
+// `?workflow=` opens the list filtered, as the Workflows list and the run page of a start lead here.
+const workflowIds = ref<string[]>(typeof route.query.workflow === 'string' && route.query.workflow ? [route.query.workflow] : [])
+
+// ── Starts of workflows ──────────────────────────────────────────────────────
+// The starts of the active group's workflows, from every node that hosts them. A workflow run a start
+// made is part of that start's row, so it is not listed twice.
+// The props are declared further down, so a watch there turns them on.
+const startsShown = ref(false)
+const startGroupId = computed(() => (startsShown.value ? activeGroupId.value ?? '' : ''))
+const starts = useHostedStarts(startGroupId)
+const hostedFlows = useHostedWorkflows(startGroupId)
+const startIds = computed(() => new Set(starts.items.value.map((run) => run.firing_id)))
+const placedStarts = computed(() => (place.value === 'local' ? [] : starts.items.value))
+function startName(run: HeldStart): string {
+  const found = hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id)
+  if (found) return found.name
+  return hostedFlows.loaded.value && !hostedFlows.failed.value.length ? 'Deleted workflow' : `Workflow ${truncateMiddle(run.automation_id, 10, 6)}`
+}
+const visibleStarts = computed(() => {
+  const groups = stateGroups.value as StateFilterGroup[]
+  const text = query.value.trim().toLowerCase()
+  return placedStarts.value.filter((run) =>
+    (!groups.length || groups.includes(startGroup(run.state)))
+    && (!kinds.value.length || kinds.value.includes('workflow'))
+    && (!workflowIds.value.length || workflowIds.value.includes(run.automation_id))
+    && (!text || [startName(run), run.firing_id, startText(run), run.reason ?? ''].some((value) => value.toLowerCase().includes(text))))
+})
+const startNow = new Date()
+const { names: startNames, want: wantNames } = useStartNames()
+watch(() => starts.items.value, (found) => void wantNames(found.map((run) => (run.trigger_event?.kind === 'manual' ? run.trigger_event.actor : null)), []))
+const startText = (run: HeldStart) => startedText(run, startNow, startNames, hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id)?.spec.triggers.find((trigger) => trigger.kind === 'schedule'))
+function startDuration(run: HeldStart): string {
+  if (run.state === 'skipped') return ''
+  const begin = Date.parse(run.created_at)
+  const end = run.finished_at ? Date.parse(run.finished_at) : now.value
+  const label = Number.isFinite(begin) && Number.isFinite(end) && end >= begin ? formatDuration(end - begin) : ''
+  return label && !run.finished_at ? `${label} so far` : label
+}
+function openStart(run: HeldStart) {
+  void router.push({ name: 'workflow-start', params: { startId: run.firing_id }, query: { node: run.holder ?? localNodeId.value ?? undefined } })
+}
 const workflowOptions = computed(() => {
   const found = new Map<string, { value: string; label: string; count: number }>()
   for (const run of placedWorkflowRuns.value) {
@@ -229,7 +288,14 @@ const workflowOptions = computed(() => {
       entry.label = `${entry.label} (${groupNameById.value.get(run?.group_id ?? '') ?? 'another group'})`
     }
   }
-  return named.sort((left, right) => left.label.localeCompare(right.label))
+  for (const run of placedStarts.value) {
+    const entry = found.get(run.automation_id) ?? { value: run.automation_id, label: startName(run), count: 0 }
+    entry.count++
+    found.set(run.automation_id, entry)
+  }
+  // A workflow asked for in the address stays a choice before its runs are read.
+  for (const id of workflowIds.value) if (!found.has(id)) found.set(id, { value: id, label: hostedFlows.items.value.find((flow) => flow.automation_id === id)?.name ?? 'This workflow', count: 0 })
+  return [...found.values()].sort((left, right) => left.label.localeCompare(right.label))
 })
 const visibleWorkflowRuns = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
@@ -281,10 +347,11 @@ function workflowDuration(run: WorkflowRun): string {
   return label && !run.finished_at ? `${label} so far` : label
 }
 
-// TES runs and workflow runs in one list, newest first.
+// TES runs, workflow runs and starts of workflows in one list, newest first.
 const rows = computed(() => [
-  ...visibleTasks.value.map((task) => ({ key: `tes:${task.id || task.name}`, created: task.creation_time ?? '', tes: [task], workflow: [] as Array<WorkflowRun & { holder: string | null }> })),
-  ...visibleWorkflowRuns.value.map((run) => ({ key: `workflow:${run.run_id}`, created: run.created_at ?? '', tes: [] as TesTask[], workflow: [run] })),
+  ...visibleTasks.value.map((task) => ({ key: `tes:${task.id || task.name}`, created: task.creation_time ?? '', tes: [task], workflow: [] as Array<WorkflowRun & { holder: string | null }>, start: [] as HeldStart[] })),
+  ...visibleWorkflowRuns.value.map((run) => ({ key: `workflow:${run.run_id}`, created: run.created_at ?? '', tes: [] as TesTask[], workflow: [run], start: [] as HeldStart[] })),
+  ...visibleStarts.value.map((run) => ({ key: `start:${run.firing_id}`, created: run.created_at, tes: [] as TesTask[], workflow: [] as Array<WorkflowRun & { holder: string | null }>, start: [run] })),
 ].sort((a, b) => b.created.localeCompare(a.created)))
 const page = ref(1)
 const pageSize = ref(10)
@@ -418,10 +485,12 @@ const stats = computed(() => {
     ...list.map(nodeOf),
     ...flows.map((run) => run.holder ?? run.node_id ?? localNodeId.value),
   ].filter((id): id is string => Boolean(id)))]
+  // A start counts as a run; a skipped one never ran, so it is no run here.
+  const begun = placedStarts.value.filter((run) => run.state !== 'skipped')
   return {
-    total: list.length + flows.length,
-    completed: list.filter((task) => task.state === 'COMPLETE').length + flows.filter((run) => run.state === 'succeeded').length,
-    active: list.filter((task) => isActiveTesState(task.state)).length + flows.filter((run) => isActiveRun(run.state)).length,
+    total: list.length + flows.length + begun.length,
+    completed: list.filter((task) => task.state === 'COMPLETE').length + flows.filter((run) => run.state === 'succeeded').length + begun.filter((run) => run.state === 'succeeded').length,
+    active: list.filter((task) => isActiveTesState(task.state)).length + flows.filter((run) => isActiveRun(run.state)).length + begun.filter((run) => !runEnded(run.state)).length,
     waiting: list.filter((task) => task.state === 'QUEUED' || task.state === 'INITIALIZING').length + flows.filter((run) => run.state === 'queued' || run.state === 'planning').length,
     time: !started ? '0s' : !times.length ? 'Unknown' : times.length < started ? `at least ${sum}` : sum,
     started,
@@ -430,7 +499,7 @@ const stats = computed(() => {
   }
 })
 const statsNote = computed(() =>
-  otherNodes.value.failed.length || workflowFailed.value.length || workflowTruncated.value.length || moreListed.value || olderHidden.value
+  otherNodes.value.failed.length || workflowFailed.value.length || workflowTruncated.value.length || starts.failed.value.length || starts.truncated.value.length || moreListed.value || olderHidden.value
     ? 'Counts the loaded runs only.'
     : undefined)
 
@@ -482,6 +551,7 @@ async function fetchList({ more = false, silent = false } = {}) {
       more ? null : fetchWorkflowRuns(),
     ])
     if (requestId !== listRequestId) return
+    if (!more) void starts.reload()
     if (flows) {
       workflowRuns.value = flows.runs
       workflowFailed.value = flows.failed
@@ -537,11 +607,12 @@ function reload() {
 const { busy: reloadBusy, refresh: onReload } = useRefresh(reload)
 // The page header's refresh reads the runs again.
 const props = withDefaults(defineProps<{ refreshRevision?: number; tes?: boolean; workflows?: boolean }>(), { tes: true })
+watch(() => props.workflows, (shown) => (startsShown.value = Boolean(shown)), { immediate: true })
 watch(() => props.refreshRevision, () => void onReload())
 const spinning = computed(() => reloadBusy.value || refreshing.value)
 
 // No listed run brings the run-mode chooser back.
-const listEmpty = computed(() => !shownTasks.value.length && !workflowRuns.value.length)
+const listEmpty = computed(() => !shownTasks.value.length && !workflowRuns.value.length && !starts.items.value.length)
 // Pages run newest first, so a page reaching past the window ends the list.
 const moreListed = computed(() => {
   const last = localLastCreated.value
@@ -570,11 +641,11 @@ const painted = useFirstPaint(() =>
 const emptyTitle = computed(() => {
   if (listState.value === 'unsupported') return 'Runs cannot be listed until this node accepts them.'
   if (listState.value === 'signed-out') return 'Sign in to see the runs you started.'
-  if (otherNodes.value.failed.length || workflowFailed.value.length) return 'No runs on the nodes that answered'
+  if (otherNodes.value.failed.length || workflowFailed.value.length || starts.failed.value.length) return 'No runs on the nodes that answered'
   return olderHidden.value ? 'No runs in the last 48 hours' : 'No runs yet'
 })
 const emptyDescription = computed(() => {
-  if (listState.value !== 'ready' || otherNodes.value.failed.length || workflowFailed.value.length) return undefined
+  if (listState.value !== 'ready' || otherNodes.value.failed.length || workflowFailed.value.length || starts.failed.value.length) return undefined
   return olderHidden.value
     ? 'Older finished runs are not listed. Start a new run from a script or a container image.'
     : 'Start your first run from a script or a container image.'
@@ -610,7 +681,7 @@ function pollIdle(): boolean {
   return !currentUser.value || refreshing.value || pagesLoaded.value !== 1
 }
 function pollDelay(): number {
-  return tasks.value.some((t) => isActiveTesState(t.state)) || workflowRuns.value.some((run) => isActiveRun(run.state)) ? 10_000 : 30_000
+  return tasks.value.some((t) => isActiveTesState(t.state)) || workflowRuns.value.some((run) => isActiveRun(run.state)) || starts.items.value.some((run) => !runEnded(run.state)) ? 10_000 : 30_000
 }
 async function pollList() {
   if (pollIdle()) return
@@ -647,6 +718,11 @@ onUnmounted(() => {
       <span class="flex-1">Workflow runs on {{ workflowFailed.join(', ') }} could not be read.</span>
       <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
     </Notice>
+    <Notice v-if="starts.failed.value.length" tone="error" class="flex items-center gap-2">
+      <span class="flex-1">Starts of workflows on {{ starts.failed.value.map((node) => node.name).join(', ') }} could not be read.</span>
+      <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
+    </Notice>
+    <p v-if="starts.truncated.value.length" class="text-xs text-muted-foreground">Only the newest 50 starts of workflows on {{ starts.truncated.value.map((node) => node.name).join(', ') }} are shown.</p>
     <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">Only the newest 50 runs of {{ otherNodes.truncated.join(', ') }} are shown.</p>
     <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
 
@@ -835,6 +911,29 @@ onUnmounted(() => {
                 </span>
               </td>
             </tr>
+            <tr v-for="run in row.start" :key="run.firing_id" class="cursor-pointer" :data-start-run="run.state" @click="openStart(run)">
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
+                <KindTile :icon="GitBranch" tone="aqua" label="Workflow start" />
+              </td>
+              <td class="w-full max-w-0 pl-5">
+                <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
+                <span class="mt-1 block truncate text-xs text-muted-foreground" :title="startText(run)">{{ startText(run) }}</span>
+                <span class="block truncate text-xs text-muted-foreground" :title="progressText(run)">{{ progressText(run) }}</span>
+              </td>
+              <td class="whitespace-nowrap">
+                <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
+              </td>
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">Realm</td>
+              <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td class="hidden text-xs text-muted-foreground lg:table-cell">-</td>
+              <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="formatDateTime(run.created_at)">{{ relativeTime(run.created_at) }}</td>
+              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ startDuration(run) || '-' }}</td>
+              <td class="w-10 pr-4 sm:w-28">
+                <span class="flex items-center justify-end gap-1"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+              </td>
+            </tr>
             </template>
           </tbody>
         </table>
@@ -843,7 +942,7 @@ onUnmounted(() => {
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
           <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
-          <span v-else>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length }} {{ placedTasks.length + placedWorkflowRuns.length === 1 ? 'run' : 'runs' }}</span>
+          <span v-else>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length }} {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length === 1 ? 'run' : 'runs' }}</span>
           <Button v-if="moreListed" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>
