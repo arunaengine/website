@@ -147,7 +147,7 @@ async function copy(session) {
   await shot(session, 'member-copy')
   const body = await text(page)
   const cards = await page.evaluate(() => ({ triggers: document.querySelectorAll('[data-trigger]').length, steps: document.querySelectorAll('[data-step]').length }))
-  step('a copy keeps the tools and conditions and starts with Manual', body.includes('A copy of Nightly quality check is open') && cards.triggers === 1 && cards.steps === 3 && body.includes('Monday to Friday'), JSON.stringify(cards))
+  step('a copy keeps the tools, triggers and conditions and starts nothing until approved', body.includes('A copy of Nightly quality check is open') && body.includes('starts nothing until a group admin approves it') && cards.triggers === 2 && cards.steps === 3 && body.includes('Monday to Friday'), JSON.stringify(cards))
 }
 
 async function review(session, path) {
