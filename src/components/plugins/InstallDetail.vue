@@ -32,7 +32,7 @@ import { dropJob, getDelivery, getInstall, listRuns, listWork, retryRun, type In
 import { formatCount } from '@/lib/formatCount'
 import { belowGroup } from '@/lib/plugins/rules'
 import { gapReason, INSTALL_STATES, installKey, refusalText, runState, RUN_CHIPS, slotName, triggerList, triggerWord, uncertain, workKind } from '@/lib/plugins/words'
-import { formatDateTime, truncateMiddle } from '@/lib/utils'
+import { formatDateTime, formatDuration, truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; installId: string; group: string; groupName: string; line: string; actions: MenuAction[][]; primary: MenuAction | null; refresh: number }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'act', key: string, install: InstallView): void }>()
@@ -286,7 +286,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
             class="lg:grid-cols-3"
             :items="[
               { label: 'Events waiting', value: formatCount(delivery.value.value.waiting) },
-              { label: 'Oldest waits for', value: delivery.value.value.oldest_age_ms == null ? 'Nothing waits' : `${(delivery.value.value.oldest_age_ms / 1000).toFixed(1)} s` },
+              { label: 'Oldest waits for', value: delivery.value.value.oldest_age_ms == null ? 'Nothing waits' : formatDuration(delivery.value.value.oldest_age_ms) },
               { label: 'Replay note', value: delivery.value.value.note || 'None' },
             ]"
           />
