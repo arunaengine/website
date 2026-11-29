@@ -17,12 +17,14 @@ import RefusalNote from '@/components/ui/RefusalNote.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CatalogDialog from '@/components/tables/CatalogDialog.vue'
+import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
 import TableActionDialog from '@/components/tables/TableActionDialog.vue'
 import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import type { SqlSeed } from '@/composables/useSqlQuery'
 import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import { formatCount } from '@/lib/formatCount'
-import { Ellipsis, Eraser, FileInput, Info, Plug, RotateCcw, Shrink, Table2, Tag } from '@lucide/vue'
+import { Ellipsis, Eraser, FileInput, Info, Plug, RotateCcw, Shrink, SquareTerminal, Table2, Tag } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -62,6 +64,13 @@ function openDetails(table: TableRef) {
   target.value = table
   detailsOpen.value = true
 }
+// A query opened for one table names it by its own name; the heading's query starts empty.
+const queryOpen = ref(false)
+const seed = ref<SqlSeed | null>(null)
+function openQuery(table: TableRef | null) {
+  seed.value = table ? { alias: /^[A-Za-z_][A-Za-z0-9_]*$/.test(table.table) ? table.table : 't1', source: { table: nameOf(table) } } : null
+  queryOpen.value = true
+}
 function openAction(table: TableRef, kind: TableActionKind) {
   target.value = table
   actionKind.value = kind
@@ -74,6 +83,7 @@ function openAction(table: TableRef, kind: TableActionKind) {
     <SectionHeading title="Tables" :icon="Table2" :count="count">
       <template #actions>
         <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
+        <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="h-4 w-4" /> Query</Button>
         <Button variant="outline" size="sm" @click="catalogOpen = true"><Plug class="h-4 w-4" /> Connect</Button>
       </template>
     </SectionHeading>
@@ -100,6 +110,7 @@ function openAction(table: TableRef, kind: TableActionKind) {
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel class="max-w-[14rem] truncate font-mono">{{ nameOf(table) }}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem @click="openQuery(table)"><SquareTerminal class="h-4 w-4" /> Query</DropdownMenuItem>
                 <DropdownMenuItem
                   v-for="action in actions"
                   :key="action.kind"
@@ -122,6 +133,7 @@ function openAction(table: TableRef, kind: TableActionKind) {
   </section>
 
   <CatalogDialog v-model:open="catalogOpen" :bucket="bucket" :node-id="nodeId" />
+  <SqlQueryDialog v-model:open="queryOpen" :bucket="bucket" :node-id="nodeId" :group-id="groupId" table-bucket :tables="tables" :seed="seed" />
   <TableDetailsDialog v-model:open="detailsOpen" :bucket="bucket" :node-id="nodeId" :target="target" />
   <TableActionDialog
     v-model:open="actionOpen"
