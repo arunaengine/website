@@ -158,7 +158,7 @@ describe('S3SessionsPanel', () => {
   })
 
   it('names a long-lived key by the name given to it here, with its shortened ID', async () => {
-    aruna.credentials.value = [{ access_key_id: 'AKSIMKJC0QVIUVI68PPY', group_id: 'g1', status: 'active', expires_at: null }]
+    aruna.credentials.value = [{ access_key_id: 'AKSIMKJC0QVIUVI68PPY', group_id: 'g1', status: 'active', expires_at: new Date(Date.now() + 86_400_000).toISOString() }]
     names = { AKSIMKJC0QVIUVI68PPY: 'Mount review key' }
     try {
       stubFetch([{ payload: { sessions: [] } }])

@@ -172,11 +172,12 @@ export function endLine(outcome: ReviewEnd, name: string): { tone: 'success' | '
  */
 export function offText(kind: KindInfo, features: Record<string, FeatureState> | undefined, groupName: string): string | null {
   let key: string = kind.feature
-  let found = features?.[key]
-  if (found?.state !== 'off') return null
+  const first = features?.[key]
+  if (!first || first.state !== 'off') return null
+  let found: FeatureState = first
   for (let depth = 0; found.reason === 'dependency' && found.dependency && depth < 4; depth++) {
-    const needed = features?.[found.dependency]
-    if (needed?.state !== 'off') break
+    const needed: FeatureState | undefined = features?.[found.dependency]
+    if (!needed || needed.state !== 'off') break
     key = found.dependency
     found = needed
   }
