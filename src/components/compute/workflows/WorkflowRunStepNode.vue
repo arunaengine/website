@@ -19,7 +19,7 @@ const LOOK: Record<RunNodeState, { label: string; frame: string; text: string }>
   succeeded: { label: STATE_WORDS.completed, frame: 'border-status-ok/70', text: 'text-status-ok' },
   cached: { label: 'From cache', frame: 'border-aruna-aqua/70', text: 'text-aruna-navy dark:text-aruna-aqua' },
   failed: { label: 'Failed', frame: 'border-status-failed/80', text: 'text-status-failed' },
-  cancelled: { label: 'Cancelled', frame: 'border-dashed border-border', text: 'text-muted-foreground' },
+  cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground' },
   unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground' },
 }
 const look = computed(() => LOOK[props.data.state])

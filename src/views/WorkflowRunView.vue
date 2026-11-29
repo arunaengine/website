@@ -141,7 +141,7 @@ const STATES = [
   { value: 'queued', label: 'Queued' },
   { value: 'succeeded', label: runStateLabel('succeeded') },
   { value: 'failed', label: 'Failed' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'cancelled', label: runStateLabel('cancelled') },
 ]
 const stepOptions = computed(() => [{ value: '', label: 'All steps' }, ...stepNames.value.map((name) => ({ value: name, label: name }))])
 const SIZES = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: String(size), label: String(size) }))
@@ -419,7 +419,7 @@ async function publish() {
     <ConfirmDialog
       :open="cancelOpen"
       title="Cancel this run"
-      description="The run stops. A cancelled run can be resumed later."
+      description="The run stops. A canceled run can be resumed later."
       confirm-label="Cancel run"
       :busy="run.acting.value === 'cancel'"
       :error="run.actionError.value"
