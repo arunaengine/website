@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -19,6 +20,7 @@ function step(name, ok, detail = '') {
 async function signIn(browser, person) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true })
   const page = await context.newPage()
+  const idle = watchRequests(page)
   page.setDefaultTimeout(20_000)
   const problems = []
   page.on('console', (message) => {
@@ -37,8 +39,8 @@ async function signIn(browser, person) {
   await page.waitForURL(/__sim\/idp\/authorize/)
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
-  await page.waitForTimeout(1500)
-  return { context, page, problems }
+  await idle()
+  return { context, page, problems, idle }
 }
 
 async function shot(session, name) {
@@ -49,7 +51,7 @@ async function shot(session, name) {
 async function visit(session, path, name) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
-  await session.page.waitForTimeout(2500)
+  await session.idle()
   await shot(session, name)
   const found = session.problems.slice(before)
   step(`${name} opens ${path}`, found.length === 0, found.slice(0, 6).join(' | '))
@@ -77,8 +79,8 @@ async function attempt(name, part) {
   }
 }
 
-async function settle(session, ms = 2500) {
-  await session.page.waitForTimeout(ms)
+async function settle(session) {
+  await session.idle()
 }
 
 async function studio(session, label, workflow) {
@@ -88,7 +90,7 @@ async function studio(session, label, workflow) {
   await settle(session)
   await shot(session, `${label}-studio-checked`)
   await page.getByRole('button', { name: 'Add MultiQC' }).click()
-  await settle(session, 1000)
+  await settle(session)
   const saved = page.waitForResponse((response) => /\/compute\/workflows\/[^/]+\/versions$/.test(new URL(response.url()).pathname) && response.request().method() === 'POST')
   await page.getByRole('button', { name: /Save version/ }).click()
   const answer = await saved.catch(() => null)
@@ -136,7 +138,7 @@ async function importDialog(session, label) {
   const refused = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/tools/extract'))
   await dialog.getByRole('button', { name: /^Check/ }).click()
   const git = await refused.catch(() => null)
-  await settle(session, 1500)
+  await settle(session)
   await shot(session, `${label}-import-git`)
   step(`${label} sees the refusal of a Git address`, git?.status() === 400, git ? String(git.status()) : 'no request')
   await page.keyboard.press('Escape')

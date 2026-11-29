@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { watchRequests } from './settle.mjs'
 
 const require = createRequire(new URL('../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -31,6 +32,7 @@ function step(name, ok, detail = '') {
 async function signIn(browser, person) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true })
   const page = await context.newPage()
+  const settle = watchRequests(page)
   page.setDefaultTimeout(20_000)
   const problems = []
   // The browser logs every refused request as a console error; the responses are judged below instead.
@@ -49,15 +51,14 @@ async function signIn(browser, person) {
   await page.waitForURL(/__sim\/idp\/authorize/)
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
-  // The notification stream stays open, so the page never goes network idle.
-  await page.waitForTimeout(1500)
-  return { context, page, problems }
+  await settle()
+  return { context, page, problems, settle }
 }
 
 async function visit(session, path, label) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
-  await session.page.waitForTimeout(2000)
+  await session.settle()
   if (shots) await session.page.screenshot({ path: resolve(shots, `${label}${path.replace(/[^a-z0-9]+/gi, '-')}.png`) })
   const found = session.problems.slice(before)
   step(`${label} opens ${path}`, found.length === 0, found.slice(0, 6).join(' | '))
@@ -70,7 +71,7 @@ async function fileRoundTrip(session, bucket) {
   const renamed = name.replace('walk-', 'walk-renamed-')
   const text = `Written by the walk at ${new Date().toISOString()}.\n`
   await page.goto(`${base}/app/buckets/${bucket}`)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) })
   const row = page.getByRole('row', { name: new RegExp(name) })
   step(`upload ${name} to ${bucket}`, await row.waitFor().then(() => true, () => false))

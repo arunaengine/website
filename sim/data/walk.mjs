@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -33,7 +34,7 @@ async function signIn(browser, person) {
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
   const problems = []
-  const session = { context, page, problems, token: '' }
+  const session = { context, page, problems, token: '', settle: watchRequests(page) }
   page.on('request', (request) => {
     const header = request.headers().authorization
     if (header?.startsWith('Bearer ') && request.url().includes('/api/v1/')) session.token = header.slice(7)
@@ -53,7 +54,7 @@ async function signIn(browser, person) {
   await page.waitForURL(/__sim\/idp\/authorize/)
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
-  await page.waitForTimeout(1500)
+  await session.settle()
   return session
 }
 
@@ -64,7 +65,7 @@ async function look(session, label, name) {
 async function visit(session, path, label, name) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
-  await session.page.waitForTimeout(2200)
+  await session.settle()
   await look(session, label, name)
   const found = session.problems.slice(before)
   step(`${label} opens ${name}`, found.length === 0, found.slice(0, 6).join(' | '))
@@ -107,19 +108,19 @@ async function createBucket(session, label, group) {
   const { page } = session
   const name = `walk-${label}-${Date.now().toString(36)}`
   await page.goto(`${base}/app/buckets?group=${group}`)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.getByRole('button', { name: /New bucket/ }).first().click()
   await page.getByPlaceholder('my-results').fill(name)
   await page.getByRole('dialog').getByRole('button', { name: /Create bucket/ }).click()
   await page.waitForURL(new RegExp(`/app/buckets/${name}`))
-  await page.waitForTimeout(2000)
+  await session.settle()
   return (await (await fetch(`${base}/__sim/state.json`)).json()).buckets.some((bucket) => bucket.name === name)
 }
 
 async function createSync(session, source, target) {
   const { page } = session
   await page.goto(`${base}/app/buckets/${source.name}/storage?node=${nodeIds[source.node]}&group=${source.group}&tab=transfers`)
-  await page.waitForTimeout(2500)
+  await session.settle()
   // The top bar has its own Add menu; the transfers tab's one comes last.
   await page.getByRole('button', { name: /^Add$/ }).last().click()
   await page.getByRole('menuitem', { name: /Sync with another node/ }).click()
@@ -134,7 +135,7 @@ async function createSync(session, source, target) {
   // Escape would close the dialog, so a click on its title folds the suggestions away.
   await dialog.getByRole('heading').first().click()
   await dialog.getByRole('button', { name: /Sync now|Create sync/ }).click()
-  await page.waitForTimeout(2500)
+  await session.settle()
   const listed = await fetch(`${base}${source.node === 'n1' ? '' : `/__sim/nodes/${source.node}`}/api/v1/data/sync/relationships?bucket=${source.name}&direction=out`, { headers: { Authorization: `Bearer ${session.token}` } })
   return (await listed.json()).outgoing.some((sync) => sync.target.endsWith(`s3/${target.name}`))
 }
@@ -145,7 +146,7 @@ async function exportCrate(session) {
   // A Profile imports only under profiles/, so the walk carries an ordinary dataset across.
   const id = list.documents.find((entry) => !entry.document_path.startsWith('profiles/')).document_id
   await page.goto(`${base}/app/datasets/${id}`)
-  await page.waitForTimeout(2500)
+  await session.settle()
   const [provenance] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Export$/ }).first().click()])
   if (!(await provenance.suggestedFilename()).endsWith('.zip')) return false
   await page.getByRole('button', { name: /^More$/ }).first().click()
@@ -164,7 +165,7 @@ async function exportCrate(session) {
 async function importCrate(session, bucket, groupName) {
   const { page } = session
   await page.goto(`${base}/app/datasets`)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.getByRole('button', { name: /^Import$/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByText('RO-Crate archive', { exact: true }).click()

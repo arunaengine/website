@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -32,6 +33,7 @@ function step(name, ok, detail = '') {
 async function signIn(browser, person) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 } })
   const page = await context.newPage()
+  const settle = watchRequests(page)
   page.setDefaultTimeout(20_000)
   const problems = []
   page.on('console', (message) => {
@@ -49,8 +51,8 @@ async function signIn(browser, person) {
   await page.waitForURL(/__sim\/idp\/authorize/)
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
-  await page.waitForTimeout(1500)
-  return { context, page, problems, label: person.split(' ')[0].toLowerCase() }
+  await settle()
+  return { context, page, problems, settle, label: person.split(' ')[0].toLowerCase() }
 }
 
 async function shot(session, name) {
@@ -60,7 +62,7 @@ async function shot(session, name) {
 async function visit(session, path, name) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
-  await session.page.waitForTimeout(2500)
+  await session.settle()
   await shot(session, name)
   const found = session.problems.slice(before)
   step(`${session.label} opens ${path}`, found.length === 0, found.slice(0, 6).join(' | '))
@@ -79,7 +81,7 @@ async function completes(page) {
 async function startToolRun(session, name, command) {
   const { page } = session
   await page.goto(`${base}/app/compute/new`)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.getByPlaceholder('align-and-count').fill(name)
   await page.getByPlaceholder('ubuntu:22.04').fill('docker.io/library/alpine:3.20')
   await page.getByLabel('Command line').fill(command)
@@ -97,13 +99,13 @@ async function memberWalk(session) {
 
   await page.getByRole('button', { name: 'Run again' }).click()
   await page.waitForURL(/\/app\/compute\/new/)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.getByRole('button', { name: /^Run$/ }).last().click()
   step('run again starts', await page.waitForURL(/\/app\/compute\/[0-9A-Z]{26}/).then(() => true, () => false))
   // A new run queues 3 s and prepares 4 s on the simulated clock before it runs.
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel run' }).waitFor()
-  await page.waitForTimeout(9_000)
-  step('run again runs', (await page.getByRole('dialog').getByText('Not started yet').count()) === 0)
+  const started = () => ![...document.querySelectorAll('[role=dialog]')].some((dialog) => dialog.textContent.includes('Not started yet'))
+  step('run again runs', await page.waitForFunction(started, null, { timeout: 60_000 }).then(() => true, () => false))
   await page.getByRole('button', { name: 'Cancel run' }).click()
   await page.getByRole('button', { name: 'Confirm cancel' }).click()
   step('cancel stops the run', await shows(page.getByRole('dialog'), 'Cancelled', 30_000))
@@ -113,9 +115,10 @@ async function memberWalk(session) {
   step('delete closes the run', await page.waitForURL(/\/app\/compute(\?.*)?$/).then(() => true, () => false))
 
   await page.goto(`${base}/app/compute/new`)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.getByPlaceholder('align-and-count').fill('walk script run')
   await page.getByRole('button', { name: 'Script runtime' }).click()
+  await session.settle()
   await page.locator('.cm-content').first().click()
   await page.keyboard.press('Control+A')
   await page.keyboard.type('print("hello from the walk")\n')

@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -48,6 +49,7 @@ function watch(page) {
 async function signIn(browser, person) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true })
   const page = await context.newPage()
+  const settle = watchRequests(page)
   page.setDefaultTimeout(20_000)
   const problems = watch(page)
   await page.goto(`${base}/`)
@@ -56,8 +58,8 @@ async function signIn(browser, person) {
   await page.waitForURL(/__sim\/idp\/authorize/)
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
-  await page.waitForTimeout(1500)
-  return { context, page, problems }
+  await settle()
+  return { context, page, problems, settle }
 }
 
 async function shot(session, label, name) {
@@ -67,7 +69,7 @@ async function shot(session, label, name) {
 async function visit(session, path, label) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
-  await session.page.waitForTimeout(2000)
+  await session.settle()
   await shot(session, label, path)
   const found = session.problems.slice(before)
   step(`${label} opens ${path}`, found.length === 0, found.slice(0, 6).join(' | '))
@@ -78,7 +80,7 @@ async function openAssistant(session, label) {
   const { page } = session
   const before = session.problems.length
   await page.goto(`${base}/app`)
-  await page.waitForTimeout(1500)
+  await session.settle()
   const launcher = await page.locator('button[data-assistant-layer]').count()
   await visit(session, '/app/assistant', label)
   const found = session.problems.slice(before)
@@ -90,7 +92,7 @@ async function createVault(session, label) {
   const { page } = session
   const before = session.problems.length
   await page.goto(`${base}/app/settings?tab=keys`)
-  await page.waitForTimeout(1500)
+  await session.settle()
   const passphrase = `walk-example-${Date.now()}`
   const fields = page.locator('input[type=password]')
   await fields.nth(0).fill(passphrase)
@@ -109,7 +111,7 @@ async function createVault(session, label) {
 async function shareRoundTrip(browser, session, bucket, label) {
   const { page } = session
   await page.goto(`${base}/app/buckets/${bucket}`)
-  await page.waitForTimeout(2000)
+  await session.settle()
   await page.getByRole('button', { name: 'Share bucket' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Create link$/ }).click()
   const field = page.locator('#share-link-url')
@@ -122,9 +124,10 @@ async function shareRoundTrip(browser, session, bucket, label) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 } })
   const visitor = { context, page: await context.newPage(), problems: [] }
   visitor.problems = watch(visitor.page)
+  const visitorSettle = watchRequests(visitor.page)
   await visitor.page.goto(url)
   const listed = await visitor.page.getByRole('heading', { name: bucket }).waitFor().then(() => true, () => false)
-  await visitor.page.waitForTimeout(1500)
+  await visitorSettle()
   await shot(visitor, 'visitor', 'share-visit')
   step('a signed-out visitor opens the link', listed && visitor.problems.length === 0, visitor.problems.slice(0, 6).join(' | '))
   await context.close()

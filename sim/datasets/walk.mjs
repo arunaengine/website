@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -31,7 +32,7 @@ async function signIn(browser, person) {
   const page = await context.newPage()
   page.setDefaultTimeout(20_000)
   const problems = []
-  const session = { context, page, problems, token: '' }
+  const session = { context, page, problems, token: '', settle: watchRequests(page) }
   // The portal keeps its realm token in memory, so the walk reads it off the API requests.
   page.on('request', (request) => {
     const header = request.headers().authorization
@@ -53,7 +54,7 @@ async function signIn(browser, person) {
   await page.waitForURL(/__sim\/idp\/authorize/)
   await page.getByRole('button', { name: new RegExp(person) }).click()
   await page.waitForURL(/\/app/)
-  await page.waitForTimeout(1500)
+  await session.settle()
   return session
 }
 
@@ -64,7 +65,7 @@ async function look(session, label, name) {
 async function visit(session, path, label, name) {
   const before = session.problems.length
   await session.page.goto(`${base}${path}`)
-  await session.page.waitForTimeout(2500)
+  await session.settle()
   await look(session, label, name)
   const found = session.problems.slice(before)
   step(`${label} opens ${name}`, found.length === 0, found.slice(0, 6).join(' | '))
@@ -91,7 +92,8 @@ async function lifecycle(session, label) {
   await page.getByPlaceholder('Type a keyword and press Enter').press('Enter')
   await page.getByRole('button', { name: /Create dataset/ }).click()
   const created = await page.waitForURL(/\/app\/datasets\/[0-9A-Z]{26}$/).then(() => true, () => false)
-  await page.waitForTimeout(2000)
+  await session.settle()
+  await page.getByRole('heading', { name }).first().waitFor().catch(() => undefined)
   await look(session, label, 'created')
   step(`${label} creates a dataset`, created && (await page.getByRole('heading', { name }).count()) > 0, page.url())
   const id = page.url().split('/').pop()
@@ -100,25 +102,26 @@ async function lifecycle(session, label) {
   await page.getByPlaceholder(/Describe this change/).fill('Edit the description')
   await page.getByRole('button', { name: /^Save/ }).first().click()
   await page.waitForURL(new RegExp(`/app/datasets/${id}$`)).catch(() => undefined)
-  await page.waitForTimeout(2000)
+  await session.settle()
+  await page.getByText('then edited.').first().waitFor().catch(() => undefined)
   step(`${label} edits the dataset`, (await page.getByText('then edited.').count()) > 0)
   await page.getByRole('tab', { name: /History/ }).click()
-  await page.waitForTimeout(2000)
+  await page.getByText('Edit the description').first().waitFor().catch(() => undefined)
   await look(session, label, 'history')
   step(`${label} sees the new version`, (await page.getByText('Edit the description').count()) > 0)
   await page.goto(`${base}/app/datasets?q=${encodeURIComponent(name)}`)
-  await page.waitForTimeout(2500)
+  await page.getByText(name).first().waitFor().catch(() => undefined)
   await look(session, label, 'search')
   step(`${label} finds the dataset`, (await page.getByText(name).count()) > 0)
   await page.goto(`${base}/app/datasets/${id}`)
-  await page.waitForTimeout(1500)
+  await session.settle()
   await page.getByRole('button', { name: /^More( actions)?$/ }).first().click()
   await page.getByRole('menuitem', { name: /^Delete/ }).click()
   const dialog = page.getByRole('dialog')
   const confirm = dialog.getByRole('textbox')
   if (await confirm.count()) await confirm.fill(name)
   await dialog.getByRole('button', { name: /^Delete/ }).click()
-  await page.waitForTimeout(2500)
+  await session.settle()
   const gone = await fetch(`${base}/api/v1/metadata/${id}`, { headers: { Authorization: `Bearer ${session.token}` } })
   step(`${label} deletes the dataset`, gone.status === 404, `status ${gone.status}`)
   const found = session.problems.slice(before)
