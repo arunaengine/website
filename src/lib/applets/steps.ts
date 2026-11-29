@@ -10,7 +10,7 @@ export interface BuilderState {
   spec: AppletSpec
   name: string
   slug: string
-  /** The Dataset whose Git repository keeps the applet's files. */
+  /** The Dataset whose Git repository keeps the applet's files: NEW_DATASET for one made for it. */
   dataset: string | null
   /** The node that hosts it; null is the connected node. */
   node: string | null
@@ -36,6 +36,14 @@ export function accessWords(group: string): Record<AppletAccess, string> {
 }
 
 export const FORM_FIELDS = ['Sample name', 'Notes', 'Contact email'] as const
+
+/** The Dataset choice that makes a new Dataset for the applet's files as the first call. */
+export const NEW_DATASET = 'new'
+export const NEW_DATASET_WORDS = 'A new Dataset for its files'
+/** What choosing a Dataset that exists means, said where it is chosen. */
+export const EXISTING_DATASET_LINE = 'Its files and every later change of them become part of that Dataset\'s history.'
+/** The name of the Dataset made for an applet's files. */
+export const datasetName = (name: string) => `${name.trim()} applet files`
 export const FILE_COUNTS: Record<number, string> = { 1: 'One file', 2: 'Two files, such as paired reads' }
 
 /** The names a line needs: the group, and the workflows, Datasets and nodes by their ids. */
@@ -84,7 +92,7 @@ export function placesOf(state: BuilderState, names: PartNames): Partial<Record<
   if (state.name.trim()) out.Name = state.name.trim()
   const host = names.host(state.node)
   if (state.slug) out.Address = host ? `${state.slug}.${host.domain}` : state.slug
-  if (state.dataset) out['Source kept in'] = names.dataset(state.dataset) ?? 'A Dataset of the group'
+  if (state.dataset) out['Source kept in'] = state.dataset === NEW_DATASET ? NEW_DATASET_WORDS : `${names.dataset(state.dataset) ?? 'A Dataset of the group'}, its files join its history`
   if (host) out.Node = host.name
   return out
 }
@@ -143,7 +151,10 @@ export interface ChangeContext {
   read?: { source: FileSource; table: FileTable } | null
   buckets: string[] | null
   starters: string[] | null
+  /** The Datasets this person may change; null while not known. */
   datasets: string[] | null
+  /** Whether this person may create a Dataset in the group. */
+  newDataset: boolean
   /** The nodes that host applets for the group, by the id the state keeps and the node's own id. */
   hosts: Array<{ nodeId: string | null; peer: string }>
   /** The address was typed, so a new name no longer changes it. */
@@ -222,7 +233,8 @@ function nameChange(state: BuilderState, input: NameInput, context: ChangeContex
     next.slug = input.slug
   }
   if (input.dataset !== undefined) {
-    if (input.dataset && context.datasets && !context.datasets.includes(input.dataset)) return 'That is no Dataset of this group.'
+    if (input.dataset === NEW_DATASET && !context.newDataset) return 'This person may not create a Dataset in the group. Choose a Dataset they may change.'
+    if (input.dataset && input.dataset !== NEW_DATASET && context.datasets && !context.datasets.includes(input.dataset)) return 'That is no Dataset of this group that this person may change.'
     next.dataset = input.dataset || null
   }
   if (input.node !== undefined) {

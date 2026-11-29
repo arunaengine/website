@@ -1,7 +1,7 @@
 // The new applet as the assistant reads it (read_applet_draft), made from the builder's state alone,
 // and the tool input of set_applet_name as the builder's change takes it.
 import type { AppletDraftView } from '@/lib/assistant/appletTools'
-import { partDone, partWords, PARTS, placesOf, type BuilderState, type NameInput, type PartNames } from './steps'
+import { NEW_DATASET, NEW_DATASET_WORDS, partDone, partWords, PARTS, placesOf, type BuilderState, type NameInput, type PartNames } from './steps'
 import { COLUMN_WORDS, type FileTable } from './table'
 
 export interface DraftFacts {
@@ -12,6 +12,8 @@ export interface DraftFacts {
   /** The node the applet goes to, by its own id; null while none is chosen and several host. */
   host: { peer: string; name: string } | null
   undoable: number
+  /** What stops a save now, such as files too large for one save. */
+  problems: string[]
 }
 
 export function draftView(state: BuilderState, facts: DraftFacts): AppletDraftView {
@@ -37,10 +39,11 @@ export function draftView(state: BuilderState, facts: DraftFacts): AppletDraftVi
     access: spec.access,
     name: state.name,
     address: placesOf(state, facts.names).Address ?? '',
-    dataset: state.dataset ? { dataset_id: state.dataset, name: facts.names.dataset(state.dataset) } : null,
+    dataset: state.dataset ? { dataset_id: state.dataset, name: state.dataset === NEW_DATASET ? NEW_DATASET_WORDS : facts.names.dataset(state.dataset) } : null,
     node: facts.host ? { node_id: facts.host.peer, name: facts.host.name } : null,
     next_part: next < 0 ? null : PARTS[next]!.key,
     undoable: facts.undoable,
+    problems: facts.problems,
   }
 }
 

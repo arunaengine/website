@@ -31,6 +31,8 @@ export interface AppletDraftView {
   next_part: string | null
   /** Changes the assistant applied that undo_applet_change can take back. */
   undoable: number
+  /** What stops a save now, such as files too large for one save; tell the person and offer a fix. */
+  problems: string[]
 }
 
 type Listed<T> = T[] | 'loading' | 'not available'
@@ -44,6 +46,9 @@ export interface AppletChoicesView {
   files_per_upload: number[]
   workflows_with_applet_trigger: Listed<{ workflow_id: string; name: string }>
   access: Array<{ access: string; words: string }>
+  /** Whether a new Dataset can be made for the files (dataset_id "new"), the choice to propose first. */
+  new_dataset: boolean
+  /** Datasets that exist and that this person may change; their history takes the applet's files. */
   datasets: Listed<{ dataset_id: string; name: string }>
   nodes: Listed<{ node_id: string; name: string; applet_domain: string }>
 }
@@ -176,9 +181,11 @@ export function appletTools(bridge: AppletBridge, gate: ApprovalGate): ToolSet {
 
     set_applet_name: tool({
       description:
-        'Proposes the name, and with it the address unless slug is given (one DNS label), the Dataset '
-        + 'whose Git repository keeps the files (dataset_id) and the node that hosts it (node_id), each of '
-        + 'list_applet_choices. Ask the name last. The person saves with Save; nothing is made here. '
+        'Proposes the name, and with it the address unless slug is given (one DNS label), where its files '
+        + 'are kept (dataset_id: "new" for a new Dataset made for them, which is the choice to propose first; '
+        + 'or a Dataset of list_applet_choices, whose history then takes the files and every later change) '
+        + 'and the node that hosts it (node_id). Ask the name last. The person saves with Save; nothing is '
+        + 'made here. '
         + ASK,
       inputSchema: schema<{ name?: string; slug?: string; dataset_id?: string; node_id?: string }>({ name: STRING, slug: STRING, dataset_id: STRING, node_id: STRING }),
       execute: (input, { toolCallId }) => change('set_applet_name', toolCallId, 'name', input),
