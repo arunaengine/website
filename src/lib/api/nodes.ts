@@ -226,3 +226,14 @@ export function getNodeJobs(client: ApiClientOptions, signal?: AbortSignal, kind
   const query = kinds?.length ? { kind: kinds.join(',') } : undefined
   return apiRequest<NodeJobsResponse>('/system/jobs', { signal, query }, client)
 }
+
+// POST /system/realm/nodes/{node_id}/promote (routes/promotion.rs). `ready` false means the realm
+// lists the node as a management node but the change has not reached the node yet.
+export interface PromoteNodeResponse {
+  ready: boolean
+}
+
+/** Promotes a server node to a management node. A POST is never sent again by the client itself. */
+export function promoteNode(client: ApiClientOptions, nodeId: string): Promise<PromoteNodeResponse> {
+  return apiRequest<PromoteNodeResponse>(`/system/realm/nodes/${encodeURIComponent(nodeId)}/promote`, { method: 'POST' }, client)
+}
