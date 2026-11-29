@@ -16,6 +16,8 @@ export class ApiError extends Error {
     public details?: Record<string, unknown>,
     /** What Retry-After asked for, when the refusal carried one. */
     public retryAfter?: number,
+    /** The headers of the refusal, for a Retry-After longer than the client waits. */
+    public headers?: Headers,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -181,7 +183,7 @@ export async function apiRequest<T>(
       // A 503 also names when the node expects to be ready, so callers may wait.
       retryAfter = retryAfterMs(response) ?? undefined
     }
-    throw new ApiError(response.status, message, code, details, retryAfter)
+    throw new ApiError(response.status, message, code, details, retryAfter, response.headers)
   }
 
   options.onHeaders?.(response.headers)
