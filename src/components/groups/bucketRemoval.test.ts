@@ -89,6 +89,11 @@ describe('bucket removal', () => {
     await expect(removeBucket('node-2', 'raw-data')).rejects.toThrow('bucket is locked')
   })
 
+  it('names a canceled purge job', async () => {
+    serve(() => {}, { ...DONE, state: 'cancelled' })
+    await expect(removeBucket('node-2', 'raw-data')).rejects.toThrow('The deletion was canceled.')
+  })
+
   it('purges nothing when the session changed during the check', async () => {
     serve(() => (sessionEpoch.value = 2))
     await expect(removeBucket('node-2', 'raw-data')).rejects.toThrow('Your session changed.')

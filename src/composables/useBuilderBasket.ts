@@ -445,7 +445,7 @@ export function useBuilderBasket(ctx: {
           row.error = item.error ?? 'Upload failed.'
         } else if (item.state === 'canceled') {
           row.state = 'error'
-          row.error = 'Upload cancelled.'
+          row.error = 'Upload canceled.'
         } else row.state = 'submitting'
       }
     },

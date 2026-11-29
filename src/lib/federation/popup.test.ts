@@ -73,7 +73,7 @@ describe('popup helpers', () => {
   })
 
   it('names how a popup flow ended', () => {
-    expect(popupFailure(new HandshakeError('closed', 'x'), 'login')).toBe('Login cancelled.')
+    expect(popupFailure(new HandshakeError('closed', 'x'), 'login')).toBe('Login canceled.')
     expect(popupFailure(new HandshakeError('timeout', 'x'), 'import')).toBe('Import timed out.')
     expect(popupFailure(new Error('other'), 'login')).toBeNull()
   })

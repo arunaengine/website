@@ -124,7 +124,7 @@ export function useAccountMerge() {
 
   // A run that was cancelled or whose session changed ends quietly.
   function guard(id: number, epoch: number) {
-    if (id !== run) throw new DOMException('Cancelled.', 'AbortError')
+    if (id !== run) throw new DOMException('Canceled.', 'AbortError')
     assertCurrentSession(epoch)
   }
 
