@@ -348,7 +348,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     const ids = graphIds(next, outer)
     const missing = ids.filter((id) => !positions.value[id])
     if (!missing.length) return
-    const heights = heightsOf(next, outer)
+    const heights: Record<string, number> = heightsOf(next, outer)
     const laid = autoLayout(ids, graphWires(next, outer), heights)
     // Nodes the user placed keep their place; only new ones take the layout's, below any card there.
     const placed = { ...positions.value }
