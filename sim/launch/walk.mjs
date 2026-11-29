@@ -187,7 +187,7 @@ async function runAgain(session, label, token, groupId) {
 async function runsList(session, label) {
   const { page } = session
   await visit(session, '/app/compute?tab=monitor', `${label}-runs`)
-  step(`${label} pages the runs list`, (await page.getByText(/^1-10 of \d+$/).count()) === 1)
+  step(`${label} pages the runs list`, (await page.locator('#monitor-runs').getByText(/^1-10 of \d+$/).count()) === 1)
   await page.getByRole('button', { name: /^Workflow:/ }).click()
   await page.getByRole('menuitemcheckbox', { name: /RNA-seq counts/ }).first().click()
   await page.keyboard.press('Escape')

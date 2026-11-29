@@ -122,7 +122,8 @@ async function memberWalk(session) {
   await page.getByRole('button', { name: 'Clear filters' }).first().click()
   await search(page).fill('fastp')
   const found = await rowsOf(page)
-  step('search narrows the list', found.length > 0 && found.every((row) => /fastp/i.test(row.name) || row.kind !== 'workflow'), found.map((row) => row.name).join(','))
+  const texts = await page.locator('[data-catalog-row]').allInnerTexts()
+  step('search narrows the list to rows that name the word', found.length > 0 && texts.every((text) => /fastp/i.test(text)), found.map((row) => row.name).join(','))
   await page.getByRole('button', { name: 'Clear filters' }).first().click()
   step('Clear filters brings the whole list back', (await total(page)) === all && (await search(page).inputValue()) === '', `${await total(page)} of ${all}`)
 
