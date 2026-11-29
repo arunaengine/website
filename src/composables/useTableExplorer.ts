@@ -39,7 +39,7 @@ export interface NamespaceEntry {
 type Scope = { bucket: string; nodeId: string | null }
 
 /** A guard for answers: true while the session, the scope and the request are still current. */
-function guard(scope: () => string) {
+export function guard(scope: () => string) {
   let generation = 0
   return () => {
     const asked = ++generation
