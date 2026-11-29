@@ -51,12 +51,15 @@ export function readTable(text: string, key: string): FileTable | string {
   if (new Set(names).size !== names.length) return 'Two columns of the file have the same name.'
   const whole = body.filter((row) => row.length === header.length)
   if (!whole.length) return 'No row of the file has as many fields as its header.'
-  const rows = whole.map((row) => names.map((_, index) => (row[index] ?? '').trim()))
+  let rows = whole.map((row) => names.map((_, index) => (row[index] ?? '').trim()))
+  const kinds = (list: string[][]) => names.map((_, index) => kindOf(list.map((row) => row[index]!)))
+  // A last line without its line end may be cut; it is left out when it alone changes a column's kind.
+  if (!/\n\s*$/.test(text) && rows.length > 1 && kinds(rows).join() !== kinds(rows.slice(0, -1)).join()) rows = rows.slice(0, -1)
   const columns = names.map((name, index) => {
     const values = rows.map((row) => row[index]!)
     return { name, kind: kindOf(values), distinct: new Set(values).size }
   })
-  return { columns, rows, skipped: body.length - whole.length }
+  return { columns, rows, skipped: body.length - rows.length }
 }
 
 export const numeric = (column: Column) => column.kind === 'number' || column.kind === 'whole'

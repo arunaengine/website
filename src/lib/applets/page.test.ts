@@ -27,6 +27,8 @@ describe('the rows of a file', () => {
     expect(readTable('a,a\n1,2\n', 'x.csv')).toBe('Two columns of the file have the same name.')
     // A file cut in the middle of its last line keeps its whole rows.
     expect(readTable('a,b\n1,2\n3\n', 'x.csv')).toMatchObject({ rows: [['1', '2']], skipped: 1 })
+    expect(readTable('a,b\n1,2026-01-10\n2,2026-0', 'x.csv')).toMatchObject({ columns: [{ kind: 'whole' }, { kind: 'time' }], skipped: 1 })
+    expect(readTable('a,b\n1,x\n2,y', 'x.csv')).toMatchObject({ rows: [['1', 'x'], ['2', 'y']], skipped: 0 })
   })
 })
 

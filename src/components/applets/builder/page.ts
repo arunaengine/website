@@ -46,7 +46,12 @@ export function stateOf(builder: Builder): BuilderState {
 }
 
 export function provideBuilderPage(builder: Builder, choices: BuilderChoices, groupId: Ref<string>, groupName: ComputedRef<string>): BuilderPage {
-  const findHost = (node: string | null) => choices.hosts.value.find((entry) => entry.nodeId === node || entry.peer === node) ?? (choices.hosts.value.length === 1 ? choices.hosts.value[0]! : null)
+  // A chosen node that does not answer now stays unknown; without a choice the connected or only node counts.
+  const findHost = (node: string | null) => {
+    const hosts = choices.hosts.value
+    if (node !== null) return hosts.find((entry) => entry.nodeId === node || entry.peer === node) ?? null
+    return hosts.find((entry) => entry.nodeId === null) ?? (hosts.length === 1 ? hosts[0]! : null)
+  }
   const host = computed(() => findHost(builder.draft.node))
   const names = computed<PartNames>(() => ({ group: groupName.value, workflow: choices.workflowName, dataset: choices.datasetName, host: findHost }))
 

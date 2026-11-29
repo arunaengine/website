@@ -82,13 +82,15 @@ const locked = computed(() => Boolean(draft.made.applet))
 async function save() {
   failure.value = null
   tooLarge.value = null
-  if (!page.done(3)) {
+  // Once the applet exists, going on talks to the node that holds it, whatever the form says now.
+  const made = draft.made.applet
+  if (!made && !page.done(3)) {
     draft.way = 'hand'
     draft.open = 3
     draft.reach = 3
     return
   }
-  const host = page.host.value!
+  const hostNode = made ? made.host_node : page.host.value?.nodeId ?? null
   const name = draft.name.trim()
   const files = appletFiles(draft.spec, name, builder.table.value)
   const message = 'Made in the applet builder'
@@ -100,7 +102,7 @@ async function save() {
   const epoch = sessionEpoch.value
   making.value = true
   try {
-    const client = await nodeClientReady(host.nodeId, epoch)
+    const client = await nodeClientReady(hostNode, epoch)
     const input = { create: { group_id: groupId.value, name, slug: draft.slug, repository: draft.dataset }, files: encodedFiles(files), message }
     const result = await makeApplet(draft.made, input, { createApplet, listApplets, getApplet, getSource, commitSource, releaseVersion }, client, (made) => {
       if (epoch === sessionEpoch.value) draft.made = made
@@ -161,19 +163,20 @@ const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params
         <Notice v-if="making" tone="info" role="status" class="flex items-center gap-2" data-builder-making><Spinner class="size-3.5" /> {{ STEP_WORDS[draft.made.unsure ?? 'create'] }}</Notice>
         <Notice v-else-if="failure || locked" :tone="failure ? 'error' : 'warning'" role="status" class="flex flex-wrap items-center gap-2" data-builder-made>
           <span class="flex-1">
-            <template v-if="failure && !failure.taken">{{ failure.text }} </template>
+            <template v-if="failure && !failure.taken && !failure.unconfirmed">{{ failure.text }} </template>
             <template v-if="failure?.taken">This address is taken. Choose another one. Nothing was made.</template>
-            <template v-else>{{ madeWords(draft.made, draft.name.trim()) }} Go on to finish it.</template>
+            <template v-else>{{ madeWords(draft.made, draft.name.trim()) }} Go on reads what exists first and sends only what is missing.</template>
           </span>
           <Button v-if="locked" variant="outline" size="sm" :disabled="making" data-builder-go-on @click="save">Go on</Button>
           <Button v-if="workspaceOf" variant="ghost" size="sm" as-child><RouterLink :to="workspaceOf">Open its workspace</RouterLink></Button>
+          <Button v-if="locked && !making" variant="ghost" size="sm" data-builder-another @click="failure = null; builder.discard()">Start another applet</Button>
         </Notice>
         <Notice v-if="tooLarge" tone="error" role="alert">{{ tooLarge }}</Notice>
 
         <div v-if="!locked" class="flex flex-wrap items-center gap-3">
           <span class="text-xs font-medium text-muted-foreground">How to build it</span>
           <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="How to build it" data-builder-way @update:model-value="setWay" />
-          <Button v-if="draft.way === 'guided' && assistantAvailable" variant="outline" size="sm" @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
+          <Button v-if="draft.way === 'guided' && assistantAvailable" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
           <p v-if="draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
             No AI provider is ready yet. <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Open the assistant settings</RouterLink>
           </p>
