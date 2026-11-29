@@ -14,7 +14,7 @@ import { useTes } from '@/composables/useTes'
 import { headObject, getObjectText } from '@/composables/s3/objects'
 import { s3ErrorMessage } from '@/composables/s3/errors'
 import { referenceForNode } from '@/composables/s3/session'
-import { listApplets } from '@/lib/api/applets'
+import { listApplets, type Applet } from '@/lib/api/applets'
 import { listAutomationRuns, listAutomations, type Automation, type AutomationRun } from '@/lib/api/automations'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
 import { appletState } from '@/lib/applets/states'
@@ -116,6 +116,27 @@ function minutesBetween(start: string | null | undefined, end: string | null | u
   return Number.isFinite(from) && Number.isFinite(to) && to >= from ? (to - from) / 60_000 : null
 }
 
+// ---- What a row stands for ----
+
+/** The thing behind a row of a named source or a folder, so a List can offer its actions. */
+export type RowThing =
+  | { kind: 'task'; id: string; nodeId: string | null }
+  | { kind: 'run'; run: WorkflowRun; nodeId: string | null }
+  | { kind: 'start'; start: AutomationRun; nodeId: string | null }
+  | { kind: 'workflow'; automation: Automation }
+  | { kind: 'applet'; applet: Applet }
+  | { kind: 'dataset'; id: string }
+  | { kind: 'file'; bucket: string; key: string; nodeId: string }
+
+// Kept beside the rows, never in them: a row holds only the values of its columns.
+const things = new WeakMap<Row, RowThing>()
+const tagged = (row: Row, thing: RowThing): Row => (things.set(row, thing), row)
+
+/** The thing behind a row; null for a row of a table file, which stands for nothing. */
+export function thingOf(row: Row): RowThing | null {
+  return things.get(row) ?? null
+}
+
 const nodeName = (context: ReadContext, nodeId: string | null | undefined) => context.nodes.find((node) => node.nodeId === (nodeId ?? null))?.name ?? context.nodes[0]?.name ?? ''
 
 interface Part {
@@ -143,7 +164,7 @@ async function readTasks(context: ReadContext): Promise<Part> {
       const id = task.id ?? ''
       if (seen.has(id) || task.tags?.[TES_GROUP_TAG] !== context.groupId || !runListed(task, context.now)) continue
       seen.add(id)
-      rows.push(taskRow(task, nodeName(context, task.tags?.[TES_NODE_TAG] ?? node.nodeId), context.now))
+      rows.push(tagged(taskRow(task, nodeName(context, task.tags?.[TES_NODE_TAG] ?? node.nodeId), context.now), { kind: 'task', id, nodeId: node.nodeId }))
     }
   }
   const cut = answers.filter((answer) => answer.page?.next_page_token).map((answer) => answer.node.name)
@@ -183,7 +204,7 @@ async function readFlows(context: ReadContext): Promise<Part> {
     const firing = (run as WorkflowRun & { firing_id?: string }).firing_id
     if (seen.has(run.run_id) || run.group_id !== context.groupId || (firing && firings.has(firing))) continue
     seen.add(run.run_id)
-    rows.push({
+    rows.push(tagged({
       name: run.workflow_name || 'Workflow run',
       kind: 'Workflow run',
       state: flowWord(run.state),
@@ -191,12 +212,12 @@ async function readFlows(context: ReadContext): Promise<Part> {
       started: run.started_at ?? run.created_at ?? null,
       ended: run.finished_at ?? null,
       minutes: minutesBetween(run.started_at ?? run.created_at, run.finished_at, context.now, run.state === 'running' || run.state === 'cancelling'),
-    })
+    }, { kind: 'run', run, nodeId: nodeId ?? run.node_id ?? null }))
   }
   for (const { item: start, nodeId } of starts.items) {
     if (seen.has(start.firing_id) || start.group_id !== context.groupId) continue
     seen.add(start.firing_id)
-    rows.push({
+    rows.push(tagged({
       name: names.get(start.automation_id) ?? 'Workflow',
       kind: 'Workflow run',
       state: startWord(start.state),
@@ -204,7 +225,7 @@ async function readFlows(context: ReadContext): Promise<Part> {
       started: start.created_at,
       ended: start.finished_at,
       minutes: minutesBetween(start.created_at, start.finished_at, context.now, start.state === 'running' || start.state === 'cancelling'),
-    })
+    }, { kind: 'start', start, nodeId }))
   }
   const missing = [...new Set([...runs.failed, ...starts.failed, ...flows.failed].map((node) => node.name))]
   const cut = [...new Set([...runs.truncated, ...starts.truncated].map((node) => node.name))]
@@ -244,7 +265,10 @@ const FLOW_RUNS: NamedSource = {
 const TASK_FIELDS: Fields = { name: 'text', state: 'text', node: 'text', started: 'date', ended: 'date', minutes: 'minutes' }
 
 function tasksOf(kind: string, context: ReadContext) {
-  return readTasks(context).then((part) => ({ ...part, rows: part.rows.filter((row) => row.kind === kind).map(({ kind: _kind, ...row }) => row) }))
+  return readTasks(context).then((part) => ({ ...part, rows: part.rows.filter((row) => row.kind === kind).map((row) => {
+    const { kind: _kind, ...rest } = row
+    return tagged(rest, things.get(row)!)
+  }) }))
 }
 
 const TOOL_RUNS: NamedSource = {
@@ -285,7 +309,7 @@ const APPLETS: NamedSource = {
     const rows = found.items
       .map(({ item }) => item)
       .filter((applet) => applet.group_id === context.groupId && !seen.has(applet.applet_id) && Boolean(seen.add(applet.applet_id)))
-      .map((applet): Row => ({ name: applet.name, state: appletState(applet).label, address: applet.host || null, created: applet.created_at }))
+      .map((applet): Row => tagged({ name: applet.name, state: appletState(applet).label, address: applet.host || null, created: applet.created_at }, { kind: 'applet', applet }))
     return { rows, fields: APPLET_FIELDS, missing: found.failed.map((node) => node.name), cut: null, note: null, failed: null }
   },
 }
@@ -306,7 +330,7 @@ const WORKFLOWS: NamedSource = {
     const rows = found.items
       .map(({ item }) => item)
       .filter((flow) => flow.group_id === context.groupId && flow.lifecycle !== 'removed' && !seen.has(flow.automation_id) && Boolean(seen.add(flow.automation_id)))
-      .map((flow): Row => ({ name: flow.name, state: workflowState(flow).label, created: flow.created_at, changed: flow.updated_at }))
+      .map((flow): Row => tagged({ name: flow.name, state: workflowState(flow).label, created: flow.created_at, changed: flow.updated_at }, { kind: 'workflow', automation: flow }))
     return { rows, fields: FLOW_FIELDS, missing: found.failed.map((node) => node.name), cut: null, note: null, failed: null }
   },
 }
@@ -331,7 +355,7 @@ const DATASETS: NamedSource = {
       for (const item of page.documents) {
         if (item.group_id !== context.groupId) continue
         const doc = mapMetadataDoc(item)
-        rows.push({ name: doc.title, type: doc.type || null, license: doc.license || null, created: item.created_at, changed: item.updated_at })
+        rows.push(tagged({ name: doc.title, type: doc.type || null, license: doc.license || null, created: item.created_at, changed: item.updated_at }, { kind: 'dataset', id: item.document_id }))
       }
       if (page.documents.length < 100) break
       if (offset + 100 >= DATASET_LIMIT) {
@@ -415,7 +439,7 @@ async function readFolder(context: ReadContext, bucket: string, prefix: string):
         break
       }
       const name = tail(item.key)
-      rows.push({ name, folder: folderOf(bucket, item.key), type: name.includes('.') ? name.split('.').pop()!.toLowerCase() : null, size: item.size ?? null, changed: item.last_modified ?? null })
+      rows.push(tagged({ name, folder: folderOf(bucket, item.key), type: name.includes('.') ? name.split('.').pop()!.toLowerCase() : null, size: item.size ?? null, changed: item.last_modified ?? null }, { kind: 'file', bucket, key: item.key, nodeId: node }))
     }
     cursor = cut ? undefined : (page.next_cursor ?? undefined)
   } while (cursor)
