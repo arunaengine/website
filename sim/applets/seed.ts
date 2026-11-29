@@ -65,10 +65,17 @@ export function seedApplets(state: SimState): AppletArea {
   })
   area.sources.set(submit.repository!, source('submit-reads', { 'index.html': '<!doctype html>\n<main id="app"></main>\n', 'src/App.vue': '<template><form></form></template>\n' }))
 
-  make('leaf-images', {
+  const leaf = make('leaf-images', {
     name: 'Leaf image upload', slug: 'leaf-images', lifecycle: 'paused', access: 'public', live: 1, createdBy: jonas,
     versions: [version('leaf-images', 1, 'approved', jonas, 18 * DAY_MS, jonas, site)],
     grants: fullGrants({ submissions: { bucket: raw.name, prefix: 'leaves/' } }), revision: 5,
+  })
+  // A workflow with an Applet trigger for it, not linked yet, so a link can be made and removed.
+  flows.automations.push({
+    ...ingest, id: makeUlid(now - 5 * DAY_MS, state.seed, 'automation', plant.id, 'leaf-images'), name: 'Sort leaf images',
+    description: 'Sorts each sent leaf image into its folder.', lifecycle: 'active', pauseReason: null, workflowId: null,
+    spec: { ...ingest.spec, triggers: [{ kind: 'applet_submission', applet_id: leaf.id }], conditions: { mode: 'all', items: [] }, scope: { ...ingest.spec.scope, allow_outside_input: true } },
+    createdAtMs: now - 5 * DAY_MS, updatedAtMs: now - 5 * DAY_MS,
   })
 
   // Built from source: waits for its first approval without grants, with a ready, a failed and a running build.
@@ -128,9 +135,11 @@ export function seedApplets(state: SimState): AppletArea {
   }, plant.id, main, 210 * DAY_MS)
 
   // On Marburg storage, where workflows are off: the node refuses to link a workflow to its form.
+  const soilBucket = state.world.buckets.find((bucket) => bucket.groupId === soil.id && bucket.nodeSlug === 'n2') ?? state.world.buckets.find((bucket) => bucket.groupId === soil.id)
   make('soil-intake', {
     name: 'Soil sample intake', slug: 'soil-intake', lifecycle: 'live', access: 'group_members', live: 1, createdBy: tom,
     versions: [version('soil-intake', 1, 'approved', tom, 10 * DAY_MS, maria, site)], revision: 3,
+    grants: fullGrants(soilBucket ? { submissions: { bucket: soilBucket.name, prefix: 'intake/' } } : undefined),
   }, soil.id, marburg, 11 * DAY_MS)
 
   return area
