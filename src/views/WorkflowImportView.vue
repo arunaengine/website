@@ -632,7 +632,7 @@ const intoDetails = computed(() => [
               </label>
               <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
                 Description
-                <Textarea v-model="description" rows="2" placeholder="Not stated" />
+                <Textarea v-model="description" rows="2" class="font-sans" placeholder="Not stated" />
                 <span class="block font-normal text-muted-foreground">{{ kind === 'nfcore' && pipeline ? 'From what nf-core states. You may change it.' : 'Optional.' }}</span>
               </label>
             </div>

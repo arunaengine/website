@@ -535,6 +535,25 @@ async function shortIds(session, world, token) {
 }
 parts.push(['short IDs and a fitting dialog', shortIds, 'jonas'])
 
+// Verify entry 36: one word Run on both launch pages, Run now on a skipped start, a plain font in Description.
+async function plainWords(session, world, token) {
+  const { page } = session
+  await go(session, `/app/compute/automations/${world.share.automation_id}/run?node=${world.n3}`)
+  const main = (await text(page.locator('[data-start]'))) || '(no button)'
+  step('Jonas: the launch page of a workflow with triggers says Run', main === 'Run', main)
+  const plant = world.plant
+  const skipped = ((await api(token, `/compute/automation-runs?group_id=${plant}`, {}, 'n3')).items ?? []).find((run) => run.state === 'skipped')
+  await go(session, `/app/compute/workflow-starts/${skipped.firing_id}?node=${world.n3}`)
+  const again = await text(page.locator('[data-run-again]'))
+  step('Jonas: a skipped start offers Run now, not Run again', again === 'Run now', again || '(none)')
+  await go(session, '/app/compute/workflows/import')
+  await page.getByRole('tab', { name: /Upload files/ }).click().catch(() => {})
+  const box = page.locator('textarea[placeholder="Not stated"]')
+  const font = (await box.count()) ? await box.evaluate((el) => getComputedStyle(el).fontFamily) : '(no field)'
+  step('Jonas: the Description field of the import page uses the normal font', !/mono/i.test(font) && font !== '(no field)', font)
+}
+parts.push(['plain words on the launch and start pages', plainWords, 'jonas'])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id

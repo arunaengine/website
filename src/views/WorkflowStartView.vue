@@ -130,7 +130,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
           <Button v-if="cancellable" variant="outline" size="sm" :disabled="Boolean(start.acting.value)" @click="cancelOpen = true">Cancel run</Button>
           <Button v-if="resumable" size="sm" :disabled="Boolean(start.acting.value)" @click="resume">Resume</Button>
           <Button v-if="again && again.kind !== 'why'" :variant="resumable ? 'outline' : 'default'" size="sm" as-child data-run-again>
-            <RouterLink :to="again.to">Run again</RouterLink>
+            <RouterLink :to="again.to">{{ run.state === 'skipped' ? 'Run now' : 'Run again' }}</RouterLink>
           </Button>
         </div>
       </template>

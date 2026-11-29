@@ -217,7 +217,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                     <span class="mt-1 block text-xs text-muted-foreground">
                       <template v-if="row.outcome !== 'started'">{{ row.reason || 'No reason was recorded.' }}</template>
                       <RouterLink v-if="row.runId" :to="startRoute(row.runId)" class="ml-1 text-primary hover:underline">{{ row.outcome === 'skipped' ? 'Open the skipped start' : 'Open the run' }}</RouterLink>
-                      <RouterLink v-if="againOf(row.runId)" :to="againOf(row.runId)!" class="ml-2 text-primary hover:underline" data-again>Run again</RouterLink>
+                      <RouterLink v-if="againOf(row.runId)" :to="againOf(row.runId)!" class="ml-2 text-primary hover:underline" data-again>{{ row.outcome === 'skipped' ? 'Run now' : 'Run again' }}</RouterLink>
                       <RouterLink v-if="row.eventId && canStart" :to="reviewRoute(row.eventId)" class="ml-1 text-primary hover:underline" data-review>Review and start</RouterLink>
                     </span>
                     <span class="mt-1 block whitespace-nowrap text-xs text-muted-foreground sm:hidden">{{ formatDateTime(row.at) }}</span>
