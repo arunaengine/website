@@ -21,16 +21,21 @@ import { servedAt } from '@/lib/applets/access'
 import { appletNote, appletState, DEFAULT_CHIP, inChip, LIST_CHIPS, type ListChip } from '@/lib/applets/states'
 import { formatCount } from '@/lib/formatCount'
 import { truncateMiddle } from '@/lib/utils'
-import { AppWindow, ArrowDown, ArrowUp, CircleCheck } from '@lucide/vue'
+import { mayCreate } from '@/lib/applets/rights'
+import { AppWindow, ArrowDown, ArrowUp, CircleCheck, Plus } from '@lucide/vue'
 import AppletActions from './AppletActions.vue'
 import { useAppletAccess } from './access'
 import { useHostedApplets, type ChangeResult, type RowChange } from './hosted'
+import { useHosting } from './builder/hosting'
 
 const props = defineProps<{ refreshRevision?: number }>()
 
 const groupId = computed(() => activeGroupId.value ?? '')
 const hosted = useHostedApplets(groupId)
-const { access } = useAppletAccess()
+const { access, features } = useAppletAccess()
+// "New applet" needs a node that hosts applets for the group and the right to create there.
+const hosting = useHosting(groupId)
+const canCreate = computed(() => Boolean(groupId.value) && hosting.hosts.value.some((host) => mayCreate(access(groupId.value), features(groupId.value, host.nodeId), host.settings)))
 const { names, want } = useStartNames()
 watch(() => props.refreshRevision, () => void hosted.reload())
 watch(hosted.items, (items) => void want(items.map((item) => item.created_by), []))
@@ -76,7 +81,11 @@ async function changeRow(applet: Applet, what: RowChange) {
 
 <template>
   <section>
-    <SectionHeading title="Applets" :icon="AppWindow" info="Small pages and forms that a group builds on its data and others use." />
+    <SectionHeading title="Applets" :icon="AppWindow" info="Small pages and forms that a group builds on its data and others use.">
+      <template v-if="canCreate" #actions>
+        <Button size="sm" as-child><RouterLink :to="{ name: 'applet-new' }" data-applets-new><Plus class="h-3.5 w-3.5" /> New applet</RouterLink></Button>
+      </template>
+    </SectionHeading>
 
     <Notice v-if="hosted.failed.value.length && hosted.items.value.length" tone="error" class="mb-3 flex items-center gap-2" data-applets-unread>
       <span class="flex-1">Applets on {{ hosted.failed.value.map((node) => node.name).join(', ') }} could not be read. They are not known right now.</span>
@@ -93,6 +102,9 @@ async function changeRow(applet: Applet, what: RowChange) {
       empty-description="An applet is a small page or form that others can use."
       @retry="hosted.reload"
     >
+      <template v-if="canCreate" #empty-actions>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'applet-new' }"><Plus class="h-3.5 w-3.5" /> New applet</RouterLink></Button>
+      </template>
       <template #filters>
         <div class="flex flex-wrap items-center gap-2">
           <Input v-model="text" type="search" placeholder="Find an applet" aria-label="Find an applet" class="h-8 w-full max-w-xs text-xs" data-applets-search />
