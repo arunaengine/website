@@ -197,6 +197,28 @@ async function sheetHint(session, world) {
 }
 parts.push(['the sample sheet input', sheetHint, 'jonas'])
 
+// Finding 20: the summary, the bar and the tables of the Timeline give one wait.
+async function waitTimes(session, world, token) {
+  const { page } = session
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const failed = runs.find((run) => run.state === 'failed' && run.workflow_name === 'RNA-seq counts')
+  await go(session, `/app/compute/workflow-runs/${failed.run_id}?node=${failed.node_id}`)
+  await page.getByRole('tab', { name: 'Timeline' }).click()
+  await session.settle()
+  await page.locator('[data-critical-path]').waitFor()
+  await shot(session, 'jonas-run-timeline')
+  const seconds = (value) => [...String(value).matchAll(/(\d+)\s*(h|m|s)/g)].reduce((sum, [, n, unit]) => sum + Number(n) * { h: 3600, m: 60, s: 1 }[unit], 0)
+  const main = await text(page.locator('main'))
+  const tile = seconds(main.match(/Waited to start\s+([\dhms ]+?)\s+No task ran/)?.[1] ?? '')
+  const bar = seconds((await page.locator('[data-critical-path]').getAttribute('aria-label')).match(/Waited to start ([^,]+)/)?.[1] ?? '0s')
+  const steps = await page.locator('table').last().locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.innerText))
+  const header = await page.locator('table').last().locator('thead th').allInnerTexts()
+  const at = header.findIndex((name) => name.trim() === 'Waited')
+  const stepSum = (await page.locator('table').last().locator('tbody tr').evaluateAll((rows, index) => rows.map((row) => row.children[index]?.textContent ?? ''), at)).reduce((sum, value) => sum + seconds(value), 0)
+  step('Jonas: the summary, the bar and the steps of the Timeline give one wait', at >= 0 && tile === stepSum && bar <= tile, JSON.stringify({ tile, bar, stepSum, steps: steps.length }))
+}
+parts.push(['the Timeline', waitTimes, 'jonas'])
+
 // Finding 13: at 390 px no page and no table runs off the side, and every action stays reachable.
 async function narrowPages(session, world, token) {
   const { page } = session
