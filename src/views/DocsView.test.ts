@@ -67,6 +67,7 @@ describe('versioned in-portal Docs', () => {
       'where-data-lives',
       'first-dataset',
       'build-a-profile',
+      'workbench',
       'compute-run',
       'notebooks',
       'applets',
