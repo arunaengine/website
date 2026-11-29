@@ -168,6 +168,20 @@ async function studioProblems(session) {
   })
 }
 
+async function copyStart(session) {
+  const { page } = session
+  await open(session, '/app/compute/workflows/new')
+  await act(session, 'a copy keeps the triggers of its source and says it starts nothing until approved', async () => {
+    await page.getByRole('button', { name: 'Start from a copy' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Copy Nightly quality check' }).click()
+    await page.waitForURL(/copy=/)
+    await session.settle()
+    const triggers = await page.locator('[data-trigger]').allInnerTexts()
+    const body = await page.locator('main').innerText()
+    return (triggers.length > 0 && !triggers.every((text) => text.includes('Manual')) && body.includes('starts nothing until a group admin approves it')) || (console.log(`  triggers ${JSON.stringify(triggers)}`), false)
+  })
+}
+
 async function importedCode(session) {
   const { page } = session
   const list = await (await fetch(`${base}/api/v1/compute/workflows?group_id=${plant}`, { headers: { Authorization: session.token } })).json()
@@ -273,7 +287,7 @@ async function pluginPages(session) {
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome-stable' })
 try {
   const jonas = await signIn(browser, 'Jonas Weber')
-  for (const part of [studioForms, studioProblems, importedCode, bucketPage, pluginPages]) {
+  for (const part of [copyStart, studioForms, studioProblems, importedCode, bucketPage, pluginPages]) {
     await part(jonas).catch((error) => step(`${part.name} ran to its end`, false, String(error).split('\n')[0].slice(0, 200)))
   }
   await jonas.context.close()
