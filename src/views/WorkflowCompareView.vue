@@ -23,7 +23,7 @@ import { getWorkflowRunSnapshot, listWorkflowTasks, type WorkflowRunSnapshot, ty
 import { formatCount } from '@/lib/formatCount'
 import { compareRuns, figureDelta, filterPairs, type CompareFilter, type RunComparison, type TaskPair } from '@/lib/workflows/compare'
 import { bytesText, runStateLabel } from '@/lib/workflows/runState'
-import { formatBytes, formatDateTime, formatDuration } from '@/lib/utils'
+import { formatBytes, formatDateTime, formatDuration, truncateMiddle } from '@/lib/utils'
 
 interface Side {
   run: WorkflowRunSnapshot
@@ -183,7 +183,7 @@ const totalsRows = computed(() => {
           <div v-for="(side, index) in [sides.first, sides.second]" :key="side.run.run_id" class="surface space-y-2 p-5" :data-side="index ? 'B' : 'A'">
             <div class="flex flex-wrap items-center gap-2">
               <Badge variant="outline" size="sm">{{ index ? 'Run B' : 'Run A' }}</Badge>
-              <RouterLink :to="runRoute(side)" class="flex min-w-0 flex-1 font-mono text-xs text-primary hover:underline"><MiddleText :text="side.run.run_id" :tail="8" /></RouterLink>
+              <RouterLink :to="runRoute(side)" class="flex min-w-0 flex-1 font-mono text-xs text-primary hover:underline"><span :title="side.run.run_id">{{ truncateMiddle(side.run.run_id) }}</span></RouterLink>
               <StatusPill :state="runStateLabel(side.run.state)" />
             </div>
             <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
@@ -220,8 +220,8 @@ const totalsRows = computed(() => {
           <p v-if="sameAll" class="text-sm text-muted-foreground">The runs have the same workflow version, parameters and inputs.</p>
           <template v-else>
             <p v-if="!comparison.sameVersion" class="text-sm">
-              Workflow <span class="font-mono text-xs">{{ sides.first.run.workflow_id }}@{{ sides.first.run.version }}</span> in A,
-              <span class="font-mono text-xs">{{ sides.second.run.workflow_id }}@{{ sides.second.run.version }}</span> in B.
+              Workflow <span :title="sides.first.run.workflow_id">{{ sides.first.run.workflow_name || truncateMiddle(sides.first.run.workflow_id) }}, version {{ sides.first.run.version }}</span> in A,
+              <span :title="sides.second.run.workflow_id">{{ sides.second.run.workflow_name || truncateMiddle(sides.second.run.workflow_id) }}, version {{ sides.second.run.version }}</span> in B.
             </p>
             <div v-if="comparison.values.length || comparison.inputs.length" class="overflow-x-auto rounded-md border border-border">
               <table class="data-table">

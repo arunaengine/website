@@ -4,7 +4,6 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
-import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -18,7 +17,7 @@ import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage } from '@/lib/api'
 import { listWorkflowRuns, type WorkflowRun } from '@/lib/api/workflows'
 import { runStateLabel } from '@/lib/workflows/runState'
-import { formatDateTime, relativeTime } from '@/lib/utils'
+import { formatDateTime, relativeTime, truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; run: WorkflowRun; node: string | null }>()
 const emit = defineEmits<{ (e: 'update:open', open: boolean): void }>()
@@ -105,7 +104,7 @@ function choose(other: WorkflowRun) {
       <ul v-else class="divide-y divide-border rounded-md border border-border" aria-label="Runs">
         <li v-for="entry in runs" :key="entry.run_id">
           <button type="button" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left hover:bg-foreground/[0.04]" :data-run="entry.run_id" @click="choose(entry)">
-            <span class="flex min-w-0 flex-1 gap-1 text-xs"><span class="shrink-0 text-muted-foreground">Run ID</span><MiddleText :text="entry.run_id" :tail="8" class="font-mono text-foreground" /></span>
+            <span class="flex min-w-0 flex-1 gap-1 text-xs"><span class="shrink-0 text-muted-foreground">Run ID</span><span class="font-mono text-foreground" :title="entry.run_id">{{ truncateMiddle(entry.run_id) }}</span></span>
             <span class="shrink-0 text-xs text-muted-foreground">Version {{ entry.version }}</span>
             <span v-if="entry.created_at" class="shrink-0 text-xs text-muted-foreground" :title="formatDateTime(entry.created_at)">{{ relativeTime(entry.created_at) }}</span>
             <NodeLabel v-if="entry.node_id" :node-id="entry.node_id" size="sm" />

@@ -5,12 +5,12 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
-import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { WorkflowDiagnostic } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
+import { truncateMiddle } from '@/lib/utils'
 import { Workflow } from '@lucide/vue'
 
 export interface ImportDone {
@@ -75,7 +75,7 @@ const details = computed(() => {
         </ul>
       </template>
       <DetailList :items="details">
-        <template #id="{ item }"><MiddleText :text="item.value" :tail="8" /></template>
+        <template #id="{ item }"><span :title="item.value">{{ truncateMiddle(item.value) }}</span></template>
         <template #from="{ item }">
           <ExternalLink v-if="done.link" :href="done.link" :label="item.value" :show-icon="false" />
           <template v-else>{{ item.value }}</template>

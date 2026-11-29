@@ -190,7 +190,7 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
 </script>
 
 <template>
-  <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+  <DetailDialog fit :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <div class="flex flex-wrap items-center gap-2">
         <DialogTitle class="font-sans tracking-normal min-w-0 break-words text-base font-semibold text-foreground">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></DialogTitle>

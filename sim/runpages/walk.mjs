@@ -505,6 +505,36 @@ async function deleteLook(session, world, token) {
 }
 parts.push(['the Delete of a run', deleteLook, 'jonas'])
 
+// Verify entry 35: IDs shorten in the middle on Compare and its picker; the task dialog fits its content.
+async function shortIds(session, world, token) {
+  const { page } = session
+  const ulid = /\b[0-9A-HJKMNP-TV-Z]{26}\b/
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const done = runs.find((run) => run.state === 'succeeded' && run.workflow_name === 'RNA-seq counts')
+  await go(session, `/app/compute/workflow-runs/${done.run_id}?node=${done.node_id}`)
+  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await page.locator('tbody tr').first().locator('button').first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await session.settle()
+  const height = (await dialog.boundingBox())?.height ?? 0
+  await shot(session, 'jonas-task-dialog')
+  step('Jonas: the task dialog is as high as its content', height > 0 && height < 900, `${Math.round(height)} px`)
+  await page.keyboard.press('Escape')
+  await page.locator('main header').getByRole('button', { name: 'Compare' }).click()
+  const picker = page.getByRole('dialog')
+  await picker.locator('[data-run]').first().waitFor()
+  const listed = await picker.innerText()
+  step('Jonas: the compare picker shortens run IDs in the middle', !ulid.test(listed), listed.match(ulid)?.[0] ?? '')
+  await picker.locator('[data-run]').first().click()
+  await page.waitForURL(/workflow-runs\/compare\//)
+  await session.settle()
+  const compared = await text(page.locator('main'))
+  await shot(session, 'jonas-compare')
+  step('Jonas: the compare page shortens run IDs in the middle', !ulid.test(compared), compared.match(ulid)?.[0] ?? '')
+}
+parts.push(['short IDs and a fitting dialog', shortIds, 'jonas'])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
