@@ -207,6 +207,8 @@ try {
   await attempt('group admin pauses and resumes', async () => {
     await openWorkspace(jonas, 'Read QC runs today')
     await page.getByRole('button', { name: 'Pause' }).click()
+    // A live applet serves visitors, so the page asks before it pauses.
+    await page.getByRole('dialog').getByRole('button', { name: 'Pause' }).click()
     step('group admin pauses an applet', await waitSaid(page, 'is paused'), await text(said(page)))
     await page.getByRole('button', { name: 'Resume' }).click()
     step('group admin resumes it', await waitSaid(page, 'is live again'), await text(said(page)))
