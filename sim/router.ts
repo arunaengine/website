@@ -8,6 +8,8 @@ export class Refusal extends Error {
     message: string,
     readonly code: string,
     readonly headers: Record<string, string> = {},
+    /** A body of its own shape, such as the node's feature refusal. */
+    readonly body?: Record<string, unknown>,
   ) {
     super(message)
   }
@@ -32,7 +34,7 @@ export function json(body: unknown, status = 200, headers: Record<string, string
 }
 
 export function errorResponse(refusal: Refusal): Response {
-  return json({ error: refusal.message, code: refusal.code }, refusal.status, refusal.headers)
+  return json(refusal.body ?? { error: refusal.message, code: refusal.code }, refusal.status, refusal.headers)
 }
 
 export interface RouteMatch<T> {

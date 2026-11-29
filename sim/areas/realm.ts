@@ -19,7 +19,7 @@ import type { SimState } from '../state'
 import type { WorldNode } from '../world'
 
 const API_VERSION = '3.0.0-alpha.214'
-const FEATURE_KEYS: FeatureKey[] = ['runs', 'workflows', 'notebooks', 'applets', 'vault', 'assistant', 'plugins', 'connectors', 'shares', 'placement', 'profiles', 'repositories', 's3-keys', 'watches', 'federation']
+const FEATURE_KEYS: FeatureKey[] = ['runs', 'workflows', 'notebooks', 'applets', 'vault', 'assistant', 'plugins', 'connectors', 'shares', 'placement', 'profiles', 'repositories', 's3-keys', 'watches', 'federation', 'automations']
 
 export const realmRoutes: Record<string, Handler> = {
   'GET /system/info': (context) => json(nodeInfo(context)),
@@ -264,13 +264,20 @@ function effective(context: Context): EffectiveFeatures {
   const groupId = context.url.searchParams.get('group_id')
   if (groupId) context.state.requireMember(person, context.state.group(groupId))
   const features: Record<string, FeatureState> = {}
-  const policy = settings(context.state).features
-  for (const key of FEATURE_KEYS) {
-    const setting = policy[key]
-    if (setting?.mode === 'forced_off') features[key] = { state: 'off', reason: 'realm' }
-    else if (setting && groupId && groupId in setting.groups) features[key] = { state: setting.groups[groupId] ? 'on' : 'off', reason: 'group' }
-    else if (setting) features[key] = { state: setting.default ? 'on' : 'off', reason: 'realm' }
-    else features[key] = key === 'federation' ? { state: 'off', reason: 'default' } : { state: 'on', reason: 'default' }
-  }
+  for (const key of FEATURE_KEYS) features[key] = featureState(context.state, key, groupId)
   return { node_id: context.node.id, group_id: groupId, features }
+}
+
+/** A feature in effect for a group or the realm; automations need workflows (features.rs). */
+export function featureState(state: SimState, key: FeatureKey, groupId: string | null): FeatureState {
+  const setting = settings(state).features[key]
+  if (setting?.mode === 'forced_off') return { state: 'off', reason: 'realm' }
+  if (setting && groupId && groupId in setting.groups) return dependent(state, key, groupId, setting.groups[groupId] ? 'on' : 'off', 'group')
+  if (setting) return dependent(state, key, groupId, setting.default ? 'on' : 'off', 'realm')
+  return key === 'federation' ? { state: 'off', reason: 'default' } : dependent(state, key, groupId, 'on', 'default')
+}
+
+function dependent(state: SimState, key: FeatureKey, groupId: string | null, own: 'on' | 'off', reason: FeatureState['reason']): FeatureState {
+  if (key === 'automations' && own === 'on' && featureState(state, 'workflows', groupId).state === 'off') return { state: 'off', reason: 'dependency', dependency: 'workflows' }
+  return { state: own, reason }
 }

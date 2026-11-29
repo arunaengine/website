@@ -23,13 +23,22 @@ export function normalSpec(raw: Partial<Spec> | undefined): Spec {
   return {
     triggers: raw?.triggers ?? [],
     conditions: { mode: raw?.conditions?.mode ?? 'all', items: raw?.conditions?.items ?? [] },
-    stages: raw?.stages ?? [],
+    stages: (raw?.stages ?? []).map(stageDefaults),
     scope: {
       read: scope.read ?? [], write: scope.write ?? [], metadata: scope.metadata ?? [], workflows: scope.workflows ?? [], audiences: scope.audiences ?? [], secrets: scope.secrets ?? [],
       allow_downgrade: scope.allow_downgrade ?? false, allow_outside_input: scope.allow_outside_input ?? false,
       limits: { ...limits, effective: effective(limits) },
     },
   }
+}
+
+// The fields stage_wire.rs answers on every stage, with its defaults.
+function stageDefaults(stage: Stage): Stage {
+  const filled: Stage = { ...stage, when: stage.when ?? 'passed' }
+  if (stage.kind === 'run') return { ...filled, values_json: stage.values_json ?? '{}', secrets: stage.secrets ?? {}, provenance_crate: stage.provenance_crate ?? false }
+  if (stage.kind === 'copy') return { ...filled, allow_downgrade: stage.allow_downgrade ?? false }
+  if (stage.kind === 'dataset') return { ...filled, description: stage.description ?? '', public: stage.public ?? false }
+  return filled
 }
 
 export function effective(limits: Limits): Record<string, number> {

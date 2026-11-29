@@ -1,10 +1,12 @@
 // Workflow automations under /compute/automations: records, approval, the diff, the dry-run check,
 // the graph and the one save of a workflow with its automation. Rules follow rules.ts.
+import type { FeatureKey } from '../../src/lib/api'
+import { featureState } from '../areas/realm'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
-import { json, refuse } from '../router'
+import { json, refuse, Refusal } from '../router'
 import type { Person } from '../world'
 import { createdBody, addWorkflow, nextVersion, workflowSummary } from './registry'
-import { isWidening, normalSpec, pinSpec, specProblem, type Spec } from './rules'
+import { daysText, isWidening, needsOf, normalSpec, pinSpec, specProblem, type Spec } from './rules'
 import { canWrite, requireUlid, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
 
 export interface AutomationEntry {
@@ -71,12 +73,35 @@ export function automationBody(automation: AutomationEntry) {
   }
 }
 
-/** The automation a member of its group reads; an unknown id or another group's is not found. */
+/**
+ * The automation a member of its group reads; an unknown id or another group's is not found.
+ * The node keeps automations and their runs in its own store, so only the host node answers.
+ */
 export function readable(context: Context, id = context.params.automation_id!): { person: Person; automation: AutomationEntry } {
   const person = signedIn(context)
-  const automation = workflowArea(context.state).automations.find((entry) => entry.id === id)
+  const automation = workflowArea(context.state).automations.find((entry) => entry.id === id && entry.lifecycle !== 'removed')
   if (!automation || !canWrite(person, context.state, automation.groupId)) refuse(404, 'Not found')
+  if (automation.hostNode !== context.node.id) {
+    const owner = context.state.world.nodes.find((node) => node.id === automation.hostNode)?.slug ?? automation.hostNode
+    context.state.misdirected.push({ path: context.url.pathname, node: context.node.slug, owner })
+    refuse(404, 'Not found')
+  }
   return { person, automation }
+}
+
+const SCOPE_TEXT: Record<string, string> = { node: 'on this node', realm: 'in this realm', group: 'for this group' }
+
+/** The node's 403 when a feature it needs is off for the group (check_features, FeatureRefusal). */
+export function requireFeatures(context: Context, groupId: string, keys: FeatureKey[], spec?: { triggers: Array<{ kind: string }> }) {
+  const needed = spec?.triggers.some((trigger) => trigger.kind === 'applet_submission') ? [...keys, 'applets' as const] : keys
+  for (const feature of needed) {
+    const found = featureState(context.state, feature, groupId)
+    if (found.state === 'on') continue
+    const message = found.reason === 'dependency' ? `The feature \`${feature}\` needs \`${found.dependency}\`, which is turned off.`
+      : found.reason === 'default' ? `The feature \`${feature}\` is off until a realm admin turns it on.`
+        : `The feature \`${feature}\` is turned off ${SCOPE_TEXT[found.reason] ?? 'in this realm'}.`
+    throw new Refusal(403, message, 'feature_disabled', {}, { error: 'feature_disabled', feature, scope: found.reason, message })
+  }
 }
 
 function checkRevision(automation: AutomationEntry, expected: number | null | undefined) {
@@ -85,7 +110,7 @@ function checkRevision(automation: AutomationEntry, expected: number | null | un
 
 function validName(name: string | undefined): string {
   const trimmed = (name ?? '').trim()
-  if (!trimmed || trimmed.length > 80) refuse(400, 'name needs 1..=80 chars')
+  if (!trimmed || [...trimmed].length > 120) refuse(400, 'name needs 1..=120 chars')
   return trimmed
 }
 
@@ -122,7 +147,7 @@ function listAutomations(context: Context): Response {
   if (wanted && !LIFECYCLES.includes(wanted)) refuse(400, `unknown lifecycle \`${wanted}\``)
   const workflowId = query.get('workflow_id')
   const items = workflowArea(context.state).automations
-    .filter((entry) => entry.groupId === groupId && (!wanted || entry.lifecycle === wanted))
+    .filter((entry) => entry.groupId === groupId && entry.hostNode === context.node.id && entry.lifecycle !== 'removed' && (!wanted || entry.lifecycle === wanted))
     .filter((entry) => !workflowId || entry.workflowId === workflowId || entry.spec.stages.some((stage) => stage.kind === 'run' && stage.workflow_id === workflowId))
     .sort((left, right) => (left.id < right.id ? -1 : 1))
   const limit = Math.min(500, Math.max(1, Number(query.get('limit')) || 50))
@@ -160,6 +185,8 @@ async function createAutomation(context: Context): Promise<Response> {
   const person = signedIn(context)
   const body = await readJson<{ group_id: string; name?: string; description?: string; spec?: unknown; workflow_id?: string | null }>(context)
   requireUlid(body.group_id ?? '', 'group_id')
+  validName(body.name)
+  requireFeatures(context, body.group_id, ['automations'], checkedSpec(body.spec))
   if (!canWrite(person, context.state, body.group_id)) refuse(403, 'Forbidden')
   const automation = draftOf(context, person, body)
   const workflow = linkWorkflow(context, automation, body.workflow_id ?? null)
@@ -192,6 +219,7 @@ async function patchAutomation(context: Context): Promise<Response> {
   if (typeof body.expected_revision !== 'number') refuse(400, 'expected_revision is required')
   checkRevision(automation, body.expected_revision)
   const spec = body.spec === undefined ? undefined : checkedSpec(body.spec)
+  requireFeatures(context, automation.groupId, ['automations'], spec ?? automation.spec)
   const workflow = body.workflow_id === undefined ? undefined : linkWorkflow(context, automation, body.workflow_id)
   applyUpdate(automation, person, context.state.now(), { name: body.name, description: body.description, spec })
   if (workflow !== undefined) relink(context, automation, workflow)
@@ -219,10 +247,11 @@ async function deleteAutomation(context: Context): Promise<Response> {
 async function lifecycle(context: Context, change: 'request' | 'approve' | 'reject' | 'pause' | 'resume'): Promise<Response> {
   const { person, automation } = readable(context)
   const group = context.state.group(automation.groupId)
-  if ((change === 'approve' || change === 'reject') && !group.admins.includes(person.id)) refuse(403, 'Forbidden')
+  if ((change === 'approve' || change === 'reject') && !group.admins.includes(person.id) && !person.realmAdmin) refuse(403, 'Forbidden')
   const body = await readJson<{ expected_revision?: number | null }>(context).catch(() => ({ expected_revision: null }))
+  if (change === 'request' || change === 'approve') requireFeatures(context, automation.groupId, ['automations'], automation.pending?.spec ?? automation.spec)
+  if (change === 'resume') requireFeatures(context, automation.groupId, ['automations'], automation.spec)
   checkRevision(automation, body.expected_revision)
-  if (automation.lifecycle === 'removed') refuse(409, 'automation has been removed')
   const now = context.state.now()
   if (change === 'request' || change === 'approve') {
     const target = automation.pending?.spec ?? automation.spec
@@ -331,16 +360,27 @@ async function checkAutomation(context: Context): Promise<Response> {
   return json({ ok: !diagnostics.length, diagnostics, outside_input: spec.scope.allow_outside_input, unsandboxed: false, copy_previews: copyPreviews, workflows_checked: spec.scope.workflows.length })
 }
 
+/** The label of a trigger node (graph.rs trigger_label). */
+function triggerLabel(trigger: Spec['triggers'][number]): string {
+  if (trigger.kind === 'manual') return 'Manual start'
+  if (trigger.kind === 'data_uploaded') return `${trigger.bucket}/${trigger.prefix ?? ''}`
+  if (trigger.kind === 'run_finished') return `Workflow ${trigger.workflow_id}`
+  if (trigger.kind === 'applet_submission') return trigger.applet_id ? `Applet ${trigger.applet_id}` : 'Any linked applet'
+  if (trigger.every === 'week') return `${daysText((trigger.days as string[] | undefined) ?? [])} at ${trigger.at} ${trigger.zone}`
+  if (trigger.every === 'hours') return `Every ${trigger.hours ?? 1} ${trigger.hours === 1 || trigger.hours === undefined ? 'hour' : 'hours'} from ${trigger.at} ${trigger.zone}`
+  return `Every day at ${trigger.at} ${trigger.zone}`
+}
+
 function graphBody(automation: AutomationEntry) {
   const spec = automation.pending?.spec ?? automation.spec
-  const needs = spec.stages.map((stage, index) => stage.needs ?? (index ? [spec.stages[index - 1]!.name] : []))
+  const needs = needsOf(spec.stages)
   const nodes = [
-    ...spec.triggers.map((trigger, index) => ({ id: `trigger:${index}`, kind: 'input', label: trigger.kind, tool: null, version: null })),
-    ...spec.stages.map((stage) => ({ id: `stage:${stage.name}`, kind: stage.kind === 'run' ? 'subworkflow' : stage.kind === 'copy' || stage.kind === 'dataset' ? 'output' : 'step', label: stage.name, tool: stage.kind === 'run' ? String(stage.workflow_id) : null, version: stage.kind === 'run' ? String(stage.version) : null })),
+    ...spec.triggers.map((trigger, index) => ({ id: `trigger:${index}`, kind: 'input', label: triggerLabel(trigger), tool: trigger.kind, version: null })),
+    ...spec.stages.map((stage) => ({ id: `stage:${stage.name}`, kind: stage.kind === 'run' ? 'subworkflow' : stage.kind === 'copy' || stage.kind === 'dataset' ? 'output' : 'step', label: stage.name, tool: stage.kind, version: stage.kind === 'run' ? `v${stage.version}` : null })),
   ]
   const edges = spec.stages.flatMap((stage, index) => (needs[index]!.length
-    ? needs[index]!.map((need) => ({ from: { node: `stage:${need}`, port: 'out' }, to: { node: `stage:${stage.name}`, port: 'in' }, scatter: null, fit: null }))
-    : spec.triggers.map((_, at) => ({ from: { node: `trigger:${at}`, port: 'out' }, to: { node: `stage:${stage.name}`, port: 'in' }, scatter: null, fit: null }))))
+    ? needs[index]!.map((need) => ({ from: { node: `stage:${need}`, port: stage.when ?? 'passed' }, to: { node: `stage:${stage.name}`, port: 'in' }, scatter: null, fit: null }))
+    : spec.triggers.map((_, at) => ({ from: { node: `trigger:${at}`, port: 'fire' }, to: { node: `stage:${stage.name}`, port: 'in' }, scatter: null, fit: null }))))
   return { nodes, edges, complete: true }
 }
 
@@ -358,6 +398,7 @@ async function saveBundle(context: Context): Promise<Response> {
   if (!canWrite(person, context.state, body.group_id)) refuse(403, 'Forbidden')
   const area = workflowArea(context.state)
   const spec = checkedSpecLoose(body.automation?.spec)
+  requireFeatures(context, body.group_id, ['workflows', 'automations'], spec)
   const existing = body.automation.automation_id ? readable(context, body.automation.automation_id).automation : null
   if (existing && existing.groupId !== body.group_id) refuse(400, 'automation belongs to a different group')
   if (existing && typeof body.automation.expected_revision !== 'number') refuse(400, 'expected_revision is required when updating an automation')

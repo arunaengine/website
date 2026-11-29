@@ -1,6 +1,10 @@
 // Checks simulated automations through `handle`: lifecycle, approval, start refusals, kept events and save.
 import { describe, expect, it } from 'vitest'
-import { answer, call, clockedSimulation, groupId, post, tokenOf, type Clocked } from './testing'
+import type { Simulation } from '../node'
+import { answer as answerOn, call, clockedSimulation, groupId, post, tokenOf, type Clocked } from './testing'
+
+// The seeded automations live on n3, and only their host node answers them.
+const answer = <T = Record<string, unknown>>(sim: Simulation, path: string, init: Parameters<typeof answerOn>[2] = {}) => answerOn<T>(sim, path, { node: 'n3', ...init })
 
 // 28 Nov 2026 is a Saturday; 30 Nov 2026 10:00 in Berlin is a Monday in office hours.
 const MONDAY_MS = Date.UTC(2026, 10, 30, 9, 0, 0)
@@ -61,7 +65,7 @@ describe('manual start', () => {
     const clocked = clockedSimulation()
     const { sim, token, named } = await automations(clocked)
     const hello = named('Say hello on demand')
-    const start = () => call(sim, `/compute/automations/${hello.automation_id}/start`, { token, ...post({}) })
+    const start = () => call(sim, `/compute/automations/${hello.automation_id}/start`, { token, node: 'n3', ...post({}) })
     expect((await start()).status).toBe(202)
     const busy = await start()
     expect(busy.status).toBe(429)

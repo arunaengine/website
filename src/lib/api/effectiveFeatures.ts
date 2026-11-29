@@ -19,6 +19,7 @@ export type FeatureKey =
   | 's3-keys'
   | 'watches'
   | 'federation'
+  | 'automations'
 
 /** `unknown` while the node cannot read the realm configuration. */
 export type FeatureStateValue = 'on' | 'off' | 'unknown'
