@@ -192,6 +192,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/composables/useListPages': { PAGE_SIZES: [10, 25, 50, 100] },
   '@/composables/useWorkflowRun': { useWorkflowRun },
   '@/composables/useWorkflowStudio': { autoLayout: place },
+  '@/lib/crate/dataIdentity': await import('@/lib/crate/dataIdentity'),
   '@/lib/formatCount': FormatCount,
   '@/lib/workflows/runState': RunState,
   '@/lib/utils': Utils,
@@ -272,15 +273,45 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
-  it('offers Repeat, Delete and Publish only for a run that ended in a known state', async () => {
+  it('offers Run again, Delete and Publish only for a run that ended in a known state', async () => {
     const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
     for (const [state, offered] of [['unknown', false], ['failed', true], ['running', false]] as const) {
       fake.snapshot.value = { ...snapshot, state, local_only: true }
       const mounted = await mountApp(view)
       await flush()
-      expect(buttons(mounted.root).includes('Repeat')).toBe(offered)
+      expect(buttons(mounted.root).includes('Run again')).toBe(offered)
+      expect(buttons(mounted.root).includes('Repeat')).toBe(false)
       expect(buttons(mounted.root).includes('Delete')).toBe(offered)
       expect(buttons(mounted.root).includes('Publish results to group')).toBe(offered)
+      mounted.app.unmount()
+    }
+    fake.snapshot.value = snapshot
+  })
+
+  it('opens the launch page filled from this run for Run again and starts nothing itself', async () => {
+    fake.snapshot.value = { ...snapshot, state: 'failed', output: { bucket: 'results', prefix: 'rna/', node_id: 'node-5' } }
+    router.push.mockClear()
+    const mounted = await mountApp(view)
+    await flush()
+
+    const again = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Run again')!
+    ;(again.props.onClick as () => void)()
+    expect(router.push).toHaveBeenCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'R1', node: 'node-2' } })
+    expect(fake.again).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Resume starts the steps that did not finish again.')
+    const folder = nodes(mounted.root).find((node) => node.props['data-output-folder'] !== undefined)!
+    expect(folder.props.to).toEqual({ name: 'bucket', params: { bucketId: 'results' }, query: { prefix: 'rna', node: 'node-5' } })
+    fake.snapshot.value = snapshot
+    mounted.app.unmount()
+  })
+
+  it('leaves out every action the node says the caller may not take', async () => {
+    const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
+    for (const state of ['failed', 'running'] as const) {
+      fake.snapshot.value = { ...snapshot, state, writable: false }
+      const mounted = await mountApp(view)
+      await flush()
+      for (const action of ['Cancel', 'Resume', 'Run again', 'Delete']) expect(buttons(mounted.root)).not.toContain(action)
       mounted.app.unmount()
     }
     fake.snapshot.value = snapshot

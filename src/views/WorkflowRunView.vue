@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // One workflow run, live: its graph with each step's state, its tasks, outputs and inputs in
 // URL tabs, and each task in the centered task dialog. The run is read from the node that holds
-// it (?node=), or from this computer's node for a local run (?place=local).
+// it (?node=), or from this computer's node for a local run (?place=local). Run again opens the
+// launch page filled from this run; nothing starts from here without it.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -40,6 +41,7 @@ import { PAGE_SIZES } from '@/composables/useListPages'
 import { useWorkflowRun } from '@/composables/useWorkflowRun'
 import { autoLayout } from '@/composables/useWorkflowStudio'
 import type { WorkflowRunState } from '@/lib/api/workflows'
+import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
@@ -93,6 +95,21 @@ const duration = computed(() => {
   const start = snapshot.value?.created_at ? Date.parse(snapshot.value.created_at) : NaN
   const end = snapshot.value?.finished_at ? Date.parse(snapshot.value.finished_at) : NaN
   return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
+})
+// An older node leaves `writable` out; then the node decides on each action, as before.
+const mayAct = computed(() => snapshot.value?.writable !== false)
+const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
+const outputFolder = computed(() => {
+  const output = snapshot.value?.output
+  if (!output?.bucket || local.value) return null
+  const to = folderRoute(output.bucket, output.prefix ?? '')
+  return { text: `${output.bucket}/${output.prefix ?? ''}`, to: { ...to, query: { ...to.query, ...(output.node_id ? { node: output.node_id } : {}) } } }
+})
+// Run again fills the launch page from this run on the node that holds it.
+const againRoute = computed(() => snapshot.value && {
+  name: 'workflow-launch',
+  params: { workflowId: snapshot.value.workflow_id },
+  query: { again: snapshot.value.run_id, ...(node.value ? { node: node.value } : {}) },
 })
 const LIVE_TEXT: Record<string, string> = { connecting: 'Connecting', live: 'Live', reconnecting: 'Reconnecting', failed: 'Not live' }
 
@@ -163,8 +180,11 @@ async function confirmCancel() {
   if (await run.cancel()) cancelOpen.value = false
 }
 const comparing = ref(false)
-async function again(action: 'resume' | 'repeat') {
-  const next = await run.again(action)
+function runAgain() {
+  if (againRoute.value) void router.push(againRoute.value)
+}
+async function resume() {
+  const next = await run.again('resume')
   if (!next) return
   const holder = next.node_id ?? node.value
   void router.push({ name: 'workflow-run', params: { runId: next.run_id }, query: { ...(holder ? { node: holder } : {}), ...(local.value ? { place: 'local' } : {}) } })
@@ -197,9 +217,9 @@ async function publish() {
     <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
-          <Button v-if="active" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
-          <Button v-if="state === 'failed' || state === 'cancelled'" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('resume')">Resume</Button>
-          <Button v-if="finished" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="again('repeat')">Repeat</Button>
+          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
+          <Button v-if="resumable" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="resume">Resume</Button>
+          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain">Run again</Button>
           <Button v-if="!local" variant="outline" size="sm" @click="comparing = true">Compare</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -210,7 +230,7 @@ async function publish() {
               <DropdownMenuItem class="cursor-pointer" @click="saveReport">Report (.html file)</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button v-if="finished" variant="ghost" size="sm" @click="deleting = true">Delete</Button>
+          <Button v-if="finished && mayAct" variant="ghost" size="sm" @click="deleting = true">Delete</Button>
         </div>
       </template>
     </PageHeader>
@@ -229,7 +249,11 @@ async function publish() {
           </span>
           <span class="flex items-center gap-1.5">
             <span class="text-muted-foreground">Workflow</span>
-            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="font-mono text-xs text-primary hover:underline">{{ snapshot.workflow_id }}@{{ snapshot.version }}</RouterLink>
+            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}, version {{ snapshot.version }}</RouterLink>
+          </span>
+          <span v-if="outputFolder" class="flex min-w-0 items-center gap-1.5">
+            <span class="text-muted-foreground">Results</span>
+            <RouterLink :to="outputFolder.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ outputFolder.text }}</RouterLink>
           </span>
           <span v-if="snapshot.created_at" class="flex items-center gap-1.5" :title="formatDateTime(snapshot.created_at)">
             <span class="text-muted-foreground">Created</span> {{ relativeTime(snapshot.created_at) }}
@@ -251,6 +275,7 @@ async function publish() {
           </span>
         </section>
         <Notice v-if="snapshot.error" tone="error">{{ snapshot.error }}</Notice>
+        <p v-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
 
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
           <span class="flex-1">This run and its results are only on this computer.</span>
@@ -337,7 +362,7 @@ async function publish() {
 
           <TabsContent value="outputs">
             <div class="surface overflow-hidden">
-              <p v-if="snapshot.output" class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 text-xs text-muted-foreground">
+              <p v-if="snapshot.output && !outputFolder" class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 text-xs text-muted-foreground">
                 Written to <span class="font-mono text-foreground">s3://{{ snapshot.output.bucket }}/{{ snapshot.output.prefix ?? '' }}</span>
                 <NodeLabel v-if="snapshot.output.node_id" :node-id="snapshot.output.node_id" />
               </p>
