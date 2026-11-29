@@ -16,7 +16,7 @@ import Select from '@/components/ui/Select.vue'
 import FeatureConsequences from '@/components/settings/FeatureConsequences.vue'
 import { useFeaturePolicy } from '@/composables/useFeaturePolicy'
 import type { FeatureKey, FeaturePolicy, FeatureSetting } from '@/lib/api'
-import { endWords, realmSentence, resolveFeature, settingOf, type NodeView } from '@/lib/featurePolicy'
+import { endWords, realmSentence, resolveFeature, settingOf, switchOn, type NodeView } from '@/lib/featurePolicy'
 import { nodeFeature } from '@/lib/features'
 
 const props = defineProps<{ open: boolean; featureKey: FeatureKey; nodes: NodeView[] }>()
@@ -25,7 +25,8 @@ const emit = defineEmits<{ (e: 'update:open', open: boolean): void }>()
 const policy = useFeaturePolicy()
 const { current, legacyCompute, groupNames, groupName } = policy
 const info = computed(() => nodeFeature(props.featureKey))
-const builtIn = computed(() => !info.value?.offByDefault)
+// What holds while the realm sets nothing; for Runs the older portal's compute switch decides.
+const builtIn = computed(() => switchOn(null, props.featureKey, legacyCompute.value))
 
 // The working setting, and group settings kept while the realm is off for all groups or not set.
 const work = ref<FeatureSetting | null>(null)
