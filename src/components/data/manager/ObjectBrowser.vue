@@ -29,6 +29,7 @@ import TransferDialog from '@/components/data/manager/TransferDialog.vue'
 import WatchButton from '@/components/watches/WatchButton.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
 import MountButton from '@/components/mounts/MountButton.vue'
+import RetainedNotice from '@/components/mounts/RetainedNotice.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -776,6 +777,7 @@ async function onDrop(event: DragEvent) {
           </template>
         </Popover>
       </DatabaseHeader>
+      <RetainedNotice v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: '', distributed: Boolean(setId), locked: lockedOnNode }" />
       <slot name="header" />
       <div v-if="deletedLoading || (showDeleted && deletedTruncated)" class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Spinner v-if="deletedLoading" label="Loading deleted files" />
