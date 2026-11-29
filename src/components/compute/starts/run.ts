@@ -16,7 +16,7 @@ import {
 } from '@/lib/api/automations'
 import { failureOf } from '@/lib/automations/outcome'
 import { refusalText } from '@/lib/automations/refusals'
-import { runEnded } from '@/lib/automations/states'
+import { runEnded, runRejected } from '@/lib/automations/states'
 import { follow, onWake } from '@/lib/poll'
 
 export type RunChange = { kind: 'cancel' } | { kind: 'resume' } | { kind: 'resolve'; stage: string; done: boolean; note: string } | { kind: 'decide'; stage: string; approve: boolean; note: string }
@@ -102,7 +102,7 @@ export function useStartRun(runId: Ref<string>, nodeId: Ref<string | null>) {
         generation++
         run.value = next
       }
-      return { ok: true, text: doneText(what, next) }
+      return { ok: true, text: doneText(what, next, runRejected(current)) }
     } catch (cause) {
       const failure = failureOf(cause, what.kind === 'decide' || what.kind === 'resolve' ? 'step' : 'run')
       if (epoch === sessionEpoch.value) void read(true)
@@ -115,12 +115,13 @@ export function useStartRun(runId: Ref<string>, nodeId: Ref<string | null>) {
   return { run, automation, automationGone, loadState, error, acting, reload: () => read(), change }
 }
 
-function doneText(what: RunChange, next: AutomationRun): string {
+function doneText(what: RunChange, next: AutomationRun, rejected: boolean): string {
   switch (what.kind) {
     case 'cancel':
       return next.state === 'cancelling' ? 'The run is stopping. Running workflow runs were asked to stop.' : 'The run is canceled.'
     case 'resume':
-      return 'The run goes on from its failed steps. Completed steps keep their receipts.'
+      // The node asks a rejected approval again on resume.
+      return rejected ? 'The run goes on. A group admin decides the rejected step again.' : 'The run goes on from its failed steps. Completed steps keep their receipts.'
     case 'resolve':
       return `Step ${what.stage} is resolved.`
     case 'decide':

@@ -185,6 +185,10 @@ async function memberOnStarts(session, label) {
   const lines = await output.locator('pre span').evaluateAll((spans) => spans.map((span) => [span.textContent, span.className.includes('text-destructive')]))
   const marked = lines.filter(([, bad]) => bad).map(([line]) => line)
   step(`${label} reads the output of the failed task on the step, the failing lines marked`, (await output.locator('summary').innerText()).startsWith('Output of the failed task') && marked.length > 0 && marked.every((line) => /error/i.test(line)) && lines.length > marked.length && (await page.locator('[data-step="check"] [data-step-run]').count()) === 1, JSON.stringify(marked))
+  await page.getByRole('button', { name: /^Resume$/ }).click()
+  await page.locator('[data-start-said]').waitFor()
+  const resumed = await text(page.locator('[data-start-said]'))
+  step(`${label} resumes a start whose run failed and reads that it goes on from its failed steps`, resumed.includes('The run goes on from its failed steps.'), resumed)
 }
 
 async function adminOnList(session, label) {
@@ -219,9 +223,10 @@ async function adminOnStarts(session, label) {
   await openStart(session, 'failed', `${label}-start-rejected`)
   step(`${label} reads that the workflow changed since a start`, (await page.locator('[data-revision-note]').count()) === 1)
   await page.getByRole('button', { name: /^Resume$/ }).click()
-  await page.getByText('The run goes on from its failed steps.').waitFor()
+  await page.locator('[data-start-said]').waitFor()
   await session.idle()
-  step(`${label} resumes a rejected start and the approval asks again`, (await page.locator('[data-decision]').count()) === 1)
+  const said = await text(page.locator('[data-start-said]'))
+  step(`${label} resumes a rejected start, reads that the step is decided again, and the approval asks again`, said.includes('The run goes on. A group admin decides the rejected step again.') && (await page.locator('[data-decision]').count()) === 1, said)
   await page.getByRole('button', { name: 'Cancel run' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel run' }).click()
   await page.getByText('The run is canceled.').waitFor()

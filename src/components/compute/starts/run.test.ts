@@ -6,6 +6,7 @@ const getAutomationRun = vi.fn()
 const getAutomation = vi.fn()
 const decideRunStage = vi.fn()
 const cancelAutomationRun = vi.fn()
+const resumeAutomationRun = vi.fn()
 
 vi.mock('@/composables/aruna/state', async (original) => ({ ...(await original<typeof import('@/composables/aruna/state')>()), nodeClientReady: async () => ({}) }))
 vi.mock('@/lib/poll', () => ({ follow: () => () => {}, onWake: () => () => {} }))
@@ -15,6 +16,7 @@ vi.mock('@/lib/api/automations', async (original) => ({
   getAutomation: (...args: unknown[]) => getAutomation(...args),
   decideRunStage: (...args: unknown[]) => decideRunStage(...args),
   cancelAutomationRun: (...args: unknown[]) => cancelAutomationRun(...args),
+  resumeAutomationRun: (...args: unknown[]) => resumeAutomationRun(...args),
 }))
 
 const { useStartRun } = await import('./run')
@@ -73,6 +75,25 @@ describe('the run page of a start', () => {
     await settle()
     expect(start.run.value?.firing_id).toBe('F2')
     scope.stop()
+  })
+
+  it('says that a resumed rejected run asks the decision again, and a failed one goes on from its failed steps', async () => {
+    const rejected = { ...run('F1', 'failed'), stages: [{ name: 'review', state: 'failed', error: 'rejected by approver', receipt: { rejected_by: 'u1' } }] }
+    const failed = { ...run('F1', 'failed'), stages: [{ name: 'check', state: 'failed', error: 'workflow run R1 failed', receipt: { rejected_by: null } }] }
+    getAutomation.mockResolvedValue({ automation_id: 'A1' })
+    resumeAutomationRun.mockResolvedValue(run('F1', 'running'))
+
+    getAutomationRun.mockResolvedValue(rejected)
+    const first = open()
+    await settle()
+    expect(await first.start.change({ kind: 'resume' })).toEqual({ ok: true, text: 'The run goes on. A group admin decides the rejected step again.' })
+    first.scope.stop()
+
+    getAutomationRun.mockResolvedValue(failed)
+    const second = open()
+    await settle()
+    expect(await second.start.change({ kind: 'resume' })).toEqual({ ok: true, text: 'The run goes on from its failed steps. Completed steps keep their receipts.' })
+    second.scope.stop()
   })
 
   it('keeps a run of another group as not found', async () => {
