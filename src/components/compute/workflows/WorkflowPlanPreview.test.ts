@@ -46,8 +46,8 @@ const GIB = 1024 ** 3
 const step = (name: string, patch: Partial<WorkflowStepPlan> = {}): WorkflowStepPlan => ({ step: name, node_id: 'node-2', mode: 'compute_to_data', bytes: 0, ...patch })
 const plan = (tasks: WorkflowStepPlan[], complete = true): WorkflowRunPlan => ({ complete, tasks, diagnostics: [] })
 
-async function render(shown: WorkflowRunPlan, earlier = '') {
-  const mounted = await mountApp(Preview, { props: { plan: shown, state: 'ready', earlier } })
+async function render(shown: WorkflowRunPlan, earlier = '', startable = true) {
+  const mounted = await mountApp(Preview, { props: { plan: shown, state: 'ready', earlier, startable } })
   await flush()
   const find = (name: string) => nodes(mounted.root).find((node) => node.props[name] !== undefined)
   const text = (name: string) => (find(name) ? content(find(name)!).replace(/\s+/g, ' ').trim() : '')
@@ -64,6 +64,13 @@ describe('the plan preview', () => {
     expect(nodes(mounted.root).filter((node) => node.props['data-node-label'] === 'node-2').length).toBeGreaterThan(0)
     expect(text).toContain('Placement and transfer sizes are estimated before the run starts, not measured.')
     expect(text).not.toMatch(/Compute to data|Data to compute|locality/i)
+    mounted.app.unmount()
+  })
+
+  it('tells a person who may only read the plan nothing about starting it', async () => {
+    const { mounted, banner, sentence } = await render(plan([step('align')]), '', false)
+    expect(banner).not.toContain('Ready to start')
+    expect(sentence).toContain('Runs on')
     mounted.app.unmount()
   })
 

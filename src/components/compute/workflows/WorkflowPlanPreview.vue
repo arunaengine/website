@@ -28,7 +28,9 @@ const props = withDefaults(defineProps<{
   placeable?: boolean
   /** What earlier runs of the workflow took, as one sentence; empty leaves the line out. */
   earlier?: string
-}>(), { state: 'ready', error: null, pinnedNode: '', placeable: true, earlier: '' })
+  /** False for a person who may only read the workflow, who is not told the run is ready to start. */
+  startable?: boolean
+}>(), { state: 'ready', error: null, pinnedNode: '', placeable: true, earlier: '', startable: true })
 const emit = defineEmits<{ (e: 'update:pinnedNode', value: string): void }>()
 
 const { targets, displayName } = useRealmNodes()
@@ -86,7 +88,7 @@ const pageSteps = computed(() => steps.value.length > 10 ? steps.value.slice((pa
 
     <template v-if="summary && plan && (state === 'ready' || state === 'waiting' || state === 'loading')">
       <div class="flex flex-wrap items-center gap-2" data-plan-banner>
-        <Badge v-if="ready" variant="success">Ready to start</Badge>
+        <template v-if="ready"><Badge v-if="startable" variant="success">Ready to start</Badge></template>
         <Badge v-else variant="warn">Check the values</Badge>
         <Badge v-if="summary.partial" variant="warn" data-partial>Partial plan</Badge>
       </div>
