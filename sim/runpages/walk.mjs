@@ -291,6 +291,37 @@ async function runsOfGroup(session, world) {
 }
 parts.push(['the runs of a group', runsOfGroup, 'jonas'])
 
+// Finding 22: the run page while its node does not answer says so in words.
+async function silentNode(session, world, token) {
+  const { page } = session
+  const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
+  const held = runs.find((run) => run.node_id === world.n3) ?? runs[0]
+  await control('offline', { value: 'n3' })
+  try {
+    await go(session, `/app/compute/workflow-runs/${held.run_id}?node=${held.node_id}`)
+    await page.getByRole('button', { name: /Try again|Retry/ }).first().waitFor().catch(() => {})
+    await shot(session, 'jonas-run-node-offline')
+    const main = await text(page.locator('main'))
+    step('Jonas: a run page whose node does not answer says so in words', main.includes('did not answer') && !/Failed to fetch|TypeError/.test(main), main.slice(0, 160))
+  } finally {
+    await control('offline', { value: '' })
+  }
+}
+parts.push(['a run on a silent node', silentNode, 'jonas'])
+
+// Finding 23: a person who may only read gets no import form and no call to act on a start.
+async function readerPages(session, world) {
+  const { page } = session
+  await go(session, '/app/compute/workflows/import')
+  const main = await text(page.locator('main'))
+  step('Paul: the import page shows no check card and no fields to fill', !main.includes("The node's check") && (await page.locator('main input, main textarea').count()) === 0, main.slice(0, 160))
+  await go(session, `/app/compute/workflow-starts/${world.attention}?node=${world.n3}`)
+  await shot(session, 'paul-start-attention')
+  const start = await text(page.locator('main'))
+  step('Paul: a step that needs attention says who resolves it and does not ask him to act', start.includes('who may change its workflows says whether it happened') && !start.includes('Look at its target, then say') && (await page.getByRole('button', { name: 'Resolve' }).count()) === 0, start.match(/The node could not confirm[^.]*\.[^.]*\./)?.[0] ?? '')
+}
+parts.push(['pages for a reader', readerPages, { person: 'Paul Schneider', early: true }])
+
 async function worldOf(token) {
   const groups = (await api(token, '/access/groups')).groups ?? []
   const plant = groups.find((entry) => entry.display_name === 'Plant genomics').group_id
@@ -316,17 +347,22 @@ try {
   const token = await tokenOf(jonas)
   const world = await worldOf(token)
   step('the walk found its workflows and starts', Boolean(world.quality && world.rnaseq && world.share && world.ingest && world.n3 && world.attention), JSON.stringify({ n3: Boolean(world.n3), attention: Boolean(world.attention) }))
+  const others = async (early) => {
+    for (const [name, part, who] of parts.filter((entry) => entry[2] !== 'jonas' && Boolean(entry[2].early) === early)) {
+      const session = await signIn(browser, who.person, who.view ?? {})
+      await attempt(`${who.person}: ${name} went on`, () => part(session, world, token))
+      step(`${who.person} saw no page errors and no 5xx answers in ${name}`, session.problems.length === 0, session.problems.slice(0, 4).join(' | '))
+      await session.context.close()
+    }
+  }
+  // A reader sees the start that needs attention before Jonas resolves it.
+  await others(true)
   for (const [name, part] of [['links keep their node', crumbNode], ['files on another node', filePlace], ...parts.filter((entry) => entry[2] === 'jonas')]) {
     await attempt(`Jonas: ${name} went on`, () => part(jonas, world, token))
   }
   step('Jonas saw no page errors and no 5xx answers', jonas.problems.length === 0, jonas.problems.slice(0, 4).join(' | '))
   await jonas.context.close()
-  for (const [name, part, who] of parts.filter((entry) => entry[2] !== 'jonas')) {
-    const session = await signIn(browser, who.person, who.view ?? {})
-    await attempt(`${who.person}: ${name} went on`, () => part(session, world, token))
-    step(`${who.person} saw no page errors and no 5xx answers in ${name}`, session.problems.length === 0, session.problems.slice(0, 4).join(' | '))
-    await session.context.close()
-  }
+  await others(false)
 } finally {
   await browser.close()
 }
