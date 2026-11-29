@@ -56,6 +56,8 @@ export const ELEMENT: ElementKind = {
   fields: ChartFields,
   heading: ['What it draws', 'What goes across and upward, how the marks are colored, and their order.'],
   sentence: (model, naming, fields, settings) => chartSentence(model, naming, chartType(settings), fields),
+  // A new source keeps what still draws, else starts from its type's first model.
+  reseat: (model, fields, settings) => (fields ? (switchType(chartType(settings), model, fields, '') ?? model) : model),
 }
 
 /** "Number of runs ... by state", "-log10 of padj against log2FoldChange for ..., colored by whether ...". */

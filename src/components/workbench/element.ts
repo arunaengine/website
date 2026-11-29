@@ -47,6 +47,8 @@ export interface ElementKind {
   options?: Component
   /** The sentence where the kind says it otherwise, such as a chart's axes. */
   sentence?: (model: Model, naming: Naming, fields: Fields, settings: ElementSettings) => string
+  /** The model after the form chose a new source, where whole rows do not fit the kind; null fields are not known yet. */
+  reseat?: (model: Model, fields: Fields | null, settings: ElementSettings) => Model
 }
 
 // Whole modules: a helper file in elements/ has no `ELEMENT`, and a named import of it would not link.

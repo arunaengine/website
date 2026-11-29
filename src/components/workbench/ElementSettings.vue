@@ -12,7 +12,7 @@ import { listBucketObjects } from '@/composables/aruna/storage'
 import { formatBytes } from '@/lib/utils'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { ELEMENTS, fitModel, readText, useElementView, type ElementSettings } from './element'
-import { columnText, printExpression, type Model } from './expression'
+import { columnText, printExpression, type Fields, type Model } from './expression'
 import { withSource } from './edits'
 import { SOURCES, TABLE_LIMIT, findBucket, knownFields, namingOf, placeOf } from './sources'
 import ConditionRows from './elements/ConditionRows.vue'
@@ -110,10 +110,12 @@ const sourceOptions = computed(() => {
 })
 const sourceValue = computed(() => (bucket.value ? `${bucket.value}/` : (model.value?.from ?? '')))
 
+const reseated = (next: Model, known: Fields | null) => element.value.reseat?.(next, known, props.settings) ?? next
+
 function pickSource(value: string) {
   if (!model.value) return
   const hit = groupBuckets.value.find((entry) => `${entry.bucket}/` === value)
-  apply(withSource(model.value, value, knownFields(value)), hit ? hit.node_id : null)
+  apply(reseated(withSource(model.value, value, knownFields(value)), knownFields(value)), hit ? hit.node_id : null)
 }
 
 // The folders and table files at the current place of a bucket, to narrow the source to one of them.
@@ -160,7 +162,7 @@ const placeOptions = computed(() => {
   ]
 })
 function pickPlace(value: string) {
-  if (model.value) apply(withSource(model.value, value, knownFields(value)), bucketNode.value)
+  if (model.value) apply(reseated(withSource(model.value, value, knownFields(value)), knownFields(value)), bucketNode.value)
 }
 
 // What was read: rows of a file and its size limit, a node that did not answer, a read that stopped early.
