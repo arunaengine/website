@@ -3,7 +3,7 @@
 // admin also sets the group's own setting here, in the same draft as Admin, Features.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { RefreshCw, Server, SlidersHorizontal } from '@lucide/vue'
+import { RefreshCw, Save, Server, SlidersHorizontal, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -106,7 +106,8 @@ function unsaved(info: FeatureInfo) {
     const setting = settingOf(view, info.node)
     return setting?.mode === 'scoped' ? `scoped ${setting.default}` : (setting?.mode ?? 'unset')
   }
-  return admin.value && (ownValue(info, current.value) !== ownValue(info, stored.value) || top(current.value) !== top(stored.value))
+  const own = ownValue(info, current.value)
+  return admin.value && (own !== ownValue(info, stored.value) || (own === 'realm' && top(current.value) !== top(stored.value)))
 }
 
 function moved(info: FeatureInfo) {
@@ -114,6 +115,12 @@ function moved(info: FeatureInfo) {
 }
 
 const inspected = computed(() => (inspecting.value ? nodes.cells(inspecting.value.node) : []))
+// While a realm admin's draft changes it: what holds for the group once the draft is saved.
+const afterSaving = computed(() => {
+  if (!inspecting.value || !admin.value || !draft.value) return ''
+  const after = groupSentence(cellsOf(inspecting.value, current.value))
+  return after === groupSentence(cellsOf(inspecting.value, stored.value)) ? '' : after
+})
 // A setting of the realm or the group decides somewhere: name who can change it.
 const decidedByPolicy = computed(() => inspected.value.some((cell) => cell?.state === 'off' && ['realm', 'group', 'default', 'dependency'].includes(cell.reason)))
 const pendingCount = computed(() => changed.value.length)
@@ -147,8 +154,8 @@ function confirmDiscard() {
     <section v-else aria-labelledby="group-features-heading">
       <SectionHeading id="group-features-heading" title="Features" :icon="SlidersHorizontal" :level="3">
         <template v-if="admin" #actions>
-          <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
-          <Button size="sm" @click="saver?.openReview()">Save</Button>
+          <Button v-if="draft" size="sm" variant="outline" @click="discarding = true"><Trash2 class="size-3.5" /> Discard</Button>
+          <Button size="sm" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
         </template>
       </SectionHeading>
       <div class="surface">
@@ -196,6 +203,7 @@ function confirmDiscard() {
           <div>
             <p class="text-xs font-semibold text-muted-foreground">In effect for {{ groupName }}</p>
             <p class="mt-1 font-medium text-foreground">{{ groupSentence(inspected) }}.</p>
+            <p v-if="afterSaving" class="text-xs text-muted-foreground">After saving: {{ afterSaving }}.</p>
           </div>
           <div class="border-t border-border-subtle pt-3">
             <p class="text-xs font-semibold text-muted-foreground">Each node</p>
