@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Listing from '@/lib/automations/listing'
 import * as Starting from '@/lib/automations/starting'
 import * as States from '@/lib/automations/states'
+import * as StateBadge from '@/lib/stateBadge'
 import * as Words from '@/lib/automations/words'
 import * as Tes from '@/lib/tes'
 import * as Terms from '@/lib/terms'
@@ -141,6 +142,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/lib/automations/listing': Listing,
   '@/lib/automations/starting': Starting,
   '@/lib/automations/states': States,
+  '@/lib/stateBadge': StateBadge,
   '@/lib/automations/words': Words,
 })
 

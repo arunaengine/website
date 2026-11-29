@@ -28,6 +28,7 @@ import Pagination from '@/components/ui/Pagination.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import { stateTone } from '@/lib/stateBadge'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
@@ -52,7 +53,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
-import { ChevronDown, Download, Ellipsis } from '@lucide/vue'
+import { ChevronDown, CircleCheck, Download, Ellipsis } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -295,7 +296,8 @@ async function publish() {
 
         <section class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-sm" aria-label="Summary">
           <span class="flex items-center gap-2">
-            <StatusPill :state="runStateLabel(state)" />
+            <StatusPill v-if="stateTone(state ?? '') === 'done'" :state="runStateLabel(state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+            <StatusPill v-else :state="runStateLabel(state)" />
             <span v-if="active && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
           </span>
           <span class="flex items-center gap-1.5">
@@ -378,7 +380,10 @@ async function publish() {
                           {{ task.step }}<template v-if="task.index !== null && task.index !== undefined"> #{{ task.index + 1 }}</template>
                         </button>
                       </td>
-                      <td class="whitespace-nowrap"><StatusPill :state="runStateLabel(task.state)" /></td>
+                      <td class="whitespace-nowrap">
+                        <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                        <StatusPill v-else :state="runStateLabel(task.state)" />
+                      </td>
                       <td class="hidden whitespace-nowrap md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ task.started_at ? relativeTime(task.started_at) : '-' }}</td>
                       <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>

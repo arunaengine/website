@@ -6,6 +6,7 @@ import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes,
 import type { WorkflowGraph, WorkflowRunSnapshot, WorkflowStepSummary } from '@/lib/api/workflows'
 import * as RunState from '@/lib/workflows/runState'
 import * as Utils from '@/lib/utils'
+import * as StateBadge from '@/lib/stateBadge'
 import * as FormatCount from '@/lib/formatCount'
 
 const NodeData = await import('./nodeData')
@@ -108,6 +109,8 @@ const TaskDialog = compileClientComponent(new URL('./WorkflowTaskDialog.vue', im
   ]),
   '@/lib/api': { apiErrorMessage: (cause: unknown) => String(cause) },
   '@/lib/workflows/runState': RunState,
+  '@/lib/stateBadge': StateBadge,
+  '@lucide/vue': icons,
   '@/lib/utils': Utils,
 })
 
@@ -205,6 +208,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/lib/crate/dataIdentity': await import('@/lib/crate/dataIdentity'),
   '@/lib/formatCount': FormatCount,
   '@/lib/workflows/runState': RunState,
+  '@/lib/stateBadge': StateBadge,
   '@/lib/utils': Utils,
   '@lucide/vue': icons,
 })

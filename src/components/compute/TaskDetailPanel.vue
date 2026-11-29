@@ -64,7 +64,7 @@ import {
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { objectHref } from '@/lib/assistant/objectLinks'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { errorMessage, formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, formatResourceGb, relativeTime, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
 import {
   Activity,
   ArrowLeftRight,
@@ -277,8 +277,8 @@ const resourceSummary = computed(() => {
   if (!r) return ''
   const parts: string[] = []
   if (r.cpu_cores != null) parts.push(`${r.cpu_cores} core${r.cpu_cores === 1 ? '' : 's'}`)
-  if (r.ram_gb != null) parts.push(`${formatResourceGb(r.ram_gb)} RAM`)
-  if (r.disk_gb != null) parts.push(`${formatResourceGb(r.disk_gb)} disk`)
+  if (r.ram_gb != null) parts.push(`${formatBytes(r.ram_gb * 1e9)} RAM`)
+  if (r.disk_gb != null) parts.push(`${formatBytes(r.disk_gb * 1e9)} disk`)
   if (r.preemptible) parts.push('preemptible')
   return parts.join(', ')
 })
@@ -378,7 +378,7 @@ const failed = computed(() => task.value?.state === 'EXECUTOR_ERROR' || task.val
 const runNode = computed(() => nativeFamily.value?.placement?.target_node_id ?? nodeConstraint.value)
 const resourceShort = computed(() => {
   const r = task.value?.resources
-  const parts = [r?.cpu_cores != null ? `${r.cpu_cores}\u00a0CPU` : '', r?.ram_gb != null ? formatResourceGb(r.ram_gb) : '']
+  const parts = [r?.cpu_cores != null ? `${r.cpu_cores}\u00a0CPU` : '', r?.ram_gb != null ? formatBytes(r.ram_gb * 1e9) : '']
   return parts.filter(Boolean).join(', ')
 })
 function when(iso: string | undefined): string {

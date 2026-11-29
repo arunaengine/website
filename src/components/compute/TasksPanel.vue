@@ -13,6 +13,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import { stateTone } from '@/lib/stateBadge'
 import ListShell from '@/components/ui/ListShell.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -26,7 +27,7 @@ import { useNow } from '@/composables/useNow'
 import { useRefresh } from '@/composables/useRefresh'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { errorMessage, formatDateTime, formatDuration, formatResourceGb, relativeTime, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBytes, formatDateTime, formatDuration, relativeTime, truncateMiddle } from '@/lib/utils'
 import { follow, onWake } from '@/lib/poll'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { sessionRuntimeById } from '@/lib/notebook/runtimes'
@@ -56,7 +57,7 @@ import {
   type TesState,
   type TesTask,
 } from '@/lib/tes'
-import { Activity, ChevronRight, CircleCheck, FileText, Gauge, GitBranch, Hourglass, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Users, Workflow } from '@lucide/vue'
+import { Activity, ChevronRight, CircleCheck, FileText, Gauge, GitBranch, Hourglass, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Workflow } from '@lucide/vue'
 
 // Run list section of the unified Compute view. ComputeView gates the feature
 // flag and sign-in, but the panel tracks the session itself so a late or lost
@@ -475,8 +476,8 @@ function taskResources(task: TesTask): string {
   if (!r) return ''
   const parts: string[] = []
   if (r.cpu_cores != null) parts.push(`${r.cpu_cores}\u00a0CPU`)
-  if (r.ram_gb != null) parts.push(formatResourceGb(r.ram_gb))
-  if (r.disk_gb != null) parts.push(`${formatResourceGb(r.disk_gb)} disk`)
+  if (r.ram_gb != null) parts.push(formatBytes(r.ram_gb * 1e9))
+  if (r.disk_gb != null) parts.push(`${formatBytes(r.disk_gb * 1e9)} disk`)
   return parts.join(', ')
 }
 
@@ -931,21 +932,15 @@ onUnmounted(() => {
                 <StatusPill v-else :state="stateLabel(task)" />
               </td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">
-                <span v-if="isLocalRun(task.tags)" class="inline-flex items-center gap-1.5">
-                  <Laptop class="h-3.5 w-3.5 text-muted-foreground" /> This computer
-                </span>
-                <span v-else class="inline-flex items-center gap-1.5">
-                  <Server class="h-3.5 w-3.5 text-muted-foreground" /> Realm
-                </span>
+                <span v-if="isLocalRun(task.tags)">This computer</span>
+                <span v-else>Realm</span>
               </td>
               <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">
-                <RouterLink v-if="nodeOf(task)" :to="{ name: 'node', params: { nodeId: nodeOf(task)! } }" class="inline-flex items-center gap-1.5 hover:underline" @click.stop>
-                  <Server class="h-3.5 w-3.5 text-muted-foreground" />{{ displayName(nodeOf(task)) }}
-                </RouterLink>
+                <RouterLink v-if="nodeOf(task)" :to="{ name: 'node', params: { nodeId: nodeOf(task)! } }" class="hover:underline" @click.stop>{{ displayName(nodeOf(task)) }}</RouterLink>
               </td>
               <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">
-                <RouterLink v-if="taskGroup(task)" :to="{ name: 'group', params: { id: taskGroup(task)!.id } }" class="inline-flex items-center gap-1.5 hover:underline" @click.stop>
-                  <Users class="h-3.5 w-3.5 text-muted-foreground" /><span :class="taskGroup(task)!.mono ? 'font-mono text-xs' : ''">{{ taskGroup(task)!.text }}</span>
+                <RouterLink v-if="taskGroup(task)" :to="{ name: 'group', params: { id: taskGroup(task)!.id } }" class="hover:underline" @click.stop>
+                  <span :class="taskGroup(task)!.mono ? 'font-mono text-xs' : ''">{{ taskGroup(task)!.text }}</span>
                 </RouterLink>
               </td>
               <td class="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground lg:table-cell" :title="resourcesHint(task)">
@@ -975,7 +970,10 @@ onUnmounted(() => {
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
                 <span class="mt-1 block truncate text-xs text-muted-foreground">{{ KIND_META.workflow.label }}, version {{ run.version }}</span>
               </td>
-              <td class="whitespace-nowrap"><StatusPill :state="runStateLabel(run.state)" /></td>
+              <td class="whitespace-nowrap">
+                <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-else :state="runStateLabel(run.state)" />
+              </td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
               <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
               <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
