@@ -1,7 +1,7 @@
 // Checks the workflow registry and tool catalog of the simulated node through `handle`.
 import { describe, expect, it } from 'vitest'
 import type { WorkflowSummary } from '../../src/lib/api/workflows'
-import { answer, clockedSimulation, groupId, post, tokenOf } from './testing'
+import { answer, call, clockedSimulation, groupId, post, tokenOf } from './testing'
 
 const UWE = `uwe_version: "1"
 name: trim-only
@@ -142,5 +142,24 @@ describe('tool catalog', () => {
     const extracted = await answer<{ tools: Array<{ tool_id: string; group_id: string }> }>(sim, '/compute/tools/extract', { token, ...post({ group_id: group, save: true, source: { workflow: { workflow_id: items[0]!.workflow_id, version: '1' } } }) })
     expect(extracted.body.tools.map((tool) => tool.tool_id)).toEqual(['fastp', 'star_align', 'featurecounts'])
     expect((await answer(sim, '/compute/tools/star_align/versions/1', { token })).body).toMatchObject({ group_id: group, language: 'nextflow' })
+  })
+})
+
+describe('the request body limit', () => {
+  it('refuses a create and a check above 1 MiB with 413 before reading them, as the node does', async () => {
+    const { sim } = clockedSimulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const files = [{ path: 'main.nf', content: 'workflow {}\n' }, { path: 'assets/big.txt', content: 'x'.repeat(1024 * 1024) }]
+    const group = groupId(sim, 'Plant genomics')
+    for (const [path, body] of [
+      ['/compute/workflows', { group_id: group, name: 'Big', language: 'nextflow', upload: { files, entrypoint: 'main.nf' } }],
+      ['/compute/workflows/validate', { group_id: group, language: 'nextflow', files, entrypoint: 'main.nf' }],
+    ] as const) {
+      const response = await call(sim, path, { token, ...post(body) })
+      expect(response.status).toBe(413)
+      expect(await response.text()).toBe('Failed to buffer the request body: length limit exceeded')
+    }
+    const small = await answer(sim, '/compute/workflows', { token, ...post({ group_id: group, name: 'Small', language: 'nextflow', upload: { files: files.slice(0, 1), entrypoint: 'main.nf' } }) })
+    expect(small.status).toBe(201)
   })
 })

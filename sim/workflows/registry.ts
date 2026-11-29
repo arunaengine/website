@@ -10,6 +10,10 @@ import { checkValues, inspectComposed, inspectFiles } from './check'
 import { inspectSource, readSource, type SourceBody } from './sources'
 import { canRead, canWrite, cursorPage, digestOf, requireUlid, versionOf, visibleWorkflow, workflowArea, type VersionEntry, type WorkflowEntry } from './store'
 
+// MAX_BODY_SIZE of the node (aruna-core listener.rs): its REST body limit unless the operator sets
+// MAX_HTTP_BODY_SIZE. Axum refuses a longer body with 413 and plain text before the handler runs.
+const BODY_LIMIT = 1024 * 1024
+
 export const registryRoutes: Record<string, Handler> = {
   'GET /compute/workflows': listWorkflows,
   'POST /compute/workflows': createWorkflow,
@@ -147,7 +151,8 @@ export function addWorkflow(context: Context, person: Person, body: { group_id: 
 
 async function createWorkflow(context: Context): Promise<Response> {
   const person = signedIn(context)
-  const body = await readJson<Parameters<typeof addWorkflow>[2]>(context)
+  const body = await readLimited<Parameters<typeof addWorkflow>[2]>(context)
+  if (body instanceof Response) return body
   const { workflow, version } = addWorkflow(context, person, body)
   workflowArea(context.state).workflows.push(workflow)
   context.state.changed()
@@ -207,7 +212,8 @@ function deleteWorkflow(context: Context): Response {
 
 async function validateWorkflow(context: Context): Promise<Response> {
   const person = signedIn(context)
-  const body = await readJson<ValidateRequest>(context)
+  const body = await readLimited<ValidateRequest>(context)
+  if (body instanceof Response) return body
   if (!WORKFLOW_LANGUAGES.some((entry) => entry.value === body.language)) refuse(400, 'name the language of the workflow')
   if (body.group_id) {
     requireUlid(body.group_id, 'group_id')
@@ -226,4 +232,14 @@ async function validateWorkflow(context: Context): Promise<Response> {
   if (!files.some((file) => file.path === entrypoint)) refuse(400, `the entry file ${entrypoint} is not among the files`)
   const inspection = inspectFiles(body.language, files, entrypoint, '1')
   return json({ check: inspection.check, graph: inspection.graph, wir: null })
+}
+
+async function readLimited<T>(context: Context): Promise<T | Response> {
+  const bytes = await context.request.arrayBuffer()
+  if (bytes.byteLength > BODY_LIMIT) return new Response('Failed to buffer the request body: length limit exceeded', { status: 413, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes)) as T
+  } catch {
+    return refuse(400, 'Bad request')
+  }
 }
