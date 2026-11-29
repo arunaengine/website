@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Mount as folder": a bucket or folder on the person's computer or for Jupyter, over SMB or NFS of
-// the node that holds the bucket. SMB needs nothing from Aruna but a key; NFS binds an enrolled
-// computer through a key. Every call goes to the bucket's node.
+// the node that holds the bucket, or with aruna-cli over its HTTPS tunnel. Direct SMB needs only a
+// key; NFS binds an enrolled computer through a key. Every call goes to the bucket's node.
 import { computed, ref, watch } from 'vue'
 import { ArchiveRestore, ChevronRight, HardDrive, Plus, RotateCw } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -22,13 +22,14 @@ import EnrollDialog from '@/components/mounts/EnrollDialog.vue'
 import JupyterSteps from '@/components/mounts/JupyterSteps.vue'
 import MountStep from '@/components/mounts/MountStep.vue'
 import NfsSteps from '@/components/mounts/NfsSteps.vue'
+import TunnelSteps from '@/components/mounts/TunnelSteps.vue'
 import { useListNodes } from '@/components/settings/nodeLists'
 import { useAllBuckets } from '@/composables/useAllBuckets'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
-import { ApiError, createMount, getBucketDistribution, listHosts, listMounts, readAll, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
+import { ApiError, createMount, getBucketDistribution, listHosts, listMounts, readAll, smbTunnelEnabled, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
 import { createDeviceCredential, listDeviceCredentials } from '@/lib/deviceApi'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { smbLines, type System } from '@/lib/mounts/commands'
@@ -45,6 +46,7 @@ import {
   serverName,
   splitNetworks,
   startPlace,
+  tunnelAddress,
   wayOf,
   type MountTarget,
   type Place,
@@ -97,6 +99,12 @@ const place = ref<Place>('windows')
 watch(place, (value) => rememberPlace(storage, value))
 const system = computed<System | null>(() => (place.value === 'jupyter' ? null : place.value))
 const way = computed(() => (system.value ? wayOf(system.value) : null))
+// aruna-cli works from any network, so it comes first where the node takes the tunnel.
+const tunnel = ref(false)
+const method = ref<'tunnel' | 'direct'>('tunnel')
+const cliApi = computed(() => (node.value ? tunnelAddress(node.value.client.baseUrl ?? '', window.location.origin) : null))
+const viaTunnel = computed(() => Boolean(tunnel.value && cliApi.value && method.value === 'tunnel'))
+const methods = computed(() => [{ value: 'tunnel', label: 'aruna-cli over HTTPS' }, { value: 'direct', label: way.value === 'smb' ? 'Direct SMB' : 'Direct NFS' }])
 
 // The keys and computers of the bucket's node, read for each opening and bucket.
 const keys = ref<S3CredentialSummary[] | null>(null)
@@ -109,6 +117,7 @@ async function load(): Promise<void> {
   hosts.value = null
   loadError.value = null
   spread.value = false
+  tunnel.value = false
   const at = node.value
   if (!props.open || !target.value || why.value || !at) return
   try {
@@ -118,11 +127,14 @@ async function load(): Promise<void> {
     )
     if (mine !== reads) return
     if (distributed) return void (spread.value = true)
-    const [keyList, hostList] = await Promise.all([
+    const [keyList, hostList, tunnelOn] = await Promise.all([
       listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token }),
       readAll((cursor) => listHosts(at.client, cursor)),
+      // An unanswered probe leaves the tunnel out; the direct ways stay.
+      smbTunnelEnabled(at.client).catch(() => false),
     ])
     if (mine !== reads) return
+    tunnel.value = tunnelOn
     keys.value = bucketKeys(keyList, target.value.groupId, Date.now())
     hosts.value = hostList.filter((host) => !host.revoked_at_ms)
     if (!keys.value.some((key) => key.access_key_id === keyId.value)) keyId.value = keys.value[0]?.access_key_id ?? ''
@@ -138,6 +150,8 @@ const key = computed(() => keys.value?.find((entry) => entry.access_key_id === k
 const access = computed(() => mountAccess(groupWrites.value, groupName.value, key.value))
 const wantReadOnly = ref(false)
 const readOnly = computed(() => access.value.readOnly || wantReadOnly.value)
+// The CLI mints its own temporary key, so only the rights of the person in the group count.
+const tunnelAccess = computed(() => mountAccess(groupWrites.value, groupName.value, null))
 const more = ref(false)
 const networks = ref('')
 const uid = ref('1000')
@@ -181,6 +195,7 @@ watch(
       networks.value = ''
       mode.value = ''
       wantReadOnly.value = false
+      method.value = 'tunnel'
     }
     if (!open) fresh.value = null
     created.value = null
@@ -272,7 +287,7 @@ const hostOptions = computed(() =>
     label: `${host.allowed_networks.join(', ') || 'No network'}${host.worker_pool ? ', worker pool' : ''}, enrolled ${formatDate(new Date(host.created_at_ms))}, ID ${truncateMiddle(host.host_id, 6, 4)}`,
   })),
 )
-const canCreate = computed(() => way.value === 'nfs' && !created.value && !unconfirmed.value && Boolean(keyId.value && hostId.value) && !why.value)
+const canCreate = computed(() => way.value === 'nfs' && !viaTunnel.value && !created.value && !unconfirmed.value && Boolean(keyId.value && hostId.value) && !why.value)
 const userId = computed(() => currentUser.value?.id ?? '')
 </script>
 
@@ -321,13 +336,41 @@ const userId = computed(() => currentUser.value?.id ?? '')
             <template v-if="way === 'smb' || way === 'nfs'">
               <div class="space-y-1">
                 <p class="text-xs font-medium text-foreground">Way to connect</p>
-                <p class="text-sm text-foreground">{{ way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
+                <OptionToggle v-if="tunnel && cliApi" v-model="method" :options="methods" aria-label="Way to connect" />
+                <p v-else class="text-sm text-foreground">{{ way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
                 <p class="text-xs text-muted-foreground">
-                  {{ way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
+                  {{ viaTunnel ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
                 </p>
               </div>
 
-              <div class="space-y-1">
+              <template v-if="viaTunnel && system && cliApi">
+                <div class="space-y-1.5">
+                  <p class="text-xs font-medium text-foreground">Access</p>
+                  <template v-if="tunnelAccess.readOnly">
+                    <p class="text-sm text-foreground">Read only</p>
+                    <p class="text-xs text-muted-foreground">{{ tunnelAccess.reason }}</p>
+                  </template>
+                  <OptionToggle
+                    v-else
+                    :model-value="wantReadOnly ? 'read' : 'write'"
+                    :options="[{ value: 'write', label: 'Read and write' }, { value: 'read', label: 'Read only' }]"
+                    aria-label="Access"
+                    @update:model-value="(value: string) => (wantReadOnly = value === 'read')"
+                  />
+                </div>
+                <TunnelSteps
+                  v-model:key-id="keyId"
+                  :system="system"
+                  :api="cliApi"
+                  :node-id="node?.nodeId ?? ''"
+                  :bucket="target.bucket"
+                  :prefix="target.prefix"
+                  :read-only="tunnelAccess.readOnly || wantReadOnly"
+                  :key-options="keyOptions"
+                />
+              </template>
+
+              <div v-if="!viaTunnel" class="space-y-1">
                 <p class="text-xs font-medium text-foreground">S3 key</p>
                 <p v-if="!keys && !loadError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
                 <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
@@ -345,7 +388,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 </p>
               </div>
 
-              <Notice v-if="fresh" tone="success">
+              <Notice v-if="fresh && !viaTunnel" tone="success">
                 <p class="font-medium">Your new key is ready. Copy the secret now. It is not shown again.</p>
                 <div class="mt-2 grid gap-2 sm:grid-cols-2">
                   <div class="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
@@ -360,7 +403,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
               </Notice>
 
               <!-- SMB: the rights of the key decide; a person who may only read gets read-only files. -->
-              <template v-if="way === 'smb' && smb">
+              <template v-if="way === 'smb' && smb && !viaTunnel">
                 <div class="space-y-1">
                   <p class="text-xs font-medium text-foreground">Access</p>
                   <p class="text-sm text-foreground">{{ access.readOnly ? 'Read only' : 'Read and write' }}</p>
@@ -396,7 +439,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
               </template>
 
               <!-- Linux: NFS binds an enrolled computer of this node through the key. -->
-              <template v-if="way === 'nfs'">
+              <template v-if="way === 'nfs' && !viaTunnel">
                 <template v-if="!created">
                   <div class="space-y-1">
                     <p class="text-xs font-medium text-foreground">Enrolled computer</p>

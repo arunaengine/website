@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
-import { createMount, discardRetained, listRetained, publishRetained, readAll, revokeHost } from './mounts'
+import { createMount, discardRetained, listRetained, publishRetained, readAll, revokeHost, smbTunnelEnabled } from './mounts'
 
 const NODE = { baseUrl: 'https://node-b.test/api/v1', token: 'bearer-1' }
 
@@ -64,6 +64,16 @@ describe('file server client', () => {
     const refused = await createMount(request, NODE).catch((error: unknown) => error)
     expect(refused).toMatchObject({ status: 422, code: 'distributed_bucket' })
     expect(calls).toHaveLength(1)
+  })
+
+  it('asks the node passed in whether it takes the SMB tunnel, and keeps an unknown answer unknown', async () => {
+    const calls = stubFetch([empty, json({ error: 'SMB WebSocket tunnel is not enabled on this node' }, 503), json({ error: 'not found' }, 404), json({ error: 'boom' }, 500)])
+    expect(await smbTunnelEnabled(NODE)).toBe(true)
+    expect(calls[0]).toMatchObject({ method: 'HEAD' })
+    expect(calls[0]!.url.href).toBe('https://node-b.test/api/v1/data/vfs/smb/tunnel')
+    expect(await smbTunnelEnabled(NODE)).toBe(false)
+    expect(await smbTunnelEnabled(NODE)).toBe(false)
+    await expect(smbTunnelEnabled(NODE)).rejects.toBeInstanceOf(ApiError)
   })
 
   it('revokes a computer on the node passed in', async () => {

@@ -75,6 +75,17 @@ export function serverName(apiBase: string, origin: string): string {
   }
 }
 
+/** The node's REST address for aruna-cli, or null when the CLI refuses it: plain HTTP only on loopback. */
+export function tunnelAddress(apiBase: string, origin: string): string | null {
+  try {
+    const url = new URL(apiBase, origin)
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname.toLowerCase()) || /^127\./.test(url.hostname)
+    return url.protocol === 'https:' || (url.protocol === 'http:' && loopback) ? url.href.replace(/\/+$/, '') : null
+  } catch {
+    return null
+  }
+}
+
 /** A key that names only read restrictions may only read; one without restrictions has the group's rights. */
 export function keyWrites(key: Pick<S3CredentialSummary, 'path_restrictions'>): boolean {
   return !key.path_restrictions.length || key.path_restrictions.some((rule) => rule.permission.toLowerCase() === 'write')

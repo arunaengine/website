@@ -1,7 +1,7 @@
 // --- The node's NFS file server (frontends/api/src/routes/storage/nfs.rs) ---
 // Enrolled computers and mounts belong to the caller and to the node that keeps them; retained
 // writes belong to a bucket of that node. Every call goes to the node passed in `client`.
-import { apiRequest, type ApiClientOptions } from './client'
+import { ApiError, apiRequest, type ApiClientOptions } from './client'
 
 export interface NfsHost {
   host_id: string
@@ -134,6 +134,17 @@ export function createMount(request: MountCreate, client: ApiClientOptions): Pro
 
 export function deleteMount(mountId: string, client: ApiClientOptions): Promise<void> {
   return apiRequest<void>(`/data/nfs/mounts/${encodeURIComponent(mountId)}`, { method: 'DELETE' }, client)
+}
+
+/** Whether the node takes SMB over its HTTPS tunnel (vfs_tunnel.rs); 503 means off, 404 an older node. */
+export async function smbTunnelEnabled(client: ApiClientOptions, signal?: AbortSignal): Promise<boolean> {
+  try {
+    await apiRequest<void>('/data/vfs/smb/tunnel', { method: 'HEAD', signal }, client)
+    return true
+  } catch (cause) {
+    if (cause instanceof ApiError && (cause.status === 503 || cause.status === 404)) return false
+    throw cause
+  }
 }
 
 /** Needs one of the caller's own keys of this node that may copy in the bucket. */

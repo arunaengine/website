@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enrollLines, hubVolume, mountFolder, nfsLines, notebookCell, smbLines } from './commands'
+import { enrollLines, hubVolume, mountFolder, nfsLines, notebookCell, smbLines, tunnelLines } from './commands'
 
 describe('mount lines', () => {
   it('mounts the export of a mount id with mutual TLS', () => {
@@ -16,6 +16,29 @@ describe('mount lines', () => {
     const mac = smbLines('mac', 'node.example', 'plant-raw', 'AK1', null)
     expect(mac.address).toBe('smb://node.example/plant-raw')
     expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw ~/plant-raw')
+  })
+
+  it('mounts with aruna-cli on the node that holds the bucket, read only when asked', () => {
+    const linux = tunnelLines('linux', 'https://node-b.example/api/v1', 'n2', 'plant-raw', '/reads/2026/', true)
+    expect(linux.login).toBe('aruna-cli login --api https://node-b.example/api/v1')
+    expect(linux.mount).toBe('aruna-cli mount plant-raw/reads/2026 --node n2 --read-only')
+    expect(linux.manual).toBeNull()
+    expect(tunnelLines('mac', 'https://node-b.example/api/v1', '', 'plant-raw', null, false).mount).toBe('aruna-cli mount plant-raw')
+    expect(tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', "it's raw", false).mount).toBe("aruna-cli mount 'plant-raw/it''s raw' --node n2")
+    expect(tunnelLines('mac', 'https://node-b.example/api/v1', 'n2', 'plant-raw', "it's raw", false).mount).toBe("aruna-cli mount 'plant-raw/it'\\''s raw' --node n2")
+  })
+
+  it('starts only the tunnel with a long-lived key and asks for its secret instead of writing it', () => {
+    const mac = tunnelLines('mac', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, false, 'AK1').manual!
+    expect(mac.split('\n')).toEqual([
+      'export ARUNA_MOUNT_ACCESS_KEY=AK1',
+      'read -rs ARUNA_MOUNT_SECRET_KEY && export ARUNA_MOUNT_SECRET_KEY',
+      'aruna-cli mount plant-raw --node n2 --no-mount',
+    ])
+    const windows = tunnelLines('windows', 'https://node-b.example/api/v1', 'n2', 'plant-raw', null, true, 'AK1').manual!
+    expect(windows).toContain("$env:ARUNA_MOUNT_ACCESS_KEY = AK1")
+    expect(windows).toContain("Read-Host -AsSecureString 'Secret'")
+    expect(windows.split('\n').at(-1)).toBe('aruna-cli mount plant-raw --node n2 --read-only --driver smb --no-mount')
   })
 
   it('signs the enrollment text of the signed-in person', () => {

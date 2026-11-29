@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type S3CredentialSummary } from '@/lib/api'
-import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, keyText, mountAccess, parseMode, refusal, rememberPlace, startPlace } from './rules'
+import { badNetwork, blocker, bucketKeys, discardEach, guessSystem, keyText, mountAccess, parseMode, refusal, rememberPlace, startPlace, tunnelAddress } from './rules'
 
 const key = (change: Partial<S3CredentialSummary> = {}): S3CredentialSummary => ({
   access_key_id: 'AK1',
@@ -49,6 +49,14 @@ describe('mount rules', () => {
     const now = Date.parse('2026-11-29T00:00:00Z')
     const keys = [key(), key({ access_key_id: 'AK2', status: 'revoked' }), key({ access_key_id: 'AK3', group_id: 'G2' }), key({ access_key_id: 'AK4', expires_at: '2026-11-01T00:00:00Z' })]
     expect(bucketKeys(keys, 'G1', now).map((entry) => entry.access_key_id)).toEqual(['AK1'])
+  })
+
+  it('gives aruna-cli the full HTTPS address of the node and leaves out one it would refuse', () => {
+    expect(tunnelAddress('/api/v1', 'https://portal.example')).toBe('https://portal.example/api/v1')
+    expect(tunnelAddress('https://node-b.example/api/v1/', 'https://portal.example')).toBe('https://node-b.example/api/v1')
+    expect(tunnelAddress('http://node-b.example/api/v1', 'https://portal.example')).toBeNull()
+    expect(tunnelAddress('/api/v1', 'http://localhost:5173')).toBe('http://localhost:5173/api/v1')
+    expect(tunnelAddress('http://127.0.0.1:8080/api/v1', 'https://portal.example')).toBe('http://127.0.0.1:8080/api/v1')
   })
 
   it('says why no file server serves a bucket', () => {
