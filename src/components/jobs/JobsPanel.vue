@@ -24,6 +24,7 @@ import {
   type JobState,
   type JobStatusResponse,
 } from '@/lib/jobs'
+import { formatCount } from '@/lib/formatCount'
 import { STATE_WORDS } from '@/lib/terms'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { ChevronRight, ListTodo } from '@lucide/vue'
@@ -49,7 +50,7 @@ function openJob(job: JobStatusResponse) {
 }
 function closeJob() {
   if (props.inPlace) void router.push({ query: { ...route.query, job: undefined } })
-  else void router.push({ name: 'compute', query: { tab: 'jobs' } })
+  else void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-jobs' })
 }
 
 // Each node lists only the jobs it runs, such as the imports of the buckets it holds.
@@ -66,12 +67,15 @@ const {
   listError,
   hasMore,
   remoteFailed,
+  failedBases,
   loadingMore,
   moreError,
   lastPollError,
 } = list
 
 const jobs = computed(() => (props.runs ? listed.value : listed.value.filter((job) => job.kind !== 'execution')))
+// The nodes that did not answer, by name; a count stays for those missed on a later page.
+const unanswered = computed(() => failedBases.value.map((base) => realmNodes.value.find((node) => node.apiBase === base)?.name ?? realmNodes.value.find((node) => node.apiBase === base)?.label ?? 'A node'))
 
 // Grouped state chips over the loaded list (the tasks-panel treatment).
 type StateGroup = 'all' | 'active' | 'done' | 'failed' | 'cancelled' | 'unknown'
@@ -103,11 +107,12 @@ const emptyGroupLabel = computed(() => {
   return group === 'all' ? '' : `${GROUP_LABELS[group].toLowerCase()} `
 })
 const chipOptions = computed(() => [
-  { value: 'all', label: 'All', count: jobs.value.length },
+  // While a node does not answer, a count would be too low, so the chips show none.
+  { value: 'all', label: 'All', count: remoteFailed.value ? undefined : jobs.value.length },
   ...(Object.keys(GROUP_LABELS) as Array<Exclude<StateGroup, 'all'>>).map((group) => ({
     value: group,
     label: GROUP_LABELS[group],
-    count: jobs.value.filter((job) => inGroup(job, group)).length,
+    count: remoteFailed.value ? undefined : jobs.value.filter((job) => inGroup(job, group)).length,
   })),
 ])
 
@@ -139,7 +144,8 @@ onMounted(() => void list.load())
     </p>
 
     <Notice v-if="painted && listState === 'ready' && remoteFailed" tone="warning">
-      {{ remoteFailed }} {{ remoteFailed === 1 ? 'node' : 'nodes' }} did not answer, so their system jobs are missing.
+      <template v-if="unanswered.length === remoteFailed">{{ unanswered.join(', ') }} did not answer, so {{ unanswered.length === 1 ? 'its' : 'their' }} system jobs are missing.</template>
+      <template v-else>{{ remoteFailed }} {{ remoteFailed === 1 ? 'node' : 'nodes' }} did not answer, so their system jobs are missing.</template>
       <button type="button" class="text-primary hover:underline" @click="reload">Retry</button>
     </Notice>
     <ListSkeleton v-if="!painted" header :rows="5" label="Loading system jobs" />
@@ -160,8 +166,9 @@ onMounted(() => void list.load())
       title="Sign in to see the system jobs a node runs for your account."
     />
 
+    <!-- With no job read and a node that did not answer, the notice above says all that is known. -->
     <ListShell
-      v-else
+      v-else-if="!(remoteFailed && shellState === 'empty')"
       :state="shellState"
       :error="listError || 'The system jobs could not be listed.'"
       :empty-title="remoteFailed ? 'No system jobs found' : 'No system jobs yet'"
@@ -239,9 +246,10 @@ onMounted(() => void list.load())
         </tbody>
       </table>
 
-      <template v-if="hasMore || moreError" #footer>
+      <template v-if="hasMore || moreError || remoteFailed" #footer>
         <div class="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" :disabled="loadingMore" :aria-busy="loadingMore" @click="list.loadMore()">
+          <span v-if="remoteFailed" class="text-xs tabular-nums text-muted-foreground" data-jobs-count>{{ formatCount(visibleJobs.length) }} of an unknown number of system jobs</span>
+          <Button v-if="hasMore || moreError" variant="ghost" size="sm" :disabled="loadingMore" :aria-busy="loadingMore" @click="list.loadMore()">
             <Spinner v-if="loadingMore" label="Loading more system jobs" class="text-current" /> Load more
           </Button>
           <span v-if="moreError" class="text-xs text-destructive">{{ moreError }}</span>

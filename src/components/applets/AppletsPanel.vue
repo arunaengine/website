@@ -153,7 +153,7 @@ async function changeRow(applet: Applet, what: RowChange) {
           <FilterChips :model-value="chip" :options="chipOptions" aria-label="Filter applets by state" data-applets-chips @update:model-value="(value: string) => (chip = value as ListChip)" />
         </div>
       </template>
-      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No applet matches these filters.">
+      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" :title="complete ? 'No applet matches these filters.' : 'No applet that could be read matches these filters.'">
         <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
       </EmptyState>
       <div v-else class="overflow-x-auto">
@@ -205,7 +205,7 @@ async function changeRow(applet: Applet, what: RowChange) {
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
           <ListPager v-if="filtered.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="filtered.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
-          <span v-else data-applets-count>{{ formatCount(filtered.length) }} of {{ complete ? formatCount(hosted.items.value.length) : 'an unknown number of' }} {{ hosted.items.value.length === 1 ? 'applet' : 'applets' }}</span>
+          <span v-else data-applets-count>{{ formatCount(filtered.length) }} of {{ complete ? formatCount(hosted.items.value.length) : 'an unknown number of' }} {{ complete && hosted.items.value.length === 1 ? 'applet' : 'applets' }}</span>
         </div>
       </template>
     </ListShell>

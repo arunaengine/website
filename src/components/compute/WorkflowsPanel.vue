@@ -97,7 +97,7 @@ const matching = computed(() => {
     && (!words || searchText(row).includes(words)))
 })
 const chipOptions = computed(() => [
-  { value: '', label: 'All', count: matching.value.length },
+  { value: '', label: 'All', count: complete.value ? matching.value.length : undefined },
   // While a host node does not answer, a count would be too low, so the state chips show none.
   ...LIST_STATES.map((entry) => ({ value: entry.value, label: entry.label, count: complete.value ? matching.value.filter((row) => row.state === entry.value).length : undefined })),
 ])

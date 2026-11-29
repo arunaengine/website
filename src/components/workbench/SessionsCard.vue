@@ -142,7 +142,9 @@ onUnmounted(() => {
     </Notice>
     <Notice v-if="said" tone="success" role="status" data-sessions-said>{{ said }}</Notice>
 
+    <!-- With no row read and a node that did not answer, the notice above says all that is known. -->
     <ListShell
+      v-if="!(tasks.loaded.value && tasks.failed.value.length && !rows.length)"
       :state="shellState"
       :error="`Notebook sessions on ${tasks.failed.value.map((node) => node.name).join(', ')} could not be read. They are not known right now.`"
       empty-title="No notebook sessions"
