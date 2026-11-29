@@ -32,7 +32,7 @@ describe('features the node checks', () => {
 
   it('turns automatic starts off with workflows, and the save names workflows', async () => {
     const { sim, lena, plant, policy } = world()
-    await policy({ workflows: { mode: 'forced_off' } })
+    await policy({ automations: { mode: 'scoped', default: true, groups: {} }, workflows: { mode: 'forced_off' } })
 
     expect((await answer<{ features: Record<string, unknown> }>(sim, `/system/realm/features/effective?group_id=${plant}`, { token: lena })).body.features.automations)
       .toEqual({ state: 'off', reason: 'dependency', dependency: 'workflows' })

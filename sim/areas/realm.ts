@@ -52,7 +52,8 @@ const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
 /** The realm configuration a realm admin changes; the first node coordinates merges. */
 function settings(state: SimState): RealmSettings {
   return state.area('realm-settings', () => ({
-    features: {},
+    // The real node has these two off until a realm admin turns them on; this realm starts with them on.
+    features: { applets: { mode: 'scoped', default: true, groups: {} }, automations: { mode: 'scoped', default: true, groups: {} } },
     portal: {},
     quota: { default_group_quota_bytes: null, grace_factor_percent: 110, warn_threshold_percent: 80, group_overrides: [], max_groups_per_user: null, user_group_cap_overrides: [], max_devices_per_user: null, count_replicas: false },
     federation: null,
@@ -272,7 +273,7 @@ function effective(context: Context): EffectiveFeatures {
 // Feature::parent of features.rs; a child is off while the feature it needs is off.
 const PARENT: Partial<Record<FeatureKey, FeatureKey>> = { workflows: 'runs', notebooks: 'runs', automations: 'workflows' }
 
-/** A feature in effect for a group or the realm, as resolve in features.rs. Unlike the node, every key starts on. */
+/** A feature in effect for a group or the realm, as resolve in features.rs. */
 export function featureState(state: SimState, key: FeatureKey, groupId: string | null): FeatureState {
   const own = ownState(state, key, groupId)
   const parent = PARENT[key]
@@ -288,7 +289,7 @@ function ownState(state: SimState, key: FeatureKey, groupId: string | null): Fea
   // A realm without a `runs` entry follows the older portal default `compute`.
   const compute = settings(state).portal.compute
   if (key === 'runs' && typeof compute === 'boolean') return { state: compute ? 'on' : 'off', reason: 'realm' }
-  return { state: 'on', reason: 'default' }
+  return key === 'applets' || key === 'automations' ? { state: 'off', reason: 'default' } : { state: 'on', reason: 'default' }
 }
 
 /** The older flat map with `compute` read from the realm setting of `runs`, as portal.rs answers. */

@@ -17,7 +17,8 @@ describe('feature policy', () => {
     const realm = await body(call(sim, '/system/realm/features/effective', { token: tokenOf(sim, 'Lena Fischer') }))
     expect(realm.features.notebooks).toEqual({ state: 'on', reason: 'realm' })
     sim.state.reset()
-    expect((await body(call(sim, '/system/realm/features', { token: tokenOf(sim, 'Maria Keller') }))).features).toEqual({})
+    const started = (await body(call(sim, '/system/realm/features', { token: tokenOf(sim, 'Maria Keller') }))).features
+    expect(Object.keys(started).sort()).toEqual(['applets', 'automations'])
   })
 
   it('turns dependents off with the feature they need', async () => {
@@ -28,7 +29,8 @@ describe('feature policy', () => {
     const legacy = await body(call(sim, '/system/realm/features/effective', { token: tokenOf(sim, 'Tom Becker') }))
     expect(legacy.features.runs).toEqual({ state: 'off', reason: 'realm' })
     expect(legacy.features.automations).toEqual({ state: 'off', reason: 'dependency', dependency: 'workflows' })
-    const policy = { features: { runs: { mode: 'scoped', default: true, groups: {} }, workflows: { mode: 'scoped', default: true, groups: { [soil]: false } } } }
+    const automations = { mode: 'scoped', default: true, groups: {} }
+    const policy = { features: { automations, runs: { mode: 'scoped', default: true, groups: {} }, workflows: { mode: 'scoped', default: true, groups: { [soil]: false } } } }
     await call(sim, '/system/realm/features', { method: 'PUT', token: admin, body: JSON.stringify(policy) })
     expect((await body(call(sim, '/system/realm/portal-features', { token: admin }))).features.compute).toBe(true)
     // A realm admin reads a group without being a member of it; another member is refused.
@@ -36,6 +38,10 @@ describe('feature policy', () => {
     expect(forSoil.features.workflows).toEqual({ state: 'off', reason: 'group' })
     expect(forSoil.features.notebooks).toEqual({ state: 'on', reason: 'default' })
     expect(forSoil.features.automations).toEqual({ state: 'off', reason: 'dependency', dependency: 'workflows' })
+    // Without the realm's own setting both start off, as on the node.
+    await call(sim, '/system/realm/features', { method: 'PUT', token: admin, body: JSON.stringify({ features: {} }) })
+    const plain = await body(call(sim, '/system/realm/features/effective', { token: admin }))
+    expect([plain.features.applets, plain.features.automations]).toEqual([{ state: 'off', reason: 'default' }, { state: 'off', reason: 'default' }])
     expect((await call(sim, `/system/realm/features/effective?group_id=${soil}`, { token: tokenOf(sim, 'Lena Fischer') })).status).toBe(403)
   })
 
