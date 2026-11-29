@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // "Add to Desk", the one way to add a window: elements, tools and ready-made windows, with a search.
-// A window goes to the first free place from the top; a tool shows once per layout.
+// A window goes to the first free place from the top; a tool shows once per layout. An element that
+// shows data asks for its source and what to show in a second step, beside a preview.
 import { computed, ref, watch, type Component } from 'vue'
 import { Blocks, LayoutTemplate, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -13,9 +14,14 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { activeGroupId } from '@/composables/useGroupSelection'
+import { ELEMENTS, readText, type ElementSettings as Settings } from './element'
+import ElementSettings from './ElementSettings.vue'
+import PreviewFrame from './elements/PreviewFrame.vue'
 import { KINDS } from './kinds'
 import { useDeskLayouts } from './layouts'
-import { addLabel, READY_ENTRIES } from './ready'
+import { addLabel, READY_ENTRIES, type ReadyEntry } from './ready'
+import { placeOf } from './sources'
 import type { WindowKind } from './types'
 
 defineProps<{ open: boolean }>()
@@ -46,6 +52,9 @@ interface Entry {
 const desk = useDeskLayouts()
 const { shown } = usePortalFeatures()
 const query = ref('')
+const groupId = computed(() => activeGroupId.value || null)
+// The element being set up in the second step.
+const draft = ref<{ kind: WindowKind; settings: Settings; title: string | null } | null>(null)
 
 // The assistant comes onto the Desk from its own button; an applet only where applets are on.
 const offered = (kind: WindowKind) => kind !== 'assistant' && (kind !== 'applet' || shown('applets'))
@@ -56,8 +65,18 @@ const kindEntry = (kind: WindowKind): Entry => ({
   description: ABOUT[kind] ?? '',
   icon: KINDS[kind].icon,
   there: KINDS[kind].tool && onLayout(kind),
-  add: () => desk.add(kind),
+  add: () => {
+    if (!ELEMENTS[kind]) return desk.add(kind)
+    draft.value = { kind, settings: KINDS[kind].defaults() as Settings, title: null }
+    return null
+  },
 })
+// A ready-made element over a source that is off for the group is not offered.
+function readyShown(entry: ReadyEntry): boolean {
+  const read = typeof entry.settings.expr === 'string' ? readText(entry.settings.expr) : null
+  const place = read?.model ? placeOf(read.model.from) : null
+  return place?.type !== 'named' || place.source.feature === null || shown(place.source.feature)
+}
 
 const sections = computed(() => {
   const kinds = (Object.keys(KINDS) as WindowKind[]).filter(offered)
@@ -67,7 +86,7 @@ const sections = computed(() => {
     {
       title: 'Ready-made',
       icon: LayoutTemplate,
-      entries: READY_ENTRIES.filter((entry) => offered(entry.kind)).map((entry, index): Entry => ({
+      entries: READY_ENTRIES.filter((entry) => offered(entry.kind) && readyShown(entry)).map((entry, index): Entry => ({
         key: `ready:${index}`,
         name: entry.name,
         description: entry.description,
@@ -85,19 +104,57 @@ const sections = computed(() => {
 
 function pick(entry: Entry) {
   const id = entry.add()
+  if (draft.value) return
   emit('update:open', false)
   if (id) emit('added', id)
 }
 
-watch(() => desk.currentId.value, () => (query.value = ''))
+function addDraft() {
+  const chosen = draft.value
+  if (!chosen) return
+  const id = desk.add(chosen.kind, { title: chosen.title, settings: JSON.parse(JSON.stringify(chosen.settings)) })
+  close()
+  if (id) emit('added', id)
+}
+
+function close() {
+  query.value = ''
+  draft.value = null
+  emit('update:open', false)
+}
+
+watch(() => desk.currentId.value, () => {
+  query.value = ''
+  draft.value = null
+})
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="(value: boolean) => { query = ''; emit('update:open', value) }">
-    <DialogContent class="max-w-3xl">
+  <Dialog :open="open" @update:open="(value: boolean) => (value ? emit('update:open', true) : close())">
+    <DialogContent v-if="draft" class="max-w-5xl" data-add-step="2">
+      <DialogHeader>
+        <DialogTitle class="flex items-center gap-2"><component :is="KINDS[draft.kind].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[draft.kind].name) }}</DialogTitle>
+        <DialogDescription>First choose the source, then what to show from it. The sentence under the form says what the {{ KINDS[draft.kind].name }} will show.</DialogDescription>
+      </DialogHeader>
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <ElementSettings v-model:settings="draft.settings" v-model:title="draft.title" :kind="draft.kind" :group-id="groupId" />
+        <div class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
+          <span class="text-xs font-medium text-muted-foreground">Preview</span>
+          <PreviewFrame :kind="draft.kind" :settings="draft.settings" :title="draft.title" :group-id="groupId" @settings="(patch) => draft && (draft.settings = { ...draft.settings, ...patch })" />
+        </div>
+      </div>
+      <DialogFooter class="sm:justify-between">
+        <Button variant="outline" data-back @click="draft = null">Back</Button>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" @click="close">Cancel</Button>
+          <Button data-add-go @click="addDraft">Add to Desk</Button>
+        </div>
+      </DialogFooter>
+    </DialogContent>
+    <DialogContent v-else class="max-w-3xl">
       <DialogHeader>
         <DialogTitle>Add to Desk</DialogTitle>
-        <DialogDescription>Choose an element or a tool. It goes to the first free place on the Desk, where you can move it.</DialogDescription>
+        <DialogDescription>Choose an element or a tool. Elements that show data ask for their source next. A window goes to the first free place on the Desk, where you can move it.</DialogDescription>
       </DialogHeader>
       <Input v-model="query" placeholder="Find an element" aria-label="Find an element" />
       <div class="space-y-4">
@@ -120,7 +177,7 @@ watch(() => desk.currentId.value, () => (query.value = ''))
         <p v-if="!sections.length" class="px-1 text-sm text-muted-foreground">Nothing matches "{{ query.trim() }}".</p>
       </div>
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
+        <Button variant="outline" @click="close">Cancel</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
