@@ -13,6 +13,15 @@ export interface TableSource {
   table: string
 }
 
+/** A CSV or TSV file of a bucket of the group, read through the S3 session of the node that holds it. */
+export interface FileSource {
+  type: 'file'
+  bucket: string
+  key: string
+  /** The node that holds the bucket; null is the connected node. */
+  node: string | null
+}
+
 export interface ChartSpec {
   type: ChartType
   x: string
@@ -26,6 +35,8 @@ export interface FormSpec {
   prefix: string
   /** The workflow version a submission starts, when one does. */
   start: { workflow_id: string; version: number } | null
+  /** The workflow with an Applet trigger that a submission should start; it is linked on Settings. */
+  automation?: string | null
   /** The fields a visitor fills in, by their labels. */
   fields: string[]
   /** How many files a visitor adds. */
@@ -34,7 +45,7 @@ export interface FormSpec {
 
 export interface AppletSpec {
   kind: SpecKind | null
-  source: TableSource | null
+  source: TableSource | FileSource | null
   chart: ChartSpec | null
   columns: string[]
   filters: string[]
@@ -61,14 +72,14 @@ export const STEP_NAMES: Record<SpecStep, string> = {
 }
 
 /** The files a saved spec commits; applet.json holds the spec, the rest is made from it. */
-export const SPEC_FILES = ['applet.json', 'index.html', 'style.css', 'app.js'] as const
+export const SPEC_FILES = ['applet.json', 'index.html', 'style.css', 'app.js', 'data.json'] as const
 
 export function newSpec(): AppletSpec {
   return { kind: null, source: null, chart: null, columns: [], filters: [], form: null, access: 'private' }
 }
 
 export function newForm(): FormSpec {
-  return { bucket: null, prefix: 'uploads/', start: null, fields: ['Sample name'], files: 1 }
+  return { bucket: null, prefix: 'uploads/', start: null, automation: null, fields: ['Sample name'], files: 1 }
 }
 
 /** The first step that still needs an answer; null when every step is answered. */
