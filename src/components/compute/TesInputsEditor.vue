@@ -6,7 +6,7 @@ import Badge from '@/components/ui/Badge.vue'
 import InputLocalityHint from '@/components/compute/InputLocalityHint.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { groupInputs, type InputGroup } from '@/lib/fileGroups'
-import { inputPlace, type TesDataRefEntry } from '@/lib/tes'
+import { inputPlace, nativeInput, type TesDataRefEntry } from '@/lib/tes'
 import { ChevronRight, Folder, ListPlus, X } from '@lucide/vue'
 
 // Input row editor (aruna#290): never mutates the prop; every change emits a
@@ -21,6 +21,11 @@ const { displayName, isLocalNode } = useRealmNodes()
 const nodeOf = (url: string) => {
   const node = inputPlace(url).nodeId
   return node && !isLocalNode(node) ? displayName(node) : ''
+}
+// A pinned file of another node is asked about on the node that holds its bucket.
+const placeOf = (url: string) => {
+  const input = nativeInput({ url, type: 'FILE' })
+  return { url: input.url ?? url, nodeId: input.source_node_id ?? null }
 }
 
 function patchPath(i: number, path: string) {
@@ -133,7 +138,7 @@ function removeGroup(group: InputGroup<Picked>) {
         </div>
         <Button variant="ghost" size="icon-sm" class="self-center" :disabled="disabled" aria-label="Remove input" @click="remove(row.index)"><X class="h-4 w-4" /></Button>
         <div v-if="row.entry.kind === 'file' && row.entry.url" class="col-span-2 pt-1.5">
-          <InputLocalityHint :url="row.entry.url" />
+          <InputLocalityHint :url="placeOf(row.entry.url).url" :node-id="placeOf(row.entry.url).nodeId" />
         </div>
       </div>
       </template>

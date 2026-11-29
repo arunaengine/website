@@ -128,6 +128,32 @@ async function filePlace(session, world) {
   step('Jonas: the place of files on Frankfurt is asked from Frankfurt', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
 }
 
+// The tool run form asks the node that holds a bucket where a chosen file is stored.
+async function toolPlace(session) {
+  const { page } = session
+  const before = (await misdirected()).length
+  await go(session, '/app/compute/new')
+  await page.getByRole('button', { name: 'Add input' }).first().click()
+  const browse = page.getByRole('dialog')
+  await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
+  await session.settle()
+  await browse.getByRole('button', { name: 'raw/' }).click()
+  await session.settle()
+  await browse.getByRole('checkbox', { name: /^Select [^ ]+\.fastq/ }).first().check()
+  await browse.getByRole('button', { name: /^Add \d+ selected$/ }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' }).catch(() => {})
+  await session.settle()
+  await page.getByRole('button', { name: 'Table', exact: true }).first().click()
+  await page.locator('main').getByText(/Compute-to-data|Data will be moved|Locality unknown|not known right now|cannot say|needs an s3/).first().waitFor()
+  await session.settle()
+  await shot(session, 'jonas-tool-run-file-n3')
+  const main = await text(page.locator('main'))
+  const after = await misdirected()
+  step('Jonas: a Frankfurt file in the tool run form is placed without an error under it', !/cannot say where files are stored|needs an s3:\/\/ input|Checking where this file is/.test(main), main.match(/(This node cannot[^.]*\.|Locality needs[^.]*\.|not known right now)/)?.[0] ?? '')
+  step('Jonas: its place is asked from Frankfurt', after.length === before, after.slice(before).map((entry) => `${entry.path} on ${entry.node}`).join(', '))
+}
+parts.push(['a file of another node in the tool run form', toolPlace, 'jonas'])
+
 // Finding 4 reached from the Workbench: a file of Frankfurt chosen on the Desk and run from Start.
 async function deskPlace(session) {
   const { page } = session
