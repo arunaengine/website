@@ -9,9 +9,11 @@ import type { SimState } from '../state'
 import type { SimJob } from '../compute/model'
 import { computeArea } from '../compute/store'
 import { alive, changed, hosting, requireFeature } from './records'
+import { CODE_MS, rememberCode } from './gateway'
 import {
   accessible,
   appletArea,
+  canWrite,
   CATALOGUE,
   DRAFT_TTL_HOURS,
   domainBody,
@@ -349,19 +351,24 @@ function verifyDomain(context: Context): Response {
   return json(domainBody(domain))
 }
 
+/** Its creator, or who may publish it: WRITE on the group's applet bucket (edge.rs previewer). */
 function previewer(context: Context, applet: AppletEntry, personId: string): boolean {
   const person = context.state.world.people.find((entry) => entry.id === personId)
-  return applet.createdBy === personId || Boolean(person && context.state.world.groups.find((group) => group.id === applet.groupId)?.members.includes(person.id))
+  return applet.createdBy === personId || Boolean(person && canWrite(person, context.state, applet.groupId))
+}
+
+function confirms(context: Context, applet: AppletEntry, personId: string): boolean {
+  const member = context.state.world.groups.find((group) => group.id === applet.groupId)?.members.includes(personId) ?? false
+  return applet.access === 'public' || (applet.access === 'group_members' ? member : previewer(context, applet, personId))
 }
 
 function signinInfo(context: Context): Response {
   const person = signedIn(context)
+  hosting(context)
   const applet = appletArea(context.state).applets.find((entry) => entry.id === context.params.applet_id) ?? refuse(404, 'applet not found')
   onHost(context, applet)
   if (context.url.searchParams.get('host') !== applet.host) refuse(400, "the host is not the applet's own host")
-  const member = context.state.world.groups.find((group) => group.id === applet.groupId)?.members.includes(person.id) ?? false
-  const confirms = applet.access === 'public' || (applet.access === 'group_members' ? member : previewer(context, applet, person.id))
-  if (!confirms) refuse(404, 'applet not found')
+  if (!confirms(context, applet, person.id)) refuse(404, 'applet not found')
   const serving = servingOf(context, applet)
   if (serving === 'paused') refuse(503, 'this applet is paused', 'applet_paused')
   if (serving === 'feature_paused') refuse(403, 'applets are disabled for this group or node', 'feature_disabled')
@@ -385,10 +392,14 @@ async function signinCode(context: Context): Promise<Response> {
   const person = signedIn(context)
   hosting(context)
   const applet = appletArea(context.state).applets.find((entry) => entry.id === context.params.applet_id) ?? refuse(404, 'applet not found')
+  onHost(context, applet)
   const body = await readJson<{ host?: string; preview?: boolean }>(context)
+  if (!body.preview && !confirms(context, applet, person.id)) refuse(404, 'applet not found')
   if (body.host !== applet.host) refuse(400, "the host is not the applet's own host")
-  if (body.preview && !previewer(context, applet, person.id)) refuse(403, 'Forbidden')
-  return json({ code: digestOf(applet.id, person.id, context.state.now()), expires_in: 30 })
+  if (body.preview && (!hosting(context).portal_origin || !previewer(context, applet, person.id))) refuse(403, 'Forbidden')
+  const code = context.state.secret(32, 'signin-code')
+  rememberCode(context.state, code, { appletId: applet.id, host: applet.host, personId: person.id, preview: Boolean(body.preview) })
+  return json({ code, expires_in: CODE_MS / 1000 })
 }
 
 /** A stand-in page for each version, at /__sim/applets/{applet_id}/versions/{version}/. */
