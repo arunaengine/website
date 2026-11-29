@@ -16,7 +16,8 @@ import { copyToClipboard } from '@/lib/utils'
 import { AppWindow, ClipboardCheck, Copy, Ellipsis, LayoutDashboard, Pause, Play } from '@lucide/vue'
 import type { RowChange } from './hosted'
 
-const props = defineProps<{ applet: Applet; access: Access; workspace: RouteLocationRaw; review?: boolean }>()
+// `changes` false leaves out Pause and Resume, for a list that only reads the applet.
+const props = withDefaults(defineProps<{ applet: Applet; access: Access; workspace: RouteLocationRaw; review?: boolean; changes?: boolean }>(), { changes: true })
 const emit = defineEmits<{ (e: 'change', what: RowChange): void; (e: 'copied'): void; (e: 'review'): void }>()
 
 interface Entry {
@@ -31,8 +32,8 @@ const opens = computed(() => props.applet.serving === 'live')
 const entries = computed<Entry[]>(() => [
   ...(props.review ? [{ key: 'review', label: 'Review', icon: ClipboardCheck, run: () => emit('review') }] : []),
   { key: 'workspace', label: 'Open the workspace', icon: LayoutDashboard, to: props.workspace },
-  ...(mayPause(props.applet, props.access) ? [{ key: 'pause', label: 'Pause', icon: Pause, run: () => emit('change', 'pause') }] : []),
-  ...(mayResume(props.applet, props.access) ? [{ key: 'resume', label: 'Resume', icon: Play, run: () => emit('change', 'resume') }] : []),
+  ...(props.changes && mayPause(props.applet, props.access) ? [{ key: 'pause', label: 'Pause', icon: Pause, run: () => emit('change', 'pause') }] : []),
+  ...(props.changes && mayResume(props.applet, props.access) ? [{ key: 'resume', label: 'Resume', icon: Play, run: () => emit('change', 'resume') }] : []),
   ...(props.applet.lifecycle !== 'taken_down' ? [{ key: 'copy', label: 'Copy the address', icon: Copy, run: () => void copyToClipboard(addressOf(props.applet.host)).then(() => emit('copied')) }] : []),
 ])
 </script>

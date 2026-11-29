@@ -18,13 +18,14 @@ import { runLead } from '@/lib/automations/starting'
 import { waitingFor } from '@/lib/automations/states'
 import { Ellipsis, List, Radio, Trash2 } from '@lucide/vue'
 
-const props = defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean }>()
+// `changes` false leaves out Review, Pause, Resume and Delete, for a list that only reads the workflow.
+const props = withDefaults(defineProps<{ automation: Automation; workflow: WorkflowSummary | null; access: Access; features: Features; busy: boolean; changes?: boolean }>(), { changes: true })
 const emit = defineEmits<{ (e: 'pause'): void; (e: 'resume'): void; (e: 'delete'): void; (e: 'reviewed', said: { ok: boolean; text: string } | null): void }>()
 
 const node = computed(() => ({ node: props.automation.host_node }))
 const editable = computed(() => props.workflow?.language === 'uwe' && (props.workflow.can_write ?? props.access.write === true))
 const events = computed(() => hasEvents(props.automation.spec))
-const deletable = computed(() => mayDelete(props.automation, props.access))
+const deletable = computed(() => props.changes && mayDelete(props.automation, props.access))
 // Run opens a launch page by the one rule of every page; a row says no why, it leaves Run out.
 const run = computed(() => {
   const lead = runLead(props.automation, props.access, props.features, '')
@@ -39,12 +40,12 @@ function reviewed(outcome: ReviewEnd) {
 
 <template>
   <div class="inline-flex items-center gap-1.5">
-    <ReviewEntry v-if="waitingFor(automation)" :automation="automation" :access="access" :features="features" @reviewed="reviewed" />
+    <ReviewEntry v-if="changes && waitingFor(automation)" :automation="automation" :access="access" :features="features" @reviewed="reviewed" />
     <Button v-if="run" variant="outline" size="sm" as-child>
       <RouterLink :to="run">Run</RouterLink>
     </Button>
-    <Button v-if="mayPause(automation, access)" variant="outline" size="sm" :disabled="busy" @click="emit('pause')">Pause</Button>
-    <Button v-else-if="mayResume(automation, access, features)" variant="outline" size="sm" :disabled="busy" @click="emit('resume')">Resume</Button>
+    <Button v-if="changes && mayPause(automation, access)" variant="outline" size="sm" :disabled="busy" @click="emit('pause')">Pause</Button>
+    <Button v-else-if="changes && mayResume(automation, access, features)" variant="outline" size="sm" :disabled="busy" @click="emit('resume')">Resume</Button>
     <Button v-if="workflow" variant="outline" size="sm" as-child>
       <RouterLink :to="{ name: editable ? 'workflow-edit' : 'workflow-detail', params: { workflowId: workflow.workflow_id } }">{{ editable ? 'Edit' : 'View' }}</RouterLink>
     </Button>
