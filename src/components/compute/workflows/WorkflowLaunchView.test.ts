@@ -478,7 +478,17 @@ const runButton = (root: HostNode) => nodes(root).find((node) => node.tag === 'b
 const offline = (root: HostNode) => nodes(root).some((node) => node.props['data-offline'] !== undefined)
 
 describe('the launch page in the desktop', () => {
+  it('keeps Run off while a required value is missing', async () => {
+    runTarget.target.value = 'local'
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
   it('warns that a realm run cannot start offline, and runs on this computer instead', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ ...SCHEMA, required: [] })
     const mounted = await mountApp(view)
     await settle()
     await flush()

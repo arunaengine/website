@@ -137,7 +137,7 @@ function useSheet(written: PinnedInput, files: PinnedInput[]) {
   if (sheet.value) launch.bindSheet(sheet.value.pointer, written, files)
   sheet.value = null
 }
-const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || (!runTarget.local.value && realmOffline.value))
+const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || launch.missing.value.length > 0 || (!runTarget.local.value && realmOffline.value))
 
 async function run() {
   const started = await launch.submit()
