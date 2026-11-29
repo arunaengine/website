@@ -584,3 +584,18 @@ describe('Data Manager deletion from the object row', () => {
     expect(request.value).toBeNull()
   })
 })
+
+describe('Data Manager folders in table buckets', () => {
+  it('makes a folder only in a bucket its node names as ordinary, checked again before the write', () => {
+    const create = functionSource(dataManagerSource, 'createFolder')
+    const kindCheck = create.indexOf("bucketKind.value !== 'ordinary'")
+    const reread = create.indexOf('await reloadBucketKind()')
+    const recheck = create.indexOf("targetBucket !== bucket.value || bucketKind.value !== 'ordinary'")
+    const write = create.indexOf('await s3.createFolder(')
+
+    expect(kindCheck).toBeGreaterThan(0)
+    expect(reread).toBeGreaterThan(kindCheck)
+    expect(recheck).toBeGreaterThan(reread)
+    expect(write).toBeGreaterThan(recheck)
+  })
+})

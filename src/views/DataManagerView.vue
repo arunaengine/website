@@ -115,6 +115,7 @@ const {
   onRefresh,
   bucketKind,
   bucketKindFailure,
+  kindWriteReason,
   reloadBucketKind,
 } = manager
 
@@ -403,12 +404,24 @@ async function createFolder() {
   const targetBucket = bucket.value
   const targetPrefix = s3Prefix.value
   const targetKey = `${targetPrefix}${newFolderName.value.trim()}/`
+  // A folder is a file write: only a bucket its node names as ordinary takes one.
+  if (bucketKind.value !== 'ordinary') {
+    newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
+    newFolderBusy.value = false
+    return
+  }
   if (!s3.canWrite(targetBucket, targetKey, remoteNodeId.value)) {
     newFolderError.value = 'This session does not allow creating that folder.'
     newFolderBusy.value = false
     return
   }
   try {
+    // The kind is read again by the node right before the write, for the bucket the folder goes to.
+    await reloadBucketKind()
+    if (targetBucket !== bucket.value || bucketKind.value !== 'ordinary') {
+      newFolderError.value = kindWriteReason.value ?? 'The bucket changed before the folder was made, so it was not made.'
+      return
+    }
     await s3.createFolder(targetBucket, targetPrefix, newFolderName.value.trim(), remoteNodeId.value)
     newFolderOpen.value = false
     if (targetBucket === bucket.value && targetPrefix === s3Prefix.value) await loadObjects()
@@ -680,6 +693,7 @@ async function createFolder() {
       :referenced-from="previewReferencedFrom"
       :probe-reference="previewProbeReference"
       :revision="detailsRevision"
+      :bucket-kind="bucketKind"
       @update:open="(value: boolean) => { if (!value) closeDetails() }"
       @update:tab="setDetailsTab"
       @delete="requestDelete"

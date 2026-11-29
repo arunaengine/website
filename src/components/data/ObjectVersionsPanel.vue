@@ -11,6 +11,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { S3ContextMismatchError, S3SessionUnavailableError, useS3, s3ErrorMessage } from '@/composables/useS3'
+import { isReleaseCrate, type BucketKind } from '@/lib/api/tables'
 import { deletionOptions, type DeletionOptionId } from '@/lib/deletion/options'
 import type { DeleteRequest } from '@/lib/deletion/request'
 import { versionStateLabel, type ObjectVersionEntry } from '@/lib/objectVersions'
@@ -26,6 +27,8 @@ const props = defineProps<{
   nodeId?: string | null
   /** Bumped by the parent after a deletion so the list reloads. */
   revision?: number
+  /** The bucket's kind where the caller knows it; null while its node has not named it. */
+  bucketKind?: BucketKind | null
 }>()
 const emit = defineEmits<{
   (e: 'delete', request: DeleteRequest): void
@@ -103,14 +106,19 @@ function target(entry: ObjectVersionEntry, option: DeletionOptionId): DeleteRequ
   }
 }
 
+// A table bucket's files change only through its catalog; its node deletes a release crate by
+// exact version and nothing else. A bucket of no known kind offers no change at all.
 function rowOptions(entry: ObjectVersionEntry) {
-  return deletionOptions({
+  if (props.bucketKind === null) return []
+  const options = deletionOptions({
     kind: entry.deleteMarker ? 'marker' : 'version',
     isCurrent: entry.isLatest,
     bytes: entry.size,
     permissions: { canWrite: canWrite.value, canPurge: null },
     remote: remote.value,
   })
+  if (props.bucketKind !== 'table') return options
+  return !entry.deleteMarker && isReleaseCrate(props.objectKey) ? options.filter((option) => option.id === 'delete-version') : []
 }
 
 function option(entry: ObjectVersionEntry, id: string) {

@@ -436,6 +436,14 @@ export function submitSqlJob(body: SqlJobRequest, client: ApiClientOptions): Pro
   return apiRequest('/data/sql/jobs', { method: 'POST', body: stringifyExact(body), timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
+const TABLE_NAME = '[a-z0-9_]{1,255}'
+const RELEASE_CRATE = new RegExp(`^_releases/${TABLE_NAME}/${TABLE_NAME}/[^/]+\\.rocrate\\.json$`)
+
+/** A table bucket's release crate, `_releases/<ns>/<table>/<label>.rocrate.json`, as `key_kind` names it. */
+export function isReleaseCrate(key: string): boolean {
+  return RELEASE_CRATE.test(key)
+}
+
 const EXTENSIONS: Record<string, SourceFormat> = {
   parquet: 'parquet', arrow: 'arrow_ipc', arrows: 'arrow_ipc', ipc: 'arrow_ipc', feather: 'arrow_ipc',
   csv: 'csv', tsv: 'tsv', tab: 'tsv', jsonl: 'json_lines', ndjson: 'json_lines',

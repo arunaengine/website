@@ -41,7 +41,7 @@ import { ApiError, apiRequest, type OriginResponse } from '@/lib/api'
 import { exactFileBacklinkPreflight } from '@/lib/backlinks'
 import { fileChecksums, type FileChecksum } from '@/lib/checksums'
 import { identifierUrl } from '@/lib/databases'
-import { tabularFormat } from '@/lib/api/tables'
+import { tabularFormat, type BucketKind } from '@/lib/api/tables'
 import { versionObjectId, type DrsObjectResponse } from '@/lib/contentIdentity'
 import { publicUrl, type PublicTarget } from '@/lib/publicAccess'
 import { arnLocationLabel, parseArunaArn } from '@/lib/sync'
@@ -85,6 +85,8 @@ const props = defineProps<{
   access?: PublicAccess
   /** The sync relationships that cover this key. */
   syncs?: SyncRow[]
+  /** The bucket's kind where the view knows it; null while its node has not named it. */
+  bucketKind?: BucketKind | null
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
@@ -529,6 +531,7 @@ const generalItems = computed<Detail[]>(() => [
           :object-key="props.objectKey"
           :node-id="props.nodeId"
           :revision="props.revision"
+          :bucket-kind="props.bucketKind"
           @delete="(request: DeleteRequest) => emit('delete', request)"
           @preview="previewVersion"
           @changed="emit('changed')"

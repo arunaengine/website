@@ -6,6 +6,7 @@ import {
   compactTable,
   createTableBucket,
   inspectObject,
+  isReleaseCrate,
   inspectTable,
   isStored,
   listNamespaces,
@@ -229,6 +230,11 @@ describe('exact parsing and formats', () => {
       + '"b":{"table":"lab.b","snapshot_id":"001"},"c":{"table":"lab.c","snapshot_id":"9223372036854775808"},'
       + '"d":{"key":"aruna-exact-id-0","note":{"snapshot_id":-7}}}}')
     expect(() => JSON.parse(sent)).not.toThrow()
+  })
+
+  it('tells a release crate from the other files of a table bucket as the node does', () => {
+    expect(['_releases/lab/samples/v1.rocrate.json', '_releases/lab/samples/.rocrate.json', '_releases/Lab/samples/v1.rocrate.json', '_releases/lab/samples/x/v1.rocrate.json', '_tables/lab/samples/pointer.json'].map(isReleaseCrate))
+      .toEqual([true, false, false, false, false])
   })
 
   it('reads the format from the extension as the node does', () => {
