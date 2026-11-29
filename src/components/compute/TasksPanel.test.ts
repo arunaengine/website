@@ -14,6 +14,8 @@ import { bubbleClick, click, compileClientComponent, content, element, flush, mo
 const desktopMode = ref(true)
 const listTasks = vi.fn()
 const push = vi.fn()
+// The filters are written to the address with replace.
+const replace = vi.fn((to: { query: Record<string, string> }) => { route.query = to.query })
 const metadataAtPath = vi.fn()
 const getRun = vi.fn()
 const listWorkflowRuns = vi.fn()
@@ -28,6 +30,8 @@ const DetailStub = defineComponent({
 const startItems = ref<Array<Record<string, unknown>>>([])
 const startsFailed = ref<Array<{ nodeId: string | null; name: string }>>([])
 const reloadStarts = vi.fn()
+// Whether this portal has workflows at all; a group's switch is the `workflows` prop.
+const workflowsBuilt = ref(true)
 const realmNodes = ref<Array<{ name: string; nodeId?: string; isLocal: boolean; apiBase: string | null; kind?: string }>>([])
 
 const Plain = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
@@ -72,7 +76,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   'vue-router': {
     RouterLink: Plain,
     useRoute: () => route,
-    useRouter: () => ({ push }),
+    useRouter: () => ({ push, replace }),
   },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(Plain),
@@ -120,6 +124,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/lib/notebook/submit': { sessionRuntime: (tags?: Record<string, string>) => tags?.session ?? null },
   '@/lib/notebook/runtimes': { sessionRuntimeById: (id: string) => (id === 'python' ? { label: 'Python' } : undefined) },
   '@/lib/desktop': { isDesktop: () => desktopMode.value },
+  '@/lib/config': { featureEnabled: (flag: string) => flag === 'workflows' && workflowsBuilt.value },
   '@/lib/tes': Tes,
   '@/composables/aruna/state': { nodeClientReady },
   '@/lib/api/workflows': { listWorkflowRuns },
@@ -161,6 +166,9 @@ function chip(root: HostNode, label: string): HostNode {
 
 beforeEach(() => {
   desktopMode.value = true
+  workflowsBuilt.value = true
+  route.query = {}
+  replace.mockClear()
   listTasks.mockReset().mockResolvedValue({ tasks: [localRun, realmRun] })
   listWorkflowRuns.mockReset().mockResolvedValue({ items: [] })
   push.mockClear()
@@ -419,6 +427,7 @@ describe('workflow runs in the run list', () => {
     realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
     listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) =>
       ({ items: client.baseUrl.includes('node-2') ? [workflowRun('W2', 'Align far reads', 'running')] : [workflowRun('W1', 'Align reads', 'succeeded')] }))
+    nodeClientReady.mockClear()
     const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
     await flush()
 
@@ -435,6 +444,17 @@ describe('workflow runs in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('lists the runs that exist while workflows are off for the group, without Run again', async () => {
+    desktopMode.value = false
+    listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded')] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: false } })
+    await flush()
+
+    const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined && content(node).includes('Align reads'))
+    expect(nodes(row).some((node) => node.props['aria-label'] === 'Run again')).toBe(false)
+    mounted.app.unmount()
+  })
+
   it('keeps a tool run on its own run details, never on the workflow run page', async () => {
     desktopMode.value = false
     listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded')] })
@@ -447,8 +467,9 @@ describe('workflow runs in the run list', () => {
     mounted.app.unmount()
   })
 
-  it('has no Workflows filter and asks no node for workflow runs while workflows are off', async () => {
+  it('has no Workflows filter and asks no node for workflow runs in a portal without workflows', async () => {
     desktopMode.value = false
+    workflowsBuilt.value = false
     const mounted = await mountApp(TasksPanel)
     await flush()
 
@@ -522,6 +543,7 @@ describe('workflow runs in the run list', () => {
     await flush()
 
     expect(() => chip(mounted.root, 'Counts (another group) 1')).not.toThrow()
+    expect(() => chip(mounted.root, 'Counts 1')).toThrow()
     mounted.app.unmount()
   })
 
@@ -614,6 +636,19 @@ describe('starts of workflows in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('keeps the filters in the address under keys of their own', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'running'), start('F2', 'skipped')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    await click(chip(mounted.root, 'Skipped 1'))
+    expect(replace).toHaveBeenLastCalledWith(expect.objectContaining({ query: expect.objectContaining({ 'run-state': 'skipped' }) }))
+    expect(route.query.state).toBeUndefined()
+    mounted.app.unmount()
+    route.query = {}
+  })
+
   it('opens filtered to the workflow the address names', async () => {
     desktopMode.value = false
     route.query = { workflow: 'A1' }
@@ -627,7 +662,17 @@ describe('starts of workflows in the run list', () => {
     mounted.app.unmount()
   })
 
-  it('names a node whose starts could not be read and asks no node without a group', async () => {
+  it('lists the starts that exist while workflows are off for the group', async () => {
+    desktopMode.value = false
+    startItems.value = [start('F1', 'running')]
+    const mounted = await mountApp(TasksPanel, { props: { workflows: false } })
+    await flush()
+
+    expect(nodes(mounted.root).some((node) => node.props['data-start-run'] !== undefined)).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('names a node whose starts could not be read and lists none in a portal without workflows', async () => {
     desktopMode.value = false
     startsFailed.value = [{ nodeId: 'node-3', name: 'node-3' }]
     const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
@@ -636,6 +681,7 @@ describe('starts of workflows in the run list', () => {
     expect(content(mounted.root)).toContain('Starts of workflows on node-3 could not be read.')
     mounted.app.unmount()
     startItems.value = [start('F1', 'running')]
+    workflowsBuilt.value = false
     const off = await mountApp(TasksPanel)
     await flush()
     expect(nodes(off.root).some((node) => node.props['data-start-run'] !== undefined)).toBe(false)

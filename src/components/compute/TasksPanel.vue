@@ -38,6 +38,7 @@ import { useHostedStarts, type HeldStart } from '@/components/compute/starts/sta
 import { useStartNames } from '@/components/compute/starts/names'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { featureEnabled } from '@/lib/config'
 import { progressText, startGroup } from '@/lib/automations/listing'
 import { againLead } from '@/lib/automations/starting'
 import { runEnded, runState } from '@/lib/automations/states'
@@ -77,7 +78,7 @@ function taskLink(id: string): RouteLocationRaw {
   return props.inPlace ? { query: { ...route.query, run: id }, hash: route.hash } : { name: 'task', params: { taskId: id } }
 }
 function closeTask() {
-  void router.push(props.inPlace ? { query: { ...route.query, run: undefined }, hash: route.hash } : { name: 'compute' })
+  void router.push(props.inPlace ? { query: { ...route.query, run: undefined }, hash: route.hash } : { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' })
 }
 function openTask(id: string) {
   void router.push(taskLink(id))
@@ -159,7 +160,10 @@ const GROUP_LABELS: Record<StateFilterGroup, string> = {
   skipped: 'Skipped',
   unknown: STATE_WORDS.unknown,
 }
-const stateGroups = ref<string[]>([])
+// The filters live in the address, under keys the other sections of the Monitor do not use.
+const FILTER_KEYS = { kinds: 'run-kind', states: 'run-state', workflows: 'workflow' } as const
+const listed = (key: string) => (typeof route.query[key] === 'string' && route.query[key] ? (route.query[key] as string).split(',') : [])
+const stateGroups = ref<string[]>(listed(FILTER_KEYS.states))
 
 // A notebook session is a kernel behind a notebook, a workflow run comes from the workflow
 // runs list; every other run is a tool run.
@@ -171,7 +175,7 @@ const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: '
 }
 const KIND_FILTER_LABEL: Record<RunKind, string> = { tool: 'Tool runs', workflow: 'Workflows', notebook: 'Notebook sessions' }
 const kindOf = (task: TesTask): RunKind => (sessionRuntime(task.tags) !== null ? 'notebook' : 'tool')
-const kinds = ref<string[]>([])
+const kinds = ref<string[]>(listed(FILTER_KEYS.kinds))
 
 const tasks = ref<TesTask[]>([])
 const now = useNow(60_000)
@@ -218,7 +222,7 @@ const stateOptions = computed(() => (Object.keys(GROUP_LABELS) as StateFilterGro
     + placedStarts.value.filter((run) => startGroup(run.state) === group).length,
 })))
 const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
-  .filter((kind) => (kind === 'workflow' ? props.workflows : props.tes) && (kind !== 'notebook' || props.sessions))
+  .filter((kind) => (kind === 'workflow' ? listsWorkflows.value : props.tes) && (kind !== 'notebook' || props.sessions))
   .map((kind) => ({
     value: kind,
     label: KIND_FILTER_LABEL[kind],
@@ -243,7 +247,22 @@ const workflowTruncated = ref<string[]>([])
 const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => (place.value === 'all' || Boolean(run.local_only) === (place.value === 'local'))
   && !startIds.value.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')))
 // `?workflow=` opens the list filtered, as the Workflows list and the run page of a start lead here.
-const workflowIds = ref<string[]>(typeof route.query.workflow === 'string' && route.query.workflow ? [route.query.workflow] : [])
+const workflowIds = ref<string[]>(listed(FILTER_KEYS.workflows))
+watch([kinds, stateGroups, workflowIds], ([kind, state, workflow]) => {
+  const next = { [FILTER_KEYS.kinds]: kind.join(','), [FILTER_KEYS.states]: state.join(','), [FILTER_KEYS.workflows]: workflow.join(',') }
+  if (Object.entries(next).every(([key, value]) => listed(key).join(',') === value)) return
+  const query = { ...route.query }
+  for (const [key, value] of Object.entries(next)) {
+    if (value) query[key] = value
+    else delete query[key]
+  }
+  void router.replace({ query, hash: route.hash })
+})
+watch(() => Object.values(FILTER_KEYS).map((key) => listed(key).join(',')).join('|'), () => {
+  for (const [field, key] of [[kinds, FILTER_KEYS.kinds], [stateGroups, FILTER_KEYS.states], [workflowIds, FILTER_KEYS.workflows]] as const) {
+    if (field.value.join(',') !== listed(key).join(',')) field.value = listed(key)
+  }
+})
 
 // ── Starts of workflows ──────────────────────────────────────────────────────
 // The starts of the active group's workflows, from every node that hosts them. A workflow run a start
@@ -301,11 +320,10 @@ const workflowOptions = computed(() => {
   }
   // Workflows of different groups may share a name; the group tells them apart.
   const named = [...found.values()]
-  for (const entry of named) {
-    if (named.some((other) => other !== entry && other.label === entry.label)) {
-      const run = placedWorkflowRuns.value.find((item) => item.workflow_id === entry.value)
-      entry.label = `${entry.label} (${groupNameById.value.get(run?.group_id ?? '') ?? 'another group'})`
-    }
+  const shared = new Set(named.filter((entry) => named.some((other) => other !== entry && other.label === entry.label)))
+  for (const entry of shared) {
+    const run = placedWorkflowRuns.value.find((item) => item.workflow_id === entry.value)
+    entry.label = `${entry.label} (${groupNameById.value.get(run?.group_id ?? '') ?? 'another group'})`
   }
   for (const run of placedStarts.value) {
     const entry = found.get(run.automation_id) ?? { value: run.automation_id, label: startName(run), count: 0 }
@@ -327,7 +345,7 @@ const visibleWorkflowRuns = computed(() => {
 })
 
 async function fetchWorkflowRuns(): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[]; truncated: string[] } | null> {
-  if (!props.workflows) return null
+  if (!listsWorkflows.value) return null
   const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
   const asked = [{ nodeId: null as string | null, name: null as string | null }, ...others.map((node) => ({ nodeId: node.nodeId, name: node.name ?? node.nodeId }))]
   const answers = await Promise.all(asked.map(async (entry) => {
@@ -355,7 +373,7 @@ function openWorkflowRun(run: WorkflowRun & { holder: string | null }) {
   })
 }
 // Run again fills the launch page from the run; nothing starts from the list itself.
-const mayRunAgain = (run: WorkflowRun) => isFinishedRun(run.state) && run.writable !== false && !run.local_only
+const mayRunAgain = (run: WorkflowRun) => Boolean(props.workflows) && isFinishedRun(run.state) && run.writable !== false && !run.local_only
 function runAgain(run: WorkflowRun & { holder: string | null }) {
   void router.push({ name: 'workflow-launch', params: { workflowId: run.workflow_id }, query: { again: run.run_id, ...(run.holder ? { node: run.holder } : {}) } })
 }
@@ -522,7 +540,7 @@ const stats = computed(() => {
 // The figures of every listed run, null until each list answered; `missing` names the nodes that did not.
 interface RunTally { total: number; active: number; failed: number; completed: number; canceled: number; missing: string[]; partial: boolean }
 const tally = computed<RunTally | null>(() => {
-  if (listState.value !== 'ready' || (props.workflows && !starts.loaded.value && !starts.failed.value.length)) return null
+  if (listState.value !== 'ready' || (listsWorkflows.value && !starts.loaded.value && !starts.failed.value.length)) return null
   const list = placedTasks.value
   const flows = placedWorkflowRuns.value
   const begun = placedStarts.value
@@ -660,7 +678,10 @@ const props = withDefaults(defineProps<{
   overview?: boolean
 }>(), { tes: true, groupId: '', sessions: true, overview: true })
 const emit = defineEmits<{ (e: 'tally', value: RunTally | null): void }>()
-watch(() => props.workflows, (shown) => (startsShown.value = Boolean(shown)), { immediate: true })
+// Workflow runs and starts are listed while the portal has workflows at all: `workflows` false (off
+// for the group, or hidden by the person) takes away Run again, never the runs that exist.
+const listsWorkflows = computed(() => featureEnabled('workflows'))
+watch(listsWorkflows, (shown) => (startsShown.value = shown), { immediate: true })
 watch(() => props.refreshRevision, () => void onReload())
 watch(() => props.groupId, () => {
   tasks.value = []
