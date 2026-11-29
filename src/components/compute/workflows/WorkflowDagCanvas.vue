@@ -55,7 +55,7 @@ const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zo
 const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}\u00a0%`)
 // The Studio fits the cards, but never below a zoom where their text stays readable; then it starts
 // at the left end, where the triggers are.
-const READABLE = 0.6
+const READABLE = 0.85
 const pane = ref<HTMLElement | null>(null)
 async function fit() {
   if (props.mode !== 'studio' || !props.nodes.length || !pane.value) return fitView(FIT)
@@ -189,7 +189,7 @@ function relayout() {
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>
         <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground" data-zoom>{{ percent }}</span>
       </div>
-      <ul class="ml-auto flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Kinds of wire">
+      <ul class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Kinds of wire">
         <template v-if="outer">
           <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-start" /></svg>Start</li>
           <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-after" /></svg>Runs after</li>
