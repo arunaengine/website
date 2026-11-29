@@ -33,6 +33,7 @@ import { listDeviceCredentials } from '@/lib/deviceApi'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { refusal, serverName, type MountTarget } from '@/lib/mounts/rules'
 import { formatDate, truncateMiddle } from '@/lib/utils'
+import { keyNames } from '@/lib/keyNames'
 
 const props = defineProps<{ refreshRevision?: number }>()
 const { currentUser, userInfo } = useAruna()
@@ -48,6 +49,11 @@ const server = computed(() => (node.value ? serverName(node.value.client.baseUrl
 const mounts = ref<NfsMount[] | null>(null)
 const hosts = ref<NfsHost[] | null>(null)
 const keys = ref<S3CredentialSummary[] | null>(null)
+// Names given to keys in this browser; the node keeps none. Read again whenever the keys change.
+const names = computed(() => {
+  void keys.value
+  return keyNames()
+})
 const error = ref<string | null>(null)
 let reads = 0
 
@@ -182,7 +188,10 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                     <p class="text-xs text-muted-foreground">{{ kindOf(mount) }}, {{ mount.read_only ? 'read only' : 'read and write' }}</p>
                   </td>
                   <td data-label="Computer" class="px-5 py-2.5 font-mono text-xs text-muted-foreground" :title="mount.host_id">{{ truncateMiddle(mount.host_id, 6, 4) }}</td>
-                  <td data-label="S3 key" class="px-5 py-2.5 font-mono text-xs text-muted-foreground">{{ mount.access_key }}</td>
+                  <td v-if="names[mount.access_key]" data-label="S3 key" class="px-5 py-2.5 text-xs text-foreground" :title="mount.access_key">
+                    {{ names[mount.access_key] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(mount.access_key, 6, 4) }}</span>
+                  </td>
+                  <td v-else data-label="S3 key" class="px-5 py-2.5 font-mono text-xs text-muted-foreground">{{ mount.access_key }}</td>
                   <td data-label="State" class="px-5 py-2.5 text-xs" :title="stateOf(mount).why">
                     <span v-if="stateOf(mount).ready" class="inline-flex items-center gap-1.5"><StatusMark label="Ready" size="sm" />Ready</span>
                     <StatusPill v-else :state="stateOf(mount).label" tone="attention" />

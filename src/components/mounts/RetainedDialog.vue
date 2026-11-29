@@ -253,7 +253,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
         </Notice>
         <Notice v-else-if="keys && !keys.length" tone="info">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span>You need an active key of {{ groupName }} on {{ nodeName }} to read retained writes.</span>
+            <span>Only a long-lived S3 key of {{ groupName }} on {{ nodeName }} reads retained writes, and you have none.</span>
             <Button v-if="featureShown('s3-keys') && createKey" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
           </div>
         </Notice>

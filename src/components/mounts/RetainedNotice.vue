@@ -27,18 +27,22 @@ const bucketAdmin = computed(() => {
 })
 
 const count = ref(0)
+// The node listed the person's keys and none of the group is long-lived there: retained writes cannot be read.
+const noKey = ref(false)
 const open = ref(false)
 let reads = 0
 
 async function load(): Promise<void> {
   const mine = ++reads
   count.value = 0
+  noKey.value = false
   const at = node.value
   const target = props.target
   if (!at || !bucketAdmin.value || target.distributed) return
   try {
     const keys = bucketKeys(await listDeviceCredentials({ baseUrl: at.client.baseUrl ?? '', token: at.client.token }), target.groupId, Date.now())
-    if (!keys[0] || mine !== reads) return
+    if (mine !== reads) return
+    if (!keys[0]) return void (noKey.value = true)
     const found = await readAll((cursor) => listRetained(target.bucket, keys[0]!.access_key_id, at.client, cursor))
     if (mine === reads) count.value = found.length
   } catch {
@@ -60,5 +64,6 @@ watch(open, (value) => {
       <Button variant="outline" size="sm" @click="open = true"><ArchiveRestore class="h-3.5 w-3.5" /> Retained writes</Button>
     </div>
   </Notice>
+  <p v-else-if="noKey" class="text-xs text-muted-foreground" data-retained-unknown>Retained writes show here once you have a long-lived S3 key on {{ node?.label }}.</p>
   <RetainedDialog v-model:open="open" :target="props.target" />
 </template>
