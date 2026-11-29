@@ -36,3 +36,10 @@ export function checkText(state: string): string {
   if (state === 'active') return 'The check passed. It serves at this domain.'
   return 'The check did not pass. The TXT record was not found, or another applet serves this domain already.'
 }
+
+/** Pausing asks first only while its address serves visitors; an applet that serves nobody pauses at once. */
+export function pauseAsks(applet: { serving: string }): boolean {
+  return applet.serving === 'live'
+}
+
+export const PAUSE_TEXT = 'Visitors lose its page: its address serves nothing until you resume it. Turning applets off and on never resumes it.'

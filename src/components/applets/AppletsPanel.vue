@@ -2,9 +2,10 @@
 // The Applets tab of Compute: the applets of the active group from every node that hosts them,
 // ordered by name, with search and state chips ("In use" first). A row opens the applet's workspace;
 // Open opens the applet itself. A node that does not answer is named and its applets stay unknown.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import Input from '@/components/ui/Input.vue'
@@ -21,6 +22,7 @@ import type { Applet } from '@/lib/api/applets'
 import { DECIDES, endLine, type ReviewEnd } from '@/lib/approvals/rules'
 import { servedAt } from '@/lib/applets/access'
 import { appletNote, appletState, DEFAULT_CHIP, inChip, LIST_CHIPS, type ListChip } from '@/lib/applets/states'
+import { pauseAsks, PAUSE_TEXT } from '@/lib/applets/outcome'
 import { formatCount } from '@/lib/formatCount'
 import { truncateMiddle } from '@/lib/utils'
 import { mayCreate } from '@/lib/applets/rights'
@@ -100,10 +102,22 @@ function reviewed(outcome: ReviewEnd, name: string) {
   if (line) said.value = { ok: true, text: line.text }
   void hosted.reload()
 }
+// Pausing an applet that serves visitors asks first; the question shows its own failure.
+const pausing = shallowRef<Applet | null>(null)
+const pauseError = ref<string | null>(null)
 async function changeRow(applet: Applet, what: RowChange) {
   if (hosted.acting.value) return
+  const asked = pausing.value === applet
+  if (what === 'pause' && pauseAsks(applet) && !asked) {
+    pauseError.value = null
+    pausing.value = applet
+    return
+  }
   said.value = null
-  said.value = await hosted.change(applet, what)
+  const result = await hosted.change(applet, what)
+  if (asked && !result.ok) return void (pauseError.value = result.text)
+  if (asked) pausing.value = null
+  said.value = result
 }
 </script>
 
@@ -174,7 +188,7 @@ async function changeRow(applet: Applet, what: RowChange) {
                 <p v-for="host in served(applet)" :key="host" :title="host">{{ truncateMiddle(host, 12, 14) }}</p>
                 <span v-if="!served(applet).length" class="font-sans text-muted-foreground">Nowhere</span>
               </td>
-              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ applet.live_version !== null ? `Version ${applet.live_version}` : 'None' }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ applet.live_version !== null && applet.lifecycle !== 'taken_down' ? `Version ${applet.live_version}` : 'None' }}</td>
               <td class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ person(applet.created_by) }}</td>
               <td class="whitespace-nowrap pr-4 text-right">
                 <AppletActions :applet="applet" :access="access(applet.group_id)" :workspace="workspaceOf(applet)" :review="mayReview(applet)" @review="review(applet)" @change="(what: RowChange) => changeRow(applet, what)" @copied="said = { ok: true, text: `The address of ${applet.name} is copied.` }" />
@@ -191,6 +205,16 @@ async function changeRow(applet: Applet, what: RowChange) {
       </template>
     </ListShell>
 
+    <ConfirmDialog
+      :open="Boolean(pausing)"
+      :title="`Pause ${pausing?.name ?? 'the applet'}?`"
+      :description="PAUSE_TEXT"
+      confirm-label="Pause"
+      :busy="Boolean(pausing && hosted.acting.value === pausing.applet_id)"
+      :error="pauseError"
+      @update:open="(open: boolean) => { if (!open) pausing = null }"
+      @confirm="pausing && changeRow(pausing, 'pause')"
+    />
     <ReviewDialog v-if="reviewing" v-model:open="reviewOpen" :applet="reviewing" :group-name="groupName" @decided="(outcome: ReviewEnd) => reviewed(outcome, reviewing!.name)" />
   </section>
 </template>

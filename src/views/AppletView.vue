@@ -26,6 +26,7 @@ import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
 import { changeApplet, takeDown } from '@/lib/api/applets'
 import { addressOf } from '@/lib/applets/access'
 import { mayPause, mayResume, mayTakeDown } from '@/lib/applets/rights'
+import { pauseAsks, PAUSE_TEXT } from '@/lib/applets/outcome'
 import { featureText } from '@/lib/automations/refusals'
 import { copyToClipboard } from '@/lib/utils'
 import { AppWindow, Ban, Copy, Ellipsis, Pause, Play, RefreshCw } from '@lucide/vue'
@@ -63,8 +64,18 @@ const appletsOff = computed(() => {
   return found?.state === 'off' ? featureText('applets', found.reason) : null
 })
 
+// Pausing an applet that serves visitors asks first; the question shows its own failure.
+const pausing = ref(false)
+const pauseError = ref<string | null>(null)
 function pause() {
-  void workspace.change('pause', (client, target) => changeApplet(target.applet_id, 'pause', target.revision, client), (next) => `${next.name} is paused. It serves nothing until it is resumed.`)
+  pauseError.value = null
+  if (applet.value && pauseAsks(applet.value)) pausing.value = true
+  else void pauseNow()
+}
+async function pauseNow() {
+  const result = await workspace.change('pause', (client, target) => changeApplet(target.applet_id, 'pause', target.revision, client), (next) => `${next.name} is paused. It serves nothing until it is resumed.`, 'applet', pausing.value ? 'dialog' : 'page')
+  if (result.ok) pausing.value = false
+  else if (pausing.value) pauseError.value = result.text
 }
 function resume() {
   void workspace.change('resume', (client, target) => changeApplet(target.applet_id, 'resume', target.revision, client), (next) => `${next.name} is live again.`)
@@ -152,6 +163,17 @@ async function copyAddress() {
       </template>
     </div>
 
+    <ConfirmDialog
+      v-if="applet"
+      :open="pausing"
+      :title="`Pause ${applet.name}?`"
+      :description="PAUSE_TEXT"
+      confirm-label="Pause"
+      :busy="record.acting.value === 'pause'"
+      :error="pauseError"
+      @update:open="(open: boolean) => (pausing = open)"
+      @confirm="pauseNow"
+    />
     <ConfirmDialog
       v-if="applet"
       :open="takingDown"

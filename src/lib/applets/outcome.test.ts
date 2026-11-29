@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api/client'
 import { UNCONFIRMED_TEXT } from '@/lib/automations/outcome'
-import { appletFailure, checkText, servingText } from './outcome'
+import { appletFailure, checkText, pauseAsks, servingText } from './outcome'
 
 describe('a failed applet change', () => {
   it('is not confirmed when no answer came or a gateway gave up', () => {
@@ -28,5 +28,12 @@ describe('what an applet serves', () => {
   it('says what a failed domain check may have found', () => {
     expect(checkText('pending')).toContain('another applet serves this domain')
     expect(checkText('active')).toBe('The check passed. It serves at this domain.')
+  })
+})
+
+describe('pausing an applet', () => {
+  it('asks first only while its address serves visitors', () => {
+    expect(pauseAsks({ serving: 'live' })).toBe(true)
+    for (const serving of ['preview', 'feature_paused', 'gone', 'paused']) expect(pauseAsks({ serving })).toBe(false)
   })
 })
