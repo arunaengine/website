@@ -90,7 +90,7 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-5xl">
       <DialogHeader>
         <DialogTitle>{{ named ? title : 'Changes' }}</DialogTitle>
         <DialogDescription>{{ named ? description : 'What changed in the metadata between two versions.' }}</DialogDescription>
@@ -129,30 +129,30 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
             <tbody>
               <template v-for="row in rows" :key="row.entity.id">
                 <tr v-for="(property, index) in row.properties.length ? row.properties : [null]" :key="property?.name ?? ''" class="border-t border-border align-top">
-                  <td v-if="index === 0" :rowspan="Math.max(row.properties.length, 1)" class="px-3 py-2">
+                  <td v-if="index === 0" :rowspan="Math.max(row.properties.length, 1)" class="min-w-[10rem] px-3 py-2">
                     <span class="font-medium text-foreground" :title="row.entity.id">{{ row.entity.label || truncateMiddle(row.entity.id, 16, 10) }}</span>
                     <Badge v-if="row.entity.change === 'added'" variant="success" size="sm" class="ml-1.5">added</Badge>
                     <Badge v-else-if="row.entity.change === 'removed'" variant="destructive" size="sm" class="ml-1.5">removed</Badge>
                     <span v-if="row.entity.label" class="block font-mono text-xs text-muted-foreground" :title="row.entity.id">{{ truncateMiddle(row.entity.id, 16, 10) }}</span>
                   </td>
                   <template v-if="property">
-                    <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{{ property.name }}</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-xs" :title="property.name">{{ truncateMiddle(property.name, 14, 12) }}</td>
                     <td class="min-w-[8rem] bg-destructive/5 px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.before.length ? 'Removed:' : 'Nothing removed' }}</span>
-                        <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                       <template v-else>
-                        <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                     </td>
                     <td class="bg-emerald-500/5 px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.after.length ? 'Added:' : 'Nothing added' }}</span>
-                        <span v-for="value in property.after" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.after" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                       <template v-else>
-                        <span v-for="value in property.after" :key="value" class="block break-words">{{ value }}</span>
+                        <span v-for="value in property.after" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                     </td>
                   </template>
