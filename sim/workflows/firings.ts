@@ -3,7 +3,7 @@
 import type { WorkflowRunRequest } from '../../src/lib/api/workflows'
 import { isoTime, readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse, Refusal } from '../router'
-import { readable, type AutomationEntry } from './automations'
+import { readable, requireFeatures, type AutomationEntry } from './automations'
 import { admitRun, checkRequest, computeNode, planRun } from './launch'
 import { effective, evaluate, needsOf, stageOrder, type Check, type Spec } from './rules'
 import { runState } from './runs'
@@ -50,6 +50,8 @@ export interface KeptEntry {
   actor: string | null
   event: Record<string, unknown>
   started: boolean
+  /** The run its start made; a second start answers that run again (start.rs AlreadySeen). */
+  firingId?: string
 }
 
 const HOUR_MS = 3_600_000
@@ -57,12 +59,14 @@ const DAY_MS = 24 * HOUR_MS
 const ACTIVE_RETRY_SECONDS = 30
 const TERMINAL = ['succeeded', 'failed', 'cancelled', 'skipped']
 const STAGES_DONE = ['succeeded', 'failed', 'skipped', 'cancelled']
+/** The node lists at most this many kept events (events.rs ListEventsOperation). */
+const KEPT_PAGE = 100
 
 export const firingRoutes: Record<string, Handler> = {
   'POST /compute/automations/{automation_id}/start': startManual,
   'GET /compute/automations/{automation_id}/events': (context) => {
     const { automation } = readable(context)
-    const kept = workflowArea(context.state).kept.filter((entry) => entry.automationId === automation.id && !entry.started).sort((left, right) => right.keptAtMs - left.keptAtMs)
+    const kept = workflowArea(context.state).kept.filter((entry) => entry.automationId === automation.id && !entry.started).sort((left, right) => right.keptAtMs - left.keptAtMs).slice(0, KEPT_PAGE)
     return json(kept.map((entry) => ({ event_id: entry.id, kind: entry.kind, resource: entry.resource, revision: entry.revision, reason: entry.reason, kept_at: isoTime(entry.keptAtMs), actor: entry.actor, event: entry.event })))
   },
   'POST /compute/automations/{automation_id}/events/start': startKept,
@@ -166,6 +170,7 @@ class SkippedStart extends Error {
 async function startManual(context: Context): Promise<Response> {
   const { person, automation } = readable(context)
   const body = await readJson<{ values?: unknown }>(context).catch(() => ({ values: undefined }))
+  requireFeatures(context, automation.groupId, ['automations'])
   if (automation.lifecycle !== 'active') return json({ error: 'automation must be active to start', code: 'Conflict' }, 409)
   if (!automation.spec.triggers.some((trigger) => trigger.kind === 'manual')) refuse(400, 'automation has no manual trigger')
   try {
@@ -183,19 +188,24 @@ async function startKept(context: Context): Promise<Response> {
   const body = await readJson<{ event_ids?: string[] }>(context)
   const ids = [...new Set(body.event_ids ?? [])]
   if (!ids.length) refuse(400, 'select at least one event_id')
-  if (automation.lifecycle !== 'active') refuse(409, 'automation must be active to start')
+  requireFeatures(context, automation.groupId, ['automations'], automation.spec)
   const area = workflowArea(context.state)
-  const chosen = ids.map((id) => area.kept.find((entry) => entry.id === id && entry.automationId === automation.id) ?? refuse(404, 'Not found'))
-  if (chosen.some((entry) => entry.started)) refuse(409, 'a kept event is no longer eligible')
+  const chosen = ids.flatMap((id) => area.kept.filter((entry) => entry.id === id && entry.automationId === automation.id))
+  if (!chosen.length) refuse(404, 'Not found')
+  if (automation.lifecycle !== 'active') refuse(409, 'automation must be active to start')
   const started = chosen.map((entry) => {
+    const earlier = entry.firingId ? area.firings.find((firing) => firing.id === entry.firingId) : undefined
+    if (earlier) return earlier
     const file = entry.kind === 'data_uploaded' ? { key: String(entry.event.key), size: (entry.event.size_bytes as number | null) ?? null } : null
     try {
       const firing = admit(context, automation, entry.kind, entry.event, file)
       entry.started = true
+      entry.firingId = firing.id
       return firing
     } catch (error) {
       if (error instanceof SkippedStart) {
         entry.started = true
+        entry.firingId = error.firing.id
         return error.firing
       }
       throw error
@@ -212,9 +222,10 @@ function listFirings(context: Context): Response {
   const wanted = query.get('state')
   if (wanted && !['running', 'waiting_for_approval', 'needs_attention', 'cancelling', 'succeeded', 'failed', 'cancelled', 'skipped'].includes(wanted)) refuse(400, `unknown firing state \`${wanted}\``)
   if (automationId) readable(context, automationId)
-  else if (!groupId) refuse(400, 'name group_id or automation_id')
+  else if (!groupId) refuse(400, 'provide group_id or automation_id')
   else if (!canWrite(person, context.state, groupId)) refuse(404, 'Not found')
-  const all = workflowArea(context.state).firings.filter((firing) => (!groupId || firing.groupId === groupId) && (!automationId || firing.automationId === automationId) && canWrite(person, context.state, firing.groupId))
+  const hosted = new Set(workflowArea(context.state).automations.filter((entry) => entry.hostNode === context.node.id).map((entry) => entry.id))
+  const all = workflowArea(context.state).firings.filter((firing) => hosted.has(firing.automationId) && (!groupId || firing.groupId === groupId) && (!automationId || firing.automationId === automationId) && canWrite(person, context.state, firing.groupId))
   for (const firing of all) advance(context, firing)
   const items = all.filter((firing) => !wanted || firing.state === wanted).sort((left, right) => (left.id < right.id ? 1 : -1))
   const after = query.get('cursor')
@@ -231,10 +242,12 @@ function cancelFiring(context: Context): Response {
   firing.state = 'cancelling'
   for (const stage of firing.stages) {
     const run = runOf(context, stage)
-    if (run && runState(run, now) !== 'succeeded' && run.cancelAtMs === null && !['failed', 'cancelled'].includes(runState(run, now))) run.cancelAtMs = now
-    if (stage.state === 'pending' || stage.state === 'ready' || stage.state === 'waiting_for_approval' || stage.state === 'needs_attention') {
+    if (stage.state === 'pending' || stage.state === 'ready' || stage.state === 'waiting_for_approval') {
       stage.state = 'cancelled'
       stage.finishedAtMs = now
+    } else if (stage.state === 'running' || stage.state === 'cancelling') {
+      stage.state = 'cancelling'
+      if (run && run.cancelAtMs === null && !['succeeded', 'failed', 'cancelled'].includes(runState(run, now))) run.cancelAtMs = now
     }
   }
   advance(context, firing)
@@ -260,15 +273,24 @@ async function resolveStage(context: Context): Promise<Response> {
 
 function resumeFiring(context: Context): Response {
   const { firing } = heldFiring(context)
-  if (firing.state !== 'failed') refuse(409, `firing is ${firing.state}, only a failed one resumes`)
-  if (firing.stages.some((stage) => stage.state === 'needs_attention')) refuse(409, 'a stage still needs attention')
-  for (const stage of firing.stages.filter((entry) => ['failed', 'cancelled', 'skipped'].includes(entry.state))) {
+  requireFeatures(context, firing.groupId, ['automations'])
+  if (firing.stages.some((stage) => stage.state === 'needs_attention')) refuse(409, 'resolve every needs_attention stage before resuming')
+  if (firing.state !== 'failed') refuse(409, 'only failed firings can be resumed')
+  const needs = needsOf(firing.spec.stages)
+  const reset = new Set<string>()
+  for (const index of stageOrder(firing.spec.stages) ?? []) {
+    const stage = firing.stages[index]!
+    const upstream = needs[index]!.some((name) => reset.has(name))
+    if (stage.state === 'failed' || (upstream && (stage.state === 'skipped' || stage.state === 'pending'))) reset.add(stage.name)
+  }
+  if (!reset.size) refuse(409, 'no failed stages remain to resume')
+  for (const stage of firing.stages.filter((entry) => reset.has(entry.name))) {
     stage.state = 'pending'
-    stage.attempt++
+    stage.attempt = firing.attempt + 1
     stage.startedAtMs = null
     stage.finishedAtMs = null
     stage.error = null
-    stage.receipt = { ...stage.receipt, workflow_run_id: null, rejected_by: null }
+    stage.receipt = { ...stage.receipt, workflow_run_id: null, approved_by: null, rejected_by: null, expires_at: null }
   }
   firing.attempt++
   firing.state = 'running'
@@ -282,17 +304,22 @@ function resumeFiring(context: Context): Response {
 async function decideStage(context: Context, approve: boolean): Promise<Response> {
   const { firing, automation } = heldFiring(context)
   const person = signedIn(context)
-  if (!context.state.group(automation.groupId).admins.includes(person.id)) refuse(403, 'Forbidden')
+  if (!context.state.group(automation.groupId).admins.includes(person.id) && !person.realmAdmin) refuse(403, 'Forbidden')
+  if (approve) requireFeatures(context, automation.groupId, ['automations'])
   const body = await readJson<{ note?: string | null }>(context).catch(() => ({ note: null }))
-  const stage = firing.stages.find((entry) => entry.name === context.params.stage) ?? refuse(404, 'Not found')
-  if (stage.state !== 'waiting_for_approval') refuse(409, `stage \`${stage.name}\` is not waiting for approval`)
+  if (firing.state === 'cancelling' || TERMINAL.includes(firing.state)) refuse(409, `firing is already ${firing.state}`)
+  const index = firing.stages.findIndex((entry) => entry.name === context.params.stage)
+  if (index < 0) refuse(404, 'Not found')
+  const stage = firing.stages[index]!
+  if (firing.spec.stages[index]!.kind !== 'approval' || stage.state !== 'waiting_for_approval') refuse(409, 'stage is not waiting for approval')
   const now = context.state.now()
+  if (stage.receipt.expires_at && now >= Date.parse(stage.receipt.expires_at)) refuse(409, 'approval stage expired')
   stage.state = approve ? 'succeeded' : 'failed'
   stage.finishedAtMs = now
   if (approve) stage.receipt.approved_by = person.id
   else {
     stage.receipt.rejected_by = person.id
-    stage.error = body.note ? `rejected: ${body.note}` : 'rejected'
+    stage.error = body.note || 'rejected by approver'
   }
   advance(context, firing)
   context.state.changed()
@@ -307,46 +334,49 @@ function runOf(context: Context, stage: StageRun) {
 export function advance(context: Context, firing: FiringEntry) {
   if (TERMINAL.includes(firing.state)) return
   const now = context.state.now()
-  const needs = needsOf(firing.spec.stages)
-  for (const index of stageOrder(firing.spec.stages) ?? []) {
-    const stage = firing.stages[index]!
-    const spec = firing.spec.stages[index]!
-    const run = runOf(context, stage)
-    if (run && stage.state === 'running') {
-      const ran = runState(run, now)
-      if (ran === 'succeeded' || ran === 'failed' || ran === 'cancelled') {
-        stage.state = ran
-        stage.finishedAtMs = now
-        stage.error = ran === 'succeeded' ? null : `workflow run ${run.id} ${ran}`
-        stage.receipt.outputs_count = run.outputNames.length
-      }
-    }
-    if (stage.state !== 'pending' || firing.state === 'cancelling') continue
-    const before = needs[index]!.map((name) => firing.stages.find((entry) => entry.name === name)!.state)
-    if (before.some((state) => !STAGES_DONE.includes(state))) continue
-    const when = spec.when ?? 'passed'
-    const ready = !before.length || (when === 'passed' ? before.every((state) => state === 'succeeded') : when === 'failed' ? before.includes('failed') : true)
-    stage.startedAtMs = now
-    if (!ready) {
-      stage.state = 'skipped'
+  for (const stage of firing.stages) {
+    if (stage.state === 'waiting_for_approval' && stage.receipt.expires_at && now >= Date.parse(stage.receipt.expires_at)) {
+      stage.state = 'failed'
       stage.finishedAtMs = now
-      continue
+      stage.error = 'approval stage expired'
     }
-    startStage(context, firing, stage, spec)
+    const run = runOf(context, stage)
+    if (!run || (stage.state !== 'running' && stage.state !== 'cancelling')) continue
+    const ran = runState(run, now)
+    if (ran !== 'succeeded' && ran !== 'failed' && ran !== 'cancelled') continue
+    stage.state = stage.state === 'cancelling' && ran !== 'succeeded' ? 'cancelled' : ran
+    stage.finishedAtMs = now
+    stage.error = ran === 'succeeded' ? null : `workflow run ${run.id} ${ran}`
+    stage.receipt.outputs_count = run.outputNames.length
+  }
+  if (firing.state !== 'cancelling') {
+    const needs = needsOf(firing.spec.stages)
+    for (const index of stageOrder(firing.spec.stages) ?? []) {
+      const stage = firing.stages[index]!
+      if (stage.state !== 'pending') continue
+      const before = needs[index]!.map((name) => firing.stages.find((entry) => entry.name === name)!.state)
+      if (before.some((state) => !STAGES_DONE.includes(state))) continue
+      const when = firing.spec.stages[index]!.when ?? 'passed'
+      const ready = !before.length || (when === 'passed' ? before.every((state) => state === 'succeeded') : when === 'failed' ? before.includes('failed') : before.some((state) => state === 'succeeded' || state === 'failed'))
+      if (!ready) {
+        stage.state = 'skipped'
+        stage.finishedAtMs = now
+        continue
+      }
+      stage.startedAtMs = now
+      startStage(context, firing, stage, firing.spec.stages[index]!)
+    }
   }
   const has = (state: string) => firing.stages.some((stage) => stage.state === state)
   if (firing.state === 'cancelling') {
-    for (const stage of firing.stages) {
-      const run = runOf(context, stage)
-      if (stage.state === 'running' && run && !['queued', 'planning', 'running', 'cancelling'].includes(runState(run, now))) stage.state = 'cancelled'
-    }
-    if (!has('running')) firing.state = 'cancelled'
+    if (!has('running') && !has('cancelling')) firing.state = 'cancelled'
   } else {
-    firing.state = has('running') || has('ready') || has('pending') ? 'running' : has('needs_attention') ? 'needs_attention' : has('waiting_for_approval') ? 'waiting_for_approval' : has('cancelled') ? 'cancelled' : has('failed') ? 'failed' : 'succeeded'
-    if (has('waiting_for_approval') && !has('running')) firing.state = 'waiting_for_approval'
+    // firing.rs recompute_state, in its order.
+    firing.state = has('running') || has('ready') ? 'running' : has('needs_attention') ? 'needs_attention' : has('waiting_for_approval') ? 'waiting_for_approval'
+      : has('pending') || has('cancelling') ? 'running' : has('cancelled') ? 'cancelled' : has('failed') ? 'failed' : 'succeeded'
   }
   if (TERMINAL.includes(firing.state)) {
-    firing.finishedAtMs = now
+    firing.finishedAtMs = firing.finishedAtMs ?? now
     firing.error = firing.state === 'failed' ? firing.stages.find((stage) => stage.state === 'failed')?.error ?? null : null
   }
   firing.updatedAtMs = now
