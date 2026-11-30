@@ -13,6 +13,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
@@ -145,7 +146,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
       :docs="{ topic: 'compute-run', section: 'Follow the run' }"
     >
       <template v-if="others.length" #actions>
-        <Select :model-value="automationId" :options="workflowOptions" label="Workflow" aria-label="Workflow" class="h-8 w-auto max-w-72 text-xs" data-events-workflow @update:model-value="showWorkflow" />
+        <SearchableSelect :model-value="automationId" :options="workflowOptions" label="Workflow" aria-label="Workflow" class="h-8 w-auto max-w-72 text-xs" data-events-workflow @update:model-value="showWorkflow" />
       </template>
     </PageHeader>
 

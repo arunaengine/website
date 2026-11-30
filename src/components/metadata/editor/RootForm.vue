@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Input from '@/components/ui/Input.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import PropertyEditor from './PropertyEditor.vue'
 import PropertyRow from './PropertyRow.vue'
@@ -170,7 +170,7 @@ function addKeyword() {
       <div :class="ROW_GRID" data-tutorial="dataset-profile">
         <span :class="ROW_LABEL">Profile</span>
         <div :class="ROW_VALUE">
-          <Select
+          <SearchableSelect
             :model-value="profileId"
             :options="[{ value: '', label: 'No profile' }, ...profiles]"
             placeholder="No profile"

@@ -168,6 +168,7 @@ const ui = {
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/compute/workflows/BucketField.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),

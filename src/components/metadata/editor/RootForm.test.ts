@@ -77,6 +77,7 @@ const ValueInput = compileClientComponent(new URL('./ValueInput.vue', import.met
   '@/components/ui/Input.vue': moduleDefault(FieldStub('input')),
   '@/components/ui/Textarea.vue': moduleDefault(FieldStub('textarea')),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/lib/licenses': Licenses,
 })
 
@@ -95,6 +96,7 @@ const PropertyRow = compileClientComponent(new URL('./PropertyRow.vue', import.m
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Tooltip.vue': moduleDefault(TooltipStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
@@ -130,6 +132,7 @@ const RootForm = compileClientComponent(new URL('./RootForm.vue', import.meta.ur
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Input.vue': moduleDefault(FieldStub('input')),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Textarea.vue': moduleDefault(FieldStub('textarea')),
   './PropertyEditor.vue': moduleDefault(PropertyEditor),
   './PropertyRow.vue': moduleDefault(PropertyRow),

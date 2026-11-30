@@ -12,6 +12,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
@@ -198,8 +199,8 @@ const pager = usePagedList(tools)
         <p v-else-if="choices === null" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Reading the saved workflows</p>
         <p v-else-if="!choices.length" class="text-xs text-muted-foreground">This group has no saved workflows yet.</p>
         <div v-else class="grid gap-3 sm:grid-cols-2">
-          <label class="space-y-1 text-xs font-medium text-foreground">Workflow<Select v-model="workflowId" :options="workflowOptions" aria-label="Workflow" /></label>
-          <label class="space-y-1 text-xs font-medium text-foreground">Version<Select v-model="version" :options="versionOptions" aria-label="Version" /></label>
+          <label class="space-y-1 text-xs font-medium text-foreground">Workflow<SearchableSelect v-model="workflowId" :options="workflowOptions" aria-label="Workflow" /></label>
+          <label class="space-y-1 text-xs font-medium text-foreground">Version<SearchableSelect v-model="version" :options="versionOptions" aria-label="Version" /></label>
         </div>
       </template>
       <div v-else class="grid gap-3 sm:grid-cols-2">
@@ -215,7 +216,7 @@ const pager = usePagedList(tools)
           </label>
           <label v-if="files.length" class="space-y-1 text-xs font-medium text-foreground">
             Entry file
-            <Select v-model="entrypoint" :options="files.map((file) => ({ value: file.path, label: file.path }))" aria-label="Entry file" />
+            <SearchableSelect v-model="entrypoint" :options="files.map((file) => ({ value: file.path, label: file.path }))" aria-label="Entry file" />
           </label>
         </template>
       </div>

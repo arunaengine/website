@@ -248,6 +248,7 @@ export function objectBrowser(): Component {
       '@/components/ui/StatusPill.vue': moduleDefault(defineComponent({ props: { state: String }, setup: (props) => () => h('span', props.state) })),
       '@/components/data/DatabaseHeader.vue': moduleDefault(Slotted('section')),
       '@/components/ui/Select.vue': moduleDefault(SelectStub),
+      '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
       '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
       '@/components/ui/Switch.vue': moduleDefault(Slotted('span')),
       '@/components/ui/Tooltip.vue': moduleDefault(Slotted('span')),

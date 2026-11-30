@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { Upload, Globe, FileJson, FileCode2, CheckCircle2, AlertTriangle, ListChecks } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -304,7 +304,7 @@ async function fromUrl() {
       <span class="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
         <ListChecks class="h-3.5 w-3.5 text-primary" /> Start from an existing profile
       </span>
-      <Select v-model="storedId" :options="storedOptions" placeholder="Choose a profile" class="h-8 min-w-[200px] flex-1 text-xs" />
+      <SearchableSelect v-model="storedId" :options="storedOptions" placeholder="Choose a profile" aria-label="Stored profile" class="h-8 min-w-[200px] flex-1 text-xs" />
       <Button type="button" variant="outline" size="sm" :disabled="storedBusy || !storedId" @click="fromStored">
         <Spinner v-if="storedBusy" class="text-current" aria-hidden="true" />
         <template v-else>Use as starting point</template>

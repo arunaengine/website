@@ -12,7 +12,7 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
@@ -182,7 +182,7 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
             <dd>{{ groupName(workflow.group_id) }} <Badge v-if="workflow.visibility === 'public'" variant="sky" size="sm" class="ml-1">Public</Badge></dd>
             <dt class="text-muted-foreground">Version</dt>
             <dd>
-              <Select v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-full max-w-sm font-mono text-xs" @update:model-value="chooseVersion" />
+              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-full max-w-sm font-mono text-xs" @update:model-value="chooseVersion" />
               <span v-else class="font-mono text-xs">{{ version || '-' }}</span>
             </dd>
             <dt class="text-muted-foreground">Check</dt>

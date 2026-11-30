@@ -121,6 +121,7 @@ const ui = {
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
