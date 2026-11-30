@@ -29,6 +29,7 @@ import LinkedDatasets from '@/components/data/LinkedDatasets.vue'
 import BucketMetadataSection from '@/components/storage/BucketMetadataSection.vue'
 import TransfersTab from '@/components/storage/TransfersTab.vue'
 import { useAruna } from '@/composables/useAruna'
+import { exactBuckets } from '@/composables/useBucketCount'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -68,9 +69,8 @@ watch([bucket, () => route.query.node, sessionEpoch], async ([name, node]) => {
   if (node || !name) return
   resolving.value = true
   const scope = groupId.value
-  const found = await searchBuckets(name, { limit: 50, groupId: scope || undefined }).catch(() => null)
+  const hits = await exactBuckets(searchBuckets, name, { groupId: scope || undefined }).catch(() => [])
   if (run !== resolveRun) return
-  const hits = (found?.hits ?? []).filter((hit) => hit.bucket === name && (!scope || hit.group_id === scope))
   const holder = hits.some((hit) => realmNodes.isLocalNode(hit.node_id)) ? null : hits[0]
   if (holder) await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
   if (run === resolveRun) resolving.value = false

@@ -33,6 +33,16 @@ describe('bucket address without a node', () => {
     expect(aruna.searchBuckets).toHaveBeenCalledWith('refseq', expect.objectContaining({ limit: 50, groupId: 'g1' }))
   })
 
+  it('finds the exact bucket behind a page of longer names that contain it', async () => {
+    const longer = Array.from({ length: 50 }, (_, index) => ({ bucket: `refseq-${index}`, node_id: 'n1', group_id: 'g1' }))
+    aruna.searchBuckets
+      .mockResolvedValueOnce({ hits: longer, next_cursor: 'c50' })
+      .mockResolvedValueOnce({ hits: [hit('n3')], next_cursor: null })
+
+    expect(await bucketNodeRoute(to())).toMatchObject({ query: { node: 'n3' } })
+    expect(aruna.searchBuckets).toHaveBeenLastCalledWith('refseq', expect.objectContaining({ cursor: 'c50' }))
+  })
+
   it('stays on the connected node when it holds the bucket, or nobody does', async () => {
     aruna.searchBuckets.mockResolvedValue({ hits: [hit('n2'), hit('n1')] })
     expect(await bucketNodeRoute(to())).toBe(true)

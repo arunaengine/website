@@ -4,6 +4,7 @@
 import { ref, watch, type Ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useAruna } from '@/composables/useAruna'
+import { exactBuckets } from '@/composables/useBucketCount'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { apiErrorMessage, type BucketUsageResponse, type DataLinkDocument, type ObjectListResponse, type PartTargetResponse } from '@/lib/api'
 import { objectRoute } from '@/lib/crate/dataIdentity'
@@ -107,8 +108,9 @@ export function useLinkedParts(ids: Ref<string[]>, datasetId: Ref<string>, wants
   // A node outside a distributed bucket knows only its set; the bucket search names its members.
   async function memberOf(target: PartTargetResponse): Promise<PartTargetResponse> {
     if (target.held_here || target.node_id || !target.set_id || !target.bucket) return target
-    const found = await searchBuckets(target.bucket, { limit: 50 }).catch(() => null)
-    const member = found?.hits.find((hit) => hit.set_id === target.set_id && !isLocalNode(hit.node_id))
+    const keep = (hit: { set_id?: string | null; node_id: string }) => hit.set_id === target.set_id && !isLocalNode(hit.node_id)
+    const found = await exactBuckets(searchBuckets, target.bucket, { keep, enough: (hits) => hits.length > 0 }).catch(() => [])
+    const member = found[0]
     return member ? { ...target, node_id: member.node_id } : target
   }
 

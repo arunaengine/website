@@ -11,7 +11,28 @@ const PAGE = 50
 // At most 1000 buckets are listed; a longer list is not whole.
 const MAX_PAGES = 20
 
-type Search = (q: string, options: { limit?: number; groupId?: string; cursor?: string }) => Promise<BucketSearchResponse>
+type Search = (q: string, options: { limit?: number; groupId?: string; cursor?: string; signal?: AbortSignal }) => Promise<BucketSearchResponse>
+
+/**
+ * The hits of exactly one bucket name. The search matches names as substrings, so the exact one
+ * may sit behind any count of longer names; pages are read until `enough` or the last page.
+ */
+export async function exactBuckets(
+  search: Search,
+  name: string,
+  options: { groupId?: string; signal?: AbortSignal; keep?: (hit: BucketSearchHit) => boolean; enough?: (hits: BucketSearchHit[]) => boolean } = {},
+): Promise<BucketSearchHit[]> {
+  const hits: BucketSearchHit[] = []
+  let cursor: string | undefined
+  do {
+    const page = await search(name, { limit: PAGE, groupId: options.groupId, cursor, signal: options.signal })
+    hits.push(...page.hits.filter((hit) => hit.bucket === name && (!options.groupId || hit.group_id === options.groupId) && (options.keep?.(hit) ?? true)))
+    if (options.enough?.(hits)) return hits
+    const next = page.next_cursor ?? undefined
+    cursor = next && next !== cursor ? next : undefined
+  } while (cursor)
+  return hits
+}
 
 export interface Listing {
   /** One hit per node that holds a bucket. */

@@ -113,6 +113,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/storage/TransfersTab.vue': moduleDefault(Marker('transfer rows')),
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => !hiddenFeatures.has(key) }) },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => writes.on }) },
+  '@/composables/useBucketCount': { exactBuckets: (await import('@/composables/useBucketCount')).exactBuckets },
   '@/composables/useAruna': {
     useAruna: () => ({
       currentUser: ref({ id: 'u-1' }),
@@ -181,7 +182,7 @@ describe('bucket storage page', () => {
     expect(bucketUsage.mock.calls).toEqual([['reef-survey', 'node-b']])
     expect(distributionAsks).toEqual([['reef-survey', 'node-b']])
 
-    expect(searchBuckets).toHaveBeenLastCalledWith('reef-survey', { limit: 50, groupId: 'g-1' })
+    expect(searchBuckets).toHaveBeenLastCalledWith('reef-survey', { limit: 50, groupId: 'g-1', cursor: undefined, signal: undefined })
     expect(replace).toHaveBeenLastCalledWith({ query: { tab: 'encryption', node: 'node-b', group: 'g-1' } })
     expect(content(root)).toContain('encryption state')
     expect(content(root)).not.toContain('finding the node')
