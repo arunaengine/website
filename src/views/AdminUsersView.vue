@@ -385,8 +385,8 @@ const sharedGroups = computed(() => {
             <caption class="sr-only">Realm users</caption>
             <thead>
               <tr>
-                <th scope="col" class="px-5 py-2.5 font-medium">Name</th>
-                <th v-if="isRealmAdmin" scope="col" class="px-5 py-2.5 font-medium">Realm role</th>
+                <th scope="col" class="min-w-56 px-5 py-2.5 font-medium">Name</th>
+                <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5 py-2.5 font-medium">Realm role</th>
                 <th scope="col" class="px-5 py-2.5 font-medium">Subjects</th>
                 <th scope="col" class="px-5 py-2.5 font-medium">Attributes</th>
                 <th scope="col" class="px-5 py-2.5 text-right font-medium"><span class="sr-only">Actions</span></th>
@@ -402,7 +402,7 @@ const sharedGroups = computed(() => {
                   <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline">{{ row.user.name || 'Unnamed user' }}</RouterLink>
                   <div class="font-mono text-xs text-muted-foreground">{{ truncateMiddle(row.user.user_id, 10, 6) }}</div>
                 </td>
-                <td v-if="isRealmAdmin" class="px-5 py-3">
+                <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3">
                   <span v-if="realmAdmin(row.user.user_id)" class="inline-flex items-center gap-0.5">
                     <AccessBadge access="realm-admin" label="Realm admin" />
                     <button

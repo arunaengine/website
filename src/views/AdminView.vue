@@ -319,7 +319,7 @@ async function save() {
 
     <Tabs v-else v-model="tab">
       <div class="w-full px-4 sm:px-6 pt-6">
-        <TabsList aria-label="Realm administration sections" class="h-auto flex-wrap justify-start">
+        <TabsList aria-label="Realm administration sections" class="scrollbar-thin h-auto max-w-full flex-nowrap justify-start overflow-x-auto">
           <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" class="gap-1.5">
             <component :is="TAB_ICONS[entry.id]" class="h-3.5 w-3.5" /> {{ entry.label }}
           </TabsTrigger>
