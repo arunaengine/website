@@ -303,8 +303,9 @@ function reset() {
 const owners = computed(() => secrets.value.map((s) => s.owner).filter((id): id is string => !!id))
 watch(owners, (ids) => void resolveUsers(ids), { immediate: true })
 
+// The initial admin-claim secret is done once claimed, so it is no longer outstanding.
 const secretRows = computed<SecretRow[]>(() =>
-  secrets.value.map((s) => {
+  secrets.value.filter((s) => !(s.expires_at > NEVER_EXPIRES_AFTER && s.claimed_node_id)).map((s) => {
     const never = s.expires_at > NEVER_EXPIRES_AFTER
     const claimedIsNode =
       !!s.claimed_node_id && (realmInfo.value?.nodes ?? []).some((n) => n.node_id === s.claimed_node_id)
