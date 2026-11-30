@@ -163,14 +163,21 @@ export interface RegistryRealm {
  */
 export async function listRegistry(registryUrl: string, signal?: AbortSignal): Promise<RegistryRealm[]> {
   const base = registryUrl.endsWith('/') ? registryUrl : `${registryUrl}/`
-  const response = await fetchWithTimeout(
-    new URL('v1/realms', base),
-    { headers: { Accept: 'application/json' }, signal },
-    REGISTRY_TIMEOUT_MS,
-  )
-  if (!response.ok) throw new Error(`The registry answered ${response.status}.`)
-  const entries = (await response.json()) as RegistryEntry[]
-  if (!Array.isArray(entries)) throw new Error('The registry answer is malformed.')
+  // The registry pages its list; the `x-next-cursor` header names the next page, absent on the last.
+  const entries: RegistryEntry[] = []
+  let cursor: string | null = null
+  do {
+    const url = new URL('v1/realms', base)
+    if (cursor) url.searchParams.set('cursor', cursor)
+    const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' }, signal }, REGISTRY_TIMEOUT_MS)
+    if (!response.ok) throw new Error(`The registry answered ${response.status}.`)
+    const page = (await response.json()) as RegistryEntry[]
+    if (!Array.isArray(page)) throw new Error('The registry answer is malformed.')
+    entries.push(...page)
+    const next = response.headers.get('x-next-cursor')
+    if (next && next === cursor) throw new Error('The registry answered the same page twice.')
+    cursor = next
+  } while (cursor)
   const listed = await Promise.all(
     entries.map(async (entry): Promise<RegistryRealm | null> => {
       try {

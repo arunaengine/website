@@ -104,6 +104,32 @@ describe('listRegistry', () => {
   })
 })
 
+describe('listRegistry pages', () => {
+  it('follows the x-next-cursor header to a realm on the second page', async () => {
+    const first = await signedRealm()
+    const second = await signedRealm()
+    const entry = async (signed: unknown) => ({
+      realm_id: (await verifyDescriptor(signed as never)).realmId,
+      registration: { payload: { descriptor: signed, kpis: { live_datasets: 1, groups: 1, nodes_configured: 1 }, observed_at: 5 } },
+      received_at: 6,
+      verified: true,
+      stale: false,
+    })
+    const urls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: URL) => {
+      urls.push(String(input))
+      return input.searchParams.get('cursor')
+        ? new Response(JSON.stringify([await entry(second.signed)]))
+        : new Response(JSON.stringify([await entry(first.signed)]), { headers: { 'x-next-cursor': 'page2' } })
+    }))
+
+    const listed = await listRegistry('https://registry.example')
+
+    expect(listed).toHaveLength(2)
+    expect(urls).toEqual(['https://registry.example/v1/realms', 'https://registry.example/v1/realms?cursor=page2'])
+  })
+})
+
 describe('totalsLine', () => {
   it('shows data as one size with object and dataset counts', () => {
     const line = totalsLine({ data_bytes: 2048, objects: 1234567, datasets: 1, observed_at: 7 })
