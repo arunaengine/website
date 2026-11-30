@@ -81,8 +81,16 @@ export function useNodeOnboarding() {
   async function refreshSecrets(): Promise<void> {
     listing.value = true
     try {
-      const response = await request<ListOnboardingSecretsResponse>('/access/onboarding/secrets')
-      secrets.value = response.secrets
+      // Every page: a secret past the first hundred is still watched and still shown.
+      const found: ListOnboardingSecretsResponse['secrets'] = []
+      let cursor: string | undefined
+      do {
+        const response: ListOnboardingSecretsResponse = await request<ListOnboardingSecretsResponse>('/access/onboarding/secrets', { query: { cursor } })
+        found.push(...response.secrets)
+        const next = response.next_cursor ?? undefined
+        cursor = next && next !== cursor ? next : undefined
+      } while (cursor)
+      secrets.value = found
       listError.value = null
     } catch (err) {
       listError.value = apiErrorMessage(err)
@@ -124,7 +132,8 @@ export function useNodeOnboarding() {
         body: JSON.stringify(input),
       })
       await refreshSecrets().catch(() => undefined)
-      return { response, enrollmentId: pickNewEnrollment(before, response) }
+      // The node names the enrollment it made; only an older node leaves it to the list.
+      return { response, enrollmentId: response.enrollment_id ?? pickNewEnrollment(before, response) }
     } catch (err) {
       mintError.value = apiErrorMessage(err)
       throw err

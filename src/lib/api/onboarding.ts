@@ -50,6 +50,8 @@ export interface OnboardingSecretSummary {
 
 export interface ListOnboardingSecretsResponse {
   secrets: OnboardingSecretSummary[]
+  /** Continues the list; absent on the last page and on older nodes. */
+  next_cursor?: string | null
 }
 
 export type OnboardingClaimStatus = 'pending' | 'claimed' | 'expired'
