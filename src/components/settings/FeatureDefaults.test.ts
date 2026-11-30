@@ -36,7 +36,7 @@ beforeAll(async () => {
     getFeaturePolicy,
     setFeaturePolicy: vi.fn(),
     getPortalFeatures: vi.fn(async () => ({ features: older.value })),
-    listGroupStatistics: vi.fn(async () => ({ groups: [] })),
+    listGroupStatistics: vi.fn(async () => ({ groups: [{ group_id: 'G1', display_name: 'demo' }] })),
   }))
   vi.doMock('@/composables/aruna/state', () => ({ sessionEpoch, refreshContext: () => ({ epoch: sessionEpoch.value, client: {} }) }))
   vi.doMock('@/composables/aruna/effectiveFeatures', () => ({ reloadFeatures: vi.fn() }))
@@ -112,6 +112,18 @@ describe('realm feature switches', () => {
     expect(content(root)).toContain('Changes with Workflows')
     const held = element(root, (node) => node.tag === 'button' && content(node) === 'Automatic workflow starts on for the realm:true')
     expect(String(held.props.class)).toContain('opacity-50')
+  })
+
+  it('names the group that differs and applies a feature to all groups again', async () => {
+    older.value = {}
+    getFeaturePolicy.mockResolvedValue({ features: { workflows: { mode: 'scoped', default: true, groups: { G1: false } }, automations: { mode: 'scoped', default: true, groups: {} } } })
+    const root = await mounted()
+    expect(content(root)).toContain('Off for demo (needs Workflows)')
+    expect(content(root)).toContain('Edit Workflows')
+    expect(content(root).match(/Apply to all groups/g)).toHaveLength(1)
+    await click(button(root, 'Apply to all groups'))
+    expect(content(root)).not.toContain('Off for demo')
+    expect(content(root)).toContain('Not saved')
   })
 
   it('says where an older switch hides a feature from members and takes it over into the policy', async () => {

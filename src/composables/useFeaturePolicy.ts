@@ -136,6 +136,12 @@ function setSwitch(key: FeatureKey, on: boolean) {
   setFeature(key, { mode: 'scoped', default: on, groups: { ...groups } })
 }
 
+/** Drops every group setting of a key, so all groups follow the realm setting. */
+function clearGroupOverrides(key: FeatureKey) {
+  const setting = settingOf(draft.value ? { features: draft.value.features } : stored.value, key)
+  if (setting?.mode === 'scoped' && Object.keys(setting.groups).length) setFeature(key, { ...setting, groups: {} })
+}
+
 /** A group's own setting: `realm` follows the realm, a missing setting starts at the built-in value. */
 function setGroup(key: FeatureKey, groupId: string, value: 'realm' | 'on' | 'off', builtIn: boolean) {
   edit(key, (features) => {
@@ -267,6 +273,6 @@ export function useFeaturePolicy() {
   }
   return {
     stored, read, readError, older, draft, current, changed, legacyCompute, saving, outcome, conflict,
-    groupNames, groupName, load, setFeature, setSwitch, setGroup, undo, discard, save, reread, keepMine, discardMine,
+    groupNames, groupName, load, setFeature, setSwitch, setGroup, clearGroupOverrides, undo, discard, save, reread, keepMine, discardMine,
   }
 }

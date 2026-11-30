@@ -27,7 +27,7 @@ import { useFeatureNodes } from '@/composables/useFeatureNodes'
 import { useFeaturePolicy } from '@/composables/useFeaturePolicy'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import type { FeatureKey } from '@/lib/api'
-import { describeSetting, realmSentence, settingOf, switchNote, switchOn } from '@/lib/featurePolicy'
+import { describeSetting, differingGroups, realmSentence, settingOf, switchNote, switchOn } from '@/lib/featurePolicy'
 import { FEATURE_GROUPS, FEATURE_KEEPS, featureInfo, nodeFeature, type FeatureInfo, type PortalFeature } from '@/lib/features'
 
 const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false })
@@ -58,7 +58,20 @@ function parentLabel(info: FeatureInfo) {
 }
 
 function note(info: FeatureInfo) {
-  return [switchNote(current.value, info.node, views.value, legacyCompute.value), olderNote(info)].filter(Boolean).join('. ')
+  return [switchNote(current.value, info.node, views.value, legacyCompute.value, policy.groupName), olderNote(info)].filter(Boolean).join('. ')
+}
+
+/** The one parent that holds every differing group, so its dialog is where to change them. */
+function holder(info: FeatureInfo): FeatureKey | undefined {
+  const groups = differingGroups(current.value, info.node, legacyCompute.value)
+  const parents = new Set(groups.map((group) => (group.reason === 'dependency' ? group.dependency : undefined)))
+  const [parent] = parents
+  return groups.length && parents.size === 1 ? parent : undefined
+}
+
+function hasGroupSettings(info: FeatureInfo) {
+  const setting = settingOf(current.value, info.node)
+  return setting?.mode === 'scoped' && Object.keys(setting.groups).length > 0
 }
 
 /** An older portal switch decides while the policy sets nothing: Runs off for all, others hidden from members. */
@@ -162,6 +175,9 @@ function confirmDiscard() {
                   <button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="details = info">{{ info.label }}</button>
                   <div class="text-xs text-muted-foreground">{{ info.description }}<template v-if="info.needs"> Needs {{ parentLabel(info) }}.</template></div>
                   <div v-if="note(info)" :id="`feature-note-${info.key}`" class="mt-0.5 text-xs text-foreground">{{ note(info) }}</div>
+                  <button v-if="!readOnly && holder(info)" type="button" class="text-xs text-primary hover:underline" @click="editing = holder(info)!">
+                    Edit {{ nodeFeature(holder(info)!)?.label }}
+                  </button>
                   <div v-if="changed.includes(info.node)" class="text-xs font-medium text-primary">Not saved</div>
                   <div v-else-if="moved(info)" class="text-xs font-medium text-primary">Changes with {{ parentLabel(info) }}</div>
                 </div>
@@ -186,6 +202,7 @@ function confirmDiscard() {
                     <DropdownMenuContent align="end" class="w-56 p-1.5">
                       <DropdownMenuItem class="cursor-pointer" @click="details = info">Details</DropdownMenuItem>
                       <DropdownMenuItem v-if="changed.includes(info.node)" class="cursor-pointer" @click="policy.undo(info.node)">Undo this change</DropdownMenuItem>
+                      <DropdownMenuItem v-if="hasGroupSettings(info)" class="cursor-pointer" @click="policy.clearGroupOverrides(info.node)">Apply to all groups</DropdownMenuItem>
                       <DropdownMenuItem v-if="olderNote(info)" class="cursor-pointer" @click="takeOver(info)">Take over the older switch</DropdownMenuItem>
                       <DropdownMenuItem v-if="activeGroupId" as-child class="cursor-pointer">
                         <RouterLink :to="{ name: 'group', params: { id: activeGroupId }, query: { tab: 'features' } }">As your group sees it</RouterLink>
@@ -220,7 +237,14 @@ function confirmDiscard() {
       </div>
     </details>
 
-    <FeatureEditDialog v-if="editing" :open="Boolean(editing)" :feature-key="editing" :nodes="views" @update:open="(open: boolean) => !open && (editing = null)" />
+    <FeatureEditDialog
+      v-if="editing"
+      :open="Boolean(editing)"
+      :feature-key="editing"
+      :nodes="views"
+      @update:open="(open: boolean) => !open && (editing = null)"
+      @edit="(key: FeatureKey) => (editing = key)"
+    />
 
     <Dialog :open="Boolean(details)" @update:open="(open: boolean) => !open && (details = null)">
       <DialogContent v-if="details" class="max-w-2xl">

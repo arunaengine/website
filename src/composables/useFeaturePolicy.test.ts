@@ -133,6 +133,15 @@ describe('feature policy draft', () => {
     expect(setFeaturePolicy).toHaveBeenCalledTimes(1)
     expect(policy.draft.value).toBeNull()
   })
+  it('drops every group setting of a key and keeps the realm setting', async () => {
+    const policy = await loaded({ features: { workflows: { mode: 'scoped', default: true, groups: { G1: false, G2: true } } } })
+    policy.clearGroupOverrides('workflows')
+    expect(settingOf(policy.current.value, 'workflows')).toEqual({ mode: 'scoped', default: true, groups: {} })
+    expect(policy.changed.value).toEqual(['workflows'])
+    policy.discard()
+    policy.clearGroupOverrides('vault')
+    expect(policy.draft.value).toBeNull()
+  })
 })
 
 // Seeded random edits through the controls: the switch, a group's choice, the dialog and Undo.
