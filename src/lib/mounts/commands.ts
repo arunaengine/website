@@ -38,12 +38,17 @@ export function smbLines(system: Exclude<System, 'linux'>, server: string, bucke
   const folder = trimmed(prefix)
   if (system === 'windows') {
     const share = `\\\\${server}\\${bucket}${folder ? `\\${folder.replace(/\//g, '\\')}` : ''}`
-    return { address: share, connect: `net use Z: ${share} /user:${accessKey} /persistent:no`, disconnect: 'net use Z: /delete' }
+    // A path with a space is one word only in quotes, in Command Prompt and PowerShell alike.
+    const word = /\s/.test(share) ? `"${share}"` : share
+    return { address: share, connect: `net use Z: ${word} /user:${accessKey} /persistent:no`, disconnect: 'net use Z: /delete' }
   }
   const local = `~/${bucket}`
+  // The folder belongs to the address. Each part is fully URL encoded, so it is one shell word too.
+  const encode = (part: string) => encodeURIComponent(part).replace(/[!'()*]/g, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`)
+  const path = `${bucket}${folder ? `/${folder.split('/').map(encode).join('/')}` : ''}`
   return {
-    address: `smb://${server}/${bucket}${folder ? `/${folder}` : ''}`,
-    connect: `mkdir -p ${local}\nmount_smbfs //${accessKey}@${server}/${bucket} ${local}`,
+    address: `smb://${server}/${path}`,
+    connect: `mkdir -p ${local}\nmount_smbfs //${accessKey}@${server}/${path} ${local}`,
     disconnect: `umount ${local}`,
   }
 }
@@ -105,10 +110,16 @@ export function tunnelLines(system: System, api: string, nodeId: string, bucket:
 /** Key, certificate and the signed enrollment text, made on the computer; the key never leaves it. */
 export function enrollLines(userId: string, rotate: boolean) {
   const base = rotate ? 'host-new' : 'host'
+  const certificate = `sudo openssl req -new -x509 -key /etc/aruna/${base}.key -out /etc/aruna/${base}.crt -days 365 -subj "/CN=$(hostname)"`
+  // A first enrollment keeps a key and certificate the computer already has; only a rotation replaces them.
   const make = [
     'sudo mkdir -p /etc/aruna',
-    `sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/${base}.key`,
-    `sudo openssl req -new -x509 -key /etc/aruna/${base}.key -out /etc/aruna/${base}.crt -days 365 -subj "/CN=$(hostname)"`,
+    ...(rotate
+      ? [`sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/${base}.key`, certificate]
+      : [
+        `sudo test -s /etc/aruna/${base}.key || { sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/${base}.key && sudo rm -f /etc/aruna/${base}.crt; }`,
+        `sudo test -s /etc/aruna/${base}.crt || ${certificate}`,
+      ]),
     `cat /etc/aruna/${base}.crt`,
   ].join('\n')
   const sign = [

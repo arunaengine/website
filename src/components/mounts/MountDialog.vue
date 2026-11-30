@@ -74,11 +74,17 @@ const pickQuery = ref('')
 const pickGroup = computed(() => activeGroupId.value)
 const pickerOn = computed(() => props.open && picking.value)
 const all = useAllBuckets(pickQuery, pickGroup, pickerOn)
-const pickOptions = computed(() => all.hits.value.map((hit) => ({ value: hit.bucket, label: hit.bucket })))
+// One choice per bucket and node: a name that repeats on another node says which node holds it.
+const pickKey = (hit: { node_id: string; group_id: string; bucket: string }) => `${hit.node_id}|${hit.group_id}|${hit.bucket}`
+const pickOptions = computed(() => all.hits.value.map((hit) => {
+  const repeated = all.hits.value.some((other) => other.bucket === hit.bucket && pickKey(other) !== pickKey(hit))
+  const holder = listNodes.value.find((entry) => entry.nodeId === hit.node_id)?.label ?? hit.node_id
+  return { value: pickKey(hit), label: repeated ? `${hit.bucket} on ${holder}` : hit.bucket }
+}))
 
 const target = computed<MountTarget | null>(() => {
   if (props.target) return props.target
-  const hit = all.hits.value.find((entry) => entry.bucket === picked.value)
+  const hit = all.hits.value.find((entry) => pickKey(entry) === picked.value)
   if (!hit) return null
   const local = listNodes.value.find((node) => node.local)
   return { bucket: hit.bucket, nodeId: hit.node_id === local?.nodeId ? null : hit.node_id, groupId: hit.group_id, prefix: pickedPrefix.value.trim(), distributed: Boolean(hit.set_id), locked: false }

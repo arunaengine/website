@@ -18,6 +18,14 @@ describe('mount lines', () => {
     expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw ~/plant-raw')
   })
 
+  it('keeps the chosen folder in the direct SMB lines and quotes a path with a space', () => {
+    const mac = smbLines('mac', 'node.example', 'plant-raw', 'AK1', 'reads/run 1/')
+    expect(mac.address).toBe('smb://node.example/plant-raw/reads/run%201')
+    expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw/reads/run%201 ~/plant-raw')
+    const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/run 1')
+    expect(windows.connect).toBe('net use Z: "\\\\node.example\\plant-raw\\reads\\run 1" /user:AK1 /persistent:no')
+  })
+
   it('mounts with aruna-cli on the node that holds the bucket, read only when asked', () => {
     const linux = tunnelLines('linux', 'https://node-b.example/api/v1', 'n2', 'plant-raw', '/reads/2026/', true)
     expect(linux.login).toBe('aruna-cli login --api https://node-b.example/api/v1')
@@ -76,6 +84,15 @@ describe('mount lines', () => {
     const lines = enrollLines('01USER@realm', true)
     expect(lines.sign).toContain('aruna-nfs-host-enroll-v1:01USER@realm:%s')
     expect(lines.make).toContain('/etc/aruna/host-new.key')
+  })
+
+  it('reuses a key and certificate the computer has, and makes only what is missing', () => {
+    const first = enrollLines('01USER@realm', false).make.split('\n')
+    expect(first[1]).toBe('sudo test -s /etc/aruna/host.key || { sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/host.key && sudo rm -f /etc/aruna/host.crt; }')
+    expect(first[2]).toMatch(/^sudo test -s \/etc\/aruna\/host\.crt \|\| sudo openssl req -new -x509 -key \/etc\/aruna\/host\.key/)
+    expect(first.filter((line) => line.startsWith('sudo openssl genpkey'))).toEqual([])
+    // A rotation always makes a new pair beside the old one.
+    expect(enrollLines('01USER@realm', true).make.split('\n')[1]).toBe('sudo openssl genpkey -algorithm ed25519 -out /etc/aruna/host-new.key')
   })
 
   it('gives the notebook and the hub the same folder', () => {

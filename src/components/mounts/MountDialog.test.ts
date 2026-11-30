@@ -58,6 +58,7 @@ const features = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
 const featureRead = ref<'idle' | 'loading' | 'ready' | 'failed' | 'absent'>('ready')
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
+const bucketHits = ref<Array<{ bucket: string; node_id: string; group_id: string }>>([])
 const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.url), {
   vue: VueRuntime,
   ...Object.fromEntries([
@@ -83,7 +84,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/mounts/TunnelSteps.vue': moduleDefault(Tunnel),
   '@/components/settings/nodeLists': { useListNodes: () => nodeList },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value, reloadFeatures },
-  '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: ref([]), loading: ref(false), error: ref(null) }) },
+  '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: bucketHits, loading: ref(false), error: ref(null) }) },
   '@/composables/useAruna': {
     useAruna: () => ({
       userInfo: ref({ realm: { realm_id: 'r' }, groups: [{ group_id: 'g1', get roles() { return roles.value } }] }),
@@ -363,6 +364,21 @@ describe('mount as folder', () => {
     nodeList.value = [{ ...nodeB, local: true, nodeId: 'n3', client: { baseUrl: 'https://node-c.test/api/v1', token: 't' } }]
     await settle()
     expect(createButton()).toBe(false)
+  })
+
+  it('offers a bucket name that repeats on another node once per node, named by its node', async () => {
+    const saved = state.target
+    ;(state as { target: unknown }).target = null
+    bucketHits.value = [{ bucket: 'raw', node_id: 'n2', group_id: 'g1' }, { bucket: 'raw', node_id: 'n3', group_id: 'g1' }, { bucket: 'solo', node_id: 'n3', group_id: 'g1' }]
+    try {
+      const { root } = await open()
+      const options = labelled(root, 'Bucket')!.props.options as Array<{ value: string; label: string }>
+      expect(options.map((option) => option.label)).toEqual([`raw on ${nodeB.label}`, 'raw on n3', 'solo'])
+      expect(new Set(options.map((option) => option.value)).size).toBe(3)
+    } finally {
+      state.target = saved
+      bucketHits.value = []
+    }
   })
 
   it('says that direct SMB is not checked on the node', async () => {
