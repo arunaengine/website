@@ -181,6 +181,7 @@ const {
   canWriteCurrentPrefix,
   writeRestrictionMessage,
   kindWriteReason,
+  bucketKind,
   watchPathPrefix,
   remoteBlocked,
   remoteEndpointMissing,
@@ -564,8 +565,10 @@ const sortLabel = computed(() => SORTS.find((option) => sameSort(option.sort, so
 const pageSorted = computed(() => page.value > 1 || Boolean(nextToken.value))
 const sortScope = computed(() => (pageSorted.value ? 'Sorts this page only' : undefined))
 const ariaSort = (key: SortKey) => (sort.value.key === key ? (sort.value.descending ? 'descending' : 'ascending') : undefined)
+// A table bucket shows its tables above; its catalog folders and file actions are not for people.
+const tableBucket = computed(() => bucketKind.value === 'table')
 const folderRows = computed(() =>
-  sortRows(visibleFolders.value, { key: 'name', descending: sort.value.key === 'name' && sort.value.descending }, (folder) => folder))
+  sortRows(visibleFolders.value.filter((folder) => !tableBucket.value || folder.prefix !== '_tables/'), { key: 'name', descending: sort.value.key === 'name' && sort.value.descending }, (folder) => folder))
 const runKey = computed(() => (runFilter.value ? `job:${runFilter.value}` : ''))
 // A file not read yet, or of a page too large to read, stays listed; only another origin hides it.
 const runHides = (key: string) => Boolean(runKey.value && originOf.value.get(key) && originOf.value.get(key)?.key !== runKey.value)
@@ -841,7 +844,7 @@ async function onDrop(event: DragEvent) {
             <Button v-if="notebooks && !remoteNodeId && !groupReads" variant="outline" size="sm" :disabled="!canWriteCurrentPrefix" aria-label="New notebook" :title="writeRestrictionMessage ?? 'Create a notebook here'" @click="emit('new-notebook')"><NotebookPen class="h-4 w-4" /><span :class="toolbarLabel">New notebook</span></Button>
             <!-- Upload files is the same upload a drop on the list starts; Add from opens every other
                  source for the open bucket and folder. -->
-            <DropdownMenu v-if="!groupReads" v-model:open="uploadMenuOpen">
+            <DropdownMenu v-if="!groupReads && !tableBucket" v-model:open="uploadMenuOpen">
               <DropdownMenuTrigger as-child>
                 <Button data-tour="bucket-add-data" size="sm" :disabled="Boolean(addReason)" aria-label="Upload" :title="addReason ?? 'Upload files or add data from other sources'"><Upload class="h-4 w-4" /><span :class="desktop ? '' : '@max-[360px]:sr-only'">Upload</span><ChevronDown class="h-3.5 w-3.5" /></Button>
               </DropdownMenuTrigger>
@@ -851,8 +854,8 @@ async function onDrop(event: DragEvent) {
               </DropdownMenuContent>
             </DropdownMenu>
             <input ref="filePicker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="onPicked" />
-            <Button v-if="!groupReads" variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
-            <Tooltip v-if="addReason && !groupReads" :label="addReason">
+            <Button v-if="!groupReads && !tableBucket" variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
+            <Tooltip v-if="addReason && !groupReads && !tableBucket" :label="addReason">
               <button type="button" class="inline-flex shrink-0 rounded-full text-muted-foreground hover:text-foreground" :aria-label="addReason"><Info class="size-4" /></button>
             </Tooltip>
           </div>
@@ -1163,9 +1166,10 @@ async function onDrop(event: DragEvent) {
                 <Spinner show-label label="Loading files…" class="justify-center" />
               </td>
             </tr>
-            <tr v-else-if="isEmpty" class="@max-[600px]:block">
+            <tr v-else-if="isEmpty || (tableBucket && !folderRows.length && !visibleObjects.length && !deletedRows.length)" class="@max-[600px]:block">
               <td :colspan="columns" class="px-4 py-10 text-center text-xs text-muted-foreground @max-[600px]:block">
                 <template v-if="nameFilter">No names here start with "{{ nameFilter }}".</template>
+                <template v-else-if="tableBucket">No files here besides the tables.</template>
                 <template v-else-if="nextToken || folders.length || objects.length">No matches on this page.</template>
                 <template v-else>{{ canWriteCurrentPrefix ? 'This folder is empty. Drop files here or use Upload.' : 'This folder is empty. This session is read-only here.' }}</template>
               </td>

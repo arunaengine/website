@@ -301,6 +301,17 @@ describe('object browser row actions', () => {
   })
 })
 
+describe('a table bucket in the object browser', () => {
+  it('leaves Upload, New folder and the catalog folder out and keeps other folders', async () => {
+    const folders = ref([{ prefix: '_tables/', name: '_tables' }, listedFolder])
+    const root = await render({ bucketKind: ref('table'), folders, visibleFolders: folders, kindWriteReason: ref('A table bucket changes through its Iceberg catalog, not by file.') })
+
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Upload' || node.props['aria-label'] === 'New folder')).toBe(false)
+    expect(nodes(root).some((node) => node.tag === 'tr' && content(node).includes('_tables'))).toBe(false)
+    expect(nodes(root).some((node) => node.tag === 'tr' && content(node).includes('genomes'))).toBe(true)
+  })
+})
+
 describe('object browser toolbar', () => {
   it('opens the bucket settings from one labelled button that keeps only its icon on a phone', async () => {
     push.mockClear()

@@ -295,7 +295,7 @@ function spreadCreated(outcome: AdmissionResponse) {
               <Server class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-foreground">{{ realmNodes.displayName(entry.nodeId) }}</span>
-                <span v-if="rules.has(entry.nodeId)" class="block text-xs text-muted-foreground">
+                <span v-if="kind !== 'table' && rules.has(entry.nodeId)" class="block text-xs text-muted-foreground">
                   <template v-if="rules.get(entry.nodeId)">
                     Own S3 bucket <span class="font-mono text-foreground">{{ ownBucket(rules.get(entry.nodeId)!.template) }}</span>
                     <template v-if="rules.get(entry.nodeId)!.store"> on <span class="whitespace-nowrap">{{ rules.get(entry.nodeId)!.store }}</span></template>
