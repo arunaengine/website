@@ -34,6 +34,8 @@ const props = defineProps<{
   documentPaths: string[]
   grants: string[]
   loading?: boolean
+  more?: boolean
+  loadingMore?: boolean
   /** Whether the group already stores a dataset at this path, and the lookup. */
   taken?: boolean
   checking?: boolean
@@ -48,6 +50,7 @@ const emit = defineEmits<{
   (e: 'folder', folder: string): void
   (e: 'slug', slug: string): void
   (e: 'create-group'): void
+  (e: 'more'): void
   (e: 'storage', storage: { bucket: string; prefix: string }): void
 }>()
 
@@ -137,6 +140,9 @@ const fullPath = computed(() => {
                 :grants="grants"
                 :pending="pending"
                 :loading="loading"
+                :more="more"
+                :loading-more="loadingMore"
+                @more="emit('more')"
                 @update:model-value="(value) => emit('folder', value)"
               />
             </div>

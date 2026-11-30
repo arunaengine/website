@@ -1023,6 +1023,8 @@ async function save(anyway = false) {
       :document-paths="prefixes.documentPaths.value"
       :grants="prefixes.grants.value"
       :loading="prefixes.loading.value"
+      :more="prefixes.more.value"
+      :loading-more="prefixes.loadingMore.value"
       :taken="pathTaken"
       :checking="pathChecking"
       @update="update"
@@ -1031,6 +1033,7 @@ async function save(anyway = false) {
       :storage="storage"
       :group-location="groupLocation"
       @create-group="createGroupOpen = true"
+      @more="prefixes.loadMore()"
       @storage="(value) => (storage = value)"
     />
     <ImportCrateDialog v-if="mode === 'create'" v-model:open="importOpen" @imported="imported" />

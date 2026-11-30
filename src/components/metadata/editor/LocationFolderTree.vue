@@ -14,8 +14,11 @@ const props = defineProps<{
   grants: string[]
   pending: string[]
   loading?: boolean
+  /** More datasets remain to be read, and their folders with them. */
+  more?: boolean
+  loadingMore?: boolean
 }>()
-const emit = defineEmits<{ (e: 'update:modelValue', prefix: string): void }>()
+const emit = defineEmits<{ (e: 'update:modelValue', prefix: string): void; (e: 'more'): void }>()
 
 interface Row {
   kind: 'folder' | 'document'
@@ -173,8 +176,17 @@ function indent(depth: number) {
         </p>
       </li>
     </ul>
-    <p v-if="!loading && !tree.folders.length" class="px-1.5 pb-1 text-xs text-muted-foreground">
+    <p v-if="!loading && !more && !tree.folders.length" class="px-1.5 pb-1 text-xs text-muted-foreground">
       No folders yet. Datasets land in the group root, or create a folder below.
     </p>
+    <button
+      v-if="!loading && more"
+      type="button"
+      class="px-1.5 pb-1 text-xs text-primary hover:underline disabled:opacity-50"
+      :disabled="loadingMore"
+      @click="emit('more')"
+    >
+      {{ loadingMore ? 'Reading more datasets…' : 'Find folders of more datasets' }}
+    </button>
   </div>
 </template>

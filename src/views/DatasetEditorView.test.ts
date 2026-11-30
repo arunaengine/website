@@ -394,6 +394,9 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
       documentPaths: computed(() => ['datasets/one']),
       grants: computed(() => []),
       loading: ref(false),
+      more: ref(false),
+      loadingMore: ref(false),
+      loadMore: async () => {},
     }),
   },
   '@/composables/usePathTaken': {
