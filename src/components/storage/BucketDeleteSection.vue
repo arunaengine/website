@@ -66,7 +66,7 @@ async function onCompleted(result: DeletionResult) {
       </Button>
     </header>
     <p class="px-5 py-4 text-sm text-muted-foreground">
-      {{ refusal ?? 'Removes the bucket and all its files.' }}
+      {{ refusal ?? 'Delete bucket removes an empty bucket. Delete permanently first deletes every file and version in it, which nothing brings back.' }}
     </p>
     <DeleteDialog :request="request" @close="request = null" @completed="onCompleted" />
   </section>

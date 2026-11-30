@@ -34,7 +34,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { deletionOptions, type DeletionOption } from '@/lib/deletion/options'
-import { isReleaseCrate } from '@/lib/api/tables'
+import { isReleaseCrate, listNamespaces } from '@/lib/api/tables'
 import {
   requestLabel,
   requestName,
@@ -178,8 +178,14 @@ const options = computed<DeletionOption[]>(() => {
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
     nodeName: remoteBucket.value ? nodeName.value : undefined,
     selectionCount: ids.value.length,
-  }).filter((option) => tableDeleteAllowed(current, option))
+  }).filter((option) => tableDeleteAllowed(current, option)).map((option) =>
+    current.kind === 'bucket' && liveNamespaces.value.length && !option.disabledReason
+      ? { ...option, disabledReason: `The bucket still holds the table namespaces ${liveNamespaces.value.join(', ')}. Drop them under Tables first.` }
+      : option)
 })
+
+// Namespaces a table bucket still holds; see the read below.
+const liveNamespaces = ref<string[]>([])
 
 const selected = computed(
   () => options.value.find((option) => option.id === selectedId.value) ?? options.value[0] ?? null,
@@ -421,6 +427,17 @@ watch(
   },
   { immediate: true },
 )
+
+// A table bucket with a namespace refuses a whole-bucket delete; the dialog asks first and says
+// so. An ordinary bucket has no catalog, so a failed read leaves the delete as it is.
+watch(request, (current) => {
+  liveNamespaces.value = []
+  if (current?.kind !== 'bucket') return
+  const client = apiClient() ?? {}
+  void listNamespaces(current.bucket, client).then((names) => {
+    if (request.value === current) liveNamespaces.value = names
+  }, () => {})
+}, { immediate: true })
 
 // One stable key per target and chosen outcome: the reference question follows
 // the outcome, and a selection purge needs its per-key preflights first.

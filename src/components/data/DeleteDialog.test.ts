@@ -49,6 +49,7 @@ const deletePrefix = vi.fn(async () => ({ deleted: 1, errors: [] as { key: strin
 const deleteObjectVersion = vi.fn(async () => undefined)
 const copyObjectVersion = vi.fn(async () => ({ versionId: 'new' }))
 const deleteBucket = vi.fn(async () => undefined)
+const listNamespaces = vi.fn(async (..._args: unknown[]): Promise<string[]> => { throw new Error('no catalog') })
 const purgeStatus = ref<unknown>(null)
 const purgePaused = ref(false)
 const purgeControl = vi.fn(async (..._args: unknown[]) => undefined)
@@ -140,7 +141,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   vue: VueRuntime,
   '@/lib/utils': Utils,
   '@/lib/deletion/options': DeletionOptions,
-  '@/lib/api/tables': TablesLib,
+  '@/lib/api/tables': { ...TablesLib, listNamespaces: (...args: unknown[]) => listNamespaces(...args) },
   '@/lib/deletion/request': DeletionRequest,
   '@/lib/objectVersions': ObjectVersions,
   '@/lib/api': { getDeleteImpact },
@@ -710,6 +711,17 @@ describe('delete dialog', () => {
       expect.objectContaining({ scope: { kind: 'bucket', bucket: 'reef' }, deleteStorageFiles: true, confirm: 'reef' }),
       expect.anything(),
     )
+  })
+
+  it('names the namespaces a table bucket still holds and sends no delete', async () => {
+    purgeRun.mockClear()
+    listNamespaces.mockResolvedValueOnce(['lab'])
+    const { root } = await open({ kind: 'bucket', bucket: 'lake', nodeId: null, option: 'delete-permanently' })
+    await flush()
+    expect(content(root)).toContain('The bucket still holds the table namespaces lab. Drop them under Tables first.')
+    await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'lake')
+    await click(confirmButton(root))
+    expect(purgeRun).not.toHaveBeenCalled()
   })
 
   it('shows a delete the node says is paused, even while its state is running', async () => {
