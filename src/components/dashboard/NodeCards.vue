@@ -9,7 +9,8 @@ import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { nodeActivity, nodeName, nodeOnline, presenceLabel } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, presenceLabel, uptimeLabel } from '@/components/nodes/node-display'
+import { useNow } from '@/composables/useNow'
 import type { RealmNodeInfo } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
@@ -29,6 +30,8 @@ const props = defineProps<{
   lead?: (node: RealmNodeInfo) => string | null
   /** The realm's last answer failed: no node's state or load is known now. */
   stale?: boolean
+  /** When each node started, as the node reports it to a realm token. */
+  startedAt?: Record<string, string>
 }>()
 defineEmits<{ details: [nodeId: string] }>()
 
@@ -39,14 +42,19 @@ function location(node: RealmNodeInfo): string | null {
 
 // load_permille is the 1-minute load average per logical core, so it reads as a CPU share.
 // A role other than storage leads the facts, so the header keeps room for the name.
+const now = useNow(60_000)
+
 function facts(node: RealmNodeInfo): string {
   const role = props.lead ? props.lead(node) : node.kind === 'management' ? 'Management node' : null
+  const uptime = uptimeLabel(props.startedAt?.[node.node_id], now.value)
+  const up = uptime ? `up ${uptime}` : null
   const utilization = node.info?.utilization
-  if (!utilization) return [role, 'No report yet'].filter(Boolean).join(', ')
+  if (!utilization) return [role, 'No report yet', up].filter(Boolean).join(', ')
   const parts = [role, `${formatBytes(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
   if (utilization.load_permille !== undefined && !props.stale) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
   if (node.placement?.full) parts.push('full')
   if (node.placement?.draining) parts.push('draining')
+  if (up) parts.push(up)
   return parts.join(', ')
 }
 

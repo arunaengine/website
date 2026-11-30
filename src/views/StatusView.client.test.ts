@@ -16,6 +16,7 @@ const loadInfo = vi.fn(async () => undefined)
 // The desktop's own node, as the shell's device status names it.
 const identity = ref<{ nodeId: string; realm: string } | null>(null)
 const renameNode = vi.fn(async () => undefined)
+const probeNode = vi.fn((_base: string, _token?: string | null): Promise<unknown> => new Promise(() => undefined))
 // The route's query, which the router writes back as the page opens and closes a node.
 const query = ref<Record<string, string>>({})
 const router = {
@@ -43,10 +44,10 @@ const MapStub = defineComponent({
     h('div', (props.nodes as Array<{ node_id: string }>).map((entry) => h('button', { 'data-map': entry.node_id, onClick: () => emit('select', entry.node_id) }, `map ${entry.node_id}`))),
 })
 const CardsStub = defineComponent({
-  props: { nodes: { type: Array, default: () => [] }, rename: Function, lead: Function, stale: Boolean },
+  props: { nodes: { type: Array, default: () => [] }, rename: Function, lead: Function, stale: Boolean, startedAt: Object },
   emits: ['details'],
   setup: (props, { emit }) => () =>
-    h('div', (props.nodes as Array<{ node_id: string; present: boolean; info?: { labels?: Record<string, string> } | null }>).map((entry) =>
+    h('div', { 'data-started': JSON.stringify(props.startedAt ?? {}) }, (props.nodes as Array<{ node_id: string; present: boolean; info?: { labels?: Record<string, string> } | null }>).map((entry) =>
       h('button', { 'data-card': entry.node_id, onClick: () => emit('details', entry.node_id) }, `card ${entry.info?.labels?.name ?? 'unnamed'} ${props.stale ? 'unknown' : entry.present ? 'online' : 'offline'}${props.rename ? ' renamable' : ''}${props.lead?.(entry) ? `, ${props.lead(entry)}` : ''}`))),
 })
 // What the page hands the own node's details: is it a device, and which addresses come first.
@@ -85,7 +86,7 @@ const StatusView = compileClientComponent(new URL('./StatusView.vue', import.met
   '@/components/nodes/promotion': Promotion,
   '@/components/nodes/node-probe': {
     nodeApiBase: (entry: { info?: { urls?: { api?: string } } | null }) => entry.info?.urls?.api ?? null,
-    probeNode: () => new Promise(() => undefined),
+    probeNode,
   },
   '@/composables/useAruna': {
     useAruna: () => ({
@@ -94,6 +95,7 @@ const StatusView = compileClientComponent(new URL('./StatusView.vue', import.met
       nodeInfo,
       usageInfo: ref(null),
       apiBaseUrl: ref('/api/v1'),
+      authToken: ref('session'),
       currentUser: ref({ id: 'u1' }),
       loadInfo,
       sessionEpoch: ref(0),
@@ -130,6 +132,30 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('status nodes', () => {
+  it('probes the nodes with the session and hands the cards only the starts they name', async () => {
+    vi.useFakeTimers()
+    try {
+      const other = node('server-b', 'Marburg storage')
+      other.info = { ...other.info!, urls: { api: 'https://api.server-b.example.org/api/v1' } } as never
+      realmInfo.value = { metadata_replication: { default_replication_factor: 2 }, nodes: [node('server-a', 'Giessen storage'), other] }
+      const services = { interfaces: { rest: { status: 'available' }, s3: { status: 'available' } } }
+      nodeInfo.value = { node: { peer_id: 'server-a', started_at: '2026-11-01T00:00:00Z' }, services }
+      probeNode.mockReset().mockResolvedValue({ state: 'ok', info: { node: {}, services }, usage: null })
+      const mounted = await mountApp(StatusView)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await flush()
+
+      expect(probeNode).toHaveBeenCalledWith('https://api.server-b.example.org/api/v1', 'session', 'server-b')
+      const cards = element(mounted.root, (entry) => entry.props['data-started'] !== undefined)
+      expect(JSON.parse(cards.props['data-started'] as string)).toEqual({ 'server-a': '2026-11-01T00:00:00Z' })
+      expect(mounted.errors).toEqual([])
+      mounted.app.unmount()
+    } finally {
+      probeNode.mockReset().mockImplementation(() => new Promise(() => undefined))
+      vi.useRealTimers()
+    }
+  })
+
   it('reads the cards from the realm snapshot the map shows in the desktop', async () => {
     desktop.on = true
     // The device's own copy knows the node only by id and has not heard from it.

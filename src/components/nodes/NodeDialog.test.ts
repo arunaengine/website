@@ -120,6 +120,7 @@ const NodeDialog = compileClientComponent(new URL('./NodeDialog.vue', import.met
     useListedUsage: () => ({ ensure: () => {}, textOf: (bucket: string) => (bucket === 'refseq' ? '21 files, 1.8 GiB' : null) }),
   },
   '@/composables/useRecentRuns': { useRecentRuns: () => ({ runs: recentRuns, state: runsState, load: loadRuns }) },
+  '@/composables/useNow': { useNow: () => ref(Date.parse('2026-11-03T12:00:00Z')) },
   '@/composables/useRefresh': { useRefresh: (run: () => unknown) => ({ busy: ref(false), refresh: run }) },
   '@/lib/tes': { isActiveTesState: (state: string) => state === 'RUNNING' },
   '@/composables/useNodeNames': { useNodeNames: () => ({ renameNode, renameDevice }) },
@@ -179,6 +180,19 @@ describe('node dialog', () => {
     expect(text).toContain('details hideName=true')
     expect(text).not.toContain('Open in status')
     mounted.app.unmount()
+  })
+
+  it('says how long the node runs only when it names its start', async () => {
+    probeNode.mockResolvedValueOnce({ state: 'ok', info: { api_version: '3', node: { started_at: '2026-10-31T08:00:00Z' } }, usage: null } as never)
+    const started = await mountApp(NodeView)
+    await flush()
+    expect(content(started.root)).toContain('Uptime3 days 4 hours')
+    started.app.unmount()
+
+    const older = await mountApp(NodeView)
+    await flush()
+    expect(content(older.root)).not.toContain('Uptime')
+    older.app.unmount()
   })
 
   it('asks the Status page to close it', async () => {

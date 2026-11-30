@@ -23,7 +23,8 @@ import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeDetailPanel from '@/components/nodes/NodeDetailPanel.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { nodeActivity, nodeName, nodeOnline, nodePresence, presenceLabel } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, nodePresence, presenceLabel, uptimeLabel } from '@/components/nodes/node-display'
+import { useNow } from '@/composables/useNow'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
 import { nodeType, promotionNote, promotionNotice, promotionOutcome, promotionScope, promotionStage, rememberPromotion, serverRole, type Outcome } from '@/components/nodes/promotion'
 import { nodeClient } from '@/composables/aruna/state'
@@ -92,6 +93,8 @@ const executors = computed(() =>
     .map((kind) => `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`)
     .join(', '),
 )
+const now = useNow(60_000)
+const uptime = computed(() => uptimeLabel(probe.value?.info?.node?.started_at, now.value))
 const details = computed<Detail[]>(() => {
   const record = node.value
   if (!record) return []
@@ -101,6 +104,7 @@ const details = computed<Detail[]>(() => {
     { key: 'id', label: 'Node ID', value: truncateMiddle(record.node_id), mono: true },
     ...(executors.value ? [{ label: 'Executors', value: executors.value }] : []),
     ...(probe.value?.info?.api_version ? [{ label: 'Version', value: probe.value.info.api_version }] : []),
+    ...(uptime.value ? [{ label: 'Uptime', value: uptime.value }] : []),
     ...(lastSeen.value ? [{ label: 'Last seen', value: lastSeen.value }] : []),
   ]
 })

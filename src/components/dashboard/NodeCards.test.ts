@@ -39,6 +39,15 @@ async function text(nodes: RealmNodeInfo[], devices: RealmNodeInfo[] = [], extra
 }
 
 describe('node cards', () => {
+  it('adds how long a node runs to its facts only when its start is known', async () => {
+    const started = new Date(Date.now() - (3 * 86_400 + 4 * 3_600 + 30) * 1000).toISOString()
+    const shown = await text([node(), node({ node_id: 'b', api: 'https://api.node-3.example.org' })], [], { startedAt: { '12D3KooWHashHashHash': started } })
+    expect(shown).toContain('node-2 2 KiB on disk, up 3 days 4 hours')
+    expect(shown).toContain('node-3 2 KiB on disk')
+    expect(shown).not.toContain('up 0')
+    expect(shown.match(/ up /g)).toHaveLength(1)
+  })
+
   it('names a node by its label, else by the first part of its API host, never by its id', async () => {
     expect(await text([node({ labels: { name: 'Giessen storage' } })])).toContain('Giessen storage')
     expect(await text([{ ...node({ labels: { name: 'old label' } }), display_name: 'Giessen storage 1' }])).toContain('Giessen storage 1')

@@ -268,6 +268,13 @@ watch(probes, () => {
   for (const node of infraNodes.value) if (actsAs(node)) rememberPromotion(promotionKey.value, node.node_id, null)
 })
 
+// Each node's start as its own info names it; absent for an older node or without a realm token.
+const startedAt = computed(() =>
+  Object.fromEntries(cardNodes.value.flatMap((node) => {
+    const started = probeFor(node)?.info?.node?.started_at
+    return started ? [[node.node_id, started]] : []
+  })),
+)
 const cardNodes = computed(() =>
   [...panelInfra.value].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.node_id.localeCompare(b.node_id)),
 )
@@ -381,6 +388,7 @@ function closeNode() {
             :rename="rename"
             :lead="cardLeadOf"
             :stale="Boolean(statusError)"
+            :started-at="startedAt"
             @details="openNode"
           />
         </div>
