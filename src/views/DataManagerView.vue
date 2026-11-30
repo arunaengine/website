@@ -326,9 +326,13 @@ function onSyncChanged() {
 const addDataOpen = ref(false)
 // A bucket of this node that is stored on more nodes shows its state above the files.
 // The realm bucket list names a bucket stored on one node; its node is then not asked.
-const knownOrdinary = computed(() => manager.allBuckets.hits.value.some((hit) =>
-  hit.bucket === bucket.value && !hit.set_id
-  && (remoteNodeId.value ? hit.node_id === remoteNodeId.value : realmNodes.isLocalNode(hit.node_id))))
+// While that list is read it may still name the bucket, so the node is asked only after it.
+const knownOrdinary = computed(() => {
+  const here = manager.allBuckets.hits.value.filter((hit) =>
+    hit.bucket === bucket.value && (remoteNodeId.value ? hit.node_id === remoteNodeId.value : realmNodes.isLocalNode(hit.node_id)))
+  if (here.some((hit) => !hit.set_id)) return true
+  return !here.length && manager.allBuckets.loading.value ? null : false
+})
 const distribution = useBucketDistribution(bucket, remoteNodeId, knownOrdinary)
 const storedBucket = computed(() => distribution.view.value ?? undefined)
 const spreadNodes = computed(() => storedBucket.value?.members.map((member) => member.nodeId) ?? [])

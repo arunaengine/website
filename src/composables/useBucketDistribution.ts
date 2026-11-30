@@ -9,8 +9,9 @@ import { errorMessage } from '@/lib/utils'
 
 export type DistributionState = 'loading' | 'ready' | 'ordinary' | 'unavailable'
 
-// `ordinary`: the caller already knows the bucket is stored on one node, so nothing is asked.
-export function useBucketDistribution(bucket: Ref<string>, nodeId: Ref<string | null>, ordinary?: Ref<boolean>) {
+// `ordinary`: the caller already knows the bucket is stored on one node, so nothing is asked;
+// null while the caller's list that may say so is still read, so the node is asked only after it.
+export function useBucketDistribution(bucket: Ref<string>, nodeId: Ref<string | null>, ordinary?: Ref<boolean | null>) {
   const { getBucketDistribution, sessionEpoch } = useAruna()
   const view = ref<DistributedBucket | null>(null)
   const state = ref<DistributionState>('loading')
@@ -34,6 +35,7 @@ export function useBucketDistribution(bucket: Ref<string>, nodeId: Ref<string | 
       error.value = null
       return
     }
+    if (ordinary?.value === null) return
     try {
       const status = await getBucketDistribution(name, undefined, nodeId.value)
       if (!current()) return

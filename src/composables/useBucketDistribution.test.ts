@@ -62,6 +62,22 @@ describe('bucket distribution', () => {
     scope.stop()
   })
 
+  it('waits for the caller\'s list before it asks the node', async () => {
+    aruna.getBucketDistribution.mockClear()
+    const known = ref<boolean | null>(null)
+    const scope = effectScope()
+    const distribution = scope.run(() => useBucketDistribution(ref('spire'), ref(null), known))!
+    await nextTick()
+    expect(aruna.getBucketDistribution).not.toHaveBeenCalled()
+    expect(distribution.state.value).toBe('loading')
+
+    known.value = true
+    await nextTick()
+    expect(distribution.state.value).toBe('ordinary')
+    expect(aruna.getBucketDistribution).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
   it('treats a 404 as an ordinary bucket, not as an error', async () => {
     aruna.getBucketDistribution.mockRejectedValue(new ApiError(404, 'not found'))
     const { distribution, scope } = start('lab')
