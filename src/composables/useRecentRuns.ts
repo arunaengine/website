@@ -22,6 +22,8 @@ export function useRecentRuns() {
   const { targets } = useRealmNodes()
   const runs = ref<RecentRun[]>([])
   const partial = ref(false)
+  // How many nodes did not answer; their runs are missing, so counts are lower bounds.
+  const unanswered = ref(0)
   const state = ref<'idle' | 'loading' | 'ready' | 'failed' | 'off'>('idle')
   let round = 0
 
@@ -40,7 +42,8 @@ export function useRecentRuns() {
         listTasks({ view: 'BASIC', page_size: PAGE_SIZE }, node.apiBase!).then((page) => ({ nodeId: node.nodeId as string | null, page }), () => null)),
     ])
     if (mine !== round || epoch !== sessionEpoch.value) return
-    if (!pages[0]) {
+    // Only no answer at all fails; a node that did not answer leaves the others listed, as partial.
+    if (pages.every((entry) => !entry)) {
       state.value = 'failed'
       return
     }
@@ -50,6 +53,7 @@ export function useRecentRuns() {
       .filter((run) => !seen.has(run.task.id ?? '') && Boolean(seen.add(run.task.id ?? '')))
       .sort((a, b) => (b.task.creation_time ?? '').localeCompare(a.task.creation_time ?? ''))
     partial.value = pages.some((entry) => !entry || Boolean(entry.page.next_page_token))
+    unanswered.value = pages.filter((entry) => !entry).length
     state.value = 'ready'
   }
 
@@ -58,6 +62,7 @@ export function useRecentRuns() {
     round++
     runs.value = []
     partial.value = false
+    unanswered.value = 0
     state.value = 'idle'
   }, { flush: 'sync' })
 
@@ -66,5 +71,5 @@ export function useRecentRuns() {
     atLeast: partial.value,
   }))
 
-  return { runs, running, state, load }
+  return { runs, running, state, unanswered, load }
 }

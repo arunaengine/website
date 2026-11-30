@@ -411,7 +411,7 @@ const pageDescription = computed(() =>
               <span v-if="runsLine?.running"><LoaderCircle /><b>{{ runsLine.atLeast ? 'at least ' : '' }}{{ formatCount(runsLine.running) }}</b> running</span>
               <span v-else-if="runsLine">
                 <CircleCheck v-if="runsLine.completed === runsLine.total" class="text-status-ok" />
-                <b>{{ formatCount(runsLine.completed) }}/{{ formatCount(runsLine.total) }}</b> completed
+                <b>{{ formatCount(runsLine.completed) }}/{{ formatCount(runsLine.total) }}</b> recent completed
               </span>
             </OverviewCell>
           </template>

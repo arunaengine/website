@@ -42,6 +42,23 @@ describe('recent runs', () => {
     expect(runs.running.value).toEqual({ count: 1, atLeast: true })
   })
 
+  it('keeps the other nodes listed when the serving node does not answer, as a partial answer', async () => {
+    mocks.listTasks.mockImplementation(async (_params: unknown, base?: string) => {
+      if (!base) throw new Error('unreachable')
+      return { tasks: [task('remote', '2026-10-29T10:00:00Z', 'RUNNING')] }
+    })
+    const runs = useRecentRuns()
+    await runs.load()
+    expect(runs.state.value).toBe('ready')
+    expect(runs.unanswered.value).toBe(1)
+    expect(runs.running.value).toEqual({ count: 1, atLeast: true })
+
+    mocks.listTasks.mockRejectedValue(new Error('unreachable'))
+    const none = useRecentRuns()
+    await none.load()
+    expect(none.state.value).toBe('failed')
+  })
+
   it('reads nothing where the portal serves no compute', async () => {
     mocks.tesEnabled.value = false
     const runs = useRecentRuns()
