@@ -5,6 +5,9 @@ import { ApiError, type BucketSearchHit, type BucketSearchResponse } from '@/lib
 const searchBuckets = vi.fn<
   (q: string, options: { limit?: number; groupId?: string; cursor?: string; database?: boolean }) => Promise<BucketSearchResponse>
 >()
+const sharedSearch = vi.fn<
+  (q: string, options: { limit?: number; cursor?: string; database?: boolean }) => Promise<BucketSearchResponse>
+>()
 // The real session state and token setter; only the search request is a stand-in.
 vi.mock('@/composables/useAruna', async () => {
   const state = await import('@/composables/aruna/state')
@@ -15,9 +18,7 @@ vi.mock('@/composables/useAruna', async () => {
       currentUser: identity.currentUser,
       // The public bucket listings are their own requests; these tests cover the group's pages.
       searchBuckets: (q: string, options: { groupId?: string; database?: boolean }) =>
-        options.database || !options.groupId
-          ? Promise.resolve({ hits: [], nodes_queried: 1, nodes_failed: 0, failed_nodes: [] })
-          : searchBuckets(q, options),
+        options.database || !options.groupId ? sharedSearch(q, options) : searchBuckets(q, options),
       sessionEpoch: state.sessionEpoch,
     }),
   }
@@ -63,6 +64,7 @@ function start(enabled = true) {
 describe('all-nodes bucket list', () => {
   beforeEach(() => {
     searchBuckets.mockReset()
+    sharedSearch.mockReset().mockResolvedValue({ hits: [], nodes_queried: 1, nodes_failed: 0, failed_nodes: [] })
     setAuthToken('t1')
     signIn('u1')
   })
@@ -302,6 +304,20 @@ describe('all-nodes bucket list', () => {
     expect(searchBuckets).toHaveBeenCalledTimes(3)
     expect(searchBuckets).toHaveBeenLastCalledWith('', { limit: BUCKET_PAGE, groupId: 'g1', cursor: 'c1' })
     expect(list.hits.value.map((entry) => entry.bucket)).toEqual(['a', 'b'])
+  })
+
+  it('follows the cursors of the readable and the database listings apart', async () => {
+    searchBuckets.mockResolvedValue(answer([hit('own')]))
+    sharedSearch.mockImplementation(async (_q, options) => {
+      if (options.database) return options.cursor ? answer([]) : answer([], { next_cursor: 'd2' })
+      return options.cursor === 's2' ? answer([hit('later', 'g9')]) : answer([hit('first', 'g9')], { next_cursor: 's2' })
+    })
+    const { list } = start()
+    await vi.waitFor(() => expect(list.hits.value.map((entry) => entry.bucket)).toContain('later'))
+
+    expect(list.hits.value.map((entry) => entry.bucket)).toEqual(expect.arrayContaining(['own', 'first', 'later']))
+    const cursors = sharedSearch.mock.calls.map(([, options]) => `${options.database ? 'db' : 'read'}:${options.cursor ?? ''}`)
+    expect(cursors.sort()).toEqual(['db:', 'db:d2', 'read:', 'read:s2'])
   })
 
   it('stays quiet while one node is chosen', async () => {

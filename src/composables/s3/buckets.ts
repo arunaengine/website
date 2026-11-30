@@ -15,11 +15,18 @@ export interface BucketEntry {
   createdAt?: Date
 }
 
+/** Every bucket of the active session, page by page; a page token answered twice is an error. */
 export async function listBuckets(): Promise<BucketEntry[]> {
-  const response = await client().send(new ListBucketsCommand({}))
-  return (response.Buckets ?? [])
-    .filter((bucket) => bucket.Name)
-    .map((bucket) => ({ name: bucket.Name as string, createdAt: bucket.CreationDate }))
+  const found: BucketEntry[] = []
+  let token: string | undefined
+  do {
+    const response = await client().send(new ListBucketsCommand({ ContinuationToken: token }))
+    for (const bucket of response.Buckets ?? []) if (bucket.Name) found.push({ name: bucket.Name, createdAt: bucket.CreationDate })
+    const next = response.ContinuationToken || undefined
+    if (next && next === token) throw new Error('The node answered the same page of buckets twice.')
+    token = next
+  } while (token)
+  return found
 }
 
 /**

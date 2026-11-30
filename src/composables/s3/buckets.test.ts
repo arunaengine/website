@@ -4,7 +4,7 @@ const send = vi.hoisted(() => vi.fn())
 const client = vi.hoisted(() => vi.fn(() => ({ send })))
 vi.mock('./client', () => ({ client }))
 
-const { listGroupBuckets } = await import('./buckets')
+const { listBuckets, listGroupBuckets } = await import('./buckets')
 
 const reference = { nodeId: 'node-2', groupId: 'g1', accessKeyId: 'k2' }
 const tokens = () => send.mock.calls.map((call) => (call[0] as { input: { ContinuationToken?: string } }).input.ContinuationToken)
@@ -30,5 +30,14 @@ describe('group buckets of a node', () => {
 
     await expect(listGroupBuckets(reference)).rejects.toThrow('The node answered the same page of buckets twice.')
     expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads every page of the active session too', async () => {
+    send
+      .mockResolvedValueOnce({ Buckets: [{ Name: 'raw' }], ContinuationToken: 't2' })
+      .mockResolvedValueOnce({ Buckets: [{ Name: 'tables' }] })
+
+    expect((await listBuckets()).map((entry) => entry.name)).toEqual(['raw', 'tables'])
+    expect(tokens()).toEqual([undefined, 't2'])
   })
 })

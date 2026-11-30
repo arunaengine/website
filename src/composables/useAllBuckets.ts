@@ -112,15 +112,26 @@ export function useAllBuckets(query: Ref<string>, groupId: Ref<string>, enabled:
   // A failed read leaves only the group's own buckets; it never blocks them. A readable bucket of a
   // group the caller is not in is readable through its public rules; the database list marks the rest.
   async function loadShared(term: string, id: number) {
+    // Each listing follows its own cursor to the end, so a bucket past the first page still shows.
+    const every = async (options: { database?: boolean }) => {
+      const hits: BucketSearchHit[] = []
+      let after: string | undefined
+      do {
+        const page = await searchBuckets(term, { ...options, limit: 50, cursor: after })
+        if (id !== seq) return hits
+        hits.push(...page.hits)
+        const next = page.next_cursor ?? undefined
+        if (next && next === after) throw new Error('The node answered the same page of buckets twice.')
+        after = next
+      } while (after)
+      return hits
+    }
     try {
-      const [readable, databases] = await Promise.all([
-        searchBuckets(term, { limit: 100 }),
-        searchBuckets(term, { database: true, limit: 50 }),
-      ])
+      const [readable, databases] = await Promise.all([every({}), every({ database: true })])
       if (id !== seq) return
       const member = new Set((userInfo.value?.groups ?? []).map((group) => group.group_id))
-      const marked = new Set(databases.hits.filter((hit) => hit.public).map((hit) => `${hit.node_id}/${hit.bucket}`))
-      shared.value = readable.hits.filter(
+      const marked = new Set(databases.filter((hit) => hit.public).map((hit) => `${hit.node_id}/${hit.bucket}`))
+      shared.value = readable.filter(
         (hit) =>
           hit.group_id !== groupId.value &&
           !isHiddenBucket(hit.bucket) &&
