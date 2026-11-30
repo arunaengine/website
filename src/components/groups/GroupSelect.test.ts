@@ -26,7 +26,7 @@ const RouteStub = defineComponent(() => () => h('div'))
 const GroupSelect = compileClientComponent(new URL('./GroupSelect.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': RouterRuntime,
-  '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/lib/utils': Utils,
 })

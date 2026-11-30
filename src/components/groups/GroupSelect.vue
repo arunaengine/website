@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // A group picker with nothing to pick is a dead control, so an empty option list
 // renders a line pointing at group creation instead. A host with its own create
-// affordance supplies it through the `action` slot.
+// affordance supplies it through the `action` slot. A long list is searched and paged.
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import { cn } from '@/lib/utils'
 
 interface Option {
@@ -29,7 +29,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <Select
+  <SearchableSelect
     v-if="options.length"
     :model-value="props.modelValue"
     :options="options"
