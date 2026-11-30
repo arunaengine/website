@@ -27,6 +27,34 @@ export interface Row {
   link: FileLink | null
   /** What selecting the row selects: the file or folder, or every link of a collection. */
   refs: FileRef[]
+  /** The link a row inside an opened folder lies under; it opens and previews through it. */
+  under?: FileLink | null
+}
+
+/** What an opened row holds: its rows, a read under way, or why it could not be read. */
+export type Branch = { state: 'loading' } | { state: 'failed'; text: string } | { state: 'ready'; rows: Row[]; more: boolean }
+
+/** One line of the tree: a row with its depth, or a line under an opened row. */
+export type TreeEntry =
+  | { type: 'row'; id: string; row: Row; depth: number; open: boolean | null }
+  | { type: 'note'; id: string; owner: Row; depth: number; state: 'loading' | 'failed' | 'empty' | 'more'; text: string }
+
+/** A collection, bucket or folder that can open in place; a file or a link that cannot be read cannot. */
+export const opensInPlace = (row: Row) => row.kind !== 'file' && row.opens
+
+/** The rows with every opened one followed by what it holds, one level deeper, as deep as opened. */
+export function treeEntries(rows: Row[], opened: ReadonlySet<string>, branchOf: (row: Row) => Branch | null, depth = 0): TreeEntry[] {
+  return rows.flatMap((row): TreeEntry[] => {
+    const open = opensInPlace(row) && opened.has(row.id)
+    const own: TreeEntry = { type: 'row', id: row.id, row, depth, open: opensInPlace(row) ? open : null }
+    if (!open) return [own]
+    const note = (state: 'loading' | 'failed' | 'empty' | 'more', text: string): TreeEntry => ({ type: 'note', id: `${row.id}#${state}`, owner: row, depth: depth + 1, state, text })
+    const branch = branchOf(row)
+    if (!branch || branch.state === 'loading') return [own, note('loading', 'Reading')]
+    if (branch.state === 'failed') return [own, note('failed', branch.text)]
+    if (!branch.rows.length) return [own, note('empty', row.kind === 'collection' ? 'This collection is empty.' : 'This folder is empty.')]
+    return [own, ...treeEntries(branch.rows, opened, branchOf, depth + 1), ...(branch.more ? [note('more', 'Load more')] : [])]
+  })
 }
 
 export const leafOf = (key: string) => key.replace(/\/$/, '').split('/').pop() ?? key
@@ -99,7 +127,7 @@ export function linkRows(links: FileLink[], collections: string[], states: Reado
 }
 
 /** The rows of an open folder: its subfolders first, then its files. */
-export function folderRows(nodeId: string, bucket: string, folders: string[], files: ListedObject[]): Row[] {
+export function folderRows(nodeId: string | null, bucket: string, folders: string[], files: ListedObject[]): Row[] {
   const base = { where: null, nodeId, note: null, opens: true, loading: false, link: null }
   return [
     ...folders.map((key): Row => ({ ...base, id: `${nodeId}|${bucket}|${key}`, kind: 'folder', name: `${leafOf(key)}/`, size: '', bytes: null, refs: [{ nodeId, bucket, key }] })),

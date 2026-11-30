@@ -133,6 +133,8 @@ export interface FolderListing {
   files: ListedObject[]
   /** More entries follow than one listing gives. */
   more: boolean
+  /** Where the next listing starts; null once the node said there is no more. */
+  cursor: string | null
   /** Parts of the list came from a copy and may miss recent changes. */
   stale: boolean
 }
@@ -146,24 +148,29 @@ export function useFolder(place: Readonly<Ref<{ nodeId: string; bucket: string; 
   let generation = 0
   let controller: AbortController | null = null
 
-  async function load() {
+  /** Lists the folder; `more` adds the next listing to the entries already shown. */
+  async function load(more = false) {
+    const before = more ? listing.value : null
+    if (more && !before?.cursor) return
     const mine = ++generation
     controller?.abort()
     controller = new AbortController()
     const at = place.value
-    listing.value = null
+    if (!more) listing.value = null
     if (!at) return
-    state.value = { state: 'loading' }
+    if (!more) state.value = { state: 'loading' }
     try {
-      const page = await listBucketObjects(at.bucket, { prefix: at.prefix + starts.value, delimiter: '/', limit: FOLDER_PAGE }, at.nodeId, controller.signal)
+      const page = await listBucketObjects(at.bucket, { prefix: at.prefix + starts.value, delimiter: '/', limit: FOLDER_PAGE, cursor: before?.cursor ?? undefined }, at.nodeId, controller.signal)
       if (mine !== generation) return
+      const cursor = page.next_cursor && page.next_cursor !== before?.cursor ? page.next_cursor : null
       listing.value = {
-        folders: page.prefixes,
-        files: page.objects.filter((item) => item.key !== at.prefix && !item.key.endsWith('/')),
-        more: Boolean(page.next_cursor),
-        stale: Boolean(page.stale_ranges?.length),
+        folders: [...(before?.folders ?? []), ...page.prefixes],
+        files: [...(before?.files ?? []), ...page.objects.filter((item) => item.key !== at.prefix && !item.key.endsWith('/'))],
+        more: Boolean(cursor),
+        cursor,
+        stale: Boolean(before?.stale) || Boolean(page.stale_ranges?.length),
       }
-      state.value = { state: 'folder', count: page.prefixes.length + page.objects.length, more: Boolean(page.next_cursor) }
+      state.value = { state: 'folder', count: listing.value.folders.length + listing.value.files.length, more: Boolean(cursor) }
     } catch (err) {
       if (mine !== generation || (err as { name?: string })?.name === 'AbortError') return
       state.value = failureOf(err)
@@ -181,4 +188,57 @@ export function useFolder(place: Readonly<Ref<{ nodeId: string; bucket: string; 
   onScopeDispose(() => controller?.abort())
 
   return { listing, state, starts, load }
+}
+
+/** One opened row of the tree: its subfolders and files, read page by page from its node. */
+export type BranchRead =
+  | { state: 'loading' }
+  | { state: 'failed'; reason: LinkState }
+  | { state: 'ready'; folders: string[]; files: ListedObject[]; cursor: string | null; reading: boolean }
+
+/**
+ * The folders opened in place, by row: each lists its node's entries when it opens and on Load
+ * more. Every answer is dropped once the session or the group changed.
+ */
+export function useBranches(groupId: Readonly<Ref<string | null>>) {
+  const { sessionEpoch } = useAruna()
+  const branches = shallowRef(new Map<string, BranchRead>())
+  let generation = 0
+  let controller = new AbortController()
+  const put = (id: string, branch: BranchRead) => (branches.value = new Map(branches.value).set(id, branch))
+
+  async function read(id: string, at: { nodeId: string | null; bucket: string; prefix: string }, more = false) {
+    const known = branches.value.get(id)
+    const before = more && known?.state === 'ready' ? known : null
+    if (more && (!before?.cursor || before.reading)) return
+    const mine = generation
+    put(id, before ? { ...before, reading: true } : { state: 'loading' })
+    try {
+      const page = await listBucketObjects(at.bucket, { prefix: at.prefix || undefined, delimiter: '/', limit: FOLDER_PAGE, cursor: before?.cursor ?? undefined }, at.nodeId, controller.signal)
+      if (mine !== generation) return
+      const cursor = page.next_cursor && page.next_cursor !== before?.cursor ? page.next_cursor : null
+      put(id, {
+        state: 'ready',
+        folders: [...(before?.folders ?? []), ...page.prefixes],
+        files: [...(before?.files ?? []), ...page.objects.filter((item) => item.key !== at.prefix && !item.key.endsWith('/'))],
+        cursor,
+        reading: false,
+      })
+    } catch (err) {
+      if (mine !== generation || (err as { name?: string })?.name === 'AbortError') return
+      put(id, before ? { ...before, reading: false } : { state: 'failed', reason: failureOf(err) })
+    }
+  }
+
+  /** Forgets every opened row, as a refresh or another session or group does. */
+  function reset() {
+    generation++
+    controller.abort()
+    controller = new AbortController()
+    branches.value = new Map()
+  }
+  watch([sessionEpoch, groupId], reset)
+  onScopeDispose(() => controller.abort())
+
+  return { branches, read, reset }
 }

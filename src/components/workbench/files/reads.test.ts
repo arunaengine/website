@@ -16,7 +16,7 @@ vi.mock('@/composables/aruna/storage', () => ({
   getBucketUsage: (...args: unknown[]) => usage(...args),
 }))
 
-const { readLink, useLinkStates } = await import('./reads')
+const { readLink, useBranches, useFolder, useLinkStates } = await import('./reads')
 
 const link = (key: string, nodeId = 'node-b'): FileLink => ({ nodeId, groupId: 'plant', bucket: 'raw', key, collection: null })
 const page = (objects: Array<{ key: string; size?: number }>, prefixes: string[] = [], more = false): ObjectListResponse => ({
@@ -116,6 +116,64 @@ describe('the states of all links', () => {
     links.value = [link('b.tsv', 'node-c')]
     await nextTick()
     expect([...states.value.keys()]).toEqual(['node-c|raw|b.tsv'])
+    scope.stop()
+  })
+})
+
+describe('folders opened in place', () => {
+  it('lists a folder on its node, reads on with Load more and forgets it all for another group', async () => {
+    const group = ref<string | null>('plant')
+    const scope = effectScope()
+    const tree = scope.run(() => useBranches(group))!
+
+    void tree.read('row-1', { nodeId: 'node-b', bucket: 'raw', prefix: 'runs/' })
+    expect(tree.branches.value.get('row-1')).toEqual({ state: 'loading' })
+    expect(calls[0]).toMatchObject({ bucket: 'raw', nodeId: 'node-b', query: { prefix: 'runs/', delimiter: '/' } })
+    calls[0]!.resolve({ ...page([{ key: 'runs/a.tsv', size: 3 }], ['runs/day1/']), next_cursor: 'c2' })
+    await flush()
+    expect(tree.branches.value.get('row-1')).toMatchObject({ state: 'ready', folders: ['runs/day1/'], cursor: 'c2' })
+
+    void tree.read('row-1', { nodeId: 'node-b', bucket: 'raw', prefix: 'runs/' }, true)
+    expect(calls[1]!.query).toMatchObject({ cursor: 'c2' })
+    calls[1]!.resolve(page([{ key: 'runs/b.tsv', size: 4 }], ['runs/day2/']))
+    await flush()
+    const read = tree.branches.value.get('row-1')
+    expect(read).toMatchObject({ state: 'ready', folders: ['runs/day1/', 'runs/day2/'], cursor: null })
+    expect(read?.state === 'ready' && read.files.map((file) => file.key)).toEqual(['runs/a.tsv', 'runs/b.tsv'])
+
+    void tree.read('row-2', { nodeId: 'node-c', bucket: 'raw', prefix: '' })
+    group.value = 'soil'
+    await nextTick()
+    calls[2]!.resolve(page([{ key: 'late.tsv' }]))
+    await flush()
+    expect(tree.branches.value.size).toBe(0)
+    scope.stop()
+  })
+
+  it('says why a folder could not be read', async () => {
+    const scope = effectScope()
+    const tree = scope.run(() => useBranches(ref('plant')))!
+    void tree.read('row-1', { nodeId: 'node-b', bucket: 'raw', prefix: 'secret/' })
+    calls[0]!.reject(new ApiError(403, 'Forbidden'))
+    await flush()
+    expect(tree.branches.value.get('row-1')).toEqual({ state: 'failed', reason: { state: 'denied' } })
+    scope.stop()
+  })
+
+  it('adds the next listing of an open folder after the entries shown', async () => {
+    const scope = effectScope()
+    const at = shallowRef<{ nodeId: string; bucket: string; prefix: string } | null>({ nodeId: 'node-b', bucket: 'raw', prefix: 'runs/' })
+    const folder = scope.run(() => useFolder(at, ref('plant')))!
+    calls[0]!.resolve({ ...page([{ key: 'runs/a.tsv' }]), next_cursor: 'c2' })
+    await flush()
+    expect(folder.listing.value).toMatchObject({ more: true, cursor: 'c2' })
+
+    void folder.load(true)
+    expect(calls[1]!.query).toMatchObject({ cursor: 'c2' })
+    calls[1]!.resolve(page([{ key: 'runs/b.tsv' }]))
+    await flush()
+    expect(folder.listing.value?.files.map((file) => file.key)).toEqual(['runs/a.tsv', 'runs/b.tsv'])
+    expect(folder.listing.value).toMatchObject({ more: false, cursor: null })
     scope.stop()
   })
 })

@@ -2,7 +2,7 @@
 // The Files window: My files with its collections, folders that open inside the window, a preview in
 // a centered dialog, Upload where the person may write, and the selection that the Start window reads.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, Database, FileText, Folder, FolderPlus, Folders, Plus, RefreshCw } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, ChevronRight, Database, FileText, Folder, FolderPlus, Folders, Plus, RefreshCw } from '@lucide/vue'
 import PreviewPane from '@/components/preview/PreviewPane.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -27,8 +27,8 @@ import { formatCount } from '@/lib/formatCount'
 import { onWake } from '@/lib/poll'
 import { truncateMiddle } from '@/lib/utils'
 import AddDialog from '../files/AddDialog.vue'
-import { useFolder, useLinkStates } from '../files/reads'
-import { folderRows, leafOf, linkRows, parentOf, pickOf, selectedRefs, selectionLine, type Picked, type Row } from '../files/rows'
+import { useBranches, useFolder, useLinkStates } from '../files/reads'
+import { folderRows, leafOf, linkRows, noteOf, parentOf, pickOf, selectedRefs, selectionLine, treeEntries, type Branch, type Picked, type Row, type TreeEntry } from '../files/rows'
 import UploadDialog, { type UploadTarget } from '../files/UploadDialog.vue'
 import { useDeskWindow } from '../frame'
 import { linkId, useMyFiles, type FileLink } from '../myfiles'
@@ -71,8 +71,43 @@ function go(next: Place) {
   find.value = ''
   marked.value = null
   page.value = 1
+  opened.value = new Set()
   win.setSettings({ at: next })
 }
+
+// Rows opened in place, by id: a collection shows its links, a bucket or folder what its node lists.
+const opened = ref(new Set<string>())
+const tree = useBranches(win.groupId)
+watch(() => win.groupId.value, () => (opened.value = new Set()))
+const placeOfRow = (row: Row) => ({ nodeId: row.refs[0]!.nodeId, bucket: row.refs[0]!.bucket, prefix: row.refs[0]!.key })
+// The link the rows of an opened folder lie under: the row's own link, or the one it lies under.
+const underOf = (row: Row): FileLink | null => row.link ?? row.under ?? (inFolder.value ? root.value : null)
+
+function branchOf(row: Row): Branch | null {
+  if (row.kind === 'collection') return { state: 'ready', rows: linkRows(files.links.value, files.collections.value, states.value, row.name, displayName), more: false }
+  const read = tree.branches.value.get(row.id)
+  if (!read || read.state === 'loading') return read ?? null
+  if (read.state === 'failed') return { state: 'failed', text: noteOf(read.reason, displayName(row.nodeId ?? '')) ?? 'This folder could not be read.' }
+  const at = placeOfRow(row)
+  const under = underOf(row)
+  return { state: 'ready', rows: folderRows(at.nodeId, at.bucket, read.folders, read.files).map((child) => ({ ...child, under })), more: Boolean(read.cursor) }
+}
+function toggleOpen(row: Row) {
+  const next = new Set(opened.value)
+  if (next.has(row.id)) next.delete(row.id)
+  else {
+    next.add(row.id)
+    const known = tree.branches.value.get(row.id)
+    if (row.kind !== 'collection' && (!known || known.state === 'failed')) void tree.read(row.id, placeOfRow(row))
+  }
+  opened.value = next
+}
+const moreOf = (row: Row) => void tree.read(row.id, placeOfRow(row), true)
+const reading = (row: Row) => {
+  const read = tree.branches.value.get(row.id)
+  return read?.state === 'ready' && read.reading
+}
+const openOf = (entry: TreeEntry) => (entry.type === 'row' ? entry.open : null)
 
 const find = ref('')
 const marked = ref<string | null>(null)
@@ -87,10 +122,12 @@ const rows = computed<Row[]>(() => {
   return mark > 0 ? [found[mark]!, ...found.slice(0, mark), ...found.slice(mark + 1)] : found
 })
 
+// The rows with what each opened one holds below it.
+const entries = computed(() => treeEntries(rows.value, opened.value, branchOf))
 // Lists above ten rows get the pager; a window too small for its rows shows those that fit.
 const page = ref(1)
 const pageSize = ref(10)
-const pageRows = computed(() => (rows.value.length > 10 ? rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value) : rows.value))
+const pageRows = computed(() => (entries.value.length > 10 ? entries.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value) : entries.value))
 const fit = ref(Number.POSITIVE_INFINITY)
 const shownRows = computed(() => pageRows.value.slice(0, Math.max(1, fit.value)))
 watch(find, () => (page.value = 1))
@@ -205,10 +242,10 @@ async function open(row: Row) {
   if (!row.opens) return
   failure.value = null
   if (row.kind === 'collection') return go({ c: row.name })
-  const link = row.link ?? root.value
+  const link = row.link ?? row.under ?? root.value
   const ref = row.refs[0]
   if (!link || !ref) return
-  if (row.kind !== 'file') return go({ c: inside.value ?? undefined, n: link.nodeId, b: link.bucket, k: ref.key, r: row.link ? link.key : place.value.r })
+  if (row.kind !== 'file') return go({ c: inside.value ?? undefined, n: link.nodeId, b: link.bucket, k: ref.key, r: row.link || row.under ? link.key : place.value.r })
   const group = sessionGroup(link.groupId)
   if (!group) return
   try {
@@ -294,6 +331,8 @@ win.menu.value = [
     icon: RefreshCw,
     run: () => {
       reload()
+      tree.reset()
+      opened.value = new Set()
       if (inFolder.value) void folder.load()
     },
   },
@@ -358,14 +397,32 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
           </tr>
         </thead>
         <tbody ref="body">
-          <tr v-for="row in shownRows" :key="row.id" class="border-b border-border/60 last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name">
+          <template v-for="entry in shownRows" :key="entry.id">
+          <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border/60 last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
             <td class="py-1.5 pl-4 align-top"><input type="checkbox" class="mt-1" :checked="picked.has(row.id)" :aria-label="`Select ${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></td>
             <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-teal-600 dark:text-teal-400' : 'text-primary'" aria-hidden="true" /></td>
             <td class="min-w-0 py-1.5 pr-3 align-top">
-              <button v-if="row.opens" type="button" class="max-w-full text-left font-mono text-xs [overflow-wrap:anywhere] hover:underline" :title="row.name" data-files-open @click="open(row)"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></button>
-              <span v-else class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" :title="row.name"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></span>
-              <span v-if="row.note" class="block text-xs" :class="row.opens ? 'text-muted-foreground' : 'text-destructive'" data-files-note>{{ row.note }}</span>
-              <span v-if="narrow && row.where !== null" class="block text-xs text-muted-foreground [overflow-wrap:anywhere]"><template v-if="row.kind === 'collection'">{{ row.where }}</template><template v-else><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template>{{ row.nodeId ? `, ${displayName(row.nodeId)}` : '' }}</template></span>
+              <div class="flex min-w-0 items-start gap-1" :style="{ paddingLeft: `${entry.depth}rem` }">
+                <button
+                  v-if="openOf(entry) !== null"
+                  type="button"
+                  class="mt-px grid size-4 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  :aria-expanded="openOf(entry) === true"
+                  :aria-label="`${openOf(entry) ? 'Collapse' : 'Expand'} ${row.name}`"
+                  data-files-expand
+                  @click="toggleOpen(row)"
+                >
+                  <ChevronDown v-if="openOf(entry)" class="size-3.5" aria-hidden="true" />
+                  <ChevronRight v-else class="size-3.5" aria-hidden="true" />
+                </button>
+                <span v-else class="size-4 shrink-0" aria-hidden="true" />
+                <div class="min-w-0">
+                  <button v-if="row.opens" type="button" class="max-w-full text-left font-mono text-xs [overflow-wrap:anywhere] hover:underline" :title="row.name" data-files-open @click="open(row)"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></button>
+                  <span v-else class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" :title="row.name"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></span>
+                  <span v-if="row.note" class="block text-xs" :class="row.opens ? 'text-muted-foreground' : 'text-destructive'" data-files-note>{{ row.note }}</span>
+                  <span v-if="narrow && row.where !== null" class="block text-xs text-muted-foreground [overflow-wrap:anywhere]"><template v-if="row.kind === 'collection'">{{ row.where }}</template><template v-else><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template>{{ row.nodeId ? `, ${displayName(row.nodeId)}` : '' }}</template></span>
+                </div>
+              </div>
             </td>
             <td class="whitespace-nowrap py-1.5 pr-3 text-right align-top tabular-nums" data-files-size>
               <Spinner v-if="row.loading" class="ml-auto size-3.5" label="Reading" />
@@ -379,10 +436,25 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
               </template>
             </td>
           </tr>
+          <tr v-if="entry.type === 'note'" class="border-b border-border/60 last:border-0" :data-files-branch="entry.state">
+            <td class="py-1.5 pl-4" />
+            <td />
+            <td :colspan="!inFolder && !narrow ? 3 : 2" class="py-1.5 pr-3 text-xs" :class="entry.state === 'failed' ? 'text-destructive' : 'text-muted-foreground'">
+              <div :style="{ paddingLeft: `${entry.depth + 1.25}rem` }">
+                <Spinner v-if="entry.state === 'loading'" class="size-3.5" label="Reading the folder" show-label />
+                <Button v-else-if="entry.state === 'more'" variant="outline" size="sm" class="h-7" :disabled="reading(entry.owner)" data-files-more @click="moreOf(entry.owner)">Load more</Button>
+                <template v-else>{{ entry.text }}</template>
+              </div>
+            </td>
+          </tr>
+          </template>
         </tbody>
       </table>
-      <ListPager v-if="rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" />
-      <p v-if="inFolder && folder.listing.value?.more" class="px-4 pt-2 text-xs text-muted-foreground">This folder holds more entries than one listing gives. Find one by the start of its name.</p>
+      <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" />
+      <div v-if="inFolder && folder.listing.value?.cursor" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs text-muted-foreground">
+        <Button variant="outline" size="sm" class="h-7" data-files-folder-more @click="folder.load(true)">Load more</Button>
+        <span>Or find an entry by the start of its name.</span>
+      </div>
       <p v-if="inFolder && folder.listing.value?.folders.length" class="px-4 pt-2 text-xs text-muted-foreground">Folders show no size: the node does not add them up.</p>
 
       <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-files-foot>
