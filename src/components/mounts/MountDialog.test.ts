@@ -374,7 +374,14 @@ describe('mount as folder', () => {
   it('offers a bucket name that repeats on another node once per node, named by its node', async () => {
     const saved = state.target
     ;(state as { target: unknown }).target = null
-    bucketHits.value = [{ bucket: 'raw', node_id: 'n2', group_id: 'g1' }, { bucket: 'raw', node_id: 'n3', group_id: 'g1' }, { bucket: 'solo', node_id: 'n3', group_id: 'g1' }]
+    bucketHits.value = [
+      { bucket: 'raw', node_id: 'n2', group_id: 'g1' },
+      { bucket: 'raw', node_id: 'n3', group_id: 'g1' },
+      { bucket: 'solo', node_id: 'n3', group_id: 'g1' },
+      // A spread bucket cannot be mounted, so the picker leaves both members out.
+      { bucket: 'bakrep', node_id: 'n2', group_id: 'g1', set_id: 's1' },
+      { bucket: 'bakrep', node_id: 'n3', group_id: 'g1', set_id: 's1' },
+    ]
     try {
       const { root } = await open()
       const options = labelled(root, 'Bucket')!.props.options as Array<{ value: string; label: string }>

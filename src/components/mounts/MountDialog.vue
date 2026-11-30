@@ -80,8 +80,10 @@ watch([pickerOn, all.more, all.loading], ([on, more, loading]) => {
 })
 // One choice per bucket and node: a name that repeats on another node says which node holds it.
 const pickKey = (hit: { node_id: string; group_id: string; bucket: string }) => `${hit.node_id}|${hit.group_id}|${hit.bucket}`
-const pickOptions = computed(() => all.hits.value.map((hit) => {
-  const repeated = all.hits.value.some((other) => other.bucket === hit.bucket && pickKey(other) !== pickKey(hit))
+// A bucket spread over several nodes cannot be mounted, so the picker leaves it out.
+const mountable = computed(() => all.hits.value.filter((hit) => !hit.set_id))
+const pickOptions = computed(() => mountable.value.map((hit) => {
+  const repeated = mountable.value.some((other) => other.bucket === hit.bucket && pickKey(other) !== pickKey(hit))
   const holder = listNodes.value.find((entry) => entry.nodeId === hit.node_id)?.label ?? hit.node_id
   return { value: pickKey(hit), label: repeated ? `${hit.bucket} on ${holder}` : hit.bucket }
 }))
@@ -439,8 +441,8 @@ const userId = computed(() => currentUser.value?.id ?? '')
 
         <template v-if="target">
           <p class="text-xs text-muted-foreground">
-            <span class="font-mono text-foreground">{{ target.bucket }}{{ target.prefix ? `/${target.prefix.replace(/^\/+|\/+$/g, '')}` : '' }}</span>,
-            served by {{ nodeName }}, the node that holds the bucket.
+            <span class="font-mono text-foreground">{{ target.bucket }}{{ target.prefix ? `/${target.prefix.replace(/^\/+|\/+$/g, '')}` : '' }}</span><template v-if="!why">,
+            served by {{ nodeName }}, the node that holds the bucket.</template>
           </p>
           <Notice v-if="why" tone="warning">{{ why }} Nothing here would work for it.</Notice>
 
