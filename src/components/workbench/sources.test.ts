@@ -94,6 +94,28 @@ describe('finding the node of a bucket', () => {
     expect(read).toMatchObject({ state: 'unavailable', rows: [], note: 'Giessen compute 2 did not answer.' })
   })
 
+  it('finds a bucket whose exact name is on a later page of the search', async () => {
+    const hit = (bucket: string, node: string) => ({ arn: '', bucket, node_id: node, group_id: GROUP, created_at: '' })
+    vi.mocked(searchBuckets)
+      .mockResolvedValueOnce({ hits: Array.from({ length: 50 }, (_, index) => hit(`images-${index}`, 'n1')), nodes_queried: 2, nodes_failed: 0, failed_nodes: [], next_cursor: 'c2' })
+      .mockResolvedValueOnce({ hits: [hit('images', 'n3')], nodes_queried: 2, nodes_failed: 0, failed_nodes: [], next_cursor: null })
+    expect(await findBucket('images', GROUP)).toBe('n3')
+    expect(vi.mocked(searchBuckets).mock.calls.at(-1)?.[1]).toMatchObject({ cursor: 'c2' })
+  })
+
+  it('reads every page of tool runs within the window', async () => {
+    vi.mocked(listWorkflowRuns).mockResolvedValue(page([]) as never)
+    vi.mocked(listAutomationRuns).mockResolvedValue(page([]) as never)
+    vi.mocked(listAutomations).mockResolvedValue(page([]) as never)
+    const listTasks = vi.fn(async (params: { page_token?: string }, base?: string) => {
+      if (base) return { tasks: [] }
+      return params.page_token ? { tasks: [task('t2', 'RUNNING', GROUP)] } : { tasks: [task('t1', 'RUNNING', GROUP)], next_page_token: 'p2' }
+    })
+    const read = readOf(await readSource('runs', context({ listTasks })))
+    expect(read.rows.map((row) => row.name).sort()).toEqual(['t1', 't2'])
+    expect(read.note ?? '').not.toContain('Only the newest')
+  })
+
   it('says a bucket is not there only when every node answered', async () => {
     vi.mocked(searchBuckets).mockResolvedValue({ hits: [], nodes_queried: 2, nodes_failed: 0, failed_nodes: [] })
     const read = readOf(await readSource('images/runs/', context({ findBucket: (bucket) => findBucket(bucket, GROUP) })))

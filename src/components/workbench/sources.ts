@@ -68,7 +68,7 @@ export interface ReadContext {
   nodes: AskedNode[]
   /** The API of a node for the TES list; undefined is the connected node. */
   apiBase: (nodeId: string | null) => string | undefined
-  listTasks: (params: { view: 'BASIC'; page_size: number; tag_key: string; tag_value: string }, base?: string) => Promise<TesListTasksResponse>
+  listTasks: (params: { view: 'BASIC'; page_size: number; page_token?: string; tag_key: string; tag_value: string }, base?: string) => Promise<TesListTasksResponse>
   /** The node that holds a bucket of the group, or null when the group has no such bucket. */
   findBucket: (bucket: string) => Promise<string | null>
   /** Whether runs are on for the group, and whether the portal has workflows, whose runs stay read while off. */
@@ -167,8 +167,18 @@ async function readTasks(context: ReadContext): Promise<Part> {
   if (!context.runsOn) return { rows: [], missing: [], cut: null }
   const answers = await Promise.all(context.nodes.map(async (node) => {
     try {
-      const page = await context.listTasks({ view: 'BASIC', page_size: PAGE, tag_key: TES_GROUP_TAG, tag_value: context.groupId }, node.nodeId === null ? undefined : context.apiBase(node.nodeId))
-      return { node, page }
+      // Every page within the runs list's window: pages run newest first, so one reaching past it ends the read.
+      const tasks: TesTask[] = []
+      let token: string | undefined
+      for (;;) {
+        const page = await context.listTasks({ view: 'BASIC', page_size: PAGE, page_token: token, tag_key: TES_GROUP_TAG, tag_value: context.groupId }, node.nodeId === null ? undefined : context.apiBase(node.nodeId))
+        tasks.push(...page.tasks)
+        const next = page.next_page_token || undefined
+        const last = page.tasks.at(-1)
+        if (!next || next === token || (last && !runListed(last, context.now))) break
+        token = next
+      }
+      return { node, page: { tasks, next_page_token: undefined as string | undefined } }
     } catch {
       if (context.signal.aborted) throw new Error('aborted')
       return { node, page: null }
@@ -210,8 +220,8 @@ async function readFlows(context: ReadContext): Promise<Part> {
   if (!context.workflowsOn) return { rows: [], missing: [], cut: null }
   const options = { epoch: context.epoch, signal: context.signal }
   const [runs, starts, flows] = await Promise.all([
-    askNodes<WorkflowRun>(context.nodes, (client, cursor, signal) => listWorkflowRuns({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { ...options, pages: 1 }),
-    askNodes<AutomationRun>(context.nodes, (client, cursor, signal) => listAutomationRuns({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { ...options, pages: 1 }),
+    askNodes<WorkflowRun>(context.nodes, (client, cursor, signal) => listWorkflowRuns({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { ...options, pages: null }),
+    askNodes<AutomationRun>(context.nodes, (client, cursor, signal) => listAutomationRuns({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { ...options, pages: null }),
     askNodes<Automation>(context.nodes, (client, cursor, signal) => listAutomations({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { ...options, pages: null }),
   ])
   const names = new Map(flows.items.map(({ item }) => [item.automation_id, item.name]))
@@ -546,10 +556,19 @@ const listed = (names: string[]) => (names.length < 3 ? names.join(' and ') : `$
 
 /** The node that holds a bucket of the group; null when the group has no bucket of that name. */
 export async function findBucket(bucket: string, groupId: string): Promise<string | null> {
-  const found = await searchBuckets(bucket, { groupId, limit: 50 })
-  const node = found.hits.find((hit) => hit.bucket === bucket && hit.group_id === groupId)?.node_id ?? null
-  if (!node && found.failed_nodes.length) throw new BucketUnanswered(found.failed_nodes)
-  return node
+  // The name is searched as a substring, so the exact bucket may sit on a later page.
+  const failed = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const found = await searchBuckets(bucket, { groupId, limit: 50, cursor })
+    const node = found.hits.find((hit) => hit.bucket === bucket && hit.group_id === groupId)?.node_id
+    if (node) return node
+    for (const id of found.failed_nodes) failed.add(id)
+    const next = found.next_cursor ?? undefined
+    cursor = next && next !== cursor ? next : undefined
+  } while (cursor)
+  if (failed.size) throw new BucketUnanswered([...failed])
+  return null
 }
 
 // ---- One shared read per source ----
