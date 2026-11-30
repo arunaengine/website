@@ -22,6 +22,8 @@ const read = vi.fn(async (id: string, at: { prefix: string }) => {
   branches.value = new Map(branches.value).set(id, { state: 'ready', folders: [], files: [{ key: `${at.prefix}a.fastq`, size: 1 }, { key: `${at.prefix}b.fastq`, size: 2 }], cursor: null, reading: false })
 })
 
+const subtitle = ref<string | null>(null)
+
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 const FilesWindow = compileClientComponent(new URL('./FilesWindow.vue', import.meta.url), {
   vue: VueRuntime,
@@ -47,7 +49,7 @@ const FilesWindow = compileClientComponent(new URL('./FilesWindow.vue', import.m
   },
   '../files/rows': Rows,
   '../frame': {
-    useDeskWindow: () => ({ spec: ref({ settings: {} }), setSettings: vi.fn(), groupId: ref('g1'), subtitle: ref(null), header: ref([]), menu: ref([]) }),
+    useDeskWindow: () => ({ spec: ref({ settings: {} }), setSettings: vi.fn(), groupId: ref('g1'), subtitle, header: ref([]), menu: ref([]) }),
   },
   '../myfiles': {
     linkId: (link: { nodeId: string; bucket: string; key: string }) => `${link.nodeId}|${link.bucket}|${link.key}`,
@@ -80,5 +82,19 @@ describe('My files in the Desk', () => {
     await click(nodes(root).find((node) => node.tag === 'button' && content(node) === 'Next page')!)
     await flush()
     expect(rowNames(root)).toEqual(['run10/', 'run11/'])
+  })
+
+  it('keeps every row of a page with an opened folder in a list that scrolls, and counts them all', async () => {
+    const { root } = await mountApp(FilesWindow)
+    await flush()
+    expect(subtitle.value).toBe('My files, 12 items')
+
+    await click(expander(root, 'Expand run01/'))
+    await flush()
+    expect(rowNames(root)).toHaveLength(10)
+    expect(subtitle.value).toBe('My files, 14 items')
+    const list = nodes(root).find((node) => node.props['data-files-list'] !== undefined)!
+    expect(String(list.props.class)).toContain('overflow-y-auto')
+    expect(nodes(list).filter((node) => node.tag === 'tr' && node.props['data-files-row'])).toHaveLength(10)
   })
 })

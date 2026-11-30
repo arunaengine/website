@@ -124,64 +124,30 @@ const rows = computed<Row[]>(() => {
 
 // The rows with what each opened one holds below it.
 const entries = computed(() => treeEntries(rows.value, opened.value, branchOf))
-// Lists above ten rows get the pager; a window too small for its rows shows those that fit.
+// Lists above ten rows get the pager; the rows of a page scroll in a window too small for them.
 const page = ref(1)
 const pageSize = ref(10)
 const pageRows = computed(() => (entries.value.length > 10 ? entries.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value) : entries.value))
-const fit = ref(Number.POSITIVE_INFINITY)
-const shownRows = computed(() => pageRows.value.slice(0, Math.max(1, fit.value)))
 watch(find, () => (page.value = 1))
 
 const count = (n: number) => (n === 1 ? '1 item' : `${formatCount(n)} items`)
+// The count names every row of the tree, also those of an opened folder.
 watch(
-  [() => rows.value.length, () => shownRows.value.length, inFolder, () => files.ready.value],
+  [() => entries.value.length, inFolder, () => files.ready.value],
   () => {
-    const total = rows.value.length
-    const cut = shownRows.value.length < pageRows.value.length
     const lead = inFolder.value || inside.value ? '' : 'My files, '
-    win.subtitle.value = !files.ready.value ? null : cut ? `${lead}${shownRows.value.length} of ${formatCount(total)} rows` : `${lead}${count(total)}`
+    win.subtitle.value = !files.ready.value ? null : `${lead}${count(entries.value.length)}`
   },
   { immediate: true },
 )
 
 const box = ref<HTMLElement | null>(null)
-const body = ref<HTMLElement | null>(null)
 const narrow = ref(false)
 let observer: ResizeObserver | null = null
 
-// Rows leave from the end until the content fits the window; room left lets more come back.
 function measure() {
-  const element = box.value
-  const holder = element?.parentElement
-  if (!element || !holder) return
-  narrow.value = element.clientWidth < 520
-  const room = holder.clientHeight
-  // The foot sits at the bottom through an automatic margin, which is room, not content.
-  const need = [...element.children].reduce((sum, child) => {
-    const node = child as HTMLElement
-    if (node.dataset.filesFoot !== undefined) return sum + node.offsetHeight
-    const style = getComputedStyle(node)
-    return sum + node.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom)
-  }, 0)
-  const listed = [...(body.value?.children ?? [])] as HTMLElement[]
-  if (need > room + 1 && listed.length > 1) {
-    let over = need - room
-    let drop = 0
-    for (let index = listed.length - 1; index > 0 && over > 0; index -= 1) {
-      over -= listed[index]!.offsetHeight
-      drop += 1
-    }
-    fit.value = listed.length - drop
-  } else if (need < room && shownRows.value.length < pageRows.value.length) {
-    const height = listed.at(-1)?.offsetHeight || 40
-    const more = Math.floor((room - need) / height)
-    if (more > 0) fit.value = shownRows.value.length + more
-  }
+  if (box.value) narrow.value = box.value.clientWidth < 520
 }
-watch(pageRows, () => {
-  fit.value = Number.POSITIVE_INFINITY
-  void nextTick(measure)
-})
 onMounted(() => {
   observer = new ResizeObserver(() => measure())
   if (box.value?.parentElement) observer.observe(box.value.parentElement)
@@ -349,7 +315,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
 </script>
 
 <template>
-  <div ref="box" class="flex min-h-full min-w-0 flex-col" data-files>
+  <div ref="box" class="flex h-full min-w-0 flex-col" data-files>
     <Notice v-if="files.unreadable.value" tone="warning" class="m-3 mb-0">My files was saved by a newer portal and shows here once this portal is updated.</Notice>
     <Notice v-else-if="status.state === 'failed'" tone="error" class="m-3 mb-0 flex flex-wrap items-center gap-2" data-files-save>
       <span class="flex-1">{{ status.message }}</span>
@@ -386,70 +352,72 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
         {{ folder.state.value.state === 'denied' ? 'You may not read this folder.' : folder.state.value.state === 'gone' ? 'Its bucket was deleted.' : folder.state.value.state === 'offline' ? `${root ? displayName(root.nodeId) : 'The node'} did not answer.` : 'This folder could not be read.' }}
       </p>
       <p v-else-if="!rows.length" class="px-4 py-3 text-sm font-medium" data-files-none>{{ find ? 'Nothing here matches.' : inside ? 'This collection is empty.' : 'This folder is empty.' }}</p>
-      <table v-else class="mt-2 w-full table-fixed text-sm">
-        <thead>
-          <tr class="border-b text-left text-xs text-muted-foreground">
-            <th class="w-10 py-2 pl-4"><span class="sr-only">Select</span></th>
-            <th class="w-7 py-2"><span class="sr-only">Kind</span></th>
-            <th class="py-2 pr-3 font-medium">Name</th>
-            <th class="w-28 py-2 pr-3 text-right font-medium">Size</th>
-            <th v-if="!inFolder && !narrow" class="w-[38%] py-2 pr-4 font-medium">Stored in</th>
-          </tr>
-        </thead>
-        <tbody ref="body">
-          <template v-for="entry in shownRows" :key="entry.id">
-          <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border/60 last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
-            <td class="py-1.5 pl-4 align-top"><input type="checkbox" class="mt-1" :checked="picked.has(row.id)" :aria-label="`Select ${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></td>
-            <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-teal-600 dark:text-teal-400' : 'text-primary'" aria-hidden="true" /></td>
-            <td class="min-w-0 py-1.5 pr-3 align-top">
-              <div class="flex min-w-0 items-start gap-1" :style="{ paddingLeft: `${entry.depth}rem` }">
-                <button
-                  v-if="openOf(entry) !== null"
-                  type="button"
-                  class="mt-px grid size-4 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  :aria-expanded="openOf(entry) === true"
-                  :aria-label="`${openOf(entry) ? 'Collapse' : 'Expand'} ${row.name}`"
-                  data-files-expand
-                  @click="toggleOpen(row)"
-                >
-                  <ChevronDown v-if="openOf(entry)" class="size-3.5" aria-hidden="true" />
-                  <ChevronRight v-else class="size-3.5" aria-hidden="true" />
-                </button>
-                <span v-else class="size-4 shrink-0" aria-hidden="true" />
-                <div class="min-w-0">
-                  <button v-if="row.opens" type="button" class="max-w-full text-left font-mono text-xs [overflow-wrap:anywhere] hover:underline" :title="row.name" data-files-open @click="open(row)"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></button>
-                  <span v-else class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" :title="row.name"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></span>
-                  <span v-if="row.note" class="block text-xs" :class="row.opens ? 'text-muted-foreground' : 'text-destructive'" data-files-note>{{ row.note }}</span>
-                  <span v-if="narrow && row.where !== null" class="block text-xs text-muted-foreground [overflow-wrap:anywhere]"><template v-if="row.kind === 'collection'">{{ row.where }}</template><template v-else><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template>{{ row.nodeId ? `, ${displayName(row.nodeId)}` : '' }}</template></span>
+      <div v-else class="mt-2 min-h-0 flex-1 overflow-y-auto" data-files-list>
+        <table class="w-full table-fixed text-sm">
+          <thead>
+            <tr class="border-b text-left text-xs text-muted-foreground">
+              <th class="w-10 py-2 pl-4"><span class="sr-only">Select</span></th>
+              <th class="w-7 py-2"><span class="sr-only">Kind</span></th>
+              <th class="py-2 pr-3 font-medium">Name</th>
+              <th class="w-28 py-2 pr-3 text-right font-medium">Size</th>
+              <th v-if="!inFolder && !narrow" class="w-[38%] py-2 pr-4 font-medium">Stored in</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="entry in pageRows" :key="entry.id">
+            <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border/60 last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
+              <td class="py-1.5 pl-4 align-top"><input type="checkbox" class="mt-1" :checked="picked.has(row.id)" :aria-label="`Select ${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></td>
+              <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-teal-600 dark:text-teal-400' : 'text-primary'" aria-hidden="true" /></td>
+              <td class="min-w-0 py-1.5 pr-3 align-top">
+                <div class="flex min-w-0 items-start gap-1" :style="{ paddingLeft: `${entry.depth}rem` }">
+                  <button
+                    v-if="openOf(entry) !== null"
+                    type="button"
+                    class="mt-px grid size-4 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    :aria-expanded="openOf(entry) === true"
+                    :aria-label="`${openOf(entry) ? 'Collapse' : 'Expand'} ${row.name}`"
+                    data-files-expand
+                    @click="toggleOpen(row)"
+                  >
+                    <ChevronDown v-if="openOf(entry)" class="size-3.5" aria-hidden="true" />
+                    <ChevronRight v-else class="size-3.5" aria-hidden="true" />
+                  </button>
+                  <span v-else class="size-4 shrink-0" aria-hidden="true" />
+                  <div class="min-w-0">
+                    <button v-if="row.opens" type="button" class="max-w-full text-left font-mono text-xs [overflow-wrap:anywhere] hover:underline" :title="row.name" data-files-open @click="open(row)"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></button>
+                    <span v-else class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" :title="row.name"><template v-for="(piece, index) in pieces(row.name)" :key="index">{{ piece }}<wbr /></template></span>
+                    <span v-if="row.note" class="block text-xs" :class="row.opens ? 'text-muted-foreground' : 'text-destructive'" data-files-note>{{ row.note }}</span>
+                    <span v-if="narrow && row.where !== null" class="block text-xs text-muted-foreground [overflow-wrap:anywhere]"><template v-if="row.kind === 'collection'">{{ row.where }}</template><template v-else><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template>{{ row.nodeId ? `, ${displayName(row.nodeId)}` : '' }}</template></span>
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td class="whitespace-nowrap py-1.5 pr-3 text-right align-top tabular-nums" data-files-size>
-              <Spinner v-if="row.loading" class="ml-auto size-3.5" label="Reading" />
-              <template v-else>{{ row.size }}</template>
-            </td>
-            <td v-if="!inFolder && !narrow" class="min-w-0 py-1.5 pr-4 align-top text-xs">
-              <span v-if="row.kind === 'collection'" class="text-muted-foreground">{{ row.where }}</span>
-              <template v-else>
-                <span v-if="row.where" class="block font-mono [overflow-wrap:anywhere]" :title="row.where"><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template></span>
-                <span v-if="row.nodeId" class="block text-muted-foreground [overflow-wrap:anywhere]">{{ displayName(row.nodeId) }}</span>
-              </template>
-            </td>
-          </tr>
-          <tr v-if="entry.type === 'note'" class="border-b border-border/60 last:border-0" :data-files-branch="entry.state">
-            <td class="py-1.5 pl-4" />
-            <td />
-            <td :colspan="!inFolder && !narrow ? 3 : 2" class="py-1.5 pr-3 text-xs" :class="entry.state === 'failed' ? 'text-destructive' : 'text-muted-foreground'">
-              <div :style="{ paddingLeft: `${entry.depth + 1.25}rem` }">
-                <Spinner v-if="entry.state === 'loading'" class="size-3.5" label="Reading the folder" show-label />
-                <Button v-else-if="entry.state === 'more'" variant="outline" size="sm" class="h-7" :disabled="reading(entry.owner)" data-files-more @click="moreOf(entry.owner)">Load more</Button>
-                <template v-else>{{ entry.text }}</template>
-              </div>
-            </td>
-          </tr>
-          </template>
-        </tbody>
-      </table>
+              </td>
+              <td class="whitespace-nowrap py-1.5 pr-3 text-right align-top tabular-nums" data-files-size>
+                <Spinner v-if="row.loading" class="ml-auto size-3.5" label="Reading" />
+                <template v-else>{{ row.size }}</template>
+              </td>
+              <td v-if="!inFolder && !narrow" class="min-w-0 py-1.5 pr-4 align-top text-xs">
+                <span v-if="row.kind === 'collection'" class="text-muted-foreground">{{ row.where }}</span>
+                <template v-else>
+                  <span v-if="row.where" class="block font-mono [overflow-wrap:anywhere]" :title="row.where"><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template></span>
+                  <span v-if="row.nodeId" class="block text-muted-foreground [overflow-wrap:anywhere]">{{ displayName(row.nodeId) }}</span>
+                </template>
+              </td>
+            </tr>
+            <tr v-if="entry.type === 'note'" class="border-b border-border/60 last:border-0" :data-files-branch="entry.state">
+              <td class="py-1.5 pl-4" />
+              <td />
+              <td :colspan="!inFolder && !narrow ? 3 : 2" class="py-1.5 pr-3 text-xs" :class="entry.state === 'failed' ? 'text-destructive' : 'text-muted-foreground'">
+                <div :style="{ paddingLeft: `${entry.depth + 1.25}rem` }">
+                  <Spinner v-if="entry.state === 'loading'" class="size-3.5" label="Reading the folder" show-label />
+                  <Button v-else-if="entry.state === 'more'" variant="outline" size="sm" class="h-7" :disabled="reading(entry.owner)" data-files-more @click="moreOf(entry.owner)">Load more</Button>
+                  <template v-else>{{ entry.text }}</template>
+                </div>
+              </td>
+            </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
       <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" />
       <div v-if="inFolder && folder.listing.value?.cursor" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs text-muted-foreground">
         <Button variant="outline" size="sm" class="h-7" data-files-folder-more @click="folder.load(true)">Load more</Button>
