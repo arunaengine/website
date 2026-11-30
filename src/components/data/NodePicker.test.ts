@@ -72,4 +72,16 @@ describe('Node picker', () => {
     await click(element(root, (entry) => entry.props.title === 'node-4'))
     expect(picked).toEqual(['node-4'])
   })
+
+  it('shows one page of a long node list and reaches the next one', async () => {
+    const saved = realm.value
+    realm.value = Array.from({ length: 45 }, (_, index) => node(`n-${String(index).padStart(2, '0')}`))
+    const { root } = await mountApp(NodePicker, { props: { modelValue: null } })
+    expect(options(root)).toHaveLength(20)
+    expect(content(root)).toContain('Page 1 of 3')
+
+    await click(element(root, (entry) => entry.tag === 'div' && content(entry) === 'Next'))
+    expect(options(root)[0]).toBe('n-20')
+    realm.value = saved
+  })
 })

@@ -6,7 +6,7 @@ import Input from '@/components/ui/Input.vue'
 import Popover from '@/components/ui/Popover.vue'
 import { useRealmNodes, type RealmNodeDisplay } from '@/composables/useRealmNodes'
 import { Check, ChevronDown, Server } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
   /** Null: all nodes. */
@@ -41,6 +41,13 @@ const shown = computed(() => {
     (node) => node.label.toLowerCase().includes(term) || node.nodeId.toLowerCase().startsWith(term),
   )
 })
+
+// A long list shows one page of nodes at a time.
+const PAGE = 20
+const page = ref(1)
+watch(filter, () => (page.value = 1))
+const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)))
+const pageNodes = computed(() => shown.value.slice((page.value - 1) * PAGE, page.value * PAGE))
 
 function choose(nodeId: string | null) {
   emit('update:modelValue', nodeId)
@@ -84,7 +91,7 @@ function choose(nodeId: string | null) {
             <Check v-if="!modelValue" class="h-3.5 w-3.5 text-primary" />
           </button>
         </li>
-        <li v-for="node in shown" :key="node.nodeId">
+        <li v-for="node in pageNodes" :key="node.nodeId">
           <button
             type="button"
             class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted"
@@ -99,6 +106,13 @@ function choose(nodeId: string | null) {
         </li>
       </ul>
       <p v-if="!shown.length" class="px-2 py-1.5 text-xs text-muted-foreground">No node matches.</p>
+      <div v-if="pages > 1" class="mt-1 flex items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+        <span class="tabular-nums">Page {{ page }} of {{ pages }}</span>
+        <span class="flex gap-1">
+          <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="page <= 1" @click="page--">Previous</Button>
+          <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="page >= pages" @click="page++">Next</Button>
+        </span>
+      </div>
     </template>
   </Popover>
 </template>
