@@ -175,6 +175,9 @@ describe('portal chrome', () => {
     expect(anchors).toContain('top-create-dataset')
     expect(anchors).toContain('top-account')
     expect(anchors).toContain('top-assistant')
+    // The account button shows only the avatar on a narrow screen, so it carries its own name.
+    const account = nodes(mounted.root).find((node) => node.props['data-tour'] === 'top-account')!
+    expect(String(account.props['aria-label'])).toMatch(/^Settings and account of /)
     mounted.app.unmount()
   })
 

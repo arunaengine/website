@@ -334,21 +334,21 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <div v-if="!isAuthenticated && !authPending" class="grid gap-5 border-b border-border p-5 md:grid-cols-2">
             <div>
-              <label class="text-xs font-medium text-foreground">Onboarding secret (first admin, optional)</label>
-              <Input v-model="onboardingSecret" class="mt-1" type="password" placeholder="Paste onboarding secret" />
+              <label for="settings-onboarding" class="text-xs font-medium text-foreground">Onboarding secret (first admin, optional)</label>
+              <Input id="settings-onboarding" v-model="onboardingSecret" class="mt-1" type="password" placeholder="Paste onboarding secret" />
               <p class="mt-1 text-xs text-muted-foreground">Only for the first user on a fresh node, claims the realm admin role. Applied on the next sign-in.</p>
             </div>
             <div>
-              <label class="text-xs font-medium text-foreground">Existing API token (advanced)</label>
-              <Input v-model="tokenDraft" class="mt-1" type="password" placeholder="Paste Aruna token" />
+              <label for="settings-token-signin" class="text-xs font-medium text-foreground">Existing API token (advanced)</label>
+              <Input id="settings-token-signin" v-model="tokenDraft" class="mt-1" type="password" placeholder="Paste Aruna token" />
               <p class="mt-1 text-xs text-muted-foreground">Skip single sign-on and authenticate with a previously issued token, then Apply connection.</p>
             </div>
           </div>
           <div class="grid gap-5 p-5 md:grid-cols-2">
             <div>
               <template v-if="!isDesktop()">
-                <label class="text-xs font-medium text-foreground">API base URL</label>
-                <Input v-model="apiBaseDraft" class="mt-1" placeholder="/api/v1" />
+                <label for="settings-api-base" class="text-xs font-medium text-foreground">API base URL</label>
+                <Input id="settings-api-base" v-model="apiBaseDraft" class="mt-1" placeholder="/api/v1" />
                 <p class="mt-1 text-xs text-muted-foreground">Release builds can pin this with VITE_ARUNA_API_BASE_URL; the /api proxy is development-only.</p>
               </template>
               <a :href="swaggerUrl" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline">
@@ -356,8 +356,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               </a>
             </div>
             <div v-if="isAuthenticated">
-              <label class="text-xs font-medium text-foreground">Bearer token (advanced)</label>
-              <Input v-model="tokenDraft" class="mt-1" type="password" placeholder="Paste Aruna token" />
+              <label for="settings-token" class="text-xs font-medium text-foreground">Bearer token (advanced)</label>
+              <Input id="settings-token" v-model="tokenDraft" class="mt-1" type="password" placeholder="Paste Aruna token" />
               <p class="mt-1 text-xs text-muted-foreground">Filled automatically by sign-in; paste a token here to authenticate manually.</p>
             </div>
           </div>
@@ -400,10 +400,10 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <div v-else class="border-b border-border px-5 py-5 text-sm text-muted-foreground">No authenticated user loaded.</div>
           <div class="grid gap-5 p-5 md:grid-cols-2">
-            <div><label class="text-xs font-medium text-foreground">Full name</label><Input v-model="name" class="mt-1" /></div>
-            <div><label class="text-xs font-medium text-foreground">Email</label><Input v-model="email" class="mt-1" /></div>
-            <div><label class="text-xs font-medium text-foreground">Affiliation</label><Input v-model="affiliation" class="mt-1" /></div>
-            <div><label class="text-xs font-medium text-foreground">ORCID</label><Input v-model="orcid" placeholder="0000-0000-0000-0000" class="mt-1" /></div>
+            <div><label for="settings-name" class="text-xs font-medium text-foreground">Full name</label><Input id="settings-name" v-model="name" class="mt-1" /></div>
+            <div><label for="settings-email" class="text-xs font-medium text-foreground">Email</label><Input id="settings-email" v-model="email" class="mt-1" /></div>
+            <div><label for="settings-affiliation" class="text-xs font-medium text-foreground">Affiliation</label><Input id="settings-affiliation" v-model="affiliation" class="mt-1" /></div>
+            <div><label for="settings-orcid" class="text-xs font-medium text-foreground">ORCID</label><Input id="settings-orcid" v-model="orcid" placeholder="0000-0000-0000-0000" class="mt-1" /></div>
           </div>
           <div class="border-t border-border px-5 py-4">
             <h4 class="text-sm font-medium text-foreground">Public fields</h4>

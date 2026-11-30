@@ -185,6 +185,7 @@ async function handleSignOut() {
         <DropdownMenuTrigger as-child>
           <button
             data-tour="top-account"
+            :aria-label="`Settings and account of ${currentUser.name}`"
             class="flex h-9 items-center gap-2 rounded-md border border-transparent px-1.5 text-sm hover:border-border hover:bg-muted"
           >
             <Avatar :user="currentUser" size="sm" class="ring-0" />
