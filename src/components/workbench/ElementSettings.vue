@@ -4,6 +4,7 @@
 // expression are two views of one model; a change in either prints or reads the other.
 import { computed, ref, shallowRef, watch } from 'vue'
 import { Database, Type } from '@lucide/vue'
+import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Textarea from '@/components/ui/Textarea.vue'
@@ -11,6 +12,7 @@ import { useAllBuckets } from '@/composables/useAllBuckets'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { formatBytes } from '@/lib/utils'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { ELEMENTS, fitModel, readText, useElementView, type ElementSettings } from './element'
 import { columnText, conditionText, conditionWords, printExpression, type Fields, type Model } from './expression'
 import { withSource } from './edits'
@@ -26,6 +28,7 @@ const emit = defineEmits<{ 'update:settings': [settings: ElementSettings]; 'upda
 const element = computed(() => ELEMENTS[props.kind]!)
 const view = useElementView(props.kind, computed(() => props.settings), computed(() => props.groupId))
 const { shown } = usePortalFeatures()
+const { displayName } = useRealmNodes()
 
 // The text as typed; the settings keep the last text that reads and fits.
 const text = ref(String(props.settings.expr ?? ''))
@@ -96,19 +99,52 @@ function typed(value: string) {
 
 // ---- The source ----
 
+// The one source for files: the bucket is chosen apart, below it.
+const FILES = '\u0000files'
+// Files in bucket was chosen while no bucket is chosen yet.
+const choosingBucket = ref(false)
 const groupRef = computed(() => props.groupId ?? '')
-const buckets = useAllBuckets(ref(''), groupRef, computed(() => Boolean(props.groupId)))
+const bucketQuery = ref('')
+const buckets = useAllBuckets(bucketQuery, groupRef, computed(() => Boolean(props.groupId) && (choosingBucket.value || Boolean(bucket.value))))
 // Only the group's own buckets: a public bucket of another group is no source of this one.
 const groupBuckets = computed(() => buckets.hits.value.filter((hit) => hit.group_id === props.groupId))
 const sourceOptions = computed(() => {
   const named = SOURCES.filter((source) => source.feature === null || shown(source.feature)).map((source) => ({ value: source.name, label: source.label(view.groupName.value) }))
-  const files = groupBuckets.value.map((hit) => ({ value: `${hit.bucket}/`, label: `Files in the bucket ${hit.bucket}` }))
-  const all = [...named, ...files]
+  const all = [...named, { value: FILES, label: 'Files in bucket' }]
   const current = sourceValue.value
-  if (current && !all.some((option) => option.value === current)) all.push({ value: current, label: current.endsWith('/') ? `Files in the bucket ${current.slice(0, -1)}` : namingOf(current, view.groupName.value).label })
+  if (current && !all.some((option) => option.value === current)) all.push({ value: current, label: namingOf(current, view.groupName.value).label })
   return all
 })
-const sourceValue = computed(() => (bucket.value ? `${bucket.value}/` : (model.value?.from ?? '')))
+const sourceValue = computed(() => (bucket.value || choosingBucket.value ? FILES : (model.value?.from ?? '')))
+
+// A bucket by its node too: a name may repeat on another node, which its label then names.
+const bucketKey = (hit: { node_id: string; bucket: string }) => `${hit.node_id}|${hit.bucket}`
+const bucketOptions = computed(() => {
+  const hits = groupBuckets.value
+  const options = hits.map((hit) => ({
+    value: bucketKey(hit),
+    label: hits.some((other) => other.bucket === hit.bucket && other.node_id !== hit.node_id) ? `${hit.bucket} on ${displayName(hit.node_id)}` : hit.bucket,
+  }))
+  if (bucketValue.value && !options.some((option) => option.value === bucketValue.value)) options.unshift({ value: bucketValue.value, label: bucket.value! })
+  return options
+})
+const bucketValue = computed(() => {
+  if (!bucket.value) return ''
+  const node = typeof props.settings.node === 'string' ? props.settings.node : null
+  const hit = groupBuckets.value.find((entry) => entry.bucket === bucket.value && (!node || entry.node_id === node))
+  return hit ? bucketKey(hit) : `${node ?? ''}|${bucket.value}`
+})
+// A source typed into the expression ends the choice of a bucket.
+watch(() => model.value?.from, () => {
+  if (bucket.value || !choosingBucket.value) return
+  choosingBucket.value = false
+})
+function pickBucket(value: string) {
+  const hit = groupBuckets.value.find((entry) => bucketKey(entry) === value)
+  if (!model.value || !hit) return
+  choosingBucket.value = false
+  apply(reseated(moved(`${hit.bucket}/`), knownFields(`${hit.bucket}/`)), hit.node_id)
+}
 
 const reseated = (next: Model, known: Fields | null) => element.value.reseat?.(next, known, props.settings) ?? next
 
@@ -125,8 +161,13 @@ function moved(value: string): Model {
 
 function pickSource(value: string) {
   if (!model.value) return
-  const hit = groupBuckets.value.find((entry) => `${entry.bucket}/` === value)
-  apply(reseated(moved(value), knownFields(value)), hit ? hit.node_id : null)
+  // The bucket is asked for below; the source changes once one is chosen.
+  if (value === FILES) {
+    if (!bucket.value) choosingBucket.value = true
+    return
+  }
+  choosingBucket.value = false
+  apply(reseated(moved(value), knownFields(value)), null)
 }
 
 // The folders and table files at the current place of a bucket, to narrow the source to one of them.
@@ -135,29 +176,46 @@ const folder = computed(() => {
   if (place.value?.type === 'file') return place.value.key.slice(0, place.value.key.lastIndexOf('/') + 1)
   return null
 })
-const entries = shallowRef<{ folders: string[]; files: string[]; more: boolean } | null>(null)
+const entries = shallowRef<{ folders: string[]; files: string[]; cursor: string | null } | null>(null)
 const bucketNode = ref<string | null>(null)
+const entriesLoading = ref(false)
 let listing = 0
+/** One page of the folder's entries, after those listed when `cursor` is given. */
+async function readEntries(run: number, name: string, at: string, holder: string, cursor?: string) {
+  entriesLoading.value = true
+  try {
+    const page = await listBucketObjects(name, { prefix: at || undefined, delimiter: '/', limit: 200, cursor }, holder)
+    if (run !== listing) return
+    const before = cursor ? entries.value : null
+    entries.value = {
+      folders: [...(before?.folders ?? []), ...page.prefixes],
+      files: [...(before?.files ?? []), ...page.objects.map((item) => item.key).filter((key) => /\.(tsv|tab|csv)$/i.test(key))],
+      cursor: page.next_cursor && page.next_cursor !== cursor ? page.next_cursor : null,
+    }
+  } finally {
+    if (run === listing) entriesLoading.value = false
+  }
+}
 watch([bucket, folder, () => props.settings.node, () => props.groupId], async ([name, at, node, group]) => {
   const run = ++listing
   entries.value = null
+  entriesLoading.value = false
   if (!name || at === null || !group) return
   try {
     const holder = typeof node === 'string' && node ? node : await findBucket(name, group)
     if (run !== listing) return
     bucketNode.value = holder
     if (!holder) return
-    const page = await listBucketObjects(name, { prefix: at || undefined, delimiter: '/', limit: 200 }, holder)
-    if (run !== listing) return
-    entries.value = {
-      folders: page.prefixes,
-      files: page.objects.map((item) => item.key).filter((key) => /\.(tsv|tab|csv)$/i.test(key)),
-      more: Boolean(page.next_cursor),
-    }
+    await readEntries(run, name, at, holder)
   } catch {
-    if (run === listing) entries.value = { folders: [], files: [], more: false }
+    if (run === listing) entries.value = { folders: [], files: [], cursor: null }
   }
 }, { immediate: true })
+function moreEntries() {
+  const at = folder.value
+  if (!entries.value?.cursor || !bucket.value || at === null || !bucketNode.value || entriesLoading.value) return
+  void readEntries(listing, bucket.value, at, bucketNode.value, entries.value.cursor).catch(() => undefined)
+}
 
 const tail = (path: string) => path.replace(/\/$/, '').split('/').pop() ?? path
 const placeOptions = computed(() => {
@@ -200,10 +258,19 @@ const columnsHint = computed(() => (fields.value && model.value ? `Columns of ${
           Source
           <Select :model-value="sourceValue" :options="sourceOptions" aria-label="Source" data-field="source" @update:model-value="pickSource" />
         </label>
+        <div v-if="sourceValue === FILES" class="grid grid-cols-[minmax(0,1fr)] gap-1.5 text-sm font-medium" data-field-group="bucket">
+          <label for="element-bucket-find">Bucket</label>
+          <Input id="element-bucket-find" v-model="bucketQuery" placeholder="Find a bucket" aria-label="Find a bucket" class="h-8 text-xs" />
+          <Select :model-value="bucketValue" :options="bucketOptions" placeholder="Choose a bucket" aria-label="Bucket" data-field="bucket" @update:model-value="pickBucket" />
+          <span v-if="buckets.loading.value && !bucketOptions.length" class="text-xs font-normal text-muted-foreground">Reading the buckets of this group.</span>
+          <span v-else-if="buckets.error.value" class="text-xs font-normal text-destructive">{{ buckets.error.value }}</span>
+          <span v-else-if="!buckets.loading.value && !bucketOptions.length" class="text-xs font-normal text-muted-foreground">No bucket of this group matches.</span>
+          <Button v-if="buckets.more.value" variant="outline" size="sm" class="justify-self-start" :disabled="buckets.loading.value" @click="buckets.loadMore()">More buckets</Button>
+        </div>
         <label v-if="placeOptions.length" class="grid grid-cols-[minmax(0,1fr)] gap-1.5 text-sm font-medium">
           Folder or file
           <Select :model-value="model.from" :options="placeOptions" aria-label="Folder or file" data-field="place" @update:model-value="pickPlace" />
-          <span v-if="entries?.more" class="text-xs font-normal text-muted-foreground">The first 200 entries of this folder are offered. Type another path in the expression.</span>
+          <Button v-if="entries?.cursor" variant="outline" size="sm" class="justify-self-start" :disabled="entriesLoading" @click="moreEntries">More entries</Button>
         </label>
         <p v-if="dropped" class="text-xs text-muted-foreground" role="status" data-dropped>{{ dropped }}</p>
         <p v-if="readLine" class="text-xs text-muted-foreground" data-read-line>{{ readLine }}</p>
