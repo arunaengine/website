@@ -50,6 +50,7 @@ const watches = {
 
 const WatchesView = compileClientComponent(new URL('./WatchesView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   'vue-router': { RouterLink: Passthrough },
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),

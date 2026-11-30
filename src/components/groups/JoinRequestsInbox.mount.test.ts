@@ -15,6 +15,8 @@ const Button = defineComponent((_, { attrs, slots }) => () => h('button', attrs,
 const Passthrough = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
 const Inbox = compileClientComponent(new URL('./JoinRequestsInbox.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/composables/usePicker': await import('@/composables/usePicker'),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/lib/utils': Utils,
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch, realm: ref({ id: 'own' }) }) },

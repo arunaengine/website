@@ -9,7 +9,8 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
-import { computed, onMounted, watch } from 'vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAruna } from '@/composables/useAruna'
 import { useWatches } from '@/composables/useWatches'
@@ -47,6 +48,10 @@ const rows = computed(() =>
     }
   }),
 )
+// More than ten watches show a page at a time.
+const page = ref(1)
+const pageSize = ref(10)
+const shownRows = computed(() => rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 async function onDelete(w: ApiWatch) {
   try {
@@ -121,7 +126,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
           <template #icon><Eye class="h-6 w-6" /></template>
 
           <ul class="divide-y divide-border-subtle">
-            <li v-for="{ w, info, authorized, groupName } in rows" :key="w.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
+            <li v-for="{ w, info, authorized, groupName } in shownRows" :key="w.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
               <!-- An unauthorized row withholds its details, so it can only be deleted. -->
               <IconTile :icon="!authorized ? EyeOff : info?.namespace === 'meta' ? FileJson2 : Folder" :tone="authorized ? 'muted' : 'warn'" size="sm" />
               <div v-if="!authorized" class="min-w-0 flex-1">
@@ -168,6 +173,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
               </Button>
             </li>
           </ul>
+          <ListPager v-if="rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" class="border-t border-border-subtle" />
         </ListShell>
       </section>
     </div>

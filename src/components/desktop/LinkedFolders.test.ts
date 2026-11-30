@@ -139,11 +139,13 @@ const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
 const Notice = compileClientComponent(new URL('../ui/Notice.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/lib/utils': Utils,
 })
 
 const SyncItemRow = compileClientComponent(new URL('./SyncItemRow.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
@@ -163,6 +165,7 @@ const SyncItemRow = compileClientComponent(new URL('./SyncItemRow.vue', import.m
 
 const LinkedFolders = compileClientComponent(new URL('./LinkedFolders.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),

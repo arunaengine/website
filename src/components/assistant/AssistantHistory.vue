@@ -1,18 +1,22 @@
 <script setup lang="ts">
 // Browser-local conversation switcher. The composable owns persistence and
 // turn cancellation; this component only presents the named chat records.
-import { ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAssistantChat } from '@/composables/useAssistantChat'
+import { useLocalPicker } from '@/composables/usePicker'
+import type { AssistantChatRecord } from '@/lib/assistant/chatHistory'
 import { relativeTime } from '@/lib/utils'
 import { Check, Pencil, Trash2, X } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false })
 
 const { chats, activeChatId, historyReady, unreadChats, selectChat, deleteChat, renameChat } = useAssistantChat()
+// A long history is searched by name and paged, never rendered whole.
+const list = useLocalPicker<AssistantChatRecord>(chats as Ref<readonly AssistantChatRecord[]>, (chat) => chat.title, 20)
 const editingId = ref<string | null>(null)
 const draftTitle = ref('')
 
@@ -54,9 +58,10 @@ function when(updatedAt: number): string {
       class="m-3 shrink-0"
     />
 
-    <ul v-else-if="historyReady" class="scrollbar-thin min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+    <Input v-if="historyReady && chats.length > 20" v-model="list.query.value" type="search" class="mx-3 mb-2 h-7 w-auto shrink-0 text-xs" placeholder="Find a chat" aria-label="Find a chat" />
+    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 divide-y divide-border overflow-y-auto">
       <li
-        v-for="chat in chats"
+        v-for="chat in list.items.value"
         :key="chat.id"
         class="group flex min-w-0 items-center gap-1 px-2"
         :class="activeChatId === chat.id ? 'bg-muted/60' : 'hover:bg-muted/30'"
@@ -120,5 +125,12 @@ function when(updatedAt: number): string {
         </template>
       </li>
     </ul>
+    <div v-if="historyReady && list.pages.value > 1" class="flex shrink-0 items-center justify-between gap-2 px-3 py-1.5 text-xs text-muted-foreground">
+      <span class="tabular-nums">Page {{ list.page.value }} of {{ list.pages.value }}</span>
+      <span class="flex gap-1">
+        <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!list.hasPrevious.value" @click="list.previousPage()">Previous</Button>
+        <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!list.hasNext.value" @click="list.nextPage()">Next</Button>
+      </span>
+    </div>
   </section>
 </template>

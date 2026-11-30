@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import BindFolderDialog from '@/components/desktop/BindFolderDialog.vue'
 import DeviceSurfaceState from '@/components/desktop/DeviceSurfaceState.vue'
 import SyncItemRow from '@/components/desktop/SyncItemRow.vue'
@@ -57,6 +58,10 @@ const items = computed<SyncItem[]>(() => [
   ),
   ...status.value.documents.map((document): SyncItem => ({ kind: 'document', document })),
 ])
+// More than ten folders show a page at a time.
+const page = ref(1)
+const pageSize = ref(10)
+const shownItems = computed(() => items.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 function itemKey(item: SyncItem): string {
   return item.kind === 'folder' ? `folder:${item.folder.folder_id}` : `document:${item.document.documentId}`
@@ -98,7 +103,7 @@ function toggleFolder(folder: SyncedFolder): void {
     />
     <ul v-else-if="items.length" class="divide-y divide-border/70">
       <SyncItemRow
-        v-for="item in items"
+        v-for="item in shownItems"
         :key="itemKey(item)"
         :item="item"
         :busy="busy"
@@ -106,6 +111,7 @@ function toggleFolder(folder: SyncedFolder): void {
         @pause="item.kind === 'folder' && toggleFolder(item.folder)"
       />
     </ul>
+    <ListPager v-if="items.length > 10 && !waiting && !surface" v-model:page="page" v-model:page-size="pageSize" :total="items.length" class="border-t border-border/70" />
     <EmptyState
       v-else
       compact

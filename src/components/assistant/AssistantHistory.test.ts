@@ -61,6 +61,7 @@ const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
 const AssistantHistory = compileClientComponent(new URL('./AssistantHistory.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/composables/usePicker': await import('@/composables/usePicker'),
   '@lucide/vue': icons,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),

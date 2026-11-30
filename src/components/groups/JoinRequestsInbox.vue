@@ -2,10 +2,12 @@
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { ref, watch } from 'vue'
 import { Check, X } from '@lucide/vue'
 import { useJoinRequests } from '@/composables/useJoinRequests'
+import { useLocalPicker } from '@/composables/usePicker'
 import { useAruna } from '@/composables/useAruna'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { errorMessage, relativeTime } from '@/lib/utils'
@@ -27,6 +29,8 @@ function requesterName(req: JoinRequest): string {
 }
 let loadGeneration = 0
 const requests = ref<JoinRequest[]>([])
+// A long inbox shows one page of requests at a time.
+const pages = useLocalPicker(requests, (req) => req.request_id)
 const loading = ref(false)
 const loadError = ref<string | null>(null)
 const decideError = ref<string | null>(null)
@@ -130,7 +134,7 @@ async function confirm(req: JoinRequest) {
     <p v-else-if="loadError" class="text-xs text-destructive">{{ loadError }}</p>
     <p v-else-if="!requests.length" class="text-xs text-muted-foreground">No pending join requests.</p>
     <ul v-else class="space-y-1">
-      <li v-for="req in requests" :key="req.request_id" class="rounded-md border border-border">
+      <li v-for="req in pages.items.value" :key="req.request_id" class="rounded-md border border-border">
         <div class="flex flex-wrap items-center gap-3 px-3 py-2">
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-medium text-foreground">{{ requesterName(req) }}</div>
@@ -203,5 +207,6 @@ async function confirm(req: JoinRequest) {
         </div>
       </li>
     </ul>
+    <ListPager v-if="requests.length > 10" v-model:page="pages.page.value" v-model:page-size="pages.pageSize.value" :total="requests.length" />
   </div>
 </template>
