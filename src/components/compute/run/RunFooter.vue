@@ -47,7 +47,8 @@ const summary = computed(() => [
   { label: 'Node', value: placementSummary.value },
 ])
 const resultFolders = computed(() => [...new Set(outputRows.value.filter((row) => row.bucket.trim()).map(outputFolder))])
-const unassigned = computed(() => unassignedPaths.value.length)
+// A missing input is a problem above; only paths nothing captures stay a warning.
+const unassigned = computed(() => unassignedPaths.value.filter((check) => check.kind !== 'missing-input').length)
 // A warning, not a problem: the run may start and simply store nothing.
 const noOutputs = computed(() => outputRows.value.length === 0)
 </script>
@@ -67,7 +68,7 @@ const noOutputs = computed(() => outputRows.value.length === 0)
         <CircleCheck class="mt-0.5 h-4 w-4 shrink-0 text-status-ok" aria-hidden="true" />Everything the run needs is set
       </li>
       <li v-if="!problems.length && unassigned" class="flex items-start gap-2 text-sm text-foreground">
-        <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />{{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} not assigned
+        <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />{{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} not captured
       </li>
       <li v-if="noOutputs" class="flex items-start gap-2 text-sm text-foreground">
         <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />No output captured: this run stores nothing but the logs.

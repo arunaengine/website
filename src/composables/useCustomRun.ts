@@ -106,6 +106,7 @@ export const NODE_LABEL_KEY = 'aruna-engine.org/node'
 // The Bakta template reads the database folder at /work/in/db; the genome path is edited to match.
 const BAKTA_IMAGE = 'harbor.computational.bio.uni-giessen.de/aruna/bakta-rs@sha256:2bf286e66203f8cd5dac0e5b08a7f75156f986330d437d6eef937a3b900f32cc'
 const BAKTA_COMMAND = '/bakta --db /work/in/db/ --output /work/out/ --force --prefix genome --threads 4 --skip-plot /work/in/genome.fna.gz'
+const BAKTA_DB_PATH = '/work/in/db/'
 const SYSTEM_LABEL_PREFIX = 'aruna-engine.org/'
 export const MAX_LABEL_CONSTRAINTS = 8
 
@@ -917,6 +918,10 @@ function createStore(deps: CustomRunDeps) {
   const unassignedPaths = computed(() =>
     [...commandPaths.value, ...scriptPaths.value].filter(isUnassigned),
   )
+  const missingInputs = computed(() => {
+    const seen = new Set<string>()
+    return unassignedPaths.value.filter((check) => check.kind === 'missing-input' && !seen.has(check.path) && seen.add(check.path))
+  })
   /** Captures a path a chip reported as unassigned. */
   function capturePath(path: string) {
     addCapture(path)
@@ -1040,6 +1045,11 @@ function createStore(deps: CustomRunDeps) {
     for (const path of openInputs.value) {
       list.push({ section: 'section-saved', field: 'saved-inputs', text: `Choose ${path.replace(/\/+$/, '').split('/').pop() || path}` })
     }
+    // A path below /work/in the command reads must be an input; an asked input is named above.
+    for (const check of missingInputs.value) {
+      if (openInputs.value.some((path) => check.path.replace(/\/$/, '') === path.replace(/\/$/, '') || check.path.startsWith(`${path.replace(/\/$/, '')}/`))) continue
+      list.push({ section: 'section-data', field: 'run-tree', text: `Add an input for ${check.path}` })
+    }
     for (const name of openSecrets.value) {
       list.push({ section: 'section-saved', field: 'saved-secrets', text: `Enter the value of ${name}` })
     }
@@ -1069,7 +1079,28 @@ function createStore(deps: CustomRunDeps) {
     cpuCores.value = '4'
     ramGb.value = '8'
     diskGb.value = '16'
+    baktaDatabasePending = true
+    bindBaktaDatabase()
   }
+
+  // The Bakta template takes the one Bakta database this node holds as /work/in/db/, once the
+  // databases are read. A pick, a removal or a changed command of the user stays as it is.
+  let baktaDatabasePending = false
+  function bindBaktaDatabase() {
+    const databases = deps.databases
+    if (!baktaDatabasePending || !databases) return
+    if (databases.state.value === 'failed') baktaDatabasePending = false
+    if (databases.state.value !== 'ready') return
+    baktaDatabasePending = false
+    if (!commandLine.value.includes(BAKTA_DB_PATH) || inputs.value.some((entry) => atOrBelow(entry, BAKTA_DB_PATH.replace(/\/$/, '')))) return
+    const matches = databases.rows.value.filter((row) =>
+      row.target.kind === 'ordinary' && deps.isLocalNode(row.target.node_id) && /bakta/i.test(`${row.bucket} ${row.title ?? ''}`),
+    )
+    if (matches.length !== 1) return
+    const bucket = matches[0].bucket
+    addInputEntry({ kind: 'folder', bucket, prefix: '', name: bucket, basePath: BAKTA_DB_PATH, files: [], directory: true })
+  }
+  watch(() => deps.databases?.state.value, bindBaktaDatabase)
 
   function initDefaults() {
     // The group chosen in the header when the user is a member of it, else the first membership.

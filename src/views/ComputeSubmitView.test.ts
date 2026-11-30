@@ -253,6 +253,7 @@ const runTarget = {
   compute: ref({ enabled: true, backend: 'docker', running: 0 }),
 }
 const submitJob = vi.fn(async () => ({ job_id: 'local-job-id', created: true }))
+const databaseRows = ref<unknown[]>([])
 const createTask = vi.fn(async () => ({ id: 'task-id' }))
 const s3 = {
   hasActiveKey: ref(true),
@@ -341,7 +342,7 @@ const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vu
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(DialogStub),
   '@/components/assistant/AskAiButton.vue': moduleDefault(GenericStub),
   '@/composables/useCustomRun': CustomRun,
-  '@/composables/useDatabases': { useDatabases: () => ({ rows: ref([]), state: ref('ready'), ensure: () => {} }) },
+  '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, state: ref('ready'), ensure: () => {} }) },
   '@/composables/useTes': {
     isTesUnsupported: () => false,
     useTes: () => ({ tesEnabled: ref(true), busy: ref(false), createTask, getTask: vi.fn() }),
@@ -1020,8 +1021,20 @@ describe('run page', () => {
   })
 
   it('captures the Bakta output folder as a folder', async () => {
+    databaseRows.value = [{ bucket: 'bakta-db', title: 'Bakta', target: { kind: 'ordinary', node_id: 'node-id', bucket: 'bakta-db' } }]
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=bakta')
+    databaseRows.value = []
     await click(button(mounted.root, 'Capture'))
+    // The genome the command reads is no input yet, so Run starts nothing.
+    expect(content(mounted.root)).toContain('Add an input for /work/in/genome.fna.gz')
+    expect(content(mounted.root)).not.toContain('Add an input for /work/in/db/')
+    const calls = createTask.mock.calls.length
+    await click(runButton(mounted.root))
+    await flush()
+    expect(createTask.mock.calls.length).toBe(calls)
+
+    await typeValue(input(mounted.root, 'aria-label', 'Command line'), '/bakta --db /work/in/db/ --output /work/out/')
+    await flush()
     await click(runButton(mounted.root))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
