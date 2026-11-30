@@ -20,10 +20,6 @@ export const SEARCH_DEBOUNCE_MS = 300
 export const SEARCH_PAGE_CAP = 100
 // Page size under cursor paging (backend default page size).
 const CURSOR_PAGE_SIZE = 25
-// Backend METADATA_SEARCH_MAX_PAGINATION_DEPTH: the server withholds the next
-// cursor once the deepest per-node resume position reaches it, so no page past
-// this depth can ever be served. Mirrored here as a walk bound.
-const SEARCH_MAX_DEPTH = 1000
 const SEARCH_REQUEST_TIMEOUT_MS = 30_000
 
 // Everything needed to repaint the first page without a request. Deeper pages
@@ -99,9 +95,9 @@ export function useMetadataSearch(
   const cache = cached ? sharedCache : createSwrCache<SearchPage>(EMPTY_PAGE, SEARCH_FRESH_MS)
   const cursorEnabled = featureEnabled('searchCursor')
   const pageSize = cursorEnabled ? CURSOR_PAGE_SIZE : SEARCH_PAGE_CAP
-  // Highest page the server can serve at this page size; without cursor paging
-  // there is exactly one (capped) page.
-  const maxPage = cursorEnabled ? Math.max(1, Math.floor(SEARCH_MAX_DEPTH / pageSize)) : 1
+  // Without cursor paging there is exactly one (capped) page. With it, only a served cursor
+  // bounds the walk: the server withholds it at its own depth limit.
+  const maxPage = cursorEnabled ? Number.POSITIVE_INFINITY : 1
 
   // One entry per page reached so far, so Previous and every visited page
   // number render from cache instead of refetching.
@@ -230,7 +226,12 @@ export function useMetadataSearch(
   }
 
   async function loadFirst(term: string, signal: AbortSignal): Promise<SearchPage> {
-    const response = await searchMetadata(term, { limit: pageSize, ...filterValues(), signal })
+    let response = await searchMetadata(term, { limit: pageSize, ...filterValues(), signal })
+    // A first page with no hit is no end while its cursor still advances.
+    for (let at: string | null = null; !response.hits.length && nextCursorOf(response) && nextCursorOf(response) !== at;) {
+      at = nextCursorOf(response)
+      response = await searchMetadata(term, { limit: pageSize, cursor: at!, ...filterValues(), signal })
+    }
     return {
       hits: dedupeByDocument(response.hits),
       cursor: nextCursorOf(response),
@@ -335,29 +336,30 @@ export function useMetadataSearch(
       SEARCH_REQUEST_TIMEOUT_MS,
     )
     try {
-      const response = await searchMetadata(term, {
-        limit: pageSize,
-        cursor,
-        ...filterValues(),
-        signal: request.signal,
-      })
-      if (mySeq !== seq || myNav !== nav) return false
-      if (!response.hits.length) {
-        // An empty continuation is the end; never cache it as a reachable page.
-        cursors.value = [...cursors.value.slice(0, index), null]
-        applyMeta(response)
-        return false
-      }
       // Collapse per document across pages (see dedupeByDocument): the server
       // dedups per (graph_iri, subject_iri), so a later page can repeat a
       // document already shown on an earlier one. Pages are always walked in
       // order, so the set of earlier documents is the same on every visit.
       const known = new Set(pages.value.slice(0, index).flat().map((hit) => hit.document_id))
-      pages.value = [...pages.value.slice(0, index), dedupeByDocument(response.hits, known)]
-      cursors.value = [...cursors.value.slice(0, index + 1), nextCursorOf(response)]
-      applyMeta(response)
-      restartedFor = ''
-      return true
+      for (let at = cursor; ;) {
+        const response = await searchMetadata(term, { limit: pageSize, cursor: at, ...filterValues(), signal: request.signal })
+        if (mySeq !== seq || myNav !== nav) return false
+        applyMeta(response)
+        const fresh = dedupeByDocument(response.hits, known)
+        const next = nextCursorOf(response)
+        if (fresh.length) {
+          pages.value = [...pages.value.slice(0, index), fresh]
+          cursors.value = [...cursors.value.slice(0, index + 1), next]
+          restartedFor = ''
+          return true
+        }
+        // A page with nothing new is the end only once its cursor stops advancing.
+        if (!next || next === at) {
+          cursors.value = [...cursors.value.slice(0, index), null]
+          return false
+        }
+        at = next
+      }
     } catch (err) {
       if (mySeq !== seq || myNav !== nav) return false
       if (err instanceof ApiError && [400, 409, 410].includes(err.status) && restartedFor !== term) {
