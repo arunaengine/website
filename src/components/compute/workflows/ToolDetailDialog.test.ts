@@ -14,6 +14,12 @@ const Dialog = defineComponent({
   setup: (props, { slots }) => () => (props.open ? h('section', [slots.header?.(), slots.default?.(), slots.footer?.()]) : null),
 })
 const suggestTools = vi.fn()
+const deleteTool = vi.fn()
+const Confirm = defineComponent({
+  props: { open: Boolean, title: String, error: String, busy: Boolean },
+  emits: ['confirm', 'update:open'],
+  setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': '1' }, [props.title, props.error ?? '', h('button', { onClick: () => emit('confirm') }, 'Confirm delete')]) : null),
+})
 const FASTQ = 'http://edamontology.org/format_1930'
 const tool = (id: string, patch: Partial<ToolSummary> = {}): ToolSummary => ({
   tool_id: id, version: '1', title: id.toUpperCase(), inputs: [], outputs: [{ name: 'trimmed', kind: 'file', format: { terms: [FASTQ] } }], ...patch,
@@ -23,6 +29,7 @@ const Detail = compileClientComponent(new URL('./ToolDetailDialog.vue', import.m
   vue: VueRuntime,
   '@/components/ui/Badge.vue': moduleDefault(Plain('b')),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(Confirm),
   '@/components/ui/DetailDialog.vue': moduleDefault(Dialog),
   '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
@@ -30,7 +37,7 @@ const Detail = compileClientComponent(new URL('./ToolDetailDialog.vue', import.m
   '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://serving.test/api/v1' }) },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch: ref(1) }) },
   '@/lib/api': { apiErrorMessage: (cause: unknown) => String((cause as Error).message) },
-  '@/lib/api/workflows': { suggestTools, languageLabel: (language: string) => language },
+  '@/lib/api/workflows': { suggestTools, deleteTool, languageLabel: (language: string) => language },
   '@/lib/workflows/portCompat': { formatLabel: (term: string) => (term === FASTQ ? 'FASTQ' : term) },
   '@/lib/utils': await import('@/lib/utils'),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
@@ -86,6 +93,35 @@ describe('the details of a catalog tool', () => {
     await settle()
     expect(content(plain.root)).not.toContain('Command')
     plain.app.unmount()
+  })
+
+  it('deletes a version after a confirm, says why it failed, and offers no delete to a reader', async () => {
+    suggestTools.mockReset().mockResolvedValue([])
+    deleteTool.mockReset().mockRejectedValueOnce(new Error('No WRITE on any catalog')).mockResolvedValueOnce(undefined)
+    const deleted: ToolSummary[] = []
+    const closed: boolean[] = []
+    const mounted = await mountApp(Detail, { props: { open: true, tool: tool('fastp'), groupId: 'g1', editable: true, onDeleted: (entry: ToolSummary) => deleted.push(entry), 'onUpdate:open': (value: boolean) => closed.push(value) } })
+    await settle()
+    const press = async (label: string) => {
+      ;(nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes(label))!.props.onClick as () => void)()
+      await settle()
+    }
+
+    await press('Delete version')
+    expect(content(mounted.root)).toContain('Delete FASTP version 1')
+    await press('Confirm delete')
+    expect(content(mounted.root)).toContain('No WRITE on any catalog')
+    expect(deleted).toEqual([])
+    await press('Confirm delete')
+    expect(deleteTool).toHaveBeenLastCalledWith('fastp', '1', { baseUrl: 'https://serving.test/api/v1' })
+    expect(deleted.map((entry) => entry.tool_id)).toEqual(['fastp'])
+    expect(closed).toEqual([false])
+    mounted.app.unmount()
+
+    const reader = await mountApp(Detail, { props: { open: true, tool: tool('fastp'), groupId: 'g1', editable: false } })
+    await settle()
+    expect(content(reader.root)).not.toContain('Delete version')
+    reader.app.unmount()
   })
 
   it('says the fitting tools could not be read instead of claiming there are none', async () => {

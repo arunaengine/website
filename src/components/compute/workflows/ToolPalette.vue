@@ -125,6 +125,7 @@ function showTool(tool: ToolSummary) {
       :editable="editable"
       @show="showTool"
       @add="(tool: ToolSummary) => { emit('add', tool); detailOpen = false }"
+      @deleted="catalog.reload()"
     />
   </div>
 </template>

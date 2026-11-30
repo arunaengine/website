@@ -4,6 +4,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
@@ -11,7 +12,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage } from '@/lib/api'
-import { languageLabel, suggestTools, type CommandBinding, type ToolSummary } from '@/lib/api/workflows'
+import { deleteTool, languageLabel, suggestTools, type CommandBinding, type ToolSummary } from '@/lib/api/workflows'
 import { formatLabel, type PortKind } from '@/lib/workflows/portCompat'
 import { truncateMiddle } from '@/lib/utils'
 import { Plus } from '@lucide/vue'
@@ -21,6 +22,7 @@ const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'add', tool: ToolSummary): void
   (e: 'show', tool: ToolSummary): void
+  (e: 'deleted', tool: ToolSummary): void
 }>()
 
 const { sessionEpoch } = useAruna()
@@ -55,6 +57,33 @@ const command = computed(() => {
       .map(({ entry: [name, binding] }) => placed(name, binding))
   return [...spec.base.map(word), ...parts].join(' ')
 })
+
+// Deleting a version removes it from every catalog of the groups the person may write.
+const confirmDelete = ref(false)
+const deleting = ref(false)
+const deleteError = ref<string | null>(null)
+watch(() => [props.open, props.tool?.tool_id, props.tool?.version], () => {
+  confirmDelete.value = false
+  deleteError.value = null
+})
+async function removeVersion() {
+  const tool = props.tool
+  if (!tool || deleting.value) return
+  const epoch = sessionEpoch.value
+  deleting.value = true
+  deleteError.value = null
+  try {
+    await deleteTool(tool.tool_id, tool.version, await nodeClientReady(null, epoch))
+    if (epoch !== sessionEpoch.value) return
+    confirmDelete.value = false
+    emit('deleted', tool)
+    emit('update:open', false)
+  } catch (cause) {
+    if (epoch === sessionEpoch.value) deleteError.value = apiErrorMessage(cause)
+  } finally {
+    deleting.value = false
+  }
+}
 
 // Tools that read an output of this one, from the node's suggestions for each output port.
 const next = shallowRef<Array<{ tool: ToolSummary; port: string; from: string }>>([])
@@ -158,10 +187,21 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
       </section>
     </div>
     <template #footer>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
+        <Button v-if="editable && tool" variant="ghost" size="sm" class="mr-auto text-destructive" @click="confirmDelete = true">Delete version</Button>
         <Button variant="outline" size="sm" @click="emit('update:open', false)">Close</Button>
         <Button v-if="editable && tool" size="sm" @click="emit('add', tool)"><Plus class="size-3.5" /> Add as a step</Button>
       </div>
     </template>
   </DetailDialog>
+  <ConfirmDialog
+    :open="confirmDelete"
+    :title="`Delete ${tool?.title ?? 'this tool'} version ${tool?.version ?? ''}`"
+    description="The version leaves every catalog of the groups you may write. Catalogs you may only read keep their copy."
+    confirm-label="Delete"
+    :busy="deleting"
+    :error="deleteError"
+    @update:open="(value: boolean) => (confirmDelete = value)"
+    @confirm="removeVersion"
+  />
 </template>
