@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AutomationRun } from '@/lib/api/automations'
-import { givenValues, valueInput, type Schemas } from './values'
+import { givenValues, valueField, valueInput, type Schemas } from './values'
 
 const spec = {
   triggers: [{ kind: 'manual' as const }],
@@ -18,6 +18,19 @@ describe('the values of a start by hand', () => {
     expect(valueInput(field('index', 'genome_index'), schemas).title).toBe('Genome index')
     expect(valueInput(field('note', 'message'), schemas).title).toBe('Message')
     expect(valueInput(field('note', 'message'), new Map()).title).toBe('Message')
+  })
+
+  it('finds an input of an nf-core schema through its $defs sections and a nullable union', () => {
+    const nfcore: Schemas = new Map([['W1@1', {
+      type: 'object',
+      $defs: { io: { title: 'Input/output options', type: 'object', properties: { genome_index: { title: 'Index', description: 'The index folder.', type: 'string', format: 'directory-path' }, threads: { anyOf: [{ type: 'integer' }, { type: 'null' }], default: 2 } } } },
+      allOf: [{ $ref: '#/$defs/io' }],
+    }]])
+    const field = (key: string, input: string) => ({ key, input, stage: 'count', workflowId: 'W1', version: 1 })
+    expect(valueInput(field('index', 'genome_index'), nfcore)).toEqual({ title: 'Index', hint: 'The index folder.', type: 'string' })
+    expect(valueField(field('index', 'genome_index'), nfcore)?.kind).toBe('directory')
+    expect(valueField(field('threads', 'threads'), nfcore)).toMatchObject({ kind: 'integer', default: 2 })
+    expect(valueField(field('other', 'missing'), nfcore)).toBeNull()
   })
 
   it('lists what a start was given in the order of its steps, without empty values', () => {

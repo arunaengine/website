@@ -3,6 +3,7 @@
 // Held in memory only, for one workflow, session and group, as Data hands picks to a launch page.
 import { effectScope, shallowRef, watch } from 'vue'
 import { listBucketObjects } from '@/composables/aruna/storage'
+import { valueField } from '@/components/compute/starts/values'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowLaunchContext, type LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
@@ -10,7 +11,6 @@ import type { AutomationSpec } from '@/lib/api/automations'
 import type { StartField } from '@/lib/automations/starting'
 import { formatOfItem, type LaunchItem } from '@/lib/workflows/launchMatch'
 import { termId } from '@/lib/workflows/portCompat'
-import { fieldKind, type Schema } from '@/lib/workflows/schemaForm'
 import { truncateMiddle } from '@/lib/utils'
 import { failureOf } from './files/reads'
 import type { FileRef } from './types'
@@ -160,12 +160,10 @@ export function placeFiles(
       return []
     }
     if ((given as Record<string, unknown> | null)?.[field.input] !== `{{trigger.${field.key}}}`) return []
-    const properties = (schemas.get(`${field.workflowId}@${field.version}`)?.properties ?? {}) as Record<string, Schema>
-    const schema = properties[field.input]
-    const kind = schema ? fieldKind(schema) : 'any'
+    const found = valueField(field, schemas)
+    const kind = found?.kind ?? 'any'
     if (kind !== 'file' && kind !== 'directory' && kind !== 'path') return []
-    const formats = (Array.isArray(schema!.fileFormat) ? schema!.fileFormat : schema!.fileFormat ? [schema!.fileFormat] : []).map((format) => termId(String(format)))
-    return [{ key: field.key, kind, formats }]
+    return [{ key: field.key, kind, formats: found!.fileFormats.map((format) => termId(format)) }]
   })
   const values: Record<string, string> = {}
   const left = [...handed.left]

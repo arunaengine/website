@@ -5,7 +5,7 @@ import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import type { AutomationRun, AutomationSpec } from '@/lib/api/automations'
 import { getWorkflowSchema } from '@/lib/api/workflows'
 import { startFields, type StartField } from '@/lib/automations/starting'
-import { plainName } from '@/lib/workflows/schemaForm'
+import { buildForm, formFields, joinPointer, plainName, type FormField } from '@/lib/workflows/schemaForm'
 
 /** Schemas per `<workflow>@<version>`; null when one could not be read. */
 export type Schemas = Map<string, Record<string, unknown> | null>
@@ -30,12 +30,22 @@ export function useValueSchemas() {
   return { schemas, read }
 }
 
-export function valueInput(field: StartField, schemas: Schemas): { title: string; hint: string; type: string } {
+/** The form field of the input a start value fills, through `$defs`, `allOf` and nullable unions; null when unknown. */
+export function valueField(field: StartField, schemas: ReadonlyMap<string, Record<string, unknown> | null>): FormField | null {
   const schema = schemas.get(`${field.workflowId}@${field.version}`)
-  const found = ((schema?.properties ?? {}) as Record<string, { title?: string; description?: string; type?: string }>)[field.input]
-  // A title that only repeats the input's name reads as the name would, as on the launch page of tools.
-  const title = found?.title && found.title !== field.input ? found.title : plainName(field.input)
-  return { title, hint: found?.description ?? '', type: found?.type ?? '' }
+  if (!schema) return null
+  try {
+    return formFields(buildForm(schema)).find((entry) => entry.pointer === joinPointer('', field.input)) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function valueInput(field: StartField, schemas: Schemas): { title: string; hint: string; type: string } {
+  const found = valueField(field, schemas)
+  // The form reads a title that only repeats the input's name as the name would, as on the launch page.
+  const title = found?.title ?? plainName(field.input)
+  return { title, hint: found?.description ?? '', type: typeof found?.schema.type === 'string' ? found.schema.type : '' }
 }
 
 /** What a start by hand was given, in the order of the steps; a value no step names keeps its key, read plainly. */
