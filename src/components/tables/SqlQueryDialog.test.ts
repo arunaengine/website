@@ -99,6 +99,14 @@ describe('SQL dialog', () => {
     expect(query.run.mock.calls[1][0].tables).toEqual({ t1: { key: 'runs/c.parquet' } })
   })
 
+  it('names every select with its own label, also the format, bucket and result format ones', async () => {
+    const { root, field } = await mount({ alias: 't1', source: { prefix: 'runs/', format: 'parquet' } })
+    ;(field('Answer').props.onChange as (value: string) => void)('stored')
+    await flush()
+    const names = nodes(root).filter((node) => node.tag === 'select').map((node) => node.props['aria-label'])
+    expect(names).toEqual(['Source of table 1', 'Format of table 1', 'Answer', 'Into bucket', 'Result format'])
+  })
+
   it('offers a job for a Parquet file but not for a CSV file', async () => {
     const parquet = await mount({ alias: 't1', source: { key: 'a.parquet' } })
     expect(content(parquet.field('Answer'))).toBe('inline|stored|job')

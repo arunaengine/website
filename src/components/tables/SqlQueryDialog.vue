@@ -172,6 +172,9 @@ const storedItems = computed(() => {
 
       <section class="space-y-2">
         <h3 class="type-label">Tables</h3>
+        <div v-if="entries.length" class="hidden gap-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[10rem_12rem_minmax(0,1fr)_auto]" aria-hidden="true">
+          <span>Name</span><span>Source</span><span>Location and format</span>
+        </div>
         <div v-for="(entry, index) in entries" :key="index" class="grid items-start gap-2 sm:grid-cols-[10rem_12rem_minmax(0,1fr)_auto]">
           <Input v-model="entry.alias" class="font-mono text-xs" :aria-label="`Name of table ${index + 1}`" />
           <Select v-model="entry.kind" :options="KINDS" :aria-label="`Source of table ${index + 1}`" />
@@ -198,10 +201,10 @@ const storedItems = computed(() => {
           <Select v-model="mode" :options="MODES" aria-label="Answer" class="mt-1 w-60" />
         </label>
         <template v-if="mode !== 'inline'">
-          <label class="block">
+          <div class="block">
             <span class="text-xs font-medium text-muted-foreground">Into bucket</span>
             <SearchableSelect v-model="outputBucket" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Into bucket" class="mt-1 w-52" />
-          </label>
+          </div>
           <label v-if="mode === 'stored'" class="block">
             <span class="text-xs font-medium text-muted-foreground">Key</span>
             <Input v-model="outputKey" class="mt-1 w-56 font-mono text-xs" placeholder="Chosen by the node" aria-label="Result key" />

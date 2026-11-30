@@ -213,10 +213,10 @@ const releaseItems = computed(() => (released.value ? [
         </template>
 
         <template v-if="kind === 'ingest' && bucketOptions.length">
-          <label class="block">
+          <div class="block">
             <span class="text-xs font-medium text-muted-foreground">Source bucket</span>
             <SearchableSelect v-model="sourceBucket" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Source bucket" class="mt-1" />
-          </label>
+          </div>
           <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">Files</span>
@@ -241,10 +241,10 @@ const releaseItems = computed(() => (released.value ? [
 
         <template v-if="(kind === 'ingest' || kind === 'compact') && bucketOptions.length">
           <div class="grid gap-2 sm:grid-cols-2">
-            <label class="block">
+            <div class="block">
               <span class="text-xs font-medium text-muted-foreground">Workspace bucket</span>
               <SearchableSelect v-model="workspace" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Workspace bucket" class="mt-1" />
-            </label>
+            </div>
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">File size in MiB</span>
               <Input v-model="fileMiB" class="mt-1" inputmode="numeric" placeholder="128" aria-label="File size in MiB" :invalid="sizeProblem ? 'error' : undefined" />
