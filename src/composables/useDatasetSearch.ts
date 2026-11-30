@@ -544,6 +544,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   }
 
   const kindFilter = ref<SearchKind>('all')
+  // Another result type shows the datasets from their first page again.
+  watch(kindFilter, () => goToSearchPage(1))
   const textQuery = computed(() => q.value.trim())
   function showKind(kind: Exclude<SearchKind, 'all'>): boolean {
     return kindVisible(kind, kindFilter.value, textQuery.value, objectsAnswered.value)

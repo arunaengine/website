@@ -44,3 +44,42 @@ describe('the bucket search of the search page', () => {
     await expect(searchAllBuckets(search, 'bakta')).rejects.toThrow('same page')
   })
 })
+
+describe('the dataset pages of the search page', () => {
+  it('shows the first page again when another result type is chosen', async () => {
+    vi.resetModules()
+    const { ref, nextTick, effectScope } = await import('vue')
+    const goToPage = vi.fn()
+    const empty = () => ref([])
+    vi.doMock('vue-router', () => ({ useRoute: () => ({ query: { q: 'bakta' } }), useRouter: () => ({ replace: vi.fn(async () => {}) }) }))
+    vi.doMock('@/composables/useAruna', () => ({
+      useAruna: () => ({
+        metadata: empty(), profiles: empty(), currentUser: ref(null), toggleFavourite: vi.fn(), myGroups: empty(), discoverableGroups: empty(),
+        searchAllUsers: vi.fn(async () => ({ users: [] })), searchBuckets: vi.fn(async () => ({ hits: [], nodes_queried: 0, nodes_failed: 0, next_cursor: null })),
+        getMetadataItem: vi.fn(), toMetadataDoc: vi.fn(), realm: ref({ shortName: 'Realm' }),
+      }),
+    }))
+    vi.doMock('@/composables/useMetadataSearch', () => ({
+      useMetadataSearch: () => ({
+        active: ref(true), pending: ref(false), paging: ref(false), restarting: ref(false), error: ref(null), pageError: ref(null), searched: ref(true),
+        results: empty(), nodesQueried: ref(1), nodesFailed: ref(0), truncated: ref(false), partial: ref(false), capped: ref(false), page: ref(3),
+        pageCount: ref(3), hasNextPage: ref(false), depthCapped: ref(false), cursorEnabled: true, goToPage, retry: vi.fn(),
+      }),
+    }))
+    vi.doMock('@/composables/useUnifiedSearch', () => ({
+      coverageComplete: () => true,
+      useUnifiedSearch: () => ({ objects: empty(), objectCursor: ref(null), objectCoverage: ref(null), objectError: ref(null), objectSearched: ref(false), requestMs: ref(0), pending: ref(false), loadingSection: ref(null), loadMore: vi.fn(), retry: vi.fn() }),
+    }))
+    vi.doMock('@/composables/useSearchSettings', () => ({ useSearchSettings: () => ({ objectSearchMode: ref('names') }) }))
+    vi.doMock('@/composables/useCatalogBrowse', () => ({ useCatalogBrowse: () => ({ page: vi.fn(async () => ({ items: [], total: 0 })), cached: vi.fn(() => null) }) }))
+    const { useDatasetSearch } = await import('./useDatasetSearch')
+    const scope = effectScope()
+    const state = scope.run(() => useDatasetSearch(ref(null)))!
+
+    state.kindFilter.value = 'datasets'
+    await nextTick()
+    expect(goToPage).toHaveBeenCalledWith(1)
+    scope.stop()
+    vi.doUnmock('vue-router')
+  })
+})
