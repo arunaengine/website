@@ -6,6 +6,7 @@ import {
   diagnosticsByField,
   fieldKind,
   formFields,
+  isOutputPathField,
   joinPointer,
   leafFields,
   pointerTokens,
@@ -68,6 +69,36 @@ describe('field kinds', () => {
     expect(fields.get('reads')?.kind).toBe('pattern')
     expect(fields.get('input')?.required).toBe(true)
     expect(fields.get('publish_dir_mode')).toMatchObject({ kind: 'choice', hidden: true, default: 'copy' })
+  })
+
+  it('names the allOf section, its description and the help text of each field', () => {
+    const schema: Schema = {
+      ...NF_SCHEMA,
+      $defs: {
+        ...(NF_SCHEMA.$defs as Schema),
+        input_output_options: {
+          ...((NF_SCHEMA.$defs as Schema).input_output_options as Schema),
+          description: 'Where the data comes from.',
+          properties: {
+            ...(((NF_SCHEMA.$defs as Schema).input_output_options as Schema).properties as Schema),
+            input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', help_text: 'One row per sample.' },
+          },
+        },
+      },
+    }
+    const fields = new Map(leafFields(buildForm(schema)).map((entry) => [entry.name, entry]))
+    expect(fields.get('input')).toMatchObject({ section: 'Input/output options', sectionDescription: 'Where the data comes from.', helpText: 'One row per sample.' })
+    expect(fields.get('outdir')?.section).toBe('Input/output options')
+    // A group without a title names no section.
+    expect(fields.get('publish_dir_mode')?.section).toBeUndefined()
+  })
+
+  it('tells a top-level output folder from data to pick', () => {
+    const fields = new Map(leafFields(buildForm(NF_SCHEMA)).map((entry) => [entry.name, entry]))
+    expect(isOutputPathField(fields.get('outdir')!)).toBe(true)
+    expect(isOutputPathField(fields.get('genome_dir')!)).toBe(false)
+    const nested = buildForm({ type: 'object', properties: { group: { type: 'object', properties: { outdir: { type: 'string' } } }, out_dir: { type: 'integer' } } })
+    expect(leafFields(nested).filter(isOutputPathField)).toEqual([])
   })
 
   it('reads uwe file formats and secondary files', () => {

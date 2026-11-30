@@ -28,6 +28,11 @@ export interface FormField {
   name: string
   title: string
   description?: string
+  /** Longer help, nf-schema's `help_text`. */
+  helpText?: string
+  /** The title and description of the `allOf` group the field comes from, as nf-core names its sections. */
+  section?: string
+  sectionDescription?: string
   kind: FieldKind
   required: boolean
   nullable: boolean
@@ -171,25 +176,39 @@ export function conditionHolds(condition: unknown, values: Record<string, unknow
   return true
 }
 
+interface Section {
+  title: string
+  description?: string
+}
+
 // The properties and required names of an object, its `allOf` groups and the branches the
-// values choose, in that order; a name seen first keeps its place.
-function objectParts(schema: Schema, root: Schema, values: Record<string, unknown>, depth: number): { properties: Array<[string, unknown]>; required: Set<string> } {
+// values choose, in that order; a name seen first keeps its place and its `allOf` section.
+function objectParts(schema: Schema, root: Schema, values: Record<string, unknown>, depth: number) {
   const properties: Array<[string, unknown]> = []
   const required = new Set<string>()
-  const add = (part: Schema, level: number) => {
+  const sections = new Map<string, Section>()
+  const add = (part: Schema, level: number, section?: Section) => {
     if (level > MAX_DEPTH) return
     for (const [name, item] of Object.entries((part.properties as Record<string, unknown> | undefined) ?? {})) {
-      if (!properties.some(([known]) => known === name)) properties.push([name, item])
+      if (properties.some(([known]) => known === name)) continue
+      properties.push([name, item])
+      if (section) sections.set(name, section)
     }
     for (const name of (part.required as string[] | undefined) ?? []) required.add(name)
-    for (const member of (part.allOf as unknown[] | undefined) ?? []) add(resolveSchema(member, root), level + 1)
+    for (const member of (part.allOf as unknown[] | undefined) ?? []) {
+      const resolved = resolveSchema(member, root)
+      const own = typeof resolved.title === 'string' && resolved.title
+        ? { title: resolved.title, description: typeof resolved.description === 'string' ? resolved.description : undefined }
+        : section
+      add(resolved, level + 1, own)
+    }
     if (part.if !== undefined) {
       const branch = conditionHolds(resolveSchema(part.if, root), values) ? part.then : part.else
-      if (branch !== undefined) add(resolveSchema(branch, root), level + 1)
+      if (branch !== undefined) add(resolveSchema(branch, root), level + 1, section)
     }
   }
   add(schema, depth)
-  return { properties, required }
+  return { properties, required, sections }
 }
 
 // ── The form ─────────────────────────────────────────────────────────────────
@@ -216,6 +235,7 @@ function field(part: Schema, root: Schema, value: unknown, pointer: string, name
     // A title that only repeats the key reads as the key would.
     title: typeof schema.title === 'string' && schema.title !== name ? schema.title : plainName(name),
     description: typeof schema.description === 'string' ? schema.description : undefined,
+    helpText: typeof schema.help_text === 'string' && schema.help_text ? schema.help_text : undefined,
     kind,
     required,
     nullable: schema.nullable === true,
@@ -232,8 +252,12 @@ function field(part: Schema, root: Schema, value: unknown, pointer: string, name
   if (depth > MAX_DEPTH) return { ...base, kind: 'any' }
   if (kind === 'object') {
     const current = isSchema(value) ? value : {}
-    const { properties, required: names } = objectParts(schema, root, current, depth)
-    base.children = properties.map(([key, item]) => field(item as Schema, root, current[key], joinPointer(pointer, key), key, names.has(key), depth + 1))
+    const { properties, required: names, sections } = objectParts(schema, root, current, depth)
+    base.children = properties.map(([key, item]) => {
+      const child = field(item as Schema, root, current[key], joinPointer(pointer, key), key, names.has(key), depth + 1)
+      const section = sections.get(key)
+      return section ? { ...child, section: section.title, sectionDescription: section.description } : child
+    })
   } else if (kind === 'array') {
     const items = resolveSchema(schema.items, root)
     base.items = items
@@ -242,6 +266,14 @@ function field(part: Schema, root: Schema, value: unknown, pointer: string, name
       field(items, root, item, joinPointer(pointer, index), `item ${index + 1}`, true, depth + 1))
   }
   return base
+}
+
+const OUTPUT_NAMES = new Set(['outdir', 'output_dir', 'out_dir'])
+
+/** A top-level output folder such as nf-core's `outdir`: a name the run writes to, never data to pick. */
+export function isOutputPathField(field: FormField): boolean {
+  const top = field.pointer.startsWith('/') && !field.pointer.slice(1).includes('/')
+  return top && OUTPUT_NAMES.has(field.name.toLowerCase()) && (field.kind === 'directory' || field.kind === 'path' || field.kind === 'string')
 }
 
 /** Every field of the form, depth first, the root included. */
