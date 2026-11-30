@@ -29,6 +29,7 @@ import {
   getVersionFiles,
   getWorkflowGraph,
   languageLabel,
+  everyPage,
   listWorkflowVersions,
   type WorkflowCheck,
   type WorkflowGraph,
@@ -90,7 +91,7 @@ async function load() {
   filesError.value = null
   try {
     const api = await nodeClientReady(null, epoch, active.signal)
-    const [summary, page] = await Promise.all([getWorkflow(target, api, active.signal), listWorkflowVersions(target, { limit: 100 }, api, active.signal)])
+    const [summary, page] = await Promise.all([getWorkflow(target, api, active.signal), everyPage((cursor) => listWorkflowVersions(target, { limit: 100, cursor }, api, active.signal))])
     if (!current()) return
     workflow.value = summary
     versions.value = page.items

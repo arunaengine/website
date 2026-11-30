@@ -23,6 +23,7 @@ import {
   extractTools,
   languageLabel,
   listWorkflows,
+  everyPage,
   listWorkflowVersions,
   WORKFLOW_LANGUAGES,
   type ExtractSource,
@@ -77,7 +78,8 @@ async function loadSaved() {
   listError.value = null
   if (!props.groupId) return
   try {
-    const page = await listWorkflows({ group_id: props.groupId, limit: 100 }, await nodeClientReady(null, epoch))
+    const client = await nodeClientReady(null, epoch)
+    const page = await everyPage((cursor) => listWorkflows({ group_id: props.groupId, limit: 100, cursor }, client))
     if (id !== listGeneration || epoch !== sessionEpoch.value) return
     choices.value = page.items.filter((entry) => entry.group_id === props.groupId)
     if (!choices.value.some((entry) => entry.workflow_id === workflowId.value)) workflowId.value = choices.value[0]?.workflow_id ?? ''
@@ -91,7 +93,8 @@ watch(workflowId, async (chosen) => {
   if (!chosen) return
   const epoch = sessionEpoch.value
   try {
-    const page = await listWorkflowVersions(chosen, { limit: 100 }, await nodeClientReady(null, epoch))
+    const client = await nodeClientReady(null, epoch)
+    const page = await everyPage((cursor) => listWorkflowVersions(chosen, { limit: 100, cursor }, client))
     if (id !== listGeneration || epoch !== sessionEpoch.value) return
     versions.value = page.items
     const newest = choices.value?.find((entry) => entry.workflow_id === chosen)?.latest_version ?? page.items[0]?.version ?? ''

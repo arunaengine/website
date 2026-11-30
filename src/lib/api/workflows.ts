@@ -273,6 +273,20 @@ export async function listWorkflowVersions(id: string, query: { cursor?: string;
   return pageOf(await apiRequest<Partial<CursorPage<WorkflowVersion>>>(workflowPath(id, '/versions'), { query: { ...query }, signal }, client))
 }
 
+/** Every page of a cursor listing; a cursor answered twice is an error, never a loop. */
+export async function everyPage<T>(read: (cursor: string | undefined) => Promise<CursorPage<T>>): Promise<CursorPage<T>> {
+  const items: T[] = []
+  let cursor: string | undefined
+  do {
+    const page = await read(cursor)
+    items.push(...page.items)
+    const next = page.next_cursor ?? undefined
+    if (next && next === cursor) throw new Error('The node answered the same page twice.')
+    cursor = next
+  } while (cursor)
+  return { items, next_cursor: null, total: items.length }
+}
+
 /** A new version from one source; a composed workflow sends its `.uwe.yaml` text. */
 export function createWorkflowVersion(id: string, body: WorkflowSource & { message?: string }, client: ApiClientOptions): Promise<WorkflowCreated> {
   return apiRequest<WorkflowCreated>(workflowPath(id, '/versions'), { method: 'POST', body: JSON.stringify(body) }, client)

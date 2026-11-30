@@ -12,6 +12,7 @@ import {
   getWorkflowRunSnapshot,
   getWorkflowSchema,
   listWorkflowRuns,
+  everyPage,
   listWorkflowVersions,
   planWorkflowRun,
   startWorkflowRun,
@@ -201,7 +202,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       const again = options.again?.value ?? null
       const [summary, page, source] = await Promise.all([
         getWorkflow(workflowId, api, active.signal),
-        listWorkflowVersions(workflowId, { limit: 100 }, api, active.signal),
+        everyPage((cursor) => listWorkflowVersions(workflowId, { limit: 100, cursor }, api, active.signal)),
         again ? readRun(again, epoch, active.signal) : Promise.resolve(null),
       ])
       if (!current()) return
