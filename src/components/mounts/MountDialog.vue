@@ -74,6 +74,10 @@ const pickQuery = ref('')
 const pickGroup = computed(() => activeGroupId.value)
 const pickerOn = computed(() => props.open && picking.value)
 const all = useAllBuckets(pickQuery, pickGroup, pickerOn)
+// The picker offers every bucket of the group, so it reads on while the nodes hold more.
+watch([pickerOn, all.more, all.loading], ([on, more, loading]) => {
+  if (on && more && !loading) void all.loadMore()
+})
 // One choice per bucket and node: a name that repeats on another node says which node holds it.
 const pickKey = (hit: { node_id: string; group_id: string; bucket: string }) => `${hit.node_id}|${hit.group_id}|${hit.bucket}`
 const pickOptions = computed(() => all.hits.value.map((hit) => {

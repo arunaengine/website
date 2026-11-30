@@ -59,6 +59,11 @@ const featureRead = ref<'idle' | 'loading' | 'ready' | 'failed' | 'absent'>('rea
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
 const bucketHits = ref<Array<{ bucket: string; node_id: string; group_id: string }>>([])
+const bucketsMore = ref(false)
+const loadMoreBuckets = vi.fn(async () => {
+  bucketHits.value = [...bucketHits.value, { bucket: 'later', node_id: 'n3', group_id: 'g1' }]
+  bucketsMore.value = false
+})
 const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.url), {
   vue: VueRuntime,
   ...Object.fromEntries([
@@ -84,7 +89,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/mounts/TunnelSteps.vue': moduleDefault(Tunnel),
   '@/components/settings/nodeLists': { useListNodes: () => nodeList },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value, reloadFeatures },
-  '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: bucketHits, loading: ref(false), error: ref(null) }) },
+  '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: bucketHits, loading: ref(false), error: ref(null), more: bucketsMore, loadMore: loadMoreBuckets }) },
   '@/composables/useAruna': {
     useAruna: () => ({
       userInfo: ref({ realm: { realm_id: 'r' }, groups: [{ group_id: 'g1', get roles() { return roles.value } }] }),
@@ -375,6 +380,11 @@ describe('mount as folder', () => {
       const options = labelled(root, 'Bucket')!.props.options as Array<{ value: string; label: string }>
       expect(options.map((option) => option.label)).toEqual([`raw on ${nodeB.label}`, 'raw on n3', 'solo'])
       expect(new Set(options.map((option) => option.value)).size).toBe(3)
+      // Buckets past the first page join the choices.
+      bucketsMore.value = true
+      await settle()
+      expect(loadMoreBuckets).toHaveBeenCalledOnce()
+      expect((labelled(root, 'Bucket')!.props.options as Array<{ label: string }>).map((option) => option.label)).toContain('later')
     } finally {
       state.target = saved
       bucketHits.value = []
