@@ -1,0 +1,75 @@
+// Where each input of a step gets its value, read from and written to the step's `values_json`: asked
+// when a person starts it, a fixed value, a key of the trigger event, or an output of an earlier step.
+import type { AutomationTrigger } from '@/lib/api/automations'
+import type { ModelInput } from '@/lib/workflows/composedModel'
+import type { Schema } from '@/lib/workflows/schemaForm'
+import { EVENT_KEYS } from './starting'
+
+export type Source = 'unset' | 'ask' | 'value' | 'trigger' | 'stage'
+
+export interface Binding {
+  source: Source
+  /** The trigger key, asked or from the event. */
+  key?: string
+  stage?: string
+  output?: string
+  value?: unknown
+}
+
+/** The keys the triggers put into their events, as `{{trigger.<key>}}` names them. */
+export function eventKeys(triggers: readonly AutomationTrigger[]): string[] {
+  return [...new Set(triggers.flatMap((trigger) => EVENT_KEYS[trigger.kind] ?? []))]
+}
+
+/** How a value of `values_json` binds its input; a key no trigger sends is asked when started. */
+export function bindingOf(value: unknown, events: readonly string[]): Binding {
+  if (value === undefined) return { source: 'unset' }
+  if (typeof value === 'string') {
+    const trigger = /^\{\{trigger\.(\w+)\}\}$/.exec(value)
+    if (trigger) return { source: events.includes(trigger[1]!) ? 'trigger' : 'ask', key: trigger[1] }
+    const stage = /^\{\{stages\.([\w-]+)\.([\w.-]+)\}\}$/.exec(value)
+    if (stage) return { source: 'stage', stage: stage[1], output: stage[2] }
+  }
+  return { source: 'value', value }
+}
+
+/** The value a binding writes into `values_json`; undefined leaves the input out. */
+export function bindingValue(binding: Binding): unknown {
+  switch (binding.source) {
+    case 'ask':
+    case 'trigger':
+      return `{{trigger.${(binding.key ?? '').replace(/\W/g, '_')}}}`
+    case 'stage':
+      return `{{stages.${binding.stage ?? ''}.${binding.output ?? ''}}}`
+    case 'value':
+      return binding.value
+    default:
+      return undefined
+  }
+}
+
+/** The JSON object of `values_json`, or null when it is not one. */
+export function readValues(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text || '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/** The JSON Schema of a workflow's own inputs, so its step reads them as it reads any workflow. */
+export function inputsSchema(inputs: readonly ModelInput[]): Schema {
+  const typeOf = (input: ModelInput): Schema => {
+    const one: Schema = input.type === 'file' ? { type: 'string', format: 'file-path' }
+      : input.type === 'directory' ? { type: 'string', format: 'directory-path' }
+      : ['string', 'integer', 'number', 'boolean'].includes(input.type) ? { type: input.type } : {}
+    return input.list ? { type: 'array', items: one } : one
+  }
+  const properties = Object.fromEntries(inputs.map((input) => [input.name, {
+    ...typeOf(input),
+    ...(input.description ? { description: input.description } : {}),
+    ...(input.default !== undefined ? { default: input.default } : {}),
+  }]))
+  return { type: 'object', required: inputs.filter((input) => input.required).map((input) => input.name), properties }
+}

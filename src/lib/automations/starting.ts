@@ -147,7 +147,7 @@ export interface StartField {
 
 // The node binds every key of a start by hand as `trigger.<key>` (run_stage.rs trigger_vars), and
 // `trigger.values` as all of them. Keys an event trigger of the workflow binds are filled by that event.
-const EVENT_KEYS: Partial<Record<TriggerKind, readonly string[]>> = {
+export const EVENT_KEYS: Partial<Record<TriggerKind, readonly string[]>> = {
   data_uploaded: ['bucket', 'key', 'version_id', 'path', 'filename', 'size_bytes'],
   run_finished: ['workflow_id', 'run_id', 'status'],
   applet_submission: ['applet_id', 'version_id', 'pseudonym', 'bucket', 'key'],
