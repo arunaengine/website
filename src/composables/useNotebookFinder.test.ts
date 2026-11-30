@@ -71,6 +71,19 @@ describe('the notebook finder', () => {
     expect(finder.notebooks.value.map((entry) => entry.key).sort()).toEqual(['Mixed.Ipynb', 'UP.IPYNB', 'low.ipynb'])
   })
 
+  it('lets the finders of one page share one search while it runs', async () => {
+    searchBuckets.mockResolvedValue({ hits: [bucketHit('lab', 'node-1')], nodes_failed: 0, next_cursor: null })
+    searchObjects.mockResolvedValue({ hits: [objectHit('lab', 'a.ipynb', 'node-1')], next_cursor: null, coverage: coverage(true) })
+    const catalog = useNotebookFinder()
+    const sessions = useNotebookFinder()
+    const panel = useNotebookFinder()
+
+    await Promise.all([catalog.load(), sessions.load(), panel.load()])
+
+    expect(searchObjects).toHaveBeenCalledTimes(3)
+    for (const finder of [catalog, sessions, panel]) expect(finder.notebooks.value.map((entry) => entry.key)).toEqual(['a.ipynb'])
+  })
+
   it('drops the answer of a load that a newer one replaced', async () => {
     let release: (value: unknown) => void = () => {}
     searchBuckets
