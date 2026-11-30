@@ -68,8 +68,13 @@ const askPrompt = computed(() =>
 
 // The crate with its provenance, assembled by the node and saved as one file.
 const exporting = ref(false)
+// The file just saved, said on the button for a moment and to screen readers.
+const exported = ref<string | null>(null)
+let exportedTimer: ReturnType<typeof setTimeout> | undefined
 async function exportCrate() {
   exporting.value = true
+  exported.value = null
+  clearTimeout(exportedTimer)
   // The page may move on to another dataset while the node assembles this one.
   const id = detailId.value
   try {
@@ -81,6 +86,10 @@ async function exportCrate() {
     anchor.click()
     anchor.remove()
     URL.revokeObjectURL(anchor.href)
+    if (id === detailId.value) {
+      exported.value = anchor.download
+      exportedTimer = setTimeout(() => (exported.value = null), 4000)
+    }
   } catch (err) {
     reportGlobalError(errorMessage(err))
   } finally {
@@ -199,8 +208,9 @@ async function toggleFav() {
   <AskAiButton v-if="current && !run" :prompt="askPrompt" :subject="`dataset ${current.ulid}`" icon-only />
   <Button v-if="docState === 'found'" variant="outline" size="sm" @click="emit('cite')"><Quote class="h-4 w-4" /> Cite</Button>
   <Button v-if="docState === 'found' && currentUser" variant="outline" size="sm" :disabled="exporting" title="The dataset with its provenance as one zip file" @click="exportCrate">
-    <Download class="h-4 w-4" /> {{ exporting ? 'Exporting…' : 'Export' }}
+    <Download class="h-4 w-4" /> {{ exporting ? 'Exporting…' : exported ? 'Exported' : 'Export' }}
   </Button>
+  <span class="sr-only" role="status">{{ exported ? `Saved as ${exported}.` : '' }}</span>
   <Button v-if="current && canWrite && !run" variant="outline" size="sm" @click="router.push({ name: 'dataset-edit', params: { id: detailId } })"><Pencil class="h-4 w-4" /> Edit</Button>
   <Button v-else-if="results" size="sm" as-child>
     <RouterLink :to="results"><FolderOpen class="h-4 w-4" /> Show results</RouterLink>
