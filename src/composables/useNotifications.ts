@@ -19,7 +19,14 @@ import { errorMessage } from '@/lib/utils'
 const STREAM_RETRY_MS = 3_000
 const PAGE_SIZE = 20
 
-const { apiBaseUrl, authToken, currentUser } = useAruna()
+const { apiBaseUrl, authToken, currentUser, sessionEpoch } = useAruna()
+
+// An answer belongs to the session and account that asked; one for an earlier one is dropped.
+function bound(): () => boolean {
+  const epoch = sessionEpoch.value
+  const user = currentUser.value?.id
+  return () => epoch === sessionEpoch.value && user === currentUser.value?.id
+}
 
 // false once the backend answered 404/405: endpoints not deployed; bell hidden.
 const supported = ref(true)
@@ -67,49 +74,55 @@ function noteUnavailable(err: unknown): boolean {
 
 async function fetchUnread(): Promise<void> {
   if (!currentUser.value || !supported.value || forbidden.value) return
+  const current = bound()
   try {
     const res = await request<UnreadCountResponse>('/system/notifications/unread')
+    if (!current()) return
     unreadCount.value = res.count
     unreadCapped.value = res.capped
   } catch (err) {
     // Transient failures (502/503/network) keep the last known count silently;
     // a background poll must never surface an error banner.
-    noteUnavailable(err)
+    if (current()) noteUnavailable(err)
   }
 }
 
 async function loadNotifications(): Promise<void> {
   if (!available.value || listLoading.value) return
+  const current = bound()
   listLoading.value = true
   listError.value = null
   try {
     const page = await request<NotificationListResponse>('/system/notifications', {
       query: { limit: PAGE_SIZE },
     })
+    if (!current()) return
     items.value = page.notifications
     nextCursor.value = page.next_cursor ?? null
     listLoaded.value = true
   } catch (err) {
-    if (!noteUnavailable(err)) listError.value = errorMessage(err)
+    if (current() && !noteUnavailable(err)) listError.value = errorMessage(err)
   } finally {
-    listLoading.value = false
+    if (current()) listLoading.value = false
   }
 }
 
 async function loadMore(): Promise<void> {
   if (!available.value || !nextCursor.value || loadingMore.value) return
+  const current = bound()
   loadingMore.value = true
   try {
     const page = await request<NotificationListResponse>('/system/notifications', {
       query: { limit: PAGE_SIZE, cursor: nextCursor.value },
     })
+    if (!current()) return
     const known = new Set(items.value.map((n) => n.id))
     items.value = [...items.value, ...page.notifications.filter((n) => !known.has(n.id))]
     nextCursor.value = page.next_cursor ?? null
   } catch (err) {
-    if (!noteUnavailable(err)) listError.value = errorMessage(err)
+    if (current() && !noteUnavailable(err)) listError.value = errorMessage(err)
   } finally {
-    loadingMore.value = false
+    if (current()) loadingMore.value = false
   }
 }
 
@@ -139,6 +152,7 @@ async function markRead(ids: string[]): Promise<void> {
   const targetSet = new Set(targets)
   items.value = items.value.map((n) => (targetSet.has(n.id) ? { ...n, read: true } : n))
   unreadCount.value = Math.max(0, unreadCount.value - targets.length)
+  const current = bound()
   markingCount.value++
   try {
     const body: MarkReadRequest = { ids: targets }
@@ -146,8 +160,9 @@ async function markRead(ids: string[]): Promise<void> {
       method: 'POST',
       body: JSON.stringify(body),
     })
-    void fetchUnread()
+    if (current()) void fetchUnread()
   } catch (err) {
+    if (!current()) return
     // Roll back only the ids this call flipped, so a concurrent mark or a page
     // appended by loadMore/loadNotifications while this request was in flight
     // survives (a whole-array restore would clobber it).
@@ -155,7 +170,7 @@ async function markRead(ids: string[]): Promise<void> {
     restore(before)
     if (!noteUnavailable(err)) reportGlobalError(`Could not mark notification read: ${errorMessage(err)}`)
   } finally {
-    markingCount.value--
+    if (current()) markingCount.value--
   }
 }
 
@@ -170,6 +185,7 @@ async function markAllRead(): Promise<void> {
   items.value = items.value.map((n) => (n.read ? n : { ...n, read: true }))
   unreadCount.value = 0
   unreadCapped.value = false
+  const current = bound()
   markingCount.value++
   try {
     const body: MarkReadRequest = { ids: [], up_to_ms: upTo }
@@ -177,15 +193,16 @@ async function markAllRead(): Promise<void> {
       method: 'POST',
       body: JSON.stringify(body),
     })
-    void fetchUnread()
+    if (current()) void fetchUnread()
   } catch (err) {
+    if (!current()) return
     // Un-flag only the rows this sweep marked read; leaves rows a concurrent
     // markRead flipped (and any page loaded meanwhile) intact.
     items.value = items.value.map((n) => (wasUnread.has(n.id) ? { ...n, read: false } : n))
     restore(before)
     if (!noteUnavailable(err)) reportGlobalError(`Could not mark notifications read: ${errorMessage(err)}`)
   } finally {
-    markingCount.value--
+    if (current()) markingCount.value--
   }
 }
 
@@ -279,8 +296,9 @@ function restartStream() {
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // Sign-in/out lifecycle: re-probe availability for a fresh identity, clear
   // state when signed out, and use the backend SSE wake stream while signed in.
+  // Another account, API base or realm session starts over with nothing of the one before.
   watch(
-    () => currentUser.value?.id,
+    () => `${sessionEpoch.value}|${currentUser.value?.id ?? ''}`,
     (userId, previousUserId) => {
       if (userId === previousUserId) return
       supported.value = true
@@ -292,6 +310,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       items.value = []
       nextCursor.value = null
       listLoaded.value = false
+      listLoading.value = false
+      loadingMore.value = false
+      markingCount.value = 0
       listError.value = null
       restartStream()
     },

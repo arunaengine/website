@@ -5,9 +5,11 @@ import { useNotifications } from './useNotifications'
 const apiRequest = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<object>()), apiRequest }))
-vi.mock('@/composables/useAruna', () => ({
-  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('T'), currentUser: ref(null) }),
-}))
+const aruna = vi.hoisted(() => ({ state: null as null | Record<string, { value: unknown }> }))
+vi.mock('@/composables/useAruna', () => {
+  aruna.state = { apiBaseUrl: ref('https://api.test'), authToken: ref('T'), currentUser: ref(null), sessionEpoch: ref(1) }
+  return { useAruna: () => aruna.state }
+})
 vi.mock('@/composables/useGlobalErrors', () => ({ reportGlobalError: vi.fn() }))
 
 function row(id: string, read: boolean) {
@@ -19,6 +21,29 @@ beforeEach(() => {
   const notifications = useNotifications()
   notifications.items.value = [row('A', false), row('B', true), row('C', false)] as never
   notifications.unreadCount.value = 5
+})
+
+describe('a list of another account', () => {
+  it('is dropped when it lands after the switch, and the new account loads at once', async () => {
+    const notifications = useNotifications()
+    aruna.state!.currentUser.value = { id: 'u1' }
+    let answerOld: (value: unknown) => void = () => {}
+    apiRequest.mockReturnValueOnce(new Promise((resolve) => (answerOld = resolve)))
+    const old = notifications.loadNotifications()
+    aruna.state!.sessionEpoch.value = 2
+    aruna.state!.currentUser.value = { id: 'u2' }
+    // No watcher runs outside a browser, so the view's reset is done by hand here.
+    notifications.listLoading.value = false
+    apiRequest.mockResolvedValueOnce({ notifications: [row('N', false)], next_cursor: null })
+    await notifications.loadNotifications()
+    answerOld({ notifications: [row('OLD', false)], next_cursor: 'c' })
+    await old
+
+    expect(notifications.items.value.map((n) => n.id)).toEqual(['N'])
+    expect(notifications.nextCursor.value).toBeNull()
+    expect(notifications.listLoading.value).toBe(false)
+    aruna.state!.currentUser.value = null
+  })
 })
 
 describe('markRead', () => {

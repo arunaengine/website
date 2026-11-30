@@ -68,6 +68,7 @@ const WatchesView = compileClientComponent(new URL('./WatchesView.vue', import.m
       currentUser: ref({ id: 'u1' }),
       myGroups: ref([{ id: 'g1', name: 'Reef survey' }]),
       discoverableGroups: ref([]),
+      sessionEpoch: ref(1),
     }),
   },
   '@/composables/useWatches': { useWatches: () => watches },

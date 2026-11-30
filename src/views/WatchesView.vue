@@ -21,7 +21,7 @@ import { errorMessage, relativeTime, truncateMiddle } from '@/lib/utils'
 import type { ApiWatch } from '@/lib/api'
 import { Eye, EyeOff, FileJson2, Folder, Trash2 } from '@lucide/vue'
 
-const { bootstrapped, currentUser, myGroups, discoverableGroups } = useAruna()
+const { bootstrapped, currentUser, myGroups, discoverableGroups, sessionEpoch } = useAruna()
 const { available, watches, listLoaded, listLoading, listError, deletingIds, loadWatches, ensureLoaded, deleteWatch } =
   useWatches()
 const { writesDisabled } = useConnectivity()
@@ -69,8 +69,8 @@ const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
 })
 
 onMounted(() => void ensureLoaded())
-// Account switch without a reload: refetch for the new identity.
-watch(currentUser, () => void ensureLoaded())
+// Account or API base switch without a reload: refetch for the new identity.
+watch([currentUser, sessionEpoch], () => void ensureLoaded())
 </script>
 
 <template>

@@ -43,18 +43,27 @@ function noteUnsupported(err: unknown): boolean {
   return false
 }
 
+// An answer belongs to the session and account that asked; one for an earlier one is dropped.
+function bound(): () => boolean {
+  const epoch = sessionEpoch.value
+  const user = currentUser.value?.id
+  return () => epoch === sessionEpoch.value && user === currentUser.value?.id
+}
+
 async function loadWatches(): Promise<void> {
   if (!available.value || listLoading.value) return
+  const current = bound()
   listLoading.value = true
   listError.value = null
   try {
     const res = await request<WatchListResponse>('/system/notifications/watches')
+    if (!current()) return
     watches.value = [...res.watches].sort((a, b) => b.created_at_ms - a.created_at_ms)
     listLoaded.value = true
   } catch (err) {
-    if (!noteUnsupported(err)) listError.value = errorMessage(err)
+    if (current() && !noteUnsupported(err)) listError.value = errorMessage(err)
   } finally {
-    listLoading.value = false
+    if (current()) listLoading.value = false
   }
 }
 
@@ -84,10 +93,11 @@ async function createWatch(pathPrefix: string, events: string[], client = sessio
 }
 
 async function deleteWatch(id: string, client = session()): Promise<void> {
+  const current = bound()
   deletingIds.value = [...deletingIds.value, id]
   try {
     await request<void>(`/system/notifications/watches/${encodeURIComponent(id)}`, { method: 'DELETE' }, client)
-    watches.value = watches.value.filter((w) => w.id !== id)
+    if (current()) watches.value = watches.value.filter((w) => w.id !== id)
   } finally {
     deletingIds.value = deletingIds.value.filter((d) => d !== id)
   }
@@ -185,15 +195,18 @@ function findWatch(pathPrefix: string): ApiWatch | undefined {
 if (typeof window !== 'undefined') {
   // Sign-in/out lifecycle: re-probe availability for a fresh token and clear
   // cached state; no HTTP fires here (loads happen on demand from consumers).
+  // Synchronous, so a view that loads on the same change already sees the cleared state.
   watch(
-    () => currentUser.value?.id,
+    () => `${sessionEpoch.value}|${currentUser.value?.id ?? ''}`,
     (id, prev) => {
       if (id === prev) return
       supported.value = true
       watches.value = []
       listLoaded.value = false
+      listLoading.value = false
       listError.value = null
     },
+    { flush: 'sync' },
   )
 }
 

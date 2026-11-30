@@ -89,6 +89,30 @@ describe('watch feature availability', () => {
     expect(watches.deletingIds.value).toEqual([])
   })
 
+  it('drops a list of the account before and loads the one of the new account', async () => {
+    let answerOld: (response: Response) => void = () => {}
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    const fetch = vi.fn()
+      .mockReturnValueOnce(new Promise<Response>((resolve) => (answerOld = resolve)))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ watches: [{ id: 'mine', path_prefix: 'p/', events: [], created_at_ms: 1 }] }), { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    const watches = await freshWatches()
+    const { arunaState } = (await import('@/composables/useAruna')) as unknown as { arunaState: { currentUser: { value: { id: string } | null } } }
+    arunaState.currentUser.value = { id: 'u1' }
+
+    const old = watches.loadWatches()
+    arunaState.currentUser.value = { id: 'u2' }
+    expect(watches.listLoading.value).toBe(false)
+    await watches.loadWatches()
+    answerOld(new Response(JSON.stringify({ watches: [{ id: 'theirs', path_prefix: 'p/', events: [], created_at_ms: 2 }] }), { status: 200 }))
+    await old
+
+    expect(watches.watches.value.map((entry) => entry.id)).toEqual(['mine'])
+    expect(watches.listLoaded.value).toBe(true)
+    expect(watches.listLoading.value).toBe(false)
+    arunaState.currentUser.value = { id: 'u1' }
+  })
+
   it('finds a watch by its prefix whatever its events are', async () => {
     stubFetch([
       {
