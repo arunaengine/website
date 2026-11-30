@@ -18,7 +18,8 @@ import WorkflowPickerDialog from '@/components/compute/workflows/WorkflowPickerD
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { listBuckets, nodesByBucket } from '@/composables/useBucketCount'
+import { exactBuckets } from '@/composables/useBucketCount'
+import { isHiddenBucket } from '@/lib/workspaces'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import { dataEntitiesOf } from '@/lib/dataEntities'
@@ -122,10 +123,15 @@ async function runWorkflow() {
   workflowBusy.value = true
   try {
     const wanted = picks.value
-    let places = new Map<string, string | null>()
-    if (wanted.some((pick) => !pick.node_id)) {
-      places = nodesByBucket((await listBuckets(searchBuckets, undefined, current)).hits, isTarget, isLocalNode)
+    // A bucket without a node is looked up by name: a copy here wins, one other node is taken, and a
+    // name on several other nodes stays unknown.
+    const places = new Map<string, string | null>()
+    for (const name of new Set(wanted.filter((pick) => !pick.node_id).map((pick) => pick.bucket))) {
+      const hits = await exactBuckets(searchBuckets, name, { keep: (hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id), enough: (found) => found.some((hit) => isLocalNode(hit.node_id)) })
       if (!current()) return
+      const nodes = [...new Set(hits.map((hit) => hit.node_id))]
+      if (nodes.some(isLocalNode)) places.set(name, null)
+      else if (nodes.length === 1) places.set(name, nodes[0]!)
     }
     const items: LaunchItem[] = []
     const skipped: string[] = []

@@ -9,7 +9,9 @@ const downloadProvenanceCrate = vi.fn()
 const workflowsOn = ref(false)
 const searchBuckets = vi.fn()
 const listBucketObjects = vi.fn()
-const listBuckets = vi.fn()
+// The buckets the nodes hold; the search answers the ones whose name holds the query.
+let held: Array<{ bucket: string; node_id: string }> = []
+searchBuckets.mockImplementation(async (query: string) => ({ hits: held.filter((hit) => hit.bucket.includes(query)).map((hit) => ({ ...hit, group_id: 'g1' })), next_cursor: null }))
 const picker: { props: Record<string, unknown> | null } = { props: null }
 const Picker = defineComponent({
   props: { open: Boolean, items: Array, skipped: Array, origin: String, groupId: String },
@@ -41,11 +43,8 @@ const component = compileClientComponent(new URL('./DatasetActions.vue', import.
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u1' }), toggleFavourite: vi.fn(), downloadProvenanceCrate, searchBuckets, listBucketObjects, sessionEpoch: ref(1) }) },
   '@/composables/useJobs': { useJobs: () => ({ jobsEnabled: ref(false) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key === 'workflows' && workflowsOn.value }) },
-  '@/composables/useBucketCount': {
-    listBuckets,
-    nodesByBucket: (hits: Array<{ bucket: string; node_id: string }>, _target: unknown, local: (id: string) => boolean) =>
-      new Map(hits.map((hit) => [hit.bucket, local(hit.node_id) ? null : hit.node_id])),
-  },
+  '@/composables/useBucketCount': await import('@/composables/useBucketCount'),
+  '@/lib/workspaces': await import('@/lib/workspaces'),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isTarget: () => true, isLocalNode: (id: string | null) => id === 'node-1', localNodeId: ref('node-1') }) },
   '@/composables/useS3': { useS3: () => ({ endpoint: ref(null) }) },
   '@/lib/dataEntities': await import('@/lib/dataEntities'),
@@ -159,7 +158,7 @@ describe('dataset run workflow', () => {
   it('pins each file to an exact version on the node that holds its bucket', async () => {
     workflowsOn.value = true
     picker.props = null
-    listBuckets.mockResolvedValue({ hits: [{ bucket: 'reads', node_id: 'node-2' }, { bucket: 'mine', node_id: 'node-1' }], complete: true })
+    held = [{ bucket: 'reads', node_id: 'node-2' }, { bucket: 'mine', node_id: 'node-1' }, { bucket: 'mine-old', node_id: 'node-3' }]
     listBucketObjects.mockImplementation(async (bucket: string, query: { prefix: string }) => ({ bucket, objects: [{ key: query.prefix, version_id: `listed-${query.prefix}` }], prefixes: [] }))
     const { root, app } = await mountApp(component, { props: { state: stateWith(crate) } })
 
@@ -182,7 +181,7 @@ describe('dataset run workflow', () => {
   it('keeps the files it cannot pin and hands their names to the picker', async () => {
     workflowsOn.value = true
     picker.props = null
-    listBuckets.mockResolvedValue({ hits: [{ bucket: 'reads', node_id: 'node-2' }], complete: true })
+    held = [{ bucket: 'reads', node_id: 'node-2' }, { bucket: 'local.fq', node_id: 'node-1' }]
     listBucketObjects.mockResolvedValue({ bucket: 'reads', objects: [], prefixes: [] })
     const { root, app } = await mountApp(component, { props: { state: stateWith(crate) } })
 
