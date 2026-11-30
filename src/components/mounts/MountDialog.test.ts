@@ -78,6 +78,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
     ui('Notice', Plain('aside')),
     ui('OptionToggle', Toggle),
     ui('Select', Plain('select')),
+    ui('SearchableSelect', Plain('select')),
     ui('Spinner', Empty),
   ]),
   '@/components/desktop/CreateKeyDialog.vue': moduleDefault(CreateKey),

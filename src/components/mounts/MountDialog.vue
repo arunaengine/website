@@ -14,7 +14,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CreateKeyDialog from '@/components/desktop/CreateKeyDialog.vue'
 import CommandBox from '@/components/mounts/CommandBox.vue'
@@ -429,7 +429,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
         <div v-if="picking" class="grid gap-3 sm:grid-cols-2">
           <label class="block space-y-1">
             <span class="text-xs font-medium text-foreground">Bucket</span>
-            <Select v-model="picked" :options="pickOptions" placeholder="Choose a bucket" aria-label="Bucket" />
+            <SearchableSelect v-model="picked" :options="pickOptions" placeholder="Choose a bucket" aria-label="Bucket" />
           </label>
           <label class="block space-y-1">
             <span class="text-xs font-medium text-foreground">Folder</span>
@@ -485,7 +485,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 <p class="text-xs font-medium text-foreground">S3 key</p>
                 <p v-if="!keys && !loadError && !keyError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
                 <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
-                  <Select v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
+                  <SearchableSelect v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
                   <Button v-if="keysOffered" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> Create a key</Button>
                 </div>
                 <Notice v-else-if="keys" tone="info">
@@ -602,7 +602,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                       </div>
                     </Notice>
                     <div v-else-if="hosts?.length" class="flex flex-wrap items-center gap-2">
-                      <Select v-model="hostId" :options="hostOptions" class="min-w-0 flex-1" aria-label="Enrolled computer" />
+                      <SearchableSelect v-model="hostId" :options="hostOptions" class="min-w-0 flex-1" aria-label="Enrolled computer" />
                       <Button variant="outline" @click="enrollOpen = true"><Plus class="h-4 w-4" /> Enroll a computer</Button>
                     </div>
                     <Notice v-else-if="hosts" tone="info">
