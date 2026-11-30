@@ -90,11 +90,11 @@ describe('the one search box of the file list', () => {
     mounted.app.unmount()
   })
 
-  it('says only Starts with in a narrow box', async () => {
-    boxWidth.value = 120
+  it.each([[140, 'Starts with'], [110, 'Name']])('says less in a narrow box of %ipx: %s', async (width, text) => {
+    boxWidth.value = width
     try {
       const { mounted, input } = await mount()
-      expect(input().props.placeholder).toBe('Starts with')
+      expect(input().props.placeholder).toBe(text)
       mounted.app.unmount()
     } finally {
       boxWidth.value = 0

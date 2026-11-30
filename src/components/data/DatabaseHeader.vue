@@ -61,7 +61,7 @@ const identifiers = computed(() => (described.value?.identifiers ?? []).map((ite
 <template>
   <section :class="cn('flex flex-wrap items-center gap-x-4 gap-y-2', bare ? '' : 'surface p-4')">
     <IconTile :icon="entry ? Database : syncedWith.length ? FolderSync : Package" :tone="entry ? 'royal' : syncedWith.length ? 'aqua' : 'muted'" />
-    <div class="min-w-0 flex-1">
+    <div class="min-w-[min(100%,14rem)] flex-1">
       <p class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
         <template v-if="entry">{{ title }}</template>
         <template v-else-if="syncedWith.length">
