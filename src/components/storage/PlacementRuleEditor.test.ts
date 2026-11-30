@@ -169,11 +169,14 @@ describe('placement rule editor', () => {
     })
   })
 
-  it('asks for a name before publishing', async () => {
+  it('says nothing is missing on a fresh form and asks for a name once publishing is tried', async () => {
     const root = await render()
 
-    expect(content(root)).toContain('A name is required.')
+    expect(content(root)).not.toContain('A name is required.')
     expect(element(root, (n) => n.props.id === 'policy-name').props['aria-required']).toBe('true')
+    await click(button(root, 'Publish policy'))
+    expect(content(root)).toContain('A name is required.')
+    expect(createPlacementPolicy).not.toHaveBeenCalled()
 
     await typeValue(element(root, (n) => n.props.id === 'policy-name'), 'EU only')
 

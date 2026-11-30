@@ -2,7 +2,7 @@
 // Publishes one placement policy. The wire model is an allow-list, so the
 // editor offers allowing and nothing else: no forbidding, no preference, no
 // number of copies. Every condition is picked from what the realm publishes.
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
@@ -92,6 +92,10 @@ const request = computed<CreatePolicyRequest>(() => ({
   owner_group_id: props.ownerGroupId,
 }))
 const problems = computed(() => policyCreationProblems(request.value))
+// The problems show once the form was edited or a publish was tried, never on a fresh form.
+const touched = ref(false)
+watch(request, () => (touched.value = true), { deep: true })
+const shownProblems = computed(() => (touched.value ? problems.value : []))
 const matched = computed(() => matchingNodes(selectors.value, nodes.value).length)
 
 function newCard(): Card {
@@ -168,6 +172,7 @@ function removeLabel(index: number, labelIndex: number) {
 }
 
 async function publish() {
+  touched.value = true
   if (publishing.value || problems.value.length) return
   publishing.value = true
   publishError.value = null
@@ -175,6 +180,8 @@ async function publish() {
     const policy = await createPlacementPolicy(normalizeCreatePolicyRequest(request.value))
     name.value = ''
     cards.value = [newCard()]
+    await nextTick()
+    touched.value = false
     emit('published', policy)
   } catch (error) {
     publishError.value = placementPoliciesErrorMessage(error, 'create')
@@ -352,8 +359,8 @@ async function publish() {
       </p>
     </section>
 
-    <ul v-if="problems.length" class="list-disc space-y-1 pl-5 text-xs text-destructive">
-      <li v-for="problem in problems" :key="problem">{{ problem }}</li>
+    <ul v-if="shownProblems.length" class="list-disc space-y-1 pl-5 text-xs text-destructive">
+      <li v-for="problem in shownProblems" :key="problem">{{ problem }}</li>
     </ul>
     <RefusalNote v-if="publishError" :message="publishError" />
 
@@ -363,7 +370,7 @@ async function publish() {
         new one.
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
       </Notice>
-      <Button :disabled="publishing || problems.length > 0" @click="publish">
+      <Button :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
         <Send class="size-3.5" /> {{ publishing ? 'Publishing…' : 'Publish policy' }}
       </Button>
     </div>
