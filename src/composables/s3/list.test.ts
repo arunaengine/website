@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 const send = vi.fn()
 vi.mock('./client', () => ({ client: () => ({ send }) }))
 
-const { listObjects } = await import('./objects')
+const { listDeletedObjects, listObjects, listObjectVersions } = await import('./objects')
 
 describe('object listing', () => {
   it('narrows the folder by name start and keeps names relative to the folder', async () => {
@@ -62,5 +62,29 @@ describe('recursive listing', () => {
 
     expect(plain.objects.map((object) => object.key)).toEqual(['raw/a.txt'])
     expect(withMarkers.objects.map((object) => object.key)).toEqual(['raw/', 'raw/a.txt', 'raw/empty/'])
+  })
+})
+
+describe('version listing in parts', () => {
+  const row = (id: string) => ({ Key: 'raw/a.txt', VersionId: id, IsLatest: false })
+
+  it('hands back both markers and starts the next part from them', async () => {
+    send.mockReset()
+    send.mockResolvedValueOnce({ Versions: Array.from({ length: 1000 }, (_, index) => row(`v${index}`)), IsTruncated: true, NextKeyMarker: 'raw/a.txt', NextVersionIdMarker: 'v999' })
+    const first = await listObjectVersions('reef', 'raw/a.txt', null)
+    expect(first).toMatchObject({ truncated: true, next: { keyMarker: 'raw/a.txt', versionMarker: 'v999' } })
+
+    send.mockResolvedValueOnce({ Versions: [row('v1000')], IsTruncated: false })
+    const second = await listObjectVersions('reef', 'raw/a.txt', null, first.next!)
+    expect(send.mock.calls[1][0].input).toMatchObject({ KeyMarker: 'raw/a.txt', VersionIdMarker: 'v999' })
+    expect(second).toMatchObject({ truncated: false, next: null })
+    expect(second.versions.map((entry) => entry.versionId)).toEqual(['v1000'])
+  })
+
+  it('says more exist when the node is truncated but names no marker, never that it is complete', async () => {
+    send.mockReset()
+    send.mockResolvedValueOnce({ DeleteMarkers: [{ Key: 'raw/gone.txt', VersionId: 'm1', IsLatest: true }], IsTruncated: true })
+    const deleted = await listDeletedObjects('reef', 'raw/', null)
+    expect(deleted).toMatchObject({ truncated: true, next: null })
   })
 })

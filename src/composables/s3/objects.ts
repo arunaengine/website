@@ -604,25 +604,43 @@ export async function deleteObject(
   await client(nodeId, reference).send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
 }
 
-// One page holds 1000 rows and one key rarely has more; the cap keeps a
-// pathological history from paging forever and is reported to the caller.
+// One page holds 1000 rows and one key rarely has more. A listing stops after this many rows and
+// hands back where the next one starts, so a long history is read in parts, never all at once.
 const VERSION_PAGE_SIZE = 1000
 const VERSION_LIMIT = 1000
+
+/** Where a version listing goes on: the key and version markers S3 handed back. */
+export interface VersionCursor {
+  keyMarker?: string
+  versionMarker?: string
+}
+
+/** IsTruncated says whether more follow; the markers say from where, when the node names them. */
+function continuation(page: { IsTruncated?: boolean; NextKeyMarker?: string; NextVersionIdMarker?: string }) {
+  const truncated = page.IsTruncated === true
+  const next = truncated && (page.NextKeyMarker || page.NextVersionIdMarker)
+    ? { keyMarker: page.NextKeyMarker, versionMarker: page.NextVersionIdMarker }
+    : null
+  return { truncated, next }
+}
 
 export interface ObjectVersionList {
   versions: ObjectVersionEntry[]
   truncated: boolean
+  /** Where the next part starts; null when the node said there is no more or named no marker. */
+  next: VersionCursor | null
 }
 
-/** Every version and delete marker of one key, newest first. */
+/** The versions and delete markers of one key from `from` on, newest first. */
 export async function listObjectVersions(
   bucket: string,
   key: string,
   nodeId?: string | null,
+  from: VersionCursor = {},
 ): Promise<ObjectVersionList> {
   const versions: ObjectVersionEntry[] = []
-  let keyMarker: string | undefined
-  let versionMarker: string | undefined
+  let keyMarker = from.keyMarker
+  let versionMarker = from.versionMarker
   for (;;) {
     const page = await client(nodeId).send(
       new ListObjectVersionsCommand({
@@ -634,20 +652,17 @@ export async function listObjectVersions(
       }),
     )
     versions.push(...keyVersions(page, key))
-    if (versions.length >= VERSION_LIMIT) {
-      return { versions: sortVersions(versions).slice(0, VERSION_LIMIT), truncated: true }
-    }
-    keyMarker = page.NextKeyMarker
-    versionMarker = page.NextVersionIdMarker
-    if (!page.IsTruncated || (!keyMarker && !versionMarker)) {
-      return { versions: sortVersions(versions), truncated: false }
-    }
+    const { truncated, next } = continuation(page)
+    if (!next || versions.length >= VERSION_LIMIT) return { versions: sortVersions(versions), truncated, next }
+    keyMarker = next.keyMarker
+    versionMarker = next.versionMarker
   }
 }
 
 export interface DeletedObjectList {
   deleted: DeletedObjectEntry[]
   truncated: boolean
+  next: VersionCursor | null
 }
 
 /**
@@ -658,10 +673,11 @@ export async function listDeletedObjects(
   bucket: string,
   prefix: string,
   nodeId?: string | null,
+  from: VersionCursor = {},
 ): Promise<DeletedObjectList> {
   const deleted: DeletedObjectEntry[] = []
-  let keyMarker: string | undefined
-  let versionMarker: string | undefined
+  let keyMarker = from.keyMarker
+  let versionMarker = from.versionMarker
   for (;;) {
     const page = await client(nodeId).send(
       new ListObjectVersionsCommand({
@@ -674,12 +690,10 @@ export async function listDeletedObjects(
       }),
     )
     deleted.push(...deletedEntries(page, prefix))
-    if (deleted.length >= VERSION_LIMIT) {
-      return { deleted: deleted.slice(0, VERSION_LIMIT), truncated: true }
-    }
-    keyMarker = page.NextKeyMarker
-    versionMarker = page.NextVersionIdMarker
-    if (!page.IsTruncated || (!keyMarker && !versionMarker)) return { deleted, truncated: false }
+    const { truncated, next } = continuation(page)
+    if (!next || deleted.length >= VERSION_LIMIT) return { deleted, truncated, next }
+    keyMarker = next.keyMarker
+    versionMarker = next.versionMarker
   }
 }
 
@@ -709,10 +723,10 @@ export async function listFolderVersions(
       }),
     )
     versions.push(...folderVersions(page, prefix))
-    if (versions.length >= VERSION_LIMIT) return { versions: versions.slice(0, VERSION_LIMIT), truncated: true }
-    keyMarker = page.NextKeyMarker
-    versionMarker = page.NextVersionIdMarker
-    if (!page.IsTruncated || (!keyMarker && !versionMarker)) return { versions, truncated: false }
+    const { truncated, next } = continuation(page)
+    if (!next || versions.length >= VERSION_LIMIT) return { versions, truncated }
+    keyMarker = next.keyMarker
+    versionMarker = next.versionMarker
   }
 }
 

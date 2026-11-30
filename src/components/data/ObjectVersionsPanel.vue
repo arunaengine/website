@@ -10,7 +10,7 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { S3ContextMismatchError, S3SessionUnavailableError, useS3, s3ErrorMessage } from '@/composables/useS3'
+import { S3ContextMismatchError, S3SessionUnavailableError, useS3, s3ErrorMessage, type VersionCursor } from '@/composables/useS3'
 import { isReleaseCrate, type BucketKind } from '@/lib/api/tables'
 import { deletionOptions, type DeletionOptionId } from '@/lib/deletion/options'
 import type { DeleteRequest } from '@/lib/deletion/request'
@@ -39,6 +39,10 @@ const emit = defineEmits<{
 const s3 = useS3()
 const versions = ref<ObjectVersionEntry[]>([])
 const truncated = ref(false)
+// A long history is read in parts: starts[i] is where part i begins, part 0 at the newest version.
+const starts = ref<VersionCursor[]>([{}])
+const part = ref(0)
+const nextStart = ref<VersionCursor | null>(null)
 const loading = ref(false)
 const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
@@ -54,7 +58,7 @@ const remote = computed(() => Boolean(props.nodeId))
 const canWrite = computed(() => s3.canWrite(props.bucket, props.objectKey, props.nodeId ?? null))
 const headIsMarker = computed(() => versions.value.find((entry) => entry.isLatest)?.deleteMarker ?? false)
 
-async function load() {
+async function load(index = part.value) {
   if (!props.objectKey) return
   const seq = ++loadSeq
   loading.value = true
@@ -62,10 +66,12 @@ async function load() {
   sessionMissing = false
   waitingSession = false
   try {
-    const page = await s3.listObjectVersions(props.bucket, props.objectKey, props.nodeId ?? null)
+    const page = await s3.listObjectVersions(props.bucket, props.objectKey, props.nodeId ?? null, starts.value[index])
     if (seq !== loadSeq) return
     versions.value = page.versions
     truncated.value = page.truncated
+    nextStart.value = page.next
+    part.value = index
   } catch (err) {
     if (seq !== loadSeq) return
     versions.value = []
@@ -87,7 +93,9 @@ watch(() => s3.activations.value, (count) => {
 watch(
   () => [props.active, props.bucket, props.objectKey, props.nodeId, props.revision],
   () => {
-    if (props.active) void load()
+    starts.value = [{}]
+    nextStart.value = null
+    if (props.active) void load(0)
   },
   { immediate: true },
 )
@@ -153,6 +161,12 @@ async function download(entry: ObjectVersionEntry) {
 
 // Restoring is one call: deleting the delete marker moves the head back to the
 // newest stored version, so it needs no confirmation.
+function older() {
+  if (!nextStart.value || loading.value) return
+  starts.value = [...starts.value.slice(0, part.value + 1), nextStart.value]
+  void load(part.value + 1)
+}
+
 async function restore(entry: ObjectVersionEntry) {
   if (!canWrite.value) return
   restoringId.value = entry.versionId
@@ -238,9 +252,12 @@ async function restore(entry: ObjectVersionEntry) {
       </li>
     </ul>
 
-    <p v-if="truncated" class="text-xs text-muted-foreground">
-      Only the newest versions of this file are listed.
-    </p>
+    <div v-if="truncated || part > 0" class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-version-pages>
+      <span v-if="truncated && !nextStart">More versions exist, but the node did not say where they continue.</span>
+      <span v-else>Versions, part {{ part + 1 }}</span>
+      <Button v-if="part > 0" variant="outline" size="sm" :disabled="loading" @click="load(part - 1)">Newer versions</Button>
+      <Button v-if="nextStart" variant="outline" size="sm" :disabled="loading" @click="older">Older versions</Button>
+    </div>
     <Notice v-if="actionError" tone="error">{{ actionError }}</Notice>
     <p v-if="!canWrite" class="text-xs text-muted-foreground">
       This session is read-only for this file, so its versions cannot be changed.

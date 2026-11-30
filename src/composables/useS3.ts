@@ -92,6 +92,7 @@ export type {
 } from './s3/objects'
 export type { DeletedObjectEntry, ObjectVersionEntry } from '@/lib/objectVersions'
 export type { BucketEntry } from './s3/buckets'
+export type { VersionCursor } from './s3/objects'
 
 /**
  * Storage a subtree browses instead of the signed-in node's. Provided by the

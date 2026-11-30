@@ -29,6 +29,7 @@ import {
   isS3NetworkError,
   type FolderEntry,
   type ObjectEntry,
+  type VersionCursor,
 } from './useS3'
 import { bucketNameProblem } from '@/lib/bucketName'
 import { readStored, storeValue } from './aruna/state'
@@ -645,6 +646,8 @@ export function useDataManager() {
   const deletedObjects = ref<DeletedObjectEntry[]>([])
   const deletedLoading = ref(false)
   const deletedTruncated = ref(false)
+  // Where the next part of the deleted files starts; null when the node said there is no more.
+  const deletedNext = ref<VersionCursor | null>(null)
   const deletedError = ref<string | null>(null)
   const restoringKey = ref<string | null>(null)
   let deletedRequestId = 0
@@ -654,20 +657,25 @@ export function useDataManager() {
     storeValue(SHOW_DELETED_KEY, next ? '1' : '')
   }
 
-  async function loadDeleted() {
+  /** Lists the deleted files of the folder; `more` adds the next part to those listed. */
+  async function loadDeleted(more = false) {
     const id = ++deletedRequestId
     deletedError.value = null
     if (!showDeleted.value || remoteNodeId.value || !bucket.value || !contextReady.value) {
       deletedObjects.value = []
       deletedTruncated.value = false
+      deletedNext.value = null
       return
     }
+    const from = more ? deletedNext.value : null
+    if (more && !from) return
     deletedLoading.value = true
     try {
-      const page = await s3.listDeletedObjects(bucket.value, s3Prefix.value, remoteNodeId.value)
+      const page = await s3.listDeletedObjects(bucket.value, s3Prefix.value, remoteNodeId.value, from ?? {})
       if (id !== deletedRequestId) return
-      deletedObjects.value = page.deleted
+      deletedObjects.value = more ? [...deletedObjects.value, ...page.deleted] : page.deleted
       deletedTruncated.value = page.truncated
+      deletedNext.value = page.next
     } catch (err) {
       if (id !== deletedRequestId) return
       deletedObjects.value = []
@@ -773,6 +781,7 @@ export function useDataManager() {
     objects.value = []
     deletedObjects.value = []
     deletedTruncated.value = false
+    deletedNext.value = null
     pages.reset()
     listLoading.value = false
     listError.value = null
@@ -1672,6 +1681,7 @@ export function useDataManager() {
     deletedRows,
     deletedLoading,
     deletedTruncated,
+    deletedNext,
     deletedError,
     restoringKey,
     restoreObject,

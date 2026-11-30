@@ -210,11 +210,32 @@ describe('object versions panel', () => {
     expect(content(root)).toContain('Delete marker')
   })
 
+  it('reads a long history in parts, older and newer by the markers the node handed back', async () => {
+    listObjectVersions.mockReset()
+    listObjectVersions
+      .mockResolvedValueOnce({ versions: [current], truncated: true, next: { keyMarker: 'a.txt', versionMarker: '01CURRENT000' } })
+      .mockResolvedValueOnce({ versions: [older], truncated: false, next: null })
+      .mockResolvedValueOnce({ versions: [current], truncated: true, next: { keyMarker: 'a.txt', versionMarker: '01CURRENT000' } })
+    const reload = defineComponent({ setup: () => () => h(panel, { active: true, bucket: 'reef', objectKey: 'a.txt', nodeId: null }) })
+    const { root: parts } = await mountApp(reload)
+    await flush()
+    expect(content(parts)).toContain('Versions, part 1')
+
+    await click(nodes(parts).find((node) => node.tag === 'button' && content(node).includes('Older versions'))!)
+    expect(listObjectVersions).toHaveBeenLastCalledWith('reef', 'a.txt', null, { keyMarker: 'a.txt', versionMarker: '01CURRENT000' })
+    expect(content(parts)).toContain('Versions, part 2')
+    expect(actions(parts)).not.toContain('Older versions')
+
+    await click(nodes(parts).find((node) => node.tag === 'button' && content(node).includes('Newer versions'))!)
+    expect(listObjectVersions).toHaveBeenLastCalledWith('reef', 'a.txt', null, {})
+    expect(content(parts)).toContain('Versions, part 1')
+  })
+
   it('lists the versions of a bucket on another node through that node', async () => {
     listObjectVersions.mockClear()
     const { root } = await render([current], 'node-b')
 
-    expect(listObjectVersions).toHaveBeenCalledWith('reef', 'a.txt', 'node-b')
+    expect(listObjectVersions).toHaveBeenCalledWith('reef', 'a.txt', 'node-b', {})
     expect(content(root)).not.toContain('served by another node')
     expect(content(root)).toContain('Current')
   })

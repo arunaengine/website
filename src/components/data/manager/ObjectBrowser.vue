@@ -192,6 +192,7 @@ const {
   loadDeleted,
   deletedLoading,
   deletedTruncated,
+  deletedNext,
   deletedError,
   restoringKey,
   restoreObject,
@@ -787,6 +788,7 @@ async function onDrop(event: DragEvent) {
         <p v-if="showDeleted && deletedTruncated" class="text-xs text-muted-foreground">
           Only the first deleted files of this folder are listed.
         </p>
+        <Button v-if="showDeleted && deletedNext && !deletedLoading" variant="outline" size="sm" @click="loadDeleted(true)">List more deleted files</Button>
       </div>
       <Notice v-if="deletedError" tone="warning">{{ deletedError }}</Notice>
       <Notice v-if="desktop && currentLinkedFolder" class="flex flex-wrap items-center gap-3" data-testid="linked-folder-note">
