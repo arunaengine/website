@@ -850,6 +850,26 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('locks the draft while it saves, so no edit is dropped by the save', async () => {
+    let answer: (value: unknown) => void = () => {}
+    createMetadata.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    await flush()
+
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(element(mounted.root, (node) => node.tag === 'fieldset').props.disabled).toBe(true)
+    await name(mounted.root, 'Typed while saving')
+    expect(content(mounted.root)).not.toContain('Typed while saving')
+    answer({ document_id: 'dataset-1' })
+    await flush()
+
+    expect(createMetadata.mock.calls[0][0].rocrate['@graph'].find((entity: Record<string, unknown>) => entity['@id'] === './')).toMatchObject({ name: 'Example dataset' })
+    expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-1' } })
+    mounted.app.unmount()
+  })
+
   it('hands a refused write to the drawer with its code', async () => {
     createMetadata.mockRejectedValue(new Api.ApiError(400, 'Bad request', 'Bad request', { error: 'Bad request' }))
     const mounted = await mountApp(DatasetEditorView)

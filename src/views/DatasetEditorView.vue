@@ -109,6 +109,8 @@ const STALE_SAVE = 'This dataset changed after you opened it. Nothing was saved.
 const staleSave = ref(false)
 const saveIssues = ref<WriteIssue[]>([])
 const submitting = ref(false)
+// The write itself runs: the draft is locked, so no edit lands after what was sent.
+const writing = ref(false)
 const versionMessage = ref('')
 
 // Unsaved work: the baseline is the draft as the page settled it, so a form
@@ -414,6 +416,7 @@ provideEditorBridge({
 
 // An entity created while a profile is picked starts with the rows its shape asks for.
 function update(next: CrateDraft) {
+  if (writing.value) return
   const profile = selectedProfile.value
   draft.value = profile ? seedNewEntities(draft.value, next, profile) : next
   if (!findEntity(next, selected.value)) selected.value = rootId(next)
@@ -473,6 +476,7 @@ function imported(next: CrateDraft) {
 
 // Edited JSON-LD replaces the draft as an import does, keeping the stored dataset it belongs to.
 function applyJson(next: unknown) {
+  if (writing.value) return
   imported({ ...fromRoCrate(next), documentId: draft.value.documentId })
   jsonChanged.value = false
   tab.value = 'editor'
@@ -720,6 +724,13 @@ async function makePublic() {
   }
 }
 
+// A change that reached the draft while it saved is not in the saved version: the page stays.
+function changedSince(source: typeof crate.value): boolean {
+  if (crate.value === source) return false
+  submitError.value = 'Saved, but the draft changed while it was saved. Those changes are not saved yet.'
+  return true
+}
+
 // The node validates the crate before every write; a rejected verdict stops
 // here and the panel shows what it found. A public draft with files not
 // everyone can read pauses for a choice unless it is saved anyway.
@@ -764,12 +775,14 @@ async function save(anyway = false) {
   }
   restrictedFiles.value = []
   publicUnchecked.value = false
+  writing.value = true
   try {
     const optional = message ? { message } : {}
     if (sourceMode === 'edit') {
       const expected = loadedRevision ? { expected_revision: loadedRevision } : {}
       await replaceMetadataRoCrate(targetId, { rocrate: source, public: isPublic, ...expected, ...optional })
       versionMessage.value = ''
+      if (changedSince(source)) return
       await leaveTo({ name: 'dataset', params: { id: targetId } })
       return
     }
@@ -782,6 +795,7 @@ async function save(anyway = false) {
       ...(storageLocation ? { storage_location: storageLocation } : {}),
     })
     versionMessage.value = ''
+    if (changedSince(source)) return
     await leaveTo({ name: 'dataset', params: { id: result.document_id } })
   } catch (error) {
     // An answer for a draft that was replaced by another load says nothing about this one.
@@ -794,6 +808,7 @@ async function save(anyway = false) {
     submitError.value = refused.length || stale ? null : apiErrorMessage(error)
   } finally {
     submitting.value = false
+    writing.value = false
   }
 }
 </script>
@@ -866,6 +881,8 @@ async function save(anyway = false) {
         <Notice tone="info">You may only read datasets of {{ groupName || 'this group' }}.</Notice>
       </div>
       <div class="@container">
+        <!-- Every field is locked while the draft is written, so no edit is dropped after the save. -->
+        <fieldset :disabled="writing" class="m-0 min-w-0 border-0 p-0">
         <div class="w-full px-4 sm:px-6 flex flex-col gap-4 py-6 @min-[60rem]:flex-row @min-[60rem]:items-start @min-[60rem]:gap-5">
           <EntityBrowser
             :draft="draft"
@@ -982,6 +999,7 @@ async function save(anyway = false) {
             />
           </div>
         </div>
+        </fieldset>
       </div>
 
       <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" @jump="open">
