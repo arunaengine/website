@@ -172,8 +172,15 @@ export function useUnifiedSearch(query: Ref<string>, config: UnifiedSearchConfig
     }
   }
 
+  // One row per object: name and metadata hits of every page meet by node, bucket and key.
+  const objectId = (hit: ObjectSearchHit) => `${hit.issuer_node_id}/${hit.bucket}/${hit.key}`
+  function withObjects(hits: readonly ObjectSearchHit[], base: readonly ObjectSearchHit[] = objects.value): ObjectSearchHit[] {
+    const seen = new Set(base.map(objectId))
+    return [...base, ...hits.filter((hit) => !seen.has(objectId(hit)) && Boolean(seen.add(objectId(hit))))]
+  }
+
   function applyObjects(response: { hits: ObjectSearchHit[]; next_cursor?: string | null; coverage: ObjectSearchCoverage }) {
-    objects.value = response.hits
+    objects.value = withObjects(response.hits, [])
     nameCursor = response.next_cursor ?? null
     nameCoverage.value = response.coverage
     syncObjectCursor()
@@ -187,9 +194,7 @@ export function useUnifiedSearch(query: Ref<string>, config: UnifiedSearchConfig
   function addMetadata(page: ObjectSearchResponse | 'failed' | null) {
     if (page === 'failed') metadataPartial.value = true
     if (!page || page === 'failed') return
-    const id = (hit: ObjectSearchHit) => `${hit.issuer_node_id}/${hit.bucket}/${hit.key}`
-    const seen = new Set(objects.value.map(id))
-    objects.value = [...objects.value, ...page.hits.filter((hit) => !seen.has(id(hit)))]
+    objects.value = withObjects(page.hits)
     metadataCursor = page.next_cursor ?? null
     metadataMore.value = Boolean(metadataCursor)
     if (!coverageComplete(page.coverage)) metadataPartial.value = true
@@ -203,11 +208,12 @@ export function useUnifiedSearch(query: Ref<string>, config: UnifiedSearchConfig
     while (current() && nameCursor) {
       const response = await searchObjects(term, { mode: objectMode.value, limit, cursor: nameCursor, signal })
       if (!current()) return
-      objects.value = [...objects.value, ...response.hits]
+      const before = objects.value.length
+      objects.value = withObjects(response.hits)
       nameCursor = response.next_cursor ?? null
       nameCoverage.value = response.coverage
       syncObjectCursor()
-      if (response.hits.length) return
+      if (objects.value.length > before) return
     }
   }
 
@@ -309,15 +315,16 @@ export function useUnifiedSearch(query: Ref<string>, config: UnifiedSearchConfig
           metadataCursor ? metadataPage(term, pageController.signal, metadataCursor) : null,
         ])
         if (mySeq !== seq || sectionController !== pageController) return
+        const before = objects.value.length
         if (response) {
-          objects.value = [...objects.value, ...response.hits]
+          objects.value = withObjects(response.hits)
           nameCursor = response.next_cursor ?? null
           nameCoverage.value = response.coverage
         }
         addMetadata(metadata)
         syncObjectCursor()
         objectError.value = null
-        if (response && !response.hits.length && !(metadata && metadata !== 'failed' && metadata.hits.length)) await followObjects(term, () => mySeq === seq && sectionController === pageController, pageController.signal)
+        if (response && objects.value.length === before) await followObjects(term, () => mySeq === seq && sectionController === pageController, pageController.signal)
         return
       }
       const response = await searchUnified(term, {

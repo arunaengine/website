@@ -226,6 +226,24 @@ describe('unified document coverage', () => {
     expect(search.objectCursor.value).toBeNull()
   })
 
+  it('shows a file once when a later name page repeats a metadata hit', async () => {
+    const coverage = { scope: 'realm', mode: 'distributed_best_effort', complete: true, truncated: false, partitions: [] }
+    const hit = (key: string, node = 'node-2') => ({ kind: 'object', issuer_node_id: node, group_id: 'group-a', bucket: 'ncbi-refseq', key })
+    mocks.searchObjects
+      .mockResolvedValueOnce({ hits: [hit('coli/a.fna'), hit('coli/a.fna')], next_cursor: 'n2', coverage })
+      .mockResolvedValueOnce({ hits: [hit('coli/b.fna'), hit('coli/c.fna'), hit('coli/c.fna', 'node-3')], next_cursor: null, coverage })
+    mocks.searchMetadata.mockResolvedValueOnce({ hits: [hit('coli/b.fna')], next_cursor: null, coverage })
+
+    const search = useUnifiedSearch(ref('Escherichia coli'), { types: [], includeObjects: true })
+    await vi.waitFor(() => expect(search.objectSearched.value).toBe(true))
+    expect(search.objects.value.map((object) => object.key)).toEqual(['coli/a.fna', 'coli/b.fna'])
+
+    await search.loadMore('objects')
+    expect(search.objects.value.map((object) => `${object.issuer_node_id}/${object.key}`)).toEqual([
+      'node-2/coli/a.fna', 'node-2/coli/b.fna', 'node-2/coli/c.fna', 'node-3/coli/c.fna',
+    ])
+  })
+
   it('counts a full answer with more pages as complete, and a partial metadata answer as partial', async () => {
     const paged = { scope: 'realm', mode: 'distributed_best_effort', complete: true, truncated: true, partitions: [] }
     const hit = (key: string) => ({ kind: 'object', issuer_node_id: 'node-2', group_id: 'group-a', bucket: 'ncbi-refseq', key })
