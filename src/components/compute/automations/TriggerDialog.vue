@@ -7,6 +7,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import type { AutomationTrigger, TriggerKind, Weekday } from '@/lib/api/automations'
+import type { StartField } from '@/lib/automations/starting'
 import { triggerProblem } from '@/lib/automations/plan'
 import { DAY_NAMES, DAYS, TRIGGER_LINES, TRIGGER_NAMES, triggerSummary } from '@/lib/automations/words'
 import { numberOf, ownZone, plainCopy, zoneOptions } from './fields'
@@ -27,6 +28,8 @@ const props = defineProps<{
   outside: boolean
   removable: boolean
   now: Date
+  /** What a start by hand asks for, from the `{{trigger.<key>}}` values of the steps. */
+  prompts?: readonly StartField[]
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
@@ -64,6 +67,7 @@ const missing = computed(() => {
 })
 const sentence = computed(() => (problem.value ? 'Fill in the fields to see the sentence.' : `${triggerSummary(draft.value, props.now, { workflow: (id) => props.workflows.find((entry) => entry.id === id)?.name })}.`))
 const workflowOptions = computed(() => [{ value: '', label: 'Choose a workflow' }, ...props.workflows.map((entry) => ({ value: entry.id, label: entry.name }))])
+const NO_PROMPTS = "No {{trigger.*}} inputs yet. Bind inputs to 'Ask when started' in a step to create launch prompts."
 const REPEATS = [{ value: 'day', label: 'Every day' }, { value: 'week', label: 'On chosen days' }, { value: 'hours', label: 'Every so many hours' }]
 const RESULTS = [{ value: '', label: 'Completed or failed' }, { value: 'succeeded', label: 'Completed' }, { value: 'failed', label: 'Failed' }]
 
@@ -110,6 +114,18 @@ const takesOutside = computed(() => props.kind === 'run_finished' || props.kind 
   >
     <fieldset :disabled="!editable" class="space-y-4">
       <p v-if="draft.kind === 'manual'" class="text-xs text-muted-foreground">You start it with the Run button. A script can start it through the API too.</p>
+      <div v-if="draft.kind === 'manual'" class="space-y-1 text-xs" data-prompts>
+        <template v-if="prompts?.length">
+          <p class="font-medium text-foreground">Asked when started</p>
+          <ul class="divide-y divide-border rounded-md border border-border">
+            <li v-for="field in prompts" :key="field.key" class="flex flex-wrap gap-x-2 px-3 py-1.5">
+              <span class="font-mono text-foreground">{{ field.key }}</span>
+              <span class="text-muted-foreground">for {{ field.input }} of the step {{ field.stage }}</span>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="text-muted-foreground">{{ NO_PROMPTS }}</p>
+      </div>
 
       <div v-else-if="draft.kind === 'data_uploaded'" class="grid gap-3 sm:grid-cols-2">
         <BucketField label="Bucket" :model-value="draft.bucket" :node-id="nodeOf(draft.bucket)" :group-id="groupId" :disabled="!editable" @update:model-value="(value: string) => patch({ bucket: value })" @choose="(choice) => emit('bucket', choice)" />

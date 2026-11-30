@@ -61,7 +61,7 @@ import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/
 import { featureText, refusalText } from '@/lib/automations/refusals'
 import { STUDIO_PAGE } from '@/lib/assistant/prompt'
 import type { Access, Features } from '@/lib/automations/rights'
-import { runLead } from '@/lib/automations/starting'
+import { runLead, startFields } from '@/lib/automations/starting'
 import { pauseText, waitingFor, workflowState } from '@/lib/automations/states'
 import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
@@ -269,6 +269,12 @@ watch(triggerForm, (form) => { if (form) formOpen.value = 'trigger' })
 watch(conditionForm, (form) => { if (form) formOpen.value = 'condition' })
 watch(stageForm, (form) => { if (form) formOpen.value = 'stage' })
 const plan = computed(() => studio.plan.value)
+// What a start by hand asks for: each `{{trigger.<key>}}` of the steps, the own tools' step included.
+const prompts = computed(() => {
+  const own = plan.value.own
+  const ownRun = { name: own.name, needs: [], when: own.when, kind: 'run' as const, workflow_id: '', version: 0, values_json: own.values_json }
+  return startFields({ triggers: plan.value.triggers, stages: [...(studio.hasTools.value ? [ownRun] : []), ...plan.value.stages] })
+})
 const firstBucket = computed(() => choices.bucketNames.value[0] ?? '')
 // A saved bucket past the first page is looked up by name, so its folder's path names its node.
 const planBuckets = computed(() => [...new Set([
@@ -915,6 +921,7 @@ const runTarget = computed(() => {
       :outside="plan.outside"
       :removable="plan.triggers.length > 1"
       :now="now"
+      :prompts="prompts"
       @update:open="(open: boolean) => { if (!open) formOpen = null }"
       @apply="applyTrigger"
       @remove="removeTrigger"
@@ -943,6 +950,7 @@ const runTarget = computed(() => {
       :node-of="choices.nodeOf"
       @bucket="choices.remember"
       :workflows="workflowChoices"
+      :own-inputs="studio.model.value.inputs"
       @update:open="(open: boolean) => { if (!open) formOpen = null }"
       @apply="applyStage"
       @apply-own="applyOwn"
