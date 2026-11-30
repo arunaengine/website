@@ -83,7 +83,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
     h('button', { onClick: () => emit('add', { kind: 'file', url: 's3://source/input.txt', name: 'input.txt' }) }, `Pick input into ${props.destination}`),
     h('button', { onClick: () => emit('update:copy', true) }, `Copy instead (${props.copy ? 'on' : 'off'})`),
   ]) })
-  const importer = defineComponent({ props: ['open', 'prefix'], setup: (props) => () => props.open ? h('p', `Import into ${props.prefix}`) : null })
+  const importer = defineComponent({ props: ['open', 'prefix', 'existingKeys'], setup: (props) => () => props.open ? h('p', `Import into ${props.prefix} beside ${[...(props.existingKeys ?? [])].join(',')}`) : null })
   const copyDialog = defineComponent({ props: ['open', 'source', 'count'], emits: ['copy'], setup: (props, { emit }) => () => props.open
     ? h('button', { onClick: () => emit('copy', { bucket: 'dest', prefix: 'out/', nodeId: options.copyNode ?? null }) }, `Copy ${props.count} of ${props.source} to dest`)
     : null })
@@ -440,7 +440,7 @@ describe('kernel file tree', () => {
   })
 
   it('stages into the folder of the row menu and reports failures only', async () => {
-    const { root, app, addSessionInputs } = await render()
+    const { root, app, addSessionInputs, s3 } = await render()
     await expand(root, 'data')
     await expand(root, 'sub')
     await click(await rowItem(root, 'sub', 'Add files from buckets'))
@@ -457,8 +457,14 @@ describe('kernel file tree', () => {
     expect(content(root)).not.toContain('are now in')
     expect(listScratch.mock.calls.map((call) => call[1])).toEqual(expect.arrayContaining(['', 'data', 'data/sub']))
     expect(() => menuButton(root, 'tmp')).toThrow()
+    s3.listObjects
+      .mockResolvedValueOnce({ objects: [{ key: 'data/sub/a.csv' }], nextToken: 't2' })
+      .mockResolvedValueOnce({ objects: [{ key: 'data/sub/z.csv' }] })
     await click(await rowItem(root, 'sub', 'Import from a data source'))
-    expect(content(root)).toContain('Import into data/sub/')
+    await flush()
+    // A file on the folder's second page counts as there, so the import warns before it overwrites it.
+    expect(content(root)).toContain('Import into data/sub/ beside data/sub/a.csv,data/sub/z.csv')
+    expect(s3.listObjects).toHaveBeenLastCalledWith('workspace', 'data/sub/', 't2')
     app.unmount()
   })
 

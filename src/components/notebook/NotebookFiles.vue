@@ -517,14 +517,20 @@ async function moveAll(list: TreeRow[], folder: string) {
   record('info', moved === list.length ? `Moved ${moved} items to ${shortPath(folder)}/.` : `Moved ${moved} of ${list.length} items to ${shortPath(folder)}/.`)
 }
 
-/** Keys under the import target, so the import warns before it overwrites one. */
+/** Keys under the import target on every page, so the import warns before it overwrites one. */
 async function loadDataKeys() {
   if (!bucket.value) return
   const active = current()
   try {
-    const page = await s3.listObjects(bucket.value, prefixOf(target.value))
-    if (!active()) return
-    dataKeys.value = new Set(page.objects.map((object) => object.key))
+    const keys = new Set<string>()
+    let token: string | undefined
+    do {
+      const page = await s3.listObjects(bucket.value, prefixOf(target.value), token)
+      if (!active()) return
+      for (const object of page.objects) keys.add(object.key)
+      token = page.nextToken && page.nextToken !== token ? page.nextToken : undefined
+    } while (token)
+    dataKeys.value = keys
   } catch {
     if (!active()) return
     dataKeys.value = new Set()
