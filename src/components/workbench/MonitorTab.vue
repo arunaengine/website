@@ -106,7 +106,7 @@ watch(settled, async (ready) => {
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
     <section aria-labelledby="monitor-overview">
       <SectionHeading id="monitor-overview" title="Overview" :icon="Gauge" class="!mb-2" />
-      <p v-if="shown.tes.value" class="mb-4 text-[13px] text-muted-foreground">Workflow runs are those of {{ groupName || 'the group' }}. Tool runs and notebook sessions are only your own.</p>
+      <p v-if="shown.tes.value" class="mb-4 text-[13px] text-muted-foreground"><template v-if="shown.workflows.value">Workflow runs are those of {{ groupName || 'the group' }}. </template>Tool runs and notebook sessions are only your own.</p>
       <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <OverviewCell
           v-if="shown.runs.value"
