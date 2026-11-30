@@ -4,13 +4,16 @@ import BucketRow from '@/components/data/BucketRow.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { MIN_CHARS, useBucketSearch } from '@/composables/useBucketSearch'
+import { MIN_CHARS } from '@/composables/useBucketSearch'
+import { useAruna } from '@/composables/useAruna'
+import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useBucketShortcuts } from '@/composables/useBucketShortcuts'
 import { syncBucketKey } from '@/lib/sync'
 import { isHiddenBucket } from '@/lib/workspaces'
 import type { BucketSearchHit } from '@/lib/api'
-import type { ListedBucket } from '@/lib/distribution'
+import { mergeSets, type ListedBucket } from '@/lib/distribution'
+import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, useId, watch } from 'vue'
 import { AlertTriangle, ArrowLeftRight, Search, X } from '@lucide/vue'
 
@@ -74,21 +77,42 @@ watch(
   },
 )
 
-const { hits, raw, nodesQueried, nodesFailed, searching, searched, error } = useBucketSearch(query)
+// The nodes answer one page per cursor; a page the filters below leave empty is passed over.
+const { searchBuckets } = useAruna()
+const nodesQueried = ref(0)
+const keep = (hit: BucketSearchHit) => {
+  if (isHiddenBucket(hit.bucket)) return false
+  // A device's buckets are its owner's, not a place to pick from.
+  if (!isTarget(hit.node_id)) return false
+  if (props.filterNodeId && hit.node_id !== props.filterNodeId) return false
+  if (props.excludeLocalBucket === hit.bucket && isLocalNode(hit.node_id)) return false
+  return true
+}
+const picker = useRemotePicker<BucketSearchHit>({
+  fetchPage: async (term, cursor, signal) => {
+    const answer = await searchBuckets(term, { cursor: cursor ?? undefined, signal })
+    nodesQueried.value = answer.nodes_queried
+    return { items: answer.hits.filter(keep), next: answer.next_cursor ?? null, failed: answer.nodes_failed }
+  },
+  key: (hit) => `${hit.node_id}/${hit.bucket}`,
+  minLength: MIN_CHARS,
+})
+const searchSoon = useDebounceFn((term: string) => (term === query.value.trim() ? picker.search(term) : undefined), 250)
+watch([query, () => props.filterNodeId, () => props.excludeLocalBucket], () => {
+  picker.reset()
+  void searchSoon(query.value.trim())
+}, { immediate: true })
+const searching = computed(() => picker.state.value === 'loading' || (active.value && picker.state.value === 'idle'))
+const searched = computed(() => picker.state.value === 'ready')
+const error = computed(() => picker.error.value)
+const nodesFailed = computed(() => picker.failed.value)
 
 const active = computed(() => query.value.trim().length >= MIN_CHARS)
 const partial = computed(() => nodesFailed.value > 0)
 
 // One node's buckets are its own hits; otherwise a distributed bucket is one row.
 const visibleHits = computed<ListedBucket[]>(() =>
-  (props.filterNodeId ? raw.value.map((hit) => ({ ...hit, nodes: [hit.node_id] })) : hits.value).filter((hit) => {
-    if (isHiddenBucket(hit.bucket)) return false
-    // A device's buckets are its owner's, not a place to pick from.
-    if (!isTarget(hit.node_id)) return false
-    if (props.filterNodeId && hit.node_id !== props.filterNodeId) return false
-    if (props.excludeLocalBucket === hit.bucket && isLocalNode(hit.node_id)) return false
-    return true
-  }),
+  props.filterNodeId ? picker.items.value.map((hit) => ({ ...hit, nodes: [hit.node_id] })) : mergeSets(picker.items.value, isLocalNode),
 )
 
 // Dropdown state: opens on focus/typing, closes on blur (deferred so
@@ -136,9 +160,7 @@ watch(
 
 function clear() {
   query.value = ''
-  raw.value = []
-  searched.value = false
-  error.value = null
+  picker.reset()
 }
 
 function pick(hit: BucketSearchHit) {
@@ -250,6 +272,11 @@ function pinNodeId(hit: BucketSearchHit): string | null {
       </p>
 
       <Spinner v-else show-label label="Searching buckets…" class="px-2.5 py-2" />
+      <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 border-t border-border px-2.5 py-1.5 text-xs text-muted-foreground">
+        <span>Page {{ picker.page.value }}</span>
+        <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!picker.hasPrevious.value || searching" @mousedown.prevent @click="picker.previousPage()">Previous</Button>
+        <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!picker.hasNext.value || searching" @mousedown.prevent @click="picker.nextPage()">Next</Button>
+      </div>
     </div>
   </div>
 </template>
