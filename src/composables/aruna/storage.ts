@@ -257,9 +257,9 @@ export async function getBlobLocations(
 
 // Asks one node to fetch a copy. Answered 202: the copy is queued, not stored
 // yet. Needs WRITE on the object, or on the bucket when `path` is omitted.
-export async function replicateBlob(input: ReplicateBlobRequest): Promise<ReplicateBlobResponse> {
+export async function replicateBlob(input: ReplicateBlobRequest, nodeId?: string | null): Promise<ReplicateBlobResponse> {
   return request<ReplicateBlobResponse>('/data/blobs/replicate', {
     method: 'POST',
     body: JSON.stringify(input),
-  })
+  }, nodeId)
 }

@@ -8,7 +8,6 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
-import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -30,7 +29,7 @@ const props = defineProps<{
   objectKey: string
   /** The version to ask about; omitted asks about the current one. */
   versionId?: string | null
-  /** Node hosting the bucket; only the connected node can answer. */
+  /** Node hosting the bucket; that node answers for its objects. */
   nodeId?: string | null
   groupId: string | null
 }>()
@@ -43,7 +42,6 @@ const loading = ref(false)
 const loadError = ref<string | null>(null)
 const missing = ref(false)
 
-const remote = computed(() => Boolean(props.nodeId))
 
 // A copy on the group's own storage sits on machines the node does not run, so
 // it cannot vouch for it. Saying that plainly is the point of this panel.
@@ -70,7 +68,7 @@ async function load() {
   loadError.value = null
   missing.value = false
   try {
-    const response = await getBlobLocations(props.bucket, props.objectKey, props.versionId ?? undefined)
+    const response = await getBlobLocations(props.bucket, props.objectKey, props.versionId ?? undefined, props.nodeId)
     if (seq !== loadSeq) return
     summary.value = response
   } catch (err) {
@@ -86,9 +84,9 @@ async function load() {
 }
 
 watch(
-  () => [props.active, props.bucket, props.objectKey, props.versionId],
+  () => [props.active, props.bucket, props.objectKey, props.versionId, props.nodeId],
   () => {
-    if (props.active && !remote.value) void load()
+    if (props.active) void load()
     else summary.value = null
   },
   { immediate: true },
@@ -135,7 +133,7 @@ const replicaPlaintext = ref(false)
 const sourceEncrypted = useEncryptedSource(
   computed(() => props.bucket),
   apiBaseUrl,
-  computed(() => props.active && !remote.value),
+  computed(() => props.active && !props.nodeId),
 )
 
 const covered = computed(
@@ -163,7 +161,7 @@ async function replicate() {
       version_id: summary.value?.version_id,
       node_id: replicaTarget.value,
       ...(unencrypted ? { plaintext: true } : {}),
-    })
+    }, props.nodeId)
     replicateNote.value = `A copy was queued for ${realmNodes.displayName(replicaTarget.value)}. It is stored once that node reports it below.`
     replicaTarget.value = ''
     replicaPlaintext.value = false
@@ -184,14 +182,6 @@ async function replicate() {
 
 <template>
   <div class="space-y-3">
-    <RefusalNote
-      v-if="remote"
-      tone="warning"
-      message="This bucket is served by another node.
-Only the node that holds a file can say where its copies are; open the bucket on that node."
-    />
-
-    <template v-else>
       <Skeleton v-if="loading && !summary" class="h-24" />
       <EmptyState
         v-else-if="missing"
@@ -346,6 +336,5 @@ Only the node that holds a file can say where its copies are; open the bucket on
           <RefreshButton :busy="loading" @click="load" />
         </div>
       </template>
-    </template>
   </div>
 </template>

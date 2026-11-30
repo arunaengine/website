@@ -86,15 +86,14 @@ describe('policy column', () => {
     expect(text).not.toContain('Realm')
   })
 
-  it('does not answer for a bucket hosted on another node', async () => {
+  it('asks the node that holds a bucket on another node', async () => {
     getBucketPlacement.mockClear()
     getObjectPlacement.mockClear()
 
-    const text = await render({ nodeId: 'node-far' })
+    await render({ nodeId: 'node-far' })
 
-    expect(text).toContain('This bucket is hosted on another node.')
-    expect(getBucketPlacement).not.toHaveBeenCalled()
-    expect(getObjectPlacement).not.toHaveBeenCalled()
+    expect(getBucketPlacement).toHaveBeenCalledWith('reef-survey', 'node-far')
+    expect(getObjectPlacement).toHaveBeenCalledWith('reef-survey', expect.any(String), 'node-far')
   })
 
   it('prefers the set the file itself carries over the bucket default', async () => {

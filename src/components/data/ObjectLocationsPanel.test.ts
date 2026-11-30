@@ -184,7 +184,17 @@ describe('object locations panel', () => {
       version_id: '01J0000000000000000000VERS',
       node_id: 'node-b',
       plaintext: true,
-    })
+    }, null)
+  })
+
+  it('asks the node that holds a bucket on another node for its copies', async () => {
+    getBlobLocations.mockResolvedValue({ bucket: 'reef-survey', key: 'raw/reads.fastq', version_id: '01J0000000000000000000VERS', copies: [copy({ node_id: 'node-3' })], complete: true, limits: [] })
+    const { root } = await mountApp(panel, { props: { active: true, bucket: 'reef-survey', objectKey: 'raw/reads.fastq', versionId: null, nodeId: 'node-3', groupId: 'g-1' } })
+    await flush()
+
+    expect(getBlobLocations).toHaveBeenLastCalledWith('reef-survey', 'raw/reads.fastq', undefined, 'node-3')
+    expect(content(root)).toContain('1 copy stored')
+    expect(content(root)).not.toContain('served by another node')
   })
 
   it('offers no device as a place for a copy', async () => {

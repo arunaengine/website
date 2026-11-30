@@ -31,16 +31,11 @@ async function load() {
   const request = ++sequence
   policies.value = null
   ownSet.value = false
-  // A bucket on another node is a different bucket here, so this node's answer
-  // for the same name would describe the wrong thing.
-  if (props.nodeId) {
-    state.value = 'unknown'
-    return
-  }
   state.value = 'loading'
+  // The node that holds the bucket answers; another node's bucket of that name is another bucket.
   const [fallback, own] = await Promise.all([
-    getBucketPlacement(props.bucket).then((placement) => placement.policies).catch(() => null),
-    getObjectPlacement(props.bucket, props.objectKey).then((head) => head.policies).catch(() => null),
+    getBucketPlacement(props.bucket, props.nodeId).then((placement) => placement.policies).catch(() => null),
+    getObjectPlacement(props.bucket, props.objectKey, props.nodeId).then((head) => head.policies).catch(() => null),
   ])
   if (request !== sequence) return
   if (own) {
@@ -73,9 +68,7 @@ function label(policy: PolicyRefBody): string {
 
     <Skeleton v-if="state === 'loading'" class="h-4 w-32" />
     <p v-else-if="state === 'unknown'" class="text-xs text-muted-foreground">
-      Unknown here.
-      <span v-if="props.nodeId">This bucket is hosted on another node.</span>
-      <span v-else>This node did not say.</span>
+      Unknown. The node that holds this bucket did not say.
     </p>
     <template v-else-if="policies?.length">
       <ul class="space-y-1">

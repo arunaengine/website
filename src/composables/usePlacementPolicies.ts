@@ -169,10 +169,11 @@ async function getBucketPlacement(bucket: string, nodeId?: string | null): Promi
   return stored
 }
 
-async function getObjectPlacement(bucket: string, key: string): Promise<ObjectPlacementView> {
+async function getObjectPlacement(bucket: string, key: string, nodeId?: string | null): Promise<ObjectPlacementView> {
   const stored = await request<ObjectPlacementView>(
     `/data/buckets/${encodeURIComponent(bucket)}/placement/objects`,
     { query: { key } },
+    nodeId,
   )
   rememberRefs(stored.policies)
   return stored
