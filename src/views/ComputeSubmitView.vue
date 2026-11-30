@@ -67,6 +67,8 @@ const store = useCustomRun({
   dataView,
   realmName: computed(() => realm.value.shortName),
   databases: useDatabases(),
+  listBucketObjects,
+  realmId: computed(() => nodeInfo.value?.node.realm_id),
 })
 const {
   groupId,

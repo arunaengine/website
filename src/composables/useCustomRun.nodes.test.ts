@@ -188,3 +188,65 @@ describe('the group of a new run', () => {
     scope.stop()
   })
 })
+
+describe('the Bakta template database', () => {
+  const V1 = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
+  const row = (bucket: string, nodeId: string) => ({ bucket, title: null, target: { kind: 'ordinary', node_id: nodeId, bucket } })
+  const start = (rows: unknown[]) => {
+    const ensureSession = vi.fn(async () => {})
+    const listBucketObjects = vi.fn(async () => ({ bucket: 'bakta-database', objects: [{ key: 'db/bakta.db', version_id: V1 }], prefixes: [], next_cursor: null }))
+    const scope = effectScope()
+    const store = scope.run(() =>
+      createCustomRun({
+        runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm'), compute: ref(null) } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), ensureSession } as never,
+        myGroups: ref([]) as never,
+        currentUser: ref({ id: 'user-1' }) as never,
+        searchBuckets: (async () => ({ hits: [], nodes_failed: 0, next_cursor: null })) as never,
+        isTarget: () => true,
+        isLocalNode: (id) => id === 'node-1',
+        nodes: computed(() => []),
+        getTask: (async () => ({})) as never,
+        dataView: ref('tree') as never,
+        realmName: computed(() => 'Realm'),
+        databases: { rows: ref(rows), state: ref('ready'), ensure: vi.fn() } as never,
+        listBucketObjects: listBucketObjects as never,
+        realmId: computed(() => 'realm'),
+      }),
+    )!
+    store.groupId.value = 'g1'
+    store.applyTemplate('bakta')
+    return { store, scope, ensureSession, listBucketObjects }
+  }
+
+  it('pins each file of the one database on another node at its version there', async () => {
+    const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2')])
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(1))
+
+    expect(listBucketObjects).toHaveBeenCalledWith('bakta-database', expect.objectContaining({ prefix: '' }), 'node-2')
+    const [entry] = store.inputs.value
+    expect(entry).toMatchObject({ kind: 'file', path: '/work/in/db/db/bakta.db' })
+    expect(entry?.kind === 'file' && entry.url).toContain(':node-2:s3/bakta-database/db/bakta.db@')
+    expect(store.problems.value.some((problem) => problem.text.includes('/work/in/db/'))).toBe(false)
+    scope.stop()
+  })
+
+  it('prefers the database of this node as one folder input', async () => {
+    const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2'), row('bakta-local', 'node-1')])
+    await nextTick()
+
+    expect(store.inputs.value).toEqual([expect.objectContaining({ kind: 'folder', bucket: 'bakta-local', basePath: '/work/in/db/', directory: true })])
+    expect(listBucketObjects).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('binds none of several databases on other nodes', async () => {
+    const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2'), row('bakta-database', 'node-3')])
+    await nextTick()
+
+    expect(store.inputs.value).toEqual([])
+    expect(listBucketObjects).not.toHaveBeenCalled()
+    expect(store.problems.value.some((problem) => problem.text === 'Add an input for /work/in/db/')).toBe(true)
+    scope.stop()
+  })
+})

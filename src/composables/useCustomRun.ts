@@ -23,6 +23,7 @@ import {
   parseS3Url,
   answerEntries,
   nativeInput,
+  pickedEntries,
   badReference,
   atOrBelow,
   resultsKey,
@@ -93,6 +94,9 @@ export interface CustomRunDeps {
   realmName: ComputedRef<string>
   /** The realm's databases; results never default to one. */
   databases?: Pick<ReturnType<typeof useDatabases>, 'rows' | 'state' | 'ensure'>
+  /** Lists a database of another node, so the Bakta template can pin its files. */
+  listBucketObjects?: ReturnType<typeof useAruna>['listBucketObjects']
+  realmId?: ComputedRef<string | undefined>
 }
 
 export const U32_MAX = 4_294_967_295
@@ -1133,22 +1137,47 @@ function createStore(deps: CustomRunDeps) {
     bindBaktaDatabase()
   }
 
-  // The Bakta template takes the one Bakta database this node holds as /work/in/db/, once the
-  // databases are read. A pick, a removal or a changed command of the user stays as it is.
+  // The Bakta template takes the Bakta database as /work/in/db/, once the databases are read: the
+  // one on this node, else the one in the realm. A pick, a removal or a changed command stays.
   let baktaDatabasePending = false
+  const baktaFree = () => commandLine.value.includes(BAKTA_DB_PATH) && !inputs.value.some((entry) => atOrBelow(entry, BAKTA_DB_PATH.replace(/\/$/, '')))
   function bindBaktaDatabase() {
     const databases = deps.databases
     if (!baktaDatabasePending || !databases) return
     if (databases.state.value === 'failed') baktaDatabasePending = false
     if (databases.state.value !== 'ready') return
     baktaDatabasePending = false
-    if (!commandLine.value.includes(BAKTA_DB_PATH) || inputs.value.some((entry) => atOrBelow(entry, BAKTA_DB_PATH.replace(/\/$/, '')))) return
-    const matches = databases.rows.value.filter((row) =>
-      row.target.kind === 'ordinary' && deps.isLocalNode(row.target.node_id) && /bakta/i.test(`${row.bucket} ${row.title ?? ''}`),
-    )
-    if (matches.length !== 1) return
-    const bucket = matches[0].bucket
-    addInputEntry({ kind: 'folder', bucket, prefix: '', name: bucket, basePath: BAKTA_DB_PATH, files: [], directory: true })
+    if (!baktaFree()) return
+    const matches = databases.rows.value.filter((row) => row.target.kind === 'ordinary' && /bakta/i.test(`${row.bucket} ${row.title ?? ''}`))
+    const local = matches.filter((row) => row.target.kind === 'ordinary' && deps.isLocalNode(row.target.node_id))
+    const match = local.length === 1 ? local[0] : matches.length === 1 ? matches[0] : null
+    if (match?.target.kind !== 'ordinary') return
+    const bucket = match.bucket
+    if (deps.isLocalNode(match.target.node_id)) {
+      addInputEntry({ kind: 'folder', bucket, prefix: '', name: bucket, basePath: BAKTA_DB_PATH, files: [], directory: true })
+    } else {
+      void bindRemoteDatabase(bucket, match.target.node_id)
+    }
+  }
+  // A folder input names a bucket of the submitting node, so the files of another node's database
+  // are each pinned to their version there, as the input picker does.
+  async function bindRemoteDatabase(bucket: string, nodeId: string) {
+    const realmId = deps.realmId?.value
+    if (!deps.listBucketObjects || !realmId) return
+    const files: Array<{ key: string; versionId: string }> = []
+    try {
+      let cursor: string | undefined
+      do {
+        const page = await deps.listBucketObjects(bucket, { prefix: '', cursor, limit: 1000 }, nodeId)
+        files.push(...page.objects.map((item) => ({ key: item.key, versionId: item.version_id })))
+        cursor = page.next_cursor ?? undefined
+      } while (cursor)
+    } catch {
+      return
+    }
+    if (!files.length || !baktaFree()) return
+    const entries = pickedEntries({ realmId, nodeId, bucket, local: false }, [], [{ prefix: '', name: bucket, files }], '/')
+    for (const entry of answerEntries(BAKTA_DB_PATH.replace(/\/$/, ''), entries)) addInputEntry(entry)
   }
   watch(() => deps.databases?.state.value, bindBaktaDatabase)
 
