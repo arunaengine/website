@@ -59,6 +59,11 @@ const revokeDeviceCredential = vi.fn(async () => undefined)
 const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(defineComponent({
+    props: { open: Boolean, title: String },
+    emits: ['confirm'],
+    setup: (props, { emit }) => () => (props.open ? h('div', [props.title, h('button', { onClick: () => emit('confirm') }, 'Confirm revoke')]) : null),
+  })),
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefusalNote.vue': moduleDefault(NoteStub),
   '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
@@ -153,7 +158,11 @@ describe('S3SessionsPanel', () => {
 
     expect(text).toMatch(/LONG1\s*Genomics\s*Giessen main\s*Key/)
     expect(text).toMatch(/AK1\s*Genomics\s*Giessen main\s*Temporary/)
+    // A long-lived key is revoked only once the confirmation is accepted.
     await click(button(root, 'Revoke'))
+    expect(aruna.revokeS3Credential).not.toHaveBeenCalled()
+    expect(content(root)).toContain('Revoke the key LONG1')
+    await click(button(root, 'Confirm revoke'))
     expect(aruna.revokeS3Credential).toHaveBeenCalledWith('LONG1')
   })
 
@@ -200,6 +209,7 @@ describe('S3SessionsPanel', () => {
     expect(content(root)).toMatch(/FAR1\s*Genomics\s*Marburg storage\s*Key/)
     expect(content(root)).toContain('Frankfurt compute did not answer. Your keys there are unknown.')
     await click(button(root, 'Revoke'))
+    await click(button(root, 'Confirm revoke'))
     expect(revokeDeviceCredential).toHaveBeenCalledWith('FAR1', OTHER.client)
     expect(aruna.revokeS3Credential).not.toHaveBeenCalled()
     expect(reload).toHaveBeenCalledWith('n2')

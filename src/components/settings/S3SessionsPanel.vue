@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
@@ -141,6 +142,19 @@ const rowKey = (row: KeyRow) => `${row.node.nodeId}/${row.kind}/${row.id}`
 
 const expired = (iso: string | null) => Boolean(iso) && new Date(iso!).getTime() <= Date.now()
 
+// A long-lived key stops every tool that uses it, so its revoke asks first.
+const confirming = ref<KeyRow | null>(null)
+function askRevoke(row: KeyRow) {
+  if (row.kind === 'Key') confirming.value = row
+  else void revoke(row)
+}
+async function confirmRevoke() {
+  const row = confirming.value
+  if (!row) return
+  await revoke(row)
+  if (confirming.value === row && !error.value) confirming.value = null
+}
+
 // A key is revoked on the node that made it.
 async function revoke(row: KeyRow) {
   const key = rowKey(row)
@@ -222,7 +236,7 @@ async function revoke(row: KeyRow) {
                   size="sm"
                   class="text-destructive hover:text-destructive"
                   :disabled="busyIds.includes(rowKey(row))"
-                  @click="revoke(row)"
+                  @click="askRevoke(row)"
                 ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
               </td>
             </tr>
@@ -238,5 +252,15 @@ async function revoke(row: KeyRow) {
     </template>
     </div>
     <CreateCredentialDialog v-if="keys" v-model:open="createOpen" />
+    <ConfirmDialog
+      :open="Boolean(confirming)"
+      :title="`Revoke the key ${confirming ? truncateMiddle(confirming.id, 6, 4) : ''}`"
+      description="Every tool that uses this key loses access at once. A revoked key cannot be used again."
+      confirm-label="Revoke"
+      :busy="Boolean(confirming && busyIds.includes(rowKey(confirming)))"
+      :error="error"
+      @update:open="(open: boolean) => { if (!open) confirming = null }"
+      @confirm="confirmRevoke"
+    />
   </section>
 </template>
