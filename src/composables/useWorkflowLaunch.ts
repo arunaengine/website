@@ -6,6 +6,7 @@ import { nodeClientReady } from '@/composables/aruna/state'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { useAruna } from '@/composables/useAruna'
 import { useRunTarget } from '@/composables/useRunTarget'
+import { readDefaults, rememberDefaults } from '@/composables/useInputDefaults'
 import { ApiError, failureText, type ApiClientOptions } from '@/lib/api'
 import {
   getWorkflow,
@@ -237,6 +238,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       gone.value = []
       unchecked.value = []
       applyHandoff(document, epoch)
+      if (!run) applyRemembered(document)
       if (run && !picked.runGone) {
         const taken = applyRun(run, true)
         if (run.output?.bucket) chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: run.output.node_id ?? null })
@@ -357,6 +359,32 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   }
 
   // ── Values and data ────────────────────────────────────────────────────────
+
+  // ── Remembered inputs ──────────────────────────────────────────────────────
+
+  /** The user asked to keep this launch's data inputs as defaults for the workflow. */
+  const rememberInputs = ref(false)
+  const rememberedName = (pointer: string) => `workflow:${options.workflowId.value}:${pointer}`
+  /** Fills each data field nothing filled yet with the inputs remembered for it. */
+  function applyRemembered(document: Schema) {
+    const remembered = readDefaults(options.groupId.value)
+    for (const field of leafFields(buildForm(document, values.value)).filter((entry) => PATH_KINDS.has(entry.kind))) {
+      const stored = remembered[rememberedName(field.pointer)] as { value?: unknown; pins?: unknown } | undefined
+      if (!stored || stored.value === undefined || !stored.pins || bindings.value[field.pointer]) continue
+      if (!isEmpty(valueAt(values.value, field.pointer)) && JSON.stringify(valueAt(values.value, field.pointer)) !== JSON.stringify(field.default)) continue
+      bindings.value = { ...bindings.value, [field.pointer]: stored.pins as PinnedInput | PinnedInput[] }
+      setField(field.pointer, stored.value)
+    }
+  }
+  function saveRemembered() {
+    if (!rememberInputs.value || !form.value) return
+    const next: Record<string, unknown> = {}
+    for (const field of leafFields(form.value).filter((entry) => PATH_KINDS.has(entry.kind))) {
+      const pins = bindings.value[field.pointer]
+      if (pins) next[rememberedName(field.pointer)] = { value: valueAt(values.value, field.pointer), pins }
+    }
+    rememberDefaults(options.groupId.value, next)
+  }
 
   /** Places the handed-over picks on this schema's fields; a handoff of another session is dropped. */
   function applyHandoff(document: Schema, epoch: number) {
@@ -544,6 +572,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       submitError.value = 'Realm data needs an exact version for a run on this computer.'
       return null
     }
+    saveRemembered()
     const text = JSON.stringify({ body, local })
     if (sent?.text !== text) sent = { text, key: newKey() }
     const key = sent.key
@@ -602,6 +631,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     bindings,
     bind,
     bindSheet,
+    rememberInputs,
     sheetOffer,
     unmatched,
     primaryInput,

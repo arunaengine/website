@@ -14,8 +14,10 @@ const runTarget = (() => {
 })()
 
 vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, myGroups: ref([{ id: 'g1', name: 'Lab one' }]) }) }))
-vi.mock('@/composables/aruna/state', () => ({
+vi.mock('@/composables/aruna/state', async () => ({
   nodeClientReady: vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' })),
+  apiBaseUrl: (await import('vue')).ref('https://a.test/api/v1'),
+  userInfo: (await import('vue')).ref({ user: { user_id: 'lena' } }),
 }))
 vi.mock('@/composables/useRunTarget', () => ({ useRunTarget: () => runTarget }))
 vi.mock('@/composables/aruna/storage', () => ({ listBucketObjects: vi.fn() }))
@@ -193,6 +195,40 @@ const earlierRun = (patch: Record<string, unknown> = {}) => ({
   output: { bucket: 'results', prefix: 'drought/', node_id: 'node-5' },
   steps: [], outputs: [],
   ...patch,
+})
+
+describe('inputs remembered as defaults', () => {
+  it('fills an empty data field of a later launch of the same workflow and group, and nothing else', async () => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) })
+    const first = mountLaunch()
+    await settle()
+    first.launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await first.launch.submit()
+    expect(storage.size).toBe(0)
+    first.launch.rememberInputs.value = true
+    await first.launch.submit()
+    first.scope.stop()
+
+    const second = mountLaunch()
+    await settle()
+    expect(second.launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
+    expect(second.launch.values.value.reads).toBe('s3://reads/reads/sample.fastq.gz')
+    expect(second.launch.values.value.reference).toBeUndefined()
+    second.scope.stop()
+
+    const other = mountLaunch(null, { groupId: ref('g2') })
+    await settle()
+    expect(other.launch.bindings.value).toEqual({})
+    other.scope.stop()
+
+    const picked = file('run/S1.fastq.gz', 'node-3')
+    const handed = mountLaunch(handoffOf([picked]))
+    await settle()
+    expect(handed.launch.bindings.value).toEqual({ '/reads': exact(picked) })
+    handed.scope.stop()
+    vi.unstubAllGlobals()
+  })
 })
 
 describe('Run again fills the launch page from the run', () => {

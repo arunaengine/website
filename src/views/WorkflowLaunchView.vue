@@ -297,6 +297,9 @@ async function run() {
             @update:pinned-node="(node: string) => (launch.pinnedNode.value = node)"
           />
           <Notice v-if="launch.submitError.value" tone="error">{{ launch.submitError.value }}</Notice>
+          <label v-if="!readOnly && Object.keys(launch.bindings.value).length" class="flex items-center gap-2 text-xs text-foreground">
+            <input v-model="launch.rememberInputs.value" type="checkbox" />Remember the inputs as default
+          </label>
           <Button v-if="!readOnly" class="w-full" :disabled="blocked" @click="run">
             <Spinner v-if="launch.submitting.value" label="Starting" class="text-current" />
             <Play v-else class="size-4" />

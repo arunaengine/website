@@ -25,6 +25,7 @@ const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.
       image: ref('minimap2'),
       placementSummary: ref('Any node'),
       unassignedPaths: ref([]),
+      rememberInputs: ref(false),
       savedStart: ref(asked.value ? { run: { ask: { inputs: asked.value } } } : null),
     }),
   },

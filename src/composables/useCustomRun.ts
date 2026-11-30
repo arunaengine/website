@@ -67,6 +67,7 @@ import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
 import { errorMessage, gbToGib, gibToGb } from '@/lib/utils'
 import { isSecretName, type SavedRun } from '@/lib/savedRuns'
 import { useSavedRuns } from '@/composables/useSavedRuns'
+import { readDefaults, rememberDefaults } from '@/composables/useInputDefaults'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { targetProblems as collectTargetProblems } from '@/lib/runTarget'
 import type { useAruna } from '@/composables/useAruna'
@@ -101,6 +102,15 @@ export const MAX_RESOURCE_GB = 9_223_372_036.854_774
 
 // The realm advertises limits, not defaults, so a fresh run starts here. RAM and disk are in GiB.
 export const DEFAULT_RESOURCES = { cpuCores: '1', ramGb: '2', diskGb: '10' }
+
+// A remembered entry is read back from browser storage, so its shape is checked first.
+function isDataRefEntry(value: unknown): value is TesDataRefEntry {
+  const entry = value as Record<string, unknown> | null
+  if (!entry || typeof entry !== 'object' || typeof entry.name !== 'string') return false
+  if (entry.kind === 'file') return typeof entry.url === 'string' && typeof entry.path === 'string'
+  return entry.kind === 'folder' && typeof entry.bucket === 'string' && typeof entry.prefix === 'string'
+    && typeof entry.basePath === 'string' && Array.isArray(entry.files)
+}
 
 export const NODE_LABEL_KEY = 'aruna-engine.org/node'
 // The Bakta template reads the database folder at /work/in/db; the genome path is edited to match.
@@ -922,6 +932,36 @@ function createStore(deps: CustomRunDeps) {
     const seen = new Set<string>()
     return unassignedPaths.value.filter((check) => check.kind === 'missing-input' && !seen.has(check.path) && seen.add(check.path))
   })
+  // ── Remembered inputs ──────────────────────────────────────────────────────
+  const rememberInputs = ref(false)
+  /** Remembers the inputs of each /work/in path the command reads, when the user asked for it. */
+  function saveInputDefaults() {
+    if (!rememberInputs.value || !groupId.value) return
+    const inputDir = `${activeWorkdir.value}/in/`
+    const values: Record<string, unknown> = {}
+    for (const check of [...commandPaths.value, ...scriptPaths.value]) {
+      const path = check.path.replace(/\/$/, '')
+      if (!check.path.startsWith(inputDir) || (check.kind !== 'input' && check.kind !== 'input-folder')) continue
+      const entries = inputs.value.filter((entry) => atOrBelow(entry, path))
+      if (entries.length) values[`run:${path}`] = entries
+    }
+    rememberDefaults(groupId.value, values)
+  }
+  // A missing input takes the remembered one once; a run from a saved run or a rerun keeps its own.
+  const prefilled = new Set<string>()
+  watch([missingInputs, groupId], () => {
+    if (!groupId.value || route?.query.saved || route?.query.rerun || savedStart.value || rerunSource.value) return
+    const remembered = readDefaults(groupId.value)
+    for (const check of missingInputs.value) {
+      const path = check.path.replace(/\/$/, '')
+      const entries = remembered[`run:${path}`]
+      if (prefilled.has(path) || !Array.isArray(entries)) continue
+      prefilled.add(path)
+      const valid = entries.filter(isDataRefEntry)
+      if (valid.length) inputs.value = [...inputs.value, ...valid]
+    }
+  })
+
   /** Captures a path a chip reported as unassigned. */
   function capturePath(path: string) {
     addCapture(path)
@@ -1466,6 +1506,8 @@ function createStore(deps: CustomRunDeps) {
     commandPaths,
     scriptPaths,
     unassignedPaths,
+    rememberInputs,
+    saveInputDefaults,
     capturePath,
     imageValid,
     commandValid,

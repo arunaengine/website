@@ -100,3 +100,45 @@ describe('the Bakta template', () => {
     two.scope.stop()
   })
 })
+
+describe('remembered inputs', () => {
+  it('fills a missing input of a later run of the same group, once', async () => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => void storage.set(key, value),
+    })
+    const state = await import('@/composables/aruna/state')
+    state.userInfo.value = { user: { user_id: 'lena', name: 'Lena', attributes: {} }, preferences: {} } as never
+    const genome = { kind: 'file', url: 's3://lab/genome.fna.gz', path: '/work/in/genome.fna.gz', name: 'genome.fna.gz' } as const
+
+    const first = setup('ready', [])
+    first.store.groupId.value = 'g1'
+    first.store.applyTemplate('bakta')
+    first.store.addInputEntry(genome)
+    first.store.saveInputDefaults()
+    expect(storage.size).toBe(0)
+    first.store.rememberInputs.value = true
+    first.store.saveInputDefaults()
+    first.scope.stop()
+
+    const second = setup('ready', [])
+    second.store.applyTemplate('bakta')
+    second.store.groupId.value = 'g1'
+    await nextTick()
+    expect(second.store.inputs.value).toEqual([genome])
+    second.store.removeInputEntry(0)
+    await nextTick()
+    expect(second.store.inputs.value).toEqual([])
+    second.scope.stop()
+
+    const other = setup('ready', [])
+    other.store.applyTemplate('bakta')
+    other.store.groupId.value = 'g2'
+    await nextTick()
+    expect(other.store.inputs.value).toEqual([])
+    other.scope.stop()
+    state.userInfo.value = null
+    vi.unstubAllGlobals()
+  })
+})

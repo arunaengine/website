@@ -81,6 +81,7 @@ const {
   dependencyConfig,
   dependencyConfigKey,
   problems,
+  saveInputDefaults,
   inputDialogOpen,
   inputMountDefault,
   credentialDialogOpen,
@@ -295,6 +296,7 @@ async function run() {
     jumpTo(problems.value[0].section, problems.value[0].field)
     return
   }
+  saveInputDefaults()
   submitError.value = null
   submitting.value = true
   // The draft belongs to the session it was started in; another account must not send it.

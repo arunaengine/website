@@ -30,6 +30,7 @@ const {
   placementSummary,
   unassignedPaths,
   savedStart,
+  rememberInputs,
 } = injectCustomRun()
 
 const what = computed(() => (hasScript.value ? language.value.file : image.value.trim().split('/').pop() || 'custom image'))
@@ -85,6 +86,9 @@ const noOutputs = computed(() => outputRows.value.length === 0)
     </p>
     <div class="mt-4 flex flex-col gap-2">
       <p v-if="props.error" role="alert" class="break-words text-xs text-destructive">{{ props.error }}</p>
+      <label v-if="inputs.length" class="flex items-center gap-2 text-xs text-foreground">
+        <input v-model="rememberInputs" type="checkbox" />Remember the inputs as default
+      </label>
       <Button data-tutorial="run-submit" class="max-lg:hidden" :disabled="props.running" @click="emit('run')">
         <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
       </Button>
