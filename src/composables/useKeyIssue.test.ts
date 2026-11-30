@@ -22,7 +22,7 @@ const notifications = vi.hoisted(() => ({
 vi.mock('@/lib/vault/keyIssue', () => ({ issueBucket }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<object>()), apiRequest, listGroupDataPaths }))
 vi.mock('@/composables/useAruna', () => ({
-  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('T'), currentUser: ref(null) }),
+  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('T'), currentUser: ref(null), sessionEpoch: ref(0) }),
 }))
 vi.mock('@/composables/useGlobalErrors', () => ({ reportGlobalError: vi.fn() }))
 vi.mock('./useUserVault', () => ({ useUserVault: () => vault }))
