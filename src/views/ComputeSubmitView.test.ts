@@ -1020,6 +1020,18 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('says the image is required only once the field was edited or left', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new')
+    expect(content(mounted.root)).not.toContain('An image is required.')
+
+    const field = input(mounted.root, 'id', 'run-image')
+    await typeValue(field, 'ubuntu')
+    expect(content(mounted.root)).not.toContain('An image is required.')
+    await typeValue(field, '')
+    expect(content(mounted.root)).toContain('An image is required.')
+    mounted.app.unmount()
+  })
+
   it('captures the Bakta output folder as a folder', async () => {
     databaseRows.value = [{ bucket: 'bakta-db', title: 'Bakta', target: { kind: 'ordinary', node_id: 'node-id', bucket: 'bakta-db' } }]
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=bakta')

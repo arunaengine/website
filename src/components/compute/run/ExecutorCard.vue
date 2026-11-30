@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What runs: a script runtime that prefills the container fields, or a custom
 // image described by hand. Every field stays editable in both modes.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
@@ -60,12 +60,19 @@ function setMode(mode: string) {
   if (mode === 'runtime') chooseRuntime(runtimeId.value)
   else useCustomImage()
 }
+// A field says it is required only once it was edited or left; the summary names it before.
+const seen = ref(new Set<string>())
+const see = (field: string) => (seen.value = new Set(seen.value).add(field))
+const imageError = computed(() => !imageValid.value && seen.value.has('image'))
+const commandError = computed(() => Boolean(commandTokens.value.error) || (!commandValid.value && seen.value.has('command')))
 function onImage(value: string | number) {
+  see('image')
   image.value = String(value)
   markTouched('image')
   clearAi('image')
 }
 function onCommand(value: string | number) {
+  see('command')
   commandLine.value = String(value)
   markTouched('command')
   clearAi('command')
@@ -136,13 +143,14 @@ function removeEnv(index: number) {
           class="mt-1 font-mono"
           placeholder="ubuntu:22.04"
           aria-required="true"
-          :aria-invalid="imageValid ? undefined : 'true'"
+          :aria-invalid="imageError ? 'true' : undefined"
           aria-describedby="run-image-message"
-          :invalid="imageValid ? undefined : 'error'"
+          :invalid="imageError ? 'error' : undefined"
           @update:model-value="onImage"
+          @blur="see('image')"
         />
-        <p id="run-image-message" class="mt-1 text-xs" :class="imageValid ? 'text-muted-foreground' : 'text-destructive'">
-          <template v-if="imageValid">Any registry the node can reach. <DocsLink topic="compute-run" label="Docs" /></template>
+        <p id="run-image-message" class="mt-1 text-xs" :class="imageError ? 'text-destructive' : 'text-muted-foreground'">
+          <template v-if="!imageError">Any registry the node can reach. <DocsLink topic="compute-run" label="Docs" /></template>
           <template v-else>An image is required.</template>
         </p>
       </div>
@@ -159,14 +167,15 @@ function removeEnv(index: number) {
           placeholder='python script.py "my file.csv"'
           aria-label="Command line"
           aria-required="true"
-          :aria-invalid="commandValid ? undefined : 'true'"
+          :aria-invalid="commandError ? 'true' : undefined"
           aria-describedby="run-command-message"
-          :invalid="commandValid ? undefined : 'error'"
+          :invalid="commandError ? 'error' : undefined"
           @update:model-value="onCommand"
+          @blur="see('command')"
         />
-        <p id="run-command-message" class="mt-1 text-xs" :class="commandValid ? 'text-muted-foreground' : 'text-destructive'">
+        <p id="run-command-message" class="mt-1 text-xs" :class="commandError ? 'text-destructive' : 'text-muted-foreground'">
           <template v-if="commandTokens.error">{{ commandTokens.error }}</template>
-          <template v-else-if="!commandValid">A command is required.</template>
+          <template v-else-if="commandError">A command is required.</template>
           <template v-else>Split like a shell, run without one. <DocsLink topic="compute-run" label="Docs" /></template>
         </p>
         <PathChips
