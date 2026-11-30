@@ -421,7 +421,7 @@ describe('Data Manager versions and restore', () => {
 
   it('asks the locations endpoint about the selected version', () => {
     expect(locationsSource).toContain(
-      'getBlobLocations(props.bucket, props.objectKey, props.versionId ?? undefined)',
+      'getBlobLocations(props.bucket, props.objectKey, props.versionId ?? undefined, props.nodeId)',
     )
     expect(details.template).toContain(':version-id="pinnedVersion"')
     expect(locationsSource).toContain('props.versionId')
