@@ -45,10 +45,10 @@ export function appletBridge(page: BuilderPage): AppletBridge {
   }
 
   async function findFiles(bucket: string, text: string) {
-    const entry = choices.buckets.value.find((item) => item.bucket === bucket)
-    if (!entry) return `${bucket} is no bucket of this group.`
+    const hits = await choices.find(bucket).catch(() => null)
+    if (hits && !hits.length) return `${bucket} is no bucket of this group.`
     try {
-      const found = await choices.listFiles(bucket, entry.node)
+      const found = await choices.listFiles(bucket, choices.nodeOf(bucket))
       const words = text.trim().toLowerCase()
       const files = found.files.filter((file) => !words || file.key.toLowerCase().includes(words)).map((file) => ({ key: file.key, size: formatBinary(file.size) }))
       return { files, more: found.truncated }

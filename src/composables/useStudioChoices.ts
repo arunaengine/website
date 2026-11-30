@@ -1,10 +1,10 @@
-// What the Studio's forms offer for one group: its workflows (every page) and its buckets with the
-// node that holds each, and the scope path of a bucket folder. Answers stay bound to the session
-// and the group they were asked for; loading and failed lists never read as empty.
-import { computed, ref, shallowRef, watch, type Ref } from 'vue'
+// What the Studio's forms offer for one group: its workflows (every page), the buckets it knows
+// with the node that holds each (the first page, the chosen ones and the looked up names) and the
+// scope path of a bucket folder. Answers stay bound to the session and the group they were asked for.
+import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
-import { listBuckets } from '@/composables/useBucketCount'
+import { exactBuckets } from '@/composables/useBucketCount'
 import { useRealm } from '@/composables/useRealm'
 import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import type { BucketSearchHit } from '@/lib/api'
@@ -78,26 +78,54 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
         if (current()) workflowState.value = 'failed'
       }
     })()
+    chosen.clear()
+    buckets.value = []
     try {
-      const listing = await listBuckets(searchBuckets, group, current)
+      const page = await searchBuckets('', { limit: 50, groupId: group })
       if (!current()) return
-      buckets.value = listing.hits.filter((hit) => !isHiddenBucket(hit.bucket))
+      know(page.hits.filter((hit) => hit.group_id === group && !isHiddenBucket(hit.bucket)))
       bucketState.value = 'ready'
     } catch {
       if (current()) bucketState.value = 'failed'
     }
   }
 
+  // The node a form chose for a bucket name, so its folder's path names that node.
+  const chosen = reactive(new Map<string, string>())
+  function know(hits: BucketSearchHit[]) {
+    const known = new Set(buckets.value.map((hit) => `${hit.node_id}/${hit.bucket}`))
+    const added = hits.filter((hit) => !known.has(`${hit.node_id}/${hit.bucket}`))
+    if (added.length) buckets.value = [...buckets.value, ...added]
+  }
+  /** Keeps the node a form chose for a bucket. */
+  function remember(choice: { bucket: string; nodeId: string; groupId: string }) {
+    if (choice.groupId !== groupId.value) return
+    chosen.set(choice.bucket, choice.nodeId)
+    know([{ bucket: choice.bucket, node_id: choice.nodeId, group_id: choice.groupId } as BucketSearchHit])
+  }
+  /** The group's buckets of exactly this name, asked of the nodes and kept. */
+  async function find(name: string): Promise<BucketSearchHit[]> {
+    const group = groupId.value
+    const hits = await exactBuckets(searchBuckets, name, { groupId: group, keep: (hit) => !isHiddenBucket(hit.bucket) })
+    if (group === groupId.value) know(hits)
+    return hits
+  }
+
   watch([groupId, sessionEpoch], () => void load(), { immediate: true })
 
   const bucketNames = computed(() => [...new Set(buckets.value.map((hit) => hit.bucket))].sort())
   /** A bucket folder as the node's scope names it; null while the bucket's node is not known. */
+  // A name on several nodes takes the node a form chose; without a choice it stays unknown.
+  const nodeOf = (bucket: string): string | null => {
+    const nodes = [...new Set(buckets.value.filter((entry) => entry.bucket === bucket).map((entry) => entry.node_id))]
+    return chosen.get(bucket) ?? (nodes.length === 1 ? nodes[0]! : null)
+  }
   const pathOf = computed<PathOf>(() => (bucket, prefix) => {
-    const hit = buckets.value.find((entry) => entry.bucket === bucket)
-    if (!hit || !realmId.value) return null
-    return `/${realmId.value}/g/${groupId.value}/data/${hit.node_id}/${bucket}/${prefix}**`
+    const node = nodeOf(bucket)
+    if (!node || !realmId.value) return null
+    return `/${realmId.value}/g/${groupId.value}/data/${node}/${bucket}/${prefix}**`
   })
   const workflowName = (id: string) => workflows.value.find((entry) => entry.workflow_id === id)?.name ?? null
 
-  return { workflows, workflowState, automations, automationState, missingNodes, buckets, bucketNames, bucketState, pathOf, workflowName, reload: load }
+  return { workflows, workflowState, automations, automationState, missingNodes, buckets, bucketNames, bucketState, pathOf, nodeOf, remember, find, workflowName, reload: load }
 }

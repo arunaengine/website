@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
+import BucketField from '@/components/compute/workflows/BucketField.vue'
 import type { AutomationTrigger, TriggerKind, Weekday } from '@/lib/api/automations'
 import { triggerProblem } from '@/lib/automations/plan'
 import { DAY_NAMES, DAYS, TRIGGER_LINES, TRIGGER_NAMES, triggerSummary } from '@/lib/automations/words'
@@ -18,7 +19,9 @@ const props = defineProps<{
   /** The stored trigger when it is changed; null adds a new one. */
   trigger: AutomationTrigger | null
   editable: boolean
-  buckets: readonly string[]
+  groupId: string
+  /** The node that holds a bucket of the group, when known. */
+  nodeOf: (bucket: string) => string | null
   workflows: ReadonlyArray<{ id: string; name: string }>
   /** Whether input from outside the group is taken (scope.allow_outside_input). */
   outside: boolean
@@ -27,6 +30,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
+  (e: 'bucket', choice: { bucket: string; nodeId: string; groupId: string }): void
   (e: 'apply', trigger: AutomationTrigger, outside: boolean): void
   (e: 'remove'): void
 }>()
@@ -59,7 +63,6 @@ const missing = computed(() => {
   return { at: value.at ? null : 'Choose a time.', days: value.every === 'week' && !value.days?.length ? 'Choose at least one day.' : null }
 })
 const sentence = computed(() => (problem.value ? 'Fill in the fields to see the sentence.' : `${triggerSummary(draft.value, props.now, { workflow: (id) => props.workflows.find((entry) => entry.id === id)?.name })}.`))
-const bucketOptions = computed(() => [{ value: '', label: 'Choose a bucket' }, ...props.buckets.map((name) => ({ value: name, label: name }))])
 const workflowOptions = computed(() => [{ value: '', label: 'Choose a workflow' }, ...props.workflows.map((entry) => ({ value: entry.id, label: entry.name }))])
 const REPEATS = [{ value: 'day', label: 'Every day' }, { value: 'week', label: 'On chosen days' }, { value: 'hours', label: 'Every so many hours' }]
 const RESULTS = [{ value: '', label: 'Completed or failed' }, { value: 'succeeded', label: 'Completed' }, { value: 'failed', label: 'Failed' }]
@@ -109,7 +112,7 @@ const takesOutside = computed(() => props.kind === 'run_finished' || props.kind 
       <p v-if="draft.kind === 'manual'" class="text-xs text-muted-foreground">You start it with the Run button. A script can start it through the API too.</p>
 
       <div v-else-if="draft.kind === 'data_uploaded'" class="grid gap-3 sm:grid-cols-2">
-        <label class="space-y-1 text-xs font-medium text-foreground">Bucket<Select :model-value="draft.bucket" :options="bucketOptions" aria-label="Bucket" @update:model-value="(value: string) => patch({ bucket: value })" /></label>
+        <BucketField label="Bucket" :model-value="draft.bucket" :node-id="nodeOf(draft.bucket)" :group-id="groupId" :disabled="!editable" @update:model-value="(value: string) => patch({ bucket: value })" @choose="(choice) => emit('bucket', choice)" />
         <label class="space-y-1 text-xs font-medium text-foreground">
           Folder<Input :model-value="draft.prefix ?? ''" placeholder="reads/" @update:model-value="(value: string | number) => patch({ prefix: String(value) })" />
           <span class="block font-normal text-muted-foreground">Empty watches the whole bucket.</span>

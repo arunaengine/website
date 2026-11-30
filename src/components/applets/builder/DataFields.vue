@@ -7,16 +7,16 @@ import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import BucketField from '@/components/compute/workflows/BucketField.vue'
 import type { SpecKind } from '@/lib/applets/spec'
 import { formatBinary } from '@/lib/utils'
 import type { FileChoice } from './choices'
 import { KIND_CHOICES } from '@/lib/applets/steps'
 import { useBuilderPage } from './page'
 
-const { builder, choices, change } = useBuilderPage()
+const { builder, choices, change, groupId } = useBuilderPage()
 const spec = computed(() => builder.draft.spec)
 const kindOptions = (Object.keys(KIND_CHOICES) as SpecKind[]).map((value) => ({ value, label: KIND_CHOICES[value] }))
-const bucketOptions = computed(() => choices.buckets.value.map((entry) => ({ value: entry.bucket, label: entry.bucket })))
 const file = computed(() => (spec.value.source?.type === 'file' ? spec.value.source : null))
 
 const bucket = ref(file.value?.bucket ?? '')
@@ -37,7 +37,7 @@ async function listBucket(name: string) {
   }
   listState.value = 'loading'
   try {
-    const node = choices.buckets.value.find((entry) => entry.bucket === name)?.node ?? null
+    const node = choices.nodeOf(name) ?? (file.value?.bucket === name ? file.value.node : null)
     const found = await choices.listFiles(name, node)
     if (id !== listing) return
     files.value = found.files
@@ -77,11 +77,7 @@ const sample = computed(() => builder.table.value)
 
     <template v-if="spec.kind === 'chart' || spec.kind === 'table'">
       <div class="grid gap-3 sm:grid-cols-2">
-        <label class="space-y-1 text-xs font-medium text-foreground">
-          Bucket<Select v-model="bucket" :options="bucketOptions" placeholder="Choose a bucket" aria-label="Bucket" data-builder-bucket />
-          <span v-if="choices.bucketState.value === 'loading'" class="block font-normal text-muted-foreground">Reading the buckets of the group.</span>
-          <span v-else-if="choices.bucketState.value === 'failed'" class="block font-normal text-destructive">The buckets of the group could not be read.</span>
-        </label>
+        <BucketField v-model="bucket" label="Bucket" :node-id="choices.nodeOf(bucket)" :group-id="groupId" data-builder-bucket @choose="choices.remember" />
         <label v-if="bucket" class="space-y-1 text-xs font-medium text-foreground">
           File<Select v-if="!truncated" :model-value="file?.bucket === bucket ? file.key : ''" :options="fileOptions" placeholder="Choose a CSV or TSV file" aria-label="File" data-builder-file @update:model-value="pickFile" />
           <Input v-else v-model="typedKey" placeholder="folder/table.csv" aria-label="Path of the file" @change="pickFile(typedKey)" />
@@ -104,7 +100,7 @@ const sample = computed(() => builder.table.value)
     </template>
 
     <div v-else-if="spec.kind === 'form' && form" class="grid gap-3 sm:grid-cols-2">
-      <label class="space-y-1 text-xs font-medium text-foreground">Uploads go to<Select :model-value="form.bucket ?? ''" :options="bucketOptions" placeholder="Choose a bucket" aria-label="Uploads go to" data-builder-upload-bucket @update:model-value="(value: string) => setForm({ bucket: value })" /></label>
+      <BucketField label="Uploads go to" :model-value="form.bucket ?? ''" :node-id="choices.nodeOf(form.bucket ?? '')" :group-id="groupId" data-builder-upload-bucket @choose="choices.remember" @update:model-value="(value: string) => setForm({ bucket: value })" />
       <label class="space-y-1 text-xs font-medium text-foreground">
         Folder<Input :model-value="form.prefix" placeholder="uploads/" aria-label="Folder" @update:model-value="(value: string | number) => setForm({ folder: String(value) })" />
         <span class="block font-normal text-muted-foreground">Each visitor writes below its own folder there.</span>

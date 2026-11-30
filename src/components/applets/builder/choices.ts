@@ -89,7 +89,7 @@ export function useBuilderChoices(groupId: Ref<string>) {
 
   return {
     hosts: hosting.hosts, hostState: hosting.hostState, hostsUnread: hosting.hostsUnread, datasets, datasetState,
-    buckets, bucketState: studio.bucketState, starters, startersState,
+    buckets, bucketState: studio.bucketState, nodeOf: studio.nodeOf, remember: studio.remember, find: studio.find, starters, startersState,
     workflowName, datasetName, listFiles, reload, writable, mayCreateDataset,
     client: (nodeId: string | null) => nodeClientReady(nodeId, sessionEpoch.value),
   }

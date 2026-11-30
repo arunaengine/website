@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
+import BucketField from '@/components/compute/workflows/BucketField.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import type { AutomationStage, StageWhen } from '@/lib/api/automations'
 import { OWN, stageProblem, type OwnRun, type Plan } from '@/lib/automations/plan'
@@ -23,11 +24,14 @@ const props = defineProps<{
   plan: Plan
   hasOwn: boolean
   editable: boolean
-  buckets: readonly string[]
+  groupId: string
+  /** The node that holds a bucket of the group, when known. */
+  nodeOf: (bucket: string) => string | null
   workflows: readonly WorkflowChoice[]
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
+  (e: 'bucket', choice: { bucket: string; nodeId: string; groupId: string }): void
   (e: 'apply', stage: AutomationStage, previous: string | null): void
   (e: 'apply-own', own: OwnRun): void
   (e: 'remove'): void
@@ -49,7 +53,6 @@ const label = (name: string) => (name === OWN ? 'Its tools' : name)
 const myName = computed(() => (props.own ? OWN : props.stage?.name ?? ''))
 const others = computed(() => [...(props.hasOwn && !props.own ? [OWN] : []), ...props.plan.stages.map((stage) => stage.name).filter((name) => name !== myName.value)])
 const runSteps = computed(() => [...(props.hasOwn ? [OWN] : []), ...props.plan.stages.filter((stage) => stage.kind === 'run' && stage.name !== myName.value).map((stage) => stage.name)])
-const bucketOptions = computed(() => [{ value: '', label: 'Choose a bucket' }, ...props.buckets.map((name) => ({ value: name, label: name }))])
 const workflowOptions = computed(() => [{ value: '', label: 'Choose a workflow' }, ...props.workflows.map((entry) => ({ value: entry.id, label: entry.name }))])
 const chosen = computed(() => props.workflows.find((entry) => entry.id === draft.value.workflow_id) ?? null)
 const versionOptions = computed(() => Array.from({ length: chosen.value?.latest ?? 0 }, (_, index) => chosen.value!.latest - index)
@@ -128,7 +131,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
               <span v-if="newer" class="block font-normal text-muted-foreground">{{ newer }}</span>
             </label>
           </template>
-          <label class="space-y-1 text-xs font-medium text-foreground">Output bucket<Select :model-value="text('output_bucket')" :options="bucketOptions" aria-label="Output bucket" @update:model-value="(value: string) => patch({ output_bucket: value })" /></label>
+          <BucketField label="Output bucket" :model-value="text('output_bucket')" :node-id="nodeOf(text('output_bucket'))" :group-id="groupId" :disabled="!editable" @update:model-value="(value: string) => patch({ output_bucket: value })" @choose="(choice) => emit('bucket', choice)" />
           <label class="space-y-1 text-xs font-medium text-foreground">
             Output folder<Input :model-value="text('output_prefix')" placeholder="results/" @update:model-value="(value: string | number) => patch({ output_prefix: String(value) })" />
             <span class="block font-normal text-muted-foreground">Empty writes into the bucket's top folder.</span>
@@ -164,7 +167,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
         <template v-if="kind === 'copy'">
           <h3 class="pt-2 text-xs font-semibold text-foreground">Where to</h3>
           <div class="grid gap-3 sm:grid-cols-2">
-            <label class="space-y-1 text-xs font-medium text-foreground">Target bucket<Select :model-value="text('dest_bucket')" :options="bucketOptions" aria-label="Target bucket" @update:model-value="(value: string) => patch({ dest_bucket: value })" /></label>
+            <BucketField label="Target bucket" :model-value="text('dest_bucket')" :node-id="nodeOf(text('dest_bucket'))" :group-id="groupId" :disabled="!editable" @update:model-value="(value: string) => patch({ dest_bucket: value })" @choose="(choice) => emit('bucket', choice)" />
             <label class="space-y-1 text-xs font-medium text-foreground">
               Target path<Input :model-value="text('dest_template')" placeholder="{date}/{filename}" @update:model-value="(value: string | number) => patch({ dest_template: String(value) })" />
               <span class="block font-normal text-muted-foreground">May use {date}, {run_id} and {filename}.</span>

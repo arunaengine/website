@@ -270,6 +270,16 @@ watch(conditionForm, (form) => { if (form) formOpen.value = 'condition' })
 watch(stageForm, (form) => { if (form) formOpen.value = 'stage' })
 const plan = computed(() => studio.plan.value)
 const firstBucket = computed(() => choices.bucketNames.value[0] ?? '')
+// A saved bucket past the first page is looked up by name, so its folder's path names its node.
+const planBuckets = computed(() => [...new Set([
+  plan.value.own.output_bucket,
+  ...plan.value.triggers.map((trigger) => (trigger.kind === 'data_uploaded' ? trigger.bucket : '')),
+  ...plan.value.stages.map((stage) => (stage.kind === 'run' ? stage.output_bucket ?? '' : stage.kind === 'copy' ? stage.dest_bucket : '')),
+])].filter(Boolean).sort().join('\n'))
+watch([planBuckets, () => choices.bucketState.value], ([names, state]) => {
+  if (state !== 'ready') return
+  for (const name of names.split('\n')) if (name && !choices.bucketNames.value.includes(name)) void choices.find(name).catch(() => undefined)
+})
 
 /** A change of the outer level as one undo step; the own tools get a results bucket when they need one. */
 function change(edit: (next: Plan) => void, moved?: { from: string; to: string }) {
@@ -879,7 +889,9 @@ const runTarget = computed(() => {
       :kind="triggerForm?.kind ?? 'manual'"
       :trigger="triggerForm && triggerForm.index !== null ? plan.triggers[triggerForm.index] ?? null : null"
       :editable="outerEditable"
-      :buckets="choices.bucketNames.value"
+      :group-id="groupId"
+      :node-of="choices.nodeOf"
+      @bucket="choices.remember"
       :workflows="workflowChoices"
       :outside="plan.outside"
       :removable="plan.triggers.length > 1"
@@ -908,7 +920,9 @@ const runTarget = computed(() => {
       :plan="plan"
       :has-own="studio.hasTools.value"
       :editable="outerEditable"
-      :buckets="choices.bucketNames.value"
+      :group-id="groupId"
+      :node-of="choices.nodeOf"
+      @bucket="choices.remember"
       :workflows="workflowChoices"
       @update:open="(open: boolean) => { if (!open) formOpen = null }"
       @apply="applyStage"

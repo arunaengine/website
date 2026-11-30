@@ -99,8 +99,9 @@ export function provideBuilderPage(builder: Builder, choices: BuilderChoices, gr
       const given = (input ?? {}) as { kind?: string; bucket?: string; key?: string }
       let read: Offer['read'] = null
       if (part === 'data' && given.kind !== 'form' && given.bucket && given.key) {
-        const node = choices.buckets.value.find((entry) => entry.bucket === given.bucket)?.node ?? null
-        if (choices.bucketState.value === 'ready' && !choices.buckets.value.some((entry) => entry.bucket === given.bucket)) return `${given.bucket} is no bucket of this group.`
+        const hits = await choices.find(given.bucket).catch(() => null)
+        if (hits && !hits.length) return `${given.bucket} is no bucket of this group.`
+        const node = choices.nodeOf(given.bucket)
         const source: FileSource = { type: 'file', bucket: given.bucket, key: given.key, node }
         const table = await builder.readFile(source).catch(() => `${given.key} could not be read from ${given.bucket}. The node that holds it did not answer.`)
         if (typeof table === 'string') return table

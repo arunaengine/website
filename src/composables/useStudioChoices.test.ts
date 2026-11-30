@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 import type { Automation } from '@/lib/api/automations'
 import type { WorkflowSummary } from '@/lib/api/workflows'
-import { copySources } from './useStudioChoices'
+import { copySources, useStudioChoices } from './useStudioChoices'
+
+const searchBuckets = vi.fn()
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ searchBuckets, sessionEpoch: ref(1) }) }))
+vi.mock('@/composables/useRealm', () => ({ useRealm: () => ({ realmId: ref('realm') }) }))
+vi.mock('@/composables/aruna/state', () => ({ nodeClientReady: () => new Promise(() => undefined) }))
+vi.mock('@/components/compute/starts/hosted', () => ({ useHostedWorkflows: () => ({ items: ref([]), loaded: ref(true), failed: ref([]) }) }))
 
 const workflow = (workflow_id: string, latest_version: string | null, automation_id: string | null = null) =>
   ({ workflow_id, name: workflow_id, latest_version, automation_id }) as WorkflowSummary
@@ -22,5 +29,28 @@ describe('the sources of a copy', () => {
       { id: 'counts', name: 'counts', automation: false, node: null },
       { id: 'share', name: 'share', automation: true, node: 'n3' },
     ])
+  })
+})
+
+describe('the buckets of the Studio', () => {
+  const hit = (bucket: string, node_id: string) => ({ bucket, node_id, group_id: 'g1' })
+
+  it('reads one page, finds a later name by asking the nodes and names the chosen node of a repeated name', async () => {
+    searchBuckets.mockImplementation(async (query: string, options: { cursor?: string }) => {
+      if (!query) return { hits: [hit('first', 'n1')], nodes_failed: 0, next_cursor: 'more' }
+      return options.cursor ? { hits: [hit('raw', 'n3')], nodes_failed: 0, next_cursor: null } : { hits: [hit('raw-old', 'n1'), hit('raw', 'n2')], nodes_failed: 0, next_cursor: 'c2' }
+    })
+    const scope = effectScope()
+    const choices = scope.run(() => useStudioChoices(ref('g1'), () => null))!
+    await vi.waitFor(() => expect(choices.bucketState.value).toBe('ready'))
+    expect(searchBuckets).toHaveBeenCalledTimes(1)
+    expect(choices.bucketNames.value).toEqual(['first'])
+
+    expect((await choices.find('raw')).map((entry) => entry.node_id)).toEqual(['n2', 'n3'])
+    expect(choices.pathOf.value('raw', 'in/')).toBeNull()
+    choices.remember({ bucket: 'raw', nodeId: 'n3', groupId: 'g1' })
+    await nextTick()
+    expect(choices.pathOf.value('raw', 'in/')).toBe('/realm/g/g1/data/n3/raw/in/**')
+    scope.stop()
   })
 })
