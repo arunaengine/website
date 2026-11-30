@@ -5,9 +5,12 @@ import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import KindTile from '@/components/compute/KindTile.vue'
+import { useLocalPicker } from '@/composables/usePicker'
 import { useSavedRuns } from '@/composables/useSavedRuns'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { askedFor, type SavedRun } from '@/lib/savedRuns'
@@ -17,6 +20,8 @@ import { Download, Play, Star, Trash2, Upload } from '@lucide/vue'
 
 const router = useRouter()
 const saved = useSavedRuns()
+// A long list of own templates is searched by name and paged, never rendered whole.
+const list = useLocalPicker(saved.runs, (run) => run.name)
 // A template starts a run in a group, which a person who only reads cannot do.
 const { writable } = useWorkflowGroups()
 const picker = ref<HTMLInputElement | null>(null)
@@ -82,6 +87,7 @@ async function chosen(event: Event) {
     <Notice v-if="failure || saved.failure.value" tone="error" class="mb-4">{{ failure || saved.failure.value }}</Notice>
     <p v-else-if="done" role="status" class="mb-4 text-xs text-muted-foreground">{{ done }}</p>
 
+    <Input v-if="saved.runs.value.length > 10" v-model="list.query.value" type="search" class="mb-3 h-8 max-w-sm text-xs" placeholder="Find a run template" aria-label="Find a run template" />
     <div class="surface overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
@@ -96,7 +102,7 @@ async function chosen(event: Event) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="run in saved.runs.value" :key="run.id">
+            <tr v-for="run in list.items.value" :key="run.id">
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Star" tone="aqua" label="Your run template" /></td>
               <td class="pl-5">
                 <span class="font-medium text-foreground">{{ run.name }}</span>
@@ -131,6 +137,7 @@ async function chosen(event: Event) {
           </tbody>
         </table>
       </div>
+      <ListPager v-if="list.total.value > 10" v-model:page="list.page.value" v-model:page-size="list.pageSize.value" :total="list.total.value" class="border-t border-border-subtle" />
       <div class="border-t border-border-subtle px-5 py-2 text-xs tabular-nums text-muted-foreground">
         {{ runsWord(total) }}, {{ saved.runs.value.length }} by me
       </div>

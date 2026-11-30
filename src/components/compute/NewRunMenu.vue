@@ -22,6 +22,8 @@ defineProps<{
 
 const router = useRouter()
 const saved = useSavedRuns()
+// The menu offers the first few templates; the dialog searches and pages all of them.
+const SHOWN = 5
 const managing = ref(false)
 
 const TEMPLATES = RUN_TEMPLATES
@@ -47,7 +49,7 @@ function open(template: string) {
         <template v-if="saved.runs.value.length">
           <DropdownMenuLabel class="px-2.5 text-xs text-muted-foreground">Run templates</DropdownMenuLabel>
           <DropdownMenuItem
-            v-for="run in saved.runs.value"
+            v-for="run in saved.runs.value.slice(0, SHOWN)"
             :key="run.id"
             class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2"
             @click="router.push({ name: 'compute-new', query: { saved: run.id } })"
@@ -59,7 +61,9 @@ function open(template: string) {
             </span>
           </DropdownMenuItem>
         </template>
-        <DropdownMenuItem class="cursor-pointer px-2.5 py-1.5 text-xs text-muted-foreground" @click="managing = true">Manage run templates…</DropdownMenuItem>
+        <DropdownMenuItem class="cursor-pointer px-2.5 py-1.5 text-xs text-muted-foreground" @click="managing = true">
+          {{ saved.runs.value.length > SHOWN ? `Find and manage all ${saved.runs.value.length} run templates…` : 'Manage run templates…' }}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           v-for="entry in TEMPLATES"
