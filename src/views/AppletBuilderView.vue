@@ -130,20 +130,24 @@ async function save() {
   const rooted = Object.fromEntries(Object.entries(encodedFiles(files)).map(([path, content]) => [`${APPLET_ROOT}/${path}`, content]))
   const fresh = draft.dataset === NEW_DATASET
   const epoch = sessionEpoch.value
+  // The make belongs to the draft and group it started from, whichever group is open later.
+  const owner = builder.ownerKey()
+  const input = {
+    dataset: fresh ? datasetRequest(name, draft.slug) : null,
+    create: { group_id: groupId.value, name, slug: draft.slug, repository: fresh ? null : draft.dataset },
+    files: rooted,
+    message: SAVE_MESSAGE,
+    root: APPLET_ROOT,
+  }
+  const progress = draft.made
   making.value = true
   try {
     const client = await nodeClientReady(hostNode, epoch)
-    const input = {
-      dataset: fresh ? datasetRequest(name, draft.slug) : null,
-      create: { group_id: groupId.value, name, slug: draft.slug, repository: fresh ? null : draft.dataset },
-      files: rooted,
-      message: SAVE_MESSAGE,
-      root: APPLET_ROOT,
-    }
-    const result = await makeApplet(draft.made, input, CALLS, client, (next) => {
-      if (epoch === sessionEpoch.value) draft.made = next
+    const result = await makeApplet(progress, input, CALLS, client, (next) => {
+      if (epoch === sessionEpoch.value) builder.updateFor(owner, (value) => (value.made = next))
     })
     if (epoch !== sessionEpoch.value) return
+    if (result.failed && builder.ownerKey() !== owner) return
     if (result.failed) {
       failure.value = result.failed
       if (result.failed.taken) {
@@ -153,7 +157,8 @@ async function save() {
       return
     }
     const applet = result.made.applet!
-    builder.discard()
+    builder.discard(owner)
+    if (builder.ownerKey() !== owner) return
     await router.push({ name: 'applet', params: { appletId: applet.applet_id }, query: { node: applet.host_node } })
   } catch {
     failure.value = { step: 'create', text: 'The node that hosts it could not be reached. Nothing was sent.', unconfirmed: false, taken: false }

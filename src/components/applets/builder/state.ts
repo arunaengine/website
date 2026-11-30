@@ -2,7 +2,7 @@
 // the node so far and the file it shows. It stays in this browser tab until it is made, so a reload
 // keeps it; the file is read again from its bucket. Reads stay bound to the session and the group.
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue'
-import { sessionEpoch } from '@/composables/aruna/state'
+import { apiBaseUrl, sessionEpoch, userInfo } from '@/composables/aruna/state'
 import { useS3 } from '@/composables/useS3'
 import { NOTHING_MADE, type Made } from '@/lib/applets/making'
 import { newSpec, type AppletSpec, type FileSource } from '@/lib/applets/spec'
@@ -32,12 +32,26 @@ function fresh(): BuilderDraft {
   return { spec: newSpec(), name: '', slug: '', dataset: NEW_DATASET, node: null, way: 'hand', open: 0, reach: 0, slugTyped: false, chat: Math.random().toString(36).slice(2, 10), made: { ...NOTHING_MADE }, undo: [] }
 }
 
-function stored(group: string): BuilderDraft {
+/** The draft's place in storage: one per API base, account and group. */
+export function draftKey(group: string): string {
+  return `${KEY}${apiBaseUrl.value}|${userInfo.value?.user.user_id ?? ''}|${group}`
+}
+
+function stored(key: string): BuilderDraft {
   try {
-    const raw = window.sessionStorage.getItem(KEY + group)
+    const raw = window.sessionStorage.getItem(key)
     return raw ? { ...fresh(), ...(JSON.parse(raw) as Partial<BuilderDraft>) } : fresh()
   } catch {
     return fresh()
+  }
+}
+
+function write(key: string, value: BuilderDraft | null) {
+  try {
+    if (value) window.sessionStorage.setItem(key, JSON.stringify(value))
+    else window.sessionStorage.removeItem(key)
+  } catch {
+    // Without storage the draft lives as long as the page.
   }
 }
 
@@ -47,24 +61,35 @@ export type ReadState = 'none' | 'reading' | 'ready' | 'failed'
 
 export function useBuilder(groupId: Ref<string>) {
   const s3 = useS3()
-  const draft = reactive<BuilderDraft>(stored(groupId.value))
+  // The key of the draft shown; a write always goes to the draft's own key, never the next one's.
+  let owner = draftKey(groupId.value)
+  const draft = reactive<BuilderDraft>(stored(owner))
   const table = shallowRef<FileTable | null>(null)
   const readState = ref<ReadState>('none')
   const readError = ref<string | null>(null)
   let readGeneration = 0
 
-  watch(draft, (value) => {
-    try {
-      window.sessionStorage.setItem(KEY + groupId.value, JSON.stringify(value))
-    } catch {
-      // Without storage the draft lives as long as the page.
-    }
-  }, { deep: true })
+  watch(draft, (value) => write(owner, value), { deep: true })
 
-  watch(groupId, (group) => {
-    Object.assign(draft, stored(group))
+  // Synchronous, so the shown draft is kept under its own key before another one replaces it.
+  watch(() => draftKey(groupId.value), (key) => {
+    if (key === owner) return
+    write(owner, JSON.parse(JSON.stringify(draft)) as BuilderDraft)
+    owner = key
+    Object.assign(draft, stored(key))
     void loadFile(draft.spec.source?.type === 'file' ? draft.spec.source : null)
-  })
+  }, { flush: 'sync' })
+
+  /** The key of the draft shown now; a make that started under another key leaves this one alone. */
+  const ownerKey = () => owner
+
+  /** Changes the draft stored under `key`: the shown one, or one kept while another group is open. */
+  function updateFor(key: string, change: (value: BuilderDraft) => void) {
+    if (key === owner) return change(draft)
+    const kept = stored(key)
+    change(kept)
+    write(key, kept)
+  }
 
   /** Reads a CSV or TSV file through a session of the node that holds its bucket. */
   async function readFile(source: FileSource): Promise<FileTable | string> {
@@ -132,12 +157,10 @@ export function useBuilder(groupId: Ref<string>) {
     return true
   }
 
-  function discard() {
-    try {
-      window.sessionStorage.removeItem(KEY + groupId.value)
-    } catch {
-      // Nothing was kept.
-    }
+  /** Forgets the draft under `key`; the shown draft starts again only when it is that one. */
+  function discard(key = owner) {
+    write(key, null)
+    if (key !== owner) return
     Object.assign(draft, fresh())
     void loadFile(null)
   }
@@ -147,7 +170,7 @@ export function useBuilder(groupId: Ref<string>) {
 
   void loadFile(draft.spec.source?.type === 'file' ? draft.spec.source : null)
 
-  return { draft, table, readState, readError, loadFile, readFile, keepTable, apply, undo, discard, started }
+  return { draft, table, readState, readError, loadFile, readFile, keepTable, apply, undo, discard, started, ownerKey, updateFor }
 }
 
 export type Builder = ReturnType<typeof useBuilder>
