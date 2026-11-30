@@ -73,4 +73,25 @@ describe('reachable usage', () => {
     expect(aruna.getBucketUsage).toHaveBeenCalledTimes(2)
     scope.stop()
   })
+
+  it('reads at most four bucket usages at once across all groups', async () => {
+    aruna.myGroups.value = Array.from({ length: 5 }, (_, index) => ({ id: `g${index}`, name: `Lab ${index}` }))
+    aruna.searchBuckets.mockReset().mockImplementation(async (_q: string, options: { groupId: string }) =>
+      page(Array.from({ length: 4 }, (_, index) => ({ ...hit(`b${index}`, 'n1'), group_id: options.groupId }))))
+    let open = 0
+    let most = 0
+    aruna.getBucketUsage.mockReset().mockImplementation(async () => {
+      most = Math.max(most, ++open)
+      for (let tick = 0; tick < 5; tick++) await Promise.resolve()
+      open--
+      return usage()
+    })
+    const scope = effectScope()
+    const reach = scope.run(() => useReachableUsage())!
+    await reach.load(true)
+
+    expect(aruna.getBucketUsage).toHaveBeenCalledTimes(20)
+    expect(most).toBe(4)
+    scope.stop()
+  })
 })

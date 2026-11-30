@@ -73,6 +73,23 @@ let runs = 0
 let again = false
 let account = ''
 
+// One budget of bucket usage reads for every group together, so many groups do not multiply it.
+const USAGE_READS = 4
+let reading = 0
+const waiting: Array<() => void> = []
+async function withSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (reading < USAGE_READS) reading++
+  else await new Promise<void>((resolve) => waiting.push(resolve))
+  try {
+    return await task()
+  } finally {
+    // A waiting read takes the slot over; otherwise it is free again.
+    const next = waiting.shift()
+    if (next) next()
+    else reading--
+  }
+}
+
 export function useReachableUsage() {
   const { myGroups, searchBuckets, getBucketUsage, sessionEpoch } = useAruna()
 
@@ -87,12 +104,10 @@ export function useReachableUsage() {
     }
     const { hits } = listing
     const buckets = mergeSets(hits, isLocal)
-    const usages: (BucketUsageResponse | null)[] = new Array(buckets.length).fill(null)
-    await mapLimit([...buckets.keys()], 4, async (index) => {
-      const bucket = buckets[index]
-      if (!current()) return
-      usages[index] = await getBucketUsage(bucket.bucket, isLocal(bucket.node_id) ? null : bucket.node_id).catch(() => null)
-    })
+    const usages = await Promise.all(buckets.map((bucket) => withSlot(async (): Promise<BucketUsageResponse | null> => {
+      if (!current()) return null
+      return getBucketUsage(bucket.bucket, isLocal(bucket.node_id) ? null : bucket.node_id).catch(() => null)
+    })))
     const sum = usages.reduce(addUsage, emptySum())
     return { groupId, name, ...sum, error: null, missing: !listing.complete, copies: hits.length }
   }
@@ -110,7 +125,8 @@ export function useReachableUsage() {
     const current = () => run === runs && epoch === sessionEpoch.value
     loading.value = true
     try {
-      const found = await Promise.all(myGroups.value.map((group) => readGroup(group.id, group.name, current)))
+      const found: GroupReach[] = []
+      await mapLimit([...myGroups.value], 3, async (group) => void found.push(await readGroup(group.id, group.name, current)))
       if (current()) groups.value = found.sort((a, b) => a.name.localeCompare(b.name))
     } finally {
       if (run === runs) {

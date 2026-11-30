@@ -77,6 +77,7 @@ const GroupQuotaCards = compileClientComponent(new URL('./GroupQuotaCards.vue', 
   '@/components/dashboard/GroupStorage.vue': moduleDefault(SlotStub),
   '@/components/ui/Skeleton.vue': moduleDefault(SkeletonStub),
   '@/components/ui/ErrorPanel.vue': moduleDefault(ErrorPanelStub),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/useMyGroupsUsage': MyGroupsUsage,
   '@/composables/useReachableUsage': ReachableUsage,
   '@/composables/useBucketCount': BucketCount,
@@ -278,7 +279,7 @@ describe('group purpose counts', () => {
     expect(text).not.toContain('~12')
   })
 
-  it('represents every membership while keeping at most three usage requests in flight', async () => {
+  it('represents every membership a page at a time while keeping at most three usage requests in flight', async () => {
     myGroups.value = Array.from({ length: 14 }, (_, index) => ({
       id: `group-${index + 1}`,
       name: `Group ${index + 1}`,
@@ -301,7 +302,8 @@ describe('group purpose counts', () => {
 
     await flush()
     expect(getGroupUsage).toHaveBeenCalledTimes(3)
-    for (const group of myGroups.value) expect(content(mounted.root)).toContain(group.name)
+    // Ten groups show on the first page; the pager reaches the rest.
+    expect(content(mounted.root).match(/Group \d+/g)).toHaveLength(10)
     expect(content(mounted.root)).not.toContain('more groups')
 
     let guard = 0

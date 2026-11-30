@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ChevronRight, FileJson2, Files, Package, Plus, Users, Workflow } from '@lucide/vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import GroupStorage from '@/components/dashboard/GroupStorage.vue'
 import { useMyGroupsUsage, entryState, QUOTA_SEVERITY, type GroupUsageEntry } from '@/composables/useMyGroupsUsage'
 import { countText } from '@/composables/useBucketCount'
@@ -70,6 +71,12 @@ function sortedEntries() {
   })
 }
 
+// A long membership list shows one page of groups at a time.
+const page = ref(1)
+const pageSize = ref(10)
+const shownEntries = computed(() => sortedEntries().slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+watch(() => entries.value.length, () => (page.value = Math.min(page.value, Math.max(1, Math.ceil(entries.value.length / pageSize.value)))))
+
 // This section owns the freshness of the shared usage: mounting the dashboard
 // reloads it, and the personal tiles join the same round.
 watch(membershipKey, () => void refresh(), { immediate: true })
@@ -89,7 +96,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
 
     <!-- Cards of equal height; the last one creates a group. -->
     <div v-if="view === 'cards'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <div v-for="entry in sortedEntries()" :key="entry.groupId" class="surface flex h-full flex-col p-4">
+      <div v-for="entry in shownEntries" :key="entry.groupId" class="surface flex h-full flex-col p-4">
         <div class="flex items-center gap-3">
           <IconTile :icon="Users" size="sm" />
           <RouterLink :to="groupPage(entry)" class="min-w-0 truncate text-sm font-medium text-foreground hover:text-primary hover:underline">
@@ -131,7 +138,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
       <!-- Phones: one row per group with its facts in two short lines. -->
       <div class="surface overflow-hidden sm:hidden">
         <RouterLink
-          v-for="entry in sortedEntries()"
+          v-for="entry in shownEntries"
           :key="entry.groupId"
           :to="groupPage(entry)"
           class="flex items-center gap-3 border-b border-border-subtle px-4 py-3 hover:bg-muted/40"
@@ -170,7 +177,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in sortedEntries()" :key="entry.groupId" class="cursor-pointer" @click="router.push(groupPage(entry))">
+            <tr v-for="entry in shownEntries" :key="entry.groupId" class="cursor-pointer" @click="router.push(groupPage(entry))">
               <td class="px-5">
                 <span class="flex items-center gap-3">
                   <IconTile :icon="Users" size="sm" />
@@ -205,5 +212,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         </table>
       </div>
     </template>
+    <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" />
   </div>
 </template>
