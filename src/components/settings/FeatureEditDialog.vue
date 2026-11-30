@@ -12,15 +12,16 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
+import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import FeatureConsequences from '@/components/settings/FeatureConsequences.vue'
 import { useFeaturePolicy } from '@/composables/useFeaturePolicy'
 import type { FeatureKey, FeaturePolicy, FeatureSetting } from '@/lib/api'
-import { endWords, realmSentence, resolveFeature, settingOf, switchOn, type NodeView } from '@/lib/featurePolicy'
+import { endWords, exceptionGroups, realmSentence, resolveFeature, settingOf, switchOn, type NodeView } from '@/lib/featurePolicy'
 import { nodeFeature } from '@/lib/features'
 
 const props = defineProps<{ open: boolean; featureKey: FeatureKey; nodes: NodeView[] }>()
-const emit = defineEmits<{ (e: 'update:open', open: boolean): void }>()
+const emit = defineEmits<{ (e: 'update:open', open: boolean): void; (e: 'edit', key: FeatureKey): void }>()
 
 const policy = useFeaturePolicy()
 const { current, legacyCompute, groupNames, groupName } = policy
@@ -34,10 +35,13 @@ const kept = ref<Record<string, boolean>>({})
 const listed = ref<string[]>([])
 const page = ref(1)
 const pageSize = ref(10)
+// Set when the realm leaves "off for all groups" while group settings were put aside.
+const restored = ref(0)
 
 watch(
-  () => props.open,
-  (open) => {
+  [() => props.open, () => props.featureKey],
+  ([open]) => {
+    restored.value = 0
     if (!open) return
     const start = settingOf(current.value, props.featureKey)
     work.value = start ? JSON.parse(JSON.stringify(start)) : null
@@ -63,6 +67,8 @@ const addable = computed(() =>
 )
 
 function setMode(next: string) {
+  const count = Object.keys(kept.value).length
+  restored.value = forced.value && next !== 'forced' ? count : next === 'forced' ? 0 : restored.value
   work.value = next === 'forced' ? { mode: 'forced_off' } : { mode: 'scoped', default: next === 'on', groups: { ...kept.value } }
 }
 
@@ -79,6 +85,30 @@ function setGroup(id: string, value: string) {
   if (!work.value) work.value = { mode: 'scoped', default: builtIn.value, groups: {} }
   if (work.value.mode === 'scoped') work.value = { ...work.value, groups: { ...groups } }
 }
+
+/** Every group follows the realm setting again; rows only listed are gone too. */
+function clearGroups() {
+  kept.value = {}
+  listed.value = []
+  restored.value = 0
+  if (work.value?.mode === 'scoped') work.value = { ...work.value, groups: {} }
+}
+
+function useBuiltIn() {
+  work.value = null
+  kept.value = {}
+  listed.value = []
+  restored.value = 0
+}
+
+// Groups not set here that a needed feature holds off, while the realm itself has this feature on.
+const heldGroups = computed(() => {
+  if (!resolveFeature(preview.value, props.featureKey, null, [], legacyCompute.value).on) return []
+  return exceptionGroups(preview.value)
+    .filter((id) => !listed.value.includes(id))
+    .map((id) => ({ id, ...resolveFeature(preview.value, props.featureKey, id, [], legacyCompute.value) }))
+    .filter((group) => group.reason === 'dependency' && group.dependency)
+})
 
 function addGroup(id: string) {
   if (id && !listed.value.includes(id)) listed.value = [...listed.value, id]
@@ -122,7 +152,10 @@ const GROUP = [
             <OptionToggle :model-value="mode" :options="REALM" aria-label="Realm setting" @update:model-value="setMode" />
             <span class="text-muted-foreground">{{ !work ? `Not set. The built-in default holds: ${builtIn ? 'on' : 'off'}.` : forced ? 'Group settings do not apply.' : 'Groups without their own setting follow this.' }}</span>
           </div>
-          <Button v-if="work" size="sm" variant="outline" @click="work = null">Use the built-in default</Button>
+          <Notice v-if="restored && !forced && Object.keys(kept).length" tone="warning" :title="`${restored} group override${restored === 1 ? ' is' : 's are'} back in effect.`">
+            <Button size="sm" variant="outline" class="mt-2" @click="clearGroups">Turn {{ mode }} for all groups</Button>
+          </Notice>
+          <Button v-if="work" size="sm" variant="outline" @click="useBuiltIn">Use the built-in default</Button>
         </section>
 
         <section class="space-y-2 border-t border-border-subtle pt-4">
@@ -132,6 +165,10 @@ const GROUP = [
             {{ listed.length ? `${listed.length} group setting${listed.length === 1 ? '' : 's'} put aside. Choose On or Off for the realm to bring them back.` : 'Choose On or Off for the realm to set groups one by one.' }}
           </p>
           <template v-else>
+            <div v-for="group in heldGroups" :key="`held-${group.id}`" class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span class="text-foreground">{{ groupName(group.id) }}: {{ endWords({ state: 'off', reason: 'dependency', dependency: group.dependency }) }}</span>
+              <Button size="sm" variant="outline" @click="emit('edit', group.dependency!)">Edit {{ nodeFeature(group.dependency!)?.label }}</Button>
+            </div>
             <p v-if="!work" class="text-xs text-muted-foreground">Setting a group sets the realm to its built-in value, {{ builtIn ? 'on' : 'off' }}.</p>
             <div v-for="id in visible" :key="id" class="grid items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(9rem,12rem)_auto_minmax(0,1fr)]">
               <span class="truncate font-medium text-foreground">{{ groupName(id) }}</span>
@@ -149,6 +186,7 @@ const GROUP = [
               @update:model-value="addGroup"
             />
           </template>
+          <Button v-if="Object.keys(kept).length" size="sm" variant="outline" @click="clearGroups">Clear all group overrides</Button>
         </section>
 
         <section class="space-y-1.5 border-t border-border-subtle pt-4">
