@@ -26,9 +26,18 @@ const props = defineProps<{
 }>()
 const builder = props.builder
 
+// A field names what it lacks once the person changed it, so an untouched form shows no red.
+const touched = ref(new Set<string>())
+const FIELDS: Record<string, () => unknown> = {
+  group: () => builder.groupId, name: () => builder.name, slug: () => builder.slug, version: () => builder.version,
+  datePublished: () => builder.datePublished, license: () => builder.license, description: () => builder.description,
+}
+for (const [id, read] of Object.entries(FIELDS)) watch(read, () => (touched.value = new Set(touched.value).add(id)))
+
 // Inline error per basics input, from the same field-keyed validation that
 // gates the step's Next button (basicsFieldErrors), so the two never drift.
 function fieldError(fieldId: string): string {
+  if (fieldId in FIELDS && !touched.value.has(fieldId)) return ''
   return builder.basicsFieldErrors.find((error) => error.fieldId === fieldId)?.message ?? ''
 }
 
@@ -203,7 +212,7 @@ watch(
 
     <div>
       <label class="text-xs font-medium text-foreground">Description</label>
-      <Textarea v-model="builder.description" class="mt-1" rows="2" placeholder="What this profile is for and who should use it." :invalid="fieldError('description') ? 'error' : undefined" />
+      <Textarea v-model="builder.description" class="mt-1 font-sans" rows="2" placeholder="What this profile is for and who should use it." :invalid="fieldError('description') ? 'error' : undefined" />
       <p v-if="fieldError('description')" class="mt-1 text-xs text-destructive">{{ fieldError('description') }}</p>
     </div>
 
