@@ -244,9 +244,10 @@ function useGroupTools(groupId: Ref<string>) {
 
 /** Which kinds the group may use now: the same switches the Compute page reads. */
 export function useCatalogKinds() {
-  const { shown } = usePortalFeatures()
+  const { shown, optedIn } = usePortalFeatures()
   const { tesEnabled } = useTes()
-  const workflows = computed(() => featureEnabled('workflows') && shown('workflows'))
+  // A group that opted in sees workflows, also where the portal switch leaves them off.
+  const workflows = computed(() => (featureEnabled('workflows') && shown('workflows')) || optedIn('workflows'))
   return computed<Record<CatalogKind, boolean>>(() => ({
     workflow: workflows.value,
     tool: workflows.value,

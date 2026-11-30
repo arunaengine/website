@@ -46,8 +46,8 @@ export interface SessionTally {
 /** The sections the group of the top bar shows, by the rules of the Compute page's tabs. */
 /** Whether workflows may be started here: off for the group or hidden by the person takes every way to start. */
 export function useWorkflowStarts(): ComputedRef<boolean> {
-  const { shown } = usePortalFeatures()
-  return computed(() => featureEnabled('workflows') && shown('workflows'))
+  const { shown, optedIn } = usePortalFeatures()
+  return computed(() => (featureEnabled('workflows') && shown('workflows')) || optedIn('workflows'))
 }
 
 /** Where Run again of a workflow run leads, or null: it must have ended, be repeatable here, and starts allowed. */

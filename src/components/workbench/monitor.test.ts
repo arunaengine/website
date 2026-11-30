@@ -15,7 +15,7 @@ vi.mock('@/components/compute/starts/nodes', async (original) => ({
 vi.mock('@/components/compute/starts/started', () => ({ useHostedStarts: () => starts }))
 vi.mock('@/composables/useTes', () => ({ useTes: () => ({ tesEnabled: computed(() => true), listTasks: (...args: unknown[]) => listTasks(...args) }) }))
 vi.mock('@/composables/useJobs', () => ({ useJobs: () => ({ jobsEnabled: computed(() => true) }) }))
-vi.mock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: (key: string) => features.value[key] ?? true }) }))
+vi.mock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: (key: string) => features.value[key] ?? true, optedIn: () => false }) }))
 vi.mock('@/lib/config', async (original) => ({ ...(await original<typeof import('@/lib/config')>()), featureEnabled: () => true }))
 vi.mock('@/lib/api/workflows', async (original) => ({ ...(await original<typeof import('@/lib/api/workflows')>()), listWorkflowRuns: (...args: unknown[]) => listWorkflowRuns(...args) }))
 vi.mock('@/lib/poll', () => ({ follow: () => () => {}, onWake: () => () => {} }))

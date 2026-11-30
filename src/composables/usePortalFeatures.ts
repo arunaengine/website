@@ -99,6 +99,12 @@ export function usePortalFeatures() {
     return hiddenByPerson(key, attributes())
   }
 
+  /** The policy turned it on for this group or the realm, so it shows though no portal switch names it. */
+  function optedIn(key: PortalFeature): boolean {
+    const state = stateOf(key)
+    return state?.state === 'on' && (state.reason === 'group' || state.reason === 'realm') && !hidden(key)
+  }
+
   /** Where the read for the group of the top bar stands. */
   function loadState() {
     return featureLoad(group())
@@ -137,5 +143,5 @@ export function usePortalFeatures() {
     }
   }
 
-  return { shown, hidden, olderHidden, olderMap, inEffect, stateOf, loadState, reload, setHidden, groupId: activeGroupId }
+  return { shown, hidden, optedIn, olderHidden, olderMap, inEffect, stateOf, loadState, reload, setHidden, groupId: activeGroupId }
 }

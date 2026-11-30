@@ -38,9 +38,13 @@ const unlisted = ref<string[]>([])
 vi.mock('@/composables/useNotebookFinder', () => ({ useNotebookFinder: () => ({ state: ref('ready'), notebooks: ref([]), failed: ref([]), unlisted, partial: ref([]), nodes: ref(new Map()), error: ref(null), load: vi.fn() }) }))
 vi.mock('@/composables/useSavedRuns', () => ({ useSavedRuns: () => ({ runs: ref([]) }) }))
 vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ displayName: (id: string | null) => (id ? `Node ${id}` : 'Giessen main'), localNodeId: ref('n1') }) }))
-vi.mock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: (key: 'applets' | 'notebooks' | 'workflows') => features[key].value }) }))
+const optIn = ref(false)
+const portalFlags = ref<Record<string, boolean>>({})
+vi.mock('@/composables/usePortalFeatures', () => ({
+  usePortalFeatures: () => ({ shown: (key: 'applets' | 'notebooks' | 'workflows') => features[key].value, optedIn: (key: string) => key === 'workflows' && optIn.value }),
+}))
 vi.mock('@/composables/useTes', () => ({ useTes: () => ({ tesEnabled: computed(() => true) }) }))
-vi.mock('@/lib/config', () => ({ featureEnabled: () => true }))
+vi.mock('@/lib/config', () => ({ featureEnabled: (flag: string) => portalFlags.value[flag] ?? true }))
 
 const catalog = await import('./catalog')
 
@@ -96,6 +100,18 @@ describe('items of the Catalog', () => {
   it('puts pinned items first in the order pinned', () => {
     const items = [catalog.toolItem(tool('b'), 'G'), catalog.toolItem(tool('a'), 'G'), catalog.toolItem(tool('c'), 'G')]
     expect(catalog.orderItems(items, ['tool:c@1', 'tool:b@1']).map((item) => item.name)).toEqual(['c', 'b', 'a'])
+  })
+})
+
+describe('the kinds a group may use', () => {
+  it('shows workflows to a group that opted in, though the portal switch leaves them off', () => {
+    portalFlags.value = { workflows: false }
+    const kinds = catalog.useCatalogKinds()
+    expect(kinds.value.workflow).toBe(false)
+    optIn.value = true
+    expect(kinds.value).toMatchObject({ workflow: true, tool: true })
+    portalFlags.value = {}
+    optIn.value = false
   })
 })
 
