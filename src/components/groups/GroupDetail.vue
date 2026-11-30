@@ -5,6 +5,7 @@ import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import Pagination from '@/components/ui/Pagination.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -52,7 +53,7 @@ import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { errorMessage, formatBytes, formatNumber, relativeTime } from '@/lib/utils'
 import { useRouteTab } from '@/composables/useRouteTab'
-import { listBuckets } from '@/composables/useBucketCount'
+import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRealmSnapshot } from '@/composables/useRealmSnapshot'
 import { useRecentRuns } from '@/composables/useRecentRuns'
@@ -401,25 +402,25 @@ watch(
 )
 watch(historyRange, () => void loadHistory())
 
-// The group's buckets as the realm search lists them, one row per bucket with the nodes holding it.
-const buckets = ref<BucketSearchHit[] | null>(null)
-const bucketsComplete = ref(true)
-const bucketsError = ref<string | null>(null)
-let bucketRound = 0
-async function loadBuckets() {
-  const mine = ++bucketRound
-  const groupId = props.groupId
-  buckets.value = null
-  bucketsError.value = null
-  try {
-    const listing = await listBuckets(searchBuckets, groupId, () => mine === bucketRound)
-    if (mine !== bucketRound) return
-    buckets.value = listing.hits
-    bucketsComplete.value = listing.complete
-  } catch (err) {
-    if (mine === bucketRound) bucketsError.value = errorMessage(err)
-  }
+// The group's buckets as the realm search lists them, one page by cursor at a time, one row per
+// bucket with the nodes holding it.
+const bucketPages = useRemotePicker<BucketSearchHit>({
+  fetchPage: async (_query, cursor, signal) => {
+    const groupId = props.groupId
+    const answer = await searchBuckets('', { limit: 25, groupId, cursor: cursor ?? undefined, signal })
+    return { items: answer.hits.filter((hit) => hit.group_id === groupId), next: answer.next_cursor ?? null, failed: answer.nodes_failed }
+  },
+  key: (hit) => `${hit.node_id}/${hit.bucket}`,
+})
+const buckets = computed(() => (bucketPages.state.value === 'ready' ? bucketPages.items.value : null))
+const bucketsComplete = computed(() => !bucketPages.failed.value)
+const bucketsError = computed(() => bucketPages.error.value)
+// The number is known only while every bucket fits on the first page.
+const bucketsCounted = computed(() => buckets.value !== null && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value)
+function loadBuckets() {
+  return bucketPages.search('')
 }
+const turnBuckets = (page: number) => (page > bucketPages.page.value ? bucketPages.nextPage() : bucketPages.previousPage())
 // Members of one distributed bucket share a row; an ordinary bucket is its own on each node.
 const bucketRows = computed(() => {
   const rows = new Map<string, BucketSearchHit[]>()
@@ -562,7 +563,7 @@ async function leave() {
         </OverviewCell>
         <OverviewCell label="Files" :icon="Files" tone="sky" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
           <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
-          <span v-if="buckets !== null"><Package /><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
+          <span v-if="bucketsCounted"><Package /><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
           <span v-if="objectCounts?.physicalBlobs != null"><Copy /><b>{{ formatCount(objectCounts.physicalBlobs) }}</b> {{ objectCounts.physicalBlobs === 1 ? 'physical blob location' : 'physical blob locations' }}</span>
         </OverviewCell>
         <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
@@ -645,8 +646,8 @@ async function leave() {
                 <div class="overflow-y-auto lg:absolute lg:inset-0">
                   <p v-if="bucketsError" class="px-5 py-4 text-xs text-destructive">{{ bucketsError }}</p>
                   <p v-else-if="buckets === null" class="px-5 py-4 text-xs text-muted-foreground">Reading the group's buckets…</p>
-                  <p v-else-if="!bucketRows.length" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
-                  <ul v-else class="divide-y divide-border-subtle">
+                  <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
+                  <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
                     <li v-for="row in bucketRows" :key="row.key" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                       <IconTile :icon="Package" tone="muted" size="sm" />
                       <span class="min-w-0 flex-1">
@@ -661,6 +662,7 @@ async function leave() {
                       <RouterLink :to="bucketLink(row.hits[0]!)" :aria-label="`Open ${row.bucket}`"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" /></RouterLink>
                     </li>
                   </ul>
+                  <Pagination v-if="buckets !== null" class="px-5 py-2" :page="bucketPages.page.value" :has-next="bucketPages.hasNext.value" @update:page="turnBuckets" />
                 </div>
               </div>
             </section>

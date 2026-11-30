@@ -13,7 +13,7 @@ import * as Utils from '@/lib/utils'
 const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit']
 const leaveGroup = vi.fn(async (_group: string) => undefined)
 const getGroupUsage = vi.fn(async (): Promise<Record<string, unknown>> => ({ quota: null }))
-const listBuckets = vi.fn(async (..._args: unknown[]) => ({ hits: [] as object[], complete: true }))
+const searchBuckets = vi.fn(async (..._args: unknown[]) => ({ hits: [] as object[], nodes_failed: 0, next_cursor: null as string | null }))
 const REALM = 'realm-1'
 interface Role {
   role_id: string
@@ -127,7 +127,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
       listGroupConnectors,
       listGroupBackends,
       leaveGroup,
-      searchBuckets: vi.fn(),
+      searchBuckets,
       toMetadataDoc: () => ({ title: '' }),
       saving: ref(false),
       currentUser: ref({ id: 'user-1' }),
@@ -144,7 +144,12 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
-  '@/composables/useBucketCount': { listBuckets },
+  '@/composables/usePicker': await import('@/composables/usePicker'),
+  '@/components/ui/Pagination.vue': moduleDefault(defineComponent({
+    props: { page: Number, hasNext: Boolean },
+    emits: ['update:page'],
+    setup: (props, { emit }) => () => (props.hasNext ? h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', (props.page ?? 1) + 1) }) : null),
+  })),
   '@/composables/useWorkflowCatalog': { writesInGroup: (roles: { permissions: Record<string, string> }[]) => roles.some((role) => Object.values(role.permissions).some((value) => value.toLowerCase() === 'write')) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: () => true }) },
   '@/composables/useRealmSnapshot': { useRealmSnapshot: () => ({ realm: ref(null) }) },
@@ -305,11 +310,24 @@ describe('Group tab counts', () => {
   it('merges only the members of one distributed bucket into a row', async () => {
     group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [ADMIN_ROLE] }
     const hit = (bucket: string, node_id: string, set_id?: string) => ({ arn: '', bucket, node_id, group_id: 'g1', created_at: '', set_id })
-    listBuckets.mockResolvedValueOnce({ hits: [hit('reef', 'n1'), hit('reef', 'n2'), hit('shared', 'n1', 's1'), hit('shared', 'n2', 's1')], complete: true })
+    searchBuckets.mockResolvedValueOnce({ hits: [hit('reef', 'n1'), hit('reef', 'n2'), hit('shared', 'n1', 's1'), hit('shared', 'n2', 's1')], nodes_failed: 0, next_cursor: null })
     const { root } = await mount('/app/groups/g1')
     const opens = nodes(root).filter((node) => typeof node.props['aria-label'] === 'string' && node.props['aria-label'].startsWith('Open '))
 
     expect(opens.map((node) => node.props['aria-label'])).toEqual(['Open reef', 'Open reef', 'Open shared'])
+  })
+
+  it('pages the buckets of the group by cursor and counts them only on one page', async () => {
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [ADMIN_ROLE] }
+    const hit = (bucket: string) => ({ arn: '', bucket, node_id: 'n1', group_id: 'g1', created_at: '' })
+    searchBuckets.mockResolvedValueOnce({ hits: [hit('first')], nodes_failed: 0, next_cursor: 'c2' }).mockResolvedValueOnce({ hits: [hit('later')], nodes_failed: 0, next_cursor: null })
+    const { root } = await mount('/app/groups/g1')
+    expect(content(element(root, (node) => node.props['data-cell'] === 'Files'))).not.toContain('bucket')
+
+    await click(element(root, (node) => node.props['aria-label'] === 'Next page'))
+    await flush()
+    expect(searchBuckets).toHaveBeenLastCalledWith('', expect.objectContaining({ groupId: 'g1', cursor: 'c2' }))
+    expect(content(root)).toContain('later')
   })
 
   it('counts the objects of the whole realm, not of the asked node', async () => {
