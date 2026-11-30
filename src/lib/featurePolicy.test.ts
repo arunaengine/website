@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FeaturePolicy } from '@/lib/api/effectiveFeatures'
-import { consequences, endWords, groupSentence, realmSentence, resolveFeature, switchNote, switchOn, type NodeView } from './featurePolicy'
+import { consequences, differingGroups, endWords, groupSentence, realmSentence, resolveFeature, switchNote, switchOn, type NodeView } from './featurePolicy'
 
 const PLANT = '01JABCDEF0123456789ABCDEFG'
 const SOIL = '01JABCDEF0123456789ABCDEFH'
@@ -46,6 +46,21 @@ describe('feature policy', () => {
     const runsOff = policy({ runs: { mode: 'scoped', default: false, groups: {} }, automations: { mode: 'scoped', default: true, groups: {} } })
     expect(switchNote(runsOff, 'automations', [])).toBe('Off, needs Workflows')
     expect(switchNote(policy({ federation: { mode: 'forced_off' } }), 'federation', [])).toBe('Off for all groups. Group settings do not apply.')
+  })
+
+  it('names the groups that differ and the parent that holds a dependent off', () => {
+    const demo = policy({ workflows: { mode: 'scoped', default: true, groups: { [PLANT]: false } }, automations: { mode: 'scoped', default: true, groups: {} } })
+    const name = (id: string) => (id === PLANT ? 'demo' : 'soil')
+    expect(differingGroups(demo, 'automations')).toEqual([{ id: PLANT, on: false, reason: 'dependency', dependency: 'workflows' }])
+    expect(differingGroups(demo, 'vault')).toEqual([])
+    expect(switchNote(demo, 'workflows', [], undefined, name)).toBe('Off for demo')
+    expect(switchNote(demo, 'automations', [], undefined, name)).toBe('Off for demo (needs Workflows)')
+    expect(switchNote(demo, 'automations', [])).toBe('Off for 1 group')
+    const ids = ['G1', 'G2', 'G3', 'G4', 'G5']
+    const many = policy({ shares: { mode: 'scoped', default: true, groups: Object.fromEntries(ids.map((id) => [id, false])) } })
+    expect(realmSentence(many, 'shares', [], undefined, (id) => id.toLowerCase())).toBe('On, off for g1, g2, g3, +2 more')
+    const two = policy({ shares: { mode: 'scoped', default: false, groups: { G1: true, G2: true } } })
+    expect(realmSentence(two, 'shares', [], undefined, (id) => id.toLowerCase())).toBe('Off, on for g1 and g2')
   })
 
   it('previews what a change does to dependents and dropped exceptions', () => {

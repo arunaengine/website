@@ -84,17 +84,46 @@ function nodeTakes(off: FeatureKey[], key: FeatureKey): boolean {
   return false
 }
 
+export interface DifferingGroup {
+  id: string
+  on: boolean
+  reason: Resolved['reason']
+  dependency?: FeatureKey
+}
+
+/** Groups with an exception anywhere whose state of `key` differs from the realm's, with the reason. */
+export function differingGroups(policy: FeaturePolicy | null, key: FeatureKey, legacyCompute?: boolean): DifferingGroup[] {
+  const realm = resolveFeature(policy, key, null, [], legacyCompute)
+  return exceptionGroups(policy)
+    .map((id) => ({ id, ...resolveFeature(policy, key, id, [], legacyCompute) }))
+    .filter((group) => group.on !== realm.on)
+}
+
+/** Up to three group names, "a, b and c", then "+N more"; a group held by a parent says so. */
+function groupList(groups: DifferingGroup[], groupName: (id: string) => string): string {
+  const names = groups.map((group) => groupName(group.id) + (group.reason === 'dependency' ? ` (needs ${label(group.dependency)})` : ''))
+  if (names.length > 3) return `${names.slice(0, 3).join(', ')}, +${names.length - 3} more`
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '')
+}
+
 /** One line on where a feature is in effect across the realm, its groups with exceptions and the nodes. */
-export function realmSentence(policy: FeaturePolicy | null, key: FeatureKey, nodes: NodeView[], legacyCompute?: boolean): string {
+export function realmSentence(
+  policy: FeaturePolicy | null,
+  key: FeatureKey,
+  nodes: NodeView[],
+  legacyCompute?: boolean,
+  groupName?: (id: string) => string,
+): string {
   const setting = settingOf(policy, key)
   if (setting?.mode === 'forced_off') return 'Off for all groups'
   const realm = resolveFeature(policy, key, null, [], legacyCompute)
-  const groups = exceptionGroups(policy).filter((id) => resolveFeature(policy, key, id, [], legacyCompute).on !== realm.on)
+  const groups = differingGroups(policy, key, legacyCompute)
+  const which = groupName ? groupList(groups, groupName) : plural(groups.length, 'group')
   const head = realm.on
-    ? groups.length ? `On, off for ${plural(groups.length, 'group')}` : 'On'
+    ? groups.length ? `On, off for ${which}` : 'On'
     : realm.reason === 'dependency'
-      ? `Off, needs ${label(realm.dependency)}${groups.length ? `, on for ${plural(groups.length, 'group')}` : ''}`
-      : groups.length ? `Off, on for ${plural(groups.length, 'group')}` : 'Off'
+      ? `Off, needs ${label(realm.dependency)}${groups.length ? `, on for ${which}` : ''}`
+      : groups.length ? `Off, on for ${which}` : 'Off'
   const anyOn = realm.on || groups.length > 0
   const known = nodes.filter((node) => node.off)
   const taken = anyOn ? known.filter((node) => nodeTakes(node.off!, key)).length : 0
@@ -104,8 +133,14 @@ export function realmSentence(policy: FeaturePolicy | null, key: FeatureKey, nod
 }
 
 /** The line under a realm switch: only what the switch does not say itself. */
-export function switchNote(policy: FeaturePolicy | null, key: FeatureKey, nodes: NodeView[], legacyCompute?: boolean): string {
-  const sentence = realmSentence(policy, key, nodes, legacyCompute)
+export function switchNote(
+  policy: FeaturePolicy | null,
+  key: FeatureKey,
+  nodes: NodeView[],
+  legacyCompute?: boolean,
+  groupName?: (id: string) => string,
+): string {
+  const sentence = realmSentence(policy, key, nodes, legacyCompute, groupName)
   if (sentence === 'Off for all groups') return 'Off for all groups. Group settings do not apply.'
   if (sentence === 'On everywhere' || sentence === 'Off' || sentence === 'On') return ''
   if (sentence.startsWith('Off, needs ')) return sentence
