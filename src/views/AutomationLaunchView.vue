@@ -13,11 +13,14 @@ import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
+import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import Switch from '@/components/ui/Switch.vue'
+import SchemaPathField from '@/components/compute/workflows/SchemaPathField.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { useStartNames } from '@/components/compute/starts/names'
-import { valueInput } from '@/components/compute/starts/values'
+import { valueField, valueInput } from '@/components/compute/starts/values'
 import { useWholeStart } from '@/components/compute/starts/whole'
 import { placeFiles, useLaunchFiles, type LeftFile } from '@/components/workbench/launch'
 import { useAruna } from '@/composables/useAruna'
@@ -28,6 +31,8 @@ import { keptReason } from '@/lib/automations/listing'
 import { startFields, startWhy, studioTo, type StartField } from '@/lib/automations/starting'
 import { workflowState } from '@/lib/automations/states'
 import { conditionLines, limitConditions, limitConditionText, startedText, STEP_NAMES, stepSummary, triggerSummary } from '@/lib/automations/words'
+import type { PinnedInput } from '@/lib/api/workflows'
+import { readFieldText, type FieldKind } from '@/lib/workflows/schemaForm'
 import { formatDateTime } from '@/lib/utils'
 import { CircleCheck, Filter, Info, ListOrdered, MapPin, Play, Radio, SlidersHorizontal } from '@lucide/vue'
 
@@ -70,15 +75,40 @@ const after = (when: string | undefined) => (when === 'failed' ? ' Only when a s
 // Each `{{trigger.<key>}}` of the steps is a required value, titled by the input it fills.
 const fields = computed(() => (automation.value && from.value === 'hand' ? startFields(automation.value.spec) : []))
 const inputOf = (field: StartField) => valueInput(field, whole.schemas.value)
-const values = ref<Record<string, string>>({})
+const formOf = (field: StartField) => valueField(field, whole.schemas.value)
+const values = ref<Record<string, unknown>>({})
 const touched = ref(false)
 // The earlier start by hand gives its values once it is read; nothing starts from them.
 watch(() => whole.earlier.value, (run) => {
   const event = run?.trigger_event
   if (event?.kind !== 'manual') return
-  values.value = Object.fromEntries(Object.entries(event.values ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)]))
+  values.value = { ...(event.values ?? {}) }
 }, { immediate: true })
-const missing = computed(() => fields.value.filter((field) => !(values.value[field.key] ?? '').trim()))
+const PATHS: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path', 'pattern', 'sample-sheet'])
+// A value not given yet is the schema default; a switch without one starts off.
+function valueOf(field: StartField): unknown {
+  if (field.key in values.value) return values.value[field.key]
+  const form = formOf(field)
+  return form?.default ?? (form?.kind === 'boolean' ? false : undefined)
+}
+const empty = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && !value.trim())
+const textOf = (field: StartField) => {
+  const value = valueOf(field)
+  return value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value)
+}
+function setValue(field: StartField, value: unknown) {
+  values.value = { ...values.value, [field.key]: value }
+}
+const choiceOptions = (field: StartField) => (formOf(field)?.choices ?? []).map((choice, index) => ({ value: String(index), label: choice === null ? 'None' : String(choice) }))
+const choiceIndex = (field: StartField) => {
+  const index = (formOf(field)?.choices ?? []).findIndex((choice) => choice === valueOf(field))
+  return index < 0 ? '' : String(index)
+}
+// A pick sends its address, as a typed path does; a start by hand pins no version.
+function pick(field: StartField, pins: PinnedInput[]) {
+  setValue(field, pins[0] ? `s3://${pins[0].bucket}/${pins[0].key}` : undefined)
+}
+const missing = computed(() => fields.value.filter((field) => empty(valueOf(field))))
 // Files from the Desk's Start window fill the values that take a file here, once the schemas are read;
 // the others are named with their reason. Nothing starts until the person presses Start.
 const fromDesk = useLaunchFiles().take({ automationId: automationId.value })
@@ -107,9 +137,10 @@ async function start() {
   said.value = null
   unconfirmed.value = false
   const body = fields.value.length ? Object.fromEntries(fields.value.map((field) => {
-    const raw = (values.value[field.key] ?? '').trim()
-    const type = inputOf(field).type
-    return [field.key, (type === 'integer' || type === 'number') && raw !== '' && !Number.isNaN(Number(raw)) ? Number(raw) : raw]
+    const value = valueOf(field)
+    if (typeof value !== 'string') return [field.key, value]
+    const kind = formOf(field)?.kind ?? inputOf(field).type
+    return [field.key, kind === 'integer' || kind === 'number' ? readFieldText(kind, value.trim()) : value.trim()]
   })) : null
   const result = await whole.start(body)
   if (result.kind === 'opened') {
@@ -210,18 +241,48 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
               <div v-for="field in fields" :key="field.key" class="grid gap-x-6 gap-y-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start" :data-value="field.key">
                 <label :for="`value-${field.key}`" class="pt-1.5 text-sm text-foreground">
                   {{ inputOf(field).title }}
-                  <span class="block text-xs" :class="touched && !(values[field.key] ?? '').trim() ? 'text-destructive' : 'text-muted-foreground'">{{ touched && !(values[field.key] ?? '').trim() ? 'Fill this in' : 'Required' }}</span>
+                  <span class="block text-xs" :class="touched && empty(valueOf(field)) ? 'text-destructive' : 'text-muted-foreground'">{{ touched && empty(valueOf(field)) ? 'Fill this in' : 'Required' }}</span>
                 </label>
                 <div class="min-w-0 space-y-1">
+                  <label v-if="formOf(field)?.kind === 'boolean'" class="flex items-center gap-2 pt-1.5 text-sm">
+                    <Switch :id="`value-${field.key}`" :checked="valueOf(field) === true" :disabled="why !== ''" :aria-label="inputOf(field).title" @update:checked="(on: boolean) => setValue(field, on)" />
+                    {{ valueOf(field) === true ? 'On' : 'Off' }}
+                  </label>
+                  <Select
+                    v-else-if="formOf(field)?.kind === 'choice'"
+                    :model-value="choiceIndex(field)"
+                    :options="choiceOptions(field)"
+                    :aria-label="inputOf(field).title"
+                    :invalid="touched && empty(valueOf(field)) ? 'error' : undefined"
+                    :disabled="why !== ''"
+                    placeholder="Choose"
+                    class="h-8 text-sm"
+                    @update:model-value="(index: string) => setValue(field, formOf(field)?.choices?.[Number(index)])"
+                  />
+                  <SchemaPathField
+                    v-else-if="formOf(field) && PATHS.has(formOf(field)!.kind)"
+                    :field="formOf(field)!"
+                    :value="textOf(field)"
+                    :invalid="touched && empty(valueOf(field))"
+                    typed
+                    @bind="(pins: PinnedInput[]) => pick(field, pins)"
+                    @text="(text: string) => setValue(field, text)"
+                  />
                   <Input
+                    v-else
                     :id="`value-${field.key}`"
-                    :model-value="values[field.key] ?? ''"
-                    :invalid="touched && !(values[field.key] ?? '').trim() ? 'error' : undefined"
+                    :model-value="textOf(field)"
+                    :inputmode="formOf(field)?.kind === 'integer' || formOf(field)?.kind === 'number' ? 'decimal' : undefined"
+                    :invalid="touched && empty(valueOf(field)) ? 'error' : undefined"
                     :disabled="why !== ''"
                     class="h-8 text-sm"
-                    @update:model-value="(next: string | number) => (values = { ...values, [field.key]: String(next) })"
+                    @update:model-value="(next: string | number) => setValue(field, String(next))"
                   />
                   <p class="text-xs text-muted-foreground">{{ inputOf(field).hint ? `${inputOf(field).hint} ` : '' }}Used by the step {{ field.stage }} ({{ names.workflow?.(field.workflowId) || 'its workflow' }}).</p>
+                  <details v-if="formOf(field)?.helpText" class="text-xs">
+                    <summary class="cursor-pointer text-primary">More details</summary>
+                    <p class="mt-1 whitespace-pre-line text-muted-foreground">{{ formOf(field)!.helpText }}</p>
+                  </details>
                 </div>
               </div>
             </div>

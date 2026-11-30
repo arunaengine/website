@@ -32,6 +32,8 @@ const props = defineProps<{
   invalid?: boolean
   /** Addresses of picks their bucket no longer lists, such as inputs taken over from an earlier run. */
   gone?: string[]
+  /** The value is an address to type as well as pick, as a start by hand sends it; no sample sheet is built. */
+  typed?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'bind', pins: PinnedInput[], many: boolean): void
@@ -62,7 +64,7 @@ function add(pick: RemotePick) {
   // A folder has no version of its own; the run reads it as it is when the run starts.
   const dirs = folders.value ? pick.folders.map((folder) => ({ bucket: bucket.value!.bucket, key: folder.prefix, version_id: '', source_node_id: node })) : []
   const picked = [...files, ...dirs]
-  if (props.field.kind === 'sample-sheet' && files.length && files.every((file) => isFastq(file.key))) {
+  if (!props.typed && props.field.kind === 'sample-sheet' && files.length && files.every((file) => isFastq(file.key))) {
     emit('sheet', files)
     browsing.value = false
     return
@@ -119,14 +121,23 @@ function remove(index: number) {
       </ul>
       <div class="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open">Browse data</Button>
-        <span v-if="!list.length && typeof value === 'string' && value" class="min-w-0 truncate font-mono text-xs text-foreground" :title="value" data-typed>{{ value }}</span>
+        <Input
+          v-if="typed && !list.length"
+          :model-value="typeof value === 'string' ? value : ''"
+          class="h-8 min-w-0 flex-1 basis-48 font-mono text-xs"
+          placeholder="s3://bucket/folder/file"
+          :aria-label="field.title"
+          :invalid="invalid ? 'error' : undefined"
+          @update:model-value="(text: string | number) => emit('text', String(text))"
+        />
+        <span v-else-if="!list.length && typeof value === 'string' && value" class="min-w-0 truncate font-mono text-xs text-foreground" :title="value" data-typed>{{ value }}</span>
         <span v-else-if="!list.length" class="text-xs text-muted-foreground">{{ folders ? 'No folder chosen' : 'No file chosen' }}</span>
       </div>
     </template>
     <div v-if="field.fileFormats.length || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       <Badge v-for="format in field.fileFormats" :key="format" variant="outline" size="sm">{{ formatLabel(format) }}</Badge>
       <span v-if="field.secondaryFiles.length">With <span class="font-mono">{{ field.secondaryFiles.join(', ') }}</span> next to it</span>
-      <span v-if="field.kind === 'sample-sheet'" data-sheet-hint>Pick a sample sheet, or pick FASTQ files to build one.</span>
+      <span v-if="field.kind === 'sample-sheet' && !typed" data-sheet-hint>Pick a sample sheet, or pick FASTQ files to build one.</span>
     </div>
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
