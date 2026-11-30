@@ -57,7 +57,7 @@ describe('file inspection', () => {
     const { root } = await mount()
     await flush()
 
-    expect(inspectObject).toHaveBeenCalledWith('raw', { key: 'a.parquet', versionId: 'v1' }, { baseUrl: 'https://node-2/api/v1' })
+    expect(inspectObject).toHaveBeenCalledWith('raw', { key: 'a.parquet', versionId: 'v1', rows: 100 }, { baseUrl: 'https://node-2/api/v1' })
     expect(nodes(root).filter((node) => node.tag === 'td' && /^c\d+$/.test(content(node)))).toHaveLength(10)
     expect(nodes(root).some((node) => node.props['data-pager'] === 12)).toBe(true)
   })
@@ -78,7 +78,30 @@ describe('file inspection', () => {
     props.active = true
     await flush()
     await flush()
-    expect(inspectObject).toHaveBeenLastCalledWith('raw', { key: 'b.parquet', versionId: 'v1' }, { baseUrl: 'https://node-2/api/v1' })
+    expect(inspectObject).toHaveBeenLastCalledWith('raw', { key: 'b.parquet', versionId: 'v1', rows: 100 }, { baseUrl: 'https://node-2/api/v1' })
     expect(content(root)).toContain('c1')
+  })
+
+  it('pages the rows of the file by offset, keeping the version shown', async () => {
+    const rows = (from: number, count: number) => Array.from({ length: count }, (_, index) => ({ c1: from + index }))
+    inspectObject.mockResolvedValueOnce({ ...report(1), row_count: 150, rows: rows(0, 100) })
+    const { root } = await mount()
+    await flush()
+    const press = async (text: string) => {
+      ;(nodes(root).find((node) => node.tag === 'button' && content(node).includes(text))!.props.onClick as () => void)()
+      for (let tick = 0; tick < 4; tick++) await flush()
+    }
+    expect(content(root)).toContain('First rows')
+
+    inspectObject.mockResolvedValueOnce({ ...report(1), row_count: 150, rows: rows(100, 50) })
+    await press('Later rows')
+    expect(inspectObject).toHaveBeenLastCalledWith('raw', { key: 'a.parquet', versionId: 'v1', offset: 100, rows: 100 }, { baseUrl: 'https://node-2/api/v1' })
+    expect(content(root)).toContain('Rows 101 to 150')
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).includes('Later rows'))).toBe(false)
+
+    inspectObject.mockResolvedValueOnce({ ...report(1), row_count: 150, rows: rows(0, 100) })
+    await press('Earlier rows')
+    expect(inspectObject).toHaveBeenLastCalledWith('raw', { key: 'a.parquet', versionId: 'v1', offset: 0, rows: 100 }, { baseUrl: 'https://node-2/api/v1' })
+    expect(content(root)).toContain('First rows')
   })
 })

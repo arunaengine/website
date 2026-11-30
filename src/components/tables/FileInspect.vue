@@ -2,7 +2,7 @@
 // The schema, statistics and first rows of one Parquet, Arrow IPC, CSV, TSV or JSON Lines file,
 // read by a query worker on the node that holds the bucket. Parquet files also name their row
 // groups with each column's range. A query opened here names the file as its table.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -13,7 +13,7 @@ import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { guard } from '@/composables/useTableExplorer'
 import { failureText } from '@/lib/api/client'
-import { inspectObject, type InspectReport } from '@/lib/api/tables'
+import { inspectObject, type InspectReport, type SqlRow } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes } from '@/lib/utils'
 
@@ -37,7 +37,7 @@ async function load() {
   try {
     const client = await nodeClientReady(node)
     if (!current()) return
-    const answer = await inspectObject(bucket, { key, versionId: version }, client)
+    const answer = await inspectObject(bucket, { key, versionId: version, rows: ROWS }, client)
     if (!current()) return
     report.value = answer
     readFor = scope
@@ -75,6 +75,44 @@ const page = ref(1)
 const pageSize = ref(10)
 watch(report, () => (page.value = columnPage.value = 1))
 const shownRanges = computed(() => ranges.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+
+// The rows of the file a part at a time: each part is read by offset, of the version shown.
+const ROWS = 100
+const rowsAt = ref(0)
+const partRows = shallowRef<SqlRow[] | null>(null)
+const rowsBusy = ref(false)
+const rowsError = ref<string | null>(null)
+let rowsRead = 0
+watch(report, () => {
+  rowsRead++
+  rowsAt.value = 0
+  partRows.value = null
+  rowsBusy.value = false
+  rowsError.value = null
+})
+const sample = computed(() => partRows.value ?? report.value?.rows ?? [])
+// A full part may have more after it; a known row count says so exactly.
+const moreRows = computed(() => {
+  const total = report.value?.row_count
+  return total !== null && total !== undefined ? rowsAt.value + sample.value.length < Number(total) : sample.value.length >= ROWS
+})
+async function readRows(offset: number) {
+  const id = ++rowsRead
+  const scope = scopeKey()
+  const [bucket, key, node, version] = [props.bucket, props.objectKey, props.nodeId ?? null, props.versionId ?? null]
+  rowsBusy.value = true
+  rowsError.value = null
+  try {
+    const answer = await inspectObject(bucket, { key, versionId: version, offset, rows: ROWS }, await nodeClientReady(node))
+    if (id !== rowsRead || scope !== scopeKey()) return
+    partRows.value = answer.rows
+    rowsAt.value = offset
+  } catch (cause) {
+    if (id === rowsRead) rowsError.value = failureText(cause)
+  } finally {
+    if (id === rowsRead) rowsBusy.value = false
+  }
+}
 
 const queryOpen = ref(false)
 const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, version_id: props.versionId ?? null } }))
@@ -143,8 +181,14 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
       </section>
 
       <section class="min-w-0">
-        <h3 class="type-label mb-1.5">First rows</h3>
-        <ResultGrid :columns="columns" :rows="report.rows" label="First rows" />
+        <div class="mb-1.5 flex flex-wrap items-center gap-2">
+          <h3 class="type-label">{{ rowsAt ? `Rows ${formatCount(rowsAt + 1)} to ${formatCount(rowsAt + sample.length)}` : 'First rows' }}</h3>
+          <span class="grow" />
+          <Button v-if="rowsAt > 0" variant="outline" size="sm" :disabled="rowsBusy" @click="readRows(Math.max(0, rowsAt - ROWS))">Earlier rows</Button>
+          <Button v-if="moreRows" variant="outline" size="sm" :disabled="rowsBusy" @click="readRows(rowsAt + sample.length)">Later rows</Button>
+        </div>
+        <RefusalNote v-if="rowsError" :message="rowsError" class="mb-1.5" />
+        <ResultGrid :columns="columns" :rows="sample" :label="rowsAt ? 'Rows' : 'First rows'" />
       </section>
     </template>
   </div>
