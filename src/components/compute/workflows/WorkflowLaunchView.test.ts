@@ -197,6 +197,37 @@ const earlierRun = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 })
 
+// nf-core/demo's required values: a sample sheet, an output folder and a genome with a default.
+const NF_DEMO = {
+  type: 'object',
+  $defs: {
+    input_output_options: {
+      title: 'Input/output options',
+      type: 'object',
+      required: ['input', 'outdir', 'genome'],
+      properties: {
+        input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json' },
+        outdir: { type: 'string', format: 'directory-path' },
+        genome: { type: 'string', default: 'GRCh38' },
+      },
+    },
+  },
+  allOf: [{ $ref: '#/$defs/input_output_options' }],
+}
+
+describe('the output folder of an nf-core pipeline', () => {
+  it('starts a required outdir at results, never as data to pick, so only the input is missing', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NF_DEMO)
+    const folder: Item = { kind: 'folder', bucket: 'reads', key: 'out/', version_id: '', source_node_id: 'node-2' }
+    const { launch, scope } = mountLaunch(handoffOf([folder]))
+    await settle()
+    expect(launch.values.value.outdir).toBe('results')
+    expect(launch.bindings.value).toEqual({})
+    expect(launch.missing.value.map((entry) => entry.params?.missingProperty)).toEqual(['input'])
+    scope.stop()
+  })
+})
+
 describe('inputs remembered as defaults', () => {
   it('fills an empty data field of a later launch of the same workflow and group, and nothing else', async () => {
     const storage = new Map<string, string>()
@@ -393,7 +424,9 @@ describe('starting a run from Data or a dataset', () => {
       properties: {
         alignments: { type: 'array', items: { type: 'string', format: 'file-path', fileFormat: 'edam:format_2572' } },
         reference: { type: 'string', format: 'file-path', fileFormat: 'http://edamontology.org/format_1929' },
+        // An output folder is where the run writes, so a picked folder goes to the data folder.
         outdir: { type: 'string', format: 'directory-path' },
+        index_dir: { type: 'string', format: 'directory-path' },
       },
     })
     const first = file('a.bam', 'node-2')
@@ -407,7 +440,7 @@ describe('starting a run from Data or a dataset', () => {
     expect(launch.bindings.value).toEqual({
       '/alignments': [exact(first), exact(second)],
       '/reference': exact(fasta),
-      '/outdir': exact(folder),
+      '/index_dir': exact(folder),
     })
     expect(launch.unmatched.value.map((item) => item.key)).toEqual(['notes.txt'])
     scope.stop()
@@ -542,6 +575,20 @@ describe('the launch page in the desktop', () => {
     await settle()
     await flush()
     expect(runButton(mounted.root).props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('lists every required value with its state and names what is still needed next to Run', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NF_DEMO)
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    const bar = nodes(mounted.root).find((node) => node.props['data-needed'] !== undefined)!
+    expect(content(bar)).toContain('Input: Needed')
+    expect(content(bar)).toContain('Outdir: Ready')
+    expect(content(bar)).toContain('Genome: Ready')
+    const still = nodes(mounted.root).find((node) => node.props['data-still-needed'] !== undefined)!
+    expect(content(still)).toBe('Still needed: Input')
     mounted.app.unmount()
   })
 

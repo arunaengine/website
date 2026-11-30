@@ -28,9 +28,9 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { languageLabel, type PinnedInput } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
-import { takesData } from '@/lib/workflows/runFill'
+import { inInputs } from '@/lib/workflows/runFill'
 import { runStateLabel } from '@/lib/workflows/runState'
-import { formFields } from '@/lib/workflows/schemaForm'
+import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
 import { FileInput, FolderOutput, Info, MapPin, Play, SlidersHorizontal } from '@lucide/vue'
@@ -70,7 +70,26 @@ const versionOptions = computed(() => launch.versions.value.map((entry) => ({
   label: `Version ${entry.version}${entry.version === launch.workflow.value?.latest_version ? ', newest' : ''}`,
 })))
 const chosenVersion = computed(() => launch.versions.value.find((entry) => entry.version === launch.version.value) ?? null)
-const hasSettings = computed(() => Boolean(launch.form.value?.children.some((field) => !takesData(field))))
+const hasSettings = computed(() => Boolean(launch.form.value?.children.some((field) => !inInputs(field))))
+
+// Every value the run needs, through required groups, and whether it is filled in yet.
+const needed = computed(() => {
+  const missing = new Set(launch.missing.value.map((entry) => joinPointer(entry.instance_path ?? '', entry.params?.missingProperty ?? '')))
+  const found: Array<{ pointer: string; title: string; ready: boolean }> = []
+  const walk = (field: FormField) => field.children.filter((child) => child.required).forEach((child) => {
+    if (child.kind === 'object' && !missing.has(child.pointer)) walk(child)
+    else found.push({ pointer: child.pointer, title: child.title, ready: !missing.has(child.pointer) })
+  })
+  if (launch.form.value) walk(launch.form.value)
+  return found
+})
+const stillNeeded = computed(() => needed.value.filter((entry) => !entry.ready).map((entry) => entry.title))
+function showField(pointer: string) {
+  if (typeof document === 'undefined') return
+  const row = [...document.querySelectorAll<HTMLElement>('[data-pointer]')].find((node) => node.dataset.pointer === pointer)
+  row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  document.getElementById(`field-${pointer}`)?.focus({ preventScroll: true })
+}
 
 // The node checks WRITE in the run's group when a run starts; a member who may only read hears
 // it here. Groups not known yet claim nothing.
@@ -196,6 +215,19 @@ async function run() {
           </section>
           <section class="surface p-5">
             <SectionHeading title="Inputs" :icon="FileInput" />
+            <div v-if="needed.length" class="mb-4 flex flex-wrap items-center gap-2" data-needed>
+              <span class="text-xs text-muted-foreground">Required inputs</span>
+              <button
+                v-for="entry in needed"
+                :key="entry.pointer"
+                type="button"
+                class="rounded-full border px-2 py-0.5 text-xs"
+                :class="entry.ready ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-300'"
+                @click="showField(entry.pointer)"
+              >
+                {{ entry.title }}: {{ entry.ready ? 'Ready' : 'Needed' }}
+              </button>
+            </div>
             <Notice v-if="launch.fillError.value" tone="warning" class="mb-4" data-fill-error>{{ launch.fillError.value }}</Notice>
             <Notice v-if="filledText && launch.filledFrom.value?.withInputs" tone="info" class="mb-4" data-again>{{ filledText }}</Notice>
             <Notice v-if="launch.filledFrom.value?.withInputs && launch.filledFrom.value.left.length" tone="warning" class="mb-4" data-left>
@@ -302,6 +334,7 @@ async function run() {
           <label v-if="!readOnly && Object.keys(launch.bindings.value).length" class="flex items-center gap-2 text-xs text-foreground">
             <input v-model="launch.rememberInputs.value" type="checkbox" />Remember the inputs as default
           </label>
+          <p v-if="!readOnly && stillNeeded.length" class="text-xs text-muted-foreground" data-still-needed>Still needed: {{ list(stillNeeded) }}</p>
           <Button v-if="!readOnly" class="w-full" :disabled="blocked" @click="run">
             <Spinner v-if="launch.submitting.value" label="Starting" class="text-current" />
             <Play v-else class="size-4" />

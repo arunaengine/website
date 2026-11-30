@@ -1,0 +1,78 @@
+import * as VueRuntime from 'vue'
+import { defineComponent, h } from 'vue'
+import { describe, expect, it } from 'vitest'
+import { compileClientComponent, content, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { buildForm, type Schema } from '@/lib/workflows/schemaForm'
+
+const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
+const PathStub = defineComponent({ props: { field: Object }, setup: (props) => () => h('section', { 'data-path': (props.field as { pointer: string }).pointer }) })
+
+const SchemaForm = compileClientComponent(new URL('./SchemaForm.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/IconButton.vue': moduleDefault(Plain('button')),
+  '@/components/ui/Input.vue': moduleDefault(Plain('input')),
+  '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/Select.vue': moduleDefault(Plain('select')),
+  '@/components/ui/Switch.vue': moduleDefault(Plain('button')),
+  '@/components/ui/Textarea.vue': moduleDefault(Plain('textarea')),
+  './SchemaPathField.vue': moduleDefault(PathStub),
+  '@/lib/workflows/runFill': await import('@/lib/workflows/runFill'),
+  '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
+  '@lucide/vue': new Proxy({}, { get: () => Plain('i') }),
+})
+
+// The shape of nf-core/demo: sections in $defs joined by allOf, a sample sheet and an outdir.
+const DEMO: Schema = {
+  type: 'object',
+  $defs: {
+    input_output_options: {
+      title: 'Input/output options',
+      description: 'Where the data comes from and goes.',
+      type: 'object',
+      required: ['input', 'outdir'],
+      properties: {
+        input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', help_text: 'One row per sample.' },
+        outdir: { type: 'string', format: 'directory-path' },
+        email: { type: 'string' },
+      },
+    },
+    reference_genome_options: {
+      title: 'Reference genome options',
+      type: 'object',
+      required: ['genome'],
+      properties: { genome: { type: 'string' }, fasta: { type: 'string', format: 'file-path' }, igenomes_ignore: { type: 'boolean' } },
+    },
+  },
+  allOf: [{ $ref: '#/$defs/input_output_options' }, { $ref: '#/$defs/reference_genome_options' }],
+}
+
+async function render(part: 'inputs' | 'settings') {
+  const { root } = await mountApp(SchemaForm, { props: { form: buildForm(DEMO), values: { outdir: 'results' }, bindings: {}, diagnostics: new Map(), part } })
+  return root
+}
+
+describe('the launch form of an nf-core pipeline', () => {
+  it('shows data and every required value under Inputs, and the output folder as a name to type', async () => {
+    const root = await render('inputs')
+    const pointers = nodes(root).map((node) => node.props['data-pointer']).filter(Boolean)
+    expect(pointers).toEqual(['/input', '/outdir', '/genome', '/fasta'])
+    expect(nodes(root).filter((node) => node.props['data-path']).map((node) => node.props['data-path'])).toEqual(['/input', '/fasta'])
+    const outdir = nodes(root).find((node) => node.tag === 'input' && node.props.id === 'field-/outdir')
+    expect(outdir?.props.placeholder).toBe('results')
+    expect(content(root)).toContain('Relative folder inside the run\'s Results location')
+    expect(content(root)).toContain('More details')
+    expect(content(root)).toContain('One row per sample.')
+    expect(content(root)).not.toContain('This workflow takes no inputs.')
+  })
+
+  it('folds the optional settings by their schema section and opens the first', async () => {
+    const root = await render('settings')
+    const sections = nodes(root).filter((node) => node.tag === 'details' && node.props['data-section'])
+    expect(sections.map((node) => node.props['data-section'])).toEqual(['Input/output options', 'Reference genome options'])
+    expect(sections.map((node) => Boolean(node.props.open))).toEqual([true, false])
+    expect(content(sections[0]!)).toContain('1 setting')
+    expect(content(sections[0]!)).toContain('Where the data comes from and goes.')
+    expect(content(sections[1]!)).toContain('Igenomes ignore')
+  })
+})
