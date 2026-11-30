@@ -82,6 +82,15 @@ describe('file inspection', () => {
     expect(content(root)).toContain('c1')
   })
 
+  it('says a CSV file is not counted instead of naming a total', async () => {
+    inspectObject.mockResolvedValueOnce({ ...report(1), format: 'csv', row_count: null })
+    const { root } = await mount()
+    await flush()
+
+    const facts = nodes(root).find((node) => node.tag === 'dl')!.props.items as Array<{ label: string; value: string }>
+    expect(facts).toContainEqual({ label: 'Rows', value: 'Not counted for this format; rows are read 100 at a time' })
+  })
+
   it('pages the rows of the file by offset, keeping the version shown', async () => {
     const rows = (from: number, count: number) => Array.from({ length: count }, (_, index) => ({ c1: from + index }))
     inspectObject.mockResolvedValueOnce({ ...report(1), row_count: 150, rows: rows(0, 100) })

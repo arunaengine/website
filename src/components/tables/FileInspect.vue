@@ -58,8 +58,8 @@ const facts = computed(() => {
   return [
     { label: 'Format', value: answer.format },
     { label: 'Compression', value: answer.compression },
-    // Only Parquet files know their row count without a full read.
-    ...(answer.row_count !== null && answer.row_count !== undefined ? [{ label: 'Rows', value: formatCount(answer.row_count) }] : []),
+    // Only Parquet files know their row count without a full read; others say so, not a number.
+    { label: 'Rows', value: answer.row_count !== null && answer.row_count !== undefined ? formatCount(answer.row_count) : `Not counted for this format; rows are read ${formatCount(ROWS)} at a time` },
     ...(answer.row_groups.length ? [{ label: 'Row groups', value: formatCount(answer.row_groups.length) }] : []),
   ]
 })
