@@ -17,7 +17,9 @@ import UploadTab from '@/components/data/add/UploadTab.vue'
 import DatabasesTab from '@/components/data/add/DatabasesTab.vue'
 import SubcratePickerDialog from '@/components/metadata/SubcratePickerDialog.vue'
 import { useAruna } from '@/composables/useAruna'
-import { listBuckets, nodesByBucket } from '@/composables/useBucketCount'
+import { exactBuckets } from '@/composables/useBucketCount'
+import { isHiddenBucket } from '@/lib/workspaces'
+import BucketField from '@/components/compute/workflows/BucketField.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3, s3ErrorMessage, type FolderEntry, type ObjectEntry } from '@/composables/useS3'
 import { UPLOAD_FINISHING_MESSAGE, useUploadQueue } from '@/composables/useUploadQueue'
@@ -98,11 +100,10 @@ const SOURCES = [
 ]
 const bucket = ref('')
 const prefix = ref('')
-const buckets = ref<Array<{ value: string; label: string }>>([])
-// The node of each upload bucket; null is the connected node.
-const bucketNodes = ref(new Map<string, string | null>())
+// The node of the upload bucket; null is the connected node.
+const bucketNode = ref<string | null>(null)
 const bucketError = ref('')
-// The storage location's bucket when this S3 session does not list it.
+// The storage location's bucket when no node holds it for this account.
 const missingBucket = ref('')
 const uploading = ref<number[]>([])
 const linked = ref(new Set<number>())
@@ -162,23 +163,29 @@ watch(() => props.open, (open) => {
   void loadBuckets()
 }, { immediate: true })
 
+// The storage location's bucket is looked up by name on the nodes, the connected node first.
 async function loadBuckets() {
   bucketError.value = ''
   missingBucket.value = ''
   bucket.value = ''
+  bucketNode.value = null
   try {
-    const [listing, stored] = await Promise.all([listBuckets(searchBuckets, uploadGroup() ?? undefined, () => true), storageLocation()])
-    const found = nodesByBucket(listing.hits, isTarget, isLocalNode)
-    bucketNodes.value = found
-    buckets.value = [...found.keys()].map((name) => ({ value: name, label: name }))
-    const location = stored && found.has(stored.bucket) ? stored : null
+    const stored = await storageLocation()
+    if (!stored) return
+    const hits = await exactBuckets(searchBuckets, stored.bucket, { groupId: uploadGroup() ?? undefined, keep: (hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id) })
+    const hit = hits.find((entry) => isLocalNode(entry.node_id)) ?? hits[0]
     // Never another bucket: without the storage location the user picks one.
-    bucket.value = location?.bucket ?? ''
-    if (location && !prefix.value) prefix.value = location.prefix
-    if (stored && !location) missingBucket.value = stored.bucket
+    if (!hit) return void (missingBucket.value = stored.bucket)
+    bucket.value = hit.bucket
+    bucketNode.value = isLocalNode(hit.node_id) ? null : hit.node_id
+    if (!prefix.value) prefix.value = stored.prefix
   } catch (error) {
     bucketError.value = s3ErrorMessage(error)
   }
+}
+
+function chooseUpload(choice: { bucket: string; nodeId: string }) {
+  bucketNode.value = isLocalNode(choice.nodeId) ? null : choice.nodeId
 }
 
 // The dataset's storage location, or the group default for a new dataset; null when unknown.
@@ -353,7 +360,7 @@ async function upload(files: File[]) {
   if (!bucket.value) return
   const name = bucket.value
   const groupId = uploadGroup()
-  const nodeId = bucketNodes.value.get(name) ?? null
+  const nodeId = bucketNode.value
   // The queue uploads through the bucket node's own session, opened here when there is none.
   if (nodeId && groupId) {
     try {
@@ -474,24 +481,14 @@ function addUrl() {
       <div v-else-if="tab === 'upload'" class="space-y-3">
         <Notice v-if="bucketError" tone="warning">{{ bucketError }}</Notice>
         <div class="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label class="text-xs font-medium text-foreground">Bucket</label>
-            <Select
-              :model-value="bucket"
-              :options="buckets"
-              class="mt-1"
-              placeholder="Choose a bucket"
-              aria-label="Upload bucket"
-              @update:model-value="(value: string) => (bucket = value)"
-            />
-          </div>
+          <BucketField v-model="bucket" label="Upload bucket" :node-id="bucketNode" :group-id="uploadGroup() ?? undefined" @choose="chooseUpload" />
           <div>
             <label class="text-xs font-medium text-foreground">Folder</label>
             <Input v-model="prefix" class="mt-1" aria-label="Upload folder" placeholder="raw/reads" />
           </div>
         </div>
         <Notice v-if="missingBucket">
-          The storage location bucket {{ missingBucket }} is not available to this session. Choose a bucket to upload to.
+          The storage location bucket {{ missingBucket }} is not on any node you may read. Choose a bucket to upload to.
         </Notice>
         <UploadTab v-if="bucket" @add="upload" />
         <p v-else-if="!missingBucket" class="text-xs text-muted-foreground">Choose a bucket to upload to.</p>

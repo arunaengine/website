@@ -21,7 +21,8 @@ import * as ContentIdentity from '@/lib/contentIdentity'
 import * as LinkedPart from '@/lib/linkedPart'
 import * as Uri from '@/lib/profiles/uri'
 import * as Utils from '@/lib/utils'
-import { nodesByBucket } from '@/composables/useBucketCount'
+import { exactBuckets } from '@/composables/useBucketCount'
+import * as Workspaces from '@/lib/workspaces'
 
 // The identity of a picked object is decided once, in dataIdentity; here it is
 // pinned to the two forms it answers with.
@@ -131,11 +132,16 @@ const AddFilesDialog = compileClientComponent(new URL('./AddFilesDialog.vue', im
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-1', isTarget: (id: string) => id !== 'device-1' }),
   },
-  '@/composables/useBucketCount': {
-    nodesByBucket,
-    listBuckets: async (search: (q: string, options: { groupId?: string }) => Promise<{ hits: unknown[] }>, groupId?: string) =>
-      ({ hits: (await search('', { groupId })).hits, complete: true }),
-  },
+  '@/composables/useBucketCount': { exactBuckets },
+  '@/lib/workspaces': Workspaces,
+  // The bucket field as its chosen name or one choice of a bucket on node-3.
+  '@/components/compute/workflows/BucketField.vue': moduleDefault(defineComponent({
+    props: { modelValue: String },
+    emits: ['update:modelValue', 'choose'],
+    setup: (props, { emit }) => () => props.modelValue
+      ? h('span', `Upload bucket ${props.modelValue}`)
+      : h('button', { onClick: () => { emit('update:modelValue', 'lab'); emit('choose', { bucket: 'lab', nodeId: 'node-3', groupId: 'group-1' }) } }, 'Choose lab on node-3'),
+  })),
   '@/components/metadata/SubcratePickerDialog.vue': moduleDefault(EmptyStub),
   '@/composables/useAruna': {
     useAruna: () => ({
@@ -612,7 +618,7 @@ describe('AddFilesDialog', () => {
     await source(mounted.root, 'Upload to a bucket')
     await flush()
 
-    expect(content(mounted.root)).toContain('The storage location bucket lab is not available to this session.')
+    expect(content(mounted.root)).toContain('The storage location bucket lab is not on any node you may read.')
     expect(() => button(mounted.root, 'Pick files')).toThrow()
     mounted.app.unmount()
   })
@@ -624,13 +630,13 @@ describe('AddFilesDialog', () => {
     await source(mounted.root, 'Upload to a bucket')
     await flush()
 
-    expect(content(mounted.root)).toContain('The storage location bucket lab is not available to this session.')
+    expect(content(mounted.root)).toContain('The storage location bucket lab is not on any node you may read.')
     expect(() => button(mounted.root, 'Pick files')).toThrow()
     expect(enqueue).not.toHaveBeenCalled()
     mounted.app.unmount()
   })
 
-  it('asks for a bucket when the storage location is unknown', async () => {
+  it('asks for a bucket when the storage location is unknown and uploads through the node of the choice', async () => {
     getGroup.mockRejectedValue(new Error('offline'))
     const mounted = await mount([])
     await source(mounted.root, 'Upload to a bucket')
@@ -638,6 +644,11 @@ describe('AddFilesDialog', () => {
 
     expect(content(mounted.root)).toContain('Choose a bucket to upload to.')
     expect(() => button(mounted.root, 'Pick files')).toThrow()
+    await click(button(mounted.root, 'Choose lab on node-3'))
+    await click(button(mounted.root, 'Pick files'))
+    await flush()
+    expect(referenceForNode).toHaveBeenCalledWith('node-3', 'group-1')
+    expect(enqueue).toHaveBeenCalledWith([{ name: 'two.json', size: 64 }], expect.objectContaining({ bucket: 'lab', nodeId: 'node-3' }))
     mounted.app.unmount()
   })
 })
