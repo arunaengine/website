@@ -53,6 +53,8 @@ export type FeatureSetting = { mode: 'scoped'; default: boolean; groups: Record<
 /** The realm feature policy by key; a missing key uses its built-in default. */
 export interface FeaturePolicy {
   features: Record<string, FeatureSetting>
+  /** The stored revision, on a node that keeps one; a save names it as `expected_revision`. */
+  revision?: string | number | null
 }
 
 /** The stored policy; needs READ on the realm configuration admin path. */
@@ -60,7 +62,11 @@ export function getFeaturePolicy(client: ApiClientOptions = {}) {
   return apiRequest<FeaturePolicy>('/system/realm/features', {}, client)
 }
 
-/** Replaces the whole policy; the node has no revision, so a later write wins. */
-export function setFeaturePolicy(policy: FeaturePolicy, client: ApiClientOptions = {}) {
-  return apiRequest<FeaturePolicy>('/system/realm/features', { method: 'PUT', body: JSON.stringify(policy) }, client)
+/**
+ * Replaces the whole policy. With `expected` the node refuses the save with 409 once another
+ * save changed the revision; without a revision a later write wins.
+ */
+export function setFeaturePolicy(policy: FeaturePolicy, client: ApiClientOptions = {}, expected?: string | number | null) {
+  const body = expected === undefined || expected === null ? { features: policy.features } : { features: policy.features, expected_revision: expected }
+  return apiRequest<FeaturePolicy>('/system/realm/features', { method: 'PUT', body: JSON.stringify(body) }, client)
 }

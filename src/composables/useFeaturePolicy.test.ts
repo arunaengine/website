@@ -74,6 +74,21 @@ describe('feature policy draft', () => {
     expect(policy.current.value?.features).toEqual({ ...WATCHES_OFF.features, applets: { mode: 'scoped', default: true, groups: {} } })
   })
 
+  it('names the revision it read when the node keeps one, and none otherwise', async () => {
+    const policy = await loaded({ features: {}, revision: 7 })
+    policy.setFeature('applets', { mode: 'forced_off' })
+    vi.mocked(getFeaturePolicy).mockResolvedValueOnce({ features: {}, revision: 7 })
+    vi.mocked(setFeaturePolicy).mockResolvedValueOnce({ features: { applets: { mode: 'forced_off' } }, revision: 8 })
+    await policy.save()
+    expect(vi.mocked(setFeaturePolicy).mock.calls[0]![2]).toBe(7)
+
+    policy.setFeature('applets', null)
+    vi.mocked(getFeaturePolicy).mockResolvedValueOnce({ features: { applets: { mode: 'forced_off' } } })
+    vi.mocked(setFeaturePolicy).mockResolvedValueOnce(EMPTY)
+    await policy.save()
+    expect(vi.mocked(setFeaturePolicy).mock.calls[1]![2]).toBeUndefined()
+  })
+
   it('turns a refused race into the same conflict', async () => {
     const policy = await loaded()
     policy.setFeature('applets', { mode: 'forced_off' })

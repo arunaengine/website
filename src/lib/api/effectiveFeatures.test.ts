@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getEffectiveFeatures } from './effectiveFeatures'
+import { getEffectiveFeatures, setFeaturePolicy } from './effectiveFeatures'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -22,5 +22,22 @@ describe('getEffectiveFeatures', () => {
       'https://node.test/api/v1/system/realm/features/effective',
       'https://node.test/api/v1/system/realm/features/effective',
     ])
+  })
+})
+
+describe('setFeaturePolicy', () => {
+  it('sends the expected revision only when one is known', async () => {
+    const bodies: unknown[] = []
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    vi.stubGlobal('fetch', vi.fn(async (_input: URL, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)))
+      return new Response(JSON.stringify({ features: {} }), { status: 200 })
+    }))
+    const client = { baseUrl: 'https://node.test/api/v1' }
+
+    await setFeaturePolicy({ features: {}, revision: 3 }, client, 3)
+    await setFeaturePolicy({ features: {} }, client)
+
+    expect(bodies).toEqual([{ features: {}, expected_revision: 3 }, { features: {} }])
   })
 })

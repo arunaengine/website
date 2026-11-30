@@ -1,6 +1,6 @@
 // The realm feature policy as a realm admin edits it: one draft shared by Admin, Features and a
-// group's Features tab, saved once with PUT /system/realm/features. The node keeps no revision, so
-// the policy is read again right before the save and a change by someone else stops it.
+// group's Features tab, saved once with PUT /system/realm/features. The policy is read again right
+// before the save and a change by someone else stops it; a node that keeps a revision checks it too.
 import { computed, ref, watch } from 'vue'
 import { ApiError, getFeaturePolicy, getPortalFeatures, listGroupStatistics, setFeaturePolicy, type FeatureKey, type FeaturePolicy, type FeatureSetting } from '@/lib/api'
 import { settingOf, switchOn } from '@/lib/featurePolicy'
@@ -189,7 +189,7 @@ async function save() {
     if (epoch !== sessionEpoch.value) return
     if (!same(now.features, pending.base.features)) return startConflict(pending, now)
     try {
-      const saved = await setFeaturePolicy({ features: pending.features }, client)
+      const saved = await setFeaturePolicy({ features: pending.features }, client, now.revision)
       if (epoch === sessionEpoch.value) {
         afterSave(saved)
         outcome.value = { tone: 'success', title: 'The feature policy was saved.', text: 'Nodes answer with the new policy once they read the realm configuration.' }
