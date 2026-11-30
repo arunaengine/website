@@ -36,6 +36,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 }))
 
 const tokenChoices = ref<string[]>([])
+// The chosen buckets the node no longer names as encrypted when the key is created.
+const recheck = vi.fn(async (_names: readonly string[]): Promise<string[]> => [])
 const tokenState = ref<TokenBucketsState>('idle')
 let tokenActive: Ref<boolean> | null = null
 const createUserSession = vi.fn(async () => ({
@@ -107,7 +109,7 @@ const CreateCredentialDialog = compileClientComponent(
       useTokenBuckets: (group: Ref<string>, active: Ref<boolean>) => {
         tokenActive = active
         if (loadTokenBuckets) return useTokenBuckets(group, active)
-        return { buckets: tokenChoices, state: tokenState, error: ref(null), unchecked: ref(0), partial: ref(false) }
+        return { buckets: tokenChoices, state: tokenState, error: ref(null), unchecked: ref(0), recheck, page: ref(1), hasNext: ref(false), hasPrevious: ref(false), nextPage: async () => {}, previousPage: async () => {} }
       },
     },
     '@/composables/aruna/groups': { issueKeys },
@@ -391,14 +393,21 @@ describe('CreateCredentialDialog', () => {
     }
   })
 
-  it('drops a chosen bucket that is no longer offered', async () => {
+  it('keeps a choice of another page and drops it when the node no longer names it encrypted', async () => {
     const { root } = await openDialog()
     await chooseBucket(root, 'reef')
 
     tokenChoices.value = ['kelp']
+    recheck.mockResolvedValueOnce(['reef'])
     await flush()
     await click(button(root, 'Create'))
+    await flush()
+    expect(recheck).toHaveBeenLastCalledWith(['reef'])
+    expect(createS3Credentials).not.toHaveBeenCalled()
+    expect(content(root)).toContain('reef is no longer encrypted for you, so it is no longer chosen.')
 
+    await click(button(root, 'Create'))
+    await flush()
     expect(createS3Credentials.mock.calls[0][0]).not.toHaveProperty('encrypted_buckets')
   })
 })

@@ -83,21 +83,28 @@ describe('buckets for a session token', () => {
 
     expect(listGroupDataPaths).toHaveBeenCalledWith(
       'G1',
-      { delimiter: '/', limit: 1000 },
+      { delimiter: '/', limit: 25 },
       { baseUrl: 'https://a.test/api/v1', token: 'bearer-a' },
     )
     expect(choices.state.value).toBe('ready')
     expect(choices.buckets.value).toEqual(['held', 'locked', 'foreign'])
     expect(choices.unchecked.value).toBe(1)
-    expect(choices.partial.value).toBe(false)
+    expect(choices.hasNext.value).toBe(false)
   })
 
-  it('says when only the first page of buckets was checked', async () => {
-    listGroupDataPaths.mockResolvedValue({ entries: folders('held'), continuation_token: 'next' })
+  it('checks the buckets of the next page by its cursor only when it is opened', async () => {
+    listGroupDataPaths.mockImplementation(async (_group: string, query: { continuationToken?: string }) =>
+      query.continuationToken === 'next' ? { entries: folders('locked') } : { entries: folders('plain'), continuation_token: 'next' })
     const choices = scope.run(() => useTokenBuckets(ref('G1'), ref(true)))!
     await settle()
+    expect(choices.buckets.value).toEqual([])
+    expect(getBucketEncryption).toHaveBeenCalledTimes(1)
 
-    expect(choices.partial.value).toBe(true)
+    await choices.nextPage()
+    expect(listGroupDataPaths).toHaveBeenLastCalledWith('G1', { delimiter: '/', limit: 25, continuationToken: 'next' }, expect.anything())
+    expect(choices.buckets.value).toEqual(['locked'])
+    expect([choices.page.value, choices.hasNext.value, choices.hasPrevious.value]).toEqual([2, false, true])
+    expect(await choices.recheck(['locked', 'plain', 'gone'])).toEqual(['plain', 'gone'])
   })
 
   it('asks nothing until a group is chosen and the choice is open', async () => {

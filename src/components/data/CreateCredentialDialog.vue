@@ -85,11 +85,15 @@ const {
   state: tokenState,
   error: tokenError,
   unchecked,
-  partial,
+  recheck,
+  page: tokenPage,
+  hasNext: tokenNext,
+  hasPrevious: tokenPrevious,
+  nextPage: nextTokenPage,
+  previousPage: previousTokenPage,
 } = useTokenBuckets(groupId, computed(() => props.open && showEncrypted.value))
-watch(tokenChoices, (choices) => {
-  encryptedBuckets.value = encryptedBuckets.value.filter((name) => choices.includes(name))
-})
+// Choices on other pages stay chosen; another group starts over.
+watch(groupId, () => (encryptedBuckets.value = []))
 
 function toggleBucket(name: string) {
   encryptedBuckets.value = encryptedBuckets.value.includes(name)
@@ -207,9 +211,17 @@ async function submit() {
   const active = restrictions.value
     .filter((r) => r.pattern.trim())
     .map((r) => ({ pattern: r.pattern.trim(), permission: r.permission }))
-  const encrypted = encryptedBuckets.value.filter((name) => tokenChoices.value.includes(name))
+  const encrypted = [...encryptedBuckets.value]
   const generation = openGeneration
   try {
+    // The node is asked again for each chosen bucket, also those chosen on another page.
+    const gone = encrypted.length ? await recheck(encrypted) : []
+    if (generation !== openGeneration) return
+    if (gone.length) {
+      encryptedBuckets.value = encryptedBuckets.value.filter((name) => !gone.includes(name))
+      submitError.value = `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} no longer encrypted for you, so ${gone.length === 1 ? 'it is' : 'they are'} no longer chosen.`
+      return
+    }
     const key = encrypted.length ? await tokenKey() : null
     const response = await createS3Credentials({
       group_id: groupId.value,
@@ -366,15 +378,17 @@ async function submitToken() {
                   <span class="break-all font-mono">{{ name }}</span>
                 </label>
                 <p v-if="!tokenChoices.length" class="text-xs text-muted-foreground">
-                  No bucket of this group on this node is encrypted.
+                  {{ tokenPrevious || tokenNext ? 'No bucket on this page is encrypted.' : 'No bucket of this group on this node is encrypted.' }}
                 </p>
                 <p v-if="unchecked" class="text-xs text-muted-foreground">
                   {{ unchecked }} {{ unchecked === 1 ? 'bucket' : 'buckets' }} could not be checked and
                   {{ unchecked === 1 ? 'is' : 'are' }} not offered.
                 </p>
-                <p v-if="partial" class="text-xs text-muted-foreground">
-                  Only the first 1000 buckets of this group were checked.
-                </p>
+                <div v-if="tokenPrevious || tokenNext" class="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+                  <span>Page {{ tokenPage }}<template v-if="encryptedBuckets.length">, {{ encryptedBuckets.length }} chosen</template></span>
+                  <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!tokenPrevious" @click="previousTokenPage">Previous</Button>
+                  <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!tokenNext" @click="nextTokenPage">Next</Button>
+                </div>
               </template>
             </div>
           </div>
