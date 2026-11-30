@@ -218,6 +218,8 @@ export interface ValidateResponse {
   graph?: WorkflowGraph | null
   /** The workflow lowered to WIR, when it checks. */
   wir?: unknown
+  /** The JSON Schema of the workflow's inputs, when the node sends it. */
+  schema?: Record<string, unknown>
 }
 
 export interface ValuesCheck {

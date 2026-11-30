@@ -13,6 +13,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
+import InputSummary from '@/components/compute/workflows/InputSummary.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
@@ -28,6 +29,7 @@ import {
   getWorkflow,
   getVersionFiles,
   getWorkflowGraph,
+  getWorkflowSchema,
   languageLabel,
   everyPage,
   listWorkflowVersions,
@@ -39,7 +41,7 @@ import {
 } from '@/lib/api/workflows'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { FileCode, GitBranch, Play } from '@lucide/vue'
+import { FileCode, FileInput, GitBranch, Play } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when a file is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -68,6 +70,9 @@ const graphError = ref<string | null>(null)
 const files = shallowRef<VersionFiles | null>(null)
 const filesError = ref<string | null>(null)
 const shownPath = ref('')
+// The input schema of the chosen version; null while unknown.
+const schema = shallowRef<Record<string, unknown> | null>(null)
+const schemaError = ref<string | null>(null)
 let generation = 0
 let controller: AbortController | null = null
 
@@ -89,6 +94,8 @@ async function load() {
   graph.value = null
   files.value = null
   filesError.value = null
+  schema.value = null
+  schemaError.value = null
   try {
     const api = await nodeClientReady(null, epoch, active.signal)
     const [summary, page] = await Promise.all([getWorkflow(target, api, active.signal), everyPage((cursor) => listWorkflowVersions(target, { limit: 100, cursor }, api, active.signal))])
@@ -98,7 +105,7 @@ async function load() {
     state.value = 'ready'
     const chosen = version.value
     if (!chosen) return
-    const [checked, stored, shape] = await Promise.all([
+    const [checked, stored, shape, inputs] = await Promise.all([
       checkWorkflowVersion(target, chosen, api, active.signal).catch(() => null),
       getVersionFiles(target, chosen, api, undefined, active.signal).catch((cause) => {
         if (current()) filesError.value = failureText(cause)
@@ -108,11 +115,16 @@ async function load() {
         if (current()) graphError.value = failureText(cause)
         return null
       }),
+      getWorkflowSchema(target, chosen, api, active.signal).catch((cause) => {
+        if (current()) schemaError.value = failureText(cause)
+        return null
+      }),
     ])
     if (!current() || chosen !== version.value) return
     check.value = checked
     graph.value = shape
     files.value = stored
+    schema.value = inputs
     shownPath.value = stored?.entrypoint ?? ''
   } catch (cause) {
     if (!current() || active.signal.aborted) return
@@ -199,6 +211,13 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
             </template>
           </dl>
           <Notice v-if="errors.length || warnings.length" :tone="errors.length ? 'error' : 'warning'" class="mt-4" :lines="[...errors, ...warnings].map((entry) => (entry.node ? `${entry.node}: ${entry.message}` : entry.message))" />
+        </section>
+
+        <section v-if="version" class="space-y-3" data-inputs>
+          <SectionHeading title="Inputs &amp; parameters" :icon="FileInput" />
+          <Notice v-if="schemaError" tone="warning">The inputs could not be read: {{ schemaError }}</Notice>
+          <SectionSkeleton v-else-if="!schema" />
+          <div v-else class="surface p-5"><InputSummary :schema="schema" /></div>
         </section>
 
         <section>

@@ -7,6 +7,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import ImportOutcome, { type ImportDone } from '@/components/compute/workflows/ImportOutcome.vue'
+import InputSummary from '@/components/compute/workflows/InputSummary.vue'
 import NfcorePicker from '@/components/compute/workflows/NfcorePicker.vue'
 import ReleasePicker from '@/components/compute/workflows/ReleasePicker.vue'
 import UploadedFiles from '@/components/compute/workflows/UploadedFiles.vue'
@@ -204,6 +205,8 @@ interface Checked {
   steps: string[]
   diagnostics: WorkflowDiagnostic[]
   source: WorkflowSource
+  /** The input schema the node read, when it sends one. */
+  schema: Record<string, unknown> | null
 }
 const reading = ref<{ phase: 'checking' } | null>(null)
 const checked = ref<Checked | null>(null)
@@ -309,7 +312,7 @@ async function check() {
     const answer = await validateWorkflow({ language, group_id: group, ...checking }, client, own.signal)
     if (!current()) return
     const steps = (answer.graph?.nodes ?? []).filter((node) => node.kind === 'step' || node.kind === 'subworkflow').map((node) => node.label)
-    checked.value = { ok: answer.check.ok, language, entry, steps, diagnostics: answer.check.diagnostics, source }
+    checked.value = { ok: answer.check.ok, language, entry, steps, diagnostics: answer.check.diagnostics, source, schema: answer.schema ?? null }
     reading.value = null
     fillName()
     fillMessage()
@@ -590,6 +593,10 @@ const intoDetails = computed(() => [
                   {{ entry.message }}<span v-if="where(entry)" class="text-muted-foreground"> ({{ where(entry) }})</span>
                 </li>
               </ul>
+              <div v-if="checked.schema" class="space-y-2" data-detected-inputs>
+                <p class="text-xs font-medium text-foreground">Detected inputs</p>
+                <InputSummary :schema="checked.schema" compact />
+              </div>
               <div v-if="steps.length" class="overflow-hidden rounded-md border border-border">
                 <p class="border-b border-border px-3 py-2 text-xs font-medium text-foreground">Steps found</p>
                 <ul class="divide-y divide-border text-xs">

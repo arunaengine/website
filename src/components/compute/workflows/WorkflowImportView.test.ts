@@ -77,12 +77,21 @@ const Outcome = compileClientComponent(new URL('./ImportOutcome.vue', import.met
   '@lucide/vue': { Workflow: Empty },
 })
 
+const Summary = compileClientComponent(new URL('./InputSummary.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@/components/ui/Badge.vue': moduleDefault(Plain('span')),
+  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/composables/usePagedList': PagedList,
+  '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
+})
+
 const View = compileClientComponent(new URL('../../../views/WorkflowImportView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain('a'), useRoute: () => route },
   '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent({ props: { title: String, description: String }, setup: (props) => () => h('header', `${props.title}. ${props.description}`) })),
   '@/components/compute/workflows/BucketChooser.vue': moduleDefault(BucketChooser),
   '@/components/compute/workflows/ImportOutcome.vue': moduleDefault(Outcome),
+  '@/components/compute/workflows/InputSummary.vue': moduleDefault(Summary),
   '@/components/compute/workflows/NfcorePicker.vue': moduleDefault(NfcorePicker),
   '@/components/compute/workflows/ReleasePicker.vue': moduleDefault(ReleasePicker),
   '@/components/compute/workflows/UploadedFiles.vue': moduleDefault(Empty),
@@ -187,6 +196,25 @@ describe('importing from a Git repository, which the node fetches', () => {
     expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', git: gitOf('https://github.com/nf-core/demo', '1.2.0') }, { node: null }, expect.any(AbortSignal))
     expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('nf-core/demo')
     expect(element(root, (node) => node.props.placeholder === 'Not stated').props.value).toBe('A small demo pipeline.')
+  })
+
+  it('lists the required inputs the node detected before the import', async () => {
+    const schema = {
+      type: 'object',
+      $defs: { io: { title: 'Input/output options', type: 'object', required: ['input', 'outdir'], properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json' }, outdir: { type: 'string', format: 'directory-path' }, email: { type: 'string' } } } },
+      allOf: [{ $ref: '#/$defs/io' }],
+    }
+    validateWorkflow.mockResolvedValueOnce({ check: { ok: true, diagnostics: [] }, graph: { nodes: [], edges: [], complete: true }, schema } as never)
+    const { root } = await mountApp(View)
+    await click(button(root, 'Pick demo'))
+    await click(button(root, 'Choose release of Release of nf-core/demo'))
+    await click(button(root, 'Check'))
+    await flush()
+    const detected = text(element(root, (node) => node.props['data-detected-inputs'] !== undefined))
+    expect(detected).toContain('Detected inputs')
+    expect(detected).toContain('InputinputSample sheet')
+    expect(detected).toContain('OutdiroutdirOutput folder')
+    expect(detected).toContain('1 optional parameter')
   })
 
   it('runs a check asked while the releases are read once they are in, for the release then chosen', async () => {
