@@ -14,7 +14,8 @@ vi.mock('@/lib/api', async (original) => ({
   listGroupStatistics: vi.fn(async () => ({ groups: [{ group_id: 'G1', display_name: 'Plant genomics' }] })),
 }))
 vi.mock('@/composables/aruna/state', () => ({ sessionEpoch, refreshContext: () => ({ epoch: sessionEpoch.value, client: {} }) }))
-vi.mock('@/composables/aruna/effectiveFeatures', () => ({ reloadFeatures: vi.fn() }))
+const effective = vi.hoisted(() => ({ invalidateFeatures: vi.fn(async () => {}), loadFeatures: vi.fn(async () => {}) }))
+vi.mock('@/composables/aruna/effectiveFeatures', () => effective)
 vi.mock('@/composables/useFeatureNodes', () => ({ policySaves: ref(0) }))
 vi.mock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('G1') }))
 
@@ -95,6 +96,8 @@ describe('feature policy draft', () => {
     await policy.reread()
     expect(setFeaturePolicy).toHaveBeenCalledTimes(1)
     expect([policy.outcome.value?.title, policy.draft.value]).toEqual(['Your change is stored.', null])
+    // Every group and node read before may answer differently now.
+    expect(effective.invalidateFeatures).toHaveBeenCalled()
   })
 
   it('keeps the changes when the node refuses, and drops an answer of an ended session', async () => {

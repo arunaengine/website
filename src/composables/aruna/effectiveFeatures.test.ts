@@ -4,7 +4,7 @@ import { ApiError, getEffectiveFeatures, type EffectiveFeatures } from '@/lib/ap
 vi.mock('@/lib/api', async (original) => ({ ...(await original<typeof import('@/lib/api')>()), getEffectiveFeatures: vi.fn() }))
 
 const state = await import('./state')
-const { featureAnswer, featureInEffect, featureLoad, loadFeatures, reloadFeatures } = await import('./effectiveFeatures')
+const { featureAnswer, featureInEffect, featureLoad, invalidateFeatures, loadFeatures, reloadFeatures } = await import('./effectiveFeatures')
 
 const GROUP_A = '01JABCDEF0123456789ABCDEFG'
 const GROUP_B = '01JABCDEF0123456789ABCDEFH'
@@ -115,6 +115,24 @@ describe('features in effect', () => {
     await reloadFeatures(GROUP_A)
     expect(featureInEffect('runs', GROUP_A)).toBe('on')
     expect(getEffectiveFeatures).toHaveBeenCalledTimes(2)
+  })
+
+  it('read every node and group of the session again after a policy change', async () => {
+    vi.mocked(getEffectiveFeatures).mockImplementation(async (group) => answer('on', group ?? null))
+    await loadFeatures(GROUP_A)
+    await loadFeatures(GROUP_B, 'node-2')
+    await loadFeatures(null)
+    vi.mocked(getEffectiveFeatures).mockClear()
+    vi.mocked(getEffectiveFeatures).mockImplementation(async (group) => answer('off', group ?? null))
+
+    await invalidateFeatures()
+
+    expect(calls().sort()).toEqual([[null, 'https://node-1.test/api/v1'], [GROUP_A, 'https://node-1.test/api/v1'], [GROUP_B, 'https://api.node-2.test/api/v1']].sort())
+    expect([featureInEffect('runs', GROUP_A), featureInEffect('runs', GROUP_B, 'node-2'), featureInEffect('runs', null)]).toEqual(['off', 'off', 'off'])
+    // The read after the change serves later loads; none from before it does.
+    vi.mocked(getEffectiveFeatures).mockClear()
+    await loadFeatures(GROUP_A)
+    expect(getEffectiveFeatures).not.toHaveBeenCalled()
   })
 
   it('drop an older answer once a newer read for the same node and group started', async () => {

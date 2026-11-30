@@ -147,7 +147,7 @@ function confirmDiscard() {
       >
         <template v-if="!readOnly" #actions>
           <Button v-if="draft" size="sm" variant="outline" @click="discarding = true"><Trash2 class="size-3.5" /> Discard</Button>
-          <Button size="sm" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
+          <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
         </template>
       </SectionHeading>
       <div class="surface">

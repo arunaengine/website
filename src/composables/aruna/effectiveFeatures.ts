@@ -79,6 +79,16 @@ function readFeatures(groupId?: string | null, nodeId?: string | null): Promise<
   return promise
 }
 
+/** After a policy change: every node and group read in this session is read again. */
+export function invalidateFeatures(): Promise<void> {
+  const keys = new Set([...answers.value.keys(), ...statuses.value.keys()])
+  loads.clear()
+  return Promise.all([...keys].map((key) => {
+    const [nodeId, groupId] = JSON.parse(key) as [string | null, string | null]
+    return readFeatures(groupId, nodeId)
+  })).then(() => undefined)
+}
+
 function dropOtherSessions(epoch: number) {
   for (const [key, answer] of answers.value) if (answer.epoch !== epoch) answers.value.delete(key)
   for (const [key, load] of loads) if (load.epoch !== epoch) loads.delete(key)

@@ -6,7 +6,7 @@ import { ApiError, getFeaturePolicy, getPortalFeatures, listGroupStatistics, set
 import { settingOf, switchOn } from '@/lib/featurePolicy'
 import { FEATURES } from '@/lib/features'
 import { errorMessage } from '@/lib/utils'
-import { reloadFeatures } from './aruna/effectiveFeatures'
+import { invalidateFeatures, loadFeatures } from './aruna/effectiveFeatures'
 import { refreshContext, sessionEpoch } from './aruna/state'
 import { policySaves } from './useFeatureNodes'
 import { activeGroupId } from './useGroupSelection'
@@ -162,7 +162,9 @@ function afterSave(policy: FeaturePolicy) {
   stored.value = policy
   draft.value = null
   policySaves.value++
-  void reloadFeatures(activeGroupId.value || null)
+  // Every group and node read in this session may answer differently now.
+  void invalidateFeatures()
+  void loadFeatures(activeGroupId.value || null)
 }
 
 function uncertain(error: unknown): boolean {
