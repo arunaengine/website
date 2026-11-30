@@ -1,0 +1,62 @@
+import { defineComponent, h, ref } from 'vue'
+import * as VueRuntime from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import * as Picker from '@/composables/usePicker'
+import * as Workspaces from '@/lib/workspaces'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
+
+const Slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
+const Empty = defineComponent(() => () => null)
+const Input = defineComponent({
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+const NodeLabel = defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', `on ${props.nodeId}`) })
+
+const searchBuckets = vi.fn()
+const Chooser = compileClientComponent(new URL('./BucketChooser.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
+  '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/Input.vue': moduleDefault(Input),
+  '@/components/ui/NodeLabel.vue': moduleDefault(NodeLabel),
+  '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
+  '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/composables/useAruna': { useAruna: () => ({ searchBuckets, sessionEpoch: ref(1), myGroups: ref([{ id: 'g1', name: 'Lab' }]) }) },
+  '@/composables/usePicker': Picker,
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isTarget: () => true }) },
+  '@/lib/workspaces': Workspaces,
+})
+
+const hit = (bucket: string, node: string) => ({ bucket, node_id: node, group_id: 'g1' })
+
+describe('the bucket chooser of workflows', () => {
+  it('finds a bucket past the first thousand by asking the nodes for its name', async () => {
+    searchBuckets.mockImplementation(async (query: string) => (query
+      ? { hits: [hit('sample-1234', 'n2')], nodes_failed: 0, next_cursor: null }
+      : { hits: Array.from({ length: 50 }, (_, index) => hit(`sample-${index}`, 'n2')), nodes_failed: 0, next_cursor: 'c50' }))
+    const chosen: unknown[] = []
+    const { root } = await mountApp(defineComponent(() => () => h(Chooser, { groupId: 'g1', onChoose: (value: unknown) => chosen.push(value) })))
+    await flush()
+    expect(content(root)).toContain('Page 1')
+
+    await typeValue(element(root, (node) => node.tag === 'input'), 'sample-1234')
+    await flush()
+    expect(searchBuckets).toHaveBeenLastCalledWith('sample-1234', expect.objectContaining({ groupId: 'g1', cursor: undefined }))
+    await click(element(root, (node) => node.tag === 'button' && content(node).includes('sample-1234')))
+    expect(chosen).toEqual([{ bucket: 'sample-1234', nodeId: 'n2', groupId: 'g1' }])
+  })
+
+  it('keeps two buckets of one name on different nodes apart through the choice', async () => {
+    searchBuckets.mockResolvedValue({ hits: [hit('raw', 'n2'), hit('raw', 'n3')], nodes_failed: 0, next_cursor: null })
+    const chosen: Array<{ nodeId: string }> = []
+    const { root } = await mountApp(defineComponent(() => () => h(Chooser, { onChoose: (value: { nodeId: string }) => chosen.push(value) })))
+    await flush()
+
+    const rows = nodes(root).filter((node) => node.tag === 'button' && content(node).includes('raw'))
+    expect(rows.map(content)).toEqual([expect.stringContaining('on n2'), expect.stringContaining('on n3')])
+    await click(rows[1]!)
+    expect(chosen).toEqual([{ bucket: 'raw', nodeId: 'n3', groupId: 'g1' }])
+  })
+})
