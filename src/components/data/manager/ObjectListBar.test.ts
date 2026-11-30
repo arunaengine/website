@@ -90,7 +90,7 @@ describe('the one search box of the file list', () => {
     mounted.app.unmount()
   })
 
-  it.each([[140, 'Starts with'], [110, 'Name']])('says less in a narrow box of %ipx: %s', async (width, text) => {
+  it.each([[190, 'Name starts with'], [170, 'Starts with'], [145, 'Starts with'], [140, 'Name'], [110, 'Name']])('says only what fits a box of %ipx, besides its icon and clear button: %s', async (width, text) => {
     boxWidth.value = width
     try {
       const { mounted, input } = await mount()
