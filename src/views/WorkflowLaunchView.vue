@@ -11,6 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import OutputTargetCard from '@/components/compute/workflows/OutputTargetCard.vue'
@@ -231,15 +232,16 @@ async function run() {
           </section>
           <section v-if="hasSettings" class="surface p-5" data-settings>
             <SectionHeading title="Settings" :icon="SlidersHorizontal">
-              <template v-if="launch.earlier.value.length" #actions>
-                <Select
+              <template v-if="launch.earlier.value.length || launch.earlierMore.value" #actions>
+                <SearchableSelect
                   model-value=""
                   :options="earlierOptions"
                   aria-label="Use the settings of an earlier run"
-                  class="h-8 w-72 text-xs"
+                  class="w-72 text-xs"
                   :disabled="launch.filling.value"
                   @update:model-value="(value: string) => value && launch.fillSettings(value)"
                 />
+                <Button v-if="launch.earlierMore.value" variant="outline" size="sm" :disabled="launch.earlierLoading.value" @click="launch.loadOlderRuns()">Read older runs</Button>
               </template>
             </SectionHeading>
             <p v-if="filledText && launch.filledFrom.value && !launch.filledFrom.value.withInputs" class="mb-3 text-xs text-muted-foreground" data-carry>{{ filledText }}</p>

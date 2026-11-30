@@ -311,29 +311,49 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   // ── Earlier runs ───────────────────────────────────────────────────────────
 
   const earlier = shallowRef<EarlierRun[]>([])
+  // The cursor of each node's next page of runs; a node without one has no older runs.
+  const earlierCursors = shallowRef(new Map<string | null, string>())
+  const earlierLoading = ref(false)
   let earlierGeneration = 0
 
+  /**
+   * One node's next ended runs of this workflow: pages are read until one of them holds an ended
+   * run or the node has no more, so a node whose newest runs are all active still offers older ones.
+   */
+  async function readEarlier(node: string | null, cursor: string | undefined, epoch: number, workflowId: string, groupId: string) {
+    const found: EarlierRun[] = []
+    let next = cursor
+    do {
+      const page = await listWorkflowRuns({ workflow_id: workflowId, group_id: groupId || undefined, limit: 50, cursor: next }, await nodeClientReady(node, epoch))
+      found.push(...page.items.filter((run) => run.workflow_id === workflowId && !isActiveRun(run.state)).map((run) => ({ run, holder: node ?? run.node_id ?? null })))
+      next = page.next_cursor && page.next_cursor !== next ? page.next_cursor : undefined
+    } while (!found.length && next)
+    return { node, found, next }
+  }
+
   /** Ended runs of this workflow in this group, from every node that answers, newest first. */
-  async function loadEarlier() {
+  async function loadEarlier(more = false) {
     const id = ++earlierGeneration
     const epoch = sessionEpoch.value
     const workflowId = options.workflowId.value
     const groupId = options.groupId.value
-    earlier.value = []
+    const cursors = earlierCursors.value
+    if (!more) {
+      earlier.value = []
+      earlierCursors.value = new Map()
+    }
     if (!workflowId) return
-    const asked = [null, ...(options.otherNodes?.value ?? [])]
-    const answers = await Promise.all(asked.map(async (node) => {
-      try {
-        const page = await listWorkflowRuns({ workflow_id: workflowId, group_id: groupId || undefined, limit: 50 }, await nodeClientReady(node, epoch))
-        return page.items.map((run) => ({ run, holder: node ?? run.node_id ?? null }))
-      } catch {
-        return []
-      }
-    }))
+    const asked = more ? [...cursors.keys()] : [null, ...(options.otherNodes?.value ?? [])]
+    earlierLoading.value = true
+    const answers = await Promise.all(asked.map((node) => readEarlier(node, more ? cursors.get(node) : undefined, epoch, workflowId, groupId).catch(() => ({ node, found: [], next: undefined }))))
     if (id !== earlierGeneration || epoch !== sessionEpoch.value) return
+    earlierLoading.value = false
+    const kept = new Map(more ? [...cursors].filter(([node]) => !asked.includes(node)) : [])
+    for (const answer of answers) if (answer.next) kept.set(answer.node, answer.next)
+    earlierCursors.value = kept
     const seen = new Set<string>()
-    earlier.value = answers.flat()
-      .filter((entry) => entry.run.workflow_id === workflowId && !isActiveRun(entry.run.state) && !seen.has(entry.run.run_id) && Boolean(seen.add(entry.run.run_id)))
+    earlier.value = [...(more ? earlier.value : []), ...answers.flatMap((answer) => answer.found)]
+      .filter((entry) => !seen.has(entry.run.run_id) && Boolean(seen.add(entry.run.run_id)))
       .sort((left, right) => (right.run.created_at ?? '').localeCompare(left.run.created_at ?? ''))
   }
   watch([options.workflowId, options.groupId, sessionEpoch, () => (options.otherNodes?.value ?? []).join()], () => void loadEarlier(), { immediate: true })
@@ -623,6 +643,9 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     gone,
     unchecked,
     earlier,
+    earlierMore: computed(() => earlierCursors.value.size > 0),
+    earlierLoading,
+    loadOlderRuns: () => (earlierLoading.value ? Promise.resolve() : loadEarlier(true)),
     filling,
     fillSettings,
     reload: load,

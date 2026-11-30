@@ -330,7 +330,7 @@ describe('the settings of an earlier run', () => {
     const { launch, scope } = mountLaunch(null, { otherNodes: ref(['node-4']) })
     await settle()
 
-    expect(vi.mocked(Api.listWorkflowRuns).mock.calls[0][0]).toEqual({ workflow_id: 'wf-1', group_id: 'g1', limit: 50 })
+    expect(vi.mocked(Api.listWorkflowRuns).mock.calls[0][0]).toEqual({ workflow_id: 'wf-1', group_id: 'g1', limit: 50, cursor: undefined })
     expect(launch.earlier.value.map((entry) => entry.run.run_id)).toEqual(['R1', 'R0'])
     launch.bind('/reads', [pin('reads', 'node-2')], false)
     await launch.fillSettings('R1')
@@ -339,6 +339,24 @@ describe('the settings of an earlier run', () => {
     expect(launch.values.value.reads).toBe('s3://reads/reads/sample.fastq.gz')
     expect(launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
     expect(launch.filledFrom.value).toMatchObject({ withInputs: false, kept: ['Threads'] })
+    scope.stop()
+  })
+
+  it('reads past a page of active runs and keeps each node cursor for older runs', async () => {
+    const active = Array.from({ length: 50 }, (_, index) => ({ ...earlierRun(), run_id: `A${index}`, state: 'running' as const }))
+    vi.mocked(Api.listWorkflowRuns).mockImplementation(async (query) => (
+      !query.cursor ? { items: active, next_cursor: 'c2', total: null }
+        : query.cursor === 'c2' ? { items: [{ ...earlierRun(), run_id: 'R51', created_at: '2026-11-02T08:00:00Z' }], next_cursor: 'c3', total: null }
+          : { items: [{ ...earlierRun(), run_id: 'R52', created_at: '2026-11-01T08:00:00Z' }], next_cursor: null, total: null }))
+    const { launch, scope } = mountLaunch(null)
+    await settle()
+    expect(launch.earlier.value.map((entry) => entry.run.run_id)).toEqual(['R51'])
+    expect(launch.earlierMore.value).toBe(true)
+
+    await launch.loadOlderRuns()
+    expect(vi.mocked(Api.listWorkflowRuns).mock.lastCall?.[0]).toMatchObject({ cursor: 'c3' })
+    expect(launch.earlier.value.map((entry) => entry.run.run_id)).toEqual(['R51', 'R52'])
+    expect(launch.earlierMore.value).toBe(false)
     scope.stop()
   })
 })
@@ -489,6 +507,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/Select.vue': moduleDefault(Empty),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
   '@/components/compute/workflows/OutputTargetCard.vue': moduleDefault(Empty),
