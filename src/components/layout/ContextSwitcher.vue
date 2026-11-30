@@ -17,6 +17,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import RealmPicker from '@/components/federation/RealmPicker.vue'
 import type { VerifiedRealm } from '@/lib/federation/descriptor'
 import { useAruna } from '@/composables/useAruna'
+import { useLocalPicker } from '@/composables/usePicker'
 import { useRealm } from '@/composables/useRealm'
 import { activeGroupId, setActiveGroup } from '@/composables/useGroupSelection'
 import { isDesktop } from '@/lib/desktop'
@@ -29,6 +30,9 @@ const { currentUser, myGroups } = useAruna()
 const { realm, realmDisplayName, realmId, activeRealmId, accessibleRealms, myMemberships, setRealm } = useRealm()
 
 const activeGroup = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value))
+// A long membership list is searched and paged, so the menu never renders every group.
+const groupPicker = useLocalPicker(myGroups, (group) => `${group.name} ${group.id}`)
+const longGroups = computed(() => myGroups.value.length > 10)
 
 // Without a membership the chip is the realm alone, so the bar keeps a context.
 const hasGroups = computed(() => Boolean(currentUser.value) && myGroups.value.length > 0)
@@ -84,8 +88,24 @@ function roleOf(id: string) {
       <template v-if="hasGroups">
         <DropdownMenuLabel>Switch group</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <div v-if="longGroups" class="space-y-1 px-2 py-1.5" @keydown.stop>
+          <input
+            v-model="groupPicker.query.value"
+            type="search"
+            class="h-8 w-full rounded-md border border-input bg-field px-2 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            placeholder="Find a group"
+            aria-label="Find a group"
+          />
+          <div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span class="tabular-nums">{{ groupPicker.total.value ? `Page ${groupPicker.page.value} of ${groupPicker.pages.value}` : 'No group matches' }}</span>
+            <span v-if="groupPicker.pages.value > 1" class="flex gap-1">
+              <button type="button" class="rounded border border-border px-1.5 disabled:opacity-40" :disabled="!groupPicker.hasPrevious.value" @click="groupPicker.previousPage()">Previous</button>
+              <button type="button" class="rounded border border-border px-1.5 disabled:opacity-40" :disabled="!groupPicker.hasNext.value" @click="groupPicker.nextPage()">Next</button>
+            </span>
+          </div>
+        </div>
         <DropdownMenuItem
-          v-for="group in myGroups"
+          v-for="group in longGroups ? groupPicker.items.value : myGroups"
           :key="group.id"
           @click="setActiveGroup(group.id)"
           class="flex items-start gap-3"

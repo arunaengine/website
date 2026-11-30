@@ -2,7 +2,7 @@ import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Utils from '@/lib/utils'
-import { click, compileClientComponent, content, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
 const currentUser = ref<Record<string, unknown> | null>({ id: 'u-1' })
 const myGroups = ref([
@@ -68,6 +68,7 @@ const ContextSwitcher = compileClientComponent(new URL('./ContextSwitcher.vue', 
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
   '@/components/federation/RealmPicker.vue': moduleDefault(PickerStub),
   '@/composables/useAruna': { useAruna: () => ({ currentUser, myGroups }) },
+  '@/composables/usePicker': await import('@/composables/usePicker'),
   '@/composables/useRealm': {
     useRealm: () => ({
       realm,
@@ -101,6 +102,20 @@ beforeEach(() => {
 })
 
 describe('ContextSwitcher', () => {
+  it('finds a group of a long membership list by name and shows one page of them', async () => {
+    myGroups.value = Array.from({ length: 10_000 }, (_, index) => ({ id: `group-${index}`, name: `Lab ${index}` }))
+    const { root } = await mountApp(ContextSwitcher)
+    const rows = () => nodes(root).filter((node) => node.tag === 'button' && content(node).startsWith('Lab '))
+    expect(rows()).toHaveLength(10)
+
+    const find = element(root, (node) => node.props['aria-label'] === 'Find a group')
+    ;(find.props['onUpdate:modelValue'] as (value: string) => void)('Lab 9999')
+    await flush()
+    expect(rows().map((node) => content(node))).toEqual([expect.stringContaining('Lab 9999')])
+    await click(rows()[0]!)
+    expect(setActiveGroup).toHaveBeenCalledWith('group-9999')
+  })
+
   it('names the active group and switches to another', async () => {
     const { root } = await mountApp(ContextSwitcher)
     expect(content(root)).toContain('Water quality')
