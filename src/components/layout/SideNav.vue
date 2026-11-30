@@ -52,8 +52,14 @@ const manualCollapsed = ref(
 )
 watch(manualCollapsed, (value) => window.localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0'))
 
-// Narrow viewports force the rail; the stored choice only applies above it.
-const collapsed = computed(() => narrow.value || manualCollapsed.value)
+// Narrow viewports start as the rail; Expand opens it there for the moment, without storing it.
+const narrowOpen = ref(false)
+watch(narrow, () => (narrowOpen.value = false))
+const collapsed = computed(() => (narrow.value ? !narrowOpen.value : manualCollapsed.value))
+function toggle() {
+  if (narrow.value) narrowOpen.value = !narrowOpen.value
+  else manualCollapsed.value = !manualCollapsed.value
+}
 </script>
 
 <template>
@@ -104,7 +110,6 @@ const collapsed = computed(() => narrow.value || manualCollapsed.value)
 
     <div class="border-t border-border/60 px-2.5 py-3 text-xs">
       <button
-        v-if="!narrow"
         type="button"
         :title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
         :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
@@ -112,7 +117,8 @@ const collapsed = computed(() => narrow.value || manualCollapsed.value)
           navRowClass(collapsed),
           'text-muted-foreground/80 hover:bg-foreground/[0.04] hover:text-foreground',
         ]"
-        @click="manualCollapsed = !manualCollapsed"
+        :aria-expanded="!collapsed"
+        @click="toggle"
       >
         <ChevronsRight v-if="collapsed" class="h-4 w-4 shrink-0" />
         <ChevronsLeft v-else class="h-4 w-4 shrink-0" />
