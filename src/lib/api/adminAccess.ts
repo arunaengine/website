@@ -94,6 +94,14 @@ export function getGroupStatistics(groupId: string, client: ApiClientOptions = {
   return apiRequest<GroupStatistics>(`${groupPath(groupId)}/statistics`, {}, client)
 }
 
-export function listGroupStatistics(client: ApiClientOptions = {}): Promise<GroupStatisticsList> {
-  return apiRequest<GroupStatisticsList>('/system/groups/statistics', {}, client)
+const GROUP_PAGE = 500
+
+/** Every group of the realm: the node pages by `offset`, and a page shorter than asked is the last. */
+export async function listGroupStatistics(client: ApiClientOptions = {}): Promise<GroupStatisticsList> {
+  const groups: GroupStatistics[] = []
+  for (let offset = 0; ; offset += GROUP_PAGE) {
+    const page = await apiRequest<GroupStatisticsList>('/system/groups/statistics', { query: { offset, limit: GROUP_PAGE } }, client)
+    groups.push(...page.groups)
+    if (page.groups.length < GROUP_PAGE) return { groups }
+  }
 }
