@@ -23,6 +23,7 @@ import { pageRange } from '@/lib/objectListing'
 import type { MetadataDoc } from '@/data/types'
 import type {
   BucketSearchHit,
+  BucketSearchResponse,
   ListMetadataResponse,
   MetadataDocumentListItem,
   UserSearchHit,
@@ -50,6 +51,27 @@ export const KIND_OPTIONS: Array<{ id: SearchKind; label: string }> = [
  * nothing to report it disappears, and the dataset section carries the single
  * empty answer for the whole page.
  */
+type BucketSearch = (q: string, options: { limit?: number; cursor?: string }) => Promise<BucketSearchResponse>
+
+/** Every page of a bucket search, each node's bucket once, scratch buckets left out. */
+export async function searchAllBuckets(search: BucketSearch, term: string, current: () => boolean = () => true) {
+  const found = new Map<string, BucketSearchHit>()
+  let queried = 0
+  let failed = 0
+  let cursor: string | undefined
+  do {
+    const page = await search(term, { limit: 50, cursor })
+    if (!current()) break
+    for (const hit of page.hits) if (!isHiddenBucket(hit.bucket)) found.set(`${hit.node_id}|${hit.bucket}`, hit)
+    queried = Math.max(queried, page.nodes_queried)
+    failed = Math.max(failed, page.nodes_failed)
+    const next = page.next_cursor ?? undefined
+    if (next && next === cursor) throw new Error('The node answered the same page of buckets twice.')
+    cursor = next
+  } while (cursor)
+  return { hits: [...found.values()], queried, failed }
+}
+
 export function kindVisible(
   kind: Exclude<SearchKind, 'all'>,
   filter: SearchKind,
@@ -111,8 +133,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     toggleFavourite,
     myGroups,
     discoverableGroups,
-    searchUsers,
-    searchUnified,
+    searchAllUsers,
+    searchBuckets,
     getMetadataItem,
     toMetadataDoc,
   } = useAruna()
@@ -602,11 +624,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     bucketsSearching.value = true
     bucketsError.value = null
     try {
-      const response = await searchUnified(term, { types: ['buckets'], limit: 10 })
+      const found = await searchAllBuckets(searchBuckets, term, () => seq === bucketSeq)
       if (seq !== bucketSeq) return
-      bucketResults.value = (response.buckets?.hits ?? []).filter((hit) => !isHiddenBucket(hit.bucket))
-      bucketNodesQueried.value = response.buckets?.nodes_queried ?? 0
-      bucketNodesFailed.value = response.buckets?.nodes_failed ?? 0
+      bucketResults.value = found.hits
+      bucketNodesQueried.value = found.queried
+      bucketNodesFailed.value = found.failed
     } catch (err) {
       if (seq !== bucketSeq) return
       bucketResults.value = []
@@ -634,8 +656,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     }
     peopleSearching.value = true
     try {
-      const response = await searchUsers(term)
-      if (seq === peopleSeq) peopleResults.value = response.users
+      const users = await searchAllUsers(term, () => seq === peopleSeq)
+      if (seq === peopleSeq) peopleResults.value = users
     } catch (err) {
       if (seq !== peopleSeq) return
       peopleResults.value = []

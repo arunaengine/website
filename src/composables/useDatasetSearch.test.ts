@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { kindVisible } from './useDatasetSearch'
+import { describe, expect, it, vi } from 'vitest'
+import { kindVisible, searchAllBuckets } from './useDatasetSearch'
 
 describe('result section visibility', () => {
   it('hides a silent object section', () => {
@@ -22,5 +22,25 @@ describe('result section visibility', () => {
   it('lists only datasets without a query', () => {
     expect(kindVisible('datasets', 'all', '', false)).toBe(true)
     expect(kindVisible('objects', 'objects', '', true)).toBe(false)
+  })
+})
+
+describe('the bucket search of the search page', () => {
+  it('reads every page, each node bucket once, and leaves scratch buckets out', async () => {
+    const hit = (bucket: string, node: string) => ({ bucket, node_id: node, group_id: 'g1' })
+    const search = vi.fn()
+      .mockResolvedValueOnce({ hits: [hit('bakta-1', 'n1'), hit('ws-scratch', 'n1')], nodes_queried: 3, nodes_failed: 0, failed_nodes: [], next_cursor: 'c2' })
+      .mockResolvedValueOnce({ hits: [hit('bakta-11', 'n2'), hit('bakta-1', 'n1')], nodes_queried: 3, nodes_failed: 1, failed_nodes: ['n3'], next_cursor: null })
+
+    const found = await searchAllBuckets(search, 'bakta')
+
+    expect(found.hits.map((entry) => `${entry.node_id}/${entry.bucket}`)).toEqual(['n1/bakta-1', 'n2/bakta-11'])
+    expect(found).toMatchObject({ queried: 3, failed: 1 })
+    expect(search.mock.calls.map((call) => call[1].cursor)).toEqual([undefined, 'c2'])
+  })
+
+  it('refuses a cursor the node answers twice', async () => {
+    const search = vi.fn().mockResolvedValue({ hits: [], nodes_queried: 1, nodes_failed: 0, failed_nodes: [], next_cursor: 'same' })
+    await expect(searchAllBuckets(search, 'bakta')).rejects.toThrow('same page')
   })
 })

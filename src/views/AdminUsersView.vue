@@ -149,12 +149,23 @@ async function loadPage(index: number) {
   }
 }
 
+// Both modes page by `start_after`: the directory, and the search of a term.
 function nextPage() {
+  if (searching.value) {
+    if (!searchNext.value || searchLoading.value) return
+    searchCursors.value = [...searchCursors.value.slice(0, searchPage.value + 1), searchNext.value]
+    void runSearch(query.value.trim(), searchPage.value + 1)
+    return
+  }
   if (!nextCursor.value || listLoading.value) return
   cursors.value = [...cursors.value.slice(0, pageIndex.value + 1), nextCursor.value]
   void loadPage(pageIndex.value + 1)
 }
 function prevPage() {
+  if (searching.value) {
+    if (searchPage.value > 0 && !searchLoading.value) void runSearch(query.value.trim(), searchPage.value - 1)
+    return
+  }
   if (pageIndex.value > 0 && !listLoading.value) void loadPage(pageIndex.value - 1)
 }
 
@@ -164,17 +175,21 @@ const searching = computed(() => query.value.trim().length >= 2)
 const searchRows = ref<UserRow[]>([])
 const searchLoading = ref(false)
 const searchError = ref<string | null>(null)
-const searchTruncated = ref(false)
+// searchCursors[i] is the exclusive start_after for page i of the search.
+const searchCursors = ref<Array<string | undefined>>([undefined])
+const searchPage = ref(0)
+const searchNext = ref<string | null>(null)
 
 let searchSeq = 0
-async function runSearch(term: string) {
+async function runSearch(term: string, index = 0) {
   const seq = ++searchSeq
   searchLoading.value = true
   searchError.value = null
   try {
-    const response = await searchUsers(term)
+    const response = await searchUsers(term, 20, searchCursors.value[index])
     if (seq !== searchSeq) return
-    searchTruncated.value = !!response.next_start_after
+    searchNext.value = response.next_start_after ?? null
+    searchPage.value = index
     // Hydrate hits via GET /users/{id} so both modes render the same columns;
     // a failed hydration degrades to a name-only row instead of vanishing.
     const rows = await Promise.all(
@@ -204,9 +219,11 @@ watch(query, (value) => {
     searchRows.value = []
     searchLoading.value = false
     searchError.value = null
-    searchTruncated.value = false
+    searchNext.value = null
     return
   }
+  searchCursors.value = [undefined]
+  searchPage.value = 0
   void debouncedSearch(term)
 })
 
@@ -442,18 +459,18 @@ const sharedGroups = computed(() => {
         <div v-if="adminError" class="border-t border-border px-5 py-2 text-xs text-destructive">{{ adminError }}</div>
 
         <footer
-          v-if="!activeError && !searching && (pageIndex > 0 || nextCursor)"
+          v-if="!activeError && (searching ? searchPage > 0 || searchNext : pageIndex > 0 || nextCursor)"
           class="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
-          :aria-busy="listLoading"
+          :aria-busy="activeLoading"
         >
           <span class="flex items-center gap-2" aria-live="polite">
-            <Spinner v-if="listLoading" label="Loading the user page" /> Page {{ pageIndex + 1 }} · {{ listRows.length }} users shown
+            <Spinner v-if="activeLoading" label="Loading the user page" /> Page {{ (searching ? searchPage : pageIndex) + 1 }} · {{ visibleRows.length }} users shown
           </span>
           <div class="flex items-center gap-1">
             <button
               type="button"
               class="grid h-7 w-7 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="pageIndex <= 0 || listLoading"
+              :disabled="(searching ? searchPage : pageIndex) <= 0 || activeLoading"
               aria-label="Previous page"
               @click="prevPage"
             >
@@ -462,19 +479,13 @@ const sharedGroups = computed(() => {
             <button
               type="button"
               class="grid h-7 w-7 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="!nextCursor || listLoading"
+              :disabled="!(searching ? searchNext : nextCursor) || activeLoading"
               aria-label="Next page"
               @click="nextPage"
             >
               <ChevronRight class="h-3.5 w-3.5" />
             </button>
           </div>
-        </footer>
-        <footer
-          v-else-if="!activeError && searching && searchTruncated"
-          class="border-t border-border bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
-        >
-          Only the first {{ searchRows.length }} matches are shown, refine the search to narrow it down.
         </footer>
         </div>
       </section>

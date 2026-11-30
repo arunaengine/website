@@ -5,6 +5,7 @@ import {
   type ListUsersResponse,
   type ResolveUserResult,
   type UserInfoResponse,
+  type UserSearchHit,
   type UserSearchResponse,
 } from '@/lib/api'
 import { loadAuthenticated } from './identity'
@@ -81,8 +82,23 @@ export async function revokeS3Credential(accessKeyId: string): Promise<void> {
   }
 }
 
-export async function searchUsers(q: string, limit = 20): Promise<UserSearchResponse> {
-  return request<UserSearchResponse>('/access/users/search', { query: { q, limit } })
+export async function searchUsers(q: string, limit = 20, startAfter?: string): Promise<UserSearchResponse> {
+  return request<UserSearchResponse>('/access/users/search', { query: { q, limit, start_after: startAfter } })
+}
+
+/** Every page of a user search; a cursor the node answers twice ends it with an error. */
+export async function searchAllUsers(q: string, current: () => boolean = () => true): Promise<UserSearchHit[]> {
+  const found = new Map<string, UserSearchHit>()
+  let after: string | undefined
+  do {
+    const page = await searchUsers(q, 50, after)
+    if (!current()) return [...found.values()]
+    for (const hit of page.users) found.set(hit.user_id, hit)
+    const next = page.next_start_after ?? undefined
+    if (next && next === after) throw new Error('The node answered the same page of people twice.')
+    after = next
+  } while (after)
+  return [...found.values()]
 }
 
 export async function getUser(userId: string): Promise<GetUserResponse> {
