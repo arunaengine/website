@@ -9,7 +9,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
-import { nodeActivity, nodeName, nodeOnline, roleLabel } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, presenceLabel, roleLabel } from '@/components/nodes/node-display'
 import { computerName } from '@/composables/useRealmNodes'
 import type { RealmNodeInfo } from '@/lib/api'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
@@ -169,7 +169,8 @@ function lastSeen(node: RealmNodeInfo): string | null {
             </td>
             <td class="pr-4 text-right">
               <StatusMark v-if="nodeOnline(row.node)" label="Online" />
-              <StatusMark v-else label="Offline" offline />
+              <!-- Without a probe of its address, a realm node without confirmation is not known to be down. -->
+              <StatusMark v-else :label="row.node.kind === 'user' ? 'Offline' : presenceLabel.unconfirmed" offline />
             </td>
           </tr>
           <tr v-if="!pageRows.length">

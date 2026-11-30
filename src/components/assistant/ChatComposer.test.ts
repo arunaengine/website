@@ -118,6 +118,7 @@ const ChatComposer = compileClientComponent(new URL('./ChatComposer.vue', import
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
   '@/composables/useAssistantProviders': { useAssistantProviders: () => ({ central, centralUnavailable, refreshCentral }) },
   '@/lib/api': { CENTRAL_PROVIDER_ID: 'central' },
+  '@/components/nodes/node-display': await import('@/components/nodes/node-display'),
   '@/composables/useAssistantRunForm': { useAssistantRunForm: () => ({ bridge: { value: null } }) },
   '@/composables/useAssistantProfileForm': { useAssistantProfileForm: () => ({ bridge: { value: null } }) },
   '@/composables/useAssistantEditor': { useAssistantEditor: () => ({ bridge: ref(null) }) },

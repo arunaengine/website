@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { nodeOnline } from '@/components/nodes/node-display'
 import { nodeApiBase } from '@/components/nodes/node-probe'
 import type { Node, Realm } from '@/data/types'
 import {
@@ -258,7 +259,8 @@ export const nodes = computed<Node[]>(() => {
     lat: 0,
     lng: 0,
     endpoint: node.node_id,
-    status: node.present ? 'healthy' : 'offline',
+    // A node without confirmation is not known to be down.
+    status: nodeOnline(node) ? 'healthy' : 'unknown',
     version: '',
     storageUsedBytes: 0,
     storageQuotaBytes: 0,

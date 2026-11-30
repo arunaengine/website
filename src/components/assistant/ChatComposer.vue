@@ -26,6 +26,7 @@ import { usePageContext } from '@/composables/usePageContext'
 import { useUserVault } from '@/composables/useUserVault'
 import { useAssistantProviders } from '@/composables/useAssistantProviders'
 import { CENTRAL_PROVIDER_ID } from '@/lib/api'
+import { nodeOnline } from '@/components/nodes/node-display'
 import { Gauge, SendHorizontal, Settings2 } from '@lucide/vue'
 
 /** About eight rows; the card scrolls inside itself beyond that. */
@@ -126,7 +127,7 @@ onMounted(resize)
 function realmSummary() {
   if (!currentUser.value) return undefined
   const infra = (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user')
-  const online = infra.filter((node) => node.present).length
+  const online = infra.filter((node) => nodeOnline(node)).length
   const usage = usageInfo.value
   return {
     datasets: usage?.metadata_documents ?? undefined,

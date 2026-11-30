@@ -191,12 +191,31 @@ describe('node dialog', () => {
   })
 
   it('marks an offline node with an icon and says when it was last seen', async () => {
-    realm.value = { nodes: [record({ present: false })] }
+    realm.value = { nodes: [record({ present: false, connection_status: 'configured' })] }
+    probeNode.mockResolvedValueOnce({ state: 'unreachable', info: null, usage: null } as never)
     const mounted = await mountApp(NodeView)
     await flush()
     expect(nodes(mounted.root).some((node) => node.props['data-mark'] === 'Offline')).toBe(true)
     expect(content(mounted.root)).toContain('Last seen')
+    expect(content(mounted.root)).toContain('The node is offline')
     mounted.app.unmount()
+  })
+
+  it('never calls a node offline while its address answers or its heartbeat is fresh', async () => {
+    realm.value = { nodes: [record({ present: false, connection_status: 'configured' })] }
+    const answering = await mountApp(NodeView)
+    await flush()
+    expect(nodes(answering.root).some((node) => node.props['data-mark'] === 'Not confirmed')).toBe(true)
+    expect(content(answering.root)).not.toContain('The node is offline')
+    answering.app.unmount()
+
+    const fresh = record({ present: false, connection_status: 'configured' })
+    realm.value = { nodes: [{ ...fresh, info: { ...fresh.info!, telemetry: 'fresh' } }] }
+    probeNode.mockResolvedValueOnce({ state: 'unreachable', info: null, usage: null } as never)
+    const beating = await mountApp(NodeView)
+    await flush()
+    expect(nodes(beating.root).some((node) => node.props['data-mark'] === 'Online')).toBe(true)
+    beating.app.unmount()
   })
 
   it('reads the node, its buckets and its runs again on Refresh', async () => {

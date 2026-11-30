@@ -23,7 +23,7 @@ import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeDetailPanel from '@/components/nodes/NodeDetailPanel.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { nodeActivity, nodeName, nodeOnline } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, nodePresence, presenceLabel } from '@/components/nodes/node-display'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
 import { nodeType, promotionNote, promotionNotice, promotionOutcome, promotionScope, promotionStage, rememberPromotion, serverRole, type Outcome } from '@/components/nodes/promotion'
 import { nodeClient } from '@/composables/aruna/state'
@@ -75,7 +75,7 @@ const location = computed(() => {
 // The last heartbeat's load says nothing about now while the node or the realm does not answer.
 const cpu = computed(() => {
   const permille = node.value?.info?.utilization.load_permille
-  return permille === undefined || props.stale || !node.value?.present ? null : Math.round(permille / 10)
+  return permille === undefined || props.stale || !node.value || !nodeOnline(node.value) ? null : Math.round(permille / 10)
 })
 const type = computed(() => (node.value ? nodeType(node.value, stage.value) : ''))
 const place = computed(() => {
@@ -135,7 +135,7 @@ watch([nodeId, () => (node.value ? nodeApiBase(node.value) : null), isLocal, rev
     return
   }
   if (!base) return
-  const answer = await probeNode(base, authToken.value)
+  const answer = await probeNode(base, authToken.value, nodeId.value ?? undefined)
   if (mine === probeRound) probe.value = answer
 }, { immediate: true })
 
@@ -151,7 +151,9 @@ watch(acts, (value) => value && rememberPromotion(scope.value, nodeId.value, nul
 const outcome = ref<Outcome>({})
 watch(nodeId, () => (outcome.value = {}))
 // A call needs the realm and the node to answer; while one does not, none is offered.
-const wait = computed(() => (props.stale ? 'the realm answers again' : node.value && !node.value.present ? `${name.value} answers again` : null))
+const wait = computed(() => (props.stale ? 'the realm answers again' : node.value && !nodeOnline(node.value) ? `${name.value} answers again` : null))
+// Presence and this browser's probe of the node's address are told apart: only both missing is offline.
+const presence = computed(() => (node.value ? nodePresence(node.value, probe.value) : null))
 // The realm refuses a node whose id sorts before the management node that keeps the database requests.
 const owner = computed(() => (realm.value?.nodes ?? []).filter((entry) => entry.kind === 'management').map((entry) => entry.node_id).sort()[0])
 const eligible = computed(() => node.value?.kind === 'server' && (!owner.value || node.value.node_id > owner.value))
@@ -274,7 +276,8 @@ const bucketLink = (hit: BucketSearchHit) => ({
           {{ name }}
           <template v-if="node">
             <StatusPill v-if="stale" state="Unknown" tone="idle" />
-            <StatusMark v-else-if="nodeOnline(node)" label="Online" />
+            <StatusMark v-else-if="presence === 'online'" label="Online" />
+            <StatusPill v-else-if="presence === 'unconfirmed'" :state="presenceLabel.unconfirmed" tone="idle" />
             <StatusMark v-else label="Offline" offline />
           </template>
         </DialogTitle>
@@ -307,7 +310,8 @@ const bucketLink = (hit: BucketSearchHit) => ({
           <OverviewCell label="CPU" :icon="Cpu" tone="sky" info="The 1-minute load of the node's CPU cores.">
             <template #value>{{ cpu !== null ? `${cpu}%` : 'Unknown' }}</template>
             <span v-if="stale"><Clock />The realm did not answer</span>
-            <span v-else-if="!node.present"><WifiOff />The node is offline</span>
+            <span v-else-if="presence === 'offline'"><WifiOff />The node is offline</span>
+            <span v-else-if="presence === 'unconfirmed'"><Clock />The realm has not confirmed it yet</span>
           </OverviewCell>
           <OverviewCell v-if="recentRuns.state.value !== 'off'" label="Runs" :icon="Workflow" tone="ok" info="Runs among your recent ones that ran on this node.">
             <template #value>{{ runsLine ? formatCount(runsLine.total) : 'Reading' }}</template>

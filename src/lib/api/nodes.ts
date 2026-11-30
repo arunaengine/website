@@ -172,6 +172,9 @@ export interface RealmNodePublishedInfo {
     jobs_running?: number
     imports_running?: number
   }
+  // Whether the answering node holds a recent heartbeat of this node; absent on older backends.
+  telemetry?: 'fresh' | 'stale' | 'absent'
+  telemetry_age_ms?: number | null
   updated_at_ms: number
 }
 

@@ -27,7 +27,7 @@ export interface Node {
   lat: number
   lng: number
   endpoint: string
-  status: 'healthy' | 'degraded' | 'offline' | 'syncing'
+  status: 'healthy' | 'degraded' | 'offline' | 'syncing' | 'unknown'
   version: string
   storageUsedBytes: number
   storageQuotaBytes: number

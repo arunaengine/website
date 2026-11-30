@@ -31,8 +31,9 @@ async function fetchJson<T>(url: string, token?: string | null): Promise<T> {
   }
 }
 
-// `token`: the signed-in session, which a node asks for before it reports its usage.
-export async function probeNode(apiBase: string, token?: string | null): Promise<NodeProbe> {
+// `token`: the signed-in session, which a node asks for before it reports its usage. With `peerId`
+// an answer of another node at that address counts as unreachable.
+export async function probeNode(apiBase: string, token?: string | null, peerId?: string): Promise<NodeProbe> {
   try {
     // Only the /info request is timed: it always runs, so latency numbers stay
     // comparable across nodes with and without the usage endpoint. Two
@@ -40,6 +41,9 @@ export async function probeNode(apiBase: string, token?: string | null): Promise
     // second reuses the warm connection; the reported latency is the minimum.
     const coldStart = performance.now()
     const info = await fetchJson<InfoResponse>(`${apiBase}/system/info`)
+    if (peerId && info.node?.peer_id && info.node.peer_id !== peerId) {
+      return { state: 'unreachable', info: null, usage: null, error: 'another node answers at this address' }
+    }
     let latencyMs = performance.now() - coldStart
     try {
       const warmStart = performance.now()

@@ -35,4 +35,12 @@ describe('node probe', () => {
     expect(probe.usage).toBeNull()
     expect(calls.some((url) => url.endsWith('/system/usage'))).toBe(false)
   })
+
+  it('counts an answer of another node at the address as unreachable', async () => {
+    vi.stubGlobal('window', { setTimeout, clearTimeout })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK', json: async () => ({ node: { peer_id: 'node-9' } }) })))
+
+    expect((await probeNode('https://node-2.test/api/v1', null, 'node-2')).state).toBe('unreachable')
+    expect((await probeNode('https://node-2.test/api/v1', null, 'node-9')).state).toBe('ok')
+  })
 })

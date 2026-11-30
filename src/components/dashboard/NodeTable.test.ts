@@ -90,7 +90,8 @@ describe('the realm node table', () => {
     expect(text('Giessen storage 3')).toContain('Giessenstorage3StorageGiessenImporting,2jobsGiessenStorage3KiB30%Importing,2jobsOnline')
     // A node's state is an icon only, never a pill; no bar for the CPU.
     expect(nodes(row(mounted.root, 'Giessen storage 3')).some((node) => node.props['data-mark'] === 'Online')).toBe(true)
-    expect(nodes(row(mounted.root, 'Giessen storage 4')).some((node) => node.props['data-mark'] === 'Offline')).toBe(true)
+    // `configured` presence is no evidence of an outage, so it reads as not confirmed.
+    expect(nodes(row(mounted.root, 'Giessen storage 4')).some((node) => node.props['data-mark'] === 'Not confirmed')).toBe(true)
     expect(nodes(mounted.root).some((node) => String(node.props.class ?? '').includes('bg-amber-500'))).toBe(false)
     mounted.app.unmount()
   })

@@ -1,12 +1,31 @@
 import type { RealmNodeInfo } from '@/lib/api'
 import { stateVariant, toneVariant, type BadgeVariant, type StateTone } from '@/lib/stateBadge'
-import { nodeApiBase } from './node-probe'
+import { nodeApiBase, type NodeProbe } from './node-probe'
 import { formatCount } from '@/lib/formatCount'
 
-/** Whether a node is online: a realm node by its presence, a device by its recent contact. */
-export function nodeOnline(node: Pick<RealmNodeInfo, 'kind' | 'present' | 'connection_status'>): boolean {
-  return node.kind === 'user' ? node.connection_status === 'connected' || node.connection_status === 'seen' : node.present
+type PresenceFields = Pick<RealmNodeInfo, 'kind' | 'present' | 'connection_status'> & { info?: Pick<NonNullable<RealmNodeInfo['info']>, 'telemetry'> | null }
+
+/**
+ * Whether a node is online: a realm node once the realm confirms it or its heartbeat is fresh, a
+ * device by its recent contact.
+ */
+export function nodeOnline(node: PresenceFields): boolean {
+  if (node.kind === 'user') return node.connection_status === 'connected' || node.connection_status === 'seen'
+  return node.present || node.info?.telemetry === 'fresh'
 }
+
+/**
+ * Online, not confirmed or offline. A realm node without confirmation is offline only once its own
+ * address did not answer this browser; `configured` alone is no evidence that it is down.
+ */
+export type NodePresence = 'online' | 'unconfirmed' | 'offline'
+export function nodePresence(node: PresenceFields, probe?: Pick<NodeProbe, 'state'> | null): NodePresence {
+  if (nodeOnline(node)) return 'online'
+  if (node.kind === 'user') return 'offline'
+  return probe?.state === 'unreachable' ? 'offline' : 'unconfirmed'
+}
+
+export const presenceLabel: Record<NodePresence, string> = { online: 'Online', unconfirmed: 'Not confirmed', offline: 'Offline' }
 
 /** The node's role for people: management, storage or device. */
 export const roleLabel: Record<RealmNodeInfo['kind'], string> = { management: 'management', server: 'storage', user: 'device' }

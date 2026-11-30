@@ -24,7 +24,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import type { RealmView } from '@/composables/aruna/realm'
 import type { RealmNodeInfo } from '@/lib/api'
-import { givenName } from '@/components/nodes/node-display'
+import { givenName, nodeOnline } from '@/components/nodes/node-display'
 import { Activity, BookOpen, ChevronDown, CircleCheck, Copy, Download, FileJson2, Files, Gauge, HardDrive, Link, ListChecks, LoaderCircle, Network, Package, Plus, Server, TriangleAlert, Users, Workflow, X } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
@@ -192,7 +192,7 @@ const renameId = computed(() => {
   return record?.kind === 'user' && record.owner && record.owner === currentUser.value?.id ? record.node_id : null
 })
 
-const onlineNodes = computed(() => infraNodes.value.filter((node) => node.present).length)
+const onlineNodes = computed(() => infraNodes.value.filter((node) => nodeOnline(node)).length)
 const offlineNodes = computed(() => infraNodes.value.length - onlineNodes.value)
 
 // Imports explain a busy node; each node's heartbeat counts them in the realm snapshot. A node
@@ -418,7 +418,7 @@ const pageDescription = computed(() =>
           <OverviewCell v-else label="Datasets" :icon="FileJson2" tone="ok" :to="{ name: 'datasets' }">
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
-          <OverviewCell label="Realm" :icon="Network" :tone="offlineNodes ? 'failed' : 'ok'" :to="currentUser ? { name: 'status' } : undefined">
+          <OverviewCell label="Realm" :icon="Network" :tone="offlineNodes ? 'warn' : 'ok'" :to="currentUser ? { name: 'status' } : undefined">
             <template #value>{{ realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
             <template v-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
             <!-- One state signal: the online count, a warning when nodes are offline; the realm scope

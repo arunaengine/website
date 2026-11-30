@@ -138,7 +138,9 @@ describe('node outage presentation', () => {
     expect(predicate).not.toContain('node.configured')
     expect(predicate).not.toContain('connection_status')
     expect(source).toContain('The browser API probe failed')
-    expect(source).toContain('const onlineCount = computed(() => cardNodes.value.filter((node) => node.present).length)')
+    expect(source).toContain('const onlineCount = computed(() => cardNodes.value.filter((node) => nodeOnline(node)).length)')
+    // A node the realm has not confirmed counts as offline only once its own address did not answer.
+    expect(source).toContain("nodePresence(node, probeFor(node)) === 'offline'")
   })
 })
 

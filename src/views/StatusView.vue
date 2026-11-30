@@ -17,7 +17,7 @@ import LocalNodeDetails from '@/components/nodes/LocalNodeDetails.vue'
 import NodeDialog from '@/components/nodes/NodeDialog.vue'
 import LocationAggregates from '@/components/placement/LocationAggregates.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
-import { givenName, isDegradedStatus, nodeName, nodeOnline, statusProblem } from '@/components/nodes/node-display'
+import { givenName, isDegradedStatus, nodeName, nodeOnline, nodePresence, statusProblem } from '@/components/nodes/node-display'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
 import { cardLead, promotionNote, promotionScope, promotionStage, rememberPromotion } from '@/components/nodes/promotion'
 import { useAruna } from '@/composables/useAruna'
@@ -111,7 +111,7 @@ async function probeRealmNodes() {
   await Promise.all(
     targets.map(async ({ id, base }) => {
       const epoch = sessionEpoch.value
-      const probe = await probeNode(base, authToken.value)
+      const probe = await probeNode(base, authToken.value, id)
       // A probe of an earlier sign-in carries that session's usage, so it is dropped.
       if (epoch !== sessionEpoch.value) return
       probes.value = { ...probes.value, [id]: probe }
@@ -138,9 +138,11 @@ function isLocal(node: RealmNodeInfo): boolean {
 // probeRealmNodes) exists purely for the browser-measured latency.
 function probeFor(node: RealmNodeInfo): NodeProbe | undefined {
   if (isLocal(node)) {
-    return nodeInfo.value
-      ? { state: 'ok', info: nodeInfo.value, usage: usageInfo.value, latencyMs: probes.value[node.node_id]?.latencyMs }
-      : probes.value[node.node_id]
+    // A failed probe of this node's own address still shows; the page's /info does not hide it.
+    const measured = probes.value[node.node_id]
+    return nodeInfo.value && measured?.state !== 'unreachable'
+      ? { state: 'ok', info: nodeInfo.value, usage: usageInfo.value, latencyMs: measured?.latencyMs }
+      : measured
   }
   return probes.value[node.node_id]
 }
@@ -204,8 +206,9 @@ const sortedNodes = computed(() =>
   ),
 )
 
-// Online as the cards say it: the node is present in the realm.
-const onlineCount = computed(() => cardNodes.value.filter((node) => node.present).length)
+// Online as the cards say it; a node without confirmation is offline only once its address did not answer.
+const onlineCount = computed(() => cardNodes.value.filter((node) => nodeOnline(node)).length)
+const offlineCount = computed(() => cardNodes.value.filter((node) => nodePresence(node, probeFor(node)) === 'offline').length)
 // Only metadata is copied automatically; the factor says nothing about data copies.
 const metadataCopies = computed(() => {
   const factor = realmInfo.value?.metadata_replication.default_replication_factor
@@ -326,7 +329,10 @@ function closeNode() {
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
           <span v-if="onlineCount === cardNodes.length && cardNodes.length"><CircleCheck class="text-status-ok" />All reachable</span>
-          <span v-else-if="cardNodes.length" class="text-status-warn"><TriangleAlert /><b>{{ cardNodes.length - onlineCount }}</b> offline</span>
+          <template v-else-if="cardNodes.length">
+            <span v-if="offlineCount" class="text-status-warn"><TriangleAlert /><b>{{ offlineCount }}</b> offline</span>
+            <span v-if="cardNodes.length - onlineCount - offlineCount"><Clock /><b>{{ cardNodes.length - onlineCount - offlineCount }}</b> not confirmed</span>
+          </template>
           <span v-if="metadataCopies"><Copy />{{ metadataCopies }}</span>
         </OverviewCell>
         <OverviewCell label="Locations" :icon="MapPinned" tone="sky">

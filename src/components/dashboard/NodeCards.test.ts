@@ -48,10 +48,12 @@ describe('node cards', () => {
     expect(await text([node({ api: 'https://storage.example.org' })])).toContain('storage')
   })
 
-  it('marks an online node with a check and names only an offline one, with one line of facts', async () => {
+  it('marks an online node with a check and names only an unconfirmed one, with one line of facts', async () => {
     const shown = await text([node({ load: 790 }), node({ node_id: 'b', present: false, api: 'https://api.node-3.example.org' })])
     expect(shown).toContain('node-2 2 KiB on disk, CPU 79%')
-    expect(shown).toContain('node-3 Offline 2 KiB on disk')
+    // `configured` presence is no evidence of an outage, so the card never says Offline.
+    expect(shown).toContain('node-3 Not confirmed 2 KiB on disk')
+    expect(shown).not.toContain('Offline')
     expect(shown).not.toMatch(/connected/i)
   })
 

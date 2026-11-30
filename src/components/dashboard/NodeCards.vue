@@ -9,12 +9,12 @@ import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { nodeActivity, nodeName } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, presenceLabel } from '@/components/nodes/node-display'
 import type { RealmNodeInfo } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { formatBytes } from '@/lib/utils'
-import { Info, MapPin, Server, WifiOff } from '@lucide/vue'
+import { Info, MapPin, Server } from '@lucide/vue'
 
 const props = defineProps<{
   nodes: RealmNodeInfo[]
@@ -65,7 +65,7 @@ const devicesLine = computed(() => {
     <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4">
         <div class="flex min-w-0 items-center gap-3">
-          <IconTile :icon="Server" :tone="node.present ? 'royal' : 'muted'" size="sm" />
+          <IconTile :icon="Server" :tone="nodeOnline(node) ? 'royal' : 'muted'" size="sm" />
           <div class="min-w-0 flex-1">
             <NodeNameEdit v-if="rename" quiet :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
               <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate text-sm font-medium text-foreground hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
@@ -77,8 +77,9 @@ const devicesLine = computed(() => {
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />
-          <StatusMark v-else-if="node.present" label="Online" />
-          <StatusPill v-else state="Offline" tone="failed" :icon="WifiOff" />
+          <StatusMark v-else-if="nodeOnline(node)" label="Online" />
+          <!-- Without a probe of its address, a node the realm has not confirmed is not known to be down. -->
+          <StatusPill v-else :state="presenceLabel.unconfirmed" tone="idle" />
         </div>
         <p class="text-xs text-muted-foreground">{{ facts(node) }}</p>
         <NodeJobsPopover v-if="activity(node)" :node-id="node.node_id" :label="activity(node)!" />
