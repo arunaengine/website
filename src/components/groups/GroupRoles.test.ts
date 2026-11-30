@@ -22,6 +22,9 @@ const DialogStub = defineComponent({
 
 const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/composables/usePicker': await import('@/composables/usePicker'),
+  '@/components/ui/Input.vue': moduleDefault(defineComponent(() => () => null)),
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),

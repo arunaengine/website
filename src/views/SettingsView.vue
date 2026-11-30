@@ -3,6 +3,8 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import { useLocalPicker } from '@/composables/usePicker'
 import Avatar from '@/components/ui/Avatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -187,6 +189,8 @@ const preferredProfile = computed(() => profiles.value.find((profile) => profile
 const defaultProfiles = computed(() => profiles.value.filter((profile) =>
   isAssignableProfile(profile) || myGroups.value.some((group) => isAssignableProfile(profile, group.id))))
 const hiddenProfiles = computed(() => profiles.value.length - defaultProfiles.value.length)
+// A long list of usable profiles is searched by name and paged, never rendered whole.
+const profileChoices = useLocalPicker(defaultProfiles, (profile) => profile.name)
 
 // Swagger UI is served from the API root, not under /api/v1, and not from the
 // portal origin, which is a separate listener when the node splits the two.
@@ -429,13 +433,15 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </template>
           </SectionHeading>
           <div class="surface">
+          <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <div class="grid gap-2 p-5 sm:grid-cols-2">
-            <button v-for="profile in defaultProfiles" :key="profile.id" type="button" class="flex items-start gap-3 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40" :class="preferredProfileId === profile.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="preferredProfileId = profile.id">
+            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" class="flex items-start gap-3 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40" :class="preferredProfileId === profile.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="preferredProfileId = profile.id">
               <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><ListChecks class="h-4 w-4" /></span>
               <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><CircleCheck v-if="preferredProfileId === profile.id" class="size-4 shrink-0 text-status-ok" aria-label="Default" /></div><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>
             </button>
             <div v-if="!defaultProfiles.length" class="text-sm text-muted-foreground">No profile you can use is visible to you.</div>
           </div>
+          <ListPager v-if="profileChoices.total.value > 10" v-model:page="profileChoices.page.value" v-model:page-size="profileChoices.pageSize.value" :total="profileChoices.total.value" class="border-t border-border" />
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">
             {{ PROFILE_SCOPE_REASON }} {{ hiddenProfiles }} {{ hiddenProfiles === 1 ? 'profile is' : 'profiles are' }} not listed here.
           </p>

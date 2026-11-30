@@ -240,6 +240,8 @@ const RouteStub = defineComponent(() => () => h('div'))
 
 const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/composables/usePicker': await import('@/composables/usePicker'),
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
   '@/lib/api': { apiOrigin: () => 'https://node.example' },

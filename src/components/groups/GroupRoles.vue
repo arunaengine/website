@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -85,7 +86,11 @@ const sortedRoles = computed(() => {
     return index === -1 ? 3 : index
   }
   return [...props.group.roles].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-})
+})// More than ten roles show a page at a time.
+const rolePage = ref(1)
+const roleSize = ref(10)
+const shownRoles = computed(() => sortedRoles.value.slice((rolePage.value - 1) * roleSize.value, rolePage.value * roleSize.value))
+
 
 const scopes = computed(() => {
   const labels = new Map<string, string[]>()
@@ -162,7 +167,7 @@ async function removeRole(role: ApiRole) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="role in sortedRoles" :key="role.role_id" class="border-t border-border">
+          <tr v-for="role in shownRoles" :key="role.role_id" class="border-t border-border">
             <td class="px-5 py-2.5 font-medium text-foreground">
               {{ role.name }}
               <Badge v-if="role.public" size="sm" variant="success" class="ml-1" title="Applies to everyone, including anonymous requests">
@@ -226,6 +231,7 @@ async function removeRole(role: ApiRole) {
         </tbody>
       </table>
     </div>
+    <ListPager v-if="sortedRoles.length > 10" v-model:page="rolePage" v-model:page-size="roleSize" :total="sortedRoles.length" class="border-t border-border" />
 
     <div v-if="roleError" class="border-t border-border px-5 py-2 text-xs text-destructive">{{ roleError }}</div>
 

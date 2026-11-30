@@ -20,6 +20,9 @@ import ExternalLink from '@/components/ui/ExternalLink.vue'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { profileRulesLoadState, useAruna } from '@/composables/useAruna'
+import { useLocalPicker } from '@/composables/usePicker'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { Asterisk, ChevronDown, CircleDashed, FileJson2, Lightbulb, ListChecks, Pencil, Plus, Star, Lock, Download, Globe, Tag, Trash2 } from '@lucide/vue'
@@ -69,6 +72,8 @@ const showDelete = ref(false)
 const deleteError = ref<string | null>(null)
 
 const visibleProfiles = computed(() => profiles.value)
+// A long list is searched by name and paged, never rendered whole.
+const profileList = useLocalPicker(visibleProfiles, (profile) => `${profile.name} ${profile.description ?? ''}`)
 
 // A persistent profile link names the document id; the list names profiles by their slug.
 const selected = computed(() => {
@@ -348,9 +353,10 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <span class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ visibleProfiles.length }}</b> visible</span>
           </template>
         </SectionHeading>
+        <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8 text-xs" placeholder="Find a profile" aria-label="Find a profile" />
         <div class="surface max-h-[80vh] overflow-y-auto scrollbar-thin">
         <ul v-if="visibleProfiles.length" class="divide-y divide-border">
-          <li v-for="profile in visibleProfiles" :key="profile.documentId ?? profile.id">
+          <li v-for="profile in profileList.items.value" :key="profile.documentId ?? profile.id">
             <button
               type="button"
               class="flex w-full items-start gap-3 border-l-2 px-4 py-3 text-left transition-colors hover:bg-muted/30"
@@ -377,6 +383,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <div v-else class="p-8 text-center text-xs text-muted-foreground">
           No visible profiles under <code>profiles/</code>.
         </div>
+        <ListPager v-if="profileList.total.value > 10" v-model:page="profileList.page.value" v-model:page-size="profileList.pageSize.value" :total="profileList.total.value" class="border-t border-border" />
         </div>
       </aside>
 

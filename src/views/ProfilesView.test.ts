@@ -55,6 +55,9 @@ const PageHeaderStub = defineComponent({
 
 const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/composables/usePicker': await import('@/composables/usePicker'),
+  '@/components/ui/Input.vue': moduleDefault(defineComponent(() => () => null)),
   'vue-router': { useRoute: () => route, useRouter: () => ({ push: routerPush }) },
   '@lucide/vue': icons,
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
