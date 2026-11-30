@@ -28,6 +28,10 @@ const generations = new Map<string, number>()
 // Table buckets this session created, with the stamp of their create. The first complete list
 // read or bucket question that started later names the truth, so it retires the entry.
 const created = new Map<string, Map<string, number>>()
+// Counts creates, so a kind read again once a create named a new table bucket.
+const createdRevision = ref(0)
+// Keys with a read on its way, by its generation. A shown answer that turned old asks only once.
+const inflight = new Map<string, number>()
 // Orders creates, list reads and bucket questions by when they started.
 let stamp = 0
 
@@ -47,7 +51,12 @@ function probeKey(bucket: string, nodeId: string | null | undefined, epoch = ses
 function next(key: string): number {
   const generation = (generations.get(key) ?? 0) + 1
   generations.set(key, generation)
+  inflight.set(key, generation)
   return generation
+}
+
+function settle(key: string, generation: number) {
+  if (inflight.get(key) === generation) inflight.delete(key)
 }
 
 const fresh = (epoch: number) => ([known]: [string, unknown]) => known.startsWith(`${epoch}|`)
@@ -65,9 +74,9 @@ function load(groupId: string, nodeId: string | null | undefined, now: () => num
   const generation = next(key)
   const started = ++stamp
   const current = () => epoch === sessionEpoch.value && generations.get(key) === generation
-  // A list that was read stays shown while it is read again.
+  // A list that was read stays shown, untouched, while it is read again.
   const known = answers.value.get(key)
-  answers.value = new Map([...answers.value].filter(fresh(epoch))).set(key, known?.state === 'ready' ? known : { state: 'loading' })
+  if (!known || known.state === 'failed') answers.value = new Map([...answers.value].filter(fresh(epoch))).set(key, { state: 'loading' })
   const read = async (): Promise<Answer> => {
     try {
       const client = await nodeClientReady(nodeId, epoch)
@@ -87,6 +96,7 @@ function load(groupId: string, nodeId: string | null | undefined, now: () => num
     }
   }
   const run = read().then(async (answer): Promise<Answer | null> => {
+    settle(key, generation)
     if (epoch !== sessionEpoch.value) return null
     if (!current()) return ((await latest.get(key)) as Answer | null) ?? null
     if (answer.state === 'ready') {
@@ -107,7 +117,7 @@ function probe(bucket: string, groupId: string, nodeId: string | null | undefine
   const generation = next(key)
   const started = ++stamp
   const known = probes.value.get(key)
-  probes.value = new Map([...probes.value].filter(fresh(epoch))).set(key, known?.state === 'ready' ? known : { state: 'loading' })
+  if (!known || known.state === 'failed') probes.value = new Map([...probes.value].filter(fresh(epoch))).set(key, { state: 'loading' })
   const read = async (): Promise<Probe> => {
     try {
       return { state: 'ready', kind: await probeBucketKind(bucket, await nodeClientReady(nodeId, epoch)), at: now() }
@@ -116,6 +126,7 @@ function probe(bucket: string, groupId: string, nodeId: string | null | undefine
     }
   }
   const run = read().then(async (answer): Promise<Probe | null> => {
+    settle(key, generation)
     if (epoch !== sessionEpoch.value) return null
     if (generations.get(key) !== generation) return ((await latest.get(key)) as Probe | null) ?? null
     const made = created.get(keyOf(groupId, nodeId, epoch))
@@ -136,7 +147,9 @@ export function useTableBuckets(now: () => number = Date.now) {
 
   /** Asks the node for the group's table buckets unless a fresh answer is known or on its way. */
   function ensure(groupId: string | null | undefined, nodeId: string | null | undefined) {
-    if (groupId && stale(answers.value.get(keyOf(groupId, nodeId)))) void load(groupId, nodeId, now)
+    if (!groupId) return
+    const key = keyOf(groupId, nodeId)
+    if (!inflight.has(key) && stale(answers.value.get(key))) void load(groupId, nodeId, now)
   }
 
   /**
@@ -146,7 +159,8 @@ export function useTableBuckets(now: () => number = Date.now) {
   function ensureBucket(bucket: string, groupId: string | null | undefined, nodeId: string | null | undefined) {
     if (!groupId || !bucket) return
     ensure(groupId, nodeId)
-    if (listRefused(answers.value.get(keyOf(groupId, nodeId))) && stale(probes.value.get(probeKey(bucket, nodeId)))) void probe(bucket, groupId, nodeId, now)
+    const asked = probeKey(bucket, nodeId)
+    if (listRefused(answers.value.get(keyOf(groupId, nodeId))) && !inflight.has(asked) && stale(probes.value.get(asked))) void probe(bucket, groupId, nodeId, now)
   }
 
   /**
@@ -190,6 +204,8 @@ export function useTableBuckets(now: () => number = Date.now) {
   /** The bucket's kind on its node, or null while that node has not answered. */
   function kindOf(bucket: string, groupId: string | null | undefined, nodeId: string | null | undefined): BucketKind | null {
     if (!groupId) return null
+    // A create changes no answer, so the kind follows the count of creates too.
+    void createdRevision.value
     const key = keyOf(groupId, nodeId)
     if (created.get(key)?.has(bucket)) return 'table'
     const answer = answers.value.get(key)
@@ -227,7 +243,7 @@ export function useTableBuckets(now: () => number = Date.now) {
     if (epoch !== sessionEpoch.value) return answer
     const key = keyOf(groupId, nodeId, epoch)
     created.set(key, new Map(created.get(key)).set(answer.name, ++stamp))
-    answers.value = new Map(answers.value)
+    createdRevision.value += 1
     // A read that started before the create may not name it; a new read replaces that one.
     void load(groupId, nodeId, now)
     return answer

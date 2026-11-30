@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
@@ -88,6 +88,55 @@ describe('table bucket kinds', () => {
     tables.ensure('g1', 'node-2')
     await vi.waitFor(() => expect(tables.kindOf('lake', 'g1', 'node-2')).toBe('table'))
     expect(api.listTableBuckets).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks once when an old answer is watched, and never re-enters the read', async () => {
+    api.listTableBuckets.mockResolvedValue({ buckets: [] })
+    let clock = 0
+    const tables = useTableBuckets(() => clock)
+    await tables.reload('g1', 'node-2')
+    clock = KIND_FRESH_MS
+    let asked = 0
+    // The Data Manager watches the answer it asks for; an old answer kept on screen asks once.
+    const stop = watch(
+      () => [tables.failure('g1', 'node-2'), tables.kindOf('raw', 'g1', 'node-2')],
+      () => {
+        asked += 1
+        tables.ensureBucket('raw', 'g1', 'node-2')
+      },
+      { immediate: true },
+    )
+    for (let tick = 0; tick < 5; tick += 1) await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+    stop()
+
+    expect(api.listTableBuckets).toHaveBeenCalledTimes(2)
+    expect(asked).toBeLessThan(4)
+    expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('ordinary')
+  })
+
+  it('asks an old bucket question once while its answer is on its way', async () => {
+    api.listTableBuckets.mockRejectedValue(new ApiError(403, 'Forbidden'))
+    let answer: (value: unknown) => void = () => {}
+    api.probeBucketKind.mockResolvedValueOnce('ordinary').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    let clock = 0
+    const tables = useTableBuckets(() => clock)
+    await tables.reloadBucket('raw', 'g1', 'node-2')
+    clock = KIND_FRESH_MS
+
+    // The group list is read again first; once it is refused again, the bucket is asked.
+    tables.ensureBucket('raw', 'g1', 'node-2')
+    await vi.waitFor(() => expect(api.listTableBuckets).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(tables.failure('g1', 'node-2')).toBe('Forbidden'))
+    tables.ensureBucket('raw', 'g1', 'node-2')
+    await vi.waitFor(() => expect(api.probeBucketKind).toHaveBeenCalledTimes(2))
+    tables.ensureBucket('raw', 'g1', 'node-2')
+    tables.ensureBucket('raw', 'g1', 'node-2')
+    answer('table')
+    await vi.waitFor(() => expect(tables.kindOf('raw', 'g1', 'node-2')).toBe('table'))
+
+    expect(api.probeBucketKind).toHaveBeenCalledTimes(2)
   })
 
   it('lets only the newest read of a node land, so an older one never turns a table ordinary', async () => {

@@ -1145,8 +1145,9 @@ export function useDataManager() {
   // its Iceberg catalog, and a bucket of no known kind takes no file write either.
   const tableBuckets = useTableBuckets()
   // A refused group list, as for a person with READ on single buckets, asks about this bucket.
+  // Each source is compared on its own, so a new answer that changes none of them asks nothing.
   watch(
-    () => [bucket.value, remoteNodeId.value, activeGroupId.value, tableBuckets.failure(activeGroupId.value, remoteNodeId.value)],
+    [bucket, remoteNodeId, activeGroupId, () => tableBuckets.failure(activeGroupId.value, remoteNodeId.value)],
     () => tableBuckets.ensureBucket(bucket.value, activeGroupId.value, remoteNodeId.value),
     { immediate: true },
   )
