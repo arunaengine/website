@@ -247,7 +247,7 @@ function onClick() {
       <slot name="handle" />
     </div>
     <p v-if="parts" class="flex min-w-0 items-center gap-2.5 [grid-column:2/-1] overflow-hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-      <span class="inline-flex shrink-0 items-center gap-1" :title="`${parts.files} files`"><Files class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Files: </span>{{ parts.files }}</span>
+      <span class="inline-flex shrink-0 items-center gap-1" :title="`${parts.files} ${parts.files === '1' ? 'file' : 'files'}`"><Files class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Files: </span>{{ parts.files }}</span>
       <span v-if="parts.stored" class="inline-flex shrink-0 items-center gap-1" :title="`${parts.stored} stored`"><HardDrive class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Stored: </span>{{ parts.stored }}</span>
       <span v-if="parts.referenced" class="inline-flex shrink-0 items-center gap-1" :title="`${parts.referenced} referenced`"><Link2 class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Referenced: </span>{{ parts.referenced }}</span>
     </p>

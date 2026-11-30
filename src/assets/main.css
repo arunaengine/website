@@ -112,7 +112,8 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: 'rlig' 1, 'calt' 1, 'ss01' 1;
+    /* No contextual alternates: they turn the x of a name such as "7x3" into a multiplication sign. */
+    font-feature-settings: 'rlig' 1, 'calt' 0, 'ss01' 1;
     color-scheme: light;
   }
   /* Keep anchor targets clear of the sticky top bar. */

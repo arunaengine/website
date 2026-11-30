@@ -144,8 +144,12 @@ describe('bucket routing rules', () => {
     expect(getNodeInfo).toHaveBeenCalledWith('node-far')
     expect(element(root, (node) => node.props['aria-label'] === 'Target of rule 1').props.classes).toEqual(['archive'])
 
+    // Nothing changed yet, so there is nothing to save.
+    expect(button(root, 'Save rules').props.disabled).toBe(true)
     await click(element(root, (node) => node.props['aria-label'] === 'Remove rule 1'))
+    expect(button(root, 'Save rules').props.disabled).toBe(false)
     await click(button(root, 'Save rules'))
     expect(putBucketRouting).toHaveBeenCalledWith('reef-survey', [], 'node-far')
+    expect(button(root, 'Save rules').props.disabled).toBe(true)
   })
 })

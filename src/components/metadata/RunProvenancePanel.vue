@@ -232,14 +232,16 @@ const cards = computed(() => [
 
 function groupTitle(group: FileGroup): string {
   const name = group.database?.name ?? group.release?.name
-  return name ?? `${group.files.length} files in ${group.bucket ?? ''}/${group.folder}`
+  return name ?? `${filesText(group.files.length)} in ${group.bucket ?? ''}/${group.folder}`
 }
 
 function partNote(group: FileGroup, count: boolean): string {
   const version = group.release?.version ?? group.database?.version
   const name = group.database && !count ? group.database.name : ''
-  return [name, version ? `release ${version}` : '', count ? `${group.files.length} files` : ''].filter(Boolean).join(', ')
+  return [name, version ? `release ${version}` : '', count ? filesText(group.files.length) : ''].filter(Boolean).join(', ')
 }
+
+const filesText = (count: number) => (count === 1 ? '1 file' : `${count} files`)
 
 function groupNote(group: FileGroup): string {
   if (group.database || group.release) return partNote(group, true)

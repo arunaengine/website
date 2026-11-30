@@ -149,7 +149,7 @@ function progressText(job: StagingJob): string | null {
   if (total == null) return null
   return bytes
     ? `${formatBytes(job.progress.bytes_current)} / ${formatBytes(total)}`
-    : `${job.progress.items_current} / ${total} files`
+    : `${job.progress.items_current} / ${total} ${total === 1 ? 'file' : 'files'}`
 }
 
 function percent(job: StagingJob): number {

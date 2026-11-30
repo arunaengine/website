@@ -29,6 +29,9 @@ const { getBucketRouting, putBucketRouting, listGroupBackends, getNodeInfo, node
 const { writesDisabled } = useConnectivity()
 
 const rules = ref<StorageRoutingRule[]>([])
+// The rules as the node stored them, so Save rules is offered only for a change.
+const storedRules = ref('[]')
+const changed = computed(() => JSON.stringify(rules.value) !== storedRules.value)
 const backends = ref<GroupBackendResponse[]>([])
 const backendsKnown = ref(false)
 // The storage classes the rule's node offers; null while another node has not answered.
@@ -75,6 +78,7 @@ async function load() {
     if (seq !== loadSeq) return
     remoteClasses.value = info ? tenantClasses(info.services.blob?.backends) : null
     rules.value = routing.rules
+    storedRules.value = JSON.stringify(routing.rules)
     warnings.value = routing.warnings
     backends.value = listed?.backends ?? []
     backendsKnown.value = listed !== null
@@ -121,6 +125,7 @@ async function save() {
   try {
     const stored = await putBucketRouting(props.bucket, rules.value, props.nodeId ?? null)
     rules.value = stored.rules
+    storedRules.value = JSON.stringify(stored.rules)
     warnings.value = stored.warnings
   } catch (err) {
     saveError.value = errorMessage(err)
@@ -192,7 +197,7 @@ async function save() {
         </Button>
         <Button
           size="sm"
-          :disabled="saving || writesDisabled || duplicate || incomplete"
+          :disabled="saving || writesDisabled || duplicate || incomplete || !changed"
           :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
           @click="save"
         >
