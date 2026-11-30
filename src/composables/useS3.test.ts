@@ -21,6 +21,8 @@ const realmInfo = ref({
 })
 const userInfo = ref({ groups: [{ group_id: 'group-a', roles: [{ role_id: 'user', name: 'user', permissions: { '/realm-a/g/group-a/data/**': 'Write' } }] }] })
 const apiRequest = vi.fn()
+const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+let pageHide: (() => void) | undefined
 
 let sessionModule: typeof import('./useS3')
 let s3: ReturnType<typeof import('./useS3').useS3>
@@ -78,8 +80,15 @@ beforeAll(async () => {
   startupSession.setItem('aruna.s3Key', 'legacy-session')
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
-    value: { localStorage: startupLocal, sessionStorage: startupSession },
+    value: {
+      localStorage: startupLocal,
+      sessionStorage: startupSession,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === 'pagehide') pageHide = listener
+      },
+    },
   })
+  vi.stubGlobal('fetch', fetchMock)
   vi.doMock('./useAruna', () => ({
     useAruna: () => ({ nodeInfo, realmInfo, authToken, apiBaseUrl, currentUser, userInfo }),
   }))
@@ -97,6 +106,7 @@ beforeEach(async () => {
   await nextTick()
   s3.clearSessions()
   apiRequest.mockReset().mockResolvedValue(sessionResponse())
+  fetchMock.mockClear()
 })
 
 afterEach(() => {
@@ -106,6 +116,7 @@ afterEach(() => {
 })
 
 afterAll(() => {
+  vi.unstubAllGlobals()
   vi.doUnmock('./useAruna')
   vi.doUnmock('@/lib/api')
 })
@@ -366,6 +377,35 @@ describe('portal S3 session boundaries and node scope', () => {
     apiBaseUrl.value = 'https://api.other.test/api/v1'
     await nextTick()
     expect(s3.sessions.value.size).toBe(0)
+  })
+
+  it('revokes the sessions of this tab when the page is hidden, and only those', async () => {
+    await s3.activateContext(null, 'group-a')
+    apiRequest.mockResolvedValueOnce(sessionResponse({ access_key_id: 'session-key-b', issuer_node: { node_id: 'node-b', s3_endpoint: 'https://s3.node-b.test' } }))
+    await s3.referenceForNode('node-b', 'group-a')
+    expect(pageHide).toBeTypeOf('function')
+
+    pageHide!()
+
+    expect(fetchMock.mock.calls).toEqual([
+      ['https://api.node-a.test/api/v1/access/s3/sessions/session-key-a', { method: 'DELETE', headers: { Authorization: 'Bearer bearer-a' }, keepalive: true }],
+      ['https://api.node-b.test/api/v1/access/s3/sessions/session-key-b', { method: 'DELETE', headers: { Authorization: 'Bearer bearer-a' }, keepalive: true }],
+    ])
+    expect(s3.sessions.value.size).toBe(0)
+  })
+
+  it('revokes the sessions with the token of the sign-in that ends', async () => {
+    await s3.activateContext(null, 'group-a')
+
+    authToken.value = ''
+    await nextTick()
+
+    expect(s3.sessions.value.size).toBe(0)
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.node-a.test/api/v1/access/s3/sessions/session-key-a',
+      { method: 'DELETE', headers: { Authorization: 'Bearer bearer-a' }, keepalive: true },
+    )
   })
 
   it('rejects a wrong-node operation before constructing a request', async () => {

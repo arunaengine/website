@@ -21,7 +21,6 @@ import RemoteObjectPicker, { type RemotePick } from '@/components/compute/Remote
 import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import { useS3, type FolderEntry, type ObjectEntry } from '@/composables/useS3'
 import { useAruna } from '@/composables/useAruna'
-import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { errorMessage } from '@/lib/utils'
 import { ApiError, type BucketSearchHit } from '@/lib/api'
@@ -239,10 +238,6 @@ watch(
     pendingSelection.value = null
     showSource('buckets')
     if (currentUser.value) void probeLocal()
-    // The browser needs a session; without one the picker only offers credentials.
-    if (!currentUser.value) return
-    const gid = activeGroupId.value || myGroups.value[0]?.id
-    if (gid) void s3.ensureSession(gid).catch(() => {})
   },
   { immediate: true },
 )
@@ -291,7 +286,8 @@ watch(
           <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>This node does not advertise an S3 endpoint, so its data cannot be browsed or referenced here.</span>
         </Notice>
-        <div v-else-if="!s3.hasActiveKey.value" class="space-y-2 rounded-md border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
+        <!-- The browser opens the session of its node and group itself, once it lists. -->
+        <div v-else-if="!s3.hasActiveKey.value && !currentUser" class="space-y-2 rounded-md border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
           <p class="flex items-center gap-2 font-medium text-foreground"><KeyRound class="h-3.5 w-3.5" /> S3 credentials are required to browse node data.</p>
           <Button v-if="currentUser" variant="outline" size="sm" @click="credentialDialogOpen = true">
             <Plus class="size-3.5" /> Create credentials

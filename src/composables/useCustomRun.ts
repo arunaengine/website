@@ -763,12 +763,14 @@ function createStore(deps: CustomRunDeps) {
       createBucketError.value = problem
       return
     }
-    if (!s3.canWrite(bucket)) {
-      createBucketError.value = 'This session does not allow creating that bucket.'
-      return
-    }
     creatingBucket.value = true
     try {
+      // The session of the run's group opens only now, when a bucket is created.
+      if (groupId.value) await s3.ensureSession(groupId.value)
+      if (!s3.canWrite(bucket)) {
+        createBucketError.value = 'This session does not allow creating that bucket.'
+        return
+      }
       await s3.createBucket(bucket)
       await loadBuckets()
       stagingBucket.value = bucket
@@ -842,6 +844,7 @@ function createStore(deps: CustomRunDeps) {
     loadScriptBusy.value = true
     loadScriptError.value = null
     try {
+      if (!pick.nodeId && groupId.value) await s3.ensureSession(groupId.value)
       const content = await (pick.nodeId ? s3.getObjectText(pick.bucket, pick.key, pick.nodeId) : s3.getObjectText(pick.bucket, pick.key))
       const inferred = inferRuntimeId(pick.name)
       if (inferred && executorMode.value === 'runtime') runtimeId.value = inferred
@@ -1198,15 +1201,6 @@ function createStore(deps: CustomRunDeps) {
     if (typeof saved === 'string' && saved) void applySaved(saved)
   })
   watch([currentUser, () => s3.hasActiveKey.value, myGroups], initDefaults)
-  // Staging the script needs a session for the run's group.
-  watch(
-    [groupId, currentUser],
-    () => {
-      if (!currentUser.value || !groupId.value) return
-      void s3.ensureSession(groupId.value).catch(() => {})
-    },
-    { immediate: true },
-  )
 
   // ── Re-run prefill (?rerun=<taskId>) ───────────────────────────────────────
   const rerunSource = ref<{ id: string; name: string } | null>(null)
@@ -1364,6 +1358,7 @@ function createStore(deps: CustomRunDeps) {
       notes.push('The original script is not an s3:// object, so its content could not be restored.')
       return
     }
+    if (!pinned?.source_node_id && groupId.value) await s3.ensureSession(groupId.value).catch(() => {})
     if (!pinned?.source_node_id && (!s3.hasActiveKey.value || !s3.endpoint.value)) {
       notes.push('S3 credentials are required to restore the script content; the editor shows the template.')
       return

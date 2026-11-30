@@ -249,4 +249,12 @@ describe('the Bakta template database', () => {
     expect(store.problems.value.some((problem) => problem.text === 'Add an input for /work/in/db/')).toBe(true)
     scope.stop()
   })
+
+  it('opens no S3 session before the run stages or reads anything', async () => {
+    const { scope, ensureSession } = start([])
+    await nextTick()
+
+    expect(ensureSession).not.toHaveBeenCalled()
+    scope.stop()
+  })
 })

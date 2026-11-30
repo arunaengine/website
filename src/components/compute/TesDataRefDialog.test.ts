@@ -8,7 +8,7 @@ import { button, click, compileClientComponent, content, element, flush, mountAp
 
 const Passthrough = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
-const s3State = { endpoint: ref<string | null>('https://s3.test'), hasActiveKey: ref(true), ensureSession: async () => {} }
+const s3State = { endpoint: ref<string | null>('https://s3.test'), hasActiveKey: ref(true), ensureSession: vi.fn(async () => {}) }
 const V1 = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
 const V2 = '01K8W1B3D5F7H9KMQ1S3V5X7Z2'
 const listBucketObjects = vi.fn(async () => ({ bucket: 'far-db', objects: [{ key: 'db/6.0/y.tsv', version_id: V2 }], prefixes: [] }))
@@ -257,5 +257,22 @@ describe('TES input picker databases', () => {
     expect(content(root)).toContain('pick far-db n2')
     s3State.endpoint.value = 'https://s3.test'
     s3State.hasActiveKey.value = true
+  })
+
+  it('opens no S3 session itself and leaves it to the browser of my buckets', async () => {
+    currentUser.value = { id: 'u1' }
+    myGroups.value = [{ id: 'g1', name: 'demo' }]
+    s3State.hasActiveKey.value = false
+    s3State.ensureSession.mockClear()
+    searchBuckets.mockResolvedValue({ hits: [{ arn: '', bucket: 'here', node_id: 'n1', group_id: 'g1', created_at: '' }], nodes_queried: 1, nodes_failed: 0, failed_nodes: [] })
+    const { root } = await mountApp(component, { props: { open: true, mode: 'input' } })
+    await flush()
+
+    expect(content(root)).toContain('browser any')
+    expect(content(root)).not.toContain('S3 credentials are required')
+    expect(s3State.ensureSession).not.toHaveBeenCalled()
+    s3State.hasActiveKey.value = true
+    currentUser.value = null
+    myGroups.value = []
   })
 })

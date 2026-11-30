@@ -385,7 +385,27 @@ export async function replaceSession(reference: S3SessionReference): Promise<voi
   if (activeSessionKey.value === key) scheduleActiveSession()
 }
 
-export function clearSessions(): void {
+// Revokes the usable sessions this tab minted, best effort; sessions of other tabs or the CLI are
+// never listed or touched. `keepalive` lets the request outlive a closing page.
+function revokeSessions(token: string | null | undefined): void {
+  if (!token || typeof fetch !== 'function') return
+  for (const session of sessions.value.values()) {
+    if (!sessionUsable(session)) continue
+    try {
+      void fetch(`${session.apiBase}/access/s3/sessions/${encodeURIComponent(session.accessKeyId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
+      }).catch(() => {})
+    } catch {
+      // A refused request leaves the session to expire on its own.
+    }
+  }
+}
+
+/** Drops every session of this tab and revokes it with `token`, the bearer token that minted it. */
+export function clearSessions(token: string | null | undefined = authToken.value): void {
+  revokeSessions(token)
   boundaryGeneration++
   activationGeneration++
   pendingMints.clear()
@@ -397,7 +417,13 @@ export function clearSessions(): void {
 }
 
 let knownUserId = currentUser.value?.id ?? null
+// The token of the known user, so a sign-out or another account still revokes the old sessions.
+let knownToken: string | null = authToken.value
 let sessionsBoundaryApiBase = apiBaseUrl.value
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', () => clearSessions(), { capture: false })
+}
 
 watch(apiBaseUrl, (base) => {
   if (base === sessionsBoundaryApiBase) return
@@ -409,14 +435,16 @@ watch(apiBaseUrl, (base) => {
 watch([authToken, currentUser], ([token, user], [previousToken]) => {
   if (!token) {
     knownUserId = null
-    if (sessions.value.size) clearSessions()
+    if (sessions.value.size) clearSessions(previousToken || knownToken)
+    knownToken = null
     return
   }
   // useAruna temporarily clears currentUser while a replacement token is
   // validated. Keep sessions until the resolved identity proves it changed.
   if (!user) return
-  if (knownUserId && knownUserId !== user.id) clearSessions()
+  if (knownUserId && knownUserId !== user.id) clearSessions(knownToken)
   knownUserId = user.id
+  knownToken = token
   if (token !== previousToken) retryRefresh()
 })
 
