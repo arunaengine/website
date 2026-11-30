@@ -8,6 +8,7 @@ import type { UsageParts } from '@/composables/useBucketUsage'
 import { Database, Files, FolderSync, Globe, HardDrive, Link2, Network, Package, Pin, Server, Table2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
+import { splitName } from '@/lib/objectListing'
 
 // One shared row for every bucket list (the Data view, the bucket search, the databases): the kind
 // icon, the name, a description line and the files and size. Where the bucket lives and its syncs
@@ -90,8 +91,9 @@ const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 
 const realmNodes = useRealmNodes()
 
-// A long name keeps its end in view, so a cut falls in the middle.
-const nameParts = computed(() => (props.bucket.length > 16 ? [props.bucket.slice(0, -8), props.bucket.slice(-8)] : [props.bucket, '']))
+// A long name keeps its last twelve characters in view, so a cut falls in the middle; a name up to
+// 24 characters is cut at its end only when the row is too narrow for it.
+const nameParts = computed(() => splitName(props.bucket))
 
 // "A", "A and B", "A, B and C".
 const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? ''))

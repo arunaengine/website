@@ -974,6 +974,15 @@ describe('object browser names', () => {
 
     expect(content(name)).toBe('…_genomic.fna.gz')
   })
+
+  it('keeps the whole name when the part after the folder name is too short to read alone', async () => {
+    const file = { ...listedObject, key: 'SAMEA1234567/SAMEA1234567.fa', name: 'SAMEA1234567.fa' }
+    const objects = ref([file])
+    const root = await render({ objects, visibleObjects: objects, prefix: ref('SAMEA1234567') })
+    const name = element(root, (node) => node.tag === 'button' && node.props.title === file.name)
+
+    expect(content(name)).toBe('SAMEA1234567.fa')
+  })
 })
 
 describe('object browser run filter', () => {
