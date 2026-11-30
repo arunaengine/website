@@ -101,6 +101,11 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(h / 24)}\u00a0d ${h % 24}\u00a0h`
 }
 
+/** A URL cut after each slash, question mark and ampersand, the places a long line may break. */
+export function urlSegments(url: string): string[] {
+  return url.split(/(?<=[/?&])/)
+}
+
 export function truncateMiddle(s: string, head = 8, tail = 6) {
   if (!s || s.length <= head + tail + 1) return s
   return `${s.slice(0, head)}…${s.slice(-tail)}`

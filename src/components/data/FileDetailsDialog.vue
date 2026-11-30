@@ -49,7 +49,7 @@ import type { DeleteRequest } from '@/lib/deletion/request'
 import { featureEnabled } from '@/lib/config'
 import { isNotebookKey } from '@/lib/notebook/document'
 import { stateVariant } from '@/lib/stateBadge'
-import { formatBytes, relativeTime } from '@/lib/utils'
+import { formatBytes, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowLeftRight, Eye, FolderOpen, Globe, ListTree, NotebookPen } from '@lucide/vue'
@@ -428,7 +428,9 @@ const generalItems = computed<Detail[]>(() => [
             <span class="flex flex-col gap-1">
               <span v-for="item in row.entries" :key="`${item.name}:${item.value}`" class="flex min-w-0 items-center gap-1.5">
                 <span class="shrink-0 text-muted-foreground">{{ item.name }}</span>
-                <ExternalLink v-if="item.url" :href="item.url" :label="item.value" class="min-w-0 break-all font-mono text-xs" />
+                <ExternalLink v-if="item.url" :href="item.url" :label="item.value" class="min-w-0 font-mono text-xs">
+                  <span class="min-w-0 [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(item.value)" :key="index"><wbr v-if="index" />{{ part }}</template></span>
+                </ExternalLink>
                 <template v-else>
                   <span class="min-w-0 break-all font-mono text-xs">{{ item.value }}</span>
                   <CopyButton :value="item.value" :label="`Copy the ${item.name}`" />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb, gbToGib, gibToGb } from './utils'
+import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb, gbToGib, gibToGb, urlSegments } from './utils'
 
 describe('formatDateTime', () => {
   it('reads day, short month, year and a 24 hour clock without seconds', () => {
@@ -52,5 +52,15 @@ describe('formatDuration', () => {
     expect(formatDuration(2_421_514_400)).toBe('28\u00a0d 0\u00a0h')
     expect(formatDuration(24 * 3_600_000)).toBe('1\u00a0d 0\u00a0h')
     expect(formatDuration((2 * 24 + 5) * 3_600_000 + 59 * 60_000)).toBe('2\u00a0d 5\u00a0h')
+  })
+})
+
+describe('urlSegments', () => {
+  it('cuts a URL after its slashes and query marks and never inside the host name', () => {
+    const url = 'https://data.example-repository.org/records/123/files/a.csv?download=1&x=2'
+    const parts = urlSegments(url)
+    expect(parts.join('')).toBe(url)
+    expect(parts).toContain('data.example-repository.org/')
+    expect(parts.at(-1)).toBe('x=2')
   })
 })

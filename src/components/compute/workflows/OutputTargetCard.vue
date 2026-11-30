@@ -70,7 +70,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
       <label for="results-description" class="self-start pt-2 text-muted-foreground">Description</label>
       <Textarea id="results-description" :model-value="dataset.description" class="min-h-20 font-sans" @update:model-value="(text: string) => setDataset({ description: text })" />
       <span class="text-muted-foreground">License</span>
-      <ValueInput :model-value="{ kind: 'url', value: dataset.license }" label="License" :presets="LICENSE_PRESETS" @update:model-value="(next) => setDataset({ license: next.value })" />
+      <ValueInput class="min-w-0" :model-value="{ kind: 'url', value: dataset.license }" label="License" :presets="LICENSE_PRESETS" @update:model-value="(next) => setDataset({ license: next.value })" />
       <span class="text-muted-foreground">Public</span>
       <label class="flex items-center gap-2">
         <Switch :checked="dataset.public" aria-label="Anyone may read the dataset" @update:checked="(on: boolean) => setDataset({ public: on })" />
