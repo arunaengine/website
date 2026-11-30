@@ -12,7 +12,7 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { compareVersions, type VersionComparison } from '@/lib/api'
@@ -31,7 +31,8 @@ const loading = ref(false)
 const error = ref('')
 const named = ref(false)
 
-// Branches, tags and the loaded versions; a picked value stays listed.
+// Branches, tags and the loaded versions, searched and paged when long; older versions load on
+// request through the history's cursor. A picked value stays listed.
 const options = computed(() => {
   const list = [
     ...(props.history.branches.value ?? []).map((branch) => ({ value: branch.name, label: branchLabel(branch.name) })),
@@ -97,9 +98,12 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
       </DialogHeader>
 
       <div class="flex flex-wrap items-center gap-2 text-sm">
-        <Select v-model="from" :options="fromOptions" label="From" aria-label="Compare from" class="h-8 w-56 text-xs" />
+        <SearchableSelect v-model="from" :options="fromOptions" label="From" aria-label="Compare from" class="w-56 text-xs" />
         <ArrowRight class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-        <Select v-model="to" :options="options" label="To" aria-label="Compare to" class="h-8 w-56 text-xs" />
+        <SearchableSelect v-model="to" :options="options" label="To" aria-label="Compare to" class="w-56 text-xs" />
+        <Button v-if="history.nextCursor.value" variant="outline" size="sm" :disabled="history.loadingMore.value" @click="history.loadMore()">
+          {{ history.loadingMore.value ? 'Loading…' : 'Offer older versions' }}
+        </Button>
         <span v-if="result?.entities && !same" class="ml-auto text-xs text-muted-foreground">
           {{ result.entities.length === 1 ? '1 entity changed' : `${result.entities.length} entities changed` }}
         </span>

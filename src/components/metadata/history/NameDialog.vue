@@ -11,7 +11,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { createBranch, createTag } from '@/lib/api'
 import { branchLabel, shortVersion, writeMessage } from '@/lib/versions'
@@ -81,7 +81,7 @@ async function submit() {
         </label>
         <div class="grid gap-1.5 text-sm">
           <span class="font-medium text-foreground">{{ kind === 'branch' ? 'Start from' : 'Version' }}</span>
-          <Select v-model="from" :options="options" :aria-label="kind === 'branch' ? 'Start from' : 'Version'" />
+          <SearchableSelect v-model="from" :options="options" :aria-label="kind === 'branch' ? 'Start from' : 'Version'" />
         </div>
         <Notice v-if="error" tone="error">{{ error }}</Notice>
         <DialogFooter>

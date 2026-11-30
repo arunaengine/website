@@ -60,11 +60,11 @@ function tell(text: string, on = branch.value, tone: 'success' | 'info' = 'succe
   said.value = { tone, text, on }
 }
 
-// A list longer than one page pages here; while older pages wait on the node, they load on request.
+// A list longer than one page pages here, also while older pages wait on the node; they load on request.
 const page = ref(1)
 const pageSize = ref(10)
 watch(branch, () => (page.value = 1))
-const paged = computed(() => !nextCursor.value && (versions.value?.length ?? 0) > 10)
+const paged = computed(() => (versions.value?.length ?? 0) > 10)
 const pageShown = computed(() => Math.min(page.value, Math.max(1, Math.ceil((versions.value?.length ?? 0) / pageSize.value))))
 const rows = computed(() => {
   const list = versions.value ?? []
@@ -368,7 +368,7 @@ function discardKept(conflict: VersionConflict) {
               @untag="(name: string) => removeTag(version, name)"
             />
           </ol>
-          <ListPager v-if="paged" v-model:page-size="pageSize" class="border-t border-border-subtle" :page="pageShown" :total="versions.length" @update:page="(value: number) => (page = value)" />
+          <ListPager v-if="paged" v-model:page-size="pageSize" class="border-t border-border-subtle" :page="pageShown" :total="versions.length" :partial="Boolean(nextCursor)" @update:page="(value: number) => (page = value)" />
         </div>
         <div v-if="nextCursor || moreError" class="flex flex-wrap items-center gap-3">
           <Button variant="outline" size="sm" :disabled="loadingMore" @click="history.loadMore()">
