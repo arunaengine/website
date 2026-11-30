@@ -179,6 +179,15 @@ describe('inline SQL', () => {
     expect(query.error.value).toBe('Every query worker of the node is busy, or none runs.')
     scope.stop()
   })
+
+  it('words a statement that changes tables instead of the engine plan name', async () => {
+    api.runSql.mockRejectedValueOnce(new ApiError(400, 'DDL not supported: CreateMemoryTable'))
+    const { query, scope } = start()
+
+    await query.run(request)
+    expect(query.error.value).toBe('Only statements that read run here. Creating, changing or dropping tables is refused; use SELECT.')
+    scope.stop()
+  })
 })
 
 describe('SQL jobs', () => {

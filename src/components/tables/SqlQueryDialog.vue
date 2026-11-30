@@ -230,7 +230,7 @@ const storedItems = computed(() => {
       <Notice v-if="query.canceled.value">Canceled. The node may still finish the statement.</Notice>
       <Notice v-if="sentKey && !current && (query.rows.value || query.stored.value || query.job.value)">The statement changed since it ran. Run it again for its answer.</Notice>
       <template v-if="query.rows.value && current">
-        <p class="text-xs tabular-nums text-muted-foreground">{{ formatCount(query.rows.value.row_count) }}&nbsp;rows in {{ elapsed }}</p>
+        <p class="text-xs tabular-nums text-muted-foreground">{{ formatCount(query.rows.value.row_count) }}&nbsp;{{ query.rows.value.row_count === 1 ? 'row' : 'rows' }} in {{ elapsed }}</p>
         <Notice v-if="query.rows.value.truncated" tone="warning">The answer was cut at the inline limit. Store the result as a file for every row.</Notice>
         <ResultGrid :columns="query.rows.value.columns" :rows="query.rows.value.rows" label="Result" />
       </template>

@@ -127,5 +127,8 @@ function stated(cause: unknown): string {
     return typeof reason === 'string' && reason.trim() ? reason : 'Every query worker of the node is busy, or none runs.'
   }
   if (cause instanceof ApiError && cause.status === 413) return 'The answer is larger than the inline limit. Store it as a file instead.'
-  return failureText(cause)
+  const text = failureText(cause)
+  // The engine names a refused statement by its plan, such as `DDL not supported: CreateMemoryTable`.
+  if (/\b(DDL|DML) not supported\b/i.test(text)) return 'Only statements that read run here. Creating, changing or dropping tables is refused; use SELECT.'
+  return text
 }

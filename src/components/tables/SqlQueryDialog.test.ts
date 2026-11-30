@@ -150,6 +150,7 @@ describe('SQL dialog', () => {
     query.rows.value = { columns: [], rows: [{}], row_count: 1, truncated: false }
     await flush()
     expect(content(root)).toContain('1 result rows')
+    expect(content(root)).toMatch(/1\u00a0row in/)
 
     props.bucket = 'other'
     await flush()
