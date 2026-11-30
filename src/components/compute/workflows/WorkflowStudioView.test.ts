@@ -151,6 +151,9 @@ const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', impo
   '@/lib/workflows/composedModel': ComposedModel,
   '@/lib/workflows/portCompat': PortCompat,
   '@/lib/workflows/schemaForm': SchemaForm,
+  '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' }), sessionEpoch: ref(1) },
+  '@/composables/usePicker': await import('@/composables/usePicker'),
+  '@vueuse/core': { useDebounceFn: (fn: () => unknown) => fn },
   '@lucide/vue': icons,
 })
 
@@ -505,6 +508,30 @@ describe('workflow studio', () => {
     const pills = nodes(dialog).filter((node) => node.props['data-format'] !== undefined).map((node) => content(node).trim())
     expect(pills).toEqual(['FASTQformat_1930', 'format_9999Not known to this node'])
     expect(content(dialog)).toContain('Without a slash, and not used by another input.')
+  })
+
+  it('asks the node for the formats of the typed words, a page at a time', async () => {
+    route.params = { workflowId: 'w1' }
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({
+      workflow_id: 'w1', version: '1', language: 'uwe',
+      uwe_yaml: 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n',
+    })
+    const { root } = await mountStudio()
+    await flush()
+    vi.mocked(Api.listEdamFormats).mockImplementation(async (query) => (query.q
+      ? { items: [{ id: query.cursor ? 'format_3017' : 'format_3016', uri: '', label: 'VCF', parents: [] }], next_cursor: query.cursor ? null : 'p2' }
+      : { items: [], next_cursor: null }))
+    canvas.emit?.('configure', 'input:reads')
+    await flush()
+
+    const search = nodes(root).find((node) => node.props['aria-label'] === 'Search formats')!
+    ;(search.props['onUpdate:modelValue'] as (value: string) => void)('vcf')
+    await flush()
+    expect(Api.listEdamFormats).toHaveBeenLastCalledWith({ q: 'vcf', cursor: undefined, limit: 10 }, expect.anything(), expect.anything())
+    await click(button(root, 'Next'))
+    await flush()
+    expect(Api.listEdamFormats).toHaveBeenLastCalledWith({ q: 'vcf', cursor: 'p2', limit: 10 }, expect.anything(), expect.anything())
   })
 
   it('shows a READ-only member the graph without any save or edit control', async () => {

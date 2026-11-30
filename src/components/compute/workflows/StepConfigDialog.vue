@@ -10,7 +10,6 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
-import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
@@ -21,7 +20,10 @@ import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import Textarea from '@/components/ui/Textarea.vue'
-import { languageLabel, type EdamFormat } from '@/lib/api/workflows'
+import { languageLabel, listEdamFormats, type EdamFormat } from '@/lib/api/workflows'
+import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { useRemotePicker } from '@/composables/usePicker'
+import { useDebounceFn } from '@vueuse/core'
 import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
 import {
   inputId,
@@ -70,15 +72,20 @@ const inputName = ref('')
 const inputNameError = ref<string | null>(null)
 const chosenFormats = ref<string[]>([])
 const formatSearch = ref('')
-const formatPage = ref(1)
-const formatPageSize = ref(10)
 const knownFormat = (code: string) => props.formats?.some((row) => row.id === termId(code)) ?? true
-const foundFormats = computed(() => {
-  const wanted = formatSearch.value.trim().toLowerCase()
-  return (props.formats ?? []).filter((row) => !chosenFormats.value.some((code) => termId(code) === row.id)
-    && (!wanted || row.label.toLowerCase().includes(wanted) || row.id.toLowerCase().includes(wanted)))
+// The node searches its formats by the typed words and pages them by cursor, so a choice needs no
+// whole list; the list the check knows is read apart from it.
+const formatPicker = useRemotePicker<EdamFormat>({
+  fetchPage: async (query, cursor, signal) => {
+    const page = await listEdamFormats({ q: query || undefined, cursor: cursor ?? undefined, limit: 10 }, await nodeClientReady(null, sessionEpoch.value), signal)
+    return { items: page.items, next: page.next_cursor ?? null }
+  },
+  key: (row) => row.id,
+  exclude: (row) => chosenFormats.value.some((code) => termId(code) === row.id),
+  scope: () => sessionEpoch.value,
 })
-const shownFormats = computed(() => foundFormats.value.slice((formatPage.value - 1) * formatPageSize.value, formatPage.value * formatPageSize.value))
+const searchFormats = useDebounceFn(() => formatPicker.search(formatSearch.value.trim()), 250)
+watch(formatSearch, () => void searchFormats())
 const outputDescription = ref('')
 const renameError = ref<string | null>(null)
 
@@ -104,7 +111,7 @@ watch(() => [props.open, props.nodeId], () => {
     inputNameError.value = null
     chosenFormats.value = [...input.value.formats]
     formatSearch.value = ''
-    formatPage.value = 1
+    void formatPicker.search('')
   }
   if (output.value) outputDescription.value = output.value.description ?? ''
 }, { immediate: true })
@@ -414,18 +421,20 @@ const title = computed(() => {
           </li>
         </ul>
         <p v-else class="font-normal text-muted-foreground">No format chosen.</p>
-        <p v-if="!formats" class="font-normal text-muted-foreground">The node's list of formats is not read.</p>
-        <template v-else>
-          <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" @update:model-value="formatPage = 1" />
-          <p v-if="!foundFormats.length" class="font-normal text-muted-foreground">No format matches.</p>
-          <ul v-else class="divide-y divide-border rounded-md border border-border" aria-label="Formats of the node">
-            <li v-for="row in shownFormats" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
-              <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-[11px] text-muted-foreground">{{ row.id }}</span></span>
-              <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
-            </li>
-          </ul>
-          <ListPager v-if="foundFormats.length > 10" v-model:page="formatPage" v-model:page-size="formatPageSize" :total="foundFormats.length" />
-        </template>
+        <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" />
+        <p v-if="formatPicker.state.value === 'failed'" class="font-normal text-destructive">The node's formats could not be searched.</p>
+        <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>
+        <ul v-if="formatPicker.items.value.length" class="divide-y divide-border rounded-md border border-border" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
+          <li v-for="row in formatPicker.items.value" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
+            <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-[11px] text-muted-foreground">{{ row.id }}</span></span>
+            <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
+          </li>
+        </ul>
+        <div v-if="formatPicker.hasPrevious.value || formatPicker.hasNext.value" class="flex items-center justify-end gap-2 font-normal text-muted-foreground">
+          <span>Page {{ formatPicker.page.value }}</span>
+          <Button variant="outline" size="sm" :disabled="!formatPicker.hasPrevious.value" @click="formatPicker.previousPage()">Previous</Button>
+          <Button variant="outline" size="sm" :disabled="!formatPicker.hasNext.value" @click="formatPicker.nextPage()">Next</Button>
+        </div>
       </div>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" />A list of items</span>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
