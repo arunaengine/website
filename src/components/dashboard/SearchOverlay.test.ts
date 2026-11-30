@@ -111,7 +111,7 @@ const compiled = compileClientComponent(new URL('./SearchOverlay.vue', import.me
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(SpinnerStub),
-  '@/composables/useAruna': { useAruna: () => ({ authToken }) },
+  '@/composables/useAruna': { useAruna: () => ({ authToken, myGroups: ref([{ id: 'group-a', name: 'Plant lab' }]), discoverableGroups: ref([]) }) },
   '@/composables/useRealm': { useRealm: () => ({ realm: ref({ shortName: 'Demo' }) }) },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
@@ -447,7 +447,8 @@ describe('narrow TopBar search panel', () => {
     await flush()
     const input = element(mounted.root, (node) => node.tag === 'input')
     expect(input.props.class).toContain('pr-8')
-    expect(input.props.class).toContain('sm:pr-16')
+    // Room for the shortcut badge, so the placeholder never runs under it.
+    expect(input.props.class).toContain('sm:pr-24')
     expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Open global search')).toBeUndefined()
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -710,7 +711,7 @@ describe('narrow TopBar search panel', () => {
     expect(text).not.toContain('Users')
     expect(text).not.toContain('Partial file search')
     expect(text).toContain('1 dataset, 1 object, 1 group, 1 user')
-    expect(text).toContain('Distributed best-effort, Node: Storage node B, Group: group-a, Bucket: raw-data')
+    expect(text).toContain('Distributed best-effort, Node: Storage node B, Group: Plant lab, Bucket: raw-data')
     expect(text).not.toContain('Object, Distributed best-effort')
     await click(options[2])
     expect(routerPush).toHaveBeenCalledWith({ name: 'group', params: { id: 'group-a' }, query: undefined })
@@ -810,6 +811,23 @@ describe('narrow TopBar search panel', () => {
       query: undefined,
     })
     expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
+  it('names an object hit by its group, lists a repeated hit once and says no popup is open while empty', async () => {
+    const object = { kind: 'object', mode: 'distributed_best_effort', issuer_node_id: 'node-b', group_id: 'group-a', bucket: 'raw-data', key: 'reads/one.fastq' }
+    const mounted = await mount()
+    await click(element(mounted.root, (node) => node.props['aria-label'] === 'Open global search'))
+    const input = element(mounted.root, (node) => node.tag === 'input')
+    expect(input.props['aria-expanded']).toBe(false)
+    search.objects.value = [object, { ...object }]
+    search.searched.value = true
+    await inputValue(input, 'one')
+
+    const options = allNodes(mounted.root).filter((node) => node.props.role === 'option')
+    expect(options).toHaveLength(1)
+    expect(content(options[0])).toContain('Group: Plant lab')
+    expect(element(mounted.root, (node) => node.tag === 'input').props['aria-expanded']).toBe(true)
     mounted.app.unmount()
   })
 

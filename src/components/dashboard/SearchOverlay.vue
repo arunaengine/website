@@ -67,7 +67,11 @@ const panelEl = ref<HTMLElement | null>(null)
 const wrapperEl = ref<HTMLElement | null>(null)
 const isNarrowSearch = useMediaQuery(`(max-width: ${TOP_BAR_SEARCH_COLLAPSE_PX - 0.02}px)`)
 const { realm } = useRealm()
-const { authToken } = useAruna()
+const { authToken, myGroups, discoverableGroups } = useAruna()
+// A group by its name where this person knows it; its id stays the fallback.
+function groupLabel(id: string, name?: string | null): string {
+  return name || [...myGroups.value, ...discoverableGroups.value].find((group) => group.id === id)?.name || truncateMiddle(id)
+}
 const { displayName: nodeDisplayName, isLocalNode } = useRealmNodes()
 const router = useRouter()
 const route = useRoute()
@@ -98,7 +102,8 @@ function objectParentPrefix(key: string): string | undefined {
   return separator > 0 ? key.slice(0, separator) : undefined
 }
 
-const items = computed<QuickItem[]>(() => [
+// Each entry once: two nodes or two pages may name the same subject, bucket or object.
+const items = computed<QuickItem[]>(() => uniqueByKey([
   // One hit is one matched RDF subject, so a crate's root and its file entities
   // arrive as separate hits of the same document and are keyed by subject.
   ...quickDocuments.value.map((hit): QuickItem => ({
@@ -113,7 +118,7 @@ const items = computed<QuickItem[]>(() => [
     key: `b:${hit.node_id}:${hit.bucket}`,
     section: 'buckets',
     title: hit.bucket,
-    subtitle: `Node: ${nodeDisplayName(hit.node_id)}, Group: ${hit.group_name || truncateMiddle(hit.group_id)}`,
+    subtitle: `Node: ${nodeDisplayName(hit.node_id)}, Group: ${groupLabel(hit.group_id, hit.group_name)}`,
     routeName: 'bucket',
     routeParams: { bucketId: hit.bucket },
     routeQuery: { group: hit.group_id, ...(!isLocalNode(hit.node_id) ? { node: hit.node_id } : {}) },
@@ -122,7 +127,7 @@ const items = computed<QuickItem[]>(() => [
     key: `o:${hit.issuer_node_id}:${hit.bucket}:${hit.key}`,
     section: 'objects',
     title: hit.key,
-    subtitle: `${OBJECT_SEARCH_MODE_LABELS[hit.mode]}, Node: ${nodeDisplayName(hit.issuer_node_id)}, Group: ${truncateMiddle(hit.group_id)}, Bucket: ${hit.bucket}`,
+    subtitle: `${OBJECT_SEARCH_MODE_LABELS[hit.mode]}, Node: ${nodeDisplayName(hit.issuer_node_id)}, Group: ${groupLabel(hit.group_id)}, Bucket: ${hit.bucket}`,
     routeName: 'bucket',
     routeParams: { bucketId: hit.bucket },
     routeQuery: {
@@ -156,7 +161,12 @@ const items = computed<QuickItem[]>(() => [
     routeName: 'user',
     routeParams: { id: user.user_id },
   })),
-])
+]))
+
+function uniqueByKey(list: QuickItem[]): QuickItem[] {
+  const seen = new Set<string>()
+  return list.filter((item) => !seen.has(item.key) && Boolean(seen.add(item.key)))
+}
 
 // The previous matches stay listed while a new request runs, so they are dimmed
 // rather than read as the answer to what was just typed.
@@ -451,10 +461,10 @@ onBeforeUnmount(() => {
                 aria-label="Search this realm, datasets and groups"
                 role="combobox"
                 aria-controls="quick-search-results"
-                :aria-expanded="showResults"
+                :aria-expanded="showResults && Boolean(items.length || q)"
                 :aria-busy="quickPending"
                 :aria-activedescendant="activeKey ? 'qs-' + activeKey : undefined"
-                class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-8 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pr-16"
+                class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-8 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pr-24"
                 :placeholder="`Search ${realm.shortName}, data, datasets and runs`"
                 :title="`Search ${realm.shortName}, data, datasets and runs`"
                 @focus="showResults = true"
@@ -463,7 +473,7 @@ onBeforeUnmount(() => {
               <Spinner
                 v-if="quickPending"
                 label="Searching…"
-                class="absolute right-2 top-1/2 -translate-y-1/2 text-primary sm:right-11"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-primary sm:right-[4.5rem]"
               />
               <kbd
                 aria-hidden="true"
@@ -513,7 +523,7 @@ onBeforeUnmount(() => {
               'left-0 right-0 z-40 rounded-md border border-border bg-popover shadow-xl',
               isNarrowSearch
                 ? 'mt-3 max-h-[calc(100dvh-4.75rem)] overflow-y-auto'
-                : 'absolute top-11 overflow-hidden',
+                : 'absolute top-11 max-h-[min(70dvh,36rem)] overflow-y-auto',
             ]"
           >
             <p
