@@ -6,6 +6,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
+import BucketField from '@/components/compute/workflows/BucketField.vue'
 import ResultsHome from '@/components/compute/run/ResultsHome.vue'
 import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
 import { injectCustomRun, outputDestination, outputFolder } from '@/composables/useCustomRun'
@@ -16,7 +17,7 @@ import { atOrBelow, entryPath, inputPlace, parseS3Url, type TesDataRefEntry } fr
 import { isSecretName } from '@/lib/savedRuns'
 import { Container, Database, File as FileIcon, Folder, KeyRound, Laptop, Lock, LogIn, Package, Pencil, Star } from '@lucide/vue'
 
-const { savedStart, inputs, outputRows, openInputs, bucketOptions, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
+const { savedStart, inputs, outputRows, openInputs, bucketOptions, bucketsLoaded, rememberBucket, groupId, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
 
 const run = computed(() => savedStart.value?.run ?? null)
 const image = computed(() => run.value?.task.executors[0]?.image ?? '')
@@ -147,7 +148,8 @@ function chooseHome(bucket: string, folder: string) {
         <template v-if="run.ask.results">
           <ResultsHome @choose="chooseHome" />
           <div class="grid gap-4 sm:grid-cols-2">
-            <label class="block">
+            <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="resultsBucket" label="Results bucket" :group-id="groupId" @choose="rememberBucket" />
+            <label v-else class="block">
               <span class="text-xs font-medium text-muted-foreground">Bucket</span>
               <Select v-if="bucketOptions.length" v-model="resultsBucket" :options="bucketOptions" placeholder="Choose a bucket" class="mt-1" aria-label="Results bucket" />
               <Input v-else v-model="resultsBucket" class="mt-1 font-mono" placeholder="Bucket" aria-label="Results bucket" />

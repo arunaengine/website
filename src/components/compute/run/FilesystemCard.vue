@@ -27,6 +27,7 @@ const {
   outputRows,
   treeOutputs,
   bucketOptions,
+  bucketsLoaded,
   hasScript,
   scriptPath,
   scriptUrl,
@@ -110,7 +111,7 @@ const checkLabel = computed(() => {
           :outputs="treeOutputs"
           :script="hasScript ? { path: scriptPath, label: scriptUrl } : null"
           :workspace="activeWorkdir"
-          :bucket-options="bucketOptions"
+          :bucket-options="bucketsLoaded ? bucketOptions : []"
           :ai-paths="[...aiPaths]"
           @update-input-path="onTreeInputPath"
           @remove-input="removeInputEntry"
@@ -159,7 +160,7 @@ const checkLabel = computed(() => {
                 <div class="w-44">
                   <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Bucket</label>
                   <Select
-                    v-if="bucketOptions.length"
+                    v-if="bucketsLoaded && bucketOptions.length"
                     v-model="row.bucket"
                     :options="bucketOptions"
                     placeholder="Bucket"

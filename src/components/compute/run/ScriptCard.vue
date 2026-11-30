@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
+import BucketField from '@/components/compute/workflows/BucketField.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -40,7 +41,10 @@ const {
   scriptKeyProblem,
   stagingBucket,
   stagingBucketValid,
+  stagingNode,
   bucketOptions,
+  rememberBucket,
+  groupId,
   buckets,
   bucketsLoaded,
   bucketsLoading,
@@ -154,9 +158,10 @@ const checkLabel = computed(() => {
         </p>
       </div>
       <div class="min-w-0">
-        <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Stored in bucket</label>
+        <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="stagingBucket" label="Stored in bucket" :node-id="stagingNode" :group-id="groupId" @choose="rememberBucket" />
+        <label v-else class="flex items-center gap-1.5 text-xs font-medium text-foreground">Stored in bucket</label>
         <Select
-          v-if="bucketOptions.length"
+          v-if="bucketsLoaded && bucketOptions.length"
           id="run-script-bucket"
           v-model="stagingBucket"
           :options="bucketOptions"
@@ -165,7 +170,7 @@ const checkLabel = computed(() => {
           :invalid="stagingBucketValid ? undefined : 'error'"
         />
         <Input
-          v-else
+          v-else-if="!bucketOptions.length"
           id="run-script-bucket"
           v-model="stagingBucket"
           class="mt-1 h-8 font-mono text-xs"

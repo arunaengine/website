@@ -66,14 +66,17 @@ describe('run buckets', () => {
       }),
     )!
     store.groupId.value = 'g1'
-    await vi.waitFor(() => expect(store.bucketsLoaded.value).toBe(true))
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe('demo'))
 
     expect(searchBuckets).toHaveBeenCalledWith('', expect.objectContaining({ groupId: 'g1' }))
     expect(store.buckets.value).toEqual(['demo', 'shared'])
-    expect(store.stagingBucket.value).toBe('demo')
+    // One name on two nodes: the pickers search, so a choice names its node.
+    expect(store.bucketsLoaded.value).toBe(false)
     expect(store.stagingNode.value).toBe('node-2')
     store.stagingBucket.value = 'shared'
     expect(store.stagingNode.value).toBeNull()
+    store.rememberBucket({ bucket: 'shared', nodeId: 'node-2', groupId: 'g1' })
+    expect(store.stagingNode.value).toBe('node-2')
 
     store.onScriptPick({ bucket: 'demo', key: 'tools/a.py', name: 'a.py', nodeId: 'node-2' })
     await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe('print(1)'))

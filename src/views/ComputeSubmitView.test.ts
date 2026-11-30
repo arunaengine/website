@@ -275,6 +275,7 @@ const sharedUi = {
   '@/components/ui/RefreshButton.vue': moduleDefault(refreshButton()),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/compute/workflows/BucketField.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
   '@/components/groups/GroupSelect.vue': moduleDefault(SelectStub),

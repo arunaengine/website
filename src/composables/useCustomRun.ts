@@ -62,7 +62,8 @@ import {
   type DependencyVerificationResult,
 } from '@/lib/quickDependencies'
 import { bucketNameProblem, objectKeyProblem } from '@/lib/bucketName'
-import { listBuckets, nodesByBucket } from '@/composables/useBucketCount'
+import { nodesByBucket } from '@/composables/useBucketCount'
+import { isHiddenBucket } from '@/lib/workspaces'
 import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
 import { errorMessage, gbToGib, gibToGb } from '@/lib/utils'
 import { isSecretName, type SavedRun } from '@/lib/savedRuns'
@@ -692,10 +693,12 @@ function createStore(deps: CustomRunDeps) {
   })
 
   // ── Buckets ────────────────────────────────────────────────────────────────
-  // The run group's buckets on every node, as the Data view lists them; null is the connected node.
+  // The run group's buckets of the first search page and the ones chosen from the search, each on
+  // the node that holds it; null is the connected node.
   const bucketNodes = ref(new Map<string, string | null>())
   const buckets = computed(() => [...bucketNodes.value.keys()])
   const bucketsLoading = ref(false)
+  /** The first page is the whole list: the pickers then offer it, otherwise they search the nodes. */
   const bucketsLoaded = ref(false)
   const bucketOptions = computed(() => buckets.value.map((b) => ({ value: b, label: b })))
   /** The node holding the staging bucket; null is the connected node. */
@@ -708,13 +711,15 @@ function createStore(deps: CustomRunDeps) {
     const current = () => run === bucketRun && group === groupId.value
     bucketsLoading.value = true
     try {
-      const listing = await listBuckets(deps.searchBuckets, group, current)
+      const page = await deps.searchBuckets('', { limit: 100, groupId: group })
       if (!current()) return
-      const found = nodesByBucket(listing.hits, deps.isTarget, deps.isLocalNode)
-      bucketNodes.value = found
+      const hits = page.hits.filter((hit) => hit.group_id === group && !isHiddenBucket(hit.bucket) && deps.isTarget(hit.node_id))
+      bucketNodes.value = nodesByBucket(hits, deps.isTarget, deps.isLocalNode)
+      // A name on two nodes needs the choice of its node, so only then is the list searched too.
+      const repeated = new Set(hits.map((hit) => hit.bucket)).size < new Set(hits.map((hit) => hit.set_id ?? `${hit.node_id}/${hit.bucket}`)).size
       // A partial list never rejects a typed name.
-      bucketsLoaded.value = listing.complete
-      sharedBuckets.value = new Set(listing.hits.filter((hit) => hit.set_id).map((hit) => hit.bucket))
+      bucketsLoaded.value = !page.next_cursor && !page.nodes_failed && !repeated
+      sharedBuckets.value = new Set(hits.filter((hit) => hit.set_id).map((hit) => hit.bucket))
       pickResultsBucket()
     } catch {
       if (!current()) return
@@ -723,6 +728,11 @@ function createStore(deps: CustomRunDeps) {
     } finally {
       if (run === bucketRun) bucketsLoading.value = false
     }
+  }
+  /** Keeps the node of a bucket chosen from the search. */
+  function rememberBucket(choice: { bucket: string; nodeId: string; groupId: string }) {
+    if (choice.groupId !== groupId.value) return
+    bucketNodes.value = new Map(bucketNodes.value).set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
   }
   watch(groupId, () => void loadBuckets())
   // Results never default to a distributed bucket or a database, which hold shared reference data.
@@ -1475,6 +1485,7 @@ function createStore(deps: CustomRunDeps) {
     bucketsLoading,
     bucketsLoaded,
     bucketOptions,
+    rememberBucket,
     loadBuckets,
     createBucket,
     creatingBucket,

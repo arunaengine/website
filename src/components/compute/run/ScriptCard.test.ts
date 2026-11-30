@@ -103,6 +103,7 @@ const ScriptCard = compileClientComponent(new URL('./ScriptCard.vue', import.met
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(EmptyStub),
   '@/components/ui/Select.vue': moduleDefault(EmptyStub),
+  '@/components/compute/workflows/BucketField.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/OptionToggle.vue': moduleDefault(EmptyStub),
   '@/components/ui/DocsLink.vue': moduleDefault(EmptyStub),
   '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
