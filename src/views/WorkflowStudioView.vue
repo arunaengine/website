@@ -67,7 +67,7 @@ import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { formatDateTime } from '@/lib/utils'
 import { WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
-import { isOutputNode, type End } from '@/lib/workflows/composedModel'
+import { exposePort, inputId, isOutputNode, unwiredPorts, type End } from '@/lib/workflows/composedModel'
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { Ellipsis, Play, Redo2, Undo2, Wrench } from '@lucide/vue'
@@ -422,8 +422,17 @@ function newPortName(base: string, taken: string[]): string {
   return count === 1 ? base : `${base}_${count}`
 }
 
+// A new input opens its settings at once, so it is named and typed where it was asked for.
 function addInput() {
-  studio.addInput(newPortName('input', studio.model.value.inputs.map((input) => input.name)))
+  const name = newPortName('input', studio.model.value.inputs.map((input) => input.name))
+  studio.addInput(name)
+  if (studio.model.value.inputs.some((input) => input.name === name)) configuring.value = inputId(name)
+}
+
+const openPorts = computed(() => unwiredPorts(studio.model.value))
+function expose(step: string, port: string) {
+  const exposed = exposePort(studio.model.value, step, port)
+  if (exposed) studio.apply(exposed.model)
 }
 
 function addOutput() {
@@ -790,6 +799,16 @@ const runTarget = computed(() => {
               <Button v-if="canEdit" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Wrench class="size-3.5" /> Tools</Button>
               <template v-if="canEdit">
                 <Button variant="outline" size="sm" @click="addInput">Add input</Button>
+                <DropdownMenu v-if="openPorts.length">
+                  <DropdownMenuTrigger as-child>
+                    <Button variant="outline" size="sm">Expose step inputs</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" class="max-h-80 w-72 overflow-y-auto p-1.5">
+                    <DropdownMenuItem v-for="entry in openPorts" :key="`${entry.step}/${entry.port.name}`" class="cursor-pointer" @click="expose(entry.step, entry.port.name)">
+                      <span class="font-mono">{{ entry.step }}/{{ entry.port.name }}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button variant="outline" size="sm" @click="addOutput">Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>

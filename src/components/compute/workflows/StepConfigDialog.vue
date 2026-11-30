@@ -26,19 +26,23 @@ import { useRemotePicker } from '@/composables/usePicker'
 import { useDebounceFn } from '@vueuse/core'
 import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
 import {
+  connect,
+  exposePort,
   inputId,
   isInputNode,
   isOutputNode,
+  portType,
   renameInput,
   renameStep,
   SCATTER_MODES,
+  unwiredPorts,
   type ComposedModel,
   type ModelInput,
   type ScatterMode,
   type StepSettings,
 } from '@/lib/workflows/composedModel'
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
-import type { JsonObject } from '@/lib/workflows/yamlText'
+import type { Json, JsonObject } from '@/lib/workflows/yamlText'
 import { Plus, X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy; formats?: readonly EdamFormat[] | null }>()
@@ -88,6 +92,11 @@ const searchFormats = useDebounceFn(() => formatPicker.search(formatSearch.value
 watch(formatSearch, () => void searchFormats())
 const outputDescription = ref('')
 const renameError = ref<string | null>(null)
+// A step input port to wire this input into on Done, as `<step>/<port>`.
+const connectTo = ref('')
+const defaultText = ref('')
+const defaultStart = ref('')
+const defaultError = ref<string | null>(null)
 
 watch(() => [props.open, props.nodeId], () => {
   if (!props.open) return
@@ -110,6 +119,10 @@ watch(() => [props.open, props.nodeId], () => {
     inputName.value = input.value.name
     inputNameError.value = null
     chosenFormats.value = [...input.value.formats]
+    connectTo.value = ''
+    defaultError.value = null
+    defaultText.value = input.value.default === undefined ? '' : typeof input.value.default === 'string' ? input.value.default : JSON.stringify(input.value.default)
+    defaultStart.value = defaultText.value
     formatSearch.value = ''
     void formatPicker.search('')
   }
@@ -159,6 +172,40 @@ const PLACEHOLDERS: Partial<Record<FormField['kind'], string>> = {
   path: 'Path of a file or folder',
   pattern: 'Glob, like *.fastq.gz',
   'sample-sheet': 'Path of a CSV or TSV sample sheet',
+}
+
+// ── Ports ────────────────────────────────────────────────────────────────────
+
+const stepPorts = computed(() => (step.value ? unwiredPorts(props.model).filter((entry) => entry.step === step.value!.id).map((entry) => entry.port) : []))
+function exposeStep(port: string) {
+  const exposed = step.value ? exposePort(props.model, step.value.id, port) : null
+  if (exposed) emit('apply', exposed.model)
+}
+// Unwired ports of the type of this input, any type for a JSON input.
+const targets = computed(() => {
+  const type = inputDraft.value?.type
+  return unwiredPorts(props.model)
+    .filter((entry) => !type || type === 'json' || portType(entry.port) === type)
+    .map((entry) => ({ value: `${entry.step}/${entry.port.name}`, label: `${entry.step}/${entry.port.name}` }))
+})
+const isFile = computed(() => inputDraft.value?.type === 'file')
+
+// The default as the Type reads it: a number, a switch, JSON, or text.
+function readDefault(text: string): { value?: Json; error?: string } {
+  const type = inputDraft.value?.type
+  if (text.trim() === '') return {}
+  if (type === 'integer' || type === 'number') {
+    const value = readFieldText(type, text)
+    return typeof value === 'number' ? { value } : { error: type === 'integer' ? 'Use a whole number.' : 'Use a number.' }
+  }
+  if (type === 'json') {
+    try {
+      return { value: JSON.parse(text) as Json }
+    } catch {
+      return { error: 'The default is not valid JSON.' }
+    }
+  }
+  return { value: text }
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────────
@@ -233,8 +280,17 @@ function applyInput(): ComposedModel | null {
   const taken = props.model.inputs.some((entry) => entry.id !== draft.id && entry.name === name)
   inputNameError.value = !name ? 'Name the input.' : name.includes('/') ? 'Use a name without a slash.' : taken ? 'Another input has this name.' : null
   if (inputNameError.value) return null
-  const next = { ...props.model, inputs: props.model.inputs.map((entry) => (entry.id === draft.id ? { ...draft, formats: [...chosenFormats.value] } : entry)) }
-  return renameInput(next, draft.id, name)
+  // An untouched default stays exactly as it was read.
+  const read = draft.type === 'boolean' || defaultText.value === defaultStart.value ? { value: draft.default } : readDefault(defaultText.value)
+  defaultError.value = read.error ?? null
+  if (defaultError.value) return null
+  const kept = { ...draft, default: read.value, formats: [...chosenFormats.value] }
+  const next = { ...props.model, inputs: props.model.inputs.map((entry) => (entry.id === draft.id ? kept : entry)) }
+  const renamed = renameInput(next, draft.id, name)
+  if (!renamed || !connectTo.value) return renamed
+  const at = connectTo.value.indexOf('/')
+  const wired = connect(renamed, { node: inputId(name), port: name }, { node: connectTo.value.slice(0, at), port: connectTo.value.slice(at + 1) })
+  return 'refused' in wired ? renamed : wired.model
 }
 
 function applyOutput(): ComposedModel | null {
@@ -286,6 +342,15 @@ const title = computed(() => {
         </TabsList>
 
         <TabsContent value="parameters" class="mt-4 space-y-3">
+          <div v-if="stepPorts.length" class="space-y-1.5 text-xs" data-open-ports>
+            <p class="font-medium text-foreground">Inputs without a wire</p>
+            <ul class="divide-y divide-border rounded-md border border-border">
+              <li v-for="port in stepPorts" :key="port.name" class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                <span class="min-w-0"><span class="font-mono text-foreground">{{ port.name }}</span> <span class="text-muted-foreground">{{ portType(port) }}</span></span>
+                <Button variant="outline" size="sm" @click="exposeStep(port.name)">Expose as workflow input</Button>
+              </li>
+            </ul>
+          </div>
           <template v-if="schema">
             <p v-if="!shownFields.length" class="text-xs text-muted-foreground">This tool has no parameters.</p>
             <div class="grid gap-3 md:grid-cols-2">
@@ -408,7 +473,30 @@ const title = computed(() => {
         <span v-else class="block font-normal text-muted-foreground">Without a slash, and not used by another input.</span>
       </label>
       <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
-      <div class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
+      <div class="space-y-1 text-xs font-medium text-foreground" data-default>
+        <span>Default value</span>
+        <span v-if="inputDraft.type === 'boolean'" class="flex items-center gap-2 font-normal">
+          <Switch :checked="inputDraft.default === true" aria-label="Default value" @update:checked="(value: boolean) => patchInput({ default: value })" />
+          {{ inputDraft.default === true ? 'On' : inputDraft.default === false ? 'Off' : 'Not set' }}
+        </span>
+        <Textarea v-else-if="inputDraft.type === 'json'" v-model="defaultText" class="font-mono text-xs" aria-label="Default value" :invalid="defaultError ? 'error' : undefined" @update:model-value="defaultError = null" />
+        <Input
+          v-else
+          v-model="defaultText"
+          aria-label="Default value"
+          :inputmode="inputDraft.type === 'integer' || inputDraft.type === 'number' ? 'decimal' : undefined"
+          :class="inputDraft.type === 'file' || inputDraft.type === 'directory' ? 'font-mono' : undefined"
+          placeholder="No default"
+          :invalid="defaultError ? 'error' : undefined"
+          @update:model-value="defaultError = null"
+        />
+        <span v-if="defaultError" class="block font-normal text-destructive" data-field-problem>{{ defaultError }}</span>
+      </div>
+      <label v-if="targets.length" class="space-y-1 text-xs font-medium text-foreground">
+        Connect to step input
+        <Select :model-value="connectTo" :options="[{ value: '', label: 'Not now' }, ...targets]" aria-label="Connect to step input" @update:model-value="(value: string) => (connectTo = value)" />
+      </label>
+      <div v-if="isFile" class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
         <span>Formats</span>
         <ul v-if="chosenFormats.length" class="flex flex-wrap gap-1.5" aria-label="Chosen formats">
           <li v-for="code in chosenFormats" :key="code" data-format>
@@ -437,7 +525,7 @@ const title = computed(() => {
         </div>
       </div>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" />A list of items</span>
-      <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
+      <span v-if="isFile" class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
       <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" />Required</span>
       <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
     </div>

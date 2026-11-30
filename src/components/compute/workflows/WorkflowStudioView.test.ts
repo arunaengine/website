@@ -323,6 +323,53 @@ describe('workflow studio', () => {
     expect(text(root)).not.toContain('That node is gone.')
   })
 
+  it('opens a new input at once, wires it from its settings and exposes a step input in one click', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('align', 'cwl'))
+    palette.emit?.('add', tool('sort', 'cwl'))
+    await flush()
+    await click(button(root, 'Add input'))
+    const dialog = () => nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')
+    expect(content(dialog()!)).toContain('Input input')
+    const target = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Connect to step input')!
+    ;(target.props['onUpdate:modelValue'] as (value: string) => void)('align/reads')
+    await flush()
+    await click(button(dialog()!, 'Done'))
+    expect(dialog()).toBeUndefined()
+    expect(JSON.stringify(canvas.props?.edges)).toContain('input:input')
+
+    await click(button(root, 'sort/reads'))
+    expect(canvasNodes().map((node) => node.id)).toContain('input:reads')
+    expect(has(root, 'Expose step inputs')).toBe(false)
+  })
+
+  it('exposes a step input from the step settings and refuses a default that does not fit the type', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('align', 'cwl'))
+    await flush()
+    canvas.emit?.('configure', 'align')
+    await flush()
+    const dialog = () => nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')
+    expect(content(dialog()!)).toContain('Inputs without a wire')
+    await click(button(dialog()!, 'Expose as workflow input'))
+    expect(canvasNodes().map((node) => node.id)).toContain('input:reads')
+    expect(content(dialog()!)).not.toContain('Inputs without a wire')
+
+    canvas.emit?.('configure', 'input:reads')
+    await flush()
+    expect(content(dialog()!)).toContain('A pair of files per sample')
+    const type = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Type')!
+    ;(type.props['onUpdate:modelValue'] as (value: string) => void)('integer')
+    await flush()
+    expect(content(dialog()!)).not.toContain('A pair of files per sample')
+    const value = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Default value')!
+    const handlers = value.props['onUpdate:modelValue'] as ((value: string) => void) | Array<(value: string) => void>
+    for (const handler of Array.isArray(handlers) ? handlers : [handlers]) handler('2.5')
+    await flush()
+    await click(button(dialog()!, 'Done'))
+    expect(content(dialog()!)).toContain('Use a whole number.')
+  })
+
   it('says why Save version is off while there are changes to save', async () => {
     const { root } = await mountStudio()
     palette.emit?.('add', tool('align', 'cwl'))
