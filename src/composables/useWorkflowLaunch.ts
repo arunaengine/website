@@ -28,6 +28,7 @@ import {
 import {
   buildForm,
   diagnosticsByField,
+  isOutputPathField,
   leafFields,
   pointerTokens,
   setValue,
@@ -101,11 +102,12 @@ export function folderOf(prefix: string): string {
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)
 
-/** The defaults the schema names, as starting values of the form. */
+/** The defaults the schema names, as starting values; a required output folder starts at `results`. */
 export function schemaDefaults(schema: Schema): Record<string, unknown> {
   let values: unknown = {}
   for (const field of leafFields(buildForm(schema, {}))) {
     if (field.default !== undefined && field.pointer) values = setValue(values, field.pointer, field.default)
+    else if (field.required && isOutputPathField(field)) values = setValue(values, field.pointer, 'results')
   }
   return values as Record<string, unknown>
 }
@@ -388,7 +390,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   /** Fills each data field nothing filled yet with the inputs remembered for it. */
   function applyRemembered(document: Schema) {
     const remembered = readDefaults(options.groupId.value)
-    for (const field of leafFields(buildForm(document, values.value)).filter((entry) => PATH_KINDS.has(entry.kind))) {
+    for (const field of leafFields(buildForm(document, values.value)).filter((entry) => PATH_KINDS.has(entry.kind) && !isOutputPathField(entry))) {
       const stored = remembered[rememberedName(field.pointer)] as { value?: unknown; pins?: unknown } | undefined
       if (!stored || stored.value === undefined || !stored.pins || bindings.value[field.pointer]) continue
       if (!isEmpty(valueAt(values.value, field.pointer)) && JSON.stringify(valueAt(values.value, field.pointer)) !== JSON.stringify(field.default)) continue
@@ -399,7 +401,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   function saveRemembered() {
     if (!rememberInputs.value || !form.value) return
     const next: Record<string, unknown> = {}
-    for (const field of leafFields(form.value).filter((entry) => PATH_KINDS.has(entry.kind))) {
+    for (const field of leafFields(form.value).filter((entry) => PATH_KINDS.has(entry.kind) && !isOutputPathField(entry))) {
       const pins = bindings.value[field.pointer]
       if (pins) next[rememberedName(field.pointer)] = { value: valueAt(values.value, field.pointer), pins }
     }

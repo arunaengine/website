@@ -6,7 +6,7 @@ import { parseDataIdentity } from '@/lib/crate/dataIdentity'
 import { isLeafFile, type DataEntity } from '@/lib/dataEntities'
 import { formatLabel, termId } from './portCompat'
 import { isFastq } from './sampleSheet'
-import { fieldKind, formFields, type FieldKind, type FormField } from './schemaForm'
+import { fieldKind, formFields, isOutputPathField, type FieldKind, type FormField } from './schemaForm'
 
 /** A picked file or folder; a folder's key is its prefix and it has no version of its own. */
 export interface LaunchItem {
@@ -97,6 +97,7 @@ const pinOf = (item: LaunchItem): PinnedInput => ({ bucket: item.bucket, key: it
 function slotsOf(form: FormField): Slot[] {
   const slots: Slot[] = []
   for (const field of formFields(form).slice(1)) {
+    if (isOutputPathField(field)) continue
     if (field.kind === 'array' && field.items) {
       const kind = fieldKind(field.items)
       if (kind === 'file' || kind === 'directory' || kind === 'path') slots.push({ field, kind, many: true })

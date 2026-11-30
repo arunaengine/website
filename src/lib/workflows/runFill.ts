@@ -1,14 +1,20 @@
 // Fills the launch form from an earlier run: its values where this version has the same field,
 // its pinned inputs exactly as the run had them, and the names of what fits nowhere.
 import type { PinnedInput } from '@/lib/api/workflows'
-import { fieldKind, formFields, joinPointer, plainName, setValue, type FieldKind, type FormField } from './schemaForm'
+import { fieldKind, formFields, isOutputPathField, joinPointer, plainName, setValue, type FieldKind, type FormField } from './schemaForm'
 
 const PATH_KINDS: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path', 'pattern', 'sample-sheet'])
 
-/** Whether a field takes data from a bucket: a path, or a list of paths. */
+/** Whether a field takes data from a bucket: a path, or a list of paths; an output folder never does. */
 export function takesData(field: FormField): boolean {
+  if (isOutputPathField(field)) return false
   if (PATH_KINDS.has(field.kind)) return true
   return field.kind === 'array' && field.items !== undefined && PATH_KINDS.has(fieldKind(field.items))
+}
+
+/** Whether a top-level field shows under Inputs: data to pick, or any value the run needs. */
+export function inInputs(field: FormField): boolean {
+  return takesData(field) || field.required
 }
 
 export interface RunFill {
