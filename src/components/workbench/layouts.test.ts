@@ -74,6 +74,15 @@ describe('the default layout', () => {
     expect(places(store)).toEqual(['files 0,0 23x15', 'start 23,0 17x15', 'runs 0,15 23x13', 'latest 23,15 17x13'])
   })
 
+  it('fills a wide Desk although a first narrow width could not scale the layout', async () => {
+    const store = await open()
+    store.setColumns(8)
+    store.setColumns(64)
+    await settled(store)
+    expect(node.patches).toEqual([])
+    expect(places(store)).toEqual(['files 0,0 37x15', 'start 37,0 27x15', 'runs 0,15 37x13', 'latest 37,15 27x13'])
+  })
+
   it('stores the list and the layout on the first change and reads them back', async () => {
     const store = await open()
     store.setColumns(48)

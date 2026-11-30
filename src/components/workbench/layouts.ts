@@ -5,7 +5,7 @@ import { useAruna } from '@/composables/useAruna'
 import { request } from '@/composables/aruna/state'
 import type { UserInfoResponse } from '@/lib/api'
 import { errorMessage, formatBytes } from '@/lib/utils'
-import { arrange, firstFree, fitColumns, tidy as tidyBoxes, type Box } from './grid'
+import { arrange, BASE_COLUMNS, firstFree, fitColumns, tidy as tidyBoxes, type Box } from './grid'
 import { KINDS } from './kinds'
 import { IN_PROGRESS_WHERE } from './progress'
 import type { LayoutSpec, WindowKind, WindowSpec } from './types'
@@ -224,13 +224,20 @@ export function useDeskLayouts() {
     if (id && previous) change(id, previous, false)
   }
 
-  /** The default layout starts scaled to the Desk's width once, while the person has stored nothing. */
+  /**
+   * The default layout starts scaled to the Desk's width once, while the person has stored nothing. A
+   * width too narrow to scale to leaves it for the next width, so a wider Desk is still filled.
+   */
   function setColumns(cols: number) {
     columns.value = cols
     const list = layouts.value
-    if (stored || !list || fitted.has(DEFAULT_ID)) return
+    const layout = list?.find((entry) => entry.id === DEFAULT_ID)
+    if (stored || !list || !layout || fitted.has(DEFAULT_ID)) return
+    const boxes = layout.windows.map(boxOf)
+    const next = fitColumns(boxes, cols)
+    if (cols !== BASE_COLUMNS && next.every((box, index) => box.x === boxes[index]!.x && box.w === boxes[index]!.w)) return
     fitted.add(DEFAULT_ID)
-    layouts.value = list.map((layout) => (layout.id === DEFAULT_ID ? { ...layout, windows: withPlaces(layout.windows, fitColumns(layout.windows.map(boxOf), cols)) } : layout))
+    layouts.value = list.map((entry) => (entry.id === DEFAULT_ID ? { ...entry, windows: withPlaces(entry.windows, next) } : entry))
   }
 
   const nameTaken = (name: string, except?: string) =>
