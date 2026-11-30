@@ -8,6 +8,9 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { fetchRoCrateRaw } from '@/composables/aruna/crates'
+import { listMetadataPage } from '@/composables/aruna/catalog'
+import { useRemotePicker } from '@/composables/usePicker'
+import { useDebounceFn } from '@vueuse/core'
 import { hasLocalIdentity } from '@/lib/crate/dataIdentity'
 import { dataEntitiesOf, isLeafFile, type DataEntity } from '@/lib/dataEntities'
 import type { VerifiedRealm } from '@/lib/federation/descriptor'
@@ -20,7 +23,7 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-const { metadata, realm, nodeInfo } = useAruna()
+const { realm, nodeInfo, searchMetadata, toMetadataDoc } = useAruna()
 const query = ref('')
 const documentId = ref('')
 const withFiles = ref(false)
@@ -30,13 +33,28 @@ const linked = ref(0)
 const filesError = ref<string | null>(null)
 let loadGeneration = 0
 
-const matches = computed(() => {
-  const needle = query.value.trim().toLowerCase()
-  return metadata.value
-    .filter((doc) => !needle || doc.title.toLowerCase().includes(needle))
-    .slice(0, 50)
+const PAGE = 25
+// The datasets are searched on the nodes by words and paged by cursor, or paged by offset in
+// the catalog without words, so a dataset past any count of others can be chosen.
+const picker = useRemotePicker<{ ulid: string; title: string }>({
+  fetchPage: async (text, cursor, signal) => {
+    if (text.length >= 2) {
+      const answer = await searchMetadata(text, { limit: PAGE, cursor: cursor ?? undefined, signal })
+      const items = answer.hits.map((hit) => ({ ulid: hit.document_id, title: hit.title || hit.document_path }))
+      return { items: items.filter((item, index) => items.findIndex((other) => other.ulid === item.ulid) === index), next: answer.next_cursor ?? null, failed: answer.nodes_failed }
+    }
+    const offset = Number(cursor ?? 0)
+    const page = await listMetadataPage({ limit: PAGE, offset }, undefined, signal)
+    return { items: page.documents.map((item) => ({ ulid: item.document_id, title: toMetadataDoc(item).title })), next: page.documents.length >= PAGE ? String(offset + PAGE) : null }
+  },
+  key: (doc) => doc.ulid,
 })
-const chosen = computed(() => metadata.value.find((doc) => doc.ulid === documentId.value) ?? null)
+const searchSoon = useDebounceFn((text: string) => (text === query.value.trim() ? picker.search(text) : undefined), 300)
+watch(query, (text) => void searchSoon(text.trim()))
+void picker.search('')
+const matches = computed(() => picker.items.value)
+const chosen = ref<{ ulid: string; title: string } | null>(null)
+watch(chosen, (doc) => (documentId.value = doc?.ulid ?? ''))
 
 watch(documentId, async (id) => {
   const generation = ++loadGeneration
@@ -89,14 +107,21 @@ function send() {
         <Search class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Input id="export-choice-query" v-model="query" placeholder="Search datasets" class="pl-8" />
       </div>
-      <p v-if="!matches.length" class="mt-3 text-sm text-muted-foreground">No datasets found.</p>
+      <Spinner v-if="picker.state.value === 'loading' && !matches.length" show-label label="Finding datasets…" class="mt-3 text-xs" />
+      <Notice v-else-if="picker.state.value === 'failed'" tone="error" class="mt-3">{{ picker.error.value }}</Notice>
+      <p v-else-if="!matches.length" class="mt-3 text-sm text-muted-foreground">No datasets found.</p>
       <ul v-else class="mt-2 max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
         <li v-for="doc in matches" :key="doc.ulid">
-          <button type="button" class="w-full px-3 py-2 text-left text-sm hover:bg-muted/60" @click="documentId = doc.ulid">
+          <button type="button" class="w-full px-3 py-2 text-left text-sm hover:bg-muted/60" @click="chosen = doc">
             {{ doc.title }}
           </button>
         </li>
       </ul>
+      <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="mt-2 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+        <span>Page {{ picker.page.value }}</span>
+        <Button variant="outline" size="sm" :disabled="!picker.hasPrevious.value" @click="picker.previousPage()">Previous</Button>
+        <Button variant="outline" size="sm" :disabled="!picker.hasNext.value" @click="picker.nextPage()">Next</Button>
+      </div>
     </div>
 
     <template v-else>
@@ -144,7 +169,7 @@ function send() {
     </template>
 
     <div class="flex justify-end gap-2">
-      <Button variant="outline" :disabled="busy" @click="chosen ? (documentId = '') : emit('cancel')">
+      <Button variant="outline" :disabled="busy" @click="chosen ? (chosen = null) : emit('cancel')">
         {{ chosen ? 'Back' : 'Cancel' }}
       </Button>
       <Button v-if="chosen" :disabled="busy || (withFiles && !checked.length && files?.length !== 0)" @click="send">
