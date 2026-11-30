@@ -18,8 +18,7 @@ import CreateCredentialDialog from '@/components/data/CreateCredentialDialog.vue
 import DatabasesTab from '@/components/data/add/DatabasesTab.vue'
 import BucketSearchBox from '@/components/data/BucketSearchBox.vue'
 import RemoteObjectPicker, { type RemotePick } from '@/components/compute/RemoteObjectPicker.vue'
-import NodeLabel from '@/components/ui/NodeLabel.vue'
-import { listBuckets } from '@/composables/useBucketCount'
+import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import { useS3, type FolderEntry, type ObjectEntry } from '@/composables/useS3'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -77,36 +76,25 @@ function chooseDatabase(bucket: string, nodeId: string) {
 
 const chooseBucket = (hit: BucketSearchHit) => chooseDatabase(hit.bucket, hit.node_id)
 
-// The own groups' buckets that no copy on this node serves; this node's are browsed above them.
-const remoteOwn = ref<BucketSearchHit[] | null>(null)
-const remoteState = ref<'complete' | 'partial' | 'failed'>('complete')
-// False once the listing shows this node holds none of my buckets: the picker then opens on the others.
+// The own groups' buckets on other nodes are searched there; this node's are browsed above them.
+// False once one whole page shows this node holds none of my buckets: the picker then opens on the others.
 const localHeld = ref<boolean | null>(null)
-let remoteRun = 0
-async function loadRemoteOwn() {
-  const run = ++remoteRun
+let probeRun = 0
+async function probeLocal() {
+  const run = ++probeRun
   const epoch = sessionEpoch.value
-  const current = () => run === remoteRun && epoch === sessionEpoch.value
-  remoteOwn.value = null
   localHeld.value = null
   const groups = new Set(myGroups.value.map((group) => group.id))
-  const listing = await listBuckets(searchBuckets, undefined, current).catch(() => null)
-  if (!current()) return
-  remoteState.value = !listing ? 'failed' : listing.complete ? 'complete' : 'partial'
-  const hits = (listing?.hits ?? []).filter((hit) => groups.has(hit.group_id) && isTarget(hit.node_id))
-  localHeld.value = listing && listing.complete ? hits.some((hit) => isLocalNode(hit.node_id)) : null
-  // One row per distributed bucket (none when this node holds a member), one per other bucket.
-  const identity = (hit: BucketSearchHit) => hit.set_id ?? `${hit.node_id}/${hit.bucket}`
-  const seen = new Set(hits.filter((hit) => hit.set_id && isLocalNode(hit.node_id)).map(identity))
-  remoteOwn.value = hits.filter((hit) => !isLocalNode(hit.node_id) && !seen.has(identity(hit)) && Boolean(seen.add(identity(hit))))
+  const page = await searchBuckets('', { limit: 50 }).catch(() => null)
+  if (run !== probeRun || epoch !== sessionEpoch.value || !page || page.next_cursor || page.nodes_failed) return
+  localHeld.value = page.hits.some((hit) => groups.has(hit.group_id) && isTarget(hit.node_id) && isLocalNode(hit.node_id))
 }
+const remoteMine = (hit: BucketSearchHit) => myGroups.value.some((group) => group.id === hit.group_id) && !isLocalNode(hit.node_id)
 watch(sessionEpoch, () => {
-  remoteRun++
-  remoteOwn.value = null
+  probeRun++
   localHeld.value = null
-  if (props.open && currentUser.value) void loadRemoteOwn()
+  if (props.open && currentUser.value) void probeLocal()
 })
-const groupName = (id: string) => myGroups.value.find((group) => group.id === id)?.name ?? id
 
 function showSource(next: Source) {
   source.value = next
@@ -250,7 +238,7 @@ watch(
     mountDir.value = props.mountDefault
     pendingSelection.value = null
     showSource('buckets')
-    if (currentUser.value) void loadRemoteOwn()
+    if (currentUser.value) void probeLocal()
     // The browser needs a session; without one the picker only offers credentials.
     if (!currentUser.value) return
     const gid = activeGroupId.value || myGroups.value[0]?.id
@@ -298,7 +286,7 @@ watch(
         <RemoteObjectPicker :bucket="database.bucket" :node-id="database.nodeId" :busy="folderBusy" @add="addRemote" />
       </template>
       <template v-else-if="source === 'buckets'">
-        <template v-if="localHeld === false && remoteOwn?.length" />
+        <template v-if="localHeld === false" />
         <Notice v-else-if="!s3.endpoint.value" tone="warning" class="flex items-start gap-2">
           <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>This node does not advertise an S3 endpoint, so its data cannot be browsed or referenced here.</span>
@@ -311,25 +299,9 @@ watch(
           <p v-else class="flex items-center gap-2"><LogIn class="h-3.5 w-3.5" /> Sign in first to create credentials.</p>
         </div>
         <ObjectBrowserPanel v-else selectable @add="addSelection" @selection-change="pendingSelection = $event" />
-        <div v-if="currentUser && (remoteOwn === null || remoteOwn.length || remoteState !== 'complete')" class="space-y-1">
+        <div v-if="currentUser" class="space-y-1">
           <p class="text-xs font-medium text-foreground">{{ localHeld === false ? 'Your buckets' : 'On other nodes' }}</p>
-          <p v-if="remoteOwn === null" class="text-xs text-muted-foreground">Listing your buckets on the other nodes…</p>
-          <button
-            v-for="hit in remoteOwn ?? []"
-            :key="`${hit.node_id}/${hit.bucket}`"
-            type="button"
-            class="flex w-full items-center gap-2 rounded-md border border-border px-3 py-1.5 text-left text-xs hover:bg-muted/40"
-            @click="chooseBucket(hit)"
-          >
-            <Database class="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ hit.bucket }}</span>
-            <span class="shrink-0 text-muted-foreground">{{ groupName(hit.group_id) }}</span>
-            <NodeLabel :node-id="hit.node_id" size="sm" class="shrink-0" />
-          </button>
-          <Notice v-if="remoteOwn && remoteState !== 'complete'" :tone="remoteState === 'failed' ? 'error' : 'warning'" class="flex items-center gap-2">
-            <span class="flex-1">{{ remoteState === 'failed' ? 'Could not list your buckets on the other nodes.' : 'Some nodes did not answer, so this list may be incomplete.' }}</span>
-            <Button variant="outline" size="sm" @click="loadRemoteOwn">Retry</Button>
-          </Notice>
+          <BucketChooser :keep="remoteMine" @choose="(found) => chooseDatabase(found.bucket, found.nodeId)" />
         </div>
       </template>
       <DatabasesTab v-else-if="source === 'databases'" bucket="" @choose="chooseDatabase" />

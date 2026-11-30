@@ -58,12 +58,17 @@ const component = compileClientComponent(new URL('./TesDataRefDialog.vue', impor
   })),
   '@/composables/useS3': { useS3: () => s3State },
   '@/composables/useAruna': { useAruna: () => ({ currentUser, myGroups, getBucketDistribution, nodeInfo: ref({ node: { realm_id: 'realm' } }), listBucketObjects, searchBuckets, sessionEpoch }) },
-  '@/composables/useBucketCount': {
-    listBuckets: async (search: typeof searchBuckets) => {
-      const answer = await search('', {})
-      return { hits: answer.hits, complete: answer.nodes_failed === 0 }
+  // The chooser as the rows of one search page that its host keeps.
+  '@/components/compute/workflows/BucketChooser.vue': moduleDefault(defineComponent({
+    props: { keep: Function },
+    emits: ['choose'],
+    setup: (props, { emit }) => {
+      const hits = ref<Array<{ bucket: string; node_id: string; group_id: string }>>([])
+      void searchBuckets('', {}).then((answer) => (hits.value = answer.hits as typeof hits.value)).catch(() => undefined)
+      return () => h('div', hits.value.filter((hit) => (props.keep as (hit: unknown) => boolean)(hit) && hit.node_id !== 'device-1').map((hit) =>
+        h('button', { onClick: () => emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id }) }, `${hit.bucket} node ${hit.node_id}`)))
     },
-  },
+  })),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', `node ${props.nodeId}`) })),
   '@/composables/useGroupSelection': { activeGroupId: ref('') },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'n1', isTarget: (id: string) => id !== 'device-1' }) },
@@ -96,81 +101,52 @@ describe('TES input picker my buckets', () => {
 })
 
 describe('TES input picker on a node without my buckets', () => {
-  it('lists my buckets of every node in place of an empty browser', async () => {
+  it('searches my buckets of every node in place of an empty browser', async () => {
     currentUser.value = { id: 'u1' }
     myGroups.value = [{ id: 'g1', name: 'demo' }]
     const hit = (bucket: string, node: string) => ({ arn: '', bucket, node_id: node, group_id: 'g1', created_at: '' })
-    searchBuckets.mockResolvedValue({ hits: [hit('laptop', 'n2'), hit('refs', 'n3')], nodes_queried: 3, nodes_failed: 0, failed_nodes: [] })
+    searchBuckets.mockResolvedValue({ hits: [hit('laptop', 'n2'), hit('refs', 'n3'), hit('refs', 'n2')], nodes_queried: 3, nodes_failed: 0, failed_nodes: [] })
     const { root } = await mountApp(component, { props: { open: true, mode: 'input' } })
     await flush()
 
     const text = content(root)
     expect(text).not.toContain('browser any')
     expect(text).toContain('Your buckets')
-    expect(text).toMatch(/laptop\s*demo\s*node n2/)
-    expect(text).toMatch(/refs\s*demo\s*node n3/)
+    expect(text).toContain('refs node n3')
+    expect(text).toContain('refs node n2')
     currentUser.value = null
     myGroups.value = []
   })
-})
 
-describe('TES input picker remote identity', () => {
-  it('merges distributed buckets by set and keeps ordinary buckets per node', async () => {
+  it('keeps the browser while a page of the probe leaves more buckets unread', async () => {
     currentUser.value = { id: 'u1' }
     myGroups.value = [{ id: 'g1', name: 'demo' }]
-    const hit = (bucket: string, node: string, set_id?: string) => ({ arn: '', bucket, node_id: node, group_id: 'g1', created_at: '', set_id })
-    searchBuckets.mockResolvedValue({
-      hits: [hit('reads', 'n1'), hit('reads', 'n2'), hit('reads', 'n3'), hit('shared', 'n1', 's1'), hit('shared', 'n2', 's1'), hit('wide', 'n2', 's2'), hit('wide', 'n3', 's2')],
-      nodes_queried: 3, nodes_failed: 0, failed_nodes: [],
-    })
+    searchBuckets.mockResolvedValue({ hits: [{ arn: '', bucket: 'far', node_id: 'n2', group_id: 'g1', created_at: '' }], nodes_queried: 3, nodes_failed: 0, failed_nodes: [], next_cursor: 'more' } as never)
     const { root } = await mountApp(component, { props: { open: true, mode: 'input' } })
     await flush()
 
-    const text = content(root)
-    expect(text).toMatch(/reads\s*demo\s*node n2/)
-    expect(text).toMatch(/reads\s*demo\s*node n3/)
-    expect(text).not.toContain('shared')
-    expect(text.match(/wide/g)).toHaveLength(1)
-    currentUser.value = null
-    myGroups.value = []
-  })
-})
-
-describe('TES input picker remote failures', () => {
-  it('shows a failed or partial listing and lists again on retry', async () => {
-    currentUser.value = { id: 'u1' }
-    myGroups.value = [{ id: 'g1', name: 'demo' }]
-    searchBuckets.mockRejectedValueOnce(new Error('down'))
-    const { root } = await mountApp(component, { props: { open: true, mode: 'input' } })
-    await flush()
-    expect(content(root)).toContain('Could not list your buckets on the other nodes.')
-
-    searchBuckets.mockResolvedValueOnce({ hits: [{ arn: '', bucket: 'far', node_id: 'n2', group_id: 'g1', created_at: '' }], nodes_queried: 3, nodes_failed: 1, failed_nodes: ['n3'] })
-    await click(button(root, 'Retry'))
-    await flush()
-    const text = content(root)
-    expect(text).toContain('far')
-    expect(text).toContain('Some nodes did not answer, so this list may be incomplete.')
+    expect(content(root)).toContain('browser any')
+    expect(content(root)).toContain('On other nodes')
     currentUser.value = null
     myGroups.value = []
   })
 })
 
 describe('TES input picker sessions', () => {
-  it('drops a listing that answers after the account changed', async () => {
+  it('drops a probe that answers after the account changed', async () => {
     currentUser.value = { id: 'u1' }
     myGroups.value = [{ id: 'g1', name: 'demo' }]
     let answer!: (value: unknown) => void
     searchBuckets.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve as never }))
     const { root } = await mountApp(component, { props: { open: true, mode: 'input' } })
-    searchBuckets.mockResolvedValue({ hits: [], nodes_queried: 1, nodes_failed: 0, failed_nodes: [] })
-    myGroups.value = [{ id: 'g1', name: 'other' }]
+    searchBuckets.mockImplementation(() => new Promise(() => undefined))
     sessionEpoch.value++
     await flush()
-    answer({ hits: [{ arn: '', bucket: 'private-a', node_id: 'n2', group_id: 'g1', created_at: '' }], nodes_queried: 1, nodes_failed: 0, failed_nodes: [] })
+    answer({ hits: [{ arn: '', bucket: 'far', node_id: 'n2', group_id: 'g1', created_at: '' }], nodes_queried: 1, nodes_failed: 0, failed_nodes: [] })
     await flush()
 
-    expect(content(root)).not.toContain('private-a')
+    expect(content(root)).toContain('On other nodes')
+    expect(content(root)).toContain('browser any')
     currentUser.value = null
     myGroups.value = []
   })

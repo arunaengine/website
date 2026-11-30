@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The buckets the caller may read across the realm, each on the node that holds it, searched by
 // name on the nodes and paged by their cursor, so a bucket past any count of others is found.
-// `groupId` limits the list to one group's buckets. A choice names its node, group and bucket.
+// `groupId` limits the list to one group's buckets and `keep` to others a host can use. A choice
+// names its node, group and bucket.
 import { computed, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import Button from '@/components/ui/Button.vue'
@@ -15,7 +16,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketSearchHit } from '@/lib/api'
 import { isHiddenBucket } from '@/lib/workspaces'
 
-const props = defineProps<{ groupId?: string }>()
+const props = defineProps<{ groupId?: string; keep?: (hit: BucketSearchHit) => boolean }>()
 const emit = defineEmits<{ (e: 'choose', bucket: { bucket: string; nodeId: string; groupId: string }): void }>()
 
 const { searchBuckets, sessionEpoch, myGroups } = useAruna()
@@ -25,7 +26,7 @@ const picker = useRemotePicker<BucketSearchHit>({
   fetchPage: async (query, cursor, signal) => {
     const group = props.groupId || undefined
     const answer = await searchBuckets(query, { limit: 50, groupId: group, cursor: cursor ?? undefined, signal })
-    const items = answer.hits.filter((hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id) && (!group || hit.group_id === group))
+    const items = answer.hits.filter((hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id) && (!group || hit.group_id === group) && (props.keep?.(hit) ?? true))
     return { items, next: answer.next_cursor ?? null, failed: answer.nodes_failed }
   },
   key: (hit) => `${hit.node_id}/${hit.group_id}/${hit.bucket}`,
