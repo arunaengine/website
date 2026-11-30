@@ -47,6 +47,9 @@ const history = new Map<string, WindowSpec[][]>()
 const dirty = new Map<string, number>()
 const removed = new Set<string>()
 const fitted = new Set<string>()
+// The default layout as drawn for BASE_COLUMNS while it shows scaled, and the windows it shows then.
+let drawn: Box[] | null = null
+let scaledAs = ''
 let stored = false
 let edits = 0
 let saveQueue: Promise<unknown> = Promise.resolve()
@@ -59,6 +62,8 @@ function reset() {
   for (const map of [known, sent, history, dirty]) map.clear()
   removed.clear()
   fitted.clear()
+  drawn = null
+  scaledAs = ''
   stored = false
 }
 
@@ -225,19 +230,24 @@ export function useDeskLayouts() {
   }
 
   /**
-   * The default layout starts scaled to the Desk's width once, while the person has stored nothing. A
-   * width too narrow to scale to leaves it for the next width, so a wider Desk is still filled.
+   * The default layout, drawn for BASE_COLUMNS, is scaled to every width of the Desk while it stays as
+   * drawn: its right edge at BASE_COLUMNS, stored or not. Once the person changes it, it stays.
    */
   function setColumns(cols: number) {
     columns.value = cols
     const list = layouts.value
     const layout = list?.find((entry) => entry.id === DEFAULT_ID)
-    if (stored || !list || !layout || fitted.has(DEFAULT_ID)) return
-    const boxes = layout.windows.map(boxOf)
-    const next = fitColumns(boxes, cols)
-    if (cols !== BASE_COLUMNS && next.every((box, index) => box.x === boxes[index]!.x && box.w === boxes[index]!.w)) return
+    if (!list || !layout) return
+    if (drawn && JSON.stringify(layout.windows) !== scaledAs) drawn = null
+    if (!drawn) {
+      const boxes = layout.windows.map(boxOf)
+      if (fitted.has(DEFAULT_ID) || !boxes.length || Math.max(...boxes.map((box) => box.x + box.w)) !== BASE_COLUMNS) return
+      drawn = boxes
+    }
     fitted.add(DEFAULT_ID)
-    layouts.value = list.map((entry) => (entry.id === DEFAULT_ID ? { ...entry, windows: withPlaces(entry.windows, next) } : entry))
+    const windows = withPlaces(layout.windows, fitColumns(drawn, cols))
+    scaledAs = JSON.stringify(windows)
+    layouts.value = list.map((entry) => (entry.id === DEFAULT_ID ? { ...entry, windows } : entry))
   }
 
   const nameTaken = (name: string, except?: string) =>

@@ -83,6 +83,33 @@ describe('the default layout', () => {
     expect(places(store)).toEqual(['files 0,0 37x15', 'start 37,0 27x15', 'runs 0,15 37x13', 'latest 37,15 27x13'])
   })
 
+  it('fills a Desk 1440px and then 1920px wide, scaled again at each width', async () => {
+    const { columnsFor } = await import('./grid')
+    const store = await open()
+    store.setColumns(columnsFor(1440))
+    expect(places(store)).toEqual(['files 0,0 35x15', 'start 35,0 25x15', 'runs 0,15 35x13', 'latest 35,15 25x13'])
+    store.setColumns(columnsFor(1920))
+    await settled(store)
+    expect(node.patches).toEqual([])
+    expect(places(store)).toEqual(['files 0,0 47x15', 'start 47,0 33x15', 'runs 0,15 47x13', 'latest 47,15 33x13'])
+  })
+
+  it('fills a wide Desk with a stored default layout as drawn, and keeps one the person changed', async () => {
+    const first = await open()
+    first.setColumns(48)
+    first.create('Results')
+    await settled(first)
+    const store = await open(node.attributes)
+    store.select('overview')
+    store.setColumns(80)
+    expect(places(store)).toEqual(['files 0,0 47x15', 'start 47,0 33x15', 'runs 0,15 47x13', 'latest 47,15 33x13'])
+
+    store.place([{ ...boxes(store)[0], y: 40 }])
+    store.setColumns(60)
+    expect(places(store)[0]).toBe('files 0,40 47x15')
+    expect(places(store)[1]).toBe('start 47,0 33x15')
+  })
+
   it('stores the list and the layout on the first change and reads them back', async () => {
     const store = await open()
     store.setColumns(48)

@@ -17,6 +17,11 @@ describe('grid basics', () => {
     expect(columnsFor(1152)).toBe(48)
   })
 
+  it('gives a wide Desk more columns than the default layout is drawn for', () => {
+    expect(columnsFor(1440)).toBe(60)
+    expect(columnsFor(1920)).toBe(80)
+  })
+
   it('finds the first free place from the top', () => {
     const list = [box('a', 0, 0, 10, 5), box('b', 14, 0, 10, 5)]
     expect(firstFree(list, 4, 3, 24)).toEqual({ x: 10, y: 0, w: 4, h: 3 })
