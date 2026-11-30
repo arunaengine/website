@@ -53,9 +53,14 @@ export async function probeNode(apiBase: string, token?: string | null, peerId?:
       // The warm sample is best-effort; keep the cold measurement.
     }
     // A node without /system/usage, or one refusing it, keeps the node reachable and hides the figure.
-    // Without a sign-in the node refuses it, so it is not asked.
-    const usage = token ? await fetchJson<UsageResponse>(`${apiBase}/system/usage`, token).catch(() => null) : null
-    return { state: 'ok', info, usage, latencyMs }
+    // Without a sign-in the node refuses usage and start times, so they are only asked with a token.
+    const [usage, authorized] = token
+      ? await Promise.all([
+          fetchJson<UsageResponse>(`${apiBase}/system/usage`, token).catch(() => null),
+          fetchJson<InfoResponse>(`${apiBase}/system/info`, token).catch(() => null),
+        ])
+      : [null, null]
+    return { state: 'ok', info: authorized ?? info, usage, latencyMs }
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === 'AbortError'
     return {

@@ -166,3 +166,21 @@ export function isDegradedStatus(status?: string | null): boolean {
   const tone = statusTone(status)
   return tone === 'attention' || tone === 'failed'
 }
+
+const UPTIME_UNITS = [['day', 86_400_000], ['hour', 3_600_000], ['minute', 60_000]] as const
+
+/** How long a node runs since its reported start, in its two largest units; null without one. */
+export function uptimeLabel(startedAt: string | undefined, nowMs: number): string | null {
+  const started = startedAt ? Date.parse(startedAt) : Number.NaN
+  if (!Number.isFinite(started)) return null
+  let rest = Math.max(0, nowMs - started)
+  const parts: string[] = []
+  for (const [unit, size] of UPTIME_UNITS) {
+    const count = Math.floor(rest / size)
+    rest -= count * size
+    if (count) parts.push(`${count} ${unit}${count === 1 ? '' : 's'}`)
+    else if (parts.length) break
+    if (parts.length === 2) break
+  }
+  return parts.length ? parts.join(' ') : 'less than a minute'
+}

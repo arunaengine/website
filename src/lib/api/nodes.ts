@@ -7,6 +7,9 @@ export interface InfoResponse {
     realm_id: string
     peer_id: string
     capabilities: 'management' | 'server'
+    // Only with a token of this realm, and absent on older nodes.
+    started_at?: string
+    uptime_secs?: number
   }
   api_version?: string
   portal?: PortalStatus | null

@@ -18,7 +18,19 @@ describe('node probe', () => {
     expect(probe.state).toBe('ok')
     expect(probe.usage).toBeNull()
     expect(calls.find((call) => call.url.endsWith('/system/usage'))?.auth).toBe('Bearer session')
-    expect(calls.filter((call) => call.url.endsWith('/system/info')).every((call) => !call.auth)).toBe(true)
+    // The two timed samples go without the session; one more read carries it for the start time.
+    expect(calls.filter((call) => call.url.endsWith('/system/info')).map((call) => call.auth)).toEqual([undefined, undefined, 'Bearer session'])
+  })
+
+  it('reads the start a node names to a realm token, and keeps the open info without a session', async () => {
+    vi.stubGlobal('window', { setTimeout, clearTimeout })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: { headers?: Record<string, string> }) => {
+      const node = init?.headers?.Authorization ? { started_at: '2026-11-01T00:00:00Z' } : {}
+      return { ok: url.endsWith('/system/info'), status: 200, statusText: 'OK', json: async () => ({ api_version: '3', node }) }
+    }))
+
+    expect((await probeNode('https://node-2.test/api/v1', 'session')).info?.node.started_at).toBe('2026-11-01T00:00:00Z')
+    expect((await probeNode('https://node-2.test/api/v1')).info?.node.started_at).toBeUndefined()
   })
 
   it('does not ask for usage without a sign-in, which the node would refuse', async () => {
