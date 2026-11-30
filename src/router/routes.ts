@@ -285,17 +285,18 @@ export function portalRoutes(): RouteRecordRaw[] {
           meta: { feature: 'workflows' },
         },
         { path: 'compute/automations/:automationId/edit', name: 'automation-edit', component: () => import('@/views/WorkflowStudioView.vue'), meta: { feature: 'workflows' } },
-        { path: 'compute/workflows/:workflowId', name: 'workflow-detail', component: () => import('@/views/WorkflowDetailView.vue'), meta: { feature: 'workflows' } },
+        // `readable`: what already ran stays readable while the feature is off for the group.
+        { path: 'compute/workflows/:workflowId', name: 'workflow-detail', component: () => import('@/views/WorkflowDetailView.vue'), meta: { feature: 'workflows', readable: true } },
         { path: 'compute/workflows/:workflowId/run', name: 'workflow-launch', component: () => import('@/views/WorkflowLaunchView.vue'), meta: { feature: 'workflows' } },
         {
           path: 'compute/workflow-runs/compare/:firstId/:secondId',
           name: 'workflow-compare',
           component: () => import('@/views/WorkflowCompareView.vue'),
-          meta: { feature: 'workflows' },
+          meta: { feature: 'workflows', readable: true },
         },
-        { path: 'compute/workflow-runs/:runId', name: 'workflow-run', component: () => import('@/views/WorkflowRunView.vue'), meta: { feature: 'workflows' } },
-        { path: 'compute/workflow-starts/:startId', name: 'workflow-start', component: () => import('@/views/WorkflowStartView.vue'), meta: { feature: 'workflows' } },
-        { path: 'compute/workflow-events/:automationId', name: 'workflow-events', component: () => import('@/views/WorkflowEventsView.vue'), meta: { feature: 'workflows' } },
+        { path: 'compute/workflow-runs/:runId', name: 'workflow-run', component: () => import('@/views/WorkflowRunView.vue'), meta: { feature: 'workflows', readable: true } },
+        { path: 'compute/workflow-starts/:startId', name: 'workflow-start', component: () => import('@/views/WorkflowStartView.vue'), meta: { feature: 'workflows', readable: true } },
+        { path: 'compute/workflow-events/:automationId', name: 'workflow-events', component: () => import('@/views/WorkflowEventsView.vue'), meta: { feature: 'workflows', readable: true } },
         { path: 'compute/automations/:automationId/run', name: 'automation-launch', component: () => import('@/views/AutomationLaunchView.vue'), meta: { feature: 'workflows' } },
         // One applet's workspace; the list is the Applets section of the Monitor.
         { path: 'compute/applets', redirect: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' } },

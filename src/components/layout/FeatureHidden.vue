@@ -26,7 +26,8 @@ const state = computed(() => (info.value ? stateOf(info.value.key) : null))
 const nodeName = computed(() => displayName(nodeInfo.value?.node.peer_id))
 const verdict = computed(() => {
   if (!info.value) return 'open'
-  if (state.value?.state === 'off') return 'off'
+  // A page of what already ran stays readable; only starting something new is off.
+  if (state.value?.state === 'off') return route.meta.readable === true ? 'read' : 'off'
   if (olderHidden(info.value.key) && !hidden(info.value.key)) return 'older'
   if (state.value?.state === 'unknown' || (!state.value && loadState() === 'failed')) return 'unknown'
   return hidden(info.value.key) ? 'hidden' : 'open'
@@ -49,6 +50,11 @@ const canGoBack = computed(() => typeof window !== 'undefined' && Boolean(window
         <Button v-if="canGoBack" size="sm" variant="outline" @click="router.back()"><ArrowLeft class="h-3.5 w-3.5" /> Back</Button>
         <Button size="sm" variant="outline" @click="setHidden(info.key, false)">Show {{ info.label }}</Button>
       </div>
+    </Notice>
+  </div>
+  <div v-else-if="info && verdict === 'read'" class="w-full px-4 pt-6 sm:px-6">
+    <Notice :title="`${info.label} ${featureVerb(info)} off for this group`" data-feature-read>
+      <p>What already ran stays readable here. Nothing new can start.</p>
     </Notice>
   </div>
   <slot v-if="verdict !== 'off' && verdict !== 'older'" />

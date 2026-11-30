@@ -118,7 +118,7 @@ describe('web routes', () => {
     const paths = appChildren(routes).map((route) => route.path)
     const compare = child(routes, 'compute/workflow-runs/compare/:firstId/:secondId') as { meta?: unknown } | undefined
 
-    expect(compare?.meta).toEqual({ feature: 'workflows' })
+    expect(compare?.meta).toEqual({ feature: 'workflows', readable: true })
     expect(paths.indexOf('compute/workflow-runs/compare/:firstId/:secondId')).toBeLessThan(paths.indexOf('compute/workflow-runs/:runId'))
   })
 
