@@ -603,9 +603,12 @@ const fileFacts = (object: ObjectEntry) =>
   [object.size !== undefined ? formatBytes(object.size) : '', object.lastModified ? relativeTime(object.lastModified.toISOString()) : ''].filter(Boolean).join(', ')
 
 // "1 to 25 of 40"; a filter names what it narrowed instead.
+// The catalog folder of a table bucket is neither shown nor counted.
+const tableInternals = (list: readonly FolderEntry[]) => (tableBucket.value ? list.filter((folder) => folder.prefix === '_tables/').length : 0)
+const onlyTables = computed(() => tableBucket.value && !folderRows.value.length && !visibleObjects.value.length && !deletedRows.value.length)
 const rangeText = computed(() => {
-  const listed = folders.value.length + objects.value.length
-  const shownCount = visibleFolders.value.length + visibleObjects.value.length
+  const listed = folders.value.length - tableInternals(folders.value) + objects.value.length
+  const shownCount = visibleFolders.value.length - tableInternals(visibleFolders.value) + visibleObjects.value.length
   if (runKey.value) {
     const unknown = objectRows.value.filter(({ entry }) => originUnknown(entry.key)).length
     const known = `${formatCount(objectRows.value.length - unknown)} of ${formatCount(listed)} from this run`
@@ -1168,7 +1171,7 @@ async function onDrop(event: DragEvent) {
                 <Spinner show-label label="Loading files…" class="justify-center" />
               </td>
             </tr>
-            <tr v-else-if="isEmpty || (tableBucket && !folderRows.length && !visibleObjects.length && !deletedRows.length)" class="@max-[600px]:block">
+            <tr v-else-if="isEmpty || onlyTables" class="@max-[600px]:block">
               <td :colspan="columns" class="px-4 py-10 text-center text-xs text-muted-foreground @max-[600px]:block">
                 <template v-if="nameFilter">No names here start with "{{ nameFilter }}".</template>
                 <template v-else-if="tableBucket">No files here besides the tables.</template>
@@ -1178,7 +1181,7 @@ async function onDrop(event: DragEvent) {
             </tr>
           </tbody>
         </table>
-        <div v-if="!isEmpty || page > 1 || nextToken" class="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-muted-foreground @max-[600px]:px-3">
+        <div v-if="(!isEmpty && !onlyTables) || page > 1 || nextToken" class="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-muted-foreground @max-[600px]:px-3">
           <span class="tabular-nums">{{ rangeText }}</span>
           <!-- Rows per page and the pager show once there is more than one page. -->
           <div v-if="page > 1 || nextToken" class="flex flex-wrap items-center gap-3">

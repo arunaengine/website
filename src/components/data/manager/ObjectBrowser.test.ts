@@ -309,6 +309,15 @@ describe('a table bucket in the object browser', () => {
     expect(nodes(root).some((node) => node.props['aria-label'] === 'Upload' || node.props['aria-label'] === 'New folder')).toBe(false)
     expect(nodes(root).some((node) => node.tag === 'tr' && content(node).includes('_tables'))).toBe(false)
     expect(nodes(root).some((node) => node.tag === 'tr' && content(node).includes('genomes'))).toBe(true)
+    expect(content(root)).toContain('1-2 of 2 in this folder')
+  })
+
+  it('says only that no files are there besides the tables when the catalog folder is left', async () => {
+    const folders = ref([{ prefix: '_tables/', name: '_tables' }])
+    const root = await render({ bucketKind: ref('table'), folders, visibleFolders: folders, objects: ref([]), visibleObjects: ref([]) })
+
+    expect(content(root)).toContain('No files here besides the tables.')
+    expect(content(root)).not.toContain('in this folder')
   })
 })
 
