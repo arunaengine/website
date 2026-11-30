@@ -14,7 +14,9 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { Check, Layers } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
-import { useMetadataSearch } from '@/composables/useMetadataSearch'
+import { listMetadataPage } from '@/composables/aruna/catalog'
+import { useRemotePicker } from '@/composables/usePicker'
+import { useDebounceFn } from '@vueuse/core'
 import { graphIriFor } from '@/lib/graphIri'
 import { errorMessage } from '@/lib/utils'
 import type { MetadataDocumentListItem } from '@/lib/api'
@@ -36,26 +38,12 @@ const emit = defineEmits<{
   (e: 'select', items: MetadataDocumentListItem[]): void
 }>()
 
-const { metadataItems, toMetadataDoc, getMetadataItem } = useAruna()
+const { metadataItems, toMetadataDoc, getMetadataItem, searchMetadata } = useAruna()
 
 const filter = ref('')
 const selected = ref<Set<string>>(new Set())
 const resolving = ref(false)
 const resolveError = ref<string | null>(null)
-
-// Typing searches the whole realm server-side; the empty-query state lists the
-// catalog pages already loaded (the realm is far too large to enumerate).
-const { results: searchResults, pending: searching, error: searchError } = useMetadataSearch(filter)
-
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) return
-    filter.value = ''
-    selected.value = new Set()
-    resolveError.value = null
-  },
-)
 
 interface Candidate {
   documentId: string
@@ -64,31 +52,49 @@ interface Candidate {
   title: string
 }
 
+const PAGE = 25
+// Listed documents by id, so a choice on an earlier page needs no second read.
+const listed = new Map<string, MetadataDocumentListItem>()
 function toCandidate(item: MetadataDocumentListItem): Candidate {
-  return {
-    documentId: item.document_id,
-    graphIri: item.graph_iri,
-    path: item.document_path,
-    title: toMetadataDoc(item).title,
-  }
+  listed.set(item.document_id, item)
+  return { documentId: item.document_id, graphIri: item.graph_iri, path: item.document_path, title: toMetadataDoc(item).title }
 }
 
-const searchable = computed(() => filter.value.trim().length >= 2)
-
-const candidates = computed<Candidate[]>(() => {
-  const excluded = new Set(props.excludedIris ?? [])
-  const rows = searchable.value
-    ? searchResults.value.map((line) => ({
-        documentId: line.hit.document_id,
-        graphIri: line.hit.graph_iri || graphIriFor(line.hit.document_id),
-        path: line.hit.document_path,
-        title: line.title || line.hit.document_path,
-      }))
-    : metadataItems.value.map(toCandidate)
-  return rows.filter(
-    (row) => row.documentId !== props.excludeDocumentId && row.graphIri && !excluded.has(row.graphIri),
-  )
+// Typing searches the whole realm on the nodes and pages by its cursor; without words the catalog
+// is paged by offset. Choices stay chosen on every page.
+const picker = useRemotePicker<Candidate>({
+  fetchPage: async (query, cursor, signal) => {
+    if (query.length >= 2) {
+      const answer = await searchMetadata(query, { limit: PAGE, cursor: cursor ?? undefined, signal })
+      const items = answer.hits.map((hit) => ({ documentId: hit.document_id, graphIri: hit.graph_iri || graphIriFor(hit.document_id), path: hit.document_path, title: hit.title || hit.document_path }))
+      return { items: items.filter((item, index) => items.findIndex((other) => other.documentId === item.documentId) === index), next: answer.next_cursor ?? null, failed: answer.nodes_failed }
+    }
+    const offset = Number(cursor ?? 0)
+    const page = await listMetadataPage({ limit: PAGE, offset }, undefined, signal)
+    return { items: page.documents.map(toCandidate), next: page.documents.length >= PAGE ? String(offset + PAGE) : null }
+  },
+  key: (item) => item.documentId,
+  exclude: (row) => row.documentId === props.excludeDocumentId || !row.graphIri || (props.excludedIris ?? []).includes(row.graphIri),
 })
+const searchSoon = useDebounceFn((text: string) => (text === filter.value.trim() ? picker.search(text) : undefined), 300)
+watch(filter, (text) => void searchSoon(text.trim()))
+
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) return
+    filter.value = ''
+    selected.value = new Set()
+    resolveError.value = null
+    void picker.search('')
+  },
+  { immediate: true },
+)
+
+const searchable = computed(() => filter.value.trim().length >= 2)
+const candidates = computed(() => picker.items.value)
+const searching = computed(() => picker.state.value === 'loading')
+const searchError = computed(() => picker.error.value)
 
 function toggle(documentId: string) {
   const next = new Set(selected.value)
@@ -106,7 +112,7 @@ async function confirm() {
   try {
     const items = await Promise.all(
       [...selected.value].map(async (documentId) => {
-        const loaded = metadataItems.value.find((item) => item.document_id === documentId)
+        const loaded = listed.get(documentId) ?? metadataItems.value.find((item) => item.document_id === documentId)
         return loaded ?? (await getMetadataItem(documentId))
       }),
     )
@@ -162,12 +168,15 @@ async function confirm() {
         <EmptyState
           v-else-if="!candidates.length"
           compact
-          :title="searchable ? 'No datasets match the search.' : 'Type at least two characters to search the realm.'"
+          :title="searchable ? 'No datasets match the search.' : picker.hasNext.value ? 'Nothing to link on this page.' : 'No datasets to link yet.'"
         />
       </div>
-      <p v-if="!searchable || candidates.length" class="text-xs text-muted-foreground">
-        {{ searchable ? 'Showing the first results. Refine the search to narrow them.' : 'Showing the datasets loaded so far.' }}
-      </p>
+      <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+        <span>Page {{ picker.page.value }}<template v-if="selected.size">, {{ selected.size }} chosen</template></span>
+        <Button variant="outline" size="sm" :disabled="!picker.hasPrevious.value || searching" @click="picker.previousPage()">Previous</Button>
+        <Button variant="outline" size="sm" :disabled="!picker.hasNext.value || searching" @click="picker.nextPage()">Next</Button>
+      </div>
+      <p v-if="picker.failed.value" class="text-xs text-muted-foreground">Some nodes did not answer, so their datasets are missing here.</p>
 
       <Notice v-if="searchError || resolveError || error" tone="error">
         {{ searchError || resolveError || error }}
