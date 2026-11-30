@@ -156,7 +156,7 @@ async function confirmDrop() {
     <RefusalNote v-else-if="state === 'failed' && error" :message="error" />
     <template v-else>
       <p v-if="!tables.length && !partial" class="text-sm text-muted-foreground">
-        No tables yet. Create them through the catalog, as Connect shows.
+        No tables yet. Connect shows how a client such as PyIceberg creates one.
       </p>
       <div v-else-if="tables.length" class="rounded-md border border-border">
         <ul class="divide-y divide-border-subtle">

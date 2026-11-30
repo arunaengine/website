@@ -508,7 +508,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
             <span class="truncate text-muted-foreground">{{ newBucketsRow(backend).names }}</span>
             <span />
             <span class="flex justify-end">
-              <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="New buckets" @click="newBucketsDialog = true">
+              <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
                 Edit
               </Button>
             </span>
@@ -564,7 +564,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
             <span class="truncate text-muted-foreground">chosen by Aruna</span>
             <span />
             <span class="flex justify-end">
-              <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="New buckets" @click="newBucketsDialog = true">
+              <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
                 Edit
               </Button>
             </span>
