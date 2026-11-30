@@ -53,6 +53,8 @@ export interface Draft {
   overrides: OverrideRow[]
   userCaps: UserCapRow[]
   countReplicas: boolean
+  /** The stored policy, so settings this form does not edit go back unchanged. */
+  stored: RealmQuotaConfig | null
 }
 
 // B always divides cleanly, so the seed is exact and round-trips byte-identical.
@@ -97,11 +99,13 @@ export function seedDraft(quota: RealmQuotaConfig | undefined, names: Map<string
       max_groups: u.max_groups == null ? '' : String(u.max_groups),
     })),
     countReplicas: q.count_replicas ?? false,
+    stored: quota ?? null,
   }
 }
 
 export function buildConfig(draft: Draft): RealmQuotaConfig {
   return {
+    ...draft.stored,
     default_group_quota_bytes: fieldBytes(draft.defaultQuota),
     grace_factor_percent: Number(draft.grace),
     warn_threshold_percent: Number(draft.warn),

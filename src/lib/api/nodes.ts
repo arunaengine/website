@@ -121,6 +121,9 @@ export interface RealmQuotaConfig {
   max_devices_per_user: number | null
   // Whether copies of a distributed bucket count toward group quotas.
   count_replicas?: boolean
+  // Per user device and realm node: requests a minute and requests in flight. null = uncapped.
+  device_requests_per_minute?: number | null
+  device_concurrent_pulls?: number | null
 }
 
 export interface RealmGroupQuotaOverride {
