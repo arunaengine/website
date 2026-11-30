@@ -39,6 +39,8 @@ export interface NamespaceEntry {
 
 type Scope = { bucket: string; nodeId: string | null }
 
+const NAMESPACE_READS = 6
+
 /** A guard for answers: true while the session, the scope and the request are still current. */
 export function guard(scope: () => string) {
   let generation = 0
@@ -66,13 +68,18 @@ export function useTableExplorer(bucket: Ref<string>, nodeId: Ref<string | null>
     try {
       const client = await nodeClientReady(scope.nodeId)
       const names = await listNamespaces(scope.bucket, client)
-      const entries = await Promise.all(names.map(async (name): Promise<NamespaceEntry> => {
-        try {
-          return { name, tables: await listTables(scope.bucket, name, client) }
-        } catch (cause) {
-          return { name, tables: null, error: failureText(cause) }
-        }
-      }))
+      // A few namespaces at a time, so a catalog with many is not asked for all of them at once.
+      const entries: NamespaceEntry[] = []
+      for (let offset = 0; offset < names.length; offset += NAMESPACE_READS) {
+        if (!current()) return
+        entries.push(...await Promise.all(names.slice(offset, offset + NAMESPACE_READS).map(async (name): Promise<NamespaceEntry> => {
+          try {
+            return { name, tables: await listTables(scope.bucket, name, client) }
+          } catch (cause) {
+            return { name, tables: null, error: failureText(cause) }
+          }
+        })))
+      }
       if (!current()) return
       namespaces.value = entries
       state.value = 'ready'

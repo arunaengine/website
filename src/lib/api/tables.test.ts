@@ -100,6 +100,19 @@ describe('catalog requests', () => {
     await expect(loadTable('lake', 'lab', 'samples', node2)).rejects.toThrow('The catalog answered without the table metadata.')
   })
 
+  it('follows the catalog page token through every page of namespaces and tables', async () => {
+    const calls = stubFetch([
+      { body: '{"namespaces":[["lab"]],"next-page-token":"p2"}' },
+      { body: '{"namespaces":[["raw"]]}' },
+      { body: '{"identifiers":[{"namespace":["lab"],"name":"a"}],"next-page-token":"t2"}' },
+      { body: '{"identifiers":[{"namespace":["lab"],"name":"b"}],"next-page-token":null}' },
+    ])
+
+    expect(await listNamespaces('lake', node2)).toEqual(['lab', 'raw'])
+    expect(await listTables('lake', 'lab', node2)).toEqual(['a', 'b'])
+    expect(calls.map((call) => call.url.search)).toEqual(['', '?pageToken=p2', '', '?pageToken=t2'])
+  })
+
   it('lists namespaces and tables and keeps 64-bit snapshot ids exact', async () => {
     const metadata = '{"metadata-location":"s3://lake/m.json","metadata":{"format-version":2,"table-uuid":"u","location":"s3://lake/t",'
       + '"current-snapshot-id":3051729675574597004,"snapshots":[{"snapshot-id":3051729675574597004,"timestamp-ms":5,"summary":{"total-records":"3"}},'

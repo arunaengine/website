@@ -347,21 +347,38 @@ export async function probeBucketKind(bucket: string, client: ApiClientOptions, 
 }
 
 /** The namespaces of a table bucket; the bucket is the catalog's warehouse and prefix. */
+// Every page of a catalog list: the Iceberg REST catalog continues one with `next-page-token`
+// passed back as `pageToken`; a catalog that does not page answers once without a token.
+async function catalogPages<T>(path: string, client: ApiClientOptions, signal: AbortSignal | undefined, read: (answer: Record<string, unknown>) => T[]): Promise<T[]> {
+  const found: T[] = []
+  let token: string | undefined
+  do {
+    const answer = await catalogRequest<Record<string, unknown>>(path, { signal, query: { pageToken: token } }, client)
+    found.push(...read(answer ?? {}))
+    const next = typeof answer?.['next-page-token'] === 'string' && answer['next-page-token'] ? answer['next-page-token'] : undefined
+    if (next && next === token) throw new Error('The catalog answered the same page twice.')
+    token = next
+  } while (token)
+  return found
+}
+
 export async function listNamespaces(bucket: string, client: ApiClientOptions, signal?: AbortSignal): Promise<string[]> {
-  const answer = await catalogRequest<{ namespaces?: unknown }>(`/${encodeURIComponent(bucket)}/namespaces`, { signal }, client)
-  const names = answer?.namespaces
-  const valid = Array.isArray(names) && names.every((parts) => Array.isArray(parts) && parts.length > 0 && parts.every((part) => typeof part === 'string'))
-  if (!valid) throw new Error('The catalog answered without a list of namespaces.')
-  return (names as string[][]).map((parts) => parts.join('.'))
+  return catalogPages(`/${encodeURIComponent(bucket)}/namespaces`, client, signal, (answer) => {
+    const names = answer.namespaces
+    const valid = Array.isArray(names) && names.every((parts) => Array.isArray(parts) && parts.length > 0 && parts.every((part) => typeof part === 'string'))
+    if (!valid) throw new Error('The catalog answered without a list of namespaces.')
+    return (names as string[][]).map((parts) => parts.join('.'))
+  })
 }
 
 export async function listTables(bucket: string, namespace: string, client: ApiClientOptions, signal?: AbortSignal): Promise<string[]> {
   const path = `/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}/tables`
-  const answer = await catalogRequest<{ identifiers?: unknown }>(path, { signal }, client)
-  const identifiers = answer?.identifiers
-  const valid = Array.isArray(identifiers) && identifiers.every((entry) => typeof (entry as { name?: unknown })?.name === 'string')
-  if (!valid) throw new Error('The catalog answered without a list of tables.')
-  return (identifiers as { name: string }[]).map((identifier) => identifier.name)
+  return catalogPages(path, client, signal, (answer) => {
+    const identifiers = answer.identifiers
+    const valid = Array.isArray(identifiers) && identifiers.every((entry) => typeof (entry as { name?: unknown })?.name === 'string')
+    if (!valid) throw new Error('The catalog answered without a list of tables.')
+    return (identifiers as { name: string }[]).map((identifier) => identifier.name)
+  })
 }
 
 /** Drops a table; the node retires its files, so a release keeps what it pins. */
