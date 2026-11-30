@@ -1,17 +1,23 @@
 <script setup lang="ts">
 // The form of one step around the tools: what it does, when it runs and after which steps. With
 // `own` it edits the step of the workflow's own tools: where its results go and what it waits for.
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import Textarea from '@/components/ui/Textarea.vue'
+import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import type { AutomationStage, StageWhen } from '@/lib/api/automations'
+import { getWorkflowSchema } from '@/lib/api/workflows'
+import { eventKeys, inputsSchema } from '@/lib/automations/bindings'
 import { OWN, stageProblem, type OwnRun, type Plan } from '@/lib/automations/plan'
+import type { ModelInput } from '@/lib/workflows/composedModel'
+import { buildForm, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import { AUDIENCE_WORDS, STEP_NAMES, WHEN_WORDS } from '@/lib/automations/words'
 import { HOUR_MS, numberOf, plainCopy } from './fields'
 import { STEP_ICONS } from './icons'
 import PartDialog from './PartDialog.vue'
+import StageInputs from './StageInputs.vue'
 import type { WorkflowChoice } from './parts'
 import { Wrench } from '@lucide/vue'
 
@@ -28,6 +34,8 @@ const props = defineProps<{
   /** The node that holds a bucket of the group, when known. */
   nodeOf: (bucket: string) => string | null
   workflows: readonly WorkflowChoice[]
+  /** The inputs of the workflow's own tools, which the `own` step runs. */
+  ownInputs?: readonly ModelInput[]
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
@@ -99,6 +107,46 @@ function apply() {
   else emit('apply', draft.value as unknown as AutomationStage, props.adding ? null : props.stage?.name ?? null)
   emit('update:open', false)
 }
+
+// The inputs of the chosen workflow version, read once per version; a later answer for another
+// version, session or a closed dialog is dropped.
+const schemas = new Map<string, Schema | null>()
+const schema = shallowRef<Schema | null | undefined>(undefined)
+let reading = 0
+onScopeDispose(() => reading++)
+watch(() => [props.open, kind.value, draft.value.workflow_id, draft.value.version] as const, async ([open, which, workflow, version]) => {
+  const turn = ++reading
+  if (!open || which !== 'run' || !workflow || !Number(version)) return void (schema.value = undefined)
+  const key = `${workflow}@${version}#${sessionEpoch.value}`
+  if (schemas.has(key)) return void (schema.value = schemas.get(key))
+  schema.value = undefined
+  const epoch = sessionEpoch.value
+  let found: Schema | null = null
+  try {
+    found = await getWorkflowSchema(String(workflow), String(version), await nodeClientReady(null, epoch))
+  } catch {
+    found = null
+  }
+  if (epoch !== sessionEpoch.value) return
+  schemas.set(key, found)
+  if (turn === reading) schema.value = found
+}, { immediate: true })
+const inputFields = computed<FormField[] | null>(() => {
+  const source = kind.value === 'own' ? (props.ownInputs ? inputsSchema(props.ownInputs) : null) : schema.value
+  if (!source) return null
+  try {
+    return buildForm(source).children
+  } catch {
+    return null
+  }
+})
+const inputsNote = computed(() => {
+  if (inputFields.value) return ''
+  if (kind.value === 'own') return 'The inputs of the tools are not known here. Use the raw JSON.'
+  if (!draft.value.workflow_id) return 'Choose a workflow to see its inputs.'
+  return schema.value === undefined ? 'Reading the inputs of the workflow.' : 'The inputs of this workflow could not be read. Use the raw JSON.'
+})
+const earlierRuns = computed(() => runSteps.value.map((name) => (name === OWN ? props.plan.own.name : name)))
 
 const HANDOVER = 'Default: {}. Use {{trigger.key}} or {{stages.<step>.<output>}} to hand files over.'
 const title = computed(() => (props.own ? 'Its tools' : STEP_NAMES[props.stage?.kind ?? 'notify']))
@@ -216,10 +264,22 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
       </section>
 
       <section v-if="kind === 'run' || kind === 'own'" class="space-y-2 border-t border-border pt-3">
-        <label class="block space-y-1 text-xs font-medium text-foreground">
-          Values (JSON)<Textarea class="font-mono" :model-value="text('values_json') || '{}'" @update:model-value="(value: string) => patch({ values_json: value })" />
-          <span class="block font-normal text-muted-foreground">{{ HANDOVER }}</span>
-        </label>
+        <h3 class="text-xs font-semibold text-foreground">Step inputs</h3>
+        <StageInputs
+          :values-json="text('values_json') || '{}'"
+          :fields="inputFields"
+          :note="inputsNote"
+          :events="eventKeys(plan.triggers)"
+          :stages="earlierRuns"
+          @update:values-json="(value: string) => patch({ values_json: value })"
+        />
+        <details class="text-xs">
+          <summary class="cursor-pointer font-medium text-foreground">Raw JSON (advanced)</summary>
+          <label class="mt-2 block space-y-1 font-medium text-foreground">
+            Values (JSON)<Textarea class="font-mono" :model-value="text('values_json') || '{}'" @update:model-value="(value: string) => patch({ values_json: value })" />
+            <span class="block font-normal text-muted-foreground">{{ HANDOVER }}</span>
+          </label>
+        </details>
         <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" :checked="draft.provenance_crate === true" @change="patch({ provenance_crate: !draft.provenance_crate })" />Write a run record for each run</label>
       </section>
     </fieldset>
