@@ -207,8 +207,16 @@ const sidebarModules = {
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
   '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: (entries: unknown[]) => usageAsked.push(entries), partsOf: (name: string) => listedParts.get(name) ?? null, referencedOf: (name: string) => referencedBuckets.get(name) ?? null, answered: (name: string) => referencedBuckets.has(name) }) },
-  '@/composables/useBucketSearch': {
-    useBucketSearch: () => ({ hits: otherSearch, error: otherError, searched: ref(true), nodesFailed: otherFailed }),
+  '@/composables/useBucketSearch': { MIN_CHARS: 2 },
+  '@/composables/useAruna': { useAruna: () => aruna },
+  '@/lib/distribution': await import('@/lib/distribution'),
+  '@vueuse/core': await import('@vueuse/core'),
+  // The cross-group search as the page it answered for the typed name.
+  '@/composables/usePicker': {
+    useRemotePicker: () => ({
+      items: otherSearch, error: otherError, failed: otherFailed, state: ref('ready'), page: ref(1), hasNext: ref(false), hasPrevious: ref(false),
+      search: async () => {}, reset: () => {}, nextPage: async () => {}, previousPage: async () => {},
+    }),
   },
   '@/lib/workspaces': Workspaces,
   '@/lib/bucketPlace': BucketPlace,
@@ -237,6 +245,7 @@ const BucketSidebar = compileClientComponent(new URL('./BucketSidebar.vue', impo
 const RealSearchSidebar = compileClientComponent(new URL('./BucketSidebar.vue', import.meta.url), {
   ...sidebarModules,
   '@/composables/useBucketSearch': RealSearch,
+  '@/composables/usePicker': await import('@/composables/usePicker'),
 })
 
 // The database view: the database rows offer their own openers.
@@ -818,7 +827,7 @@ describe('Bucket sidebar node choice', () => {
     expect(text).not.toContain('ws-scratch')
     expect(text).not.toContain('laptop-notes')
     await click(element(root, (node) => node.props['aria-label'] === 'Open shared-reads'))
-    expect(state.openSearchHit).toHaveBeenCalledWith(otherSearch.value[1])
+    expect(state.openSearchHit).toHaveBeenCalledWith(expect.objectContaining(otherSearch.value[1]))
     otherSearch.value = []
   })
 

@@ -18,7 +18,10 @@ import BucketOrderHandle from '@/components/data/manager/BucketOrderHandle.vue'
 import { useBucketJobs } from '@/composables/useBucketJobs'
 import DatabaseRows from '@/components/data/manager/DatabaseRows.vue'
 import { useBucketOrder } from '@/composables/useBucketOrder'
-import { useBucketSearch } from '@/composables/useBucketSearch'
+import { MIN_CHARS } from '@/composables/useBucketSearch'
+import { useAruna } from '@/composables/useAruna'
+import { useRemotePicker } from '@/composables/usePicker'
+import { useDebounceFn } from '@vueuse/core'
 import { useListedUsage } from '@/composables/useBucketUsage'
 import { useDatabases } from '@/composables/useDatabases'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -27,7 +30,7 @@ import { useS3 } from '@/composables/useS3'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DataManager } from '@/composables/useDataManager'
 import type { BucketSearchHit } from '@/lib/api'
-import type { ListedBucket } from '@/lib/distribution'
+import { mergeSets, type ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
@@ -143,11 +146,25 @@ const nodeBuckets = computed(() => {
     (!term || entry.bucket.toLowerCase().includes(term)) && !(hideDatabases.value && databaseOf(entry.bucket, entry.nodeId ?? null))
     && passesFilters(entry.bucket, entry.nodeId ?? null, [realNode(entry.nodeId ?? null)], entry.pinned))
 })
-// Matches in other groups for the same query, below this group's list.
-const search = useBucketSearch(bucketNameFilter)
+// Matches in other groups for the same query, below this group's list, one page by cursor at a
+// time; a page without a match of another group is passed over.
+const { searchBuckets } = useAruna()
+const otherGroup = (hit: BucketSearchHit) => hit.group_id !== selectedGroupId.value && !isHiddenBucket(hit.bucket) && realmNodes.isTarget(hit.node_id)
+const search = useRemotePicker<BucketSearchHit>({
+  fetchPage: async (term, cursor, signal) => {
+    const answer = await searchBuckets(term, { cursor: cursor ?? undefined, signal })
+    return { items: answer.hits.filter(otherGroup), next: answer.next_cursor ?? null, failed: answer.nodes_failed }
+  },
+  key: (hit) => `${hit.node_id}/${hit.bucket}`,
+  minLength: MIN_CHARS,
+})
+const searchSoon = useDebounceFn((term: string) => (term === bucketNameFilter.value.trim() ? search.search(term) : undefined), 250)
+watch([bucketNameFilter, selectedGroupId], () => {
+  search.reset()
+  void searchSoon(bucketNameFilter.value.trim())
+}, { immediate: true })
 const otherHits = computed(() =>
-  search.hits.value.filter((hit) => hit.group_id !== selectedGroupId.value && !isHiddenBucket(hit.bucket) && realmNodes.isTarget(hit.node_id)
-    && !(hideDatabases.value && databaseOf(hit.bucket, hit.node_id))),
+  mergeSets(search.items.value.filter(otherGroup), realmNodes.isLocalNode).filter((hit) => !(hideDatabases.value && databaseOf(hit.bucket, hit.node_id))),
 )
 // Hover text of a row; a row without a node is on this node.
 function rowNode(nodeId: string | null): string {
@@ -421,7 +438,7 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-const otherPartial = computed(() => search.searched.value && search.nodesFailed.value > 0)
+const otherPartial = computed(() => search.state.value === 'ready' && search.failed.value > 0)
 
 function openHit(hit: BucketSearchHit) {
   openBucketOn(hit.bucket, realmNodes.isLocalNode(hit.node_id) ? null : hit.node_id)
@@ -802,7 +819,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
           </div>
         </template>
       </template>
-      <div v-if="!databaseMode && (otherHits.length || search.error.value || otherPartial)" class="border-t border-border/70 py-1">
+      <div v-if="!databaseMode && (otherHits.length || search.error.value || otherPartial || search.hasPrevious.value || search.hasNext.value)" class="border-t border-border/70 py-1">
         <p class="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">Other groups</p>
         <p v-if="search.error.value" class="px-3 pb-1 text-xs text-destructive">Other groups could not be searched.</p>
         <p v-else-if="otherPartial" class="px-3 pb-1 text-xs text-muted-foreground">Some nodes did not answer.</p>
@@ -829,6 +846,11 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
             </BucketRow>
           </li>
         </ul>
+        <div v-if="search.hasPrevious.value || search.hasNext.value" class="flex items-center justify-end gap-2 px-3 pb-1 text-xs text-muted-foreground">
+          <span>Page {{ search.page.value }}</span>
+          <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!search.hasPrevious.value || search.state.value === 'loading'" @click="search.previousPage()">Previous</Button>
+          <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!search.hasNext.value || search.state.value === 'loading'" @click="search.nextPage()">Next</Button>
+        </div>
       </div>
       <footer v-if="sheet" class="px-3.5 pb-4 pt-2">
         <p class="text-xs text-muted-foreground">Press and hold a bucket to pin it.</p>
