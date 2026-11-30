@@ -132,19 +132,21 @@ export function useRemotePicker<T>(options: RemotePickerOptions<T>) {
 }
 
 /** A loaded list searched and paged in memory, so a long list never renders every item. */
-export function useLocalPicker<T>(source: Ref<readonly T[]>, text: (item: T) => string, pageSize = 10) {
+export function useLocalPicker<T>(source: Ref<readonly T[]>, text: (item: T) => string, size = 10) {
   const query = ref('')
   const page = ref(1)
-  watch([query, () => source.value.length], () => (page.value = 1))
+  const pageSize = ref(size)
+  watch([query, () => source.value.length, pageSize], () => (page.value = 1))
   const matches = computed(() => {
     const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return words.length ? source.value.filter((item) => words.every((word) => text(item).toLowerCase().includes(word))) : source.value
   })
-  const pages = computed(() => Math.max(1, Math.ceil(matches.value.length / pageSize)))
-  const items = computed(() => matches.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+  const pages = computed(() => Math.max(1, Math.ceil(matches.value.length / pageSize.value)))
+  const items = computed(() => matches.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
   return {
     query,
     page,
+    pageSize,
     pages,
     total: computed(() => matches.value.length),
     items,
