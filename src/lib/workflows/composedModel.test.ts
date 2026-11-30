@@ -7,6 +7,7 @@ import {
   checkModel,
   connect,
   disconnect,
+  exposePort,
   fromDocument,
   readWorkflowText,
   removeNode,
@@ -15,6 +16,7 @@ import {
   setAsserts,
   stepLanguages,
   toDocument,
+  unwiredPorts,
   updateStep,
   workflowText,
   blankModel,
@@ -242,5 +244,30 @@ describe('composed model editing', () => {
     const check = checkModel(known)
     expect(check.edges.get('upper/upper->sort/text')?.fit).toBe('does_not_fit')
     expect(checkModel(model).graph.nodes.get('upper')?.findings[0].reason).toBe('the tool of node upper is not known')
+  })
+})
+
+describe('exposing a step input', () => {
+  const tool: ToolCard = {
+    id: 'lab/align',
+    version: '1',
+    title: 'Align',
+    inputs: [
+      { name: 'reads', kind: 'file', cardinality: 'pair', formats: ['format_1930'], description: 'The reads.' },
+      { name: 'threads', kind: { value: 'integer' }, required: false, default: 4 },
+    ],
+    outputs: [{ name: 'bam', kind: 'file' }],
+  }
+
+  it('adds a matching workflow input, wires it in and names a taken name after the step', () => {
+    const start = addInput(addStep(blankModel(), tool).model, 'reads', { type: 'string' })
+    expect(unwiredPorts(start).map((entry) => `${entry.step}/${entry.port.name}`)).toEqual(['align/reads', 'align/threads'])
+    const first = exposePort(start, 'align', 'reads')!
+    expect(first.model.inputs.at(-1)).toMatchObject({ name: 'align_reads', type: 'file', pair: true, list: false, formats: ['format_1930'], required: true, description: 'The reads.' })
+    expect(first.model.edges.map((edge) => edge.id)).toEqual([expect.stringContaining('align_reads')])
+    const second = exposePort(first.model, 'align', 'threads')!
+    expect(second.model.inputs.at(-1)).toMatchObject({ name: 'threads', type: 'integer', required: false, default: 4 })
+    expect(unwiredPorts(second.model)).toEqual([])
+    expect(exposePort(second.model, 'align', 'missing')).toBeNull()
   })
 })

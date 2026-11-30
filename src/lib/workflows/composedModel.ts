@@ -503,6 +503,40 @@ export function renameInput(model: ComposedModel, id: string, to: string): Compo
   }
 }
 
+/** The input ports of the steps that no wire feeds, in step and port order. */
+export function unwiredPorts(model: ComposedModel): Array<{ step: string; port: InputPortDef }> {
+  const fed = (step: string, port: string) => model.edges.some((edge) => edge.to.node === step && edge.to.port === port)
+  return model.steps.flatMap((step) => (step.card?.inputs ?? []).filter((port) => !fed(step.id, port.name)).map((port) => ({ step: step.id, port })))
+}
+
+/** The workflow input type that matches a port kind, as the Type choice of an input names it. */
+export function portType(port: Pick<InputPortDef, 'kind'>): string {
+  return typeof port.kind === 'string' ? port.kind : port.kind.value
+}
+
+/**
+ * Adds a workflow input like a step's input port, with its type, formats and description, and wires
+ * it into that port. The input takes the port's name, or `<step>_<port>` when that name is taken.
+ */
+export function exposePort(model: ComposedModel, step: string, portName: string): { model: ComposedModel; id: string } | null {
+  const port = model.steps.find((entry) => entry.id === step)?.card?.inputs.find((entry) => entry.name === portName)
+  if (!port) return null
+  const taken = new Set(model.inputs.map((input) => input.name))
+  let name = taken.has(port.name) ? `${step}_${port.name}` : port.name
+  for (let count = 2; taken.has(name); count++) name = `${step}_${port.name}_${count}`
+  const added = addInput(model, name, {
+    type: portType(port),
+    list: port.cardinality === 'list',
+    pair: port.cardinality === 'pair',
+    formats: [...(port.formats ?? [])],
+    required: port.required !== false,
+    ...(port.default !== undefined ? { default: port.default as Json } : {}),
+    ...(port.description ? { description: port.description } : {}),
+  })
+  const wired = connect(added, { node: inputId(name), port: name }, { node: step, port: port.name })
+  return 'refused' in wired ? null : { model: wired.model, id: inputId(name) }
+}
+
 export type ConnectRefusal = 'cycle' | 'same node' | 'unknown node' | 'from an output' | 'into an input' | 'input to output'
 
 /**
