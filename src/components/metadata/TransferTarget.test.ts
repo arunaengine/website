@@ -1,27 +1,32 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
-import { nodesByBucket } from '@/composables/useBucketCount'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
+import { exactBuckets } from '@/composables/useBucketCount'
+import * as Workspaces from '@/lib/workspaces'
 
 const Empty = defineComponent(() => () => null)
-const Slot = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
-// The bucket select as one button per option.
-const SelectStub = defineComponent({
-  props: { options: { type: Array, default: () => [] } },
+const Slot = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
+const Input = defineComponent({
+  props: { modelValue: String },
   emits: ['update:modelValue'],
-  setup: (props, { emit }) => () =>
-    h('div', (props.options as Array<{ value: string }>).map((option) =>
-      h('button', { 'data-bucket': option.value, onClick: () => emit('update:modelValue', option.value) }, option.value))),
+  setup: (props, { attrs, emit }) => () => h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+// The chooser as one button per bucket of the group, with its node.
+const Chooser = defineComponent({
+  props: { groupId: String },
+  emits: ['choose'],
+  setup: (props, { emit }) => () => h('div', [['demo', 'node-2'], ['shared', 'node-3']].map(([bucket, nodeId]) =>
+    h('button', { 'data-bucket': `${bucket}@${nodeId}`, onClick: () => emit('choose', { bucket, nodeId, groupId: props.groupId }) }, bucket))),
 })
 
-const searchBuckets = vi.fn(async (_q: string, options: { groupId?: string }) => ({
+const searchBuckets = vi.fn(async (q: string, options: { groupId?: string }) => ({
   hits: [
     { bucket: 'demo', node_id: 'node-2', group_id: options.groupId },
     { bucket: 'shared', node_id: 'node-2', group_id: options.groupId },
-    { bucket: 'shared', node_id: 'node-1', group_id: options.groupId },
+    { bucket: 'shared', node_id: 'node-3', group_id: options.groupId },
     { bucket: 'laptop-files', node_id: 'laptop', group_id: options.groupId },
-  ],
+  ].filter((hit) => hit.bucket.includes(q)),
   nodes_failed: 0,
   next_cursor: null,
 }))
@@ -30,52 +35,69 @@ const TransferTarget = compileClientComponent(new URL('./TransferTarget.vue', im
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(Slot),
-  '@/components/ui/Input.vue': moduleDefault(Empty),
-  '@/components/ui/Spinner.vue': moduleDefault(Empty),
-  '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/Input.vue': moduleDefault(Input),
+  '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', `on ${props.nodeId}`) })),
+  '@/components/compute/workflows/BucketChooser.vue': moduleDefault(Chooser),
   '@/components/groups/GroupSelect.vue': moduleDefault(Empty),
   '@/components/data/ObjectBrowserPanel.vue': moduleDefault(Empty),
   '@/composables/useAruna': {
     useAruna: () => ({ groups: ref([{ id: 'g1', name: 'Lab' }]), searchBuckets, sessionEpoch: ref(0) }),
   },
-  '@/composables/useBucketCount': {
-    nodesByBucket,
-    listBuckets: async (search: typeof searchBuckets, groupId: string) => ({ hits: (await search('', { groupId })).hits, complete: true }),
-  },
+  '@/composables/useBucketCount': { exactBuckets },
   '@/composables/useBucketShortcuts': { useBucketShortcuts: () => ({ recent: ref([]), pinned: ref([]) }) },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({ isTarget: (id: string) => id !== 'laptop', isLocalNode: (id: string) => id === 'node-1' }),
   },
   '@/composables/useS3': { useS3: () => ({ hasActiveKey: ref(true), endpoint: ref('https://s3.test') }) },
   '@/lib/utils': { errorMessage: String },
+  '@/lib/workspaces': Workspaces,
 })
 
+function mountTarget() {
+  const target = { bucket: ref(''), nodeId: ref<string | null>(null) }
+  const mounted = mountApp(defineComponent(() => () => h(TransferTarget, {
+    active: true,
+    groupId: 'g1',
+    bucket: target.bucket.value,
+    nodeId: target.nodeId.value,
+    prefix: '',
+    'onUpdate:bucket': (value: string) => (target.bucket.value = value),
+    'onUpdate:nodeId': (value: string | null) => (target.nodeId.value = value),
+  })))
+  return { mounted, target }
+}
+
 describe('TransferTarget', () => {
-  it('offers the group buckets of every node but devices and names the node of the pick', async () => {
-    const nodes: Array<string | null> = []
-    const bucket = ref('')
-    const mounted = await mountApp(defineComponent(() => () => h(TransferTarget, {
-      active: true,
-      groupId: 'g1',
-      bucket: bucket.value,
-      prefix: '',
-      'onUpdate:bucket': (value: string) => (bucket.value = value),
-      'onUpdate:nodeId': (value: string | null) => nodes.push(value),
-    })))
+  it('takes a chosen bucket with its node and picks none of several for the user', async () => {
+    const { mounted, target } = mountTarget()
+    const { root, app } = await mounted
     await flush()
+    expect(target.bucket.value).toBe('')
 
-    expect(searchBuckets).toHaveBeenCalledWith('', expect.objectContaining({ groupId: 'g1' }))
-    expect(content(mounted.root)).toContain('demo')
-    expect(content(mounted.root)).not.toContain('laptop-files')
-    // Two buckets, so none is picked for the user.
-    expect(bucket.value).toBe('')
+    await click(element(root, (node) => node.props['data-bucket'] === 'shared@node-3'))
+    await flush()
+    expect([target.bucket.value, target.nodeId.value]).toEqual(['shared', 'node-3'])
+    expect(content(root)).toContain('on node-3')
+    app.unmount()
+  })
 
-    await click(element(mounted.root, (node) => node.props['data-bucket'] === 'demo'))
+  it('looks a typed name up on the nodes and asks for a choice when several hold it', async () => {
+    const { mounted, target } = mountTarget()
+    const { root, app } = await mounted
     await flush()
-    expect(nodes.at(-1)).toBe('node-2')
-    await click(element(mounted.root, (node) => node.props['data-bucket'] === 'shared'))
+    const typed = element(root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Type a bucket name')
+    const submit = () => click(element(root, (node) => node.tag === 'button' && content(node).includes('Use name')))
+
+    await typeValue(typed, 'shared')
+    await submit()
     await flush()
-    expect(nodes.at(-1)).toBeNull()
-    mounted.app.unmount()
+    expect(target.bucket.value).toBe('')
+    expect(content(root)).toContain('shared is on several nodes')
+
+    await typeValue(typed, 'demo')
+    await submit()
+    await flush()
+    expect([target.bucket.value, target.nodeId.value]).toEqual(['demo', 'node-2'])
+    app.unmount()
   })
 })

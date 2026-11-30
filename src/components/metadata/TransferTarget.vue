@@ -4,16 +4,17 @@
 import { computed, ref, useId, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import Spinner from '@/components/ui/Spinner.vue'
-import Select from '@/components/ui/Select.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
+import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import GroupSelect from '@/components/groups/GroupSelect.vue'
 import ObjectBrowserPanel from '@/components/data/ObjectBrowserPanel.vue'
 import { useAruna } from '@/composables/useAruna'
-import { listBuckets, nodesByBucket } from '@/composables/useBucketCount'
+import { exactBuckets } from '@/composables/useBucketCount'
 import { useBucketShortcuts } from '@/composables/useBucketShortcuts'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import { errorMessage } from '@/lib/utils'
+import { isHiddenBucket } from '@/lib/workspaces'
 import { FolderPlus, FolderTree } from '@lucide/vue'
 
 const props = defineProps<{ active: boolean }>()
@@ -31,31 +32,58 @@ const groupOptions = computed(() => groups.value.map((group) => ({ value: group.
 
 const s3 = useS3()
 const shortcuts = useBucketShortcuts()
-// The chosen group's buckets on every node, from the realm bucket search.
-const bucketPlaces = ref(new Map<string, string | null>())
-const bucketsLoading = ref(false)
-const bucketsLoaded = ref(false)
-const bucketsError = ref<string | null>(null)
-let bucketRun = 0
-async function loadBuckets() {
+// A typed name is looked up on the nodes; null is the connected node.
+const typed = ref('')
+const resolving = ref(false)
+const typedError = ref<string | null>(null)
+let typedRun = 0
+
+const place = (id: string) => (isLocalNode(id) ? null : id)
+function choose(next: { bucket: string; nodeId: string | null }) {
+  bucket.value = next.bucket
+  nodeId.value = next.nodeId
+  prefix.value = ''
+  newSegment.value = ''
+}
+
+// A typed name takes the node that holds it, the connected node first. A name on several other
+// nodes must be chosen in the list; a name no node holds is new and goes to the connected node.
+async function useTyped() {
+  const name = typed.value.trim()
   const group = groupId.value
-  const run = ++bucketRun
-  const epoch = sessionEpoch.value
-  const current = () => run === bucketRun && epoch === sessionEpoch.value && group === groupId.value
-  bucketPlaces.value = new Map()
-  bucketsLoaded.value = false
-  bucketsError.value = null
-  if (!group) return
-  bucketsLoading.value = true
+  if (!name || !group) return
+  const run = ++typedRun
+  resolving.value = true
+  typedError.value = null
   try {
-    const listing = await listBuckets(searchBuckets, group, current)
-    if (!current()) return
-    bucketPlaces.value = nodesByBucket(listing.hits, isTarget, isLocalNode)
-    bucketsLoaded.value = true
+    const hits = await exactBuckets(searchBuckets, name, { groupId: group, keep: (hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id) })
+    if (run !== typedRun || group !== groupId.value) return
+    const nodes = [...new Set(hits.map((hit) => hit.node_id))]
+    if (nodes.length > 1 && !nodes.some(isLocalNode)) typedError.value = `${name} is on several nodes. Choose one in the list.`
+    else choose({ bucket: name, nodeId: nodes.length ? place(nodes.find(isLocalNode) ?? nodes[0]!) : null })
   } catch (err) {
-    if (current()) bucketsError.value = errorMessage(err)
+    if (run === typedRun) typedError.value = errorMessage(err)
   } finally {
-    if (run === bucketRun) bucketsLoading.value = false
+    if (run === typedRun) resolving.value = false
+  }
+}
+
+// Prefer the last browsed bucket of this group that the nodes still hold, then the only one.
+async function preselect() {
+  const group = groupId.value
+  const run = typedRun
+  const current = () => run === typedRun && group === groupId.value && !bucket.value
+  const known = [...shortcuts.recent.value, ...shortcuts.pinned.value].find((entry) => entry.groupId === group)
+  try {
+    if (known) {
+      const hits = await exactBuckets(searchBuckets, known.bucket, { groupId: group, enough: (found) => found.length > 0, keep: (hit) => place(hit.node_id) === known.nodeId })
+      if (hits.length && current()) return choose({ bucket: known.bucket, nodeId: known.nodeId })
+    }
+    const page = await searchBuckets('', { limit: 2, groupId: group })
+    const hits = page.hits.filter((hit) => hit.group_id === group && !isHiddenBucket(hit.bucket) && isTarget(hit.node_id))
+    if (hits.length === 1 && !page.next_cursor && current()) choose({ bucket: hits[0]!.bucket, nodeId: place(hits[0]!.node_id) })
+  } catch {
+    // The list still offers every bucket.
   }
 }
 
@@ -66,19 +94,9 @@ const browseAuthError = ref(false)
 const browserOpen = ref(false)
 const newSegment = ref('')
 
-const bucketOptions = computed(() => {
-  const names = [...bucketPlaces.value.keys()]
-  const typed = bucket.value.trim()
-  // A hand-typed target stays selected when the list arrives later.
-  if (typed && !names.includes(typed)) names.push(typed)
-  return names.map((name) => ({ value: name, label: name }))
-})
-
 const authRejected = computed(() => browseAuthError.value)
-const pickBucket = computed(() => bucketOptions.value.length > 0)
 
 const browseHint = computed(() => {
-  if (bucketsLoaded.value && !bucketOptions.value.length) return 'This group has no buckets yet, type the target name.'
   if (!s3.endpoint.value) return 'This node advertises no S3 endpoint, so folders cannot be browsed.'
   if (!s3.hasActiveKey.value) return 'S3 credentials from Data unlock folder browsing; the import itself does not need them.'
   if (authRejected.value) return 'Your S3 credentials were rejected, so the target cannot be browsed.'
@@ -116,38 +134,20 @@ function onBrowseFailure() {
   browserOpen.value = false
 }
 
-// Another bucket is another key space; the picked prefix never carries over.
-function onBucketPick(next: string) {
-  bucket.value = next
-  prefix.value = ''
-  newSegment.value = ''
-}
-
-// Prefer the last browsed bucket, then the only one on offer.
-function preselectBucket() {
-  if (bucket.value || !bucketOptions.value.length) return
-  const names = new Set(bucketOptions.value.map((option) => option.value))
-  const known = [...shortcuts.recent.value, ...shortcuts.pinned.value].find(
-    (entry) => names.has(entry.bucket) && (entry.nodeId ?? null) === (bucketPlaces.value.get(entry.bucket) ?? null),
-  )
-  const only = bucketOptions.value.length === 1 ? bucketOptions.value[0] : undefined
-  if (known) bucket.value = known.bucket
-  else if (only) bucket.value = only.value
-}
-
+// Another group or account holds other buckets, so a chosen one does not carry over.
 watch(
   [() => props.active, groupId, sessionEpoch],
-  ([active]) => {
+  ([active], before) => {
     if (!active) return
     browseAuthError.value = false
-    void loadBuckets().then(preselectBucket)
+    if (before && (before[1] !== groupId.value || before[2] !== sessionEpoch.value)) choose({ bucket: '', nodeId: null })
+    typedRun++
+    typedError.value = null
+    resolving.value = false
+    void preselect()
   },
   { immediate: true },
 )
-// A picked or typed name follows its listed node; an unlisted name stays on this node.
-watch([bucket, bucketPlaces], ([name]) => {
-  nodeId.value = bucketPlaces.value.get(name.trim()) ?? null
-}, { immediate: true })
 </script>
 
 <template>
@@ -162,25 +162,21 @@ watch([bucket, bucketPlaces], ([name]) => {
     />
   </div>
   <slot />
-  <div>
-    <label :for="pickBucket ? undefined : `${uid}-bucket`" class="text-xs font-medium text-foreground">Target bucket</label>
-    <Select
-      v-if="pickBucket"
-      :model-value="bucket"
-      :options="bucketOptions"
-      placeholder="Choose a bucket"
-      aria-label="Target bucket"
-      class="mt-1"
-      @update:model-value="onBucketPick"
-    />
-    <Input v-else :id="`${uid}-bucket`" v-model="bucket" placeholder="my-bucket" class="mt-1" />
-    <Spinner
-      v-if="bucketsLoading && !bucketsLoaded"
-      show-label
-      label="Loading buckets…"
-      class="mt-1 flex text-xs"
-    />
-    <p v-else-if="bucketsError && !authRejected" class="mt-1 text-xs text-destructive">{{ bucketsError }}</p>
+  <div class="sm:col-span-2">
+    <p class="text-xs font-medium text-foreground">Target bucket</p>
+    <div v-if="bucket" class="mt-1 flex items-center gap-2 text-xs">
+      <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ bucket }}</span>
+      <NodeLabel v-if="nodeId" :node-id="nodeId" size="sm" class="shrink-0" />
+      <Button variant="outline" size="sm" @click="choose({ bucket: '', nodeId: null })">Change</Button>
+    </div>
+    <div v-else-if="groupId" class="mt-1 space-y-2">
+      <BucketChooser :group-id="groupId" @choose="(found) => choose({ bucket: found.bucket, nodeId: place(found.nodeId) })" />
+      <div class="flex items-center gap-2">
+        <Input :id="`${uid}-bucket`" v-model="typed" placeholder="new-bucket" aria-label="Type a bucket name" class="h-8 flex-1 font-mono text-xs" @keydown.enter.prevent="useTyped" />
+        <Button variant="outline" size="sm" :disabled="!typed.trim() || resolving" @click="useTyped">Use name</Button>
+      </div>
+      <p v-if="typedError" class="text-xs text-destructive">{{ typedError }}</p>
+    </div>
   </div>
   <div>
     <div class="flex items-center justify-between gap-2">
