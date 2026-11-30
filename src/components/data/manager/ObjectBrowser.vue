@@ -302,7 +302,8 @@ function publicTargets(): PublicTarget[] {
   ]
 }
 
-// A public bucket is marked once in its header; entries are marked only inside a private bucket.
+// A public bucket is marked once in its header; entries are marked only inside a private bucket,
+// and only there does a row offer to make one public.
 const bucketPublic = computed(() => publicAccess.isPublic(remoteNodeId.value, { kind: 'bucket', bucket: bucket.value, key: '' }))
 
 function filePublic(key: string): boolean {
@@ -1029,7 +1030,7 @@ async function onDrop(event: DragEvent) {
                     :name="`${folder.name}/`"
                     folder
                     :change-reason="folderReason(folder.prefix)"
-                    :access="Boolean(activeGroupId) && !groupReads"
+                    :access="Boolean(activeGroupId) && !groupReads && !bucketPublic"
                     :links="linksShown"
                     :link-reason="linkReason"
                     :workflows="workflows && !groupReads"
@@ -1115,7 +1116,7 @@ async function onDrop(event: DragEvent) {
                   <RowMenu
                     :name="object.name"
                     :change-reason="objectReason(object.key)"
-                    :access="Boolean(activeGroupId) && !groupReads"
+                    :access="Boolean(activeGroupId) && !groupReads && !bucketPublic"
                     :links="linksShown"
                     :link-reason="linkReason"
                     :workflows="workflows && !groupReads"

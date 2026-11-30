@@ -1210,6 +1210,10 @@ describe('object browser public access', () => {
     expect(header.props['is-public']).toBe(true)
     const marked = nodes(root).some((node) => String(node.props.title ?? '').startsWith('Everyone can read'))
     expect(marked).toBe(false)
+    // Everything in it is public already, so no row offers to make it public.
+    const fileRow = element(root, (node) => node.tag === 'tr' && content(node).includes(listedObject.name))
+    expect(menuLabels(fileRow)).not.toContain('Make public')
+    expect(menuLabels(fileRow)).toContain('Download')
   })
 })
 
