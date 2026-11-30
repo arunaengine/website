@@ -58,7 +58,7 @@ const features = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
 const featureRead = ref<'idle' | 'loading' | 'ready' | 'failed' | 'absent'>('ready')
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
-const bucketHits = ref<Array<{ bucket: string; node_id: string; group_id: string }>>([])
+const bucketHits = ref<Array<{ bucket: string; node_id: string; group_id: string; set_id?: string }>>([])
 const bucketsMore = ref(false)
 const loadMoreBuckets = vi.fn(async () => {
   bucketHits.value = [...bucketHits.value, { bucket: 'later', node_id: 'n3', group_id: 'g1' }]
