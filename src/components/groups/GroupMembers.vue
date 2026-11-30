@@ -9,7 +9,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, KeyRound, ShieldCheck, UserMinus, UserPlus, X } from '@lucide/vue'
-import { useDebounceFn } from '@vueuse/core'
+import { useUserPicker } from '@/composables/useUserPicker'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { homeRealmLabel } from '@/composables/useFederation'
@@ -63,20 +63,16 @@ const memberError = ref<string | null>(null)
 const removing = ref<string | null>(null)
 const removalKey = (userId: string, roleId?: string) => `${userId}/${roleId ?? ''}`
 const query = ref('')
-const results = ref<UserSearchHit[]>([])
-const searching = ref(false)
-const searchError = ref<string | null>(null)
 const selectedUser = ref<UserSearchHit | null>(null)
 const selectedRoleId = ref('')
-let searchGeneration = 0
 
 const roleOptions = computed(() =>
   props.roles.map((role) => ({ value: role.role_id, label: role.name })),
 )
 const memberIds = computed(() => new Set(props.members.map((member) => member.user_id)))
-const visibleResults = computed(() =>
-  results.value.filter((hit) => !memberIds.value.has(hit.user_id)),
-)
+// Members already in the group are left out of each page; Next reaches the people after them.
+const people = useUserPicker(searchUsers, () => memberIds.value, () => [props.groupId, sessionEpoch.value])
+const visibleResults = people.items
 
 watch(
   () => props.roles,
@@ -88,42 +84,16 @@ watch(
   { immediate: true },
 )
 
-const runSearch = useDebounceFn(async (term: string, generation: number) => {
-  if (generation !== searchGeneration) return
-  if (term.length < 2) {
-    results.value = []
-    return
-  }
-  searching.value = true
-  searchError.value = null
-  try {
-    const response = await searchUsers(term)
-    if (generation === searchGeneration) results.value = response.users
-  } catch (err) {
-    if (generation === searchGeneration) {
-      searchError.value = errorMessage(err)
-      results.value = []
-    }
-  } finally {
-    if (generation === searchGeneration) searching.value = false
-  }
-}, 250)
-
 watch(query, (term) => {
   if (selectedUser.value && term.trim() === selectedUser.value.name) return
   selectedUser.value = null
-  results.value = []
-  void runSearch(term.trim(), ++searchGeneration)
+  people.search(term)
 })
 
 watch([() => props.groupId, sessionEpoch], () => {
-  ++searchGeneration
   query.value = ''
   selectedUser.value = null
-  results.value = []
-  searching.value = false
   memberError.value = null
-  searchError.value = null
 })
 
 function isAdmin(member: GroupMember): boolean {
@@ -176,7 +146,7 @@ async function addMember() {
     })
     if (groupId !== props.groupId || epoch !== sessionEpoch.value) return
     query.value = ''
-    results.value = []
+    people.reset()
     selectedUser.value = null
     emit('changed')
   } catch (err) {
@@ -354,9 +324,9 @@ async function removeMember(member: GroupMember, roleId?: string) {
         <div class="relative">
           <Input v-model="query" placeholder="Search users (min 2 characters)" />
           <div v-if="query.trim().length >= 2 && !selectedUser" class="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
-            <div v-if="searching" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
-            <div v-else-if="searchError" class="px-3 py-2 text-xs text-destructive">{{ searchError }}</div>
-            <div v-else-if="!visibleResults.length" class="px-3 py-2 text-xs text-muted-foreground">No matching users.</div>
+            <div v-if="people.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
+            <div v-else-if="people.error.value" class="px-3 py-2 text-xs text-destructive">{{ people.error.value }}</div>
+            <div v-else-if="!visibleResults.length" class="px-3 py-2 text-xs text-muted-foreground">{{ people.excluded.value ? 'Everyone on this page is a member already.' : 'No matching users.' }}</div>
             <button
               v-for="hit in visibleResults"
               :key="hit.user_id"
@@ -367,6 +337,10 @@ async function removeMember(member: GroupMember, roleId?: string) {
               <span class="truncate text-foreground">{{ hit.name }}</span>
               <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ shortUserId(hit.user_id) }}</span>
             </button>
+            <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border px-2 py-1">
+              <Button v-if="people.hasPrevious.value" variant="ghost" size="sm" @click="people.previousPage()">Previous</Button>
+              <Button v-if="people.hasNext.value" variant="ghost" size="sm" @click="people.nextPage()">Next</Button>
+            </div>
           </div>
         </div>
         <Select v-model="selectedRoleId" :options="roleOptions" placeholder="Role" />

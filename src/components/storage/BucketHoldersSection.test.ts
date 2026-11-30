@@ -13,6 +13,8 @@ const state = ref<HoldersState>('ready')
 const remove = vi.fn()
 const grant = vi.fn()
 const searchUsers = vi.fn()
+vi.mock('@vueuse/core', async (original) => ({ ...(await original<object>()), useDebounceFn: (fn: unknown) => fn }))
+const { useUserPicker } = await import('@/composables/useUserPicker')
 
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
@@ -36,6 +38,7 @@ const section = compileClientComponent(new URL('./BucketHoldersSection.vue', imp
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (p) => () => h('span', p.label) })),
   '@/composables/useAruna': { useAruna: () => ({ searchUsers }) },
+  '@/composables/useUserPicker': { useUserPicker },
   '@/composables/useBucketHolders': {
     listedRecovery,
     recoveryAfter,
@@ -248,6 +251,22 @@ describe('bucket key holder list', () => {
 
     expect(content(root)).toContain('The user search failed: The directory did not answer.')
     expect(content(root)).not.toContain('No matching users.')
+  })
+
+  it('reaches a person behind a page of people who hold a key already', async () => {
+    const listed = Array.from({ length: 20 }, (_, index) => holder(`H${index}`))
+    searchUsers
+      .mockResolvedValueOnce({ users: listed.map((entry) => ({ user_id: entry.user_id, name: entry.user_id })), next_start_after: 'H19' })
+      .mockResolvedValueOnce({ users: [{ user_id: 'Zed', name: 'Zed' }], next_start_after: null })
+    const root = await render(listed)
+    const search = element(root, (node) => node.tag === 'input' && node.props.id === 'holder-search')
+    ;(search.props['onUpdate:modelValue'] as (value: string) => void)('Ho')
+    await flush()
+    expect(content(root)).toContain('Everyone on this page holds a key already.')
+
+    await click(button(root, 'Next'))
+    expect(searchUsers).toHaveBeenLastCalledWith('Ho', 20, 'H19')
+    expect(content(root)).toContain('Zed')
   })
 
   it('asks again when the holder set changes while the removal warning is open', async () => {

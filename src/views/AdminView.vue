@@ -39,14 +39,14 @@ import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { featureEnabled } from '@/lib/config'
-import { errorMessage, formatBytes, formatNumber, shortUserId } from '@/lib/utils'
+import { formatBytes, formatNumber, shortUserId } from '@/lib/utils'
 import { countText, useRealmBucketCount } from '@/composables/useBucketCount'
 import { apiErrorMessage, type UserSearchHit } from '@/lib/api'
 import {
   UNITS, amountToBytes, buildConfig, fieldBytes, seedDraft, text,
   type Draft, type OverrideRow, type QuotaField, type UserCapRow,
 } from '@/views/adminQuota'
-import { useDebounceFn } from '@vueuse/core'
+import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, Cpu, Sparkles, Database, Files, Gauge, Globe, HardDrive, Layers, Link2, ListTodo, Boxes, MapPinned, Server, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, SlidersHorizontal, Users, UserCog, Workflow, Plug } from '@lucide/vue'
 
@@ -204,45 +204,13 @@ function removeUserCap(index: number) {
 }
 
 const userQuery = ref('')
-const userResults = ref<UserSearchHit[]>([])
-const userSearching = ref(false)
-const userSearchError = ref<string | null>(null)
-const visibleUsers = computed(() => {
-  const taken = new Set(draft.value.userCaps.map((u) => u.user_id))
-  return userResults.value.filter((hit) => !taken.has(hit.user_id))
-})
-let userSearchSeq = 0
-const runUserSearch = useDebounceFn(async (term: string) => {
-  const seq = ++userSearchSeq
-  userSearching.value = true
-  userSearchError.value = null
-  try {
-    const response = await searchUsers(term)
-    if (seq === userSearchSeq) userResults.value = response.users
-  } catch (err) {
-    if (seq === userSearchSeq) {
-      userSearchError.value = errorMessage(err)
-      userResults.value = []
-    }
-  } finally {
-    if (seq === userSearchSeq) userSearching.value = false
-  }
-}, 250)
-watch(userQuery, (term) => {
-  const trimmed = term.trim()
-  if (trimmed.length < 2) {
-    userSearchSeq++
-    userResults.value = []
-    userSearching.value = false
-    userSearchError.value = null
-    return
-  }
-  void runUserSearch(trimmed)
-})
+// People with an override already are left out of each page; Next reaches the people after them.
+const users = useUserPicker(searchUsers, () => new Set(draft.value.userCaps.map((u) => u.user_id)))
+const visibleUsers = users.items
+watch(userQuery, (term) => users.search(term))
 function addUserCap(hit: UserSearchHit) {
   draft.value.userCaps.push({ user_id: hit.user_id, name: hit.name, max_groups: '' })
   userQuery.value = ''
-  userResults.value = []
 }
 
 function reset() {
@@ -463,9 +431,9 @@ async function save() {
             <div class="relative max-w-md">
               <Input v-model="userQuery" placeholder="Search users to add (min 2 characters)" />
               <div v-if="userQuery.trim().length >= 2" class="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
-                <div v-if="userSearching" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
-                <div v-else-if="userSearchError" class="px-3 py-2 text-xs text-destructive">{{ userSearchError }}</div>
-                <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">No matching users.</div>
+                <div v-if="users.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
+                <div v-else-if="users.error.value" class="px-3 py-2 text-xs text-destructive">{{ users.error.value }}</div>
+                <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">{{ users.excluded.value ? 'Everyone on this page has an override already.' : 'No matching users.' }}</div>
                 <button
                   v-for="hit in visibleUsers"
                   :key="hit.user_id"
@@ -476,6 +444,10 @@ async function save() {
                   <span class="truncate text-foreground">{{ hit.name || shortUserId(hit.user_id) }}</span>
                   <span class="shrink-0 font-mono text-xs text-muted-foreground" :title="hit.user_id">{{ shortUserId(hit.user_id) }}</span>
                 </button>
+                <div v-if="users.hasPrevious.value || users.hasNext.value" class="flex justify-end gap-1 border-t border-border px-2 py-1">
+                  <Button v-if="users.hasPrevious.value" variant="ghost" size="sm" @click="users.previousPage()">Previous</Button>
+                  <Button v-if="users.hasNext.value" variant="ghost" size="sm" @click="users.nextPage()">Next</Button>
+                </div>
               </div>
             </div>
           </div>

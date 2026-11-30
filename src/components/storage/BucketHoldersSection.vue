@@ -2,7 +2,6 @@
 // Who may unlock this bucket, how ready their key copy is, and whether the
 // recovery rule holds. Group admins grant and remove explicit key holders.
 import { computed, ref, toRef, watch } from 'vue'
-import { useDebounceFn } from '@vueuse/core'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -15,6 +14,7 @@ import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useUserPicker } from '@/composables/useUserPicker'
 import {
   listedRecovery,
   recoveryAfter,
@@ -51,33 +51,16 @@ const pendingStale = computed(() => Boolean(pending.value && holders.value?.revi
 const accepted = ref(false)
 
 const query = ref('')
-const results = ref<UserSearchHit[]>([])
 const chosen = ref<UserSearchHit | null>(null)
 // Grant is on its way for the chosen user; the search stays put until it answers.
 const granting = computed(() => busyAction.value === 'grant')
-const searchState = ref<'idle' | 'searching' | 'done' | 'failed'>('idle')
-const searchError = ref<string | null>(null)
-let searches = 0
-const runSearch = useDebounceFn(async (term: string, run: number) => {
-  if (term.length < 2 || run !== searches) return
-  try {
-    const response = await searchUsers(term)
-    if (run !== searches) return
-    results.value = response.users.filter((hit) => !list.value.some((holder) => holder.user_id === hit.user_id))
-    searchState.value = 'done'
-  } catch (cause) {
-    if (run !== searches) return
-    searchError.value = errorMessage(cause)
-    searchState.value = 'failed'
-  }
-}, 250)
+// Key holders already listed are left out of each page; Next reaches the people after them.
+const people = useUserPicker(searchUsers, () => new Set(list.value.map((holder) => holder.user_id)))
+const results = people.items
 watch(query, (term) => {
   if (chosen.value && term === chosen.value.name) return
   chosen.value = null
-  results.value = []
-  searchError.value = null
-  searchState.value = term.trim().length >= 2 ? 'searching' : 'idle'
-  void runSearch(term.trim(), ++searches)
+  people.search(term)
 })
 
 function nameOf(entry: BucketHolderEntry): string {
@@ -195,15 +178,15 @@ function confirmRemoval() {
             <Spinner v-if="granting" label="Granting" class="text-current" /> Grant
           </Button>
           <div
-            v-if="searchState !== 'idle' && !chosen"
+            v-if="people.state.value !== 'idle' && !chosen"
             class="absolute top-10 z-10 w-full rounded-md border border-border bg-popover shadow-md"
             data-search-results
           >
-            <p v-if="searchState === 'searching'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</p>
-            <p v-else-if="searchState === 'failed'" class="px-3 py-2 text-xs text-destructive">
-              The user search failed: {{ searchError }}
+            <p v-if="people.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</p>
+            <p v-else-if="people.state.value === 'failed'" class="px-3 py-2 text-xs text-destructive">
+              The user search failed: {{ people.error.value }}
             </p>
-            <p v-else-if="!results.length" class="px-3 py-2 text-xs text-muted-foreground">No matching users.</p>
+            <p v-else-if="!results.length" class="px-3 py-2 text-xs text-muted-foreground">{{ people.excluded.value ? 'Everyone on this page holds a key already.' : 'No matching users.' }}</p>
             <button
               v-for="hit in results"
               :key="hit.user_id"
@@ -214,6 +197,10 @@ function confirmRemoval() {
               <span class="truncate">{{ hit.name }}</span>
               <span class="font-mono text-xs text-muted-foreground">{{ shortUserId(hit.user_id) }}</span>
             </button>
+            <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border px-2 py-1">
+              <Button v-if="people.hasPrevious.value" variant="ghost" size="sm" @click="people.previousPage()">Previous</Button>
+              <Button v-if="people.hasNext.value" variant="ghost" size="sm" @click="people.nextPage()">Next</Button>
+            </div>
           </div>
         </div>
         <p class="text-xs text-muted-foreground">The new key holder gets a copy at the next unlock.</p>

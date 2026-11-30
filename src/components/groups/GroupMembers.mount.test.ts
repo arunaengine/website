@@ -6,6 +6,9 @@ import { click, compileClientComponent, content, element, flush, moduleDefault, 
 import * as Utils from '@/lib/utils'
 import { searchUsers } from '@/composables/aruna/users'
 
+vi.mock('@vueuse/core', async (original) => ({ ...(await original<object>()), useDebounceFn: (fn: unknown) => fn }))
+const { useUserPicker } = await import('@/composables/useUserPicker')
+
 const search = vi.fn(searchUsers)
 const directory = new Map<string, { user_id: string; name: string; attributes: Record<string, string>; merged_into?: string }>()
 const addGroupMember = vi.fn(async () => undefined)
@@ -33,6 +36,7 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
   '@/lib/utils': Utils,
+  '@/composables/useUserPicker': { useUserPicker },
   '@/composables/useAruna': {
     useAruna: () => ({ searchUsers: search, addGroupMember, removeGroupMember, saving: ref(false), sessionEpoch: ref(1), currentUser: ref({ id: 'owner' }), realm: ref({ id: 'own' }) }),
   },
@@ -83,6 +87,27 @@ describe('group member picker', () => {
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add'))
     expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'invitee', role_ids: ['r1'] })
     expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
+  it('reaches an eligible person behind a full page of members with Next', async () => {
+    const members = Array.from({ length: 20 }, (_, index) => ({ user_id: `m${index}`, name: `Member ${index}`, roles: [{ role_id: 'r1', name: 'user' }] }))
+    search
+      .mockResolvedValueOnce({ users: members.map((member) => ({ user_id: member.user_id, name: member.name })), next_start_after: 'm19' })
+      .mockResolvedValueOnce({ users: [{ user_id: 'new', name: 'Member Newcomer' }], next_start_after: null })
+    const mounted = await mountApp(GroupMembers, {
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true },
+    })
+    await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Member')
+    await flush()
+    expect(content(mounted.root)).toContain('Everyone on this page is a member already.')
+
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Next'))
+    await flush()
+    expect(search).toHaveBeenLastCalledWith('Member', 20, 'm19')
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Member Newcomer')))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add'))
+    expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'new', role_ids: ['r1'] })
     mounted.app.unmount()
   })
 
