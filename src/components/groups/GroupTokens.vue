@@ -5,9 +5,10 @@ import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { KeyRound } from '@lucide/vue'
 import { useUserDirectory } from '@/composables/useUserDirectory'
+import { useRemotePicker } from '@/composables/usePicker'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { listGroupTokens, revokeGroupToken, type GroupToken, type GroupTokenKind } from '@/lib/api'
 import { stateVariant } from '@/lib/stateBadge'
@@ -22,32 +23,28 @@ const KIND_LABELS: Record<GroupTokenKind, string> = {
 }
 
 const { resolveUsers, cachedUser } = useUserDirectory()
-const tokens = ref<GroupToken[] | null>(null)
-const loadError = ref<string | null>(null)
 const target = ref<GroupToken | null>(null)
 const busy = ref(false)
 const revokeError = ref<string | null>(null)
-let generation = 0
-
-async function load() {
-  const current = ++generation
-  const { epoch, client } = refreshContext()
-  const groupId = props.groupId
-  loadError.value = null
-  try {
-    const response = await listGroupTokens(groupId, client)
-    if (current !== generation || epoch !== sessionEpoch.value) return
-    tokens.value = response.tokens
+// The node pages the tokens by cursor and may answer an empty page while more follow, so
+// "no tokens" shows only once no page is left.
+const pages = useRemotePicker<GroupToken>({
+  fetchPage: async (_query, cursor) => {
+    const { client } = refreshContext()
+    const response = await listGroupTokens(props.groupId, client, cursor)
     void resolveUsers(response.tokens.map((token) => token.owner))
-  } catch (err) {
-    if (current === generation && epoch === sessionEpoch.value) loadError.value = errorMessage(err)
-  }
+    return { items: response.tokens, next: response.next_cursor ?? null }
+  },
+  key: (token) => `${token.kind}/${token.id}`,
+})
+const tokens = computed(() => (pages.state.value === 'ready' ? pages.items.value : null))
+const loadError = pages.error
+
+function load() {
+  return pages.search('')
 }
 
-watch([() => props.groupId, () => props.reloadKey, sessionEpoch], () => {
-  tokens.value = null
-  void load()
-}, { immediate: true })
+watch([() => props.groupId, () => props.reloadKey, sessionEpoch], () => void load(), { immediate: true })
 
 function owner(token: GroupToken): string {
   return cachedUser(token.owner)?.name ?? shortUserId(token.owner)
@@ -110,11 +107,16 @@ function statusLabel(token: GroupToken): string {
             </Button>
           </td>
         </tr>
-        <tr v-if="!tokens.length">
+        <tr v-if="!tokens.length && !pages.hasPrevious.value">
           <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">This node holds no tokens for this group.</td>
         </tr>
       </tbody>
     </table>
+    <div v-if="tokens && (pages.hasPrevious.value || pages.hasNext.value)" class="flex items-center justify-end gap-2 border-t border-border px-5 py-2 text-xs text-muted-foreground">
+      <span>Page {{ pages.page.value }}</span>
+      <Button variant="outline" size="sm" :disabled="!pages.hasPrevious.value" @click="pages.previousPage()">Previous</Button>
+      <Button variant="outline" size="sm" :disabled="!pages.hasNext.value" @click="pages.nextPage()">Next</Button>
+    </div>
 
     <ConfirmDialog
       :open="target !== null"

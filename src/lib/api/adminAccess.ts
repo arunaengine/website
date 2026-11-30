@@ -17,6 +17,8 @@ export interface GroupToken {
 
 export interface GroupTokensResponse {
   tokens: GroupToken[]
+  /** Pass back as `cursor` for the next page; a page may be empty while one follows. */
+  next_cursor?: string | null
 }
 
 export interface RevocationResponse {
@@ -48,8 +50,8 @@ export interface GroupStatisticsList {
 
 const groupPath = (groupId: string) => `/access/groups/${encodeURIComponent(groupId)}`
 
-export function listGroupTokens(groupId: string, client: ApiClientOptions = {}): Promise<GroupTokensResponse> {
-  return apiRequest<GroupTokensResponse>(`${groupPath(groupId)}/tokens`, {}, client)
+export function listGroupTokens(groupId: string, client: ApiClientOptions = {}, cursor?: string | null): Promise<GroupTokensResponse> {
+  return apiRequest<GroupTokensResponse>(`${groupPath(groupId)}/tokens`, { query: { cursor: cursor ?? undefined } }, client)
 }
 
 export function revokeGroupToken(

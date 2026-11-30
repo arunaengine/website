@@ -23,8 +23,10 @@ const ConfirmStub = defineComponent({
     : null,
 })
 
+const Picker = await import('@/composables/usePicker')
 const GroupTokens = compileClientComponent(new URL('./GroupTokens.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/composables/usePicker': Picker,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/lib/utils': Utils,
   '@/lib/stateBadge': StateBadge,
@@ -47,13 +49,26 @@ describe('group tokens', () => {
     const mounted = await mountApp(GroupTokens, { props: { groupId: 'g1' } })
     await flush()
     const text = content(mounted.root)
-    expect(listGroupTokens).toHaveBeenCalledWith('g1', {})
+    expect(listGroupTokens).toHaveBeenCalledWith('g1', {}, null)
     expect(text).toContain('Ada')
     expect(text).toContain('S3 key')
     expect(text).toContain('Service account token')
     expect(text).toContain('Revoked')
     const revokes = nodes(mounted.root).filter((node) => node.tag === 'button' && content(node).includes('Revoke'))
     expect(revokes).toHaveLength(1)
+    mounted.app.unmount()
+  })
+
+  it('reads past an empty page that names a cursor and says no tokens only at the end', async () => {
+    listGroupTokens
+      .mockResolvedValueOnce({ tokens: [], next_cursor: 'c1' } as never)
+      .mockResolvedValueOnce({ tokens: [TOKENS[0]!], next_cursor: null } as never)
+    const mounted = await mountApp(GroupTokens, { props: { groupId: 'g1' } })
+    await flush()
+
+    expect(listGroupTokens).toHaveBeenLastCalledWith('g1', {}, 'c1')
+    expect(content(mounted.root)).toContain('Ada')
+    expect(content(mounted.root)).not.toContain('This node holds no tokens for this group.')
     mounted.app.unmount()
   })
 
