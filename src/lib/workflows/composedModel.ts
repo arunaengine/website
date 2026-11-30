@@ -198,7 +198,8 @@ export function fromDocument(document: Json): ReadResult {
   for (const [name, spec] of Object.entries(isJsonObject(document.outputs) ? document.outputs : {})) {
     const from = typeof spec === 'string' ? spec : isJsonObject(spec) ? text(spec.from) : undefined
     const end = from ? splitEnd(from) : null
-    if (!end) problems.push(`output ${name}: ${from ?? 'its source'} is not <step>/<output>`)
+    // An output without a source is not wired yet; the studio names it as such.
+    if (from && !end) problems.push(`output ${name}: ${from} is not <step>/<output>`)
     model.outputs.push({
       id: outputId(name),
       name,
@@ -378,7 +379,8 @@ function stepJson(step: ModelStep, model: ComposedModel): JsonObject {
 }
 
 function outputJson(output: ModelOutput): Json | undefined {
-  if (!output.from) return output.raw ?? undefined
+  // An output not wired yet stays in the text, so the text and the canvas name the same outputs.
+  if (!output.from) return typeof output.raw === 'string' ? output.raw : merged(isJsonObject(output.raw) ? output.raw : null, [['description', output.description || undefined]])
   const from = `${output.from.node}/${output.from.port}`
   if (typeof output.raw === 'string' && !output.description) return from
   return merged(isJsonObject(output.raw) ? output.raw : null, [['from', from], ['description', output.description || undefined]])

@@ -280,6 +280,9 @@ export function useWorkflowStudio(options: StudioOptions) {
   const text = ref(workflowText(model.value))
   const files = ref<SourceFile[]>([])
   const activeFile = ref('')
+  // The file imported code starts from, as stored; empty takes the first file.
+  const entrypoint = ref('')
+  const entryOf = () => entrypoint.value || files.value[0]?.path
   const savedText = ref(text.value)
   const savedFiles = ref('[]')
   const syntaxError = ref<{ line: number; message: string } | null>(null)
@@ -464,6 +467,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     if (next !== 'uwe' && !files.value.length) {
       files.value = [{ path: ENTRYPOINTS[next], content: '' }]
       activeFile.value = ENTRYPOINTS[next]
+      entrypoint.value = ENTRYPOINTS[next]
     }
     serverGraph.value = null
   }
@@ -562,7 +566,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       const client = await nodeClientReady(null, epoch, active.signal)
       const body = editable.value
         ? { language: 'uwe' as const, uwe_yaml: text.value, group_id: options.groupId.value || undefined }
-        : { language: language.value, files: files.value, entrypoint: files.value[0]?.path, group_id: options.groupId.value || undefined }
+        : { language: language.value, files: files.value, entrypoint: entryOf(), group_id: options.groupId.value || undefined }
       const answer = await validateWorkflow(body, client, active.signal)
       if (id !== validateGeneration || epoch !== sessionEpoch.value) return
       serverCheck.value = answer.check
@@ -610,6 +614,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     files.value = []
     savedFiles.value = '[]'
     activeFile.value = ''
+    entrypoint.value = ''
     past.value = []
     future.value = []
     syntaxError.value = null
@@ -679,6 +684,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       files.value = stored.files.map(({ path, content, encoding }) => ({ path, content, encoding }))
       savedFiles.value = JSON.stringify(files.value)
       activeFile.value = stored.entrypoint
+      entrypoint.value = stored.entrypoint
     } }
   }
 
@@ -782,10 +788,17 @@ export function useWorkflowStudio(options: StudioOptions) {
         reset(parsed.model, workflowText(blankModel('workflow')), {}, blankPlan())
         text.value = workflowText(parsed.model)
         problems.value = parsed.problems
+        language.value = 'uwe'
+      } else {
+        // Imported code is copied with every stored file and its entrypoint, in its own language.
+        const stored = await getVersionFiles(sourceId, versionRead.version, client)
+        if (!current()) return
+        language.value = summary?.language ?? 'uwe'
+        files.value = stored.files.map(({ path, content, encoding }) => ({ path, content, encoding }))
+        activeFile.value = stored.entrypoint
+        entrypoint.value = stored.entrypoint
       }
     }
-    // The node answers no file contents of imported code, so such a copy starts without tools.
-    language.value = 'uwe'
     plan.value = outer
     placeNew(model.value, outer)
     copiedFrom.value = found?.name ?? summary?.name ?? ''
@@ -818,7 +831,7 @@ export function useWorkflowStudio(options: StudioOptions) {
   function source() {
     return editable.value
       ? { uwe_yaml: text.value }
-      : { upload: { files: files.value, entrypoint: files.value[0]?.path ?? ENTRYPOINTS[language.value] } }
+      : { upload: { files: files.value, entrypoint: entryOf() ?? ENTRYPOINTS[language.value] } }
   }
 
   function settleSaved(sentText: string, sentFiles: string, version: string | null) {
@@ -980,9 +993,9 @@ export function useWorkflowStudio(options: StudioOptions) {
           found.push({ key: `node:${node.id}:${index}`, severity: finding.fit === 'does_not_fit' ? 'error' : 'warning', message: `${node.id}: ${finding.reason}`, node: node.id, source: 'check' })
         })
       }
-      // The text keeps no output without a source, so saving would leave it out.
+      // The node refuses an output without a source, so it is wired before a save.
       for (const output of model.value.outputs) {
-        if (!output.from) found.push({ key: `output:${output.id}`, severity: 'warning', message: `Output ${output.name} is not wired to a step. Saving leaves it out.`, node: output.id, source: 'check' })
+        if (!output.from) found.push({ key: `output:${output.id}`, severity: 'error', message: `Output ${output.name} is not wired to a step. Wire it or remove it before you save.`, node: output.id, source: 'check' })
       }
       for (const [edge, result] of check.value.edges) {
         result.findings.forEach((finding, index) => {

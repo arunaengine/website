@@ -59,6 +59,8 @@ const { isDark } = useTheme()
 const host = useTemplateRef<HTMLDivElement>('host')
 const view = shallowRef<EditorView | null>(null)
 const states = new Map<string, EditorState>()
+// True while content from outside replaces the document.
+let syncing = false
 const highlightConf = new Compartment()
 const editableConf = new Compartment()
 const marksConf = new Compartment()
@@ -151,7 +153,7 @@ function stateFor(file: SourceFile): EditorState {
       editableConf.of(EditorView.editable.of(!props.readOnly)),
       theme,
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) emit('update:content', file.path, update.state.doc.toString())
+        if (update.docChanged && !syncing) emit('update:content', file.path, update.state.doc.toString())
       }),
     ],
   })
@@ -176,7 +178,13 @@ function sync() {
   const file = activeFile.value
   if (!editor || !file) return
   if (editor.state.doc.toString() !== file.content) {
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: file.content } })
+    // The new content came from outside, so it is not sent back as an edit.
+    syncing = true
+    try {
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: file.content } })
+    } finally {
+      syncing = false
+    }
   }
   editor.dispatch({
     effects: [

@@ -254,7 +254,7 @@ const title = computed(() => {
 </script>
 
 <template>
-  <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+  <DetailDialog :open="open" :fit="!step" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <DialogTitle class="font-sans tracking-normal truncate text-base font-semibold text-foreground">{{ title }}</DialogTitle>
       <DialogDescription v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
@@ -394,7 +394,7 @@ const title = computed(() => {
       </Tabs>
     </div>
 
-    <div v-else-if="input && inputDraft" class="grid max-w-2xl gap-3 sm:grid-cols-2">
+    <div v-else-if="input && inputDraft" class="grid gap-3 sm:grid-cols-2">
       <label class="space-y-1 text-xs font-medium text-foreground">
         Name<Input v-model="inputName" aria-label="Name" @update:model-value="inputNameError = null" />
         <span v-if="inputNameError" class="block font-normal text-destructive" data-field-problem>{{ inputNameError }}</span>
@@ -433,7 +433,7 @@ const title = computed(() => {
       <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
     </div>
 
-    <div v-else-if="output" class="max-w-2xl space-y-3">
+    <div v-else-if="output" class="space-y-3">
       <p class="text-xs text-muted-foreground">
         <template v-if="output.from">Publishes <span class="font-mono text-foreground">{{ output.from.node }}/{{ output.from.port }}</span>.</template>
         <template v-else>Wire a step output into this output.</template>

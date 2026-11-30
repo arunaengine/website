@@ -305,6 +305,33 @@ describe('workflow studio', () => {
     expect(text(root)).toContain('This wire would make a cycle.')
   })
 
+  it('adds an output to the canvas, and a wire refusal goes once the tools change', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('align', 'cwl'))
+    await flush()
+    canvas.emit?.('connect', { node: 'align', port: 'out' }, { node: 'gone', port: 'reads' })
+    await flush()
+    expect(text(root)).toContain('That node is gone.')
+
+    await click(button(root, 'Add output'))
+    await flush()
+    expect(canvasNodes().map((node) => node.id)).toContain('output:output')
+    expect(canvas.props?.focus).toBe('output:output')
+    expect(text(root)).not.toContain('That node is gone.')
+  })
+
+  it('says why Save version is off while there are changes to save', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('align', 'cwl'))
+    await flush()
+    expect(nodes(root).some((node) => node.props['data-save-blocked'] !== undefined)).toBe(false)
+
+    const group = nodes(root).find((node) => node.props['aria-label'] === 'Group')!
+    ;(group.props['onUpdate:modelValue'] as (value: string) => void)('')
+    await flush()
+    expect(text(root)).toContain('Choose a group to save this workflow.')
+  })
+
   it('configures a step in the centered modal, never a side sheet', async () => {
     const { root } = await mountStudio()
     palette.emit?.('add', tool('fastqc', 'nextflow'))

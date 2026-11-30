@@ -236,6 +236,9 @@ const REFUSALS = {
   'input to output': 'A workflow output publishes a step output, not a workflow input.',
 } as const
 
+// A notice about one wire ends with the next change of the tools, so a refusal never stays behind.
+watch(() => studio.model.value, () => (wireNotice.value = null), { flush: 'sync' })
+
 function connectPorts(from: End, to: End) {
   const refused = studio.connectPorts(from, to)
   if (refused) {
@@ -414,7 +417,9 @@ function addInput() {
 }
 
 function addOutput() {
-  studio.addOutput(newPortName('output', studio.model.value.outputs.map((output) => output.name)))
+  const name = newPortName('output', studio.model.value.outputs.map((output) => output.name))
+  studio.addOutput(name)
+  focus.value = studio.model.value.outputs.find((output) => output.name === name)?.id ?? null
 }
 
 // ── Code ─────────────────────────────────────────────────────────────────────
@@ -464,6 +469,13 @@ const nameOpen = ref(false)
 const planChecks = computed(() => (showOuter.value ? planProblems(plan.value, studio.hasTools.value) : []))
 const featureOff = computed(() => automationsFeature.value === 'off')
 const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error'))
+// Why Save version is off while there are changes to save; a failed save itself never turns it off.
+const saveBlock = computed(() => {
+  if (!canWrite.value || removed.value || studio.saving.value || !studio.dirty.value) return null
+  if (isNew.value && !groupId.value) return 'Choose a group to save this workflow.'
+  if (studio.startsItself.value && featureOff.value) return 'This group does not allow workflows that start by themselves, so this cannot be saved.'
+  return blocked.value ? 'Fix the errors in the list below to save.' : null
+})
 
 // The name is asked last, on the first save of a new workflow.
 function save() {
@@ -742,6 +754,7 @@ const runTarget = computed(() => {
           </Button>
         </Notice>
         <Notice v-else-if="saveNote && !studio.dirty.value" tone="success">{{ saveNote }}</Notice>
+        <Notice v-if="saveBlock" tone="warning" data-save-blocked>{{ saveBlock }}</Notice>
         <Notice v-if="wireNotice" :tone="wireNotice.tone" data-wire-notice>{{ wireNotice.text }}</Notice>
         <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">This code lives in its source. Import a new version to change it.</Notice>
 

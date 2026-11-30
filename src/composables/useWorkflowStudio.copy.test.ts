@@ -3,7 +3,10 @@ import { effectScope, nextTick, ref } from 'vue'
 import type { Automation, AutomationSpec } from '@/lib/api/automations'
 
 const asked: Array<string | null> = []
-const api = vi.hoisted(() => ({ getAutomation: vi.fn(), createAutomation: vi.fn(), getWorkflow: vi.fn(), listEdamFormats: vi.fn() }))
+const api = vi.hoisted(() => ({
+  getAutomation: vi.fn(), createAutomation: vi.fn(), getWorkflow: vi.fn(), listEdamFormats: vi.fn(),
+  getWorkflowVersion: vi.fn(), getVersionFiles: vi.fn(), createWorkflow: vi.fn(), validateWorkflow: vi.fn(),
+}))
 
 vi.mock('@/composables/aruna/state', () => ({
   nodeClientReady: async (node: string | null) => {
@@ -15,7 +18,15 @@ vi.mock('@/composables/useAruna', () => ({
   useAruna: () => ({ sessionEpoch: ref(1), userInfo: ref({ user: { user_id: 'jonas' } }), realmInfo: ref({ nodes: [] }) }),
 }))
 vi.mock('@/lib/api/automations', async (actual) => ({ ...(await actual<object>()), getAutomation: api.getAutomation, createAutomation: api.createAutomation }))
-vi.mock('@/lib/api/workflows', async (actual) => ({ ...(await actual<object>()), getWorkflow: api.getWorkflow, listEdamFormats: api.listEdamFormats }))
+vi.mock('@/lib/api/workflows', async (actual) => ({
+  ...(await actual<object>()),
+  getWorkflow: api.getWorkflow,
+  listEdamFormats: api.listEdamFormats,
+  getWorkflowVersion: api.getWorkflowVersion,
+  getVersionFiles: api.getVersionFiles,
+  createWorkflow: api.createWorkflow,
+  validateWorkflow: api.validateWorkflow,
+}))
 
 const { NODE_WIDTH, useWorkflowStudio } = await import('./useWorkflowStudio')
 const { addStep, renameInput, renameStep } = await import('@/lib/workflows/composedModel')
@@ -81,6 +92,52 @@ describe('a copy of a workflow with triggers and steps only', () => {
     expect(body).toMatchObject({ group_id: 'plant', name: 'Copy of Share checked reads' })
     expect(body).not.toHaveProperty('automation_id')
     expect(client.baseUrl).toBe('https://n3.test/api/v1')
+  })
+})
+
+describe('a copy of imported code', () => {
+  beforeEach(() => {
+    for (const call of Object.values(api)) call.mockReset()
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    api.getWorkflow.mockResolvedValue({ workflow_id: 'rnaseq', group_id: 'plant', name: 'RNA-seq', language: 'nextflow', latest_version: '2' })
+    api.getWorkflowVersion.mockResolvedValue({ version: '2', uwe_yaml: null })
+    api.getVersionFiles.mockResolvedValue({ entrypoint: 'main.nf', files: [{ path: 'nextflow.config', content: 'params {}' }, { path: 'main.nf', content: 'workflow {}' }] })
+    api.createWorkflow.mockResolvedValue({ workflow_id: 'copy', version: '1' })
+    api.validateWorkflow.mockResolvedValue({ check: { ok: true, diagnostics: [] } })
+  })
+
+  it('keeps every stored file and saves with the declared entrypoint', async () => {
+    const scope = effectScope()
+    const studio = scope.run(() => useWorkflowStudio({ workflowId: () => null, groupId: ref('plant'), copyOf: () => 'rnaseq' }))!
+    await flush()
+
+    expect(studio.loadState.value).toBe('ready')
+    expect(studio.language.value).toBe('nextflow')
+    expect(studio.files.value.map((file) => file.path)).toEqual(['nextflow.config', 'main.nf'])
+    expect(studio.activeFile.value).toBe('main.nf')
+    await studio.validate()
+    expect(api.validateWorkflow.mock.calls[0]![0]).toMatchObject({ language: 'nextflow', entrypoint: 'main.nf' })
+    studio.name.value = 'Copy of RNA-seq'
+    await studio.save()
+    expect(api.createWorkflow.mock.calls[0]![0]).toMatchObject({ language: 'nextflow', upload: { entrypoint: 'main.nf' } })
+    expect(api.createWorkflow.mock.calls[0]![0].upload.files).toHaveLength(2)
+    scope.stop()
+  })
+})
+
+describe('an output added on the canvas', () => {
+  it('is in the text at once and stays when the text is read again', async () => {
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    const studio = useWorkflowStudio({ workflowId: () => null, groupId: ref('plant') })
+    await flush()
+    studio.addOutput('output')
+    expect(studio.text.value).toContain('output: {}')
+    // The code editor sends the text back; the output and its place stay.
+    studio.setText(studio.text.value)
+    expect(studio.model.value.outputs.map((output) => output.id)).toEqual(['output:output'])
+    expect(studio.positions.value['output:output']).toBeDefined()
+    expect(studio.problems.value).toEqual([])
+    expect(studio.diagnostics.value.find((entry) => entry.node === 'output:output')).toMatchObject({ severity: 'error' })
   })
 })
 

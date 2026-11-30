@@ -192,6 +192,18 @@ describe('composed model editing', () => {
     expect(check.graph.nodes.get('b')?.scatter).toBe(true)
   })
 
+  it('keeps an output that is not wired yet in the text, with its description', () => {
+    const model = addOutput(blankModel(), 'report')
+    const described = { ...model, outputs: model.outputs.map((output) => ({ ...output, description: 'The summary' })) }
+    expect(toDocument(model).outputs).toEqual({ report: {} })
+    expect(toDocument(described).outputs).toEqual({ report: { description: 'The summary' } })
+
+    const read = readWorkflowText(workflowText(described))
+    expect(read.problems).toEqual([])
+    expect(read.model.outputs).toMatchObject([{ id: 'output:report', name: 'report', from: null, description: 'The summary' }])
+    expect(readWorkflowText('uwe_version: "1"\nname: w\nsteps: {}\noutputs:\n  report: nowhere\n').problems).toEqual(['output report: nowhere is not <step>/<output>'])
+  })
+
   it('replaces the wire into a port that already has one', () => {
     let model = addStep(addStep(addStep(blankModel(), card('a', 'cwl')).model, card('b', 'cwl')).model, card('c', 'cwl')).model
     for (const from of ['a', 'b']) {
