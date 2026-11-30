@@ -364,6 +364,17 @@ export async function listTables(bucket: string, namespace: string, client: ApiC
   return (identifiers as { name: string }[]).map((identifier) => identifier.name)
 }
 
+/** Drops a table; the node retires its files, so a release keeps what it pins. */
+export async function dropTable(bucket: string, namespace: string, table: string, client: ApiClientOptions): Promise<void> {
+  const path = `/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}/tables/${encodeURIComponent(table)}`
+  await catalogRequest<void>(path, { method: 'DELETE' }, client)
+}
+
+/** Drops an empty namespace; the catalog refuses one that holds a table. */
+export async function dropNamespace(bucket: string, namespace: string, client: ApiClientOptions): Promise<void> {
+  await catalogRequest<void>(`/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}`, { method: 'DELETE' }, client)
+}
+
 /** The table's current metadata: schemas, snapshots with their summaries, and refs. */
 export async function loadTable(bucket: string, namespace: string, table: string, client: ApiClientOptions, signal?: AbortSignal): Promise<LoadedTable> {
   const path = `/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}/tables/${encodeURIComponent(table)}`

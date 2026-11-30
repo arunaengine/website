@@ -4,6 +4,7 @@
 // create and change tables through the catalog, which Connect explains.
 import { computed, ref, toRef, watch, type Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -24,9 +25,12 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { SqlSeed } from '@/composables/useSqlQuery'
 import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
+import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { dropNamespace, dropTable } from '@/lib/api/tables'
+import { failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
-import { Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag } from '@lucide/vue'
+import { Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -74,6 +78,7 @@ const nameOf = (table: TableRef) => `${table.namespace}.${table.table}`
 watch(() => [props.bucket, props.nodeId, props.groupId], () => {
   catalogOpen.value = detailsOpen.value = actionOpen.value = queryOpen.value = false
   target.value = null
+  dropping.value = null
   seed.value = null
 })
 
@@ -92,6 +97,42 @@ function openAction(table: TableRef, kind: TableActionKind) {
   target.value = table
   actionKind.value = kind
   actionOpen.value = true
+}
+
+// Dropping a table or an empty namespace, sent once to the bucket's node after a confirmation.
+const canDropTable = (table: TableRef) => s3.canWrite(props.bucket, `_tables/${table.namespace}/${table.table}`, props.nodeId)
+const canDropNamespace = (name: string) => s3.canWrite(props.bucket, `_tables/${name}`, props.nodeId)
+const dropping = ref<{ kind: 'table'; table: TableRef } | { kind: 'namespace'; name: string } | null>(null)
+const dropBusy = ref(false)
+const dropError = ref<string | null>(null)
+const dropTitle = computed(() => (dropping.value?.kind === 'table' ? `Drop table ${nameOf(dropping.value.table)}` : `Drop namespace ${dropping.value?.name ?? ''}`))
+const dropText = computed(() => (dropping.value?.kind === 'table'
+  ? 'The table leaves the catalog. Its files are kept until the grace period ends; a release keeps the files it pins.'
+  : 'The empty namespace leaves the catalog. The node refuses it while it holds a table.'))
+function askDrop(next: NonNullable<typeof dropping.value>) {
+  dropError.value = null
+  dropping.value = next
+}
+async function confirmDrop() {
+  const asked = dropping.value
+  if (!asked || dropBusy.value) return
+  const scope = `${props.bucket}|${props.nodeId ?? ''}|${sessionEpoch.value}`
+  const current = () => dropping.value === asked && scope === `${props.bucket}|${props.nodeId ?? ''}|${sessionEpoch.value}`
+  dropBusy.value = true
+  dropError.value = null
+  try {
+    const client = await nodeClientReady(props.nodeId)
+    if (!current()) return
+    if (asked.kind === 'table') await dropTable(props.bucket, asked.table.namespace, asked.table.table, client)
+    else await dropNamespace(props.bucket, asked.name, client)
+    if (!current()) return
+    dropping.value = null
+    void explorer.reload()
+  } catch (cause) {
+    if (current()) dropError.value = failureText(cause)
+  } finally {
+    dropBusy.value = false
+  }
 }
 </script>
 
@@ -142,19 +183,36 @@ function openAction(table: TableRef, kind: TableActionKind) {
                 >
                   <component :is="action.icon" class="h-4 w-4" /> {{ action.label }}
                 </DropdownMenuItem>
+                <DropdownMenuItem v-if="canDropTable(table)" class="text-destructive focus:text-destructive" @click="askDrop({ kind: 'table', table })">
+                  <Trash2 class="h-4 w-4" /> Drop table
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </li>
         </ul>
         <ListPager v-if="tables.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="tables.length" :partial="partial" class="border-t border-border" />
       </div>
-      <p v-if="emptyNamespaces.length" class="mt-3 text-xs text-muted-foreground">
-        Namespaces without tables: <span class="font-mono">{{ emptyNamespaces.join(', ') }}</span>
-      </p>
+      <div v-if="emptyNamespaces.length" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span>Namespaces without tables:</span>
+        <span v-for="name in emptyNamespaces" :key="name" class="inline-flex items-center gap-1">
+          <span class="font-mono text-foreground">{{ name }}</span>
+          <Button v-if="canDropNamespace(name)" variant="ghost" size="sm" class="h-7 px-2 text-destructive" :aria-label="`Drop namespace ${name}`" @click="askDrop({ kind: 'namespace', name })">Drop</Button>
+        </span>
+      </div>
       <Notice v-if="unread.length" tone="warning" class="mt-3" title="Some namespaces could not be read, so tables may be missing." :lines="unread" />
     </template>
   </section>
 
+  <ConfirmDialog
+    :open="Boolean(dropping)"
+    :title="dropTitle"
+    :description="dropText"
+    confirm-label="Drop"
+    :busy="dropBusy"
+    :error="dropError"
+    @update:open="(open: boolean) => { if (!open && !dropBusy) dropping = null }"
+    @confirm="confirmDrop"
+  />
   <CatalogDialog v-model:open="catalogOpen" :bucket="bucket" :node-id="nodeId" />
   <SqlQueryDialog v-model:open="queryOpen" :bucket="bucket" :node-id="nodeId" :group-id="groupId" table-bucket :tables="tables" :seed="seed" />
   <TableDetailsDialog v-model:open="detailsOpen" :bucket="bucket" :node-id="nodeId" :target="target" />
