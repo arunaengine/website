@@ -187,6 +187,19 @@ describe('table maintenance steps', () => {
     expect(runTableAction).not.toHaveBeenCalled()
   })
 
+  it.each(['ingest', 'compact', 'release', 'collect'])('stays open for %s when it opens on a table in the same click', async (kind) => {
+    const open = ref(false)
+    const table = ref<typeof target | null>(null)
+    const { root } = await mountApp(defineComponent(() => () =>
+      h(Dialog, { open: open.value, kind, bucket: 'lake', nodeId: 'node-2', groupId: 'g1', target: table.value, 'onUpdate:open': (value: boolean) => (open.value = value) })))
+    table.value = target
+    open.value = true
+    await flush()
+
+    expect(open.value).toBe(true)
+    expect(content(root)).toContain(kind === 'ingest' ? 'Ingest files' : kind === 'compact' ? 'Compact the table' : kind === 'release' ? 'Publish a release' : 'Collect unreferenced files')
+  })
+
   it('offers no job step without an ordinary bucket of the group on the node', async () => {
     bucketNames.value = []
     const { root, submit } = await mount('compact')

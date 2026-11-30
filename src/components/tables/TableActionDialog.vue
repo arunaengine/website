@@ -152,10 +152,11 @@ async function submit() {
   }
 }
 
-// Another account closes it too.
-watch(() => [scopeKey(), sessionEpoch.value], () => {
+// Another table or account closes an open dialog, but opening it on a table changes no scope.
+watch([scopeKey, () => sessionEpoch.value, () => props.open], ([scope, epoch, open], [oldScope, oldEpoch, wasOpen]) => {
+  if (scope === oldScope && epoch === oldEpoch) return
   generation++
-  if (props.open) emit('update:open', false)
+  if (open && wasOpen) emit('update:open', false)
 })
 
 watch(() => props.open, (open) => {
