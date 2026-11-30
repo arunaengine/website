@@ -14,6 +14,7 @@ import type {
   BulkRunRequest,
   BulkRunResponse,
   CoverageQuery,
+  CoverageCountResponse,
   CoverageResponse,
   CreatePolicyRequest,
   DiagnosticsQuery,
@@ -238,6 +239,14 @@ async function getPlacementCoverage(
   return response
 }
 
+function coverageCount(bucket: string, method: 'GET' | 'POST', nodeId?: string | null): Promise<CoverageCountResponse> {
+  return request<CoverageCountResponse>(
+    `/data/buckets/${encodeURIComponent(bucket)}/placement/coverage/count`,
+    { method },
+    nodeId,
+  )
+}
+
 async function getPlacementDiagnostics(query: DiagnosticsQuery = {}): Promise<DiagnosticsResponse> {
   return request<DiagnosticsResponse>('/data/placement/diagnostics', {
     query: { cursor: query.cursor, limit: query.limit },
@@ -287,6 +296,8 @@ export function usePlacementPolicies() {
     mintObjectPlacement,
     runBucketPlacement,
     getPlacementCoverage,
+    getCoverageCount: (bucket: string, nodeId?: string | null) => coverageCount(bucket, 'GET', nodeId),
+    startCoverageCount: (bucket: string, nodeId?: string | null) => coverageCount(bucket, 'POST', nodeId),
     getPlacementDiagnostics,
     resolvePlacementQuarantine,
   }

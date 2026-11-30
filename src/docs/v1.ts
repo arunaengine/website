@@ -354,7 +354,7 @@ export const docsTopics: DocsTopic[] = [
           'Several policies on one bucket combine by intersection: a copy has to be allowed by all of them. A copy also inherits the rules of the version it came from and never drops them, so the set only ever tightens.',
           'Attaching a policy governs the files written afterwards. "Apply to existing files" attaches the same rules to the files that were already there; it attaches rules and copies nothing.',
           'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.',
-          'The coverage figures count files that carry the rules on the node you asked. That is not proof that every copy of them sits in an allowed place.',
+          'The coverage figures count, once over the whole bucket, the files that carry the rules, and are saved until you count again. That is not proof that every copy of them sits in an allowed place.',
         ],
       },
       {

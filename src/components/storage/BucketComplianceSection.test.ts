@@ -1,13 +1,14 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Api from '@/lib/api'
 import * as PlacementPolicies from '@/lib/placementPolicies'
-import type { CoverageResponse } from '@/lib/placementPolicies'
+import type { CoverageCountResponse } from '@/lib/placementPolicies'
 import * as Utils from '@/lib/utils'
 import { compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
-const getPlacementCoverage = vi.fn()
+const getCoverageCount = vi.fn()
+const startCoverageCount = vi.fn()
 const Slot = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
 const Labelled = defineComponent({
   props: { label: String, value: String },
@@ -26,20 +27,18 @@ const Section = compileClientComponent(new URL('./BucketComplianceSection.vue', 
   '@/components/ui/Skeleton.vue': moduleDefault(Slot),
   '@/components/ui/Spinner.vue': moduleDefault(Slot),
   '@/components/ui/StatCard.vue': moduleDefault(Labelled),
-  '@/components/placement/CoverageReport.vue': moduleDefault(Slot),
   '@/composables/usePlacementPolicies': {
-    usePlacementPolicies: () => ({ getPlacementCoverage, runBucketPlacement: vi.fn() }),
+    usePlacementPolicies: () => ({ getCoverageCount, startCoverageCount, runBucketPlacement: vi.fn() }),
   },
   '@/lib/api': Api,
   '@/lib/placementPolicies': PlacementPolicies,
   '@/lib/utils': Utils,
 })
 
-function report(extra: Partial<CoverageResponse> = {}): CoverageResponse {
+function counted(extra: Partial<CoverageCountResponse> = {}): CoverageCountResponse {
   return {
-    bucket: 'bakrep', scope: 'current', generation: 2, target_policies: [], observed: 18, deleted: 0, gaps: [],
-    registered: 18, quarantined: 0, absent: 0, reference_only: 0, complete: true,
-    limits: ['responder_local', 'historical_excluded'], ...extra,
+    bucket: 'bakrep', status: 'finished', observed: 45_000_000, deleted: 2, gaps: 8, registered: 0, quarantined: 0,
+    absent: 0, reference_only: 44_999_998, started_at_ms: 1, finished_at_ms: 2, rules_changed: false, ...extra,
   }
 }
 
@@ -52,21 +51,36 @@ async function text(nodeId: string | null = null) {
 }
 
 describe('bucket compliance section', () => {
-  it('says the counts are this node\'s for a bucket on one node', async () => {
-    getPlacementCoverage.mockResolvedValue(report())
-    const shown = await text()
-    expect(shown).toContain('Coverage on this node')
-    expect(shown).toContain('Files this node listed 18')
+  beforeEach(() => {
+    getCoverageCount.mockReset()
+    startCoverageCount.mockReset()
   })
 
-  it('shows the joined coverage of a bucket on several nodes and names a node that did not report', async () => {
-    getPlacementCoverage.mockResolvedValue(
-      report({ limits: ['historical_excluded', 'bounded_page'], complete: false, cursor: 'c1', unreached: ['node-3'] }),
-    )
+  it('shows the saved count of the whole bucket', async () => {
+    getCoverageCount.mockResolvedValue(counted())
     const shown = await text('node-2')
-    expect(getPlacementCoverage).toHaveBeenLastCalledWith('bakrep', expect.anything(), 'node-2')
+    expect(getCoverageCount).toHaveBeenLastCalledWith('bakrep', 'node-2')
+    expect(startCoverageCount).not.toHaveBeenCalled()
     expect(shown).toContain('Coverage of the bucket')
-    expect(shown).toContain('Files listed 18')
-    expect(shown).toContain('A node that writes part of this bucket did not report')
+    expect(shown).toContain(`Files counted ${Utils.formatNumber(45_000_000)}`)
+    expect(shown).toContain(`Files carrying the rules ${Utils.formatNumber(44_999_990)}`)
+    expect(shown).toContain('Count again')
+  })
+
+  it('starts the first count of a bucket never counted and shows it running', async () => {
+    getCoverageCount.mockResolvedValue(counted({ status: 'missing', observed: 0, finished_at_ms: undefined }))
+    startCoverageCount.mockResolvedValue(counted({ status: 'counting', observed: 512, finished_at_ms: undefined }))
+    const shown = await text()
+    expect(startCoverageCount).toHaveBeenCalledOnce()
+    expect(shown).toContain('Counting, numbers so far')
+    expect(shown).toContain('Files counted 512')
+    expect(shown).not.toContain('Count again')
+  })
+
+  it('says when the rules changed and a node did not answer', async () => {
+    getCoverageCount.mockResolvedValue(counted({ rules_changed: true, unreached: ['node-3'] }))
+    const shown = await text()
+    expect(shown).toContain('The bucket rules changed after this count.')
+    expect(shown).toContain('A node that writes part of this bucket did not answer')
   })
 })

@@ -177,6 +177,27 @@ export interface CoverageResponse {
   unreached?: string[]
 }
 
+/** The saved count of a whole bucket's current versions against its rules. */
+export interface CoverageCountResponse {
+  bucket: string
+  /** `missing` before the first count; the numbers are partial while `counting`. */
+  status: 'missing' | 'counting' | 'finished'
+  observed: number
+  deleted: number
+  /** Current versions that carry none or only some of the rules. */
+  gaps: number
+  registered: number
+  quarantined: number
+  absent: number
+  reference_only: number
+  started_at_ms?: number
+  finished_at_ms?: number
+  /** The bucket rules changed after the count. */
+  rules_changed: boolean
+  /** Nodes that write part of the bucket and did not answer; their objects are missing. */
+  unreached?: string[]
+}
+
 export interface DiagnosticsQuery {
   cursor?: string
   limit?: number
