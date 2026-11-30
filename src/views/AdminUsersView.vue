@@ -380,7 +380,7 @@ const sharedGroups = computed(() => {
           <template #icon><Users class="h-8 w-8" /></template>
         </EmptyState>
 
-        <div v-else class="overflow-x-auto">
+        <div v-else class="relative overflow-x-auto">
           <table class="data-table">
             <caption class="sr-only">Realm users</caption>
             <thead>
