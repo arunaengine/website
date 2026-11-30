@@ -128,6 +128,29 @@ describe('connector entries browser', () => {
     expect(added[0].files.map((entry) => entry.name)).toEqual(['reads.fastq'])
   })
 
+  it('reaches the entry after the first 500 with Next and keeps ticks across pages', async () => {
+    const first = Array.from({ length: 500 }, (_, index) => file(`r${index}.fastq`))
+    listConnectorEntries.mockReset()
+      .mockResolvedValueOnce({ entries: first, truncated: true, next_cursor: 'c500' })
+      .mockResolvedValueOnce({ entries: [file('r500.fastq')], truncated: false, next_cursor: null })
+    const added: Array<{ files: ConnectorEntry[] }> = []
+    const { root } = await mountApp(browser, {
+      props: { groupId: 'g-1', connectorId: 'c-1', selectable: true, onAdd: (selection: { files: ConnectorEntry[] }) => added.push(selection) },
+    })
+    await flush()
+    const tick = (name: string) => (element(root, (node) => node.tag === 'input' && node.props['aria-label'] === `Select ${name}`).props.onChange as (event: unknown) => void)({ target: { checked: true } })
+    tick('r0.fastq')
+    await flush()
+
+    await click(button(root, 'Next'))
+    await flush()
+    expect(listConnectorEntries).toHaveBeenLastCalledWith('g-1', 'c-1', undefined, 500, 'c500')
+    tick('r500.fastq')
+    await flush()
+    await click(element(root, (node) => node.tag === 'button' && content(node).trim().startsWith('Add')))
+    expect(added[0]!.files.map((entry) => entry.name)).toEqual(['r0.fastq', 'r500.fastq'])
+  })
+
   it('clears the filter when the folder changes', async () => {
     const { root } = await render([
       { name: 'runs', path: 'runs', kind: 'dir' },

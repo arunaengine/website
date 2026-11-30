@@ -85,10 +85,11 @@ export async function listConnectorEntries(
   connectorId: string,
   path?: string,
   limit?: number,
+  cursor?: string,
 ): Promise<ConnectorEntriesResponse> {
   return request<ConnectorEntriesResponse>(
     `/data/groups/${groupId}/connectors/${encodeURIComponent(connectorId)}/entries`,
-    { query: { path: path || undefined, limit } },
+    { query: { path: path || undefined, limit, cursor } },
   )
 }
 

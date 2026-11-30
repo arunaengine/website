@@ -54,4 +54,6 @@ export interface ConnectorEntry {
 export interface ConnectorEntriesResponse {
   entries: ConnectorEntry[]
   truncated: boolean
+  /** Pass back as `cursor` for the entries after this page. */
+  next_cursor?: string | null
 }

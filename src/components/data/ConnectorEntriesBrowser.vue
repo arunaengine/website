@@ -45,7 +45,19 @@ const error = ref<string | null>(null)
 const unsupported = ref(false)
 const gatewayError = ref<string | null>(null)
 const selected = ref<Map<string, ConnectorEntry>>(new Map())
+// The cursor that opened each page of the folder; the first page has none. Ticks stay by path.
+const cursors = ref<(string | undefined)[]>([undefined])
+const pageAt = ref(0)
+const nextCursor = ref<string | null>(null)
 let seq = 0
+
+function goTo(at: number, chain: (string | undefined)[]) {
+  cursors.value = chain
+  pageAt.value = at
+  void load()
+}
+const nextPage = () => nextCursor.value && goTo(pageAt.value + 1, [...cursors.value.slice(0, pageAt.value + 1), nextCursor.value])
+const previousPage = () => pageAt.value > 0 && goTo(pageAt.value - 1, cursors.value)
 
 async function load() {
   if (!props.groupId || !props.connectorId) return
@@ -54,15 +66,17 @@ async function load() {
   error.value = null
   gatewayError.value = null
   try {
-    const response = await listConnectorEntries(props.groupId, props.connectorId, path.value || undefined, 500)
+    const response = await listConnectorEntries(props.groupId, props.connectorId, path.value || undefined, 500, cursors.value[pageAt.value])
     if (mySeq !== seq) return
     entries.value = response.entries
     truncated.value = response.truncated
+    nextCursor.value = response.next_cursor ?? null
     unsupported.value = false
   } catch (err) {
     if (mySeq !== seq) return
     entries.value = []
     truncated.value = false
+    nextCursor.value = null
     if (isUnsupportedEndpoint(err)) {
       unsupported.value = true
       emit('unsupported')
@@ -86,12 +100,16 @@ watch(
     path.value = ''
     filter.value = ''
     selected.value = new Map()
+    cursors.value = [undefined]
+    pageAt.value = 0
     void load()
   },
   { immediate: true },
 )
 watch(path, () => {
   filter.value = ''
+  cursors.value = [undefined]
+  pageAt.value = 0
   void load()
 })
 
@@ -247,8 +265,12 @@ defineExpose({ reload: load })
             </tbody>
           </table>
         </div>
-        <div v-if="truncated" class="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
-          Listing truncated, open a folder to narrow it down.
+        <div v-if="pageAt > 0 || nextCursor || truncated" class="flex items-center justify-between gap-2 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+          <span>{{ nextCursor || pageAt > 0 ? `Page ${pageAt + 1} of this folder` : 'More entries follow, but the source names no next page. Open a folder to narrow it down.' }}</span>
+          <span v-if="nextCursor || pageAt > 0" class="flex gap-1">
+            <Button variant="outline" size="sm" :disabled="pageAt === 0 || loading" @click="previousPage">Previous</Button>
+            <Button variant="outline" size="sm" :disabled="!nextCursor || loading" @click="nextPage">Next</Button>
+          </span>
         </div>
       </div>
 
