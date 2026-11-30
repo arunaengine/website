@@ -123,17 +123,26 @@ async function loadPolicyPage(more = false): Promise<void> {
 
 // The bucket surfaces need realm-wide policies plus the ones the bucket's own
 // group owns. That is a different set from the shared realm listing, so it is
-// fetched per call and only feeds the name cache.
+// fetched per call and only feeds the name cache. Every page is read, so a policy past the
+// first page can be attached and the attached ones are left out across all of them.
 async function listPoliciesForGroup(groupId: string | null): Promise<PolicyResponse[]> {
   const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
   const epoch = sessionEpoch.value
-  const page = await listPlacementPolicies(
-    { limit: POLICY_PAGE_SIZE, groupId: groupId ?? undefined },
-    { baseUrl: apiBaseUrl.value, token: authToken.value },
-  )
-  if (epoch !== sessionEpoch.value) return []
-  for (const policy of page.policies) rememberPolicy(policy)
-  return page.policies
+  const found: PolicyResponse[] = []
+  let cursor: string | undefined
+  do {
+    const page = await listPlacementPolicies(
+      { limit: POLICY_PAGE_SIZE, groupId: groupId ?? undefined, cursor },
+      { baseUrl: apiBaseUrl.value, token: authToken.value },
+    )
+    if (epoch !== sessionEpoch.value) return []
+    for (const policy of page.policies) rememberPolicy(policy)
+    found.push(...page.policies)
+    const next = page.next_cursor ?? undefined
+    if (next && next === cursor) throw new Error('The node answered the same page of policies twice.')
+    cursor = next
+  } while (cursor)
+  return found
 }
 
 // Names come from the ref itself on newer nodes, from the realm listing or the
