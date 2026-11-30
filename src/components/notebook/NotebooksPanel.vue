@@ -11,6 +11,7 @@ import KindTile from '@/components/compute/KindTile.vue'
 import NewNotebookDialog from '@/components/notebook/NewNotebookDialog.vue'
 import NotebookPicker from '@/components/notebook/NotebookPicker.vue'
 import { useNotebookFinder } from '@/composables/useNotebookFinder'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { folderOf } from '@/lib/notebook/finder'
@@ -21,6 +22,7 @@ const props = defineProps<{ refreshRevision?: number; startNew?: boolean }>()
 const emit = defineEmits<{ (e: 'started'): void }>()
 
 const finder = useNotebookFinder()
+const { displayName } = useRealmNodes()
 onMounted(() => void finder.load())
 watch(() => props.refreshRevision, () => void finder.load())
 
@@ -121,6 +123,7 @@ const nameOf = (key: string) => key.slice(folderOf(key).length)
       Searched only in part: {{ finder.partial.value.join(', ') }}
     </p>
     <p v-if="finder.failed.value.length" class="mt-2 text-xs text-muted-foreground">Could not be searched: {{ finder.failed.value.join(', ') }}</p>
+    <p v-if="finder.unlisted.value.length" class="mt-2 text-xs text-muted-foreground">Did not answer, so their notebooks are missing: {{ finder.unlisted.value.map(displayName).join(', ') }}</p>
 
     <NotebookPicker v-model:open="picking" :finder="finder" />
     <NotebookPicker v-model:open="choosing" mode="new" :finder="finder" @chosen="chosen" />

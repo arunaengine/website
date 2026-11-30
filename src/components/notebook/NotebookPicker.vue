@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Opens a notebook or chooses the folder of a new one. By default it shows only notebooks and the
-// buckets and folders that hold them, with their counts; "Show all files" shows everything.
+// buckets and folders that hold them, with their counts; "Show all files" shows everything, and
+// any other bucket of the group is searched by name and opened on the node that holds it.
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -12,8 +13,10 @@ import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
+import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import { useNotebookFinder } from '@/composables/useNotebookFinder'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3, type FolderEntry, type ObjectEntry } from '@/composables/useS3'
 import { countBelow, folderOf, matchNotebooks } from '@/lib/notebook/finder'
 import { isNotebookKey } from '@/lib/notebook/document'
@@ -35,7 +38,10 @@ const emit = defineEmits<{
 const router = useRouter()
 const s3 = useS3()
 const finder = props.finder ?? useNotebookFinder()
+const { isLocalNode, displayName } = useRealmNodes()
 const bucket = ref<string | null>(null)
+// The node holding the open bucket; null is the connected node.
+const bucketNode = ref<string | null>(null)
 const prefix = ref('')
 // A new notebook may go in any bucket, also one that holds no notebook yet.
 const showAll = ref(props.mode === 'new')
@@ -44,6 +50,7 @@ const query = ref('')
 watch(() => props.open, (open) => {
   if (!open) return
   bucket.value = null
+  bucketNode.value = null
   prefix.value = ''
   query.value = ''
   if (finder.state.value === 'idle' || finder.state.value === 'error') void finder.load()
@@ -61,7 +68,7 @@ let listRun = 0
 
 async function listPage(name: string, at: string, run: number, token?: string) {
   // A bucket on another node is read through that node's own session.
-  const node = finder.nodes.value.get(name) ?? null
+  const node = bucketNode.value
   const reference = node ? await s3.referenceForNode(node, activeGroupId.value) : undefined
   const page = node ? await s3.listObjects(name, at, token, node, { reference }) : await s3.listObjects(name, at, token)
   if (run !== listRun) return
@@ -166,7 +173,7 @@ const view = computed(() => {
     rows.push({
       id: file.key, kind: notebook ? 'notebook' : 'file', name: file.name,
       saved: file.lastModified ? formatDateTime(file.lastModified) : '-',
-      go: notebook && props.mode !== 'new' ? () => openNotebook(bucket.value!, file.key, finder.nodes.value.get(bucket.value!) ?? null) : undefined,
+      go: notebook && props.mode !== 'new' ? () => openNotebook(bucket.value!, file.key, bucketNode.value) : undefined,
     })
   }
   return { rows, hiddenFolders, hiddenFiles }
@@ -192,7 +199,8 @@ const crumbs = computed(() => {
 
 const busy = computed(() => finder.state.value === 'loading' || listing.value === 'loading')
 
-function enter(name: string | null, at: string) {
+function enter(name: string | null, at: string, node?: string | null) {
+  if (name !== bucket.value || node !== undefined) bucketNode.value = node !== undefined ? node : name ? finder.nodes.value.get(name) ?? null : null
   bucket.value = name
   prefix.value = at
   query.value = ''
@@ -205,7 +213,7 @@ function openNotebook(name: string, key: string, node: string | null) {
 
 function useFolder() {
   if (!bucket.value) return
-  emit('chosen', { bucket: bucket.value, prefix: prefix.value, nodeId: finder.nodes.value.get(bucket.value) ?? null })
+  emit('chosen', { bucket: bucket.value, prefix: prefix.value, nodeId: bucketNode.value })
   emit('update:open', false)
 }
 
@@ -285,6 +293,10 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
         <Button v-if="!showAll && !query.trim()" variant="outline" size="sm" class="mt-3" @click="showAll = true">Show all files</Button>
       </div>
 
+      <div v-if="!busy && !query.trim() && !bucket && showAll" class="space-y-1">
+        <p class="text-xs font-medium text-foreground">Any bucket of the group</p>
+        <BucketChooser :group-id="activeGroupId ?? undefined" @choose="(found) => enter(found.bucket, '', isLocalNode(found.nodeId) ? null : found.nodeId)" />
+      </div>
       <div v-if="!busy && !query.trim() && bucket && nextToken" class="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" :disabled="loadingMore" @click="loadMore">{{ loadingMore ? 'Loading…' : 'Load more' }}</Button>
         <span class="text-xs text-muted-foreground">This folder holds more entries.</span>
@@ -295,6 +307,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
         Searched only in part, so nothing is hidden there: {{ finder.partial.value.join(', ') }}
       </p>
       <p v-if="finder.failed.value.length" class="text-xs text-muted-foreground">Could not be searched: {{ finder.failed.value.join(', ') }}</p>
+      <p v-if="finder.unlisted.value.length" class="text-xs text-muted-foreground">Did not answer, so their notebooks are missing: {{ finder.unlisted.value.map(displayName).join(', ') }}</p>
     </div>
 
     <template #footer>

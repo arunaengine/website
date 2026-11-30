@@ -13,7 +13,6 @@ vi.mock('@/composables/useRealmNodes', () => ({
 
 const { useNotebookFinder } = await import('./useNotebookFinder')
 
-const bucketHit = (bucket: string, node_id: string, set_id?: string) => ({ bucket, node_id, group_id: 'g1', set_id })
 const objectHit = (bucket: string, key: string, issuer_node_id: string, updated_at = '2026-10-01T00:00:00Z') =>
   ({ bucket, key, issuer_node_id, group_id: 'g1', updated_at })
 const coverage = (complete: boolean, failed: string[] = []) => ({ complete, failed_partitions: failed })
@@ -25,38 +24,38 @@ beforeEach(() => {
 
 describe('the notebook finder', () => {
   it('finds notebooks on every node from the search, page by page, and names their node', async () => {
-    searchBuckets.mockResolvedValue({
-      hits: [bucketHit('lab', 'node-1'), bucketHit('far', 'node-2'), bucketHit('down', 'node-3'), bucketHit('shared', 'node-1', 's1'), bucketHit('mine', 'laptop')],
-      nodes_failed: 0,
-      next_cursor: null,
-    })
-    searchObjects.mockImplementation(async (_q: string, options: { bucket?: string; cursor?: string }) => {
-      if (options.bucket === 'shared') return { hits: [objectHit('shared', 's.ipynb', 'node-1')], coverage: coverage(false) }
+    searchObjects.mockImplementation(async (_q: string, options: { cursor?: string }) => {
       if (!options.cursor) {
-        return { hits: [objectHit('lab', 'a.ipynb', 'node-1', '2026-10-03T00:00:00Z'), objectHit('far', 'nb/b.ipynb', 'node-2')], next_cursor: 'p2', coverage: coverage(false, ['node-3']) }
+        return { hits: [objectHit('lab', 'a.ipynb', 'node-1', '2026-10-03T00:00:00Z'), objectHit('far', 'nb/b.ipynb', 'node-2'), { ...objectHit('far', 'z.ipynb', 'node-2'), group_id: 'g2' }], next_cursor: 'p2', coverage: coverage(false, ['node-3']) }
       }
-      return { hits: [objectHit('far', 'c.ipynb', 'node-2'), objectHit('mine', 'x.ipynb', 'laptop'), objectHit('lab', 'ipynb-notes.txt', 'node-1')], next_cursor: null, coverage: coverage(false) }
+      return { hits: [objectHit('far', 'c.ipynb', 'node-2'), objectHit('far', 'c.ipynb', 'node-4'), objectHit('mine', 'x.ipynb', 'laptop'), objectHit('lab', 'ipynb-notes.txt', 'node-1')], next_cursor: null, coverage: coverage(true) }
     })
     const finder = useNotebookFinder()
     await finder.load()
 
     expect(finder.state.value).toBe('ready')
-    expect(searchObjects).toHaveBeenCalledWith('ipynb', { bucket: undefined, limit: 100, cursor: 'p2' })
-    expect(searchObjects).toHaveBeenCalledWith('ipynb', expect.objectContaining({ bucket: 'shared' }))
-    expect(finder.buckets.value).toEqual(['lab', 'far', 'down', 'shared'])
+    expect(searchBuckets).not.toHaveBeenCalled()
+    expect(searchObjects).toHaveBeenCalledWith('ipynb', { limit: 100, cursor: 'p2' })
+    expect(finder.buckets.value).toEqual(['lab', 'far'])
     expect(finder.notebooks.value.map((entry) => [entry.bucket, entry.key, entry.nodeId])).toEqual([
       ['lab', 'a.ipynb', null],
       ['far', 'nb/b.ipynb', 'node-2'],
       ['far', 'c.ipynb', 'node-2'],
-      ['shared', 's.ipynb', null],
+      ['far', 'c.ipynb', 'node-4'],
     ])
     expect(finder.nodes.value.get('far')).toBe('node-2')
-    expect(finder.failed.value).toEqual(['down'])
+    expect(finder.unlisted.value).toEqual(['node-3'])
+    expect(finder.partial.value).toEqual([])
+  })
+
+  it('marks the buckets searched in part when a page left out ranges of a distributed bucket', async () => {
+    searchObjects.mockResolvedValue({ hits: [objectHit('shared', 's.ipynb', 'node-2')], next_cursor: null, coverage: coverage(false) })
+    const finder = useNotebookFinder()
+    await finder.load()
     expect(finder.partial.value).toEqual(['shared'])
   })
 
   it('finds the upper-case spellings of the ending once each', async () => {
-    searchBuckets.mockResolvedValue({ hits: [bucketHit('lab', 'node-1')], nodes_failed: 0, next_cursor: null })
     searchObjects.mockImplementation(async (query: string) => ({
       hits: query === 'ipynb'
         ? [objectHit('lab', 'low.ipynb', 'node-1')]
@@ -72,7 +71,6 @@ describe('the notebook finder', () => {
   })
 
   it('lets the finders of one page share one search while it runs', async () => {
-    searchBuckets.mockResolvedValue({ hits: [bucketHit('lab', 'node-1')], nodes_failed: 0, next_cursor: null })
     searchObjects.mockResolvedValue({ hits: [objectHit('lab', 'a.ipynb', 'node-1')], next_cursor: null, coverage: coverage(true) })
     const catalog = useNotebookFinder()
     const sessions = useNotebookFinder()
@@ -85,15 +83,15 @@ describe('the notebook finder', () => {
   })
 
   it('drops the answer of a load that a newer one replaced', async () => {
-    let release: (value: unknown) => void = () => {}
-    searchBuckets
-      .mockReturnValueOnce(new Promise((resolve) => (release = resolve)))
-      .mockResolvedValueOnce({ hits: [bucketHit('new', 'node-1')], nodes_failed: 0, next_cursor: null })
-    searchObjects.mockResolvedValue({ hits: [objectHit('new', 'new.ipynb', 'node-1'), objectHit('old', 'old.ipynb', 'node-1')], next_cursor: null, coverage: coverage(true) })
+    const releases: Array<() => void> = []
+    searchObjects.mockImplementationOnce(() => new Promise((resolve) => releases.push(() => resolve({ hits: [objectHit('old', 'old.ipynb', 'node-1')], next_cursor: null, coverage: coverage(true) }))))
+    searchObjects.mockResolvedValue({ hits: [objectHit('new', 'new.ipynb', 'node-1')], next_cursor: null, coverage: coverage(true) })
     const finder = useNotebookFinder()
     const first = finder.load()
+    group.value = 'g1'
+    epoch.value++
     await finder.load()
-    release({ hits: [bucketHit('old', 'node-1')], nodes_failed: 0, next_cursor: null })
+    for (const release of releases) release()
     await first
 
     expect(finder.buckets.value).toEqual(['new'])

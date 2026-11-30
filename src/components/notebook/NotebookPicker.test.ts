@@ -27,6 +27,7 @@ const finder = {
   notebooks: ref([...lab, ...far]),
   failed: ref<string[]>([]),
   partial: ref<string[]>([]),
+  unlisted: ref<string[]>(['node-3']),
   state: ref('ready'),
   error: ref(null),
   load: vi.fn(),
@@ -52,6 +53,12 @@ const component = compileClientComponent(new URL('./NotebookPicker.vue', import.
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/composables/useNotebookFinder': { useNotebookFinder: () => finder },
   '@/composables/useGroupSelection': { activeGroupId: ref('group') },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-1', displayName: (id: string) => `Node ${id}` }) },
+  // The chooser as one choice of a bucket that holds no notebook, on node-4.
+  '@/components/compute/workflows/BucketChooser.vue': moduleDefault(defineComponent({
+    emits: ['choose'],
+    setup: (_, { emit }) => () => h('button', { onClick: () => emit('choose', { bucket: 'blank', nodeId: 'node-4', groupId: 'group' }) }, 'Choose blank'),
+  })),
   '@/composables/useS3': { useS3: () => ({ listObjects, referenceForNode }) },
   '@/lib/notebook/finder': Finder,
   '@/lib/notebook/document': Document,
@@ -84,7 +91,18 @@ describe('the notebook picker', () => {
 
     expect(rows(root)).toEqual([expect.stringContaining('lab'), expect.stringContaining('empty'), expect.stringContaining('far')])
     expect(content(root)).not.toContain('Hidden because they hold no notebooks')
+    expect(content(root)).toContain('Did not answer, so their notebooks are missing: Node node-3')
     expect(content(nodes(root).find((node) => 'data-description' in node.props)!).trim()).toBe('Where the new notebook is saved.')
+  })
+
+  it('opens any bucket of the group on the node of the choice as the place of a new notebook', async () => {
+    const chosen: unknown[] = []
+    const { root } = await mountApp(component, { props: { open: true, finder, mode: 'new', onChosen: (value: unknown) => chosen.push(value) } })
+    await click(button(root, 'Choose blank'))
+    await flush()
+    expect(listObjects).toHaveBeenLastCalledWith('blank', '', undefined, 'node-4', { reference: { nodeId: 'node-4', groupId: 'group', accessKeyId: 'k2' } })
+    await click(button(root, 'Use this folder'))
+    expect(chosen).toEqual([{ bucket: 'blank', prefix: '', nodeId: 'node-4' }])
   })
 
   it('finds notebooks in all buckets and opens one directly', async () => {
