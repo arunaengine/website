@@ -1,42 +1,41 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import { nodesByBucket } from '@/composables/useBucketCount'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
 const Slotted = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
 const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
 const Dialog = defineComponent({ props: { open: Boolean }, setup: (props, { slots }) => () => (props.open ? h('section', slots.default?.()) : null) })
-// One button per option, so a test picks a bucket by name.
-const Select = defineComponent({
-  props: ['modelValue', 'options'], emits: ['update:modelValue'],
-  setup: (props, { emit }) => () => props.options.map((option: { value: string }) => h('button', { onClick: () => emit('update:modelValue', option.value) }, `Bucket ${option.value}`)),
+// The chooser offers these buckets, two of one name on different nodes; one button picks each.
+const choices = [
+  { bucket: 'dest', nodeId: 'node-1', groupId: 'group' },
+  { bucket: 'other', nodeId: 'node-1', groupId: 'group' },
+  { bucket: 'remote', nodeId: 'node-2', groupId: 'group' },
+  { bucket: 'raw', nodeId: 'node-2', groupId: 'group' },
+  { bucket: 'raw', nodeId: 'node-3', groupId: 'group' },
+]
+const chooserGroups: unknown[] = []
+const Chooser = defineComponent({
+  props: ['groupId'], emits: ['choose'],
+  setup: (props, { emit }) => () => {
+    chooserGroups.push(props.groupId)
+    return choices.map((choice) => h('button', { onClick: () => emit('choose', choice) }, `Bucket ${choice.bucket} on ${choice.nodeId}`))
+  },
 })
 const Browser = defineComponent({
   props: ['bucket'], emits: ['navigate'],
   setup: (props, { emit }) => () => h('button', { onClick: () => emit('navigate', { bucket: props.bucket, prefix: 'out/' }) }, `Browse ${props.bucket} out`),
 })
 
-// The group's buckets as the realm search lists them: one on another node, one on a device.
-const hits = ['dest', 'ws-scratch', 'other'].map((bucket) => ({ bucket, node_id: 'node-1' }))
-  .concat({ bucket: 'remote', node_id: 'node-2' }, { bucket: 'laptop', node_id: 'device' })
-const searchBuckets = vi.fn(async (_q: string, _options: { groupId?: string }) => ({ hits, nodes_failed: 0, next_cursor: null }))
 const modules: Record<string, unknown> = {
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Dialog.vue': moduleDefault(Dialog),
-  '@/components/ui/Select.vue': moduleDefault(Select),
-  '@/components/ui/Spinner.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/components/compute/workflows/BucketChooser.vue': moduleDefault(Chooser),
   '@/components/data/ObjectBrowserPanel.vue': moduleDefault(Browser),
-  '@/composables/useAruna': { useAruna: () => ({ searchBuckets, sessionEpoch: ref(0) }) },
-  '@/composables/useBucketCount': {
-    nodesByBucket,
-    listBuckets: async (search: typeof searchBuckets, groupId: string) => ({ hits: (await search('', { groupId })).hits, complete: true }),
-  },
   '@/composables/useRealmNodes': {
-    useRealmNodes: () => ({ isTarget: (id: string) => id !== 'device', isLocalNode: (id: string) => id === 'node-1' }),
+    useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-1' }),
   },
-  '@/lib/utils': { errorMessage: String },
 }
 for (const name of ['DialogClose', 'DialogContent', 'DialogDescription', 'DialogFooter', 'DialogHeader', 'DialogTitle']) {
   modules[`@/components/ui/${name}.vue`] = moduleDefault(Slotted)
@@ -52,13 +51,11 @@ async function render(count: number) {
 }
 
 describe('notebook copy dialog', () => {
-  it('offers user buckets and emits the browsed folder', async () => {
+  it('offers the group buckets and emits the browsed folder', async () => {
     const { root, app, copy } = await render(1)
-    expect(searchBuckets).toHaveBeenCalledWith('', expect.objectContaining({ groupId: 'group' }))
-    expect(content(root)).not.toContain('Bucket ws-scratch')
-    expect(content(root)).not.toContain('Bucket laptop')
+    expect(chooserGroups.at(-1)).toBe('group')
     expect(button(root, 'Copy a.csv').props.disabled).toBe(true)
-    await click(button(root, 'Bucket dest'))
+    await click(button(root, 'Bucket dest on node-1'))
     await click(button(root, 'Browse dest out'))
     expect(content(root)).toContain('s3://dest/out/')
     await click(button(root, 'Copy a.csv'))
@@ -68,20 +65,21 @@ describe('notebook copy dialog', () => {
 
   it('drops the folder when the bucket changes and counts files', async () => {
     const { root, app, copy } = await render(3)
-    await click(button(root, 'Bucket dest'))
+    await click(button(root, 'Bucket dest on node-1'))
     await click(button(root, 'Browse dest out'))
-    await click(button(root, 'Bucket other'))
+    await click(button(root, 'Change'))
+    await click(button(root, 'Bucket other on node-1'))
     expect(content(root)).toContain('s3://other/')
     await click(button(root, 'Copy 3 files'))
     expect(copy).toHaveBeenCalledWith({ bucket: 'other', prefix: '', nodeId: null })
     app.unmount()
   })
 
-  it('names the node of a bucket on another node', async () => {
+  it('keeps two buckets of one name apart and copies to the node of the chosen one', async () => {
     const { root, app, copy } = await render(1)
-    await click(button(root, 'Bucket remote'))
+    await click(button(root, 'Bucket raw on node-3'))
     await click(button(root, 'Copy a.csv'))
-    expect(copy).toHaveBeenCalledWith({ bucket: 'remote', prefix: '', nodeId: 'node-2' })
+    expect(copy).toHaveBeenCalledWith({ bucket: 'raw', prefix: '', nodeId: 'node-3' })
     app.unmount()
   })
 })

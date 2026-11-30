@@ -10,13 +10,9 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import Select from '@/components/ui/Select.vue'
-import Spinner from '@/components/ui/Spinner.vue'
+import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import ObjectBrowserPanel from '@/components/data/ObjectBrowserPanel.vue'
-import { useAruna } from '@/composables/useAruna'
-import { listBuckets, nodesByBucket } from '@/composables/useBucketCount'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
   open: boolean
@@ -33,39 +29,12 @@ const emit = defineEmits<{
   (e: 'copy', target: { bucket: string; prefix: string; nodeId: string | null }): void
 }>()
 
-const { searchBuckets, sessionEpoch } = useAruna()
-const { isTarget, isLocalNode } = useRealmNodes()
+const { isLocalNode } = useRealmNodes()
 const bucket = ref('')
 const prefix = ref('')
-// The group's buckets on every node, from the realm bucket search.
-const places = ref(new Map<string, string | null>())
-const loading = ref(false)
-const loaded = ref(false)
-const loadError = ref<string | null>(null)
-const nodeId = computed(() => places.value.get(bucket.value) ?? null)
-let run = 0
-
-async function loadBuckets() {
-  const mine = ++run
-  const epoch = sessionEpoch.value
-  const current = () => mine === run && epoch === sessionEpoch.value
-  places.value = new Map()
-  loaded.value = false
-  loadError.value = null
-  loading.value = true
-  try {
-    const listing = await listBuckets(searchBuckets, props.groupId ?? undefined, current)
-    if (!current()) return
-    places.value = nodesByBucket(listing.hits, isTarget, isLocalNode)
-    loaded.value = true
-  } catch (err) {
-    if (current()) loadError.value = errorMessage(err)
-  } finally {
-    if (mine === run) loading.value = false
-  }
-}
-
-const bucketOptions = computed(() => [...places.value.keys()].map((name) => ({ value: name, label: name })))
+// The bucket is searched on the nodes and chosen with the node that holds it, so two buckets of
+// one name on different nodes stay apart. Null is the connected node.
+const nodeId = ref<string | null>(null)
 
 const target = computed(() => `s3://${bucket.value || 'bucket'}/${prefix.value ? `${prefix.value}/` : ''}`)
 const label = computed(() => (props.count === 1 ? props.source : `${props.count} files`))
@@ -76,16 +45,17 @@ function onNavigate(location: { bucket: string; prefix: string }) {
 }
 
 // Another bucket is another key space; the picked folder never carries over.
-function pickBucket(next: string) {
-  bucket.value = next
+function pickBucket(next: { bucket: string; nodeId: string }) {
+  bucket.value = next.bucket
+  nodeId.value = isLocalNode(next.nodeId) ? null : next.nodeId
   prefix.value = ''
 }
 
 watch(() => props.open, (open) => {
   if (!open) return
   bucket.value = ''
+  nodeId.value = null
   prefix.value = ''
-  void loadBuckets()
 }, { immediate: true })
 
 function confirm() {
@@ -104,20 +74,15 @@ function confirm() {
 
       <div class="space-y-3">
         <div>
-          <label class="text-xs font-medium text-foreground">Bucket</label>
-          <Select
-            :model-value="bucket"
-            :options="bucketOptions"
-            placeholder="Choose a bucket"
-            aria-label="Destination bucket"
-            class="mt-1"
-            @update:model-value="pickBucket"
-          />
-          <Spinner v-if="loading && !loaded" show-label label="Loading buckets…" class="mt-1 flex text-xs" />
-          <p v-else-if="loadError" class="mt-1 text-xs text-destructive">{{ loadError }}</p>
+          <p class="text-xs font-medium text-foreground">Bucket</p>
+          <div v-if="bucket" class="mt-1 flex items-center gap-2 text-xs">
+            <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ bucket }}</span>
+            <Button variant="outline" size="sm" @click="bucket = ''">Change</Button>
+          </div>
+          <BucketChooser v-else :group-id="groupId ?? undefined" class="mt-1" @choose="pickBucket" />
         </div>
         <div v-if="bucket" class="rounded-md border border-border p-2">
-          <ObjectBrowserPanel :key="bucket" flush :bucket="bucket" :node-id="nodeId" :group-id="groupId ?? undefined" @navigate="onNavigate" />
+          <ObjectBrowserPanel :key="`${nodeId}/${bucket}`" flush :bucket="bucket" :node-id="nodeId" :group-id="groupId ?? undefined" @navigate="onNavigate" />
         </div>
         <p class="truncate font-mono text-xs text-muted-foreground" :title="target">{{ target }}</p>
       </div>
