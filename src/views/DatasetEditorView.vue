@@ -734,7 +734,10 @@ function changedSince(source: typeof crate.value): boolean {
 // The node validates the crate before every write; a rejected verdict stops
 // here and the panel shows what it found. A public draft with files not
 // everyone can read pauses for a choice unless it is saved anyway.
+// A new dataset's form names missing values once a save was tried or the field was edited.
+const saveTried = ref(false)
 async function save(anyway = false) {
+  saveTried.value = true
   if (!(await settleJson())) return
   if (!canSave.value || saving.value || submitting.value) return
   const generation = publicationGeneration
@@ -919,6 +922,7 @@ async function save(anyway = false) {
                 :profiles="profileOptions"
                 :profile-id="profileId"
                 :profile-rules="expectation"
+                :tried="saveTried || mode !== 'create'"
                 @update="update"
                 @select="(id) => (selected = id)"
                 @profile="pickProfile"

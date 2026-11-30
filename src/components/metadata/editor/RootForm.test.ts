@@ -335,8 +335,20 @@ describe('RootForm', () => {
     const shape = { label: 'Dataset', required: [rule], recommended: [], optional: [] }
     const profile = { name: 'Genomics', root: shape, shapes: {}, types: [], contents: [] }
     const blank = Editor.newDraft()
-    const empty = await mountApp(RootForm, {
+    const fresh = await mountApp(RootForm, {
       props: { draft: blank, vocab: null, issues: Editor.liveIssues(blank, null, profile), profiles: [], profileId: '', shape },
+    })
+    // A fresh form shows no red error before an edit, a left field or a tried save.
+    expect(field(fresh.root, 'Dataset name').props.invalid).toBeUndefined()
+    expect(content(fresh.root)).not.toContain('The dataset needs a name.')
+    ;(field(fresh.root, 'Dataset name').props.onBlur as () => void)()
+    await flush()
+    expect(field(fresh.root, 'Dataset name').props.invalid).toBe('error')
+    expect(field(fresh.root, 'Dataset description').props.invalid).toBeUndefined()
+    fresh.app.unmount()
+
+    const empty = await mountApp(RootForm, {
+      props: { draft: blank, vocab: null, issues: Editor.liveIssues(blank, null, profile), profiles: [], profileId: '', shape, tried: true },
     })
     const name = field(empty.root, 'Dataset name')
     const description = field(empty.root, 'Dataset description')

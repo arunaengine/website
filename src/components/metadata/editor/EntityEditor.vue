@@ -36,6 +36,8 @@ const props = defineProps<{
   profileId: string
   /** What the picked profile asks of this draft, or null when none is picked. */
   profileRules?: ProfileExpectation | null
+  /** A save was tried, so the form names every missing value. */
+  tried?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update', draft: CrateDraft): void
@@ -104,6 +106,7 @@ function addOptional() {
       :profiles="profiles"
       :profile-id="profileId"
       :shape="shape"
+      :tried="tried"
       @update="(next) => emit('update', next)"
       @select="(id) => emit('select', id)"
       @profile="(id) => emit('profile', id)"
@@ -115,6 +118,7 @@ function addOptional() {
       :vocab="vocab"
       :issues="issues"
       :shape="shape"
+      :tried="tried"
       @update="(next) => emit('update', next)"
       @select="(id) => emit('select', id)"
     />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
@@ -34,6 +34,8 @@ const props = defineProps<{
   profileId: string
   /** The picked profile's rules for the dataset itself. */
   shape?: ProfileShape | null
+  /** A save was tried, so every field names what it still misses. */
+  tried?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update', draft: CrateDraft): void
@@ -55,8 +57,21 @@ function ruleFor(property: string) {
   return shapeRule(props.shape, property)
 }
 
+// A field says what it misses once it was edited or left, or once a save was tried; a fresh form
+// shows no red error before that. Recommendations show at once.
+const touched = ref(new Set<string>())
+const touch = (property: string) => touched.value.add(property)
+watch(() => [id.value, root.value?.properties] as const, ([entity, now], [beforeEntity, before]) => {
+  if (entity !== beforeEntity) return void (touched.value = new Set())
+  if (!now || !before) return
+  for (const key of new Set([...Object.keys(now), ...Object.keys(before)])) {
+    if (JSON.stringify(now[key]) !== JSON.stringify(before[key])) touch(key)
+  }
+})
+
 function issuesFor(property: string): LiveIssue[] {
-  return props.issues.filter((issue) => issue.entityId === id.value && issue.property === property)
+  const found = props.issues.filter((issue) => issue.entityId === id.value && issue.property === property)
+  return props.tried || touched.value.has(property) ? found : found.filter((issue) => issue.severity !== 'error')
 }
 
 function setText(property: string, value: string, kind: DraftValueKind = 'text') {
@@ -84,6 +99,7 @@ function addKeyword() {
             :title="ruleTitle(ruleFor('name'))"
             aria-label="Dataset name"
             placeholder="What this dataset is called"
+            @blur="touch('name')"
             @update:model-value="(value: string | number) => setText('name', String(value))"
           />
           <IssueMark :issues="issuesFor('name')" />
@@ -102,6 +118,7 @@ function addKeyword() {
             :title="ruleTitle(ruleFor('description'))"
             aria-label="Dataset description"
             placeholder="What it contains and how it was made"
+            @blur="touch('description')"
             @update:model-value="(value: string) => setText('description', value, 'longtext')"
           />
           <IssueMark :issues="issuesFor('description')" />
@@ -118,6 +135,7 @@ function addKeyword() {
             :invalid="issueState(issuesFor('datePublished'))"
             :title="ruleTitle(ruleFor('datePublished'))"
             aria-label="Date published"
+            @blur="touch('datePublished')"
             @update:model-value="(value: string | number) => setText('datePublished', String(value), 'date')"
           />
           <IssueMark :issues="issuesFor('datePublished')" />
@@ -200,6 +218,7 @@ function addKeyword() {
         :skip="ROOT_FORM_PROPERTIES"
         :issues="issues"
         :shape="shape"
+        :tried="tried"
         @update="(next) => emit('update', next)"
         @select="(entityId) => emit('select', entityId)"
       />

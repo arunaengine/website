@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PropertyRow from './PropertyRow.vue'
 import { ROW_LIST } from './grid'
 import {
@@ -21,6 +21,8 @@ const props = defineProps<{
   issues?: LiveIssue[]
   /** The picked profile's rules for this entity's type, shown on the rows. */
   shape?: ProfileShape | null
+  /** A save was tried, so every row names what it still misses. */
+  tried?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update', draft: CrateDraft): void
@@ -40,10 +42,20 @@ const properties = computed(() => {
   })
 })
 
+// A row names a red error once it was edited or a save was tried; a fresh entity stays calm.
+const touched = ref(new Set<string>())
+watch(() => [props.entity.id, props.entity.properties] as const, ([id, now], [beforeId, before]) => {
+  if (id !== beforeId) return void (touched.value = new Set())
+  for (const key of new Set([...Object.keys(now), ...Object.keys(before)])) {
+    if (JSON.stringify(now[key]) !== JSON.stringify(before[key])) touched.value.add(key)
+  }
+})
+
 function issuesFor(property: string): LiveIssue[] {
-  return (props.issues ?? []).filter(
+  const found = (props.issues ?? []).filter(
     (issue) => issue.entityId === props.entity.id && issue.property === property,
   )
+  return props.tried || touched.value.has(property) ? found : found.filter((issue) => issue.severity !== 'error')
 }
 </script>
 
