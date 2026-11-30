@@ -115,10 +115,17 @@ function unreachableCentral(): AssistantProvider {
   }
 }
 
+// The node context in which the realm had no assistant: it is not asked again until that changes.
+let centralAbsent: number | null = null
+
 /** The setup, null when none exists; a failure other than 404 marks it unreachable. */
 async function readCentral(): Promise<{ setup: CentralAssistant | null; unreachable: boolean }> {
+  if (centralAbsent === nodeGeneration) return { setup: null, unreachable: false }
+  const generation = nodeGeneration
   try {
-    return { setup: await getCentralAssistant(client()), unreachable: false }
+    const setup = await getCentralAssistant(client())
+    if (!setup && generation === nodeGeneration) centralAbsent = generation
+    return { setup, unreachable: false }
   } catch {
     return { setup: central.value, unreachable: true }
   }
@@ -237,6 +244,13 @@ export function useAssistantProviders() {
     const promise = revalidate(epoch, generation, identity)
     inFlight = { epoch, generation, identity, promise }
     return promise
+  }
+
+  /** After the realm assistant was set up or removed here: it is read again with the providers. */
+  function centralChanged(): Promise<void> {
+    centralAbsent = null
+    inFlight = null
+    return load()
   }
 
   /** Reads the realm assistant and today's usage again, as after a turn or an outage. */
@@ -410,6 +424,7 @@ export function useAssistantProviders() {
     central,
     centralUnavailable,
     refreshCentral,
+    centralChanged,
     loading,
     loaded,
     error,

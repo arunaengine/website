@@ -60,6 +60,18 @@ describe('central assistant entry', () => {
     expect(ids()).toEqual([own.provider_id])
   })
 
+  it('is asked once while it is absent, and again once it was set up here', async () => {
+    getCentralAssistant.mockResolvedValueOnce(null)
+    const providers = useAssistantProviders()
+    await providers.load()
+    await providers.load()
+    expect(getCentralAssistant).toHaveBeenCalledTimes(1)
+
+    await providers.centralChanged()
+    expect(getCentralAssistant).toHaveBeenCalledTimes(2)
+    expect(ids()).toEqual(['central', own.provider_id])
+  })
+
   it('stays hidden until the admin allows a model', async () => {
     getCentralAssistant.mockResolvedValueOnce({ ...setup, models: [] })
 

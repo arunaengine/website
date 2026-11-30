@@ -61,7 +61,7 @@ const RealmAssistant = compileClientComponent(new URL('./RealmAssistant.vue', im
   '@/components/ui/Select.vue': moduleDefault(Passthrough),
   '@/components/ui/Spinner.vue': moduleDefault(Passthrough),
   '@/composables/aruna/state': { apiBaseUrl: ref('https://node.test'), authToken: ref('t') },
-  '@/composables/useAssistantProviders': { useAssistantProviders: () => ({ load }) },
+  '@/composables/useAssistantProviders': { useAssistantProviders: () => ({ load, centralChanged: load }) },
   '@/composables/useUserDirectory': {
     useUserDirectory: () => ({ resolveUsers: vi.fn(async () => []), cachedUser: () => ({ name: 'Ada Admin' }) }),
   },

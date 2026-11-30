@@ -125,7 +125,7 @@ async function save() {
     }, client())
     fill(saved)
     notice.value = allowed.value.length ? 'Saved.' : 'Saved. Load the models and allow at least one.'
-    void providers.load()
+    void providers.centralChanged()
   })
 }
 
@@ -136,7 +136,7 @@ async function remove() {
     tested.value = null
     fill(null)
     notice.value = 'The realm assistant was removed.'
-    void providers.load()
+    void providers.centralChanged()
   })
 }
 
