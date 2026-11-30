@@ -1702,20 +1702,21 @@ const effortOptions = computed(() =>
   reasoningEffortOptions(provider.value?.kind ?? '', model.value, selectedModel.value?.reasoning_efforts))
 const reasoningEffort = computed(() => clampEffort(storedEffort.value, effortOptions.value))
 
-// Bucket names make a file name in an answer a link. Listing them needs an S3
-// session, and the group is restored after mount, so this waits a while for
-// one rather than reading it once and giving up.
+// Bucket names make a file name in an answer a link. They are read over REST, so opening the
+// assistant opens no S3 session. The group is restored after mount, so this waits a while for it.
 export function ensureKnownBuckets(): void {
   void (async () => {
-    const [{ useS3 }, { useBuckets }, { activeGroupId }] = await Promise.all([
-      import('./useS3'),
-      import('./useBuckets'),
+    const [{ listBuckets }, { activeGroupId }, { setKnownBuckets }, { searchBuckets }] = await Promise.all([
+      import('./useBucketCount'),
       import('./useGroupSelection'),
+      import('@/lib/knownBuckets'),
+      import('./aruna/search'),
     ])
     const groupId = await until(activeGroupId).toBeTruthy({ timeout: 30_000, throwOnTimeout: true })
-    const s3 = useS3()
-    if (!s3.hasActiveKey.value) await s3.ensureSession(groupId)
-    await useBuckets().ensure()
+    const epoch = sessionEpoch.value
+    const current = () => epoch === sessionEpoch.value && activeGroupId.value === groupId
+    const listing = await listBuckets(searchBuckets, groupId, current)
+    if (current()) setKnownBuckets(listing.hits.map((hit) => hit.bucket))
   })().catch(() => {
     // A realm that refuses the listing simply leaves those names unlinked.
   })
