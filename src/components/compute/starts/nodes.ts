@@ -19,6 +19,8 @@ export interface NodeAnswers<T> {
   failed: AskedNode[]
   /** Nodes that hold more than the pages read. */
   truncated: AskedNode[]
+  /** Where each node that holds more goes on; null is the connected node. */
+  cursors: Map<string | null, string>
 }
 
 /** The connected node and every other server of the realm with a published API, as the runs list asks them. */
@@ -38,13 +40,15 @@ export function useHostNodes() {
 export async function askNodes<T>(
   nodes: AskedNode[],
   read: (client: ApiClientOptions, cursor: string | undefined, signal: AbortSignal) => Promise<CursorPage<T>>,
-  options: { epoch: number; signal: AbortSignal; pages: number | null },
+  options: { epoch: number; signal: AbortSignal; pages: number | null; from?: Map<string | null, string> },
 ): Promise<NodeAnswers<T>> {
-  const answers = await Promise.all(nodes.map(async (node) => {
+  // With `from`, only the nodes that hold more are asked, each from its own cursor.
+  const asked = options.from ? nodes.filter((node) => options.from!.has(node.nodeId)) : nodes
+  const answers = await Promise.all(asked.map(async (node) => {
     try {
       const client = await nodeClientReady(node.nodeId, options.epoch, options.signal)
       const items: T[] = []
-      let cursor: string | undefined
+      let cursor: string | undefined = options.from?.get(node.nodeId)
       let count = 0
       do {
         const page = await read(client, cursor, options.signal)
@@ -52,15 +56,17 @@ export async function askNodes<T>(
         cursor = page.next_cursor ?? undefined
         count++
       } while (cursor && (options.pages === null || count < options.pages))
-      return { node, items, more: Boolean(cursor) }
+      return { node, items, cursor }
     } catch (error) {
       if (options.signal.aborted) throw error
-      return { node, items: null, more: false }
+      return { node, items: null, cursor: options.from?.get(node.nodeId) }
     }
   }))
+  const cursors = new Map(answers.filter((answer) => answer.cursor).map((answer) => [answer.node.nodeId, answer.cursor!] as const))
   return {
     items: answers.flatMap((answer) => (answer.items ?? []).map((item) => ({ item, nodeId: answer.node.nodeId }))),
     failed: answers.filter((answer) => !answer.items).map((answer) => answer.node),
-    truncated: answers.filter((answer) => answer.more).map((answer) => answer.node),
+    truncated: answers.filter((answer) => answer.items && answer.cursor).map((answer) => answer.node),
+    cursors,
   }
 }

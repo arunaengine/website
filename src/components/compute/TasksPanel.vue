@@ -353,24 +353,30 @@ const visibleWorkflowRuns = computed(() => {
     && (!text || [run.workflow_name, run.run_id, run.workflow_id].some((value) => value?.toLowerCase().includes(text))))
 })
 
-async function fetchWorkflowRuns(): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[]; truncated: string[] } | null> {
+// Each node's own cursor of workflow runs; only a served cursor says that node holds more.
+const flowCursors = new Map<string | null, string>()
+async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[]; truncated: string[] } | null> {
   if (!listsWorkflows.value) return null
   const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
   const asked = [{ nodeId: null as string | null, name: null as string | null }, ...others.map((node) => ({ nodeId: node.nodeId, name: node.name ?? node.nodeId }))]
+  if (!more) flowCursors.clear()
   const answers = await Promise.all(asked.map(async (entry) => {
+    const cursor = more ? flowCursors.get(entry.nodeId) : undefined
+    if (more && !cursor) return { entry, runs: [] }
     try {
-      const page = await listWorkflowRuns({ limit: 50, ...(props.groupId ? { group_id: props.groupId } : {}) }, await nodeClientReady(entry.nodeId))
-      const full = Boolean(page.next_cursor) || page.items.length >= 50
-      return { entry, full, runs: page.items.map((run) => ({ ...run, holder: entry.nodeId ?? run.node_id ?? null })) }
+      const page = await listWorkflowRuns({ limit: 50, ...(cursor ? { cursor } : {}), ...(props.groupId ? { group_id: props.groupId } : {}) }, await nodeClientReady(entry.nodeId))
+      if (page.next_cursor) flowCursors.set(entry.nodeId, page.next_cursor)
+      else flowCursors.delete(entry.nodeId)
+      return { entry, runs: page.items.map((run) => ({ ...run, holder: entry.nodeId ?? run.node_id ?? null })) }
     } catch {
-      return { entry, full: false, runs: null }
+      return { entry, runs: null }
     }
   }))
   const seen = new Set<string>()
   return {
     runs: answers.flatMap((answer) => answer.runs ?? []).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
     failed: answers.filter((answer) => !answer.runs).map((answer) => answer.entry.name ?? 'this node'),
-    truncated: answers.filter((answer) => answer.full).map((answer) => answer.entry.name ?? 'this node'),
+    truncated: asked.filter((entry) => flowCursors.has(entry.nodeId)).map((entry) => entry.name ?? 'this node'),
   }
 }
 
@@ -452,10 +458,14 @@ const lastPollError = ref<string | null>(null)
 // Only places of the realm are asked; a device is its owner's computer.
 const { targets: realmNodes, localNodeId, displayName } = useRealmNodes()
 const otherNodes = ref<{ failed: string[]; truncated: string[] }>({ failed: [], truncated: [] })
-function otherNodeTasks() {
-  const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
+// Each other node's own page token, by its API address; Load more reads on from it.
+const tesTokens = new Map<string, string>()
+function otherNodeTasks(more = false) {
+  const others = (desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase))
+    .filter((node) => !more || tesTokens.has(node.apiBase!))
   return Promise.all(others.map((node) =>
-    listTasks({ view: 'BASIC', page_size: 50, ...groupTag() }, node.apiBase!).then((page) => ({ node, page }), () => ({ node, page: null }))))
+    listTasks({ view: 'BASIC', page_size: 50, ...(more ? { page_token: tesTokens.get(node.apiBase!) } : {}), ...groupTag() }, node.apiBase!)
+      .then((page) => ({ node, page }), () => ({ node, page: null }))))
 }
 // The node each run from another node came from; the serving node's own runs are not in it.
 const remoteNode = ref(new Map<string, string>())
@@ -612,6 +622,8 @@ function clearNoUser() {
   pagesLoaded.value = 0
   otherNodes.value = { failed: [], truncated: [] }
   remoteNode.value = new Map()
+  tesTokens.clear()
+  flowCursors.clear()
   listError.value = null
   lastPollError.value = null
   listState.value = authPending.value ? 'loading' : 'signed-out'
@@ -626,8 +638,9 @@ async function fetchList({ more = false, silent = false } = {}) {
   if (!silent) refreshing.value = true
   if (!more && !silent && !tasks.value.length) listState.value = 'loading'
   try {
+    // Load more reads on every source that still holds more, each from its own place.
     const [res, others, flows] = await Promise.all([
-      props.tes
+      props.tes && (!more || nextPageToken.value)
         ? listTasks({
           view: 'BASIC',
           page_size: 50,
@@ -635,23 +648,33 @@ async function fetchList({ more = false, silent = false } = {}) {
           ...groupTag(),
         })
         : Promise.resolve({ tasks: [] as TesTask[], next_page_token: undefined }),
-      more || !props.tes ? null : otherNodeTasks(),
-      more ? null : fetchWorkflowRuns(),
+      props.tes ? otherNodeTasks(more) : null,
+      fetchWorkflowRuns(more),
+      more ? starts.more() : null,
     ])
     if (requestId !== listRequestId) return
     if (!more) void starts.reload()
     if (flows) {
-      workflowRuns.value = flows.runs
+      const seen = new Set<string>()
+      workflowRuns.value = [...(more ? workflowRuns.value : []), ...flows.runs].filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id)))
       workflowFailed.value = flows.failed
       workflowTruncated.value = flows.truncated
     }
     if (others) {
+      if (!more) tesTokens.clear()
+      for (const entry of others) {
+        if (!entry.page) continue
+        if (entry.page.next_page_token) tesTokens.set(entry.node.apiBase!, entry.page.next_page_token)
+        else tesTokens.delete(entry.node.apiBase!)
+      }
+      const nodes = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
       otherNodes.value = {
         failed: others.filter((entry) => !entry.page).map((entry) => entry.node.name ?? entry.node.nodeId),
-        truncated: others.filter((entry) => entry.page?.next_page_token).map((entry) => entry.node.name ?? entry.node.nodeId),
+        truncated: nodes.filter((node) => tesTokens.has(node.apiBase!)).map((node) => node.name ?? node.nodeId),
       }
-      const local = new Set(res.tasks.map((task) => task.id))
-      const owners = new Map<string, string>()
+      const before = more ? tasks.value : []
+      const owners = new Map<string, string>(more ? remoteNode.value : [])
+      const local = new Set([...before.filter((task) => !owners.has(task.id ?? '')), ...res.tasks].map((task) => task.id))
       for (const entry of others) {
         for (const task of entry.page?.tasks ?? []) {
           if (task.id && !local.has(task.id) && !owners.has(task.id)) owners.set(task.id, entry.node.nodeId)
@@ -659,7 +682,7 @@ async function fetchList({ more = false, silent = false } = {}) {
       }
       remoteNode.value = owners
       const seen = new Set<string>()
-      tasks.value = [...res.tasks, ...others.flatMap((entry) => entry.page?.tasks ?? [])]
+      tasks.value = [...before, ...res.tasks, ...others.flatMap((entry) => entry.page?.tasks ?? [])]
         .filter((task) => !seen.has(task.id ?? '') && Boolean(seen.add(task.id ?? '')))
         .sort((a, b) => (b.creation_time ?? '').localeCompare(a.creation_time ?? ''))
     } else {
@@ -726,6 +749,8 @@ const moreListed = computed(() => {
   return Boolean(nextPageToken.value) && (!last || runListed({ creation_time: last }, now.value))
 })
 const olderHidden = computed(() => olderCount.value > 0 || (Boolean(nextPageToken.value) && !moreListed.value))
+// Another node, the workflow runs or the starts may hold more while this node's list ended.
+const anyMore = computed(() => moreListed.value || otherNodes.value.truncated.length > 0 || workflowTruncated.value.length > 0 || starts.truncated.value.length > 0)
 watch(tally, (value) => emit('tally', value), { immediate: true })
 const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
   switch (listState.value) {
@@ -830,9 +855,9 @@ onUnmounted(() => {
       <span class="flex-1">Starts of workflows on {{ starts.failed.value.map((node) => node.name).join(', ') }} could not be read.</span>
       <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
     </Notice>
-    <p v-if="starts.truncated.value.length" class="text-xs text-muted-foreground">Only the newest 50 starts of workflows on {{ starts.truncated.value.map((node) => node.name).join(', ') }} are shown.</p>
-    <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">Only the newest 50 runs of {{ otherNodes.truncated.join(', ') }} are shown.</p>
-    <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">Only the newest 50 workflow runs of {{ workflowTruncated.join(', ') }} are shown.</p>
+    <p v-if="starts.truncated.value.length" class="text-xs text-muted-foreground">More starts of workflows on {{ starts.truncated.value.map((node) => node.name).join(', ') }} are not listed yet.</p>
+    <p v-if="otherNodes.truncated.length" class="text-xs text-muted-foreground">More runs of {{ otherNodes.truncated.join(', ') }} are not listed yet.</p>
+    <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">More workflow runs of {{ workflowTruncated.join(', ') }} are not listed yet.</p>
 
     <section v-if="overview && painted && shellState === 'ready'">
     <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below. Finished tool runs and notebook sessions count from the last 48 hours only, workflow runs without that limit." />
@@ -1052,7 +1077,7 @@ onUnmounted(() => {
           <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" :partial="unanswered" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
           <span v-else-if="unanswered" data-runs-count>{{ rows.length }} of an unknown number of runs</span>
           <span v-else data-runs-count>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length }} {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length === 1 ? 'run' : 'runs' }}</span>
-          <Button v-if="moreListed" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
+          <Button v-if="anyMore" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>
           <span v-else-if="olderHidden">Finished runs started more than 48 hours ago are not listed.</span>

@@ -135,7 +135,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/lib/applets/builds': Builds,
   '@/components/workbench/monitor': Monitor,
   '@/components/compute/starts/started': {
-    useHostedStarts: (groupId: { value: string }) => ({ items: computed(() => (groupId.value ? startItems.value : [])), failed: startsFailed, truncated: ref([]), loaded: ref(true), reload: reloadStarts }),
+    useHostedStarts: (groupId: { value: string }) => ({ items: computed(() => (groupId.value ? startItems.value : [])), failed: startsFailed, truncated: ref([]), loaded: ref(true), reload: reloadStarts, more: async () => {} }),
   },
   '@/components/compute/starts/hosted': {
     useHostedWorkflows: () => ({ items: ref([{ automation_id: 'A1', name: 'Share checked reads', spec: { triggers: [] } }]), failed: ref([]), loaded: ref(true) }),
@@ -250,7 +250,7 @@ describe('runs on other nodes', () => {
     expect(rows(mounted.root).filter((row) => row.includes('qc-sample42'))).toHaveLength(1)
     expect(rows(mounted.root).join(' ')).toContain('far-run')
     expect(text).toContain('Runs on node-3 could not be read.')
-    expect(text).toContain('Only the newest 50 runs of node-2 are shown.')
+    expect(text).toContain('More runs of node-2 are not listed yet.')
     realmNodes.value = []
     mounted.app.unmount()
   })
@@ -590,13 +590,21 @@ describe('workflow runs in the run list', () => {
   it('says that only the newest workflow runs of a node with more are shown', async () => {
     desktopMode.value = false
     realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
-    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) =>
-      (client.baseUrl.includes('node-2') ? { items: [workflowRun('W2', 'Align far reads', 'running')], next_cursor: 'c2' } : { items: [] }))
+    listWorkflowRuns.mockImplementation(async (query: { cursor?: string }, client: { baseUrl: string }) => {
+      if (!client.baseUrl.includes('node-2')) return { items: Array.from({ length: 50 }, (_, index) => workflowRun(`L${index}`, 'Local run', 'done')) }
+      return query.cursor === 'c2' ? { items: [workflowRun('W3', 'Align later reads', 'done')] } : { items: [workflowRun('W2', 'Align far reads', 'running')], next_cursor: 'c2' }
+    })
     const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
     await flush()
 
-    expect(content(mounted.root)).toContain('Only the newest 50 workflow runs of node-2 are shown.')
+    expect(content(mounted.root)).toContain('More workflow runs of node-2 are not listed yet.')
+    // A full page without a cursor is the whole list of that node.
     expect(content(mounted.root)).not.toContain('workflow runs of this node')
+    await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
+    for (let tick = 0; tick < 5; tick++) await flush()
+    expect(listWorkflowRuns).toHaveBeenCalledWith(expect.objectContaining({ cursor: 'c2' }), expect.objectContaining({ baseUrl: expect.stringContaining('node-2') }))
+    expect(listWorkflowRuns.mock.calls.filter(([query]) => (query as { cursor?: string }).cursor).length).toBe(1)
+    expect(content(mounted.root)).not.toContain('More workflow runs of node-2')
     realmNodes.value = []
     mounted.app.unmount()
   })

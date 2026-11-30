@@ -18,6 +18,8 @@ export function useHostedStarts(groupId: Ref<string>) {
   const loaded = ref(false)
   let generation = 0
   let controller: AbortController | null = null
+  // Each node's own cursor of starts, for the next part.
+  let cursors = new Map<string | null, string>()
 
   async function reload() {
     controller?.abort()
@@ -40,7 +42,26 @@ export function useHostedStarts(groupId: Ref<string>) {
         .map((entry) => ({ ...entry.item, holder: entry.nodeId }))
       failed.value = found.failed
       truncated.value = found.truncated
+      cursors = found.cursors
       loaded.value = true
+    } catch {
+      // The session ended or a newer read took over.
+    }
+  }
+
+  /** Reads the next page of every node that holds more, after the starts listed. */
+  async function more() {
+    const group = groupId.value
+    if (!group || !cursors.size) return
+    const id = generation
+    const active = new AbortController()
+    try {
+      const found = await askNodes(nodes.value, (client, cursor, signal) => listAutomationRuns({ group_id: group, cursor, limit: PAGE }, client, signal), { epoch: sessionEpoch.value, signal: active.signal, pages: 1, from: cursors })
+      if (id !== generation || group !== groupId.value) return
+      const seen = new Set(items.value.map((entry) => entry.firing_id))
+      items.value = [...items.value, ...found.items.filter((entry) => !seen.has(entry.item.firing_id) && Boolean(seen.add(entry.item.firing_id))).map((entry) => ({ ...entry.item, holder: entry.nodeId }))]
+      cursors = found.cursors
+      truncated.value = nodes.value.filter((node) => cursors.has(node.nodeId))
     } catch {
       // The session ended or a newer read took over.
     }
@@ -59,5 +80,5 @@ export function useHostedStarts(groupId: Ref<string>) {
     controller?.abort()
   })
 
-  return { items, failed, truncated, loaded, reload }
+  return { items, failed, truncated, loaded, reload, more }
 }

@@ -27,6 +27,21 @@ describe('asking every node that hosts workflows', () => {
     expect(found.items).toHaveLength(1)
   })
 
+  it('hands back each node cursor and reads on from it, asking only the nodes that hold more', async () => {
+    const read = vi.fn(async (client: { baseUrl?: string }, cursor: string | undefined) => {
+      if (client.baseUrl === 'n3') return cursor === 'x' ? { items: ['c'], next_cursor: null, total: null } : { items: ['b'], next_cursor: 'x', total: null }
+      return { items: ['a'], next_cursor: null, total: null }
+    })
+    const first = await askNodes(nodes.slice(0, 2), read, { epoch: 0, signal: new AbortController().signal, pages: 1 })
+    expect([...first.cursors]).toEqual([['n3', 'x']])
+
+    read.mockClear()
+    const next = await askNodes(nodes.slice(0, 2), read, { epoch: 0, signal: new AbortController().signal, pages: 1, from: first.cursors })
+    expect(read).toHaveBeenCalledOnce()
+    expect(next.items).toEqual([{ item: 'c', nodeId: 'n3' }])
+    expect(next.cursors.size).toBe(0)
+  })
+
   it('gives up as a whole when the read was aborted', async () => {
     const controller = new AbortController()
     const read = async () => {
