@@ -35,6 +35,7 @@ import { APPLET_ROOT, appletFiles, encodedFiles } from '@/lib/applets/page'
 import { datasetName, NEW_DATASET } from '@/lib/applets/steps'
 import { APPLET_PAGE } from '@/lib/assistant/prompt'
 import { AppWindow, Eye, Pencil, Save, Sparkles } from '@lucide/vue'
+import { useSectionLink } from '@/components/workbench/switched'
 
 const router = useRouter()
 const { userInfo } = useAruna()
@@ -176,11 +177,13 @@ const gate = computed<'loading' | 'no-group' | 'no-write' | 'no-host' | 'unknown
   return 'open'
 })
 const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params: { appletId: draft.made.applet.applet_id }, query: { node: draft.made.applet.host_node } } : null))
+// The applets list of the Monitor, while it shows or can say that applets are off.
+const appletsLink = useSectionLink('applets', '#monitor-applets')
 </script>
 
 <template>
   <div>
-    <PageHeader title="New applet" :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' } }]" :docs="{ topic: 'applets', section: 'Make an applet' }">
+    <PageHeader title="New applet" :crumbs="appletsLink ? [{ label: 'Applets', to: appletsLink }] : []" :docs="{ topic: 'applets', section: 'Make an applet' }">
       <template v-if="gate === 'open' && ready && !locked && !page.size.value && !nowhere" #actions>
         <Button size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
       </template>
@@ -190,10 +193,10 @@ const workspaceOf = computed(() => (draft.made.applet ? { name: 'applet', params
       <SectionSkeleton v-if="gate === 'loading'" />
       <Notice v-else-if="gate === 'no-group'" tone="info" title="No group chosen">Choose a group to build an applet for it.</Notice>
       <EmptyState v-else-if="gate === 'no-write'" :icon="AppWindow" :title="`You may not create applets in ${groupName}`" description="That needs write access to the data of the group. A group admin gives it.">
-        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' }">All applets</RouterLink></Button>
+        <Button v-if="appletsLink" variant="outline" size="sm" as-child><RouterLink :to="appletsLink">All applets</RouterLink></Button>
       </EmptyState>
       <EmptyState v-else-if="gate === 'no-host'" :icon="AppWindow" :title="`No node hosts applets for ${groupName}`" description="New applets cannot be made until a node hosts them.">
-        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' }">All applets</RouterLink></Button>
+        <Button v-if="appletsLink" variant="outline" size="sm" as-child><RouterLink :to="appletsLink">All applets</RouterLink></Button>
       </EmptyState>
       <Notice v-else-if="gate === 'unknown'" tone="error" title="Which nodes host applets is not known right now" class="flex flex-wrap items-center gap-2">
         <span class="flex-1">{{ choices.hostsUnread.value.length ? `${choices.hostsUnread.value.join(', ')} did not answer.` : 'The nodes did not answer.' }}</span>

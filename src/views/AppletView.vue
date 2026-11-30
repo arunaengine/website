@@ -30,6 +30,7 @@ import { pauseAsks, PAUSE_TEXT } from '@/lib/applets/outcome'
 import { featureText } from '@/lib/automations/refusals'
 import { copyToClipboard } from '@/lib/utils'
 import { AppWindow, Ban, Copy, Ellipsis, Pause, Play, RefreshCw } from '@lucide/vue'
+import { useSectionLink } from '@/components/workbench/switched'
 
 const route = useRoute()
 const router = useRouter()
@@ -95,13 +96,15 @@ async function copyAddress() {
   await copyToClipboard(addressOf(applet.value.host))
   copied.value = true
 }
+// The applets list of the Monitor, while it shows or can say that applets are off.
+const appletsLink = useSectionLink('applets', '#monitor-applets')
 </script>
 
 <template>
   <div>
     <PageHeader
       :title="applet?.name ?? 'Applet'"
-      :crumbs="[{ label: 'Applets', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' } }]"
+      :crumbs="appletsLink ? [{ label: 'Applets', to: appletsLink }] : []"
       :docs="{ topic: 'applets', section: 'What an applet is' }"
     >
       <template v-if="applet" #actions>
@@ -129,7 +132,7 @@ async function copyAddress() {
     <div class="w-full px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="record.loadState.value === 'loading'" />
       <EmptyState v-else-if="record.loadState.value === 'missing'" title="No such applet" :description="record.error.value ?? undefined">
-        <Button variant="outline" size="sm" @click="router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-applets' })">All applets</Button>
+        <Button v-if="appletsLink" variant="outline" size="sm" @click="router.push(appletsLink)">All applets</Button>
       </EmptyState>
       <Notice v-else-if="record.loadState.value === 'error'" tone="error" title="The applet is not known right now" class="flex flex-wrap items-center gap-2" data-applet-unread>
         <span class="flex-1">{{ record.error.value }}</span>
