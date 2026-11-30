@@ -651,6 +651,23 @@ describe('narrow TopBar search panel', () => {
     mounted.app.unmount()
   })
 
+  it('names the group of a dataset and tells two datasets of one title apart', async () => {
+    const hit = (id: string, path: string) => ({ document_id: id, document_path: path, group_id: 'group-a', graph_iri: id, subject_iri: id, title: 'bakta-rs' })
+    search.documents.value = [hit('doc-1', 'runs/bakta-rs'), hit('doc-2', 'archive/bakta-rs'), hit('01K8W1B3D5F7H9KMQ1S3V5X7Z1', 'archive/bakta-rs')]
+    search.searched.value = true
+    const mounted = await mount()
+    await click(element(mounted.root, (node) => node.props['aria-label'] === 'Open global search'))
+    await inputValue(element(mounted.root, (node) => node.tag === 'input'), 'bakta')
+
+    const options = allNodes(mounted.root).filter((node) => node.props.role === 'option').map(content)
+    expect(options[0]).toContain('Group: Plant lab, Path: runs/bakta-rs')
+    expect(options[1]).toContain('Group: Plant lab, ID: doc-2')
+    expect(options[2]).toMatch(/Group: Plant lab, ID: \S+/)
+    expect(options[1]).not.toBe(options[2])
+    expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
   it('flattens typed results with kind tags and puts coverage in the footer', async () => {
     search.documents.value = [{
       document_id: 'doc-1',

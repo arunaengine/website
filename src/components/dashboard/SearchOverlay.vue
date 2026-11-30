@@ -22,6 +22,7 @@ import { useSearchSettings } from '@/composables/useSearchSettings'
 import { OBJECT_SEARCH_MODE_LABELS, useUnifiedSearch } from '@/composables/useUnifiedSearch'
 import { isLeafFile } from '@/lib/dataEntities'
 import { targetKey, type DatabaseRow } from '@/lib/databases'
+import type { MetadataSearchHit } from '@/lib/api'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { ArrowRight, Search, Settings2, X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
@@ -102,6 +103,14 @@ function objectParentPrefix(key: string): string | undefined {
   return separator > 0 ? key.slice(0, separator) : undefined
 }
 
+// Hits of other documents with the same title are told apart by their path, else by their id.
+function documentQualifier(hit: MetadataSearchHit): string | null {
+  const title = hit.title || hit.document_path
+  const twins = quickDocuments.value.filter((other) => other.document_id !== hit.document_id && (other.title || other.document_path) === title)
+  if (!twins.length) return null
+  return twins.some((other) => other.document_path === hit.document_path) ? `ID: ${truncateMiddle(hit.document_id)}` : `Path: ${hit.document_path}`
+}
+
 // Each entry once: two nodes or two pages may name the same subject, bucket or object.
 const items = computed<QuickItem[]>(() => uniqueByKey([
   // One hit is one matched RDF subject, so a crate's root and its file entities
@@ -110,7 +119,7 @@ const items = computed<QuickItem[]>(() => uniqueByKey([
     key: `d:${hit.graph_iri}:${hit.subject_iri}`,
     section: isLeafFile(hit.subject_types ?? []) ? 'files' : 'datasets',
     title: hit.title || hit.document_path,
-    subtitle: hit.snippet ?? undefined,
+    subtitle: [`Group: ${groupLabel(hit.group_id)}`, documentQualifier(hit), hit.snippet].filter(Boolean).join(', '),
     routeName: 'dataset',
     routeParams: { id: hit.document_id },
   })),
