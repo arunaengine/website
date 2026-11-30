@@ -47,6 +47,7 @@ const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: String }, setup: (props) => () => h('p', { role: 'alert' }, props.message) })),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/composables/aruna/state': { sessionEpoch: epoch },
   '@/composables/useTableExplorer': { runTableAction, stepFailure },

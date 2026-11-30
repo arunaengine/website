@@ -13,6 +13,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
@@ -170,7 +171,7 @@ watch(() => [props.open, props.target], () => {
           <h3 class="type-label">First rows</h3>
           <div class="flex flex-wrap items-end gap-2">
             <Select v-model="source" :options="SOURCES" aria-label="Rows from" class="w-48" />
-            <Select v-if="source === 'snapshot'" v-model="snapshotId" :options="snapshotOptions" placeholder="Pick a snapshot" aria-label="Snapshot" class="w-80" />
+            <SearchableSelect v-if="source === 'snapshot'" v-model="snapshotId" :options="snapshotOptions" placeholder="Pick a snapshot" aria-label="Snapshot" class="w-80" />
             <Input v-if="source === 'release'" v-model="release" placeholder="2026-11" aria-label="Release label" class="w-48" @keyup.enter="sample()" />
             <Button variant="outline" :disabled="!canSample" @click="sample()">{{ details.sampling.value ? 'Reading…' : 'Read rows' }}</Button>
           </div>

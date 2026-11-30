@@ -16,6 +16,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { sessionEpoch } from '@/composables/aruna/state'
@@ -214,7 +215,7 @@ const releaseItems = computed(() => (released.value ? [
         <template v-if="kind === 'ingest' && bucketOptions.length">
           <label class="block">
             <span class="text-xs font-medium text-muted-foreground">Source bucket</span>
-            <Select v-model="sourceBucket" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Source bucket" class="mt-1" />
+            <SearchableSelect v-model="sourceBucket" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Source bucket" class="mt-1" />
           </label>
           <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <label class="block">
@@ -242,7 +243,7 @@ const releaseItems = computed(() => (released.value ? [
           <div class="grid gap-2 sm:grid-cols-2">
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">Workspace bucket</span>
-              <Select v-model="workspace" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Workspace bucket" class="mt-1" />
+              <SearchableSelect v-model="workspace" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Workspace bucket" class="mt-1" />
             </label>
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">File size in MiB</span>

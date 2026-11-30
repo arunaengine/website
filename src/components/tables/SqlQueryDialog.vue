@@ -15,6 +15,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
@@ -175,7 +176,7 @@ const storedItems = computed(() => {
           <Input v-model="entry.alias" class="font-mono text-xs" :aria-label="`Name of table ${index + 1}`" />
           <Select v-model="entry.kind" :options="KINDS" :aria-label="`Source of table ${index + 1}`" />
           <div class="flex min-w-0 gap-2">
-            <Select v-if="entry.kind === 'table' && tableOptions.length" v-model="entry.value" :options="tableOptions" placeholder="Pick a table" :aria-label="`Iceberg table ${index + 1}`" class="min-w-0 flex-1" />
+            <SearchableSelect v-if="entry.kind === 'table' && tableOptions.length" v-model="entry.value" :options="tableOptions" placeholder="Pick a table" :aria-label="`Iceberg table ${index + 1}`" class="min-w-0 flex-1" />
             <Input v-else v-model="entry.value" class="min-w-0 flex-1 font-mono text-xs" :placeholder="entry.kind === 'table' ? 'namespace.table' : entry.kind === 'key' ? 'runs/samples.parquet' : 'runs/2026/'" :aria-label="`Location of table ${index + 1}`" />
             <Select v-if="entry.kind === 'prefix'" v-model="entry.format" :options="FORMATS" :aria-label="`Format of table ${index + 1}`" class="w-32 shrink-0" />
           </div>
@@ -199,7 +200,7 @@ const storedItems = computed(() => {
         <template v-if="mode !== 'inline'">
           <label class="block">
             <span class="text-xs font-medium text-muted-foreground">Into bucket</span>
-            <Select v-model="outputBucket" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Into bucket" class="mt-1 w-52" />
+            <SearchableSelect v-model="outputBucket" :options="bucketOptions" placeholder="Pick a bucket" aria-label="Into bucket" class="mt-1 w-52" />
           </label>
           <label v-if="mode === 'stored'" class="block">
             <span class="text-xs font-medium text-muted-foreground">Key</span>

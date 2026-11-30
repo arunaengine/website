@@ -34,6 +34,7 @@ const Dialog = compileClientComponent(new URL('./TableDetailsDialog.vue', import
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefusalNote.vue': moduleDefault(Slotted('p')),
   '@/components/ui/Select.vue': moduleDefault(Slotted('select')),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(Slotted('select')),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/components/tables/ResultGrid.vue': moduleDefault(Slotted('table')),
   '@/composables/useTableExplorer': { useTableDetails: () => details },

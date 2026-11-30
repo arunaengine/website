@@ -59,6 +59,7 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: String }, setup: (props) => () => h('p', { role: 'alert' }, props.message) })),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/components/ui/Textarea.vue': moduleDefault(InputStub),
   '@/components/tables/ResultGrid.vue': moduleDefault(defineComponent({ props: { rows: Array }, setup: (props) => () => h('table', `${props.rows?.length} result rows`) })),
