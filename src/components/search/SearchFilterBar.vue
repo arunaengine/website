@@ -28,7 +28,7 @@ export type FilterModel = Record<string, FacetValue>
 <script setup lang="ts">
 import { computed } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'radix-vue'
-import Select from '@/components/ui/Select.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import { Check, ChevronDown, Filter, X } from '@lucide/vue'
 
 const props = defineProps<{
@@ -184,8 +184,8 @@ function resetAll() {
           {{ facet.label }}
         </button>
 
-        <!-- Single select: reuse the shared ui/Select trigger and popover. -->
-        <Select
+        <!-- Single select: the shared trigger and popover, searched and paged when long. -->
+        <SearchableSelect
           v-else
           :model-value="selectModel(facet)"
           :options="selectOptions(facet)"

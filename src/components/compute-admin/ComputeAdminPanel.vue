@@ -8,6 +8,7 @@ import RefreshButton from '@/components/ui/RefreshButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import StatCard from '@/components/ui/StatCard.vue'
@@ -386,7 +387,7 @@ watch(
                   <div v-if="draft.group_quotas.length" class="mt-4 space-y-3">
                     <div v-for="(entry, index) in draft.group_quotas" :key="index" class="rounded-lg border border-border bg-background p-4">
                       <div class="mb-4 flex items-center gap-2">
-                        <Select v-model="entry.group_id" :options="groupOptions" placeholder="Select group" class="max-w-sm flex-1" :aria-label="`Group for quota override ${index + 1}`" />
+                        <SearchableSelect v-model="entry.group_id" :options="groupOptions" placeholder="Select group" class="max-w-sm flex-1" :aria-label="`Group for quota override ${index + 1}`" />
                         <Button variant="ghost" size="icon-sm" class="ml-auto text-destructive hover:text-destructive" :aria-label="`Remove quota override ${index + 1}`" @click="removeGroupQuota(index)">
                           <Trash2 class="h-3.5 w-3.5" />
                         </Button>
@@ -478,7 +479,7 @@ watch(
                   <div class="flex flex-wrap items-end gap-2">
                     <div class="min-w-56 flex-1">
                       <label class="text-xs font-medium text-foreground">Optional group-demand lookup</label>
-                      <Select v-model="snapshotGroupId" :options="groupOptions" placeholder="Select group" class="mt-1 max-w-sm" aria-label="Group demand lookup" />
+                      <SearchableSelect v-model="snapshotGroupId" :options="groupOptions" placeholder="Select group" class="mt-1 max-w-sm" aria-label="Group demand lookup" />
                     </div>
                     <Button variant="outline" size="sm" :disabled="snapshotLoading" @click="loadSnapshots">Look up demand</Button>
                     <Button v-if="snapshotGroupId" variant="ghost" size="sm" :disabled="snapshotLoading" @click="clearSnapshotGroup">Clear</Button>

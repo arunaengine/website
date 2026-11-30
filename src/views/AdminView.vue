@@ -11,6 +11,7 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -387,7 +388,7 @@ async function save() {
           <div class="surface space-y-3 p-5">
             <div v-for="(o, i) in draft.overrides" :key="i" class="rounded-lg border border-border bg-background p-3">
               <div class="flex flex-wrap items-center gap-2">
-                <Select v-model="o.group_id" :options="groupOptions" placeholder="Select group" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
+                <SearchableSelect v-model="o.group_id" :options="groupOptions" placeholder="Select group" aria-label="Group of the quota override" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
                 <label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Switch :checked="o.quota.unlimited" @update:checked="setOverrideUnlimited(o, $event)" /> Unlimited
                 </label>

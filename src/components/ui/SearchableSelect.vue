@@ -23,6 +23,8 @@ const props = withDefaults(
     class?: string
     disabled?: boolean
     invalid?: 'error' | 'warning'
+    /** Visible prefix inside the trigger, as on a filter control. */
+    label?: string
     /** Options per page; a list up to this long shows without a search. */
     size?: number
   }>(),
@@ -49,6 +51,7 @@ const shown = computed(() => {
     :class="props.class"
     :disabled="disabled"
     :invalid="invalid"
+    :label="label"
     @update:model-value="(value: string) => emit('update:modelValue', value)"
   />
   <div v-else :class="cn('space-y-1', props.class)">
@@ -60,6 +63,7 @@ const shown = computed(() => {
       :aria-label="ariaLabel"
       :disabled="disabled"
       :invalid="invalid"
+      :label="label"
       @update:model-value="(value: string) => emit('update:modelValue', value)"
     />
     <div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
