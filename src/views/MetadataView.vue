@@ -550,7 +550,6 @@ function jumpTo(entityId: string) {
         <DialogHeader>
           <DialogTitle>Delete dataset</DialogTitle>
           <DialogDescription>
-            <span class="font-medium text-foreground">What is this?</span>
             Deletes <span class="font-medium text-foreground">{{ current?.title }}</span>
             (<span class="font-mono text-xs">{{ currentPath }}</span>) and its RO-Crate from datasets. Referenced files are not touched.
             <RouterLink
