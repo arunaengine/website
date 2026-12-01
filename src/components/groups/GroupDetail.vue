@@ -116,6 +116,7 @@ const leaving = ref(false)
 const deleteOpen = ref(false)
 const loadingDetail = ref(false)
 const usage = ref<UsageResponse | null>(null)
+const usageError = ref<string | null>(null)
 const docs = ref<MetadataDocumentListItem[] | null>(null)
 const docsError = ref<string | null>(null)
 // Only the latest reload writes state: a group switch must not be overwritten
@@ -310,6 +311,7 @@ async function reload() {
   loadingDetail.value = true
   loadError.value = null
   usage.value = null
+  usageError.value = null
   docs.value = null
   docsError.value = null
   // The four sections load together and the detail renders once they settled,
@@ -329,8 +331,10 @@ async function reload() {
     group.value = null
     loadError.value = errorMessage(detail.reason)
   }
-  // Old backends have no per-group usage endpoint; a 404 just hides the block.
+  // Old backends have no per-group usage endpoint; a 404 or 405 just hides the block.
   usage.value = groupUsage.status === 'fulfilled' ? groupUsage.value : null
+  const unserved = groupUsage.status === 'rejected' && groupUsage.reason instanceof ApiError && [404, 405].includes(groupUsage.reason.status)
+  usageError.value = groupUsage.status === 'rejected' && !unserved ? errorMessage(groupUsage.reason) : null
   if (groupMembers.status === 'fulfilled') {
     members.value = groupMembers.value.members
     membersHidden.value = false
@@ -544,6 +548,7 @@ async function leave() {
       />
       <DeleteGroupDialog v-model:open="deleteOpen" :group-id="group.group_id" @deleted="emit('deleted')" />
 
+      <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
       <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
           <template #value>{{ formatBytes(storageBytes) }}</template>

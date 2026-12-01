@@ -351,6 +351,17 @@ describe('Group tab counts', () => {
     expect(content(storage)).toContain('95\u00a0B')
   })
 
+  it('says a failed usage read instead of hiding storage and quota, and stays quiet where the node has no usage', async () => {
+    getGroupUsage.mockRejectedValueOnce(new Api.ApiError(503, 'usage is down'))
+    const failed = await mount('/app/groups/g1')
+    expect(content(failed.root)).toContain('Storage and quota could not be read: usage is down')
+    expect(nodes(failed.root).some((node) => node.props['data-cell'] === 'Storage')).toBe(false)
+
+    getGroupUsage.mockRejectedValueOnce(new Api.ApiError(404, 'not found'))
+    const old = await mount('/app/groups/g1')
+    expect(content(old.root)).not.toContain('could not be read')
+  })
+
   it('shows the plain stored total when the group has no byte limit', async () => {
     const quota = { quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false, used_bytes: 95 }
     getGroupUsage.mockResolvedValueOnce({ quota, buckets: 0, objects: 0, referenced_bytes: 0, realm: { buckets: 1, objects: 1, logical_bytes: 60, referenced_bytes: 0 } })
