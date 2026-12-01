@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { CentralAssistant } from '@/lib/api'
 
 const own = {
@@ -31,14 +31,24 @@ vi.mock('./useUserVault', () => ({
   useUserVault: () => ({ state: ref('locked'), providers: ref([]), load: vi.fn(async () => {}) }),
 }))
 
-const { authToken, userInfo } = await import('./aruna/state')
+const { apiBaseUrl, authToken, sessionEpoch, userInfo } = await import('./aruna/state')
 const { useAssistantProviders } = await import('./useAssistantProviders')
 
 function ids() {
   return useAssistantProviders().providers.value.map((provider) => provider.provider_id)
 }
 
+// A tab's session storage; CI runs on a Node without one, so each test brings its own.
+let stored = new Map<string, string>()
+const storage = {
+  getItem: (key: string) => stored.get(key) ?? null,
+  setItem: (key: string, value: string) => void stored.set(key, value),
+  removeItem: (key: string) => void stored.delete(key),
+}
+
 beforeEach(() => {
+  stored = new Map()
+  vi.stubGlobal('sessionStorage', storage)
   authToken.value = 'token'
   userInfo.value = { user: { user_id: `user-${Math.random()}` } } as unknown as typeof userInfo.value
   getCentralAssistant.mockClear()
@@ -124,5 +134,72 @@ describe('central assistant entry', () => {
     await providers.refreshCentral()
 
     expect(providers.central.value?.used_today).toBe(13)
+  })
+})
+
+describe('an unconfigured realm assistant', () => {
+  it('is asked once per tab session, also after the page loads again', async () => {
+    getCentralAssistant.mockResolvedValueOnce(null)
+    await useAssistantProviders().load()
+    expect(getCentralAssistant).toHaveBeenCalledTimes(1)
+
+    // A page load starts with fresh modules but the same tab storage, node and account.
+    const user = userInfo.value
+    vi.resetModules()
+    const state = await import('./aruna/state')
+    const loaded = await import('./useAssistantProviders')
+    state.apiBaseUrl.value = apiBaseUrl.value
+    state.authToken.value = 'token'
+    state.userInfo.value = user
+    await nextTick()
+    await loaded.useAssistantProviders().load()
+
+    expect(getCentralAssistant).toHaveBeenCalledTimes(1)
+    expect(loaded.useAssistantProviders().providers.value.map((provider) => provider.provider_id)).toEqual([own.provider_id])
+  })
+
+  it('is asked again by another account or a new session', async () => {
+    getCentralAssistant.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null)
+    await useAssistantProviders().load()
+    userInfo.value = { user: { user_id: 'someone-else' } } as unknown as typeof userInfo.value
+    await nextTick()
+    await useAssistantProviders().load()
+    expect(getCentralAssistant).toHaveBeenCalledTimes(2)
+
+    sessionEpoch.value++
+    await useAssistantProviders().load()
+    expect(getCentralAssistant).toHaveBeenCalledTimes(3)
+  })
+
+  it('is asked again once it was set up or removed here', async () => {
+    getCentralAssistant.mockResolvedValueOnce(null)
+    const providers = useAssistantProviders()
+    await providers.load()
+    expect([...stored.values()]).toHaveLength(1)
+
+    await providers.centralChanged()
+
+    expect(stored.size).toBe(0)
+    expect(getCentralAssistant).toHaveBeenCalledTimes(2)
+    expect(ids()).toEqual(['central', own.provider_id])
+  })
+
+  it('still loads when the tab storage is blocked', async () => {
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
+    })
+    getCentralAssistant.mockResolvedValueOnce(null)
+
+    await useAssistantProviders().load()
+
+    expect(ids()).toEqual([own.provider_id])
   })
 })

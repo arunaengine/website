@@ -117,14 +117,42 @@ function unreachableCentral(): AssistantProvider {
 
 // The node context in which the realm had no assistant: it is not asked again until that changes.
 let centralAbsent: number | null = null
+// The same answer for this browser tab, so a page load does not ask an unconfigured node again.
+const ABSENT_KEY = 'aruna.assistant.central-absent'
+
+function absentMark(): string {
+  return JSON.stringify([apiBaseUrl.value, identityKey(), sessionEpoch.value])
+}
+
+function rememberAbsent(mark: string | null) {
+  try {
+    if (typeof sessionStorage === 'undefined') return
+    if (mark) sessionStorage.setItem(ABSENT_KEY, mark)
+    else sessionStorage.removeItem(ABSENT_KEY)
+  } catch {
+    // A blocked storage only costs one more request.
+  }
+}
+
+function knownAbsent(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(ABSENT_KEY) === absentMark()
+  } catch {
+    return false
+  }
+}
 
 /** The setup, null when none exists; a failure other than 404 marks it unreachable. */
 async function readCentral(): Promise<{ setup: CentralAssistant | null; unreachable: boolean }> {
-  if (centralAbsent === nodeGeneration) return { setup: null, unreachable: false }
+  if (centralAbsent === nodeGeneration || knownAbsent()) return { setup: null, unreachable: false }
   const generation = nodeGeneration
+  const mark = absentMark()
   try {
     const setup = await getCentralAssistant(client())
-    if (!setup && generation === nodeGeneration) centralAbsent = generation
+    if (!setup && generation === nodeGeneration) {
+      centralAbsent = generation
+      rememberAbsent(mark)
+    }
     return { setup, unreachable: false }
   } catch {
     return { setup: central.value, unreachable: true }
@@ -249,6 +277,7 @@ export function useAssistantProviders() {
   /** After the realm assistant was set up or removed here: it is read again with the providers. */
   function centralChanged(): Promise<void> {
     centralAbsent = null
+    rememberAbsent(null)
     inFlight = null
     return load()
   }
