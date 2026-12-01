@@ -408,6 +408,26 @@ describe('portal S3 session boundaries and node scope', () => {
     )
   })
 
+  it('revokes a session minted after the account changed with the token that minted it', async () => {
+    let answer!: (response: S3SessionResponse) => void
+    apiRequest.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    const opening = s3.activateContext(null, 'group-a')
+    await vi.waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(1))
+
+    authToken.value = 'bearer-b'
+    currentUser.value = { id: 'user-b' }
+    await nextTick()
+    answer(sessionResponse())
+
+    await expect(opening).rejects.toMatchObject({ name: 'AbortError' })
+    expect(s3.sessions.value.size).toBe(0)
+    expect(apiRequest).toHaveBeenLastCalledWith(
+      '/access/s3/sessions/session-key-a',
+      { method: 'DELETE' },
+      { baseUrl: 'https://api.node-a.test/api/v1', token: 'bearer-a' },
+    )
+  })
+
   it('rejects a wrong-node operation before constructing a request', async () => {
     await s3.activateContext(null, 'group-a')
 

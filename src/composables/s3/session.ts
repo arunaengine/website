@@ -248,12 +248,13 @@ async function mintSession(nodeId: string, groupId: string, userId: string): Pro
   const apiBase = nodeApiBase(nodeId)
   if (!apiBase) throw new Error(`Node ${nodeId} does not publish an API endpoint.`)
   const generation = boundaryGeneration
+  const issuer = { baseUrl: apiBase, token: authToken.value }
   const request = (async () => {
     const body: CreateS3SessionRequest = { group_id: groupId }
     const response = await apiRequest<S3SessionResponse>(
       '/access/s3/sessions',
       { method: 'POST', body: JSON.stringify(body) },
-      { baseUrl: apiBase, token: authToken.value },
+      issuer,
     ).catch((error: unknown) => {
       throw sessionRefusal(error)
     })
@@ -262,6 +263,10 @@ async function mintSession(nodeId: string, groupId: string, userId: string): Pro
       apiBaseUrl.value !== sessionsBoundaryApiBase ||
       knownUserId !== userId
     ) {
+      // A session nobody keeps would hold one of the node's few slots per user until it expires,
+      // so the sign-in that minted it ends it, best effort.
+      const path = `/access/s3/sessions/${encodeURIComponent(response.access_key_id)}`
+      void apiRequest<void>(path, { method: 'DELETE' }, issuer).catch(() => undefined)
       throw new DOMException('The authenticated API context changed.', 'AbortError')
     }
     const session = responseSession(response, { nodeId, groupId, userId, apiBase })
