@@ -6,6 +6,7 @@ import { nodeClientReady } from '@/composables/aruna/state'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { useAruna } from '@/composables/useAruna'
 import { useRunTarget } from '@/composables/useRunTarget'
+import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { readDefaults, rememberDefaults } from '@/composables/useInputDefaults'
 import { ApiError, failureText, type ApiClientOptions } from '@/lib/api'
 import {
@@ -31,6 +32,7 @@ import {
   fieldKind,
   formFields,
   isOutputPathField,
+  joinPointer,
   leafFields,
   pointerTokens,
   setValue,
@@ -42,6 +44,7 @@ import {
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
 import { fillFromRun, launchVersion } from '@/lib/workflows/runFill'
 import { isActiveRun } from '@/lib/workflows/runState'
+import { isHiddenBucket } from '@/lib/workspaces'
 import type { LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
 
 export const PLAN_DELAY_MS = 400
@@ -135,6 +138,29 @@ export function missingValues(form: FormField, values: unknown): ValueDiagnostic
   return found
 }
 
+/** The parts of an `aruna://` or `s3://` address, or null when it is none. */
+export function parseAddress(url: string): { bucket: string; key: string; version: string | null; node: string | null } | null {
+  const match = /^(?:aruna|s3):\/\/(?:([^/@?#]+)@)?([^/@?#]+)\/([^?#]*)(?:\?([^#]*))?$/.exec(url)
+  if (!match) return null
+  try {
+    const query = new URLSearchParams(match[4] ?? '')
+    return { bucket: match[2]!, key: decodeURIComponent(match[3]!), version: query.get('version') || null, node: match[1] ?? (query.get('node') || null) }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The address a run reads a pick at: a file names its exact version, a folder ends in `/`, and
+ * `holder` is set only when another node holds it, as the node writes `aruna://` addresses.
+ */
+export function addressOf(pin: PinnedInput, holder: string | null): string {
+  const key = pin.key.split('/').map(encodeURIComponent).join('/')
+  if (!pin.version_id) return `aruna://${holder ? `${holder}@` : ''}${pin.bucket}/${key}`
+  const node = holder ? `&node=${encodeURIComponent(holder)}` : ''
+  return `aruna://${pin.bucket}/${key}?version=${encodeURIComponent(pin.version_id)}${node}`
+}
+
 function newKey(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -142,8 +168,11 @@ function newKey(): string {
 }
 
 export function useWorkflowLaunch(options: LaunchOptions) {
-  const { sessionEpoch, nodeInfo } = useAruna()
+  const { sessionEpoch, nodeInfo, searchBuckets } = useAruna()
   const runTarget = useRunTarget()
+  const { identity } = useDeviceStatus()
+  /** The node of this computer, which holds the results of a run here. */
+  const localNode = computed(() => identity.value?.nodeId ?? null)
 
   const workflow = shallowRef<WorkflowSummary | null>(null)
   const versions = shallowRef<WorkflowVersion[]>([])
@@ -271,7 +300,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     if (!schema.value) return null
     const defaults = schemaDefaults(schema.value)
     const base = withInputs ? defaults : { ...defaults, ...pathValues() }
-    const fill = fillFromRun(buildForm(schema.value, base), base, run, withInputs)
+    const fill = fillFromRun(buildForm(schema.value, base), base, { values: run.values, inputs: listInputs(run.inputs) }, withInputs)
     values.value = fill.values
     if (withInputs) {
       bindings.value = { ...bindings.value, ...fill.bindings }
@@ -284,21 +313,36 @@ export function useWorkflowLaunch(options: LaunchOptions) {
         const urls = Array.isArray(value) ? value : [value]
         const existing = [fill.bindings[field.pointer] ?? []].flat()
         const picks = urls.map((url) => {
-          if (typeof url !== 'string') return undefined
-          const match = /^aruna:\/\/(?:([^/@?#]+)@)?([^/@?#]+)\/([^?#]*)$/.exec(url)
-          if (!match || !url.endsWith('/')) return existing.find((pin) => url === `s3://${pin.bucket}/${pin.key}`)
-          try {
-            return { bucket: match[2]!, key: decodeURIComponent(match[3]!), version_id: '',
-              source_node_id: match[1] ?? run.node_id ?? options.again?.value?.node ?? nodeInfo?.value?.node.peer_id ?? null }
-          } catch {
-            return undefined
-          }
+          const parts = typeof url === 'string' ? parseAddress(url) : null
+          if (!parts) return undefined
+          const holder = parts.node ?? run.node_id ?? options.again?.value?.node ?? nodeInfo?.value?.node.peer_id ?? null
+          if (!parts.version && parts.key.endsWith('/') && url.startsWith('aruna://')) return { bucket: parts.bucket, key: parts.key, version_id: '', source_node_id: holder }
+          const same = existing.find((pin) => pin.bucket === parts.bucket && pin.key === parts.key && (!parts.version || pin.version_id === parts.version))
+          return same ?? (parts.version ? { bucket: parts.bucket, key: parts.key, version_id: parts.version, source_node_id: holder } : undefined)
         })
         if (picks.some((pin) => pin && !pin.version_id) && picks.every((pin) => pin !== undefined)) bind(field.pointer, picks, Array.isArray(value))
       }
     }
     filledFrom.value = { created: run.created_at ?? null, withInputs, kept: fill.kept, lost: fill.lost, left: fill.left }
     return fill
+  }
+
+  /** A run's inputs by field: the entries of a list, pinned one by one, join their list in order. */
+  function listInputs(inputs: WorkflowRunSnapshot['inputs']): Record<string, PinnedInput | PinnedInput[]> | null {
+    if (!inputs) return null
+    const lists = new Set(schema.value ? formFields(buildForm(schema.value, {})).filter((field) => field.kind === 'array').map((field) => field.pointer) : [])
+    const joined: Record<string, PinnedInput | PinnedInput[]> = {}
+    const entries: Record<string, [number, PinnedInput][]> = {}
+    for (const [name, pins] of Object.entries(inputs)) {
+      const element = /^(.*)\/(\d+)$/.exec(name)
+      if (element && lists.has(element[1]!) && !Array.isArray(pins)) (entries[element[1]!] ??= []).push([Number(element[2]), pins])
+      else joined[name] = pins
+    }
+    for (const [pointer, list] of Object.entries(entries)) {
+      const before = joined[pointer]
+      joined[pointer] = [...(before ? [before].flat() : []), ...list.sort(([left], [right]) => left - right).map(([, pin]) => pin)]
+    }
+    return joined
   }
 
   /** The values that differ from the defaults of `document`: what the person chose. */
@@ -482,10 +526,47 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     return (Array.isArray(any) ? any[0] : any) ?? null
   })
 
-  // The results go next to the first input until the user picks another place.
-  watch(primaryInput, (pin) => {
-    if (outputChosen.value || !pin) return
-    output.value = { bucket: pin.bucket, prefix: output.value.prefix || 'results/', nodeId: pin.source_node_id ?? null }
+  // A run on this computer keeps its results here, in a bucket of the group its node holds.
+  const localOutput = shallowRef<OutputTarget | null>(null)
+  const localOutputState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  let localGeneration = 0
+  async function findLocalOutput() {
+    const id = ++localGeneration
+    const node = localNode.value
+    const groupId = options.groupId.value
+    localOutput.value = null
+    if (!runTarget.local.value || !node) {
+      localOutputState.value = 'idle'
+      return
+    }
+    localOutputState.value = 'loading'
+    try {
+      let cursor: string | undefined
+      do {
+        const page = await searchBuckets('', { limit: 50, groupId: groupId || undefined, cursor })
+        if (id !== localGeneration) return
+        const hit = page.hits.find((entry) => entry.node_id === node && (!groupId || entry.group_id === groupId) && !isHiddenBucket(entry.bucket))
+        if (hit) {
+          localOutput.value = { bucket: hit.bucket, prefix: 'results/', nodeId: node }
+          break
+        }
+        cursor = page.next_cursor && page.next_cursor !== cursor ? page.next_cursor : undefined
+      } while (cursor)
+      localOutputState.value = 'ready'
+    } catch {
+      if (id === localGeneration) localOutputState.value = 'error'
+    }
+  }
+  watch([runTarget.local, localNode, options.groupId, sessionEpoch], () => void findLocalOutput(), { immediate: true })
+
+  // The results go next to the first input, or on this computer for a run here, until the user
+  // picks another place.
+  watch([primaryInput, runTarget.local, localOutput], ([pin, local, found]) => {
+    if (outputChosen.value) return
+    const prefix = output.value.prefix || 'results/'
+    if (local) output.value = found ? { ...found, prefix } : { bucket: '', prefix, nodeId: null }
+    else if (pin) output.value = { bucket: pin.bucket, prefix, nodeId: pin.source_node_id ?? null }
+    else if (output.value.nodeId && output.value.nodeId === localNode.value) output.value = { bucket: '', prefix, nodeId: null }
   })
 
   function chooseOutput(next: OutputTarget) {
@@ -496,30 +577,41 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const routeNode = computed<string | null>(() => (runTarget.local.value ? '' : pinnedNode.value) || (primaryInput.value?.source_node_id ?? output.value.nodeId ?? null))
   const outputProblem = computed(() => {
     const holder = output.value.nodeId ?? nodeInfo?.value?.node.peer_id ?? null
-    return !runTarget.local.value && output.value.bucket && routeNode.value && holder !== routeNode.value
+    if (runTarget.local.value) {
+      if (output.value.bucket && localNode.value && holder === localNode.value) return null
+      return localOutputState.value === 'loading' && !output.value.bucket ? 'Looking for a results bucket on this computer.' : 'Choose a results bucket on this computer.'
+    }
+    return output.value.bucket && routeNode.value && holder !== routeNode.value
       ? 'Choose a results bucket on the node where the workflow will run.'
       : null
   })
 
   const request = computed<WorkflowRunRequest | null>(() => {
     if (!workflow.value || !version.value) return null
+    // Each value names the pick it reads at its place; `inputs` pins the files at the same pointer,
+    // one entry per file where a list also holds folders, so the node's merge keeps the order.
     let runValues = values.value
-    const inputs = { ...bindings.value }
+    const inputs: Record<string, PinnedInput | PinnedInput[]> = {}
     const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
+    const remoteHolder = (pin: PinnedInput) => {
+      const holder = pin.source_node_id ?? nodeInfo?.value?.node.peer_id ?? null
+      return holder && (runTarget.local.value || holder !== routeNode.value) ? holder : null
+    }
     for (const [pointer, selected] of Object.entries(bindings.value)) {
       const picks = Array.isArray(selected) ? selected : [selected]
-      if (!picks.some(isFolder)) continue
-      const files = picks.filter((pin) => !isFolder(pin))
-      if (files.length) inputs[pointer] = files
-      else delete inputs[pointer]
-      const urls = picks.map((pin) => {
-        if (!isFolder(pin)) return `s3://${pin.bucket}/${pin.key}`
-        const holder = pin.source_node_id ?? nodeInfo?.value?.node.peer_id
-        const remote = holder && (runTarget.local.value || holder !== routeNode.value)
-        const key = pin.key.split('/').map(encodeURIComponent).join('/')
-        return `aruna://${remote ? holder + '@' : ''}${pin.bucket}/${key}`
+      // A sample sheet is one value; the files its rows name are read by their address in it.
+      if (!Array.isArray(valueAt(values.value, pointer))) {
+        const first = picks[0]
+        if (!first) continue
+        if (!isFolder(first)) inputs[pointer] = first
+        runValues = setValue(runValues, pointer, addressOf(first, remoteHolder(first))) as Record<string, unknown>
+        continue
+      }
+      if (picks.every((pin) => !isFolder(pin))) inputs[pointer] = picks
+      else picks.forEach((pin, index) => {
+        if (!isFolder(pin)) inputs[joinPointer(pointer, index)] = pin
       })
-      runValues = setValue(runValues, pointer, Array.isArray(selected) ? urls : urls[0]) as Record<string, unknown>
+      runValues = setValue(runValues, pointer, picks.map((pin) => addressOf(pin, remoteHolder(pin)))) as Record<string, unknown>
     }
     const body: WorkflowRunRequest = {
       group_id: options.groupId.value || workflow.value.group_id,

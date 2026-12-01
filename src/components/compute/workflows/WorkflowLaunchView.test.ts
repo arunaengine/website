@@ -13,7 +13,10 @@ const runTarget = (() => {
   return { target, available, local, localClient: computed(() => (local.value ? device : null)), compute: ref(null) }
 })()
 
-vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, myGroups: ref([{ id: 'g1', name: 'Lab one' }]) }) }))
+const searchBuckets = vi.fn(async (..._args: unknown[]) => ({ hits: [] as Record<string, unknown>[], next_cursor: null as string | null }))
+const deviceIdentity = ref<{ nodeId: string; realm: string } | null>(null)
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, myGroups: ref([{ id: 'g1', name: 'Lab one' }]), searchBuckets }) }))
+vi.mock('@/composables/useDeviceStatus', () => ({ useDeviceStatus: () => ({ identity: deviceIdentity }) }))
 vi.mock('@/composables/aruna/state', async () => ({
   nodeClientReady: vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' })),
   apiBaseUrl: (await import('vue')).ref('https://a.test/api/v1'),
@@ -67,6 +70,8 @@ beforeEach(() => {
   sessionEpoch.value = 1
   runTarget.target.value = 'realm'
   runTarget.available.value = true
+  deviceIdentity.value = null
+  searchBuckets.mockResolvedValue({ hits: [], next_cursor: null })
   vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'wf-1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '2' })
   vi.mocked(Api.listWorkflowVersions).mockResolvedValue({ items: [{ workflow_id: 'wf-1', version: '2', language: 'uwe' }], next_cursor: null, total: null })
   vi.mocked(Api.getWorkflowSchema).mockResolvedValue(SCHEMA)
@@ -103,7 +108,12 @@ describe('starting a workflow run', () => {
     expect(typeof key).toBe('string')
     expect(key.length).toBeGreaterThan(8)
     expect(body.inputs).toEqual({ '/reference': pin('refs', 'node-3'), '/reads': pin('reads', 'node-2') })
-    expect(body.values).toEqual({ threads: 4, reference: 's3://refs/refs/sample.fastq.gz', reads: 's3://reads/reads/sample.fastq.gz' })
+    // Each file value names its exact version; a holder other than the run's node is named too.
+    expect(body.values).toEqual({
+      threads: 4,
+      reference: 'aruna://refs/refs/sample.fastq.gz?version=v-refs&node=node-3',
+      reads: 'aruna://reads/reads/sample.fastq.gz?version=v-reads',
+    })
     expect(body.provenance).toEqual({ crate: true })
     expect(started).toEqual({ run, node: 'node-2', local: false })
     scope.stop()
@@ -205,19 +215,162 @@ describe('starting a workflow run', () => {
     scope.stop()
   })
 
-  it('plans and starts a run on this computer through the device API', async () => {
+  it('plans and starts a run on this computer through the device API, with results in a bucket here', async () => {
     vi.useFakeTimers()
     runTarget.target.value = 'local'
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    searchBuckets.mockResolvedValue({
+      hits: [
+        { bucket: 'reads', node_id: 'node-2', group_id: 'g1' },
+        { bucket: 'other-group', node_id: 'device-1', group_id: 'g2' },
+        { bucket: 'desk', node_id: 'device-1', group_id: 'g1' },
+      ],
+      next_cursor: null,
+    })
     const { launch, scope } = mountLaunch()
     await settle()
     launch.bind('/reads', [pin('reads', 'node-2')], false)
     await settle()
+    // The realm input keeps its holder; the results stay on this computer, never next to the input.
+    expect(launch.output.value).toEqual({ bucket: 'desk', prefix: 'results/', nodeId: 'device-1' })
+    expect(launch.outputProblem.value).toBeNull()
+    expect(launch.request.value?.values.reads).toBe('aruna://reads/reads/sample.fastq.gz?version=v-reads&node=node-2')
+    expect(launch.request.value?.output).toMatchObject({ bucket: 'desk', node_id: 'device-1' })
     await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
 
     expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe(device.baseUrl)
     const started = await launch.submit()
     expect(vi.mocked(Api.startWorkflowRun).mock.calls[0][2]).toBe(device)
     expect(started?.local).toBe(true)
+    scope.stop()
+  })
+
+  it('neither plans nor starts a run on this computer with results in a realm bucket', async () => {
+    vi.useFakeTimers()
+    runTarget.target.value = 'local'
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    // No bucket of the group here: the input's realm bucket is never taken as the default.
+    expect(launch.output.value.bucket).toBe('')
+    expect(launch.outputProblem.value).toBe('Choose a results bucket on this computer.')
+
+    launch.chooseOutput({ bucket: 'reads', prefix: 'results/', nodeId: 'node-2' })
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(launch.outputProblem.value).toBe('Choose a results bucket on this computer.')
+    expect(launch.planState.value).toBe('idle')
+    expect(Api.planWorkflowRun).not.toHaveBeenCalled()
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe('Choose a results bucket on this computer.')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+
+    launch.chooseOutput({ bucket: 'desk', prefix: 'results/', nodeId: 'device-1' })
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(launch.outputProblem.value).toBeNull()
+    expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe(device.baseUrl)
+    scope.stop()
+  })
+
+  it('goes back to the input bucket when the run moves from this computer to the realm', async () => {
+    runTarget.target.value = 'local'
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    searchBuckets.mockResolvedValue({ hits: [{ bucket: 'desk', node_id: 'device-1', group_id: 'g1' }], next_cursor: null })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    expect(launch.output.value.bucket).toBe('desk')
+    runTarget.target.value = 'realm'
+    await settle()
+    expect(launch.output.value).toEqual({ bucket: 'reads', prefix: 'results/', nodeId: 'node-2' })
+    expect(launch.outputProblem.value).toBeNull()
+    scope.stop()
+  })
+})
+
+describe('the values and pinned inputs of a start agree', () => {
+  const NESTED = {
+    type: 'object',
+    properties: {
+      options: { type: 'object', properties: { reads: { type: 'string', format: 'file-path' } } },
+      samples: { type: 'array', items: { type: 'string', format: 'path' } },
+    },
+  }
+  const folderPin = (key: string, node: string) => ({ bucket: 'reads', key, version_id: '', source_node_id: node })
+
+  it('pins a nested file at its pointer and names its version in the value', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NESTED)
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/options/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    expect(launch.request.value?.inputs).toEqual({ '/options/reads': pin('reads', 'node-2') })
+    expect(launch.request.value?.values).toEqual({ options: { reads: 'aruna://reads/reads/sample.fastq.gz?version=v-reads' } })
+    scope.stop()
+  })
+
+  it('pins a list of files at the list pointer, in order', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NESTED)
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/samples', [pin('reads', 'node-2'), pin('refs', 'node-3')], true)
+    await settle()
+    expect(launch.request.value?.inputs).toEqual({ '/samples': [pin('reads', 'node-2'), pin('refs', 'node-3')] })
+    expect(launch.request.value?.values.samples).toEqual([
+      'aruna://reads/reads/sample.fastq.gz?version=v-reads',
+      'aruna://refs/refs/sample.fastq.gz?version=v-refs&node=node-3',
+    ])
+    scope.stop()
+  })
+
+  it('pins each file of a mixed list at its own entry so the folders keep their places', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NESTED)
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/samples', [folderPin('one/', 'node-2'), pin('reads', 'node-2'), folderPin('two/', 'node-3'), pin('refs', 'node-3')], true)
+    await settle()
+    expect(launch.request.value?.inputs).toEqual({ '/samples/1': pin('reads', 'node-2'), '/samples/3': pin('refs', 'node-3') })
+    expect(launch.request.value?.values.samples).toEqual([
+      'aruna://reads/one/',
+      'aruna://reads/reads/sample.fastq.gz?version=v-reads',
+      'aruna://node-3@reads/two/',
+      'aruna://refs/refs/sample.fastq.gz?version=v-refs&node=node-3',
+    ])
+    scope.stop()
+  })
+
+  it('starts a mixed list again with the same values and pins', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NESTED)
+    const first = mountLaunch()
+    await settle()
+    first.launch.bind('/samples', [folderPin('one/', 'node-2'), pin('reads', 'node-2'), folderPin('two/', 'node-3'), pin('refs', 'node-3')], true)
+    first.launch.bind('/options/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    const sent = first.launch.request.value!
+    first.scope.stop()
+
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ node_id: 'node-2', values: sent.values, inputs: sent.inputs }))
+    vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [{ key: 'reads/sample.fastq.gz' }, { key: 'refs/sample.fastq.gz' }], prefixes: ['one/', 'two/'] } as never)
+    const again = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-2' }) })
+    await settle()
+    expect(again.launch.filledFrom.value?.left).toEqual([])
+    expect(again.launch.bindings.value['/samples']).toEqual([folderPin('one/', 'node-2'), pin('reads', 'node-2'), folderPin('two/', 'node-3'), pin('refs', 'node-3')])
+    expect(again.launch.request.value?.values).toEqual(sent.values)
+    expect(again.launch.request.value?.inputs).toEqual(sent.inputs)
+    again.scope.stop()
+  })
+
+  it('pins the sample sheet alone at its pointer so its value stays one address', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json' } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    const sheet = { bucket: 'reads', key: 'samplesheet.csv', version_id: 'v-sheet', source_node_id: 'node-2' }
+    launch.bindSheet('/input', sheet, [pin('reads', 'node-2')])
+    await settle()
+    expect(launch.request.value?.inputs).toEqual({ '/input': sheet })
+    expect(launch.request.value?.values.input).toBe('aruna://reads/samplesheet.csv?version=v-sheet')
     scope.stop()
   })
 })
@@ -661,6 +814,8 @@ describe('the launch page in the desktop', () => {
 
   it('warns that a realm run cannot start offline, and runs on this computer instead', async () => {
     vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ ...SCHEMA, required: [] })
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    searchBuckets.mockResolvedValue({ hits: [{ bucket: 'desk', node_id: 'device-1', group_id: 'g1' }], next_cursor: null })
     const mounted = await mountApp(view)
     await settle()
     await flush()
@@ -671,6 +826,7 @@ describe('the launch page in the desktop', () => {
 
     const local = nodes(mounted.root).find((node) => node.tag === 'button' && content(node) === 'This computer')!
     ;(local.props.onClick as () => void)()
+    await settle()
     await flush()
     expect(runTarget.local.value).toBe(true)
     expect(offline(mounted.root)).toBe(false)
