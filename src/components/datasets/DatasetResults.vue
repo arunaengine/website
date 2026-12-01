@@ -98,7 +98,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     </div>
   </section>
 
-  <section v-if="showKind('buckets') && (bucketResults.length || bucketsSearching || bucketsError)" :aria-busy="bucketsSearching">
+  <section v-if="showKind('buckets') && (bucketResults.length || bucketsSearching || bucketsError || bucketsPartial)" :aria-busy="bucketsSearching">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <Boxes class="h-4 w-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Buckets</h2>
@@ -110,6 +110,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
       </span>
     </div>
     <p v-if="bucketsError" class="mb-3 text-xs text-destructive">{{ bucketsError }}</p>
+    <p v-else-if="bucketsPartial && !bucketsSearching && !bucketResults.length" class="text-xs text-muted-foreground">No bucket matched on the nodes that answered.</p>
     <div class="flex flex-wrap gap-2 transition-opacity" :class="bucketsSearching && bucketResults.length ? 'opacity-40' : ''">
       <RouterLink
         v-for="hit in bucketResults"
@@ -154,8 +155,9 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     </div>
   </section>
 
+  <!-- A query shorter than two characters searches no bucket and no user, so it gets no answer here. -->
   <EmptyState
-    v-if="textQuery && kindFilter === 'buckets' && !bucketsSearching && !bucketResults.length && !bucketsError"
+    v-if="textQuery && kindFilter === 'buckets' && !bucketsSearching && !bucketResults.length && !bucketsError && !bucketsPartial && (textQuery.length > 1 || !currentUser)"
     title="No matching buckets"
     :description="currentUser ? `No bucket on the realm's nodes matched “${textQuery}”.` : 'Sign in to search for buckets.'"
   />
@@ -165,7 +167,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     :description="`No loaded group in ${realm.shortName} matched “${textQuery}”.`"
   />
   <EmptyState
-    v-else-if="textQuery && kindFilter === 'people' && !peopleSearching && !peopleResults.length && !peopleError"
+    v-else-if="textQuery && kindFilter === 'people' && !peopleSearching && !peopleResults.length && !peopleError && (textQuery.length > 1 || !currentUser)"
     title="No matching users"
     :description="currentUser ? `No user in ${realm.shortName} matched “${textQuery}”.` : 'Sign in to search for users.'"
   />

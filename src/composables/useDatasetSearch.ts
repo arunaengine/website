@@ -16,6 +16,7 @@ import { useMetadataSearch } from '@/composables/useMetadataSearch'
 import { coverageComplete, useUnifiedSearch } from '@/composables/useUnifiedSearch'
 import { useSearchSettings } from '@/composables/useSearchSettings'
 import { useCatalogBrowse, type CatalogPageParams } from '@/composables/useCatalogBrowse'
+import { signedInEpoch } from '@/composables/aruna/state'
 import { crateTypeOf, isCrateType } from '@/lib/crateType'
 import { errorMessage, formatNumber, truncateMiddle } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
@@ -619,6 +620,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     const seq = ++bucketSeq
     if (term.length < 2 || !currentUser.value) {
       bucketResults.value = []
+      bucketNodesQueried.value = 0
+      bucketNodesFailed.value = 0
       bucketsSearching.value = false
       bucketsError.value = null
       return
@@ -639,7 +642,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       if (seq === bucketSeq) bucketsSearching.value = false
     }
   }, 300)
-  watch(q, (term) => void runBucketSearch(term.trim()), { immediate: true })
+  // A profile that answers after the page opened starts the search the query asked for.
+  watch([q, signedInEpoch, () => currentUser.value?.id], ([term]) => void runBucketSearch(term.trim()), { immediate: true })
 
   const bucketsPartial = computed(() => bucketNodesFailed.value > 0)
 
@@ -668,7 +672,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
       if (seq === peopleSeq) peopleSearching.value = false
     }
   }, 300)
-  watch(q, (term) => void runPeopleSearch(term.trim()), { immediate: true })
+  watch([q, signedInEpoch, () => currentUser.value?.id], ([term]) => void runPeopleSearch(term.trim()), { immediate: true })
   const retryPeople = () => void runPeopleSearch(q.value.trim())
 
   function isFavourite(id: string) {
