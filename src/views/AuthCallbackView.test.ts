@@ -3,11 +3,14 @@ import { defineComponent, h, ref } from 'vue'
 import * as RouterRuntime from 'vue-router'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import { DEFAULT_PORTAL_CONFIG, type LoginOption, type PortalRuntimeConfig } from '@/lib/config'
 
 const stage = ref('idle')
 const stageError = ref<string | null>(null)
+const claimOutcome = ref<string | null>(null)
+const claimConsumed = ref(false)
+let desktop = true
 const completeSignIn = vi.fn(async (_params: URLSearchParams): Promise<string | null> => '/app')
 const signIn = vi.fn()
 const requestSignIn = vi.fn()
@@ -43,8 +46,8 @@ const AuthCallbackView = compileClientComponent(new URL('./AuthCallbackView.vue'
   '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', slots.default?.()))),
   '@/components/ui/Spinner.vue': moduleDefault(EmptyStub),
   '@/composables/accountMatch': { createNewAccount, joinExistingAccount, matchBusy, matchFailure, matchStale },
-  '@/composables/useAuth': { useAuth: () => ({ completeSignIn, signIn, requestSignIn, retryOptions, stage, stageError }) },
-  '@/lib/desktop': { isDesktop: () => true },
+  '@/composables/useAuth': { useAuth: () => ({ claimConsumed, claimOutcome, completeSignIn, signIn, requestSignIn, retryOptions, stage, stageError }) },
+  '@/lib/desktop': { isDesktop: () => desktop },
 })
 
 async function routed(start: string): Promise<Router> {
@@ -70,6 +73,10 @@ beforeEach(() => {
   config = DEFAULT_PORTAL_CONFIG
   stage.value = 'idle'
   stageError.value = null
+  claimOutcome.value = null
+  claimConsumed.value = false
+  desktop = true
+  retryOptions.mockImplementation(() => ({ redirectTo: '/app' }))
   matchFailure.value = null
   matchStale.value = false
 })
@@ -178,6 +185,101 @@ describe('completing a sign in', () => {
     await vi.waitFor(() => expect(content(mounted.root)).toContain('Sign-in failed'))
     await click(button(mounted.root, 'Try again'))
     expect(requestSignIn).toHaveBeenCalledWith({ redirectTo: '/app/settings', onboardingSecret: 'secret-1' })
+    mounted.app.unmount()
+  })
+})
+
+// A failed callback of a sign-in that carried an onboarding secret.
+async function claimFailed(outcome: string, error: string, consumed = false) {
+  retryOptions.mockImplementation(() => ({ redirectTo: '/app/settings', onboardingSecret: 'secret-1' }))
+  completeSignIn.mockImplementationOnce(async () => {
+    stage.value = 'error'
+    stageError.value = error
+    claimOutcome.value = outcome
+    claimConsumed.value = consumed
+    throw new Error(error)
+  })
+  const router = await routed('/auth/callback?code=first&state=s1')
+  return mountApp(AuthCallbackView, { router })
+}
+
+function labels(root: Parameters<typeof content>[0]): string[] {
+  return nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
+}
+
+describe('a sign-in with an onboarding secret', () => {
+  it('names an ordinary sign-in as a role not claimed and continues to the portal', async () => {
+    desktop = false
+    retryOptions.mockImplementation(() => ({ redirectTo: '/app/settings' }))
+    completeSignIn.mockImplementationOnce(async () => {
+      stage.value = 'error'
+      stageError.value = 'You are signed in as an ordinary user.'
+      claimOutcome.value = 'ordinary'
+      return null
+    })
+    const router = await routed('/auth/callback?code=first&state=s1')
+    const mounted = await mountApp(AuthCallbackView, { router })
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Administrator role not claimed'))
+    expect(content(mounted.root)).not.toContain('Sign-in failed')
+    expect(labels(mounted.root)).toEqual(['Continue to the portal'])
+    const link = element(mounted.root, (node) => node.tag === 'a')
+    expect(link.props.href).toBe('/app/settings')
+    mounted.app.unmount()
+  })
+
+  it.each([
+    ['blocked', 'This realm already has its first administrator'],
+    ['refused', 'The onboarding secret is unknown, expired, already used'],
+  ])('offers a sign-in without the %s secret instead of sending it again', async (outcome, hint) => {
+    const mounted = await claimFailed(outcome, 'Claiming the administrator role failed (409): taken')
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Sign-in failed'))
+    expect(content(mounted.root)).toContain(hint)
+    expect(labels(mounted.root)).toEqual(['Sign in without the secret', 'Change realm'])
+    await click(button(mounted.root, 'Sign in without the secret'))
+    expect(requestSignIn).toHaveBeenCalledWith({ redirectTo: '/app/settings' })
+    mounted.app.unmount()
+  })
+
+  it('warns that a 500 may have used the secret and keeps both ways on', async () => {
+    const mounted = await claimFailed('failed', 'Claiming the administrator role failed (500): broke', true)
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('The secret may already be used'))
+    expect(labels(mounted.root)).toEqual(['Try again', 'Sign in without the secret', 'Change realm'])
+    await click(button(mounted.root, 'Try again'))
+    expect(requestSignIn).toHaveBeenCalledWith({ redirectTo: '/app/settings', onboardingSecret: 'secret-1' })
+    mounted.app.unmount()
+  })
+
+  it('tries a network failure again without the used-secret warning', async () => {
+    const mounted = await claimFailed('failed', 'Claiming the administrator role failed: offline')
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Sign-in failed'))
+    expect(content(mounted.root)).not.toContain('The secret may already be used')
+    expect(labels(mounted.root)).toContain('Try again')
+    mounted.app.unmount()
+  })
+
+  it('keeps an ordinary failure without the secret choice and lets a guest browse', async () => {
+    desktop = false
+    completeSignIn.mockImplementationOnce(async () => {
+      stage.value = 'error'
+      stageError.value = 'State mismatch'
+      throw new Error('State mismatch')
+    })
+    const router = await routed('/auth/callback?code=first&state=s1')
+    const mounted = await mountApp(AuthCallbackView, { router })
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Sign-in failed'))
+    expect(labels(mounted.root)).toEqual(['Try again', 'Browse as guest'])
+    mounted.app.unmount()
+  })
+
+  it('says the role is not claimed yet when the sign-in matches an account', async () => {
+    retryOptions.mockImplementation(() => ({ redirectTo: '/app', onboardingSecret: 'secret-1' }))
+    completeSignIn.mockImplementationOnce(async () => {
+      stage.value = 'match'
+      return null
+    })
+    const router = await routed('/auth/callback?code=first&state=s1')
+    const mounted = await mountApp(AuthCallbackView, { router })
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('The administrator role is not claimed yet.'))
     mounted.app.unmount()
   })
 })

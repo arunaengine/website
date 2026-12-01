@@ -119,21 +119,52 @@ describe('a first-admin sign-in', () => {
     await expect(complete()).resolves.toBeNull()
     expect(auth.stage.value).toBe('error')
     expect(auth.stageError.value).toContain('signed in as an ordinary user')
+    expect(auth.claimOutcome.value).toBe('ordinary')
     expect(authToken.value).toBe('realm-token')
+    // The secret cannot claim the role on a second try.
+    expect(auth.retryOptions()).toEqual({ redirectTo: '/app/settings' })
   })
 
   it.each([
-    [409, 'account_match'],
-    [500, 'internal'],
-  ])('names a refused claim (%i) instead of offering an account match', async (status, code) => {
+    [409, 'claimed', 'blocked', false],
+    [401, 'unauthorized', 'refused', false],
+    [403, 'forbidden', 'refused', false],
+    [500, 'internal', 'failed', true],
+    [503, 'no_management_node', 'failed', false],
+  ])('names a refused claim (%i) by its kind', async (status, code, outcome, consumed) => {
     await setup({ 'aruna.oidc.onboardingSecret': 'secret-1' })
     register = () => json({ error: 'refused here', code }, status)
     const auth = useAuth()
     await expect(complete()).rejects.toThrow()
     expect(auth.stage.value).toBe('error')
     expect(auth.stageError.value).toBe(`Claiming the administrator role failed (${status}): refused here`)
+    expect(auth.claimOutcome.value).toBe(outcome)
+    expect(auth.claimConsumed.value).toBe(consumed)
     expect(accountMatch.value).toBeNull()
+    expect(authToken.value).toBe('')
     expect(calls.map((call) => call.path)).toEqual(['/access/users/register'])
+  })
+
+  it('offers the account match of a 409 account_match, which is no claim answer', async () => {
+    await setup({ 'aruna.oidc.onboardingSecret': 'secret-1' })
+    register = () => json({ error: 'matches', code: 'account_match' }, 409)
+    const auth = useAuth()
+    await expect(complete()).resolves.toBeNull()
+    expect(auth.stage.value).toBe('match')
+    expect(auth.claimOutcome.value).toBeNull()
+    expect(accountMatch.value).toMatchObject({ oidcToken: ID_TOKEN, redirectTo: '/app' })
+    expect(auth.retryOptions().onboardingSecret).toBe('secret-1')
+  })
+
+  it('clears the claim outcome on the next callback and on sign-out', async () => {
+    await setup({ 'aruna.oidc.onboardingSecret': 'secret-1' })
+    register = () => json({ error: 'broke', code: 'internal' }, 500)
+    const auth = useAuth()
+    await expect(complete()).rejects.toThrow()
+    expect(auth.claimConsumed.value).toBe(true)
+    await auth.signOut()
+    expect(auth.claimOutcome.value).toBeNull()
+    expect(auth.claimConsumed.value).toBe(false)
   })
 })
 

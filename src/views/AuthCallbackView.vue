@@ -8,12 +8,12 @@ import { createNewAccount, joinExistingAccount, matchBusy, matchFailure, matchSt
 import { useAuth } from '@/composables/useAuth'
 import { portalConfig } from '@/lib/config'
 import { isDesktop } from '@/lib/desktop'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink, type LocationQuery } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
-const { completeSignIn, requestSignIn, retryOptions, stage, stageError } = useAuth()
+const { claimConsumed, claimOutcome, completeSignIn, requestSignIn, retryOptions, stage, stageError } = useAuth()
 // The shell has no guest surface to fall back to: signing in is the way in.
 const inDesktop = isDesktop()
 // With configured logins the person picks the login of the existing account.
@@ -24,6 +24,21 @@ const choosing = ref(false)
 function retry() {
   void requestSignIn(retryOptions())
 }
+
+// A refused secret is never sent again; the person signs in as an ordinary user instead.
+function withoutSecret() {
+  void requestSignIn({ redirectTo: retryOptions().redirectTo })
+}
+
+const ordinary = computed(() => claimOutcome.value === 'ordinary')
+// Only a failure at the node or on the way may pass on a second try.
+const canRetry = computed(() => !claimOutcome.value || claimOutcome.value === 'failed')
+const claimHint = computed(() => {
+  if (claimOutcome.value === 'blocked') return 'This realm already has its first administrator, or this node cannot claim the role.'
+  if (claimOutcome.value === 'refused') return 'The onboarding secret is unknown, expired, already used or meant for another purpose.'
+  if (claimConsumed.value) return 'The secret may already be used. If a second try fails, ask the operator for a fresh secret.'
+  return null
+})
 
 const stageLabels: Record<string, string> = {
   exchanging: 'Verifying your identity…',
@@ -84,6 +99,9 @@ watch(
         <template v-if="stage === 'match'">
           <h1 class="font-display text-base font-semibold text-foreground">An account with this email or name already exists</h1>
           <p class="mt-2 text-sm text-muted-foreground">Is it yours? Sign in with it to add this sign-in.</p>
+          <p v-if="retryOptions().onboardingSecret" class="mt-2 text-sm text-muted-foreground">
+            The administrator role is not claimed yet. Sign in with the secret again afterwards.
+          </p>
           <Notice v-if="matchFailure" tone="error" class="mt-4 text-left">{{ matchFailure }}</Notice>
           <div class="mt-6 flex flex-wrap justify-center gap-2">
             <Button v-if="matchStale" @click="retry">Sign in again</Button>
@@ -105,10 +123,19 @@ watch(
           />
         </template>
         <template v-else>
-          <h1 class="font-display text-base font-semibold text-foreground">Sign-in failed</h1>
+          <h1 class="font-display text-base font-semibold text-foreground">
+            {{ ordinary ? 'Administrator role not claimed' : 'Sign-in failed' }}
+          </h1>
           <p class="mt-2 text-sm text-muted-foreground">{{ stageError }}</p>
-          <div class="mt-6 flex justify-center gap-2">
-            <Button @click="retry">Try again</Button>
+          <p v-if="claimHint" class="mt-2 text-sm text-muted-foreground">{{ claimHint }}</p>
+          <div v-if="ordinary" class="mt-6 flex justify-center gap-2">
+            <Button as-child>
+              <RouterLink :to="retryOptions().redirectTo ?? '/app'">Continue to the portal</RouterLink>
+            </Button>
+          </div>
+          <div v-else class="mt-6 flex flex-wrap justify-center gap-2">
+            <Button v-if="canRetry" @click="retry">Try again</Button>
+            <Button v-if="claimOutcome" :variant="canRetry ? 'outline' : 'default'" @click="withoutSecret">Sign in without the secret</Button>
             <Button v-if="inDesktop" variant="outline" as-child>
               <RouterLink :to="{ name: 'welcome', query: { change: '1' } }">Change realm</RouterLink>
             </Button>

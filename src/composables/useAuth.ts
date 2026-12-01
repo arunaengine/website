@@ -32,6 +32,17 @@ export type SignInStage = 'idle' | 'redirecting' | 'exchanging' | 'registering' 
 const stage = ref<SignInStage>('idle')
 const stageError = ref<string | null>(null)
 
+/**
+ * Why a sign-in with an onboarding secret ended without the administrator role: signed in as
+ * an ordinary user, refused because the role is claimed or blocked (409), refused because of
+ * the secret (other 4xx), or failed at the node or on the way (5xx or network).
+ */
+export type ClaimOutcome = 'ordinary' | 'blocked' | 'refused' | 'failed'
+
+const claimOutcome = ref<ClaimOutcome | null>(null)
+/** The node answered 500: the secret may already be consumed. */
+const claimConsumed = ref(false)
+
 export interface SignInOptions {
   onboardingSecret?: string
   redirectTo?: string
@@ -349,6 +360,8 @@ export async function adoptSession(token: string, idToken?: string): Promise<voi
 async function completeSignIn(params: URLSearchParams): Promise<string | null> {
   const aruna = useAruna()
   stageError.value = null
+  claimOutcome.value = null
+  claimConsumed.value = false
   accountMatch.value = null
   let consumeTransaction = false
   try {
@@ -398,8 +411,10 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
         client,
       )
     } catch (err) {
-      if (onboardingSecret) throw claimFailure(err)
-      if (!(err instanceof ApiError && err.code === 'account_match')) throw err
+      // A match is no claim answer: the node never tried the role, so the match flow follows.
+      const match = err instanceof ApiError && err.code === 'account_match'
+      if (onboardingSecret && !match) throw claimFailure(err)
+      if (!match) throw err
       accountMatch.value = { oidcToken, idToken: endSession, accessToken, redirectTo: window.sessionStorage.getItem(REDIRECT_KEY) || '/app' }
       stage.value = 'match'
       return null
@@ -408,7 +423,10 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
     await adoptSession(issued.token, endSession)
     // The node may register the account without the role, such as on a realm that has its admin.
     if (onboardingSecret && !aruna.isRealmAdmin.value) {
+      // The secret cannot claim the role on a second try, so only the target stays.
+      lastAttempt = { redirectTo: lastAttempt?.redirectTo ?? '/app' }
       stage.value = 'error'
+      claimOutcome.value = 'ordinary'
       stageError.value = 'You are signed in as an ordinary user. The administrator role was not claimed with the onboarding secret.'
       return null
     }
@@ -433,9 +451,14 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
   }
 }
 
-// A refused or failed registration with an onboarding secret, named as such.
+// A refused or failed registration with an onboarding secret, named and classified as such.
 function claimFailure(err: unknown): Error {
-  const status = err instanceof ApiError ? ` (${err.status})` : ''
+  const code = err instanceof ApiError ? err.status : 0
+  if (code === 409) claimOutcome.value = 'blocked'
+  else if (code >= 400 && code < 500) claimOutcome.value = 'refused'
+  else claimOutcome.value = 'failed'
+  claimConsumed.value = code === 500
+  const status = code ? ` (${code})` : ''
   return new Error(`Claiming the administrator role failed${status}: ${errorMessage(err)}`)
 }
 
@@ -461,6 +484,8 @@ async function signOut() {
   lastAttempt = null
   stage.value = 'idle'
   stageError.value = null
+  claimOutcome.value = null
+  claimConsumed.value = false
   if (idToken) {
     try {
       const { clientId, discoveryUrl } = await resolveProvider()
@@ -493,6 +518,8 @@ export function useAuth() {
   return {
     stage,
     stageError,
+    claimOutcome,
+    claimConsumed,
     signIn,
     requestSignIn,
     linkProvider,

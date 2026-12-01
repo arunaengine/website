@@ -138,7 +138,7 @@ async function loginElsewhere(home: VerifiedRealm) {
           @click="secretOpen = !secretOpen"
         >
           <ChevronRight :class="['h-3.5 w-3.5 transition-transform', secretOpen && 'rotate-90']" />
-          First user on a fresh realm?
+          Claim initial administrator
         </button>
         <div v-if="secretOpen" class="mt-3">
           <label class="text-xs font-medium text-foreground" for="signin-dialog-onboarding-secret">Onboarding secret</label>

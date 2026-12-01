@@ -168,7 +168,7 @@ describe('sign-in dialog', () => {
   it('takes the onboarding secret into the sign-in and hides another realm', async () => {
     const { root, app } = await render()
     expect(content(root)).not.toContain('Paste onboarding secret')
-    await click(button(root, 'First user on a fresh realm?'))
+    await click(button(root, 'Claim initial administrator'))
     await typeValue(input(root, 'id', 'signin-dialog-onboarding-secret'), 'secret-1')
     const text = content(root)
     expect(text).not.toContain('Another Aruna realm')
