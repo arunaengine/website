@@ -17,6 +17,16 @@ describe('appletShow', () => {
     expect(appletShow(sampleApplet({ access: 'group_members' }), settings(), PORTAL, false)).toEqual({ kind: 'frame', address: 'https://submit-reads.apps.example.org/' })
   })
 
+  it('never frames an applet that would load in the portal origin, where its scripts would act as the portal', () => {
+    // A portal served below the applet domain, on the applet's own host.
+    const portal = 'https://submit-reads.apps.example.org'
+    const shown = appletShow(sampleApplet(), settings({ portal_origin: portal }), portal, false)
+    expect(shown).toEqual({ kind: 'card', reason: 'origin', open: 'https://submit-reads.apps.example.org/' })
+    // The same host on another port is another origin and may be framed.
+    const other = 'https://submit-reads.apps.example.org:8443'
+    expect(appletShow(sampleApplet(), settings({ portal_origin: other }), other, false).kind).toBe('frame')
+  })
+
   it('shows the card wherever the node would refuse the frame', () => {
     const card = (applet = sampleApplet(), found: AppletSettings | null = settings(), origin = PORTAL, desktop = false) => {
       const shown = appletShow(applet, found, origin, desktop)

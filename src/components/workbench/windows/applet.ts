@@ -16,6 +16,15 @@ export type AppletShow =
 
 const below = (host: string, domain: string) => host.toLowerCase().endsWith(`.${domain.toLowerCase()}`)
 
+/** Whether `address` loads in `origin`; an address that cannot be read counts as the same. */
+function sameOrigin(address: string, origin: string): boolean {
+  try {
+    return new URL(address).origin === new URL(origin).origin
+  } catch {
+    return true
+  }
+}
+
 /**
  * `settings` are the host node's applet settings for the group; null while they cannot be read.
  * `open` is the applet's own address where a new tab can use it.
@@ -35,6 +44,8 @@ export function appletShow(applet: Applet, settings: AppletSettings | null, orig
   if (!hosting) return card('unhosted')
   // The frame only ever loads the applet's own host; a custom domain admits no portal frame.
   if (!below(applet.host, hosting.applet_domain) || !hosting.portal_origin || hosting.portal_origin !== origin) return card('origin', open)
+  // The sandbox allows scripts with the frame's own origin, which must never be the portal's.
+  if (sameOrigin(open, origin)) return card('origin', open)
   return { kind: 'frame', address: open }
 }
 
