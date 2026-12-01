@@ -23,6 +23,9 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { useGroupCatalog } from '@/components/compute/starts/catalog'
 import { useHostedWorkflows, type HostedChange } from '@/components/compute/starts/hosted'
 import { useStartNames } from '@/components/compute/starts/names'
+import { useHostNodes } from '@/components/compute/starts/nodes'
+import { useAruna } from '@/composables/useAruna'
+import { useWorkflowDeleteCheck } from '@/composables/useWorkflowDeleteCheck'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups, type WorkflowScope } from '@/composables/useWorkflowCatalog'
@@ -160,9 +163,16 @@ watch(() => route.query.import, (asked) => {
 }, { immediate: true })
 
 const deleting = ref<WorkflowSummary | null>(null)
+const { sessionEpoch } = useAruna()
+const dependents = useWorkflowDeleteCheck({
+  target: computed(() => (deleting.value ? { workflowId: deleting.value.workflow_id, groupId: deleting.value.group_id } : null)),
+  epoch: sessionEpoch,
+  hostNodes: useHostNodes(),
+  groupIds: computed(() => groups.groups.value.map((group) => group.group_id)),
+})
 async function confirmDelete() {
   const target = deleting.value
-  if (!target) return
+  if (!target || dependents.checking.value) return
   await whole.remove(target)
   if (!whole.removeError.value) deleting.value = null
   if (!whole.removeError.value && !grouped.value) void readable.reload()
@@ -334,9 +344,9 @@ async function changeFlow(target: Automation, what: HostedChange) {
     <ConfirmDialog
       :open="Boolean(deleting)"
       :title="`Delete ${deleting?.name ?? 'workflow'}?`"
-      description="This deletes the workflow and its versions. It cannot be undone."
+      :description="['This deletes the workflow and its versions. It cannot be undone.', dependents.note.value].filter(Boolean).join(' ')"
       confirm-label="Delete"
-      :busy="Boolean(whole.removing.value)"
+      :busy="Boolean(whole.removing.value) || dependents.checking.value"
       :error="whole.removeError.value"
       @update:open="(open: boolean) => { if (!open) deleting = null }"
       @confirm="confirmDelete"

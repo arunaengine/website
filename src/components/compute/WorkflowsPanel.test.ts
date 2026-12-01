@@ -23,11 +23,27 @@ const hostedFailed = ref<Array<{ nodeId: string | null; name: string }>>([])
 const wholeItems = ref<Array<Record<string, unknown>>>([])
 const readableItems = ref<Array<Record<string, unknown>>>([])
 const catalogOf = (items: typeof wholeItems) => ({ items, loaded: ref(true), error: ref(null), reload: vi.fn(), remove: vi.fn(), removing: ref(''), removeError: ref(null) })
+const wholeCatalog = catalogOf(wholeItems)
 const change = vi.fn(async () => ({ ok: true, text: 'Nightly is paused. It starts nothing until it is resumed.' }))
 const features = ref<Record<string, { state: string; reason: string }>>({})
 const writes = ref(true)
 
+const { listAutomations, askNodes } = vi.hoisted(() => ({
+  listAutomations: vi.fn(),
+  askNodes: vi.fn(),
+}))
+vi.mock('@/lib/api/automations', () => ({ listAutomations }))
+vi.mock('@/components/compute/starts/nodes', () => ({ askNodes }))
+const DeleteCheck = await import('@/composables/useWorkflowDeleteCheck')
+
 const Plain = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
+const Confirm = defineComponent({
+  props: { open: Boolean, title: String, description: String, busy: Boolean },
+  emits: ['confirm'],
+  setup: (props, { emit }) => () => props.open
+    ? h('div', { 'data-confirm': props.title, 'data-busy': String(props.busy) }, [props.description, h('button', { onClick: () => emit('confirm') }, 'Confirm')])
+    : null,
+})
 const Empty = defineComponent(() => () => null)
 const ShellStub = defineComponent({
   props: { state: String },
@@ -46,7 +62,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   'vue-router': { RouterLink: Plain, useRoute: () => route, useRouter: () => ({ replace, push: vi.fn() }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(Plain),
-  '@/components/ui/ConfirmDialog.vue': moduleDefault(Empty),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(Confirm),
   '@/components/ui/EmptyState.vue': moduleDefault(Plain),
   '@/components/ui/FilterChips.vue': moduleDefault(FilterChips),
   '@/components/ui/Input.vue': moduleDefault(Empty),
@@ -66,11 +82,14 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/WorkflowActions.vue': moduleDefault(ActionsStub),
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: writes.value, admin: false }), features: () => ({ automations: true, applets: true }) }) },
   '@/components/compute/starts/catalog': {
-    useGroupCatalog: (_group: unknown, _enabled: unknown, everyGroup?: boolean) => catalogOf(everyGroup ? readableItems : wholeItems),
+    useGroupCatalog: (_group: unknown, _enabled: unknown, everyGroup?: boolean) => (everyGroup ? catalogOf(readableItems) : wholeCatalog),
   },
   '@/components/compute/starts/hosted': {
     useHostedWorkflows: () => ({ items: hostedItems, failed: hostedFailed, loaded: ref(true), loading: ref(false), acting: ref(''), reload: vi.fn(), change }),
   },
+  '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null, name: 'Here' }, { nodeId: 'n3', name: 'Node 3' }]) },
+  '@/composables/useAruna': { useAruna: () => ({ sessionEpoch: ref(1) }) },
+  '@/composables/useWorkflowDeleteCheck': DeleteCheck,
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: (id: string) => (id === 'A1' ? 'Leaf image upload' : null) }, want: vi.fn() }) },
   '@/composables/aruna/effectiveFeatures': { featureAnswer: () => ({ features: features.value }), loadFeatures: vi.fn() },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
@@ -230,6 +249,51 @@ describe('the Workflows list', () => {
 
     expect(content(mounted.root)).toContain('Automatic workflow starts are turned off for this group.')
     expect(rows(mounted.root)).toHaveLength(4)
+    mounted.app.unmount()
+  })
+
+  it('names the automations that use a workflow before it is deleted, and says what was not checked', async () => {
+    const using = { automation_id: 'F1', workflow_id: null, name: 'Weekly counts', spec: { stages: [{ kind: 'run', workflow_id: 'W2' }], triggers: [], scope: { workflows: [] } }, pending: null }
+    const waiting = { automation_id: 'F2', workflow_id: null, name: 'After amplicons', spec: { stages: [], triggers: [{ kind: 'run_finished', workflow_id: 'W2' }], scope: { workflows: [] } }, pending: null }
+    const other = { automation_id: 'F3', workflow_id: 'W9', name: 'Unrelated', spec: { stages: [], triggers: [], scope: { workflows: [] } }, pending: null }
+    let release: () => void = () => {}
+    askNodes.mockImplementation(async (asked: unknown[], read: (client: unknown, cursor: undefined, signal: AbortSignal) => Promise<{ items: unknown[] }>) => {
+      await new Promise<void>((resolve) => (release = resolve))
+      const page = await read({}, undefined, new AbortController().signal)
+      return { items: page.items.map((item) => ({ item, nodeId: null })), failed: asked.length > 1 ? [{ nodeId: 'n3', name: 'Node 3' }] : [] }
+    })
+    listAutomations.mockResolvedValue({ items: [using, waiting, other], next_cursor: null })
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-row'] === 'Soil amplicons')
+    await click(element(row, (node) => node.tag === 'span' && content(node).trim() === 'Delete'))
+    await flush()
+
+    const dialog = () => element(mounted.root, (node) => node.props['data-confirm'] === 'Delete Soil amplicons?')
+    expect(content(dialog())).toContain('Checking visible automations.')
+    expect(dialog().props['data-busy']).toBe('true')
+    await click(element(dialog(), (node) => node.tag === 'button'))
+    expect(wholeCatalog.remove).not.toHaveBeenCalled()
+
+    release()
+    await flush()
+    expect(listAutomations).toHaveBeenCalledWith({ group_id: 'g1', cursor: undefined, limit: 200 }, {}, expect.any(AbortSignal))
+    expect(content(dialog())).toContain('Used by these automations: After amplicons, Weekly counts.')
+    expect(content(dialog())).toContain('Some automations could not be checked.')
+    expect(content(dialog())).not.toContain('Unrelated')
+    expect(dialog().props['data-busy']).toBe('false')
+    mounted.app.unmount()
+  })
+
+  it('says the check failed rather than showing no dependent automations', async () => {
+    askNodes.mockRejectedValue(new Error('session ended'))
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-row'] === 'Soil amplicons')
+    await click(element(row, (node) => node.tag === 'span' && content(node).trim() === 'Delete'))
+    await flush()
+    const dialog = element(mounted.root, (node) => node.props['data-confirm'] === 'Delete Soil amplicons?')
+    expect(content(dialog)).toContain('This deletes the workflow and its versions. It cannot be undone. Automations could not be checked.')
     mounted.app.unmount()
   })
 

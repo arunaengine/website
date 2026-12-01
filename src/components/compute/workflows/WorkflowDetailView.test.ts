@@ -35,7 +35,12 @@ let check: WorkflowCheck = { ok: true, diagnostics: [] } as unknown as WorkflowC
 let workflow = summary()
 const getWorkflow = vi.fn(async () => workflow)
 const deleteWorkflow = vi.fn(async (id: string, client: unknown) => void [id, client])
-const listAutomations = vi.fn()
+const { listAutomations, askNodes } = vi.hoisted(() => ({
+  listAutomations: vi.fn(),
+  askNodes: async (_nodes: unknown, read: () => Promise<{ items: unknown[] }>) => ({ items: (await read()).items.map((item) => ({ item })), failed: [] }),
+}))
+vi.mock('@/lib/api/automations', () => ({ listAutomations }))
+vi.mock('@/components/compute/starts/nodes', () => ({ askNodes }))
 const nodeClientReady = vi.fn(async () => ({ baseUrl: 'https://serving.test/api/v1' }))
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
@@ -63,11 +68,8 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/composables/aruna/state': { nodeClientReady },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch }) },
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
-  '@/lib/api/automations': { listAutomations },
-  '@/components/compute/starts/nodes': {
-    useHostNodes: () => ref([{ nodeId: null }]),
-    askNodes: async (_nodes: unknown, read: () => Promise<{ items: unknown[] }>) => ({ items: (await read()).items.map((item) => ({ item })), failed: [] }),
-  },
+  '@/composables/useWorkflowDeleteCheck': await import('@/composables/useWorkflowDeleteCheck'),
+  '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null }]) },
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true }) }) },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), canWrite: () => false }) },
