@@ -17,7 +17,8 @@ import Notice from '@/components/ui/Notice.vue'
 /**
  * `publicApi` and `publicS3` are the addresses the node published in the realm; they come before the
  * ones it reports itself. A device (`device`) listens on this computer only, so its addresses are
- * local and `realmApi` names where tools reach the realm.
+ * local and `realmApi` names where tools reach the realm. A `remote` node serves another portal than
+ * this one, so its unnamed portal version is unknown.
  */
 const props = defineProps<{
   info: InfoResponse
@@ -25,6 +26,7 @@ const props = defineProps<{
   publicS3?: string | null
   device?: boolean
   realmApi?: string | null
+  remote?: boolean
 }>()
 
 const portal = computed(() => props.info.portal)
@@ -39,7 +41,7 @@ const portalValue = computed(() => {
   const p = portal.value
   if (!p) return 'unknown'
   if (!p.installed) return 'not installed'
-  return p.version || PORTAL_VERSION || 'unknown version'
+  return p.version || (props.remote ? '' : PORTAL_VERSION) || 'unknown version'
 })
 
 const details = computed(() => [

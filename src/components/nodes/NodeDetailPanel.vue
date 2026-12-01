@@ -124,6 +124,7 @@ defineProps<{
           :public-api="nodeApiBase(node)"
           :public-s3="node.info?.urls.s3 ?? null"
           :device="node.kind === 'user'"
+          :remote="!isLocal"
         />
       </div>
     </template>

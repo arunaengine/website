@@ -165,8 +165,8 @@ describe('node interfaces', () => {
 })
 
 describe('portal version', () => {
-  const portalOf = async (portal: InfoResponse['portal']) => {
-    const { root, app } = await mountApp(details, { props: { info: { ...info(), portal } as InfoResponse } })
+  const portalOf = async (portal: InfoResponse['portal'], remote = false) => {
+    const { root, app } = await mountApp(details, { props: { info: { ...info(), portal } as InfoResponse, remote } })
     const row = nodes(root).find((node) => node.tag === 'div' && content(node).startsWith('Portal') && !content(node).startsWith('Portal source'))
     const shown = content(row!).slice('Portal'.length)
     app.unmount()
@@ -176,6 +176,11 @@ describe('portal version', () => {
   it('shows the version the node reports, else the version of this build', async () => {
     expect(await portalOf({ installed: true, version: '0.6.21' } as InfoResponse['portal'])).toBe('0.6.21')
     expect(await portalOf({ installed: true } as InfoResponse['portal'])).toBe('0.6.22')
+  })
+
+  it('leaves the version of a remote node unknown when it names none', async () => {
+    expect(await portalOf({ installed: true } as InfoResponse['portal'], true)).toBe('unknown version')
+    expect(await portalOf({ installed: true, version: '0.6.21' } as InfoResponse['portal'], true)).toBe('0.6.21')
   })
 
   it('keeps a missing or absent portal as it is reported', async () => {
