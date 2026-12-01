@@ -37,7 +37,9 @@ const setState = ref('ordinary')
 const setError = ref<string | null>(null)
 const group = ref<GroupDetailResponse>(groupDetail(false))
 const sessionEpoch = ref(0)
-const searchBuckets = vi.fn(async (..._args: unknown[]) => ({ hits: [] as object[] }))
+// Without a node in the link, the connected node holds the only bucket of the name.
+const LOCAL_HIT = { bucket: 'reef-survey', node_id: 'node-local', group_id: 'g-1' }
+const searchBuckets = vi.fn(async (..._args: unknown[]): Promise<object> => ({ hits: [LOCAL_HIT] as object[], nodes_failed: 0, failed_nodes: [] }))
 const getGroup = vi.fn((..._args: unknown[]) => Promise.resolve(group.value))
 const replace = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query
@@ -114,7 +116,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/storage/TransfersTab.vue': moduleDefault(Marker('transfer rows')),
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => !hiddenFeatures.has(key) }) },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => writes.on }) },
-  '@/composables/useBucketCount': { exactBuckets: (await import('@/composables/useBucketCount')).exactBuckets },
+  '@/composables/useBucketCount': await import('@/composables/useBucketCount'),
   '@/composables/useAruna': {
     useAruna: () => ({
       currentUser: ref({ id: 'u-1' }),
@@ -144,6 +146,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
 
 const hiddenFeatures = new Set<string>()
 const writes = { on: true }
+let previous: { unmount: () => void } | null = null
 
 async function render(options: { admin?: boolean; realmAdmin?: boolean; stored?: unknown; query?: Record<string, string> } = {}) {
   setView.value = options.stored ?? null
@@ -151,8 +154,11 @@ async function render(options: { admin?: boolean; realmAdmin?: boolean; stored?:
   setError.value = null
   group.value = groupDetail(options.admin ?? false)
   isRealmAdmin.value = options.realmAdmin ?? false
+  // Only the newest page stays mounted, so the shared route drives no earlier one.
+  previous?.unmount()
   route.query = options.query ?? {}
-  const { root } = await mountApp(view)
+  const { app, root } = await mountApp(view)
+  previous = app
   return root
 }
 
@@ -207,7 +213,91 @@ describe('bucket storage page', () => {
     await flush()
     expect(content(root)).not.toContain('could not be found')
     expect(bucketUsage.mock.calls).toContainEqual(['reef-survey', 'node-b'])
-    searchBuckets.mockResolvedValue({ hits: [] })
+    searchBuckets.mockResolvedValue({ hits: [LOCAL_HIT], nodes_failed: 0, failed_nodes: [] })
+  })
+
+  it('asks for the node when two ordinary buckets share the name, and asks nothing before', async () => {
+    searchBuckets.mockResolvedValueOnce({
+      hits: [LOCAL_HIT, { bucket: 'reef-survey', node_id: 'node-b', group_id: 'g-1' }],
+      nodes_failed: 0,
+      failed_nodes: [],
+    })
+    bucketUsage.mockClear()
+    distributionAsks.length = 0
+    replace.mockClear()
+    const root = await render({ admin: true })
+    await flush()
+
+    expect(content(root)).toContain('Several buckets have this name')
+    expect(tabs(root)).toEqual([])
+    expect(content(root)).not.toContain('bucket deletion')
+    expect(bucketUsage).not.toHaveBeenCalled()
+    expect(distributionAsks).toEqual([])
+    expect(replace).not.toHaveBeenCalled()
+    const choicesShown = nodes(root as never).filter((node) => node.tag === 'button' && content(node).includes('Node B'))
+    expect(choicesShown).toHaveLength(2)
+
+    ;(choicesShown[1]!.props.onClick as () => void)()
+    await flush()
+    await flush()
+    expect(replace).toHaveBeenLastCalledWith({ query: { node: 'node-b', group: 'g-1' } })
+    expect(bucketUsage.mock.calls).toEqual([['reef-survey', 'node-b']])
+    expect(content(root)).toContain('bucket deletion')
+  })
+
+  it('opens a distributed bucket found on several nodes as one bucket', async () => {
+    const member = (node: string) => ({ bucket: 'reef-survey', node_id: node, group_id: 'g-1', set_id: 'set-1' })
+    searchBuckets.mockResolvedValueOnce({ hits: [member('node-b'), member('node-local')], nodes_failed: 0, failed_nodes: [] })
+    replace.mockClear()
+    const root = await render()
+    await flush()
+
+    expect(content(root)).not.toContain('Several buckets have this name')
+    expect(replace).not.toHaveBeenCalled()
+    expect(tabs(root)).toContain('overview')
+  })
+
+  it('offers no settings and no deletion while a node did not answer the search', async () => {
+    searchBuckets.mockResolvedValueOnce({ hits: [LOCAL_HIT], nodes_failed: 1, failed_nodes: ['node-c'] })
+    bucketUsage.mockClear()
+    replace.mockClear()
+    const root = await render({ admin: true })
+    await flush()
+
+    expect(content(root)).toContain('Not every node answered')
+    expect(tabs(root)).toEqual([])
+    expect(content(root)).not.toContain('bucket deletion')
+    expect(bucketUsage).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+
+    const again = nodes(root as never).find((node) => node.tag === 'button' && content(node).includes('Search again'))!
+    ;(again.props.onClick as () => void)()
+    await flush()
+    await flush()
+    expect(content(root)).not.toContain('Not every node answered')
+    expect(content(root)).toContain('bucket deletion')
+  })
+
+  it('offers no settings and no deletion when the search finds no bucket of the name', async () => {
+    searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, failed_nodes: [] })
+    const root = await render({ admin: true })
+    await flush()
+
+    expect(content(root)).toContain('No bucket with this name was found.')
+    expect(tabs(root)).toEqual([])
+    expect(content(root)).not.toContain('bucket deletion')
+  })
+
+  it('searches again in the group the link changes to', async () => {
+    const root = await render()
+    await flush()
+    searchBuckets.mockClear()
+    route.query = { group: 'g-2' }
+    await flush()
+    await flush()
+
+    expect(searchBuckets).toHaveBeenCalledWith('reef-survey', expect.objectContaining({ groupId: 'g-2' }))
+    expect(content(root)).toContain('No bucket with this name was found.')
   })
 
   it('says a failed group read instead of hiding the admin tabs unseen, and reads it again on Retry', async () => {

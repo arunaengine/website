@@ -13,25 +13,60 @@ const MAX_PAGES = 20
 
 type Search = (q: string, options: { limit?: number; groupId?: string; cursor?: string; signal?: AbortSignal }) => Promise<BucketSearchResponse>
 
+export interface ExactLookup {
+  hits: BucketSearchHit[]
+  /** Every node answered and every page was read. */
+  complete: boolean
+  /** The nodes that did not answer, by id. */
+  failed: string[]
+}
+
 /**
- * The hits of exactly one bucket name. The search matches names as substrings, so the exact one
- * may sit behind any count of longer names; pages are read until `enough` or the last page.
+ * The hits of exactly one bucket name with the coverage of the search. The search matches names
+ * as substrings, so the exact one may sit behind longer names; pages are read until `enough` or the end.
  */
-export async function exactBuckets(
+export async function lookupBuckets(
   search: Search,
   name: string,
   options: { groupId?: string; signal?: AbortSignal; keep?: (hit: BucketSearchHit) => boolean; enough?: (hits: BucketSearchHit[]) => boolean } = {},
-): Promise<BucketSearchHit[]> {
+): Promise<ExactLookup> {
   const hits: BucketSearchHit[] = []
+  const failed = new Set<string>()
+  const seen = new Set<string>()
+  let complete = true
   let cursor: string | undefined
   do {
     const page = await search(name, { limit: PAGE, groupId: options.groupId, cursor, signal: options.signal })
     hits.push(...page.hits.filter((hit) => hit.bucket === name && (!options.groupId || hit.group_id === options.groupId) && (options.keep?.(hit) ?? true)))
-    if (options.enough?.(hits)) return hits
+    if (page.nodes_failed) complete = false
+    for (const node of page.failed_nodes ?? []) failed.add(node)
+    if (options.enough?.(hits)) return { hits, complete: false, failed: [...failed] }
     const next = page.next_cursor ?? undefined
-    cursor = next && next !== cursor ? next : undefined
+    // A repeated cursor ends the read, and the list is then not whole.
+    if (next && seen.has(next)) complete = false
+    cursor = next && !seen.has(next) ? next : undefined
+    if (cursor) seen.add(cursor)
   } while (cursor)
-  return hits
+  return { hits, complete, failed: [...failed] }
+}
+
+/** The hits of exactly one bucket name; see lookupBuckets for the coverage. */
+export async function exactBuckets(...args: Parameters<typeof lookupBuckets>): Promise<BucketSearchHit[]> {
+  return (await lookupBuckets(...args)).hits
+}
+
+/**
+ * One hit per distinct bucket: a distributed bucket once by its set (a member on the connected
+ * node when there is one), an ordinary bucket once per node that holds it.
+ */
+export function distinctHolders(hits: readonly BucketSearchHit[], isLocalNode: (nodeId: string) => boolean): BucketSearchHit[] {
+  const holders = new Map<string, BucketSearchHit>()
+  for (const hit of hits) {
+    const key = hit.set_id ? `set:${hit.set_id}` : `node:${hit.node_id}`
+    const known = holders.get(key)
+    if (!known || (!isLocalNode(known.node_id) && isLocalNode(hit.node_id))) holders.set(key, hit)
+  }
+  return [...holders.values()]
 }
 
 export interface Listing {
@@ -50,9 +85,9 @@ export async function listBuckets(search: Search, groupId: string | undefined, c
   let cursor: string | undefined
   let complete = true
   for (let page = 0; ; page++) {
-    if (page === MAX_PAGES) return { hits, complete: false }
+    if (page === MAX_PAGES) return { hits, complete: false, failed: [...failed] }
     const answer = await search('', { limit: PAGE, groupId, cursor })
-    if (!current()) return { hits, complete: false }
+    if (!current()) return { hits, complete: false, failed: [...failed] }
     // A distributed bucket may show again on the next page; each node's copy counts once.
     const known = new Set(hits.map((hit) => `${hit.set_id}|${hit.node_id}|${hit.bucket}`))
     hits.push(...answer.hits.filter((hit) => (!groupId || hit.group_id === groupId) && !(hit.set_id && known.has(`${hit.set_id}|${hit.node_id}|${hit.bucket}`))))

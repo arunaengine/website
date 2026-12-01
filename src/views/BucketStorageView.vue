@@ -29,7 +29,7 @@ import LinkedDatasets from '@/components/data/LinkedDatasets.vue'
 import BucketMetadataSection from '@/components/storage/BucketMetadataSection.vue'
 import TransfersTab from '@/components/storage/TransfersTab.vue'
 import { useAruna } from '@/composables/useAruna'
-import { exactBuckets } from '@/composables/useBucketCount'
+import { distinctHolders, lookupBuckets } from '@/composables/useBucketCount'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -38,7 +38,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useS3 } from '@/composables/useS3'
 import { isMulti } from '@/lib/distribution'
 import { isGroupAdmin } from '@/lib/groupAdmin'
-import type { BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
+import type { BucketSearchHit, BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
 import { errorMessage, formatBytes, formatNumber } from '@/lib/utils'
 import { ChevronLeft } from '@lucide/vue'
 
@@ -61,21 +61,23 @@ const groupId = computed(() => {
 })
 
 // A link without a node names a bucket of any node: the realm's bucket search names its holder.
-// A failed search leaves the node unknown, so nothing is asked until it is read again.
+// Two buckets of one name, or a search some node did not answer, need the person to choose the
+// node; until then nothing is asked or changed. A distributed bucket is one choice for all members.
 const resolving = ref(false)
 const resolveError = ref<string | null>(null)
 const resolveAgain = ref(0)
+const choices = ref<{ holders: BucketSearchHit[]; hits: BucketSearchHit[]; partial: boolean } | null>(null)
 let resolveRun = 0
-watch([bucket, () => route.query.node, sessionEpoch, resolveAgain], async ([name, node]) => {
+watch([bucket, () => route.query.node, groupId, sessionEpoch, resolveAgain], async ([name, node, scope]) => {
   const run = ++resolveRun
   resolving.value = false
   resolveError.value = null
+  choices.value = null
   if (node || !name) return
   resolving.value = true
-  const scope = groupId.value
-  let hits: Awaited<ReturnType<typeof exactBuckets>>
+  let lookup: Awaited<ReturnType<typeof lookupBuckets>>
   try {
-    hits = await exactBuckets(searchBuckets, name, { groupId: scope || undefined })
+    lookup = await lookupBuckets(searchBuckets, name, { groupId: scope || undefined })
   } catch (cause) {
     if (run !== resolveRun) return
     resolveError.value = errorMessage(cause)
@@ -83,12 +85,24 @@ watch([bucket, () => route.query.node, sessionEpoch, resolveAgain], async ([name
     return
   }
   if (run !== resolveRun) return
-  const holder = hits.some((hit) => realmNodes.isLocalNode(hit.node_id)) ? null : hits[0]
-  if (holder) await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
+  const holders = distinctHolders(lookup.hits, realmNodes.isLocalNode)
+  const holder = holders.length === 1 && lookup.complete ? holders[0] : null
+  if (!holder) choices.value = { holders, hits: lookup.hits, partial: !lookup.complete }
+  else if (!realmNodes.isLocalNode(holder.node_id)) {
+    await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
+  }
   if (run === resolveRun) resolving.value = false
 }, { immediate: true })
+function choose(hit: BucketSearchHit) {
+  void router.replace({ query: { ...route.query, node: hit.node_id, group: groupId.value || hit.group_id } })
+}
+function choiceLabel(hit: BucketSearchHit): string {
+  if (!hit.set_id) return realmNodes.displayName(hit.node_id)
+  const members = new Set(choices.value?.hits.filter((other) => other.set_id === hit.set_id).map((other) => other.node_id)).size
+  return `${realmNodes.displayName(hit.node_id)}, stored on ${formatNumber(members)} nodes`
+}
 // Nothing is asked about the bucket until its node is known.
-const knownBucket = computed(() => (resolving.value || resolveError.value ? '' : bucket.value))
+const knownBucket = computed(() => (resolving.value || resolveError.value || choices.value ? '' : bucket.value))
 
 // The group decides the admin tabs; a failed read says so instead of hiding them unseen.
 const group = ref<GroupDetailResponse | null>(null)
@@ -200,7 +214,7 @@ const browserLink = computed(() => ({
   <div>
     <PageHeader
       :title="bucket"
-      :description="resolving ? undefined : summary"
+      :description="resolving || choices ? undefined : summary"
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
     >
@@ -217,6 +231,19 @@ const browserLink = computed(() => ({
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>The node of this bucket could not be found: {{ resolveError }}</span>
           <Button variant="outline" size="sm" @click="resolveAgain++">Retry</Button>
+        </div>
+      </Notice>
+    </div>
+    <div v-else-if="choices" class="px-4 py-6 sm:px-6">
+      <Notice :tone="choices.partial ? 'warning' : 'info'">
+        <p v-if="choices.holders.length > 1">Several buckets have this name. Choose the node of the one to open.</p>
+        <p v-if="choices.partial">Not every node answered, so a bucket with this name may be missing here. Choose a node or search again.</p>
+        <p v-else-if="!choices.holders.length">No bucket with this name was found.</p>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <Button v-for="hit in choices.holders" :key="hit.set_id ?? hit.node_id" variant="outline" size="sm" @click="choose(hit)">
+            {{ choiceLabel(hit) }}
+          </Button>
+          <Button variant="ghost" size="sm" @click="resolveAgain++">Search again</Button>
         </div>
       </Notice>
     </div>
