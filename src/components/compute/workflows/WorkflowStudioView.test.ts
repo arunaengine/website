@@ -864,6 +864,29 @@ describe('inputs of a step that runs a saved workflow', () => {
     expect(Api.getWorkflowSchema).toHaveBeenCalledTimes(1)
   })
 
+  it('retries a failed schema and disambiguates prompts across steps', async () => {
+    const { root } = await withDemo()
+    vi.mocked(Api.getWorkflowSchema).mockRejectedValueOnce(new Error('offline'))
+    forms.StageDialog!.emit('apply', { ...demo, name: 'other', version: 3 }, null)
+    await settle()
+    await click(button(root, 'Retry'))
+    await settle()
+    await click(button(root, 'demo / input'))
+    await click(button(root, 'other / input'))
+    await settle()
+    expect(planNow().stages.at(-1)).toMatchObject({ values_json: '{"genome":"GRCh38","input":"{{trigger.other_input}}"}' })
+  })
+
+  it('renames references in nested downstream values and dependencies', async () => {
+    await withDemo()
+    const values = { refs: ['output.bam', 'first_output', 'run_id', 'dataset_id'].map((key) => `{{stages.demo.${key}}}`), other: '{{stages.demo2.output.bam}}' }
+    forms.StageDialog!.emit('apply', { ...demo, name: 'next', needs: ['demo'], values_json: JSON.stringify(values) }, null)
+    await settle()
+    forms.StageDialog!.emit('apply', { ...demo, name: 'align' }, 'demo')
+    await settle()
+    expect(planNow().stages.at(-1)).toMatchObject({ needs: ['align'], values_json: JSON.stringify(values).replaceAll('stages.demo.', 'stages.align.') })
+  })
+
   it('connects a workflow input to an open input of the step from its settings', async () => {
     const { root } = await withDemo()
     await click(button(root, 'Add input'))

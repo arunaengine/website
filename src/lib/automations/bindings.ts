@@ -28,10 +28,19 @@ export function bindingOf(value: unknown, events: readonly string[]): Binding {
     const trigger = /^\{\{trigger\.(\w+)\}\}$/.exec(value)
     if (trigger) return { source: events.includes(trigger[1]!) ? 'trigger' : 'ask', key: trigger[1] }
     const stage = /^\{\{stages\.([\w-]+)\.([\w.-]+)\}\}$/.exec(value)
-    if (stage) return { source: 'stage', stage: stage[1], output: stage[2] }
+    if (stage) {
+      const field = stage[2]!
+      if (field.startsWith('output.')) {
+        const name = field.slice(7)
+        return { source: 'stage', stage: stage[1], output: specialOutput(name) || name.startsWith('output.') ? field : name }
+      }
+      return { source: 'stage', stage: stage[1], output: field }
+    }
   }
   return { source: 'value', value }
 }
+
+const specialOutput = (name: string) => ['first_output', 'run_id', 'dataset_id'].includes(name)
 
 /** The value a binding writes into `values_json`; undefined leaves the input out. */
 export function bindingValue(binding: Binding): unknown {
@@ -39,8 +48,10 @@ export function bindingValue(binding: Binding): unknown {
     case 'ask':
     case 'trigger':
       return `{{trigger.${(binding.key ?? '').replace(/\W/g, '_')}}}`
-    case 'stage':
-      return `{{stages.${binding.stage ?? ''}.${binding.output ?? ''}}}`
+    case 'stage': {
+      const name = binding.output ?? ''
+      return `{{stages.${binding.stage ?? ''}.${specialOutput(name) || name.startsWith('output.') ? name : 'output.' + name}}}`
+    }
     case 'value':
       return binding.value
     default:

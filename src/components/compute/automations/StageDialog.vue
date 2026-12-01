@@ -110,11 +110,12 @@ function apply() {
 
 // The inputs of the chosen workflow version, read once per version; a later answer for another
 // version, session or a closed dialog is dropped.
-const schemas = new Map<string, Schema | null>()
+const schemas = new Map<string, Schema>()
+const schemaRetry = ref(0)
 const schema = shallowRef<Schema | null | undefined>(undefined)
 let reading = 0
 onScopeDispose(() => reading++)
-watch(() => [props.open, kind.value, draft.value.workflow_id, draft.value.version] as const, async ([open, which, workflow, version]) => {
+watch(() => [props.open, kind.value, draft.value.workflow_id, draft.value.version, sessionEpoch.value, schemaRetry.value] as const, async ([open, which, workflow, version]) => {
   const turn = ++reading
   if (!open || which !== 'run' || !workflow || !Number(version)) return void (schema.value = undefined)
   const key = `${workflow}@${version}#${sessionEpoch.value}`
@@ -128,7 +129,7 @@ watch(() => [props.open, kind.value, draft.value.workflow_id, draft.value.versio
     found = null
   }
   if (epoch !== sessionEpoch.value) return
-  schemas.set(key, found)
+  if (found) schemas.set(key, found)
   if (turn === reading) schema.value = found
 }, { immediate: true })
 const inputFields = computed<FormField[] | null>(() => {
@@ -148,7 +149,7 @@ const inputsNote = computed(() => {
 })
 const earlierRuns = computed(() => runSteps.value.map((name) => (name === OWN ? props.plan.own.name : name)))
 
-const HANDOVER = 'Default: {}. Use {{trigger.key}} or {{stages.<step>.<output>}} to hand files over.'
+const HANDOVER = 'Default: {}. Use {{trigger.key}} or {{stages.<step>.output.<name>}} to hand files over.'
 const title = computed(() => (props.own ? 'Its tools' : STEP_NAMES[props.stage?.kind ?? 'notify']))
 const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?? 'notify']))
 </script>
@@ -273,6 +274,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
           :stages="earlierRuns"
           @update:values-json="(value: string) => patch({ values_json: value })"
         />
+        <button v-if="kind === 'run' && schema === null" type="button" class="text-xs text-primary" @click="schemaRetry++">Retry</button>
         <details class="text-xs">
           <summary class="cursor-pointer font-medium text-foreground">Raw JSON (advanced)</summary>
           <label class="mt-2 block space-y-1 font-medium text-foreground">

@@ -9,7 +9,8 @@ describe('the bindings of a step input', () => {
     const cases: Array<[unknown, ReturnType<typeof bindingOf>]> = [
       ['{{trigger.sample}}', { source: 'ask', key: 'sample' }],
       ['{{trigger.bucket}}', { source: 'trigger', key: 'bucket' }],
-      ['{{stages.align.bam}}', { source: 'stage', stage: 'align', output: 'bam' }],
+      ['{{stages.align.output.bam}}', { source: 'stage', stage: 'align', output: 'bam' }],
+      ...['first_output', 'run_id', 'dataset_id', 'output.run_id'].map((output): [string, ReturnType<typeof bindingOf>] => [`{{stages.align.${output}}}`, { source: 'stage', stage: 'align', output }]),
       [4, { source: 'value', value: 4 }],
       ['plain {{trigger.sample}} text', { source: 'value', value: 'plain {{trigger.sample}} text' }],
       [undefined, { source: 'unset' }],

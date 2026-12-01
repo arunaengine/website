@@ -369,13 +369,25 @@ function removeCondition() {
     if (next.conditions.items.length < 2) next.conditions.mode = 'all'
   })
 }
+function renameStage(plan: Plan, previous: string, name: string) {
+  if (previous === name) return
+  const rename = (value: string) => value === previous ? name : value
+  const values = (raw: string) => raw.replace(/(\{\{\s*stages\.)([\w-]+)(?=\.(?:output\.[^{}]+|first_output|run_id|dataset_id)\s*\}\})/g,
+    (_, start: string, producer: string) => start + rename(producer))
+  plan.own.needs = plan.own.needs.map(rename)
+  plan.own.values_json = values(plan.own.values_json)
+  plan.stages = plan.stages.map((entry) => ({
+    ...entry, needs: (entry.needs ?? []).map(rename),
+    ...('from_stage' in entry ? { from_stage: rename(entry.from_stage) } : {}),
+    ...(entry.kind === 'run' && entry.values_json ? { values_json: values(entry.values_json) } : {}),
+  }))
+}
+
 function applyStage(stage: AutomationStage, previous: string | null) {
   change((next) => {
-    const rename = (name: string) => (previous && name === previous ? stage.name : name)
     if (previous === null) next.stages.push(stage)
     else next.stages = next.stages.map((entry) => (entry.name === previous ? stage : entry))
-    next.own.needs = next.own.needs.map(rename)
-    next.stages = next.stages.map((entry) => ({ ...entry, needs: (entry.needs ?? []).map(rename), ...('from_stage' in entry ? { from_stage: rename(entry.from_stage) } : {}) }) as AutomationStage)
+    if (previous) renameStage(next, previous, stage.name)
   }, previous && previous !== stage.name ? { from: stageId(previous), to: stageId(stage.name) } : undefined)
 }
 function removeStage() {
@@ -389,7 +401,8 @@ function removeStage() {
 function applyOwn(own: OwnRun) {
   const previous = plan.value.own.name
   change((next) => {
-    next.own = { ...own, needs: own.needs.map((need) => (need === previous ? own.name : need)) }
+    next.own = { ...own }
+    renameStage(next, previous, own.name)
   })
 }
 function applyLimits(limits: AutomationLimits) {
@@ -445,33 +458,42 @@ function expose(step: string, port: string) {
 
 // A step that runs a saved workflow takes inputs too: each one its values leave open can be asked
 // when started. The schemas are read once per version and session; an ended session's answer is dropped.
-const stageSchemas = shallowRef<ReadonlyMap<string, Schema | null>>(new Map())
+const stageSchemas = shallowRef<ReadonlyMap<string, Schema>>(new Map())
 const schemaReads = new Set<string>()
+const schemaErrors = ref(new Set<string>())
 const runStages = computed(() => plan.value.stages.flatMap((stage) => (stage.kind === 'run' && stage.workflow_id && stage.workflow_id !== NEW_WORKFLOW && stage.version ? [stage] : [])))
 const schemaKey = (stage: { workflow_id: string; version: number }) => `${stage.workflow_id}@${stage.version}#${sessionEpoch.value}`
-watch(() => (outerEditable.value ? runStages.value.map(schemaKey).join('\n') : ''), () => {
+const failedSchemas = computed(() => runStages.value.filter((stage) => schemaErrors.value.has(schemaKey(stage))))
+function readSchemas() {
   const epoch = sessionEpoch.value
   for (const stage of outerEditable.value ? runStages.value : []) {
     const key = schemaKey(stage)
     if (stageSchemas.value.has(key) || schemaReads.has(key)) continue
+    schemaErrors.value.delete(key)
     schemaReads.add(key)
     void nodeClientReady(null, epoch)
       .then((client) => getWorkflowSchema(stage.workflow_id, String(stage.version), client))
       .catch(() => null)
       .then((found) => {
         schemaReads.delete(key)
-        if (epoch === sessionEpoch.value) stageSchemas.value = new Map(stageSchemas.value).set(key, found)
+        if (epoch !== sessionEpoch.value) return
+        if (found) stageSchemas.value = new Map(stageSchemas.value).set(key, found)
+        else schemaErrors.value.add(key)
       })
   }
-}, { immediate: true })
+}
+watch(() => (outerEditable.value ? runStages.value.map(schemaKey).join('\n') : ''), readSchemas, { immediate: true })
 const stageInputs = computed(() => (outerEditable.value ? runStages.value : []).flatMap((stage) => {
   const schema = stageSchemas.value.get(schemaKey(stage))
   return schema ? openInputs(schema, stage.values_json ?? '{}').map((field) => ({ stage: stage.name, name: field.name })) : []
 }))
 /** Asks a step's input when started, under a trigger key; a Manual trigger is added when none exists. */
-function askStageInput(stage: string, input: string, key: string) {
+function askStageInput(stage: string, input: string, key?: string) {
+  const taken = [...prompts.value.map((prompt) => prompt.key), ...studio.model.value.inputs.map((entry) => entry.name)]
+  const base = input.replace(/\W/g, '_')
+  const prompt = key ?? newPortName(taken.includes(base) ? `${stage}_${input}`.replace(/\W/g, '_') : base, taken)
   const target = plan.value.stages.find((entry) => entry.name === stage)
-  const values = target?.kind === 'run' ? askInput(target.values_json ?? '{}', input, key) : null
+  const values = target?.kind === 'run' ? askInput(target.values_json ?? '{}', input, prompt) : null
   if (values === null) return
   change((next) => {
     next.stages = next.stages.map((entry) => (entry.name === stage && entry.kind === 'run' ? { ...entry, values_json: values } : entry))
@@ -843,6 +865,9 @@ const runTarget = computed(() => {
               <Button v-if="canEdit" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Wrench class="size-3.5" /> Tools</Button>
               <template v-if="canEdit">
                 <Button variant="outline" size="sm" @click="addInput">Add input</Button>
+                <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
+                  <Button variant="ghost" size="sm" @click="readSchemas">Retry</Button>
+                </span>
                 <DropdownMenu v-if="openPorts.length || stageInputs.length">
                   <DropdownMenuTrigger as-child>
                     <Button variant="outline" size="sm">Expose step inputs</Button>
@@ -851,7 +876,7 @@ const runTarget = computed(() => {
                     <DropdownMenuItem v-for="entry in openPorts" :key="`${entry.step}/${entry.port.name}`" class="cursor-pointer" @click="expose(entry.step, entry.port.name)">
                       <span class="font-mono">{{ entry.step }}/{{ entry.port.name }}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem v-for="entry in stageInputs" :key="`${entry.stage} / ${entry.name}`" class="cursor-pointer" data-stage-input @click="askStageInput(entry.stage, entry.name, entry.name)">
+                    <DropdownMenuItem v-for="entry in stageInputs" :key="`${entry.stage} / ${entry.name}`" class="cursor-pointer" data-stage-input @click="askStageInput(entry.stage, entry.name)">
                       <span class="font-mono">{{ entry.stage }} / {{ entry.name }}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>

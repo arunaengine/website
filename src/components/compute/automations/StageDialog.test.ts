@@ -71,6 +71,15 @@ describe('the inputs of a workflow step', () => {
     expect(JSON.parse(applied.values_json)).toEqual({ extra: 'kept', input: '{{trigger.input}}', save_reference: false })
   })
 
+  it('retries the same version after a failed schema read', async () => {
+    getWorkflowSchema.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(SCHEMA)
+    const { root } = await mountApp(StageDialog, { props: props() })
+    await flush()
+    await click(nodes(root).find((node) => content(node) === 'Retry' && node.tag === 'button')!)
+    await flush()
+    expect(source(root, 'Input')).toBeDefined()
+  })
+
   it('shows the inputs of the version chosen last, never an earlier answer', async () => {
     let first!: (schema: Record<string, unknown>) => void
     getWorkflowSchema.mockReturnValueOnce(new Promise((resolve) => (first = resolve)))
