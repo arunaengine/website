@@ -32,6 +32,26 @@ export interface CleanupPolicy {
 
 export interface ListGroupBackendsResponse {
   backends: GroupBackendResponse[]
+  /** Continues the list; an empty filtered page may carry one too. Absent on the last page. */
+  next_cursor?: string | null
+}
+
+/** Every page of a cursor listing, read to its end. A repeated cursor fails the read. */
+export async function storagePages<P extends { next_cursor?: string | null }, T>(
+  read: (cursor?: string) => Promise<P>,
+  items: (page: P) => T[],
+): Promise<T[]> {
+  const found: T[] = []
+  const seen = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const page = await read(cursor)
+    found.push(...items(page))
+    cursor = page.next_cursor ?? undefined
+    if (cursor && seen.has(cursor)) throw new Error('The node repeated a page of the storage list.')
+    if (cursor) seen.add(cursor)
+  } while (cursor)
+  return found
 }
 
 // Shared body of POST (add) and PUT (replace). PUT changes name and
@@ -47,8 +67,10 @@ export interface GroupBackendRequest {
 }
 
 /** The group's storages as one node answers them; useAruna's list asks the connected node. */
-export function getGroupBackends(groupId: string, client: ApiClientOptions): Promise<ListGroupBackendsResponse> {
-  return apiRequest<ListGroupBackendsResponse>(`/data/groups/${encodeURIComponent(groupId)}/storage/backends`, {}, client)
+export async function getGroupBackends(groupId: string, client: ApiClientOptions): Promise<ListGroupBackendsResponse> {
+  const path = `/data/groups/${encodeURIComponent(groupId)}/storage/backends`
+  const read = (cursor?: string) => apiRequest<ListGroupBackendsResponse>(path, { query: { cursor } }, client)
+  return { backends: await storagePages(read, (page) => page.backends) }
 }
 
 // GET /data/groups/{gid}/storage/import-roots: the folders the node operator approved for the
@@ -59,8 +81,10 @@ export interface ImportRoot {
   writable: boolean
 }
 
-export function getImportRoots(groupId: string, client: ApiClientOptions): Promise<{ roots: ImportRoot[] }> {
-  return apiRequest(`/data/groups/${encodeURIComponent(groupId)}/storage/import-roots`, {}, client)
+export async function getImportRoots(groupId: string, client: ApiClientOptions): Promise<{ roots: ImportRoot[] }> {
+  const path = `/data/groups/${encodeURIComponent(groupId)}/storage/import-roots`
+  const read = (cursor?: string) => apiRequest<{ roots: ImportRoot[]; next_cursor?: string | null }>(path, { query: { cursor } }, client)
+  return { roots: await storagePages(read, (page) => page.roots) }
 }
 
 // GET /data/groups/{gid}/storage/buckets: one page of the group's buckets on this node, in name

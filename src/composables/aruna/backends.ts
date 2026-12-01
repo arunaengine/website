@@ -1,4 +1,5 @@
 import {
+  storagePages,
   type GroupBackendRequest,
   type GroupBackendResponse,
   type ListGroupBackendsResponse,
@@ -9,8 +10,10 @@ import { request, saving } from './state'
 // Every route takes group ADMIN. Secrets are write-only: no response echoes
 // them back, so a caller can only replace them, never read them.
 
+// Every page: the node pages the list and an empty filtered page may still name the next one.
 export async function listGroupBackends(groupId: string, nodeId?: string | null): Promise<ListGroupBackendsResponse> {
-  return request<ListGroupBackendsResponse>(`/data/groups/${groupId}/storage/backends`, {}, nodeId)
+  const read = (cursor?: string) => request<ListGroupBackendsResponse>(`/data/groups/${groupId}/storage/backends`, { query: { cursor } }, nodeId)
+  return { backends: await storagePages(read, (page) => page.backends) }
 }
 
 export async function createGroupBackend(
