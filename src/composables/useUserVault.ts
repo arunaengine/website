@@ -346,9 +346,9 @@ async function settle(scope: string, list: UserVaultHead[], current = () => true
 }
 
 /** Saves `next` over every held head and takes the heads the holder answers with. */
-async function putPayload(next: VaultPayload, run: number, target = writeTarget()): Promise<boolean> {
+async function putPayload(next: VaultPayload, run: number, target = writeTarget(), parents = predecessors): Promise<boolean> {
   if (writeEnded(run, target)) throw new Error(REPLACED)
-  const response = await saveVault({ payload: JSON.stringify(next), predecessors }, target.client)
+  const response = await saveVault({ payload: JSON.stringify(next), predecessors: parents }, target.client)
   if (run !== generation) throw new Error(REPLACED)
   return adoptHeads(response.heads, run)
 }
@@ -501,9 +501,19 @@ async function saveWithRetry(build: (current: VaultPayload) => Promise<VaultPayl
   requirePayload()
   vaultWork += 1
   for (let attempt = 0; ; attempt += 1) {
-    const next = await build(requirePayload())
+    // The payload and the heads it replaces are taken together; when newer heads arrive during
+    // the build, the change is built again on them so their content is never dropped.
+    let base: VaultPayload
+    let parents: string[]
+    let next: VaultPayload
+    do {
+      if (run !== generation) throw new Error(REPLACED)
+      base = requirePayload()
+      parents = predecessors
+      next = await build(base)
+    } while (base !== payload || parents !== predecessors)
     try {
-      if (await putPayload(next, run, target)) await saveMerge(run, target)
+      if (await putPayload(next, run, target, parents)) await saveMerge(run, target)
       return
     } catch (cause) {
       if (!vaultConflicted(cause) || attempt > 0 || run !== generation) throw cause

@@ -228,6 +228,36 @@ describe('useUserVault', () => {
     expect(await nodeProviders('correct horse')).toEqual([edited, local])
   })
 
+  it('builds a save again on a newer head adopted while it was sealed', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    await vault.saveProviders([work])
+    // Another browser adds a provider; this browser reads it while its own save is sealed.
+    const other = await boot()
+    await other.vault.saveProviders([...other.vault.providers.value, local])
+    const newer = node.heads[0]!.revision
+    const seal = crypto.subtle.encrypt.bind(crypto.subtle)
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const held = vi.spyOn(crypto.subtle, 'encrypt').mockImplementationOnce(async (...args) => {
+      await gate
+      return seal(...args)
+    })
+    const edited = { ...work, label: 'Work (edited)' }
+
+    const saving = vault.saveProviders([edited])
+    await vi.waitFor(() => expect(held).toHaveBeenCalled())
+    held.mockRestore()
+    await vault.load()
+    expect(vault.providers.value).toEqual([work, local])
+    release()
+    await saving
+
+    expect(saveVault.mock.calls.at(-1)?.[0].predecessors).toEqual([newer])
+    expect(vault.providers.value).toEqual([edited, local])
+    expect(await nodeProviders('correct horse')).toEqual([edited, local])
+  })
+
   it('merges the heads on unlock with the passphrase', async () => {
     const { vault } = await boot()
     await vault.create('correct horse', false)
