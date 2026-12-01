@@ -39,7 +39,7 @@ import { useS3 } from '@/composables/useS3'
 import { isMulti } from '@/lib/distribution'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import type { BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
-import { formatBytes, formatNumber } from '@/lib/utils'
+import { errorMessage, formatBytes, formatNumber } from '@/lib/utils'
 import { ChevronLeft } from '@lucide/vue'
 
 const route = useRoute()
@@ -61,33 +61,53 @@ const groupId = computed(() => {
 })
 
 // A link without a node names a bucket of any node: the realm's bucket search names its holder.
+// A failed search leaves the node unknown, so nothing is asked until it is read again.
 const resolving = ref(false)
+const resolveError = ref<string | null>(null)
+const resolveAgain = ref(0)
 let resolveRun = 0
-watch([bucket, () => route.query.node, sessionEpoch], async ([name, node]) => {
+watch([bucket, () => route.query.node, sessionEpoch, resolveAgain], async ([name, node]) => {
   const run = ++resolveRun
   resolving.value = false
+  resolveError.value = null
   if (node || !name) return
   resolving.value = true
   const scope = groupId.value
-  const hits = await exactBuckets(searchBuckets, name, { groupId: scope || undefined }).catch(() => [])
+  let hits: Awaited<ReturnType<typeof exactBuckets>>
+  try {
+    hits = await exactBuckets(searchBuckets, name, { groupId: scope || undefined })
+  } catch (cause) {
+    if (run !== resolveRun) return
+    resolveError.value = errorMessage(cause)
+    resolving.value = false
+    return
+  }
   if (run !== resolveRun) return
   const holder = hits.some((hit) => realmNodes.isLocalNode(hit.node_id)) ? null : hits[0]
   if (holder) await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
   if (run === resolveRun) resolving.value = false
 }, { immediate: true })
 // Nothing is asked about the bucket until its node is known.
-const knownBucket = computed(() => (resolving.value ? '' : bucket.value))
+const knownBucket = computed(() => (resolving.value || resolveError.value ? '' : bucket.value))
 
+// The group decides the admin tabs; a failed read says so instead of hiding them unseen.
 const group = ref<GroupDetailResponse | null>(null)
-watch(
-  groupId,
-  async (id) => {
-    group.value = null
-    if (!id) return
-    group.value = await getGroup(id).catch(() => null)
-  },
-  { immediate: true },
-)
+const groupError = ref<string | null>(null)
+let groupRun = 0
+async function loadGroup() {
+  const run = ++groupRun
+  const id = groupId.value
+  group.value = null
+  groupError.value = null
+  if (!id) return
+  try {
+    const found = await getGroup(id)
+    if (run === groupRun) group.value = found
+  } catch (cause) {
+    if (run === groupRun) groupError.value = errorMessage(cause)
+  }
+}
+watch(groupId, loadGroup, { immediate: true })
 
 // A bucket of this node that is stored on more nodes, as the node reports it.
 const distribution = useBucketDistribution(knownBucket, nodeId)
@@ -192,7 +212,21 @@ const browserLink = computed(() => ({
     </PageHeader>
 
     <Spinner v-if="resolving" label="Finding the node of this bucket" class="m-6" />
+    <div v-else-if="resolveError" class="px-4 py-6 sm:px-6">
+      <Notice tone="error">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>The node of this bucket could not be found: {{ resolveError }}</span>
+          <Button variant="outline" size="sm" @click="resolveAgain++">Retry</Button>
+        </div>
+      </Notice>
+    </div>
     <Tabs v-else v-model="tab" class="w-full px-4 sm:px-6 space-y-5 py-6">
+      <Notice v-if="groupError" tone="error">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>The group of this bucket could not be read, so its admin settings are hidden: {{ groupError }}</span>
+          <Button variant="outline" size="sm" @click="loadGroup">Retry</Button>
+        </div>
+      </Notice>
       <div class="overflow-x-auto">
         <TabsList aria-label="Bucket settings sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>

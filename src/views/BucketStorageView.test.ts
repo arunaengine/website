@@ -38,6 +38,7 @@ const setError = ref<string | null>(null)
 const group = ref<GroupDetailResponse>(groupDetail(false))
 const sessionEpoch = ref(0)
 const searchBuckets = vi.fn(async (..._args: unknown[]) => ({ hits: [] as object[] }))
+const getGroup = vi.fn((..._args: unknown[]) => Promise.resolve(group.value))
 const replace = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query
 })
@@ -117,7 +118,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/composables/useAruna': {
     useAruna: () => ({
       currentUser: ref({ id: 'u-1' }),
-      getGroup: () => Promise.resolve(group.value),
+      getGroup,
       getBucketUsage: bucketUsage,
       isRealmAdmin,
       searchBuckets,
@@ -186,6 +187,40 @@ describe('bucket storage page', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { tab: 'encryption', node: 'node-b', group: 'g-1' } })
     expect(content(root)).toContain('encryption state')
     expect(content(root)).not.toContain('finding the node')
+  })
+
+  it('says a failed node search and searches again on Retry, asking nothing before', async () => {
+    // Pages of earlier tests stay mounted on the shared route, so the search fails for all of them.
+    searchBuckets.mockRejectedValue(new Error('search is down'))
+    bucketUsage.mockClear()
+    distributionAsks.length = 0
+    const root = await render()
+    await flush()
+    expect(content(root)).toContain('The node of this bucket could not be found: search is down')
+    expect(tabs(root)).toEqual([])
+    expect(bucketUsage).not.toHaveBeenCalled()
+    expect(distributionAsks).toEqual([])
+    searchBuckets.mockResolvedValue({ hits: [{ bucket: 'reef-survey', node_id: 'node-b', group_id: 'g-1' }] })
+    const retry = nodes(root as never).find((node) => node.tag === 'button' && content(node).includes('Retry'))!
+    ;(retry.props.onClick as () => void)()
+    await flush()
+    await flush()
+    expect(content(root)).not.toContain('could not be found')
+    expect(bucketUsage.mock.calls).toContainEqual(['reef-survey', 'node-b'])
+    searchBuckets.mockResolvedValue({ hits: [] })
+  })
+
+  it('says a failed group read instead of hiding the admin tabs unseen, and reads it again on Retry', async () => {
+    getGroup.mockRejectedValueOnce(new Error('group is down'))
+    const root = await render({ admin: true })
+    await flush()
+    expect(content(root)).toContain('The group of this bucket could not be read, so its admin settings are hidden: group is down')
+    expect(tabs(root)).not.toContain('storage')
+    const retry = nodes(root as never).find((node) => node.tag === 'button' && content(node).includes('Retry'))!
+    ;(retry.props.onClick as () => void)()
+    await flush()
+    expect(content(root)).not.toContain('could not be read')
+    expect(tabs(root)).toContain('storage')
   })
 
   it('keeps the policy tabs from a reader', async () => {
