@@ -69,6 +69,7 @@ const emit = defineEmits<{
 }>()
 
 const query = ref('')
+const searchDetails = ref(false)
 const type = ref('')
 const onlyMatching = ref(Boolean(props.range?.length))
 const name = ref('')
@@ -109,7 +110,7 @@ function acceptsCandidate(candidate: ReuseCandidate): boolean {
 }
 
 watch([() => props.open, () => props.draft.groupId, () => props.draft.documentId, apiBaseUrl, authToken,
-  type, query, onlyMatching, () => props.range, () => props.excludeData, () => props.vocab], (values, previous) => {
+  type, query, onlyMatching, () => props.range, () => props.excludeData, () => props.vocab, searchDetails], (values, previous) => {
   recentController?.abort()
   clearTimeout(recentTimer)
   const scopeChanged = !previous || values.slice(0, 5).some((value, i) => value !== previous[i])
@@ -121,7 +122,7 @@ watch([() => props.open, () => props.draft.groupId, () => props.draft.documentId
   recentState.value = props.open && !type.value ? 'loading' : 'idle'
   if (!props.open || type.value) return
   const controller = recentController = new AbortController()
-  const load = () => findRecentCandidates({ groupId: props.draft.groupId, query: query.value,
+  const load = () => findRecentCandidates({ groupId: props.draft.groupId, query: query.value, details: searchDetails.value && Boolean(query.value.trim()),
     excludeDocumentId: props.draft.documentId, accept: acceptsCandidate, signal: controller.signal })
     .then((result) => {
       if (token !== recentToken) return
@@ -136,7 +137,7 @@ watch([() => props.open, () => props.draft.groupId, () => props.draft.documentId
 }, { immediate: true })
 
 watch([type, () => props.draft.groupId, () => props.draft.documentId, apiBaseUrl, authToken,
-  name, () => props.open, onlyMatching, () => props.range, () => props.excludeData, () => props.vocab], (values, previous) => {
+  name, () => props.open, onlyMatching, () => props.range, () => props.excludeData, () => props.vocab, searchDetails], (values, previous) => {
   candidateController?.abort()
   clearTimeout(candidateTimer)
   const next = type.value
@@ -149,7 +150,7 @@ watch([type, () => props.draft.groupId, () => props.draft.documentId, apiBaseUrl
   const token = ++candidateToken
   if (!next || !props.open) return
   const controller = candidateController = new AbortController()
-  const load = () => findCandidates(next, { groupId: props.draft.groupId, query: name.value,
+  const load = () => findCandidates(next, { groupId: props.draft.groupId, query: name.value, details: searchDetails.value && Boolean(name.value.trim()),
     excludeDocumentId: props.draft.documentId, accept: acceptsCandidate, signal: controller.signal })
     .then((result) => {
       if (token !== candidateToken) return
@@ -292,6 +293,7 @@ const typedId = computed(() => {
 watch(() => props.open, (open) => {
   if (!open) return
   query.value = ''
+  searchDetails.value = false
   type.value = ''
   onlyMatching.value = Boolean(props.range?.length)
   name.value = ''
@@ -484,9 +486,10 @@ async function create() {
       <div class="min-w-0 border-b border-border px-4 py-3 pr-10">
         <DialogTitle class="text-sm">Add an entity</DialogTitle>
         <DialogDescription class="mt-0.5 text-xs">
-          Reuse an entity from this group or a public dataset, or choose a type.
+          Search this node’s RDF index for entities in this group or public datasets, or choose a type.
         </DialogDescription>
       </div>
+      <label v-if="query.trim()" class="flex items-center gap-2 px-4 py-2 text-xs"><input v-model="searchDetails" type="checkbox" />Search full datasets for titles, types and identifiers</label>
       <CommandPane v-model="query" placeholder="Search saved entities or types" aria-label="Search entities and types" :busy="recentState === 'loading'">
         <div v-if="recentState === 'failed'" class="px-2.5 py-2 text-xs text-muted-foreground">
           Could not search saved datasets.
@@ -505,7 +508,7 @@ async function create() {
           >
             <span class="w-full truncate text-sm font-medium text-foreground">{{ displayName(candidate.entity) }}</span>
             <span class="w-full truncate text-xs text-muted-foreground">
-              {{ typeLabel(candidateType(candidate)) }} · {{ candidate.source.groupId === draft.groupId ? 'This group' : 'Public dataset' }} · {{ candidate.source.title }}
+              {{ typeLabel(candidateType(candidate)) }} · {{ candidate.source.groupId && candidate.source.groupId === draft.groupId ? 'This group' : 'Public dataset' }} · {{ candidate.source.title }}
             </span>
           </button>
         </div>
@@ -538,6 +541,8 @@ async function create() {
       <div class="scrollbar-thin max-h-[60vh] min-w-0 space-y-4 overflow-y-auto p-4">
         <div v-if="candidateState !== 'idle'" class="min-w-0">
           <p class="text-xs font-medium text-foreground">Reuse an existing {{ typeLabel(type) }}</p>
+          <p class="text-xs text-muted-foreground">Suggestions come from this node’s RDF index.</p>
+          <label v-if="name.trim()" class="flex items-center gap-2 py-1 text-xs"><input v-model="searchDetails" type="checkbox" />Search full datasets for titles, types and identifiers</label>
           <Spinner v-if="candidateState === 'loading'" label="Searching existing datasets" show-label class="mt-1" />
           <p v-else-if="candidateState === 'failed'" class="mt-1 text-xs text-muted-foreground">
             Could not search existing datasets.
@@ -557,7 +562,7 @@ async function create() {
                 >
                   <span class="block truncate font-medium text-foreground">{{ displayName(candidate.entity) }}</span>
                   <span class="block truncate text-xs text-muted-foreground">
-                    {{ candidate.source.groupId === draft.groupId ? 'This group' : 'Public dataset' }} · {{ candidate.source.title }}
+                    {{ candidate.source.groupId && candidate.source.groupId === draft.groupId ? 'This group' : 'Public dataset' }} · {{ candidate.source.title }}
                   </span>
                 </button>
               </li>

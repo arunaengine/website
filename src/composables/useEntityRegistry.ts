@@ -1,10 +1,12 @@
-import { displayName, findEntity, fromRoCrate, rootId, typeLabel, type DraftEntity } from '@/lib/crate/editor'
+import { DESCRIPTOR_ID, vocabTypeUri, displayName, findEntity, fromRoCrate, rootId, typeLabel, type DraftEntity } from '@/lib/crate/editor'
 import {
   entitiesOfType,
   relatedEntities,
   isRegistry,
   type EntityReference,
 } from '@/lib/crate/registry'
+import { searchEntities } from '@/lib/api/metadata'
+import { resolveEntityId } from '@/lib/crate/issues'
 import { isDocumentId } from '@/lib/graphIri'
 import { CATALOG_PAGE_SIZE, listCatalogPage } from './aruna/catalog'
 import type { ListMetadataResponse, MetadataDocumentListItem } from '@/lib/api'
@@ -38,6 +40,7 @@ interface SearchOptions {
   groupId?: string
   excludeDocumentId?: string
   query?: string
+  details?: boolean
   accept?: (candidate: ReuseCandidate) => boolean
   signal?: AbortSignal
 }
@@ -60,8 +63,8 @@ export async function resolveReference(reference: EntityReference): Promise<Reus
   ])
   assertCurrentSession(epoch)
   const draft = fromRoCrate(crate)
-  const entity = findEntity(draft, reference.entityId)
-  if (!entity) throw new Error('This entity is no longer in the saved source dataset.')
+  const entity = findEntity(draft, reference.entityId) ?? findEntity(draft, resolveEntityId(draft, reference.entityId).id)
+  if (!entity || entity.id === rootId(draft)) throw new Error('This entity is no longer in the saved source dataset.')
   return {
     reference,
     entity,
@@ -85,6 +88,60 @@ export function findCandidates(type: string, options: SearchOptions = {}): Promi
 }
 
 async function searchCandidates(type: string | null, options: SearchOptions): Promise<ReuseSearch> {
+  if (options.details) return searchDocuments(type, options)
+  const { epoch, client } = refreshContext()
+  let group = options.groupId || undefined
+  let cursor: string | undefined
+  let more = true
+  const seen = new Set<string>()
+  const cursors = new Set<string>()
+  async function loadMore(): Promise<ReuseSearch> {
+    const candidates: ReuseCandidate[] = []
+    while (more && candidates.length < CANDIDATE_LIMIT) {
+      options.signal?.throwIfAborted()
+      assertCurrentSession(epoch)
+      const query = { group_id: group, entity_type: type ? vocabTypeUri(type) : undefined, q: options.query?.trim() || undefined,
+        cursor, limit: CANDIDATE_LIMIT - candidates.length }
+      let page: Awaited<ReturnType<typeof searchEntities>>
+      try {
+        page = await searchEntities(query, client, options.signal)
+      } catch (error) {
+        options.signal?.throwIfAborted()
+        assertCurrentSession(epoch)
+        if (!candidates.length) throw error
+        return { candidates, partial: true, loadMore }
+      }
+      options.signal?.throwIfAborted()
+      assertCurrentSession(epoch)
+      for (const item of page.entities) {
+        if (item.document_id === options.excludeDocumentId || item.subject_iri === DESCRIPTOR_ID) continue
+        const reference = { documentId: item.document_id, entityId: item.subject_iri }
+        const key = JSON.stringify(reference)
+        if (seen.has(key)) continue
+        seen.add(key)
+        const candidate: ReuseCandidate = {
+          reference, related: [],
+          entity: { id: item.subject_iri, types: item.types, properties: item.name ? { name: [{ kind: 'text', value: item.name }] } : {} },
+          source: { documentId: item.document_id, title: item.document_id, groupId: group ?? '', public: group ? undefined : true },
+        }
+        if (!options.accept || options.accept(candidate)) candidates.push(candidate)
+      }
+      cursor = page.next_cursor ?? undefined
+      if (cursor) {
+        if (cursors.has(cursor)) throw new Error('Entity search repeated a page.')
+        cursors.add(cursor)
+      } else if (group) {
+        group = undefined
+        cursors.clear()
+      } else more = false
+    }
+    return { candidates, partial: false, ...(more ? { loadMore } : {}) }
+  }
+  return loadMore()
+}
+
+// Dataset titles and identifier properties are only available in the full documents.
+async function searchDocuments(type: string | null, options: SearchOptions): Promise<ReuseSearch> {
   const epoch = refreshContext().epoch
   const needle = options.query?.trim().toLowerCase() ?? ''
   let scope: 'group' | 'public' = options.groupId ? 'group' : 'public'

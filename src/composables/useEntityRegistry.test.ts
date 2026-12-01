@@ -7,6 +7,7 @@ const OTHER = '01J0THER00000000000000000A'
 const OWN = '01J0WN000000000000000000AB'
 const SAVED = '01J00000000000000000000004'
 
+const searchEntities = vi.fn()
 const fetchRoCrateRaw = vi.fn()
 const getMetadataDocument = vi.fn()
 const listCatalogPage = vi.fn()
@@ -14,6 +15,7 @@ const listCatalogPage = vi.fn()
 let registry: typeof import('./useEntityRegistry')
 
 beforeAll(async () => {
+  vi.doMock('@/lib/api/metadata', async (original) => ({ ...await original<object>(), searchEntities }))
   vi.doMock('./aruna/crates', () => ({ fetchRoCrateRaw }))
   vi.doMock('./aruna/catalog', () => ({ listCatalogPage, CATALOG_PAGE_SIZE: 2 }))
   vi.doMock('./aruna/documents', () => ({ getMetadataDocument }))
@@ -21,6 +23,7 @@ beforeAll(async () => {
 })
 
 afterAll(() => {
+  vi.doUnmock('@/lib/api/metadata')
   vi.doUnmock('./aruna/crates')
   vi.doUnmock('./aruna/catalog')
   vi.doUnmock('./aruna/documents')
@@ -92,10 +95,31 @@ beforeEach(() => {
   documents([])
 })
 
-describe('group entity discovery', () => {
+describe('projected entity discovery', () => {
+  it('pages group and public summaries and fetches the crate only on reuse', async () => {
+    const summary = { document_id: SAVED, subject_iri: '#grace', name: 'Grace Hopper', types: ['http://schema.org/Person'] }
+    searchEntities.mockResolvedValueOnce({ entities: [], next_cursor: 'group-next' })
+      .mockResolvedValueOnce({ entities: [summary], next_cursor: null })
+      .mockResolvedValueOnce({ entities: [summary, { ...summary, document_id: OTHER, subject_iri: ada.id }], next_cursor: null })
+    const found = await registry.findCandidates('Person', { groupId: 'group-1', query: 'grace' })
+    expect(searchEntities.mock.calls.map(([query]) => [query.group_id, query.cursor, query.entity_type, query.q])).toEqual([
+      ['group-1', undefined, 'http://schema.org/Person', 'grace'],
+      ['group-1', 'group-next', 'http://schema.org/Person', 'grace'],
+      [undefined, undefined, 'http://schema.org/Person', 'grace'],
+    ])
+    expect(found.candidates.map((entry) => entry.reference)).toEqual([graceReference, adaReference])
+    expect(found.candidates[1]?.source.public).toBe(true)
+    expect(fetchRoCrateRaw).not.toHaveBeenCalled()
+    expect(listCatalogPage).not.toHaveBeenCalled()
+    expect((await registry.resolveReference(found.candidates[0]!.reference)).entity).toMatchObject(grace)
+    expect(fetchRoCrateRaw).toHaveBeenCalledOnce()
+  })
+})
+
+describe('full dataset entity discovery', () => {
   it('prioritizes group datasets over more recent public sources', async () => {
     documents([metadata(SAVED)], [metadata(OTHER, 'group-2', true)])
-    const result = await registry.findRecentCandidates({ groupId: 'group-1', excludeDocumentId: OWN })
+    const result = await registry.findRecentCandidates({ details: true, groupId: 'group-1', excludeDocumentId: OWN })
     expect(result.candidates.map((item) => item.reference)).toEqual([
       graceReference, adaReference, { documentId: OTHER, entityId: institute.id },
     ])
@@ -109,7 +133,7 @@ describe('group entity discovery', () => {
     const older = Array.from({ length: 12 }, (_, i) => metadata(`document-${i}`))
     documents([...older, metadata(SAVED)])
     fetchRoCrateRaw.mockImplementation(async (id) => id === SAVED ? sourceCrate(id) : dataset('Other work', []))
-    const result = await registry.findRecentCandidates({ groupId: 'group-1', query: 'grace' })
+    const result = await registry.findRecentCandidates({ details: true, groupId: 'group-1', query: 'grace' })
     expect(result.candidates.map((item) => item.reference)).toEqual([graceReference])
     expect(listCatalogPage.mock.calls.some(([options]) => options.groupId === 'group-1' && options.offset >= 8)).toBe(true)
     expect(result.loadMore).toBeUndefined()
@@ -120,7 +144,7 @@ describe('group entity discovery', () => {
     fetchRoCrateRaw.mockResolvedValue(dataset('Many people', Array.from({ length: 25 }, (_, i) => ({
       ...grace, id: `#person-${i}`, properties: { name: [{ kind: 'text', value: `Person ${i}` }] },
     }))))
-    const first = await registry.findCandidates('Person', { groupId: 'group-1' })
+    const first = await registry.findCandidates('Person', { details: true, groupId: 'group-1' })
     expect(first.candidates).toHaveLength(20)
     const second = await first.loadMore!()
     expect(second.candidates).toHaveLength(5)
@@ -131,7 +155,7 @@ describe('group entity discovery', () => {
 
   it('never supplements with private datasets from another group', async () => {
     documents([], [metadata(OTHER, 'group-2', false), metadata(SAVED, 'group-2', true)])
-    const result = await registry.findCandidates('Person', { groupId: 'group-1' })
+    const result = await registry.findCandidates('Person', { details: true, groupId: 'group-1' })
     expect(result.candidates.map((item) => item.reference)).toEqual([graceReference])
     expect(fetchRoCrateRaw.mock.calls.some(([id]) => id === OTHER)).toBe(false)
   })
@@ -139,7 +163,7 @@ describe('group entity discovery', () => {
   it('excludes the current dataset and retains unreadable-source coverage', async () => {
     documents([metadata(OWN), metadata(SAVED)])
     fetchRoCrateRaw.mockRejectedValue(new Error('forbidden'))
-    const result = await registry.findRecentCandidates({ groupId: 'group-1', excludeDocumentId: OWN })
+    const result = await registry.findRecentCandidates({ details: true, groupId: 'group-1', excludeDocumentId: OWN })
     expect(fetchRoCrateRaw).toHaveBeenCalledOnce()
     expect(result).toEqual({ candidates: [], partial: true })
   })
@@ -147,7 +171,7 @@ describe('group entity discovery', () => {
   it('does not offer entities from obsolete registry documents', async () => {
     documents([metadata(REGISTRY)])
     fetchRoCrateRaw.mockResolvedValue(legacyRegistry())
-    const result = await registry.findRecentCandidates({ groupId: 'group-1' })
+    const result = await registry.findRecentCandidates({ details: true, groupId: 'group-1' })
     expect(result.candidates).toEqual([])
   })
 
@@ -156,19 +180,19 @@ describe('group entity discovery', () => {
     fetchRoCrateRaw.mockImplementation(async (id) => dataset(id, [{ ...grace, properties: {
       name: [{ kind: 'text', value: id === OTHER ? 'Alice' : 'Bob' }],
     } }]))
-    const result = await registry.findCandidates('Person', { groupId: 'group-1' })
+    const result = await registry.findCandidates('Person', { details: true, groupId: 'group-1' })
     expect(result.candidates.map((item) => item.reference.documentId)).toEqual([OTHER, SAVED])
   })
 
   it('stops scanning a cancelled search', async () => {
     const controller = new AbortController()
     controller.abort()
-    await expect(registry.findRecentCandidates({ groupId: 'group-1', signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(registry.findRecentCandidates({ details: true, groupId: 'group-1', signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' })
     expect(listCatalogPage).not.toHaveBeenCalled()
   })
 
   it('reports a failed discovery', async () => {
     listCatalogPage.mockRejectedValue(new Error('offline'))
-    await expect(registry.findCandidates('Person', { groupId: 'group-1' })).rejects.toThrow('offline')
+    await expect(registry.findCandidates('Person', { details: true, groupId: 'group-1' })).rejects.toThrow('offline')
   })
 })

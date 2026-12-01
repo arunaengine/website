@@ -1,4 +1,14 @@
+import { apiRequest, type ApiClientOptions } from './client'
 import type { StorageLocation } from './versions'
+
+interface EntityPage {
+  entities: Array<{ document_id: string; subject_iri: string; name: string | null; types: string[] }>
+  next_cursor: string | null
+}
+
+export function searchEntities(query: { group_id?: string; entity_type?: string; q?: string; cursor?: string; limit: number }, client: ApiClientOptions, signal?: AbortSignal): Promise<EntityPage> {
+  return apiRequest('/metadata/entities/search', { query, signal }, client)
+}
 
 export interface MetadataDocumentListItem {
   document_id: string
