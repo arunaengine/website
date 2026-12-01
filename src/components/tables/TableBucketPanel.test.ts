@@ -19,6 +19,13 @@ const dropNamespace = vi.fn(async () => {})
 const reload = vi.fn()
 const namespaces = ref([{ name: 'lab', tables: ['samples'] }, { name: 'empty', tables: [] }])
 const writable = ref(true)
+const tables = ref([{ namespace: 'lab', table: 'samples' }])
+const download = vi.fn()
+// The import dialog shows which start it was opened with while it is open.
+const ImportDialog = defineComponent({
+  props: { open: Boolean, mode: String, namespaces: Array },
+  setup: (props) => () => (props.open ? h('div', { role: 'dialog' }, `import ${props.mode} into ${(props.namespaces as string[]).join(',')}`) : null),
+})
 
 const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.meta.url), {
   vue: VueRuntime,
@@ -29,6 +36,9 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DropdownMenuLabel.vue': moduleDefault(Slotted('span')),
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Empty),
+  '@/components/ui/DropdownMenuSub.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuSubContent.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuSubTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
@@ -39,6 +49,11 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
   '@/components/tables/SqlQueryDialog.vue': moduleDefault(Empty),
   '@/components/tables/TableActionDialog.vue': moduleDefault(Empty),
   '@/components/tables/TableDetailsDialog.vue': moduleDefault(Empty),
+  '@/components/tables/TableImportDialog.vue': moduleDefault(ImportDialog),
+  '@/composables/useTableDownload': {
+    EXPORT_CHOICES: [{ format: 'csv', label: 'CSV (.csv)' }, { format: 'xlsx', label: 'Excel (.xlsx)' }],
+    useTableDownload: () => ({ downloading: ref(null), error: ref(null), download }),
+  },
   '@/composables/aruna/effectiveFeatures': { featureInEffect: () => 'off', loadFeatures: async () => {} },
   '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://node-2.test/api/v1' }), sessionEpoch: ref(1) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodeById: () => null, localNodeId: ref('node-1') }) },
@@ -48,7 +63,7 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
       state: ref('ready'),
       error: ref(null),
       namespaces,
-      tables: ref([{ namespace: 'lab', table: 'samples' }]),
+      tables,
       partial: ref(false),
       reload,
     }),
@@ -88,5 +103,50 @@ describe('dropping tables and namespaces', () => {
     expect(buttons(root, 'Drop table')).toHaveLength(0)
     expect(buttons(root, 'Drop')).toHaveLength(0)
     writable.value = true
+  })
+})
+
+describe('importing and downloading tables', () => {
+  const mount = async () => {
+    const { root } = await mountApp(defineComponent(() => () => h(Panel, { bucket: 'lake', nodeId: 'node-2', groupId: 'g1' })))
+    await flush()
+    return root
+  }
+
+  it('downloads a table in the format picked from its menu', async () => {
+    const root = await mount()
+
+    await click(buttons(root, 'Excel (.xlsx)')[0])
+
+    expect(download).toHaveBeenCalledWith({ namespace: 'lab', table: 'samples' }, 'xlsx')
+  })
+
+  it('offers an import of a file and an empty table when the bucket holds no table yet', async () => {
+    tables.value = []
+    try {
+      const root = await mount()
+      expect(content(root)).toContain('No tables yet. Import a file or start with an empty table.')
+
+      await click(buttons(root, 'New empty table')[0])
+      expect(content(root)).toContain('import empty into lab,empty')
+      await click(buttons(root, 'Import')[0])
+      expect(content(root)).toContain('import file into lab,empty')
+    } finally {
+      tables.value = [{ namespace: 'lab', table: 'samples' }]
+    }
+  })
+
+  it('offers no import to a session that may not write the tables', async () => {
+    writable.value = false
+    tables.value = []
+    try {
+      const root = await mount()
+      expect(buttons(root, 'Import')).toHaveLength(0)
+      expect(buttons(root, 'Import file')).toHaveLength(0)
+      expect(content(root)).toContain('No tables yet. Connect shows')
+    } finally {
+      writable.value = true
+      tables.value = [{ namespace: 'lab', table: 'samples' }]
+    }
   })
 })

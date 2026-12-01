@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The tables of a table bucket, read through the Iceberg catalog of the node that holds it.
-// A table opens its details; its menu starts the maintenance steps the node can take. Tools
-// create and change tables through the catalog, which Connect explains.
+// A table opens its details; its menu downloads it or starts the maintenance steps the node can
+// take. Import creates a table from a file or an empty one; Connect explains other tools.
 import { computed, ref, toRef, watch, type Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -10,6 +10,9 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
+import DropdownMenuSub from '@/components/ui/DropdownMenuSub.vue'
+import DropdownMenuSubContent from '@/components/ui/DropdownMenuSubContent.vue'
+import DropdownMenuSubTrigger from '@/components/ui/DropdownMenuSubTrigger.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -20,17 +23,19 @@ import CatalogDialog from '@/components/tables/CatalogDialog.vue'
 import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
 import TableActionDialog from '@/components/tables/TableActionDialog.vue'
 import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
+import TableImportDialog from '@/components/tables/TableImportDialog.vue'
 import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { SqlSeed } from '@/composables/useSqlQuery'
+import { EXPORT_CHOICES, useTableDownload } from '@/composables/useTableDownload'
 import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { dropNamespace, dropTable } from '@/lib/api/tables'
 import { failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
-import { Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
+import { Download, Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -73,10 +78,21 @@ const actionOpen = ref(false)
 const actionKind = ref<TableActionKind>('ingest')
 const target = ref<TableRef | null>(null)
 const nameOf = (table: TableRef) => `${table.namespace}.${table.table}`
+const download = useTableDownload(toRef(props, 'bucket'), toRef(props, 'nodeId'))
+
+// Importing writes below the catalog folder; a session that may not write there is not offered it.
+const canImport = computed(() => s3.canWrite(props.bucket, '_tables/', props.nodeId))
+const importOpen = ref(false)
+const importMode = ref<'file' | 'empty'>('file')
+const namespaceNames = computed(() => namespaces.value.map((entry) => entry.name))
+function openImport(mode: 'file' | 'empty') {
+  importMode.value = mode
+  importOpen.value = true
+}
 
 // Another bucket, node or group closes every dialog, so none acts on a bucket no longer open.
 watch(() => [props.bucket, props.nodeId, props.groupId], () => {
-  catalogOpen.value = detailsOpen.value = actionOpen.value = queryOpen.value = false
+  catalogOpen.value = detailsOpen.value = actionOpen.value = queryOpen.value = importOpen.value = false
   target.value = null
   dropping.value = null
   seed.value = null
@@ -147,6 +163,7 @@ async function confirmDrop() {
       </div>
       <div class="flex shrink-0 flex-nowrap items-center gap-2">
         <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
+        <Button v-if="canImport" size="sm" @click="openImport('file')">Import</Button>
         <Button variant="outline" size="sm" @click="openQuery(null)">Query</Button>
         <Button variant="outline" size="sm" @click="catalogOpen = true">Connect</Button>
       </div>
@@ -155,9 +172,15 @@ async function confirmDrop() {
     <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" />
     <RefusalNote v-else-if="state === 'failed' && error" :message="error" />
     <template v-else>
-      <p v-if="!tables.length && !partial" class="text-sm text-muted-foreground">
-        No tables yet. Connect shows how a client such as PyIceberg creates one.
-      </p>
+      <div v-if="!tables.length && !partial" class="space-y-3">
+        <p class="text-sm text-muted-foreground">
+          No tables yet.{{ canImport ? ' Import a file or start with an empty table.' : '' }} Connect shows how a client such as PyIceberg creates one.
+        </p>
+        <div v-if="canImport" class="flex flex-wrap gap-2">
+          <Button size="sm" @click="openImport('file')">Import file</Button>
+          <Button variant="outline" size="sm" @click="openImport('empty')">New empty table</Button>
+        </div>
+      </div>
       <div v-else-if="tables.length" class="rounded-md border border-border">
         <ul class="divide-y divide-border-subtle">
           <li v-for="table in shown" :key="nameOf(table)" class="flex min-h-11 items-center gap-3 px-3 py-1.5">
@@ -175,6 +198,12 @@ async function confirmDrop() {
                 <DropdownMenuLabel class="max-w-[14rem] truncate font-mono">{{ nameOf(table) }}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem @click="openQuery(table)"><SquareTerminal class="h-4 w-4" /> Query</DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger><Download class="h-4 w-4" /> Download</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem v-for="choice in EXPORT_CHOICES" :key="choice.format" @click="download.download(table, choice.format)">{{ choice.label }}</DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
                 <DropdownMenuItem
                   v-for="action in actionsFor(table)"
                   :key="action.kind"
@@ -200,6 +229,8 @@ async function confirmDrop() {
         </span>
       </div>
       <Notice v-if="unread.length" tone="warning" class="mt-3" title="Some namespaces could not be read, so tables may be missing." :lines="unread" />
+      <Spinner v-if="download.downloading.value" show-label :label="`Preparing ${download.downloading.value} for download…`" class="mt-3" />
+      <RefusalNote v-if="download.error.value" :message="download.error.value" class="mt-3" />
     </template>
   </section>
 
@@ -215,6 +246,7 @@ async function confirmDrop() {
   />
   <CatalogDialog v-model:open="catalogOpen" :bucket="bucket" :node-id="nodeId" />
   <SqlQueryDialog v-model:open="queryOpen" :bucket="bucket" :node-id="nodeId" :group-id="groupId" table-bucket :tables="tables" :seed="seed" />
+  <TableImportDialog v-model:open="importOpen" :mode="importMode" :bucket="bucket" :node-id="nodeId" :namespaces="namespaceNames" :tables="tables" @done="explorer.reload()" />
   <TableDetailsDialog v-model:open="detailsOpen" :bucket="bucket" :node-id="nodeId" :target="target" />
   <TableActionDialog
     v-model:open="actionOpen"
