@@ -114,7 +114,6 @@ async function setAdmin(userId: string, admin: boolean) {
 // Rows from GET /access/users are complete in both modes, the directory and a search.
 interface UserRow {
   user: ApiUser
-  hydrated: boolean
 }
 
 // ── Directory paging (cursor-based: start_after from GET /users) ────────────
@@ -136,7 +135,7 @@ async function loadPage(index: number) {
   try {
     const response = await listUsers({ limit: PAGE_SIZE, startAfter: cursors.value[index] })
     if (seq !== listSeq) return
-    listRows.value = response.users.map((user) => ({ user, hydrated: true }))
+    listRows.value = response.users.map((user) => ({ user }))
     nextCursor.value = response.next_start_after ?? null
     pageIndex.value = index
   } catch (err) {
@@ -187,7 +186,7 @@ async function runSearch(term: string, index = 0) {
     if (seq !== searchSeq) return
     searchNext.value = response.next_start_after ?? null
     searchPage.value = index
-    searchRows.value = response.users.map((user) => ({ user, hydrated: true }))
+    searchRows.value = response.users.map((user) => ({ user }))
   } catch (err) {
     if (seq === searchSeq) {
       searchError.value = errorMessage(err)
@@ -269,7 +268,7 @@ async function loadDetail(userId: string) {
 
 function inspect(row: UserRow) {
   selected.value = row.user
-  detail.value = row.hydrated ? row.user : null
+  detail.value = row.user
   detailOpen.value = true
   void loadDetail(row.user.user_id)
 }
@@ -420,11 +419,10 @@ const sharedGroups = computed(() => {
                   <span v-else class="text-muted-foreground">{{ realmAdmin(row.user.user_id) === false ? 'none' : '-' }}</span>
                 </td>
                 <td class="px-5 py-3 tabular-nums text-muted-foreground">
-                  {{ row.hydrated ? row.user.subject_ids.length : '-' }}
+                  {{ row.user.subject_ids.length }}
                 </td>
                 <td class="px-5 py-3">
-                  <span v-if="!row.hydrated" class="text-muted-foreground">-</span>
-                  <span v-else-if="!attributeKeys(row.user).length" class="text-muted-foreground">none</span>
+                  <span v-if="!attributeKeys(row.user).length" class="text-muted-foreground">none</span>
                   <span v-else class="flex flex-wrap items-center gap-1">
                     <Badge v-for="key in attributeKeys(row.user).slice(0, 3)" :key="key" variant="outline" class="font-mono">
                       {{ key }}
