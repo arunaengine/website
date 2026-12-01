@@ -68,7 +68,7 @@ export interface ReadContext {
   nodes: AskedNode[]
   /** The API of a node for the TES list; undefined is the connected node. */
   apiBase: (nodeId: string | null) => string | undefined
-  listTasks: (params: { view: 'BASIC'; page_size: number; page_token?: string; tag_key: string; tag_value: string }, base?: string) => Promise<TesListTasksResponse>
+  listTasks: (params: { view: 'BASIC'; page_size: number; page_token?: string; state?: TesState; tag_key: string; tag_value: string }, base?: string) => Promise<TesListTasksResponse>
   /** The node that holds a bucket of the group, or null when the group has no such bucket. */
   findBucket: (bucket: string) => Promise<string | null>
   /** Whether runs are on for the group, and whether the portal has workflows, whose runs stay read while off. */
@@ -162,24 +162,38 @@ interface Part {
   cut: string | null
 }
 
+const WORKING_STATES: readonly TesState[] = ['QUEUED', 'INITIALIZING', 'RUNNING', 'PAUSED', 'CANCELING']
+
 /** Your tool runs and notebook sessions of the group from every node, within the runs list's window. */
 async function readTasks(context: ReadContext): Promise<Part> {
   if (!context.runsOn) return { rows: [], missing: [], cut: null }
   const answers = await Promise.all(context.nodes.map(async (node) => {
     try {
+      const base = node.nodeId === null ? undefined : context.apiBase(node.nodeId)
       const tasks: TesTask[] = []
-      let token: string | undefined
-      const seen = new Set<string>()
-      for (;;) {
-        context.signal.throwIfAborted()
-        const page = await context.listTasks({ view: 'BASIC', page_size: PAGE, page_token: token, tag_key: TES_GROUP_TAG, tag_value: context.groupId }, node.nodeId === null ? undefined : context.apiBase(node.nodeId))
-        tasks.push(...page.tasks.filter((task) => runListed(task, context.now)))
-        const next = page.next_page_token || undefined
-        if (!next) break
-        if (seen.has(next)) throw new Error('The task listing repeated a page.')
-        seen.add(next)
-        token = next
+      // One state, or the newest runs of any state; `until` ends the read at a page it returns true for.
+      const readAll = async (state: TesState | undefined, until: (page: TesListTasksResponse) => boolean) => {
+        let token: string | undefined
+        const seen = new Set<string>()
+        for (;;) {
+          context.signal.throwIfAborted()
+          const page = await context.listTasks({ view: 'BASIC', page_size: PAGE, page_token: token, ...(state ? { state } : {}), tag_key: TES_GROUP_TAG, tag_value: context.groupId }, base)
+          tasks.push(...page.tasks.filter((task) => runListed(task, context.now)))
+          const next = page.next_page_token || undefined
+          if (!next) return false
+          if (seen.has(next)) throw new Error('The task listing repeated a page.')
+          seen.add(next)
+          if (until(page)) return true
+          token = next
+        }
       }
+      // Pages run newest first, so a page that reaches past the window ends the read; the working
+      // runs behind it are read by their states, so none of them is left out.
+      const past = await readAll(undefined, (page) => {
+        const last = page.tasks.at(-1)
+        return Boolean(last && !runListed(last, context.now))
+      })
+      if (past) await Promise.all(WORKING_STATES.map((state) => readAll(state, () => false)))
       return { node, page: { tasks, next_page_token: undefined as string | undefined } }
     } catch {
       if (context.signal.aborted) throw new Error('aborted')

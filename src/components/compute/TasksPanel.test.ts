@@ -243,7 +243,7 @@ describe('runs on other nodes', () => {
       return baseUrl ? { tasks: [farRun, localRun], next_page_token: 'more' } : { tasks: [localRun] }
     })
     const mounted = await mountApp(TasksPanel)
-    await flush()
+    for (let round = 0; round < 4; round++) await flush()
     const text = content(mounted.root)
 
     expect(listTasks).toHaveBeenCalledWith({ view: 'BASIC', page_size: 50 }, 'https://n2.test/api/v1')
@@ -285,15 +285,38 @@ describe('the open run of another node', () => {
 })
 
 describe('local paging next to other nodes', () => {
-  it('loads an older active task behind a page containing only finished tasks', async () => {
+  it('lists an older working run behind a page of finished runs at once, on every node', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
     const old = { ...localRun, creation_time: '2020-01-01T00:00:00Z' }
-    listTasks.mockReset().mockResolvedValueOnce({ tasks: [{ ...old, state: 'COMPLETE' }], next_page_token: 'p2' })
-      .mockResolvedValueOnce({ tasks: [{ ...old, id: 'active', name: 'Still working', state: 'PAUSED' }] })
+    const finished = Array.from({ length: 2 }, (_, index) => ({ ...realmRun, id: `F${index}`, name: `finished-${index}` }))
+    listTasks.mockReset().mockImplementation(async (params: { state?: string; page_token?: string }, baseUrl?: string) => {
+      const far = Boolean(baseUrl)
+      if (!params.state) return { tasks: finished.map((task) => ({ ...task, id: `${far ? 'n2' : 'n1'}-${task.id}` })), next_page_token: 'p2' }
+      if (params.state === 'PAUSED' && !far) return params.page_token ? { tasks: [{ ...old, id: 'held-2', name: 'Held too', state: 'PAUSED' }] } : { tasks: [{ ...old, id: 'held', name: 'Still working', state: 'PAUSED' }], next_page_token: 's2' }
+      if (params.state === 'QUEUED' && far) return { tasks: [{ ...old, id: 'far-q', name: 'Far queued', state: 'QUEUED' }] }
+      return { tasks: [] }
+    })
+    const mounted = await mountApp(TasksPanel)
+    for (let round = 0; round < 4; round++) await flush()
+
+    const text = rows(mounted.root).join(' ')
+    expect(text).toContain('Still working')
+    expect(text).toContain('Held too')
+    expect(text).toContain('Far queued')
+    // Each working state is asked once per node, read to its end, and never for a finished state.
+    const asked = listTasks.mock.calls.map(([params, baseUrl]) => `${baseUrl ?? 'here'} ${params.state ?? 'newest'} ${params.page_token ?? ''}`.trim())
+    expect(asked.filter((entry) => entry.startsWith('here')).sort()).toEqual(['here CANCELING', 'here INITIALIZING', 'here PAUSED', 'here PAUSED s2', 'here QUEUED', 'here RUNNING', 'here newest'])
+    expect(asked.filter((entry) => entry.includes('COMPLETE'))).toEqual([])
+    expect(asked).toHaveLength(13)
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+
+  it('asks for no working state when the first page holds every run', async () => {
     const mounted = await mountApp(TasksPanel)
     await flush()
-    await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
-    await flush()
-    expect(content(mounted.root)).toContain('Still working')
+    expect(listTasks.mock.calls.every(([params]) => !params.state)).toBe(true)
     mounted.app.unmount()
   })
 

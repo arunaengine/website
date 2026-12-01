@@ -109,17 +109,36 @@ describe('finding the node of a bucket', () => {
     expect(readOf(await readSource('images/results.tsv', context({ findBucket: (name) => findBucket(name, GROUP) }))).note).toContain('Choose a node')
   })
 
-  it('reads active runs beyond a page of old completed tasks', async () => {
+  it('reads active runs beyond a page of old completed tasks by their states, and stops the newest pages at the window', async () => {
     vi.mocked(listWorkflowRuns).mockResolvedValue(page([]) as never)
     vi.mocked(listAutomationRuns).mockResolvedValue(page([]) as never)
     vi.mocked(listAutomations).mockResolvedValue(page([]) as never)
-    const listTasks = vi.fn(async (params: { page_token?: string }, base?: string) => {
-      if (base) return { tasks: [] }
-      return params.page_token ? { tasks: [task('t2', 'RUNNING', GROUP, '2025-01-01T00:00:00Z')] } : { tasks: [task('t1', 'COMPLETE', GROUP, '2025-01-01T00:00:00Z')], next_page_token: 'p2' }
+    const old = '2025-01-01T00:00:00Z'
+    // A node with many pages of old finished runs, and two old working runs far behind them.
+    const listTasks = vi.fn(async (params: { page_token?: string; state?: TesState }, base?: string) => {
+      if (base) return { tasks: [task('far', 'COMPLETE', GROUP)] }
+      if (params.state === 'RUNNING') return params.page_token ? { tasks: [task('t3', 'RUNNING', GROUP, old)] } : { tasks: [task('t2', 'RUNNING', GROUP, old)], next_page_token: 'r2' }
+      if (params.state) return { tasks: [] }
+      const at = Number(params.page_token ?? 0)
+      return { tasks: [task(`done-${at}`, 'COMPLETE', GROUP, at ? old : '2026-11-29T09:00:00Z'), task(`older-${at}`, 'COMPLETE', GROUP, old)], next_page_token: String(at + 1) }
     })
     const read = readOf(await readSource('runs', context({ listTasks })))
-    expect(read.rows.map((row) => row.name).sort()).toEqual(['t2'])
+    expect(read.rows.map((row) => row.name).sort()).toEqual(['done-0', 'far', 't2', 't3'])
     expect(read.note ?? '').not.toContain('Only the newest')
+    const here = listTasks.mock.calls.filter(([, base]) => !base).map(([params]) => `${params.state ?? 'newest'} ${params.page_token ?? ''}`.trim())
+    expect(here.sort()).toEqual(['CANCELING', 'INITIALIZING', 'PAUSED', 'QUEUED', 'RUNNING', 'RUNNING r2', 'newest'])
+    expect(listTasks.mock.calls.filter(([, base]) => base)).toHaveLength(1)
+  })
+
+  it('asks for no working state while every newest page is inside the window', async () => {
+    vi.mocked(listWorkflowRuns).mockResolvedValue(page([]) as never)
+    vi.mocked(listAutomationRuns).mockResolvedValue(page([]) as never)
+    vi.mocked(listAutomations).mockResolvedValue(page([]) as never)
+    const listTasks = vi.fn(async (params: { page_token?: string; state?: TesState }) =>
+      params.page_token ? { tasks: [task('t2', 'COMPLETE', GROUP)] } : { tasks: [task('t1', 'RUNNING', GROUP)], next_page_token: 'p2' })
+    const read = readOf(await readSource('runs', context({ listTasks })))
+    expect(read.rows.map((row) => row.name).sort()).toEqual(['t1', 't2'])
+    expect(listTasks.mock.calls.every(([params]) => !params.state)).toBe(true)
   })
 
   it('says a bucket is not there only when every node answered', async () => {

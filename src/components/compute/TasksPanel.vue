@@ -20,7 +20,7 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import TaskDetailPanel from '@/components/compute/TaskDetailPanel.vue'
 import NewRunMenu from '@/components/compute/NewRunMenu.vue'
-import { useTes, isTesUnsupported } from '@/composables/useTes'
+import { useTes, isTesUnsupported, type ListTasksParams } from '@/composables/useTes'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useNow } from '@/composables/useNow'
@@ -462,8 +462,27 @@ function otherNodeTasks(more = false) {
   const others = (desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase))
     .filter((node) => !more || tesTokens.has(node.apiBase!))
   return Promise.all(others.map((node) =>
-    listTasks({ view: 'BASIC', page_size: 50, ...(more ? { page_token: tesTokens.get(node.apiBase!) } : {}), ...groupTag() }, node.apiBase!)
+    newestTasks(more ? tesTokens.get(node.apiBase!) : undefined, node.apiBase!)
       .then((page) => ({ node, page }), () => ({ node, page: null }))))
+}
+const WORKING_STATES: readonly TesState[] = ['QUEUED', 'INITIALIZING', 'RUNNING', 'PAUSED', 'CANCELING']
+// A first page that holds more also reads every working run by its state, so a working run behind
+// any count of newer finished ones is listed at once; later pages are never asked for them again.
+async function newestTasks(pageToken: string | undefined, baseUrl?: string) {
+  const read = (params: ListTasksParams) => (baseUrl ? listTasks(params, baseUrl) : listTasks(params))
+  const page = await read({ view: 'BASIC', page_size: 50, page_token: pageToken, ...groupTag() })
+  if (pageToken || !page.next_page_token) return page
+  const working = await Promise.all(WORKING_STATES.map(async (state) => {
+    const found: TesTask[] = []
+    let token: string | undefined
+    do {
+      const next = await read({ view: 'BASIC', page_size: 50, state, page_token: token, ...groupTag() })
+      found.push(...next.tasks)
+      token = next.next_page_token && next.next_page_token !== token ? next.next_page_token : undefined
+    } while (token)
+    return found
+  }))
+  return { ...page, tasks: [...page.tasks, ...working.flat()] }
 }
 // The node each run from another node came from; the serving node's own runs are not in it.
 const remoteNode = ref(new Map<string, string>())
@@ -638,12 +657,7 @@ async function fetchList({ more = false, silent = false } = {}) {
     // Load more reads on every source that still holds more, each from its own place.
     const [res, others, flows] = await Promise.all([
       props.tes && (!more || nextPageToken.value)
-        ? listTasks({
-          view: 'BASIC',
-          page_size: 50,
-          page_token: more ? nextPageToken.value : undefined,
-          ...groupTag(),
-        })
+        ? newestTasks(more ? nextPageToken.value : undefined)
         : Promise.resolve({ tasks: [] as TesTask[], next_page_token: undefined }),
       props.tes ? otherNodeTasks(more) : null,
       fetchWorkflowRuns(more),
