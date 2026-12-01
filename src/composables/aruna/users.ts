@@ -9,7 +9,7 @@ import {
   type UserSearchResponse,
 } from '@/lib/api'
 import { loadAuthenticated } from './identity'
-import { request, saving, userInfo } from './state'
+import { assertCurrentSession, request, saving, sessionEpoch, userInfo } from './state'
 
 // Favourites live in the user attribute ui.favourite_metadata_ids as a
 // comma-separated id list (see backend user_preferences_from_attributes).
@@ -33,10 +33,14 @@ export async function doToggleFavourite(documentId: string): Promise<void> {
 // (last write wins, silently reverting the other). Chaining forces each toggle
 // to observe the prior one's committed userInfo. Per-call errors still
 // propagate to the caller; the queue absorbs them so one failure can't wedge
-// the chain.
+// the chain. A toggle queued before the session changed ends with an AbortError.
 let favouriteQueue: Promise<unknown> = Promise.resolve()
 export async function toggleFavourite(documentId: string): Promise<void> {
-  const run = favouriteQueue.then(() => doToggleFavourite(documentId))
+  const epoch = sessionEpoch.value
+  const run = favouriteQueue.then(() => {
+    assertCurrentSession(epoch)
+    return doToggleFavourite(documentId)
+  })
   favouriteQueue = run.catch(() => undefined)
   return run
 }

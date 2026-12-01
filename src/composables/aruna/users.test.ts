@@ -1,10 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ request: vi.fn() }))
-vi.mock('./state', () => ({ request: state.request, saving: { value: false }, userInfo: { value: null } }))
+const state = vi.hoisted(() => ({
+  request: vi.fn(),
+  sessionEpoch: { value: 0 },
+  userInfo: { value: null as { preferences: { favourite_metadata_ids: string[] } } | null },
+}))
+vi.mock('./state', () => ({
+  request: state.request,
+  saving: { value: false },
+  userInfo: state.userInfo,
+  sessionEpoch: state.sessionEpoch,
+  assertCurrentSession: (epoch: number) => {
+    if (epoch !== state.sessionEpoch.value) throw new DOMException('The API session changed.', 'AbortError')
+  },
+}))
 vi.mock('./identity', () => ({ loadAuthenticated: vi.fn() }))
 
-const { searchAllUsers } = await import('./users')
+const { searchAllUsers, toggleFavourite } = await import('./users')
 
 const person = (id: string) => ({ user_id: id, display_name: id })
 
@@ -29,5 +41,38 @@ describe('the people search', () => {
     open = false
     expect((await found).length).toBe(0)
     expect(state.request).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('favourite toggles', () => {
+  beforeEach(() => {
+    state.request.mockReset()
+    state.sessionEpoch.value = 0
+    state.userInfo.value = { preferences: { favourite_metadata_ids: [] } }
+  })
+
+  it('drops a toggle queued before the account changed', async () => {
+    let release!: (value: unknown) => void
+    state.request.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+    const first = toggleFavourite('d1')
+    const queued = toggleFavourite('d2')
+    await vi.waitFor(() => expect(state.request).toHaveBeenCalledTimes(1))
+    // Another account signs in while the first PATCH is still open.
+    state.sessionEpoch.value = 1
+    state.userInfo.value = { preferences: { favourite_metadata_ids: ['other'] } }
+    release({ preferences: { favourite_metadata_ids: ['d1'] } })
+    await first
+    await expect(queued).rejects.toMatchObject({ name: 'AbortError' })
+    expect(state.request).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a queued toggle of the same session', async () => {
+    state.request.mockImplementation(async (_path: string, init: { body: string }) => {
+      const ids = JSON.parse(init.body).set_attributes['ui.favourite_metadata_ids'].split(',')
+      return { preferences: { favourite_metadata_ids: ids } }
+    })
+    await Promise.all([toggleFavourite('d1'), toggleFavourite('d2')])
+    expect(state.request).toHaveBeenCalledTimes(2)
+    expect(state.userInfo.value?.preferences.favourite_metadata_ids).toEqual(['d1', 'd2'])
   })
 })
