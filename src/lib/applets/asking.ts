@@ -23,8 +23,15 @@ export function waitingSites(applet: Pick<Applet, 'pending' | 'embedding'>): str
   return (applet.pending?.origins ?? []).filter((origin) => !applet.embedding.origins.includes(origin))
 }
 
-/** A site as the node takes it: `https://`, the host and an optional port, nothing more. */
+/**
+ * A site as the node stores it (hosts.rs embedding_origin): `https://`, the host in lower case
+ * and a port other than the default 443, so one site never shows twice.
+ */
 export function siteOrigin(text: string): string | null {
   const value = text.trim().replace(/\/+$/, '')
-  return /^https:\/\/[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/i.test(value) ? value.toLowerCase() : null
+  const match = /^https:\/\/([a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(:(\d{1,5}))?$/i.exec(value)
+  if (!match) return null
+  const port = match[6] === undefined ? null : Number(match[6])
+  if (port !== null && port > 65535) return null
+  return `https://${match[1]!.toLowerCase()}${port === null || port === 443 ? '' : `:${port}`}`
 }
