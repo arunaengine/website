@@ -1,0 +1,328 @@
+// A turn that fails or stops after its tools ran keeps them in the history, and write
+// approvals go one at a time, in order, and end as denied when nobody can answer them.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ModelMessage, ToolSet } from 'ai'
+import type { AssistantProvider, UserInfoResponse } from '@/lib/api'
+import type { ApprovalGate } from '@/lib/assistant/types'
+
+interface TurnCall {
+  messages: ModelMessage[]
+  tools: ToolSet
+  model: unknown
+}
+
+// One scripted turn: it gets the options runTurn got and answers like runTurn.
+type Script = (options: TurnCall & Record<string, (...args: never[]) => void>) => Promise<{ messages: ModelMessage[]; error?: string; limited?: true }>
+
+const state = vi.hoisted(() => ({
+  ready: null as null | { value: AssistantProvider[] },
+  scripts: [] as Script[],
+  calls: [] as TurnCall[],
+  applied: [] as string[],
+}))
+
+vi.mock('./useAssistantProviders', async () => {
+  const { ref } = await import('vue')
+  const ready = ref<AssistantProvider[]>([])
+  state.ready = ready
+  return {
+    useAssistantProviders: () => ({
+      centralUnavailable: ref(false),
+      ready,
+      providers: ready,
+      listedModels: ref({}),
+      modelErrors: ref({}),
+      direct: () => null,
+      learnModel: async () => {},
+      load: async () => {},
+      listModels: async () => [],
+      ensureLoaded: () => {},
+      refreshCentral: async () => {},
+    }),
+  }
+})
+
+vi.mock('@/lib/assistant/chat', () => ({
+  runTurn: async (options: TurnCall & Record<string, (...args: never[]) => void>) => {
+    state.calls.push({ messages: options.messages, tools: options.tools, model: options.model })
+    const script = state.scripts.shift()
+    return script ? script(options) : { messages: [{ role: 'assistant', content: 'answered' }] }
+  },
+}))
+vi.mock('@/lib/assistant/models', () => ({ buildModel: (provider: { provider_id: string }) => ({ id: provider.provider_id }) }))
+vi.mock('@/lib/assistant/browserModels', () => ({ buildBrowserModel: () => ({ id: 'browser' }) }))
+vi.mock('@/lib/assistant/prompt', () => ({ systemPrompt: () => 'system' }))
+// The editor lends one write tool that goes through the approval gate like every write.
+vi.mock('./useAssistantEditor', async () => {
+  const { shallowRef } = await import('vue')
+  return { useAssistantEditor: () => ({ bridge: shallowRef({}) }) }
+})
+vi.mock('@/lib/assistant/editorTools', async () => {
+  const { DENIAL_MESSAGE } = await import('@/lib/assistant/types')
+  return {
+    editorTools: (_bridge: unknown, gate: ApprovalGate) => ({
+      write_object: {
+        description: 'writes',
+        inputSchema: { type: 'object' },
+        execute: async (input: { key: string }, { toolCallId }: { toolCallId: string }) => {
+          if (gate.enabled() && !(await gate.ask({ id: toolCallId, name: 'write_object', input }, false))) return { error: DENIAL_MESSAGE }
+          state.applied.push(input.key)
+          return { written: input.key }
+        },
+      },
+    }),
+  }
+})
+
+const jobs = vi.hoisted(() => ({ state: 'running' }))
+vi.mock('@/lib/jobs', () => ({ getJob: async () => ({ state: jobs.state }) }))
+vi.mock('@/lib/assistant/watchLock', () => ({
+  WATCH_LOCK_NAME: 'aruna.assistant.watch',
+  watchLeadership: () => ({ leading: () => true, claim: async () => true, release: () => {} }),
+}))
+
+const stored = new Map<string, string>()
+vi.stubGlobal('window', {
+  location: { origin: 'https://portal.test' },
+  addEventListener: () => {},
+  localStorage: {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      stored.set(key, value)
+    },
+    removeItem: (key: string) => {
+      stored.delete(key)
+    },
+    get length() {
+      return stored.size
+    },
+    key: (index: number) => [...stored.keys()][index] ?? null,
+  },
+})
+
+const { apiBaseUrl, authToken, userInfo } = await import('./aruna/state')
+const { createAssistantChatStore } = await import('@/lib/assistant/chatHistory')
+const { DENIAL_MESSAGE } = await import('@/lib/assistant/types')
+const { WATCH_FIRST_DELAY_MS } = await import('@/lib/assistant/watchers')
+const { useAssistantChat } = await import('./useAssistantChat')
+
+const scope = { apiBaseUrl: 'https://node.test', realmId: 'r-1', userId: 'u-1' }
+
+function provider(id: string, label: string): AssistantProvider {
+  return {
+    provider_id: id,
+    kind: 'anthropic',
+    label,
+    models: [{ id: 'm-1' }],
+    default_model: 'm-1',
+    status: 'ready',
+    created_at: new Date(0).toISOString(),
+  }
+}
+
+// Calls the write tool the way the SDK does, between its call and its result.
+async function write(options: Parameters<Script>[0], id: string, key: string): Promise<ModelMessage[]> {
+  options.onToolCall({ id, name: 'write_object', input: { key } } as never)
+  const execute = options.tools.write_object.execute as (input: unknown, extra: unknown) => Promise<unknown>
+  const output = await execute({ key }, { toolCallId: id })
+  options.onToolResult({ id, output } as never)
+  return [
+    { role: 'assistant', content: [{ type: 'tool-call', toolCallId: id, toolName: 'write_object', input: { key } }] },
+    { role: 'tool', content: [{ type: 'tool-result', toolCallId: id, toolName: 'write_object', output: { type: 'json', value: output as never } }] },
+  ]
+}
+
+function toolResults(messages: ModelMessage[]): string[] {
+  return messages.flatMap((message) => message.role === 'tool'
+    ? message.content.flatMap((part) => (part.type === 'tool-result' ? [`${part.toolCallId}:${JSON.stringify(part.output)}`] : []))
+    : [])
+}
+
+async function until(check: () => boolean) {
+  await vi.waitFor(() => expect(check()).toBe(true))
+}
+
+beforeEach(() => {
+  state.scripts.length = 0
+  state.calls.length = 0
+  state.applied.length = 0
+  stored.clear()
+  apiBaseUrl.value = scope.apiBaseUrl
+  authToken.value = 'token'
+  userInfo.value = {
+    user: { user_id: scope.userId },
+    realm: { realm_id: scope.realmId, roles: [] },
+    groups: [],
+  } as unknown as UserInfoResponse
+  if (state.ready) state.ready.value = [provider('p-own', 'Own')]
+  useAssistantChat().setApproveWrites(true)
+})
+
+describe('a turn that fails after a tool ran', () => {
+  it('hands the tool result to the next turn instead of running the write again', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    chat.setApproveWrites(false)
+    state.scripts.push(async (options) => ({ messages: await write(options, 'c1', 'a.txt'), error: '502: Bad Gateway' }))
+
+    await chat.send('write a.txt', { route: '/' })
+
+    expect(state.applied).toEqual(['a.txt'])
+    expect(chat.messages.value.at(-1)?.error).toBe('502: Bad Gateway')
+    await chat.send('go on', { route: '/' })
+
+    const next = state.calls[1].messages
+    expect(next.map((message) => message.role)).toEqual(['user', 'assistant', 'tool', 'user'])
+    expect(toolResults(next)).toEqual(['c1:{"type":"json","value":{"written":"a.txt"}}'])
+    expect(state.applied).toEqual(['a.txt'])
+  })
+
+  it('keeps the history as it was when nothing ran before the failure', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async () => ({ messages: [], error: '502: Bad Gateway' }))
+
+    await chat.send('hello', { route: '/' })
+    await chat.send('again', { route: '/' })
+
+    expect(state.calls[1].messages).toEqual([{ role: 'user', content: 'again' }])
+  })
+
+  it('keeps the tool calls of a turn the person stopped', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    chat.setApproveWrites(false)
+    let stop = () => {}
+    state.scripts.push(async (options) => {
+      const ran = await write(options, 'c1', 'b.txt')
+      await new Promise<void>((resolve) => (stop = resolve))
+      return { messages: ran, error: 'The operation was aborted.' }
+    })
+
+    const turn = chat.send('write b.txt', { route: '/' })
+    await until(() => state.applied.length === 1)
+    chat.closePanel()
+    stop()
+    await turn
+    await chat.send('go on', { route: '/' })
+
+    expect(toolResults(state.calls[1].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
+    expect(state.applied).toEqual(['b.txt'])
+  })
+})
+
+describe('write approvals', () => {
+  it('asks one at a time and in order, and runs only the approved write', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async (options) => {
+      const [first, second] = await Promise.all([write(options, 'c1', 'one'), write(options, 'c2', 'two')])
+      return { messages: [...first, ...second] }
+    })
+
+    const turn = chat.send('write both', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    expect(chat.pending.value?.request.id).toBe('c1')
+    expect(chat.messages.value.at(-1)?.calls.map((call) => call.state)).toEqual(['approval', 'running'])
+
+    chat.pending.value?.decide(false)
+    await until(() => chat.pending.value?.request.id === 'c2')
+    chat.pending.value?.decide(true)
+    await turn
+
+    expect(state.applied).toEqual(['two'])
+    expect(chat.messages.value.at(-1)?.calls.map((call) => call.state)).toEqual(['denied', 'done'])
+    expect(toolResults(state.calls[0].messages)).toEqual([])
+  })
+
+  it('denies every open and queued approval when the turn stops', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    let outputs: unknown[] = []
+    state.scripts.push(async (options) => {
+      const execute = options.tools.write_object.execute as (input: unknown, extra: unknown) => Promise<unknown>
+      options.onToolCall({ id: 'c1', name: 'write_object', input: { key: 'one' } } as never)
+      options.onToolCall({ id: 'c2', name: 'write_object', input: { key: 'two' } } as never)
+      outputs = await Promise.all([execute({ key: 'one' }, { toolCallId: 'c1' }), execute({ key: 'two' }, { toolCallId: 'c2' })])
+      return { messages: [], error: 'The operation was aborted.' }
+    })
+
+    const turn = chat.send('write both', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    chat.closePanel()
+    await turn
+
+    expect(chat.pending.value).toBeNull()
+    expect(outputs).toEqual([{ error: DENIAL_MESSAGE }, { error: DENIAL_MESSAGE }])
+    expect(state.applied).toEqual([])
+  })
+
+  it('never asks during a watcher turn, so its write is denied', async () => {
+    vi.useFakeTimers()
+    try {
+      const chat = useAssistantChat()
+      chat.newChat()
+      jobs.state = 'running'
+      state.scripts.push(async (options) => {
+        const watch = options.tools.watch_progress.execute as (input: unknown, extra: unknown) => Promise<unknown>
+        await watch({ kind: 'job', id: '01JOB', label: 'read counts' }, { toolCallId: 't-1', messages: [] })
+        return { messages: [{ role: 'assistant', content: 'watching' }] }
+      })
+      await chat.send('watch the job', { route: '/' })
+      let output: unknown
+      state.scripts.push(async (options) => {
+        const execute = options.tools.write_object.execute as (input: unknown, extra: unknown) => Promise<unknown>
+        options.onToolCall({ id: 'w1', name: 'write_object', input: { key: 'w' } } as never)
+        output = await execute({ key: 'w' }, { toolCallId: 'w1' })
+        return { messages: [] }
+      })
+
+      jobs.state = 'succeeded'
+      await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+
+      expect(state.calls).toHaveLength(2)
+      expect(output).toEqual({ error: DENIAL_MESSAGE })
+      expect(chat.pending.value).toBeNull()
+      expect(state.applied).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('the realm assistant at its daily limit', () => {
+  it('keeps a denied write unrun after the switch to the own provider and a reload', async () => {
+    if (state.ready) state.ready.value = [provider('central', 'Realm assistant'), provider('p-own', 'Own')]
+    const chat = useAssistantChat()
+    chat.newChat()
+    chat.selectProvider('central')
+    state.scripts.push(async (options) => {
+      const ran = await write(options, 'c1', 'secret.txt')
+      return { messages: ran, error: 'You used all 50 calls of the realm assistant for today.', limited: true }
+    })
+
+    const turn = chat.send('write secret.txt', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    chat.pending.value?.decide(false)
+    await turn
+
+    const failed = chat.messages.value.at(-1)
+    expect(failed?.limited).toBe(true)
+    expect(failed?.calls.map((call) => call.state)).toEqual(['denied'])
+
+    chat.selectProvider('p-own')
+    expect(chat.switchNotice.value).toMatchObject({ providerLabel: 'Own' })
+    chat.confirmSwitch()
+    expect(chat.provider.value?.provider_id).toBe('p-own')
+
+    // The reload reads the chat the browser kept.
+    const kept = createAssistantChatStore(scope).load().chats.find((entry) => entry.id === chat.activeChatId.value)
+    expect(kept?.messages.find((message) => message.id === failed?.id)?.calls.map((call) => call.state)).toEqual(['denied'])
+    expect(toolResults(kept?.history ?? [])).toEqual([`c1:${JSON.stringify({ type: 'json', value: { error: DENIAL_MESSAGE } })}`])
+
+    await chat.send('go on', { route: '/' })
+    expect(state.calls.at(-1)?.model).toEqual({ id: 'p-own' })
+    expect(toolResults(state.calls.at(-1)?.messages ?? [])).toHaveLength(1)
+    expect(state.applied).toEqual([])
+  })
+})

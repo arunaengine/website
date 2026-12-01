@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { APICallError, dynamicTool, jsonSchema, type ToolSet } from 'ai'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
-import { limitMessage, providerErrorMessage, runTurn } from './chat'
+import { cutOffNote, limitMessage, partialTurn, providerErrorMessage, runTurn } from './chat'
 import { DENIAL_MESSAGE } from './types'
 
 const USAGE = {
@@ -295,5 +295,102 @@ describe('realm assistant daily limit', () => {
 
     expect(result.limited).toBe(true)
     expect(result.error).toContain('You used all 50 calls')
+  })
+})
+
+describe('a turn that fails after its tools ran', () => {
+  function writeTool(execute: () => Promise<unknown>): ToolSet {
+    return {
+      write_object: dynamicTool({ description: 'writes', inputSchema: jsonSchema({ type: 'object', properties: {} }), execute }),
+    }
+  }
+  const refusal = () => new APICallError({ message: 'Bad Gateway', statusCode: 502, url: 'https://p.test', requestBodyValues: {}, isRetryable: false })
+
+  it('keeps the tool call and its result when the next step fails', async () => {
+    const sink = handlers()
+    const execute = vi.fn(async () => ({ written: 'k' }))
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        if (execute.mock.calls.length) throw refusal()
+        return toolCallStream('write_object', { key: 'k' })
+      },
+    })
+
+    const result = await runTurn({ ...options(model, writeTool(execute), sink), maxRetries: 0 })
+
+    expect(execute).toHaveBeenCalledOnce()
+    expect(result.error).toBe('502: Bad Gateway')
+    expect(result.messages.map((message) => message.role)).toEqual(['assistant', 'tool'])
+    expect(JSON.stringify(result.messages)).toContain('"toolCallId":"call-1"')
+    expect(JSON.stringify(result.messages[1])).toContain('written')
+  })
+
+  it('names a call whose step the failure cut off', async () => {
+    const sink = handlers()
+    const broken = {
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: 'stream-start', warnings: [] })
+          controller.enqueue({ type: 'tool-call', toolCallId: 'call-9', toolName: 'write_object', input: '{}' })
+          controller.enqueue({ type: 'error', error: refusal() })
+          controller.close()
+        },
+      }),
+    }
+    const model = new MockLanguageModelV4({ doStream: async () => broken })
+
+    const result = await runTurn({ ...options(model, writeTool(async () => ({ written: 'k' })), sink), maxRetries: 0 })
+
+    expect(result.error).toBe('502: Bad Gateway')
+    // The call has no result, so it leaves the history and only the note names it.
+    expect(result.messages).toHaveLength(1)
+    const note = result.messages.at(-1)
+    expect(note?.role).toBe('assistant')
+    expect(String(note?.content)).toMatch(/^The turn failed after these tool calls started\. Do not run them again without asking: write_object \(call-9\): /)
+  })
+
+  it('hands back nothing for a turn that failed before any tool ran', async () => {
+    const model = new MockLanguageModelV4({ doStream: async () => { throw refusal() } })
+    const result = await runTurn({ ...options(model, {}, handlers()), maxRetries: 0 })
+    expect(result.messages).toEqual([])
+  })
+})
+
+describe('cutOffNote', () => {
+  it('lists each cut-off call with its outcome', () => {
+    const note = cutOffNote(new Map([
+      ['c1', { name: 'write_object', outcome: 'completed' }],
+      ['c2', { name: 'delete_object', outcome: 'outcome unknown' }],
+    ]))
+    expect(note).toEqual({
+      role: 'assistant',
+      content: 'The turn failed after these tool calls started. Do not run them again without asking: write_object (c1): completed; delete_object (c2): outcome unknown.',
+    })
+    expect(cutOffNote(new Map())).toBeNull()
+  })
+})
+
+describe('partialTurn', () => {
+  it('keeps answered calls, provider results and text, and notes the rest', () => {
+    const kept = partialTurn([
+      { role: 'assistant', content: [
+        { type: 'text', text: 'Writing both.' },
+        { type: 'tool-call', toolCallId: 'a', toolName: 'write_object', input: {} },
+        { type: 'tool-call', toolCallId: 'b', toolName: 'delete_object', input: {} },
+      ] },
+      { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'a', toolName: 'write_object', output: { type: 'json', value: 'ok' } }] },
+      { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c', toolName: 'move_object', input: {} }] },
+    ], new Map([
+      ['a', { name: 'write_object', outcome: 'completed' }],
+      ['b', { name: 'delete_object', outcome: 'completed' }],
+      ['c', { name: 'move_object', outcome: 'outcome unknown' }],
+    ]))
+
+    expect(kept.map((message) => message.role)).toEqual(['assistant', 'tool', 'assistant'])
+    expect(kept[0].content).toEqual([
+      { type: 'text', text: 'Writing both.' },
+      { type: 'tool-call', toolCallId: 'a', toolName: 'write_object', input: {} },
+    ])
+    expect(kept[2].content).toContain('delete_object (b): completed; move_object (c): outcome unknown')
   })
 })

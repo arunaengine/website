@@ -1085,8 +1085,9 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
     markHead(chatId)
   }
   updateChatList()
+  const before = historyOf(chatId)
   const turnMessages: ModelMessage[] = [
-    ...historyOf(chatId),
+    ...before,
     { role: 'user', content: resumeText === undefined ? prompt : `${prompt} ${RESUME_NOTE}` },
   ]
   const central = selectedProvider.provider_id === CENTRAL_PROVIDER_ID
@@ -1187,15 +1188,22 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
       if (!result) return
       if (isShownTurn(turn)) toolsNote.value = refused.search ? NO_SEARCH_NOTE : NO_REASONING_NOTE
     }
-    if (!isCurrentTurn(turn)) return
-    if (result.error && !turn.controller.signal.aborted) {
+    if (!isCurrentTurn(turn)) {
+      // A stopped turn keeps the tool calls that ran, unless it was set aside or a later turn
+      // already wrote this chat's history.
+      if (result.messages.length && answer() && historyOf(chatId) === before) {
+        setHistoryOf(chatId, [...turnMessages, ...result.messages])
+      }
+      return
+    }
+    if (result.error) {
       if (isShownTurn(turn)) error.value = result.error
       const message = answer()
       if (message) message.error = result.error
       if (message && result.limited) message.limited = true
-    } else if (!result.error) {
-      setHistoryOf(chatId, [...turnMessages, ...result.messages])
     }
+    // A failed turn hands back what ran before the failure, so the next turn never repeats it.
+    if (!result.error || result.messages.length) setHistoryOf(chatId, [...turnMessages, ...result.messages])
   } catch (cause) {
     if (isCurrentTurn(turn) && !turn.controller.signal.aborted) {
       const failure = errorMessage(cause)

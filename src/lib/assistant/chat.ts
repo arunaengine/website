@@ -46,7 +46,10 @@ export interface TurnOptions extends TurnHandlers {
 }
 
 export interface TurnResult {
-  /** Everything the model produced, to append to the conversation. */
+  /**
+   * Everything the model produced, to append to the conversation. A failed turn still carries
+   * its finished steps and a note on cut-off tool calls, so no applied change runs twice.
+   */
   messages: ModelMessage[]
   error?: string
   /** Set when the realm assistant's daily limit refused the turn. */
@@ -99,7 +102,39 @@ export function providerErrorMessage(error: unknown): string {
   return errorMessage(error)
 }
 
+/** The note on tool calls that ran in a step the failure cut off; null when there were none. */
+export function cutOffNote(calls: ReadonlyMap<string, { name: string; outcome: string }>): ModelMessage | null {
+  if (!calls.size) return null
+  const list = [...calls].map(([id, call]) => `${call.name} (${id}): ${call.outcome}`).join('; ')
+  return {
+    role: 'assistant',
+    content: `The turn failed after these tool calls started. Do not run them again without asking: ${list}.`,
+  }
+}
+
+/**
+ * The finished steps of a failed turn as history: a tool call without its result would break
+ * the next request, so it leaves the messages and the note names it with what is known of it.
+ */
+export function partialTurn(finished: ModelMessage[], calls: ReadonlyMap<string, { name: string; outcome: string }>): ModelMessage[] {
+  const answered = new Set(finished.flatMap((message) => typeof message.content === 'string'
+    ? []
+    : message.content.flatMap((part) => (part.type === 'tool-result' ? [part.toolCallId] : []))))
+  const kept = finished.flatMap((message) => {
+    if (message.role !== 'assistant' || typeof message.content === 'string') return [message]
+    const content = message.content.filter((part) => part.type !== 'tool-call' || answered.has(part.toolCallId))
+    return content.length ? [{ ...message, content }] : []
+  })
+  const note = cutOffNote(new Map([...calls].filter(([id]) => !answered.has(id))))
+  return note ? [...kept, note] : kept
+}
+
 export async function runTurn(options: TurnOptions): Promise<TurnResult> {
+  // What already ran stays with a failed turn: the steps that finished, and the tool calls of
+  // the step the failure cut off.
+  const finished: ModelMessage[] = []
+  const cut = new Map<string, { name: string; outcome: string }>()
+  const partial = () => partialTurn(finished, cut)
   const result = streamText({
     model: options.model,
     system: options.system,
@@ -110,6 +145,9 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
     providerOptions: options.providerOptions,
     maxOutputTokens: options.maxOutputTokens,
     ...(options.maxRetries === undefined ? {} : { maxRetries: options.maxRetries }),
+    onStepEnd: (step) => {
+      finished.push(...step.response.messages)
+    },
   })
 
   let failure: string | undefined
@@ -131,10 +169,15 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
         if (part.text) written = true
         options.onText(part.text)
       } else if (part.type === 'tool-call') {
+        cut.set(part.toolCallId, { name: part.toolName, outcome: 'outcome unknown' })
         options.onToolCall({ id: part.toolCallId, name: part.toolName, input: part.input })
       } else if (part.type === 'tool-result') {
+        const call = cut.get(part.toolCallId)
+        if (call) call.outcome = 'completed'
         options.onToolResult({ id: part.toolCallId, output: part.output })
       } else if (part.type === 'tool-error') {
+        const call = cut.get(part.toolCallId)
+        if (call) call.outcome = 'failed, its change may be partly applied'
         options.onToolError({ id: part.toolCallId, message: providerErrorMessage(part.error) })
       } else if (part.type === 'source') {
         if (part.sourceType === 'url') options.onSource?.({ url: part.url, ...(part.title ? { title: part.title } : {}) })
@@ -142,9 +185,10 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
         failure ??= fail(part.error)
       }
     }
+    if (failure) return { messages: partial(), error: failure, ...(limited ? { limited } : {}) }
     return { messages: await result.responseMessages, error: failure, ...(limited ? { limited } : {}) }
   } catch (cause) {
     const error = fail(cause)
-    return { messages: [], error, ...(limited ? { limited } : {}) }
+    return { messages: partial(), error, ...(limited ? { limited } : {}) }
   }
 }
