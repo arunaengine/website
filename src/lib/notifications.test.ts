@@ -138,13 +138,13 @@ describe('automation notices', () => {
   it('shows the message and opens the run it came from', () => {
     const notification: ApiNotification = {
       id: 'notification-8', category: 'automation.notice', kind: 'automation_notice', class: 'direct',
-      created_at_ms: 1, read: false, group_id: 'group-1', automation_id: 'auto-1', firing_id: 'run-1',
+      created_at_ms: 1, read: false, group_id: 'group-1', node_id: 'node-3', automation_id: 'auto-1', firing_id: 'run-1',
       stage: 'notify', message: 'The nightly import is ready.', run_link: '/compute/automation-runs/run-1',
     }
     const display = describeNotification(notification, { groupName: () => 'Research lab' })
     expect(display.title).toBe('Workflow notice in Research lab')
     expect(display.detail).toBe('The nightly import is ready.')
-    expect(display.link).toEqual({ name: 'workflow-start', params: { startId: 'run-1' } })
+    expect(display.link).toEqual({ name: 'workflow-start', params: { startId: 'run-1' }, query: { node: 'node-3' } })
   })
 
   it('falls back to the run id at the end of the run link', () => {

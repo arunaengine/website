@@ -38,7 +38,10 @@ async function groupOf(next: ObjectTarget): Promise<string | null> {
   do {
     const page = await searchBuckets(next.bucket, { limit: 50, cursor })
     for (const hit of page.hits) if (hit.bucket === next.bucket && (!next.nodeId || hit.node_id === next.nodeId)) groups.add(hit.group_id)
-    if (!next.nodeId && page.failed_nodes.length) return null
+    const nodeMissed = next.nodeId
+      ? (page.failed_nodes.length ? page.failed_nodes.includes(next.nodeId) : page.nodes_failed > 0)
+      : (page.nodes_failed > 0 || page.failed_nodes.length > 0)
+    if (nodeMissed) return null
     cursor = page.next_cursor ?? undefined
     if (cursor && cursors.has(cursor)) return null
     if (cursor) cursors.add(cursor)

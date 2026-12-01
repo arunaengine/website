@@ -585,11 +585,16 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       const tablesOf = (group: string) => tables.get(group) ?? tables.set(group, (async () => {
         const names = new Set<string>()
         let next: string | null = null
-        do {
-          const page = await listTableBuckets(group, next, client)
-          for (const bucket of page.buckets) names.add(bucket.name)
-          next = page.next_cursor && page.next_cursor !== next ? page.next_cursor : null
-        } while (next)
+        try {
+          do {
+            const page = await listTableBuckets(group, next, client)
+            for (const bucket of page.buckets) names.add(bucket.name)
+            next = page.next_cursor && page.next_cursor !== next ? page.next_cursor : null
+          } while (next)
+        } catch (cause) {
+          // A computer that does not serve table buckets yet still holds ordinary results buckets.
+          if (!(cause instanceof ApiError && (cause.status === 404 || cause.status === 405))) throw cause
+        }
         return names
       })()).get(group)!
       let cursor: string | undefined

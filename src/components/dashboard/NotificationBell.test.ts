@@ -206,7 +206,6 @@ describe('the bell on the real notification list', () => {
     await click(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Retry'))
     expect(apiRequest.mock.calls.at(-1)![1].query).toEqual({ limit: 20, cursor: 'after-20' })
     expect(content(root)).not.toContain('The next page could not be read.')
-    await click(pageButton(root, 'Next page'))
     expect(shown(root)[0]).toContain('Row n21')
     expect(content(root)).toContain('21-25 of 25')
     app.unmount()

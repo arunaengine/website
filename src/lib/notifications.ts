@@ -204,7 +204,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
     detail: (n) => n.message,
     link: (n) => {
       const startId = runTarget(n)
-      return startId ? { name: 'workflow-start', params: { startId } } : null
+      return startId ? { name: 'workflow-start', params: { startId }, ...(n.node_id ? { query: { node: n.node_id } } : {}) } : null
     },
   },
   sync_failed: {

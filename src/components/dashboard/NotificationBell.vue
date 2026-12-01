@@ -201,7 +201,7 @@ function markOnly(event: Event, n: ApiNotification) {
             <span class="tabular-nums">{{ range }}</span>
             <span v-if="moreError" class="flex items-center gap-2 text-destructive" role="alert">
               The next page could not be read.
-              <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" :disabled="loadingMore" @click="loadMore">Retry</Button>
+              <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" :disabled="loadingMore" @click="turn(page + 1)">Retry</Button>
             </span>
             <Pagination :page="page" :page-count="pageCount" :has-next="hasNext" :disabled="loadingMore" @update:page="turn" />
           </div>

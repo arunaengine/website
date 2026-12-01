@@ -79,15 +79,23 @@ describe('the file dialog of the assistant', () => {
     app.unmount()
   })
 
-  it('leaves the group unknown when the bucket name is ambiguous or a node did not answer', async () => {
+  it('leaves the group unknown when the bucket name is ambiguous or its node did not answer', async () => {
     const { root, app } = await mountApp(AssistantFileDialog)
     const open = objects.useAssistantObject().opener.value!
     searchBuckets.mockResolvedValueOnce(answer([hit('n2', 'g2'), hit('n3', 'g3')]))
     open({ bucket: 'reef', key: 'a' })
     for (let index = 0; index < 4; index++) await flush()
     expect(dialog(root)!.props.groupId).toBeNull()
-    searchBuckets.mockResolvedValueOnce(answer([hit('n2', 'g2')], { failed_nodes: ['n3'] }))
+    searchBuckets.mockResolvedValueOnce(answer([hit('n2', 'g2')], { nodes_failed: 1, failed_nodes: ['n3'] }))
     open({ bucket: 'reef', key: 'b' })
+    for (let index = 0; index < 4; index++) await flush()
+    expect(dialog(root)!.props.groupId).toBeNull()
+    searchBuckets.mockResolvedValueOnce(answer([hit('n2', 'g2')], { nodes_failed: 1, failed_nodes: ['n3'] }))
+    open({ bucket: 'reef', key: 'c', nodeId: 'n2' })
+    for (let index = 0; index < 4; index++) await flush()
+    expect(dialog(root)!.props.groupId).toBe('g2')
+    searchBuckets.mockResolvedValueOnce(answer([], { nodes_failed: 1, failed_nodes: ['n2'] }))
+    open({ bucket: 'reef', key: 'd', nodeId: 'n2' })
     for (let index = 0; index < 4; index++) await flush()
     expect(dialog(root)!.props.groupId).toBeNull()
     app.unmount()

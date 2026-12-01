@@ -339,6 +339,7 @@ watch(
       method.value = 'tunnel'
     }
     if (!open) fresh.value = null
+    busy.value = false
     created.value = null
     createError.value = null
     unconfirmed.value = null
@@ -413,7 +414,7 @@ async function readAgain(): Promise<void> {
   } catch (cause) {
     if (mine === reads && epoch === sessionEpoch.value) createError.value = refusal(cause)
   } finally {
-    busy.value = false
+    if (mine === reads && epoch === sessionEpoch.value) busy.value = false
   }
 }
 

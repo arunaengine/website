@@ -2,7 +2,7 @@ import { computed, defineComponent, effectScope, h, reactive, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
-import type { ApiClientOptions } from '@/lib/api/client'
+import { ApiError, type ApiClientOptions } from '@/lib/api/client'
 
 const sessionEpoch = ref(1)
 const device = { baseUrl: 'http://127.0.0.1:7100/api/v1', token: 'device' }
@@ -239,6 +239,19 @@ describe('starting a workflow run', () => {
     expect(vi.mocked(Tables.listTableBuckets).mock.calls[0]).toEqual(['g1', null, device])
     expect(launch.output.value).toEqual({ bucket: 'desk', prefix: 'results/', nodeId: 'device-1' })
     scope.stop()
+  })
+
+  it('picks a local results bucket even when the computer does not serve table buckets', async () => {
+    runTarget.target.value = 'local'
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    searchBuckets.mockResolvedValue({ hits: [{ bucket: 'desk', node_id: 'device-1', group_id: 'g1' }], next_cursor: null })
+    for (const status of [404, 405]) {
+      vi.mocked(Tables.listTableBuckets).mockRejectedValueOnce(new ApiError(status, 'Not found'))
+      const { launch, scope } = mountLaunch()
+      await settle()
+      expect(launch.output.value).toEqual({ bucket: 'desk', prefix: 'results/', nodeId: 'device-1' })
+      scope.stop()
+    }
   })
 
   it('keeps the key of a start across a reload of the page and drops it once the run started', async () => {
