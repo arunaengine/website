@@ -14,6 +14,7 @@ import {
   content,
   element,
   flush,
+  input,
   moduleDefault,
   mountApp,
   nodes,
@@ -202,6 +203,7 @@ const aruna = {
 }
 const auth = {
   signIn: vi.fn(async () => undefined),
+  requestSignIn: vi.fn(async () => undefined),
   isAuthenticated,
   authPending,
   stage: ref('idle'),
@@ -448,6 +450,20 @@ describe('SettingsView access tab', () => {
     expect(text).toContain('Sign in')
     expect(text).toContain('Onboarding secret')
     expect(text).toContain('Existing API token')
+  })
+
+  it('hands the advanced onboarding secret to the sign-in chooser', async () => {
+    isAuthenticated.value = false
+    currentUser.value = null
+    userInfo.value = null
+    auth.requestSignIn.mockClear()
+
+    const { root } = await mount('?tab=access')
+    const secret = input(root, 'id', 'settings-onboarding')
+    ;(secret.props['onUpdate:modelValue'] as (value: string) => void)('secret-1')
+    await flush()
+    await click(button(root, 'Sign in'))
+    expect(auth.requestSignIn).toHaveBeenCalledWith({ onboardingSecret: 'secret-1', redirectTo: '/app/settings' })
   })
 })
 

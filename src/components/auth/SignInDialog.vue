@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The login chooser: the configured logins, or the realm's plain sign-in, then another Aruna realm
 // when this realm accepts logins from other realms.
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -9,6 +9,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import RealmPicker from '@/components/federation/RealmPicker.vue'
@@ -17,9 +18,9 @@ import { signInChoice } from '@/composables/signInChoice'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { loginWithRealm } from '@/composables/useFederation'
-import type { LoginOption } from '@/lib/config'
+import { featureEnabled, type LoginOption } from '@/lib/config'
 import type { VerifiedRealm } from '@/lib/federation/descriptor'
-import { Globe2, RefreshCw } from '@lucide/vue'
+import { ChevronRight, Globe2, RefreshCw } from '@lucide/vue'
 
 const { signIn } = useAuth()
 const { realm, realmInfo } = useAruna()
@@ -50,12 +51,28 @@ const homeRealm = shallowRef<VerifiedRealm | null>(null)
 const federating = ref(false)
 const federationError = ref<string | null>(null)
 
+// The first-admin secret rides on the pending sign-in, so a secret typed elsewhere shows here.
+const onboardingSecret = computed({
+  get: () => signInChoice.value?.onboardingSecret ?? '',
+  set: (value: string) => {
+    if (signInChoice.value) signInChoice.value = { ...signInChoice.value, onboardingSecret: value }
+  },
+})
+// The first administrator signs in at an identity provider of this realm, never through another realm.
+const claiming = computed(() => Boolean(onboardingSecret.value.trim()))
+const secretOpen = ref(false)
+watch(open, (shown) => (secretOpen.value = shown && claiming.value), { immediate: true })
+watch(claiming, (yes) => yes && (pickerOpen.value = false))
+// The shell has no guest surface to fall back to.
+const desktop = featureEnabled('desktop')
+
 function browsePublic() {
   signInChoice.value = null
   void router.push('/app/datasets')
 }
 
 async function loginElsewhere(home: VerifiedRealm) {
+  if (claiming.value) return
   const redirectTo = signInChoice.value?.redirectTo ?? '/app'
   homeRealm.value = home
   federating.value = true
@@ -78,7 +95,7 @@ async function loginElsewhere(home: VerifiedRealm) {
         <DialogDescription class="sr-only">Choose how you want to sign in.</DialogDescription>
       </DialogHeader>
       <LoginOptions v-slot="{ rowClass }" @choose="choose">
-        <li v-if="accepted.mode !== 'none'">
+        <li v-if="accepted.mode !== 'none' && !claiming">
           <button
             type="button"
             title="Use your account of another Aruna realm"
@@ -94,7 +111,7 @@ async function loginElsewhere(home: VerifiedRealm) {
           </button>
         </li>
       </LoginOptions>
-      <div v-if="pickerOpen && !federating && accepted.mode !== 'none'" class="rounded-lg border border-border bg-muted/30 p-1">
+      <div v-if="pickerOpen && !federating && accepted.mode !== 'none' && !claiming" class="rounded-lg border border-border bg-muted/30 p-1">
         <RealmPicker
           action-label="Choose"
           :exclude-realm-id="realm.id"
@@ -113,7 +130,34 @@ async function loginElsewhere(home: VerifiedRealm) {
       <p class="text-xs leading-relaxed text-muted-foreground">
         New sign-in with the email of an existing account? You sign in once with that account to link both.
       </p>
-      <Button variant="ghost" size="sm" @click="browsePublic">Browse public data without signing in</Button>
+      <div class="border-t border-border/70 pt-3">
+        <button
+          type="button"
+          class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          :aria-expanded="secretOpen"
+          @click="secretOpen = !secretOpen"
+        >
+          <ChevronRight :class="['h-3.5 w-3.5 transition-transform', secretOpen && 'rotate-90']" />
+          First user on a fresh realm?
+        </button>
+        <div v-if="secretOpen" class="mt-3">
+          <label class="text-xs font-medium text-foreground" for="signin-dialog-onboarding-secret">Onboarding secret</label>
+          <Input
+            id="signin-dialog-onboarding-secret"
+            v-model="onboardingSecret"
+            type="password"
+            class="mt-1"
+            placeholder="Paste onboarding secret"
+          />
+          <p class="mt-1 text-xs text-muted-foreground">
+            Claims the realm admin role for the first account. Applied when you sign in.
+          </p>
+        </div>
+        <p v-if="claiming && accepted.mode !== 'none'" class="mt-2 text-xs text-muted-foreground">
+          The first administrator signs in with an identity provider of this realm, not with another Aruna realm.
+        </p>
+      </div>
+      <Button v-if="!desktop" variant="ghost" size="sm" @click="browsePublic">Browse public data without signing in</Button>
     </DialogContent>
   </Dialog>
 </template>

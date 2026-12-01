@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, flush, input, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
 import type { SignInOptions } from '@/composables/useAuth'
 import { DEFAULT_PORTAL_CONFIG, type LoginOption, type PortalRuntimeConfig } from '@/lib/config'
 import type { AcceptedRealmsSetting } from '@/lib/api/federation'
@@ -12,6 +12,7 @@ const signIn = vi.fn()
 const push = vi.fn()
 const loginWithRealm = vi.fn()
 let config: PortalRuntimeConfig = DEFAULT_PORTAL_CONFIG
+let desktop = false
 const realmInfo = ref<{ accepted_realms?: AcceptedRealmsSetting } | null>(null)
 const HOME = { realmId: 'home', name: 'Home realm' } as VerifiedRealm
 const Passthrough = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
@@ -20,6 +21,16 @@ const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', at
 const DialogStub = defineComponent({
   props: { open: Boolean },
   setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null),
+})
+const InputStub = defineComponent({
+  props: { modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () =>
+    h('input', {
+      ...attrs,
+      value: props.modelValue,
+      onInput: (event: { target: { value: unknown } }) => emit('update:modelValue', String(event.target.value ?? '')),
+    }),
 })
 const PickerStub = defineComponent({
   props: { onlyRealmIds: { type: Array, default: undefined } },
@@ -42,6 +53,7 @@ const dialog = compileClientComponent(new URL('./SignInDialog.vue', import.meta.
   '@/components/ui/DialogHeader.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/Spinner.vue': moduleDefault(Passthrough),
   '@/components/federation/RealmPicker.vue': moduleDefault(PickerStub),
@@ -50,6 +62,7 @@ const dialog = compileClientComponent(new URL('./SignInDialog.vue', import.meta.
   '@/composables/useAruna': { useAruna: () => ({ realm: ref({ id: 'here', name: 'Demo realm' }), realmInfo }) },
   '@/composables/useAuth': { useAuth: () => ({ signIn }) },
   '@/composables/useFederation': { loginWithRealm },
+  '@/lib/config': { featureEnabled: (key: string) => key === 'desktop' && desktop },
 })
 
 function option(name: string, params: Record<string, string> = {}): LoginOption {
@@ -67,8 +80,9 @@ beforeEach(() => {
   push.mockReset()
   loginWithRealm.mockReset()
   config = DEFAULT_PORTAL_CONFIG
+  desktop = false
   realmInfo.value = { accepted_realms: { mode: 'any' } }
-  signInChoice.value = { redirectTo: '/app/data', onboardingSecret: 's1' }
+  signInChoice.value = { redirectTo: '/app/data', onboardingSecret: '' }
 })
 
 describe('sign-in dialog', () => {
@@ -79,7 +93,7 @@ describe('sign-in dialog', () => {
     expect(text).toContain('Another Aruna realm')
     expect(text).toContain('You sign in once with that account to link both.')
     await click(button(root, 'Realm account'))
-    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: 's1' })
+    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: '' })
     app.unmount()
   })
 
@@ -93,7 +107,7 @@ describe('sign-in dialog', () => {
     expect(text).not.toContain('Realm account')
     expect(text.indexOf('Aruna (legacy)')).toBeLessThan(text.indexOf('Another Aruna realm'))
     await click(button(root, 'NFDI AAI'))
-    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: 's1', params: { kc_idp_hint: 'iam4nfdi' } })
+    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: '', params: { kc_idp_hint: 'iam4nfdi' } })
     expect(signInChoice.value).toBeNull()
     app.unmount()
   })
@@ -103,7 +117,7 @@ describe('sign-in dialog', () => {
     config = { ...DEFAULT_PORTAL_CONFIG, login: { options: [{ ...option('LifeScience RI'), upstream }], accountUrl: '' } }
     const { root, app } = await render()
     await click(button(root, 'LifeScience RI'))
-    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: 's1', upstream })
+    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: '', upstream })
     app.unmount()
   })
 
@@ -149,5 +163,37 @@ describe('sign-in dialog', () => {
     expect(push).not.toHaveBeenCalled()
     expect(signInChoice.value).not.toBeNull()
     app.unmount()
+  })
+
+  it('takes the onboarding secret into the sign-in and hides another realm', async () => {
+    const { root, app } = await render()
+    expect(content(root)).not.toContain('Paste onboarding secret')
+    await click(button(root, 'First user on a fresh realm?'))
+    await typeValue(input(root, 'id', 'signin-dialog-onboarding-secret'), 'secret-1')
+    const text = content(root)
+    expect(text).not.toContain('Another Aruna realm')
+    expect(text).toContain('The first administrator signs in with an identity provider of this realm')
+    await click(button(root, 'Realm account'))
+    expect(signIn).toHaveBeenCalledWith({ redirectTo: '/app/data', onboardingSecret: 'secret-1' })
+    app.unmount()
+  })
+
+  it('shows a secret typed before the chooser opened', async () => {
+    signInChoice.value = { redirectTo: '/app/settings', onboardingSecret: 'secret-1' }
+    const { root, app } = await render()
+    expect(input(root, 'id', 'signin-dialog-onboarding-secret').props.value).toBe('secret-1')
+    expect(content(root)).not.toContain('Another Aruna realm')
+    expect(content(root)).not.toContain('Pick home realm')
+    app.unmount()
+  })
+
+  it('offers public data without signing in only on the web', async () => {
+    const web = await render()
+    expect(content(web.root)).toContain('Browse public data without signing in')
+    web.app.unmount()
+    desktop = true
+    const shell = await render()
+    expect(content(shell.root)).not.toContain('Browse public data without signing in')
+    shell.app.unmount()
   })
 })
