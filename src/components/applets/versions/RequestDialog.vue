@@ -19,6 +19,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useAruna } from '@/composables/useAruna'
+import { exactBuckets } from '@/composables/useBucketCount'
 import { requestApproval } from '@/lib/api/applets'
 import { ACCESS_ORDER, ACCESS_WORDS } from '@/lib/applets/access'
 import { grantLines, limitWords, runWords, shortPath } from '@/lib/applets/grants'
@@ -32,7 +33,7 @@ const props = defineProps<{ open: boolean; version: number | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
 const { applet, record, change } = useWorkspace()
-const { userInfo, groupName } = useNames()
+const { userInfo, groupName, searchBuckets } = useNames()
 const { names, want } = useStartNames()
 const form = ref<RequestForm>(requestForm(applet.value, props.version))
 const error = ref<{ text: string; field: string } | null>(null)
@@ -48,6 +49,22 @@ const wishes = useWishes(applet, computed(() => props.open && first.value))
 const wished = computed(() => (first.value ? (wishes.value?.access ?? null) : null))
 watch([wished, () => props.open], ([access, open]) => {
   if (open && access && form.value.access === requestForm(applet.value, props.version).access) form.value.access = access
+}, { immediate: true })
+
+// It also proposes the folder an upload form sends to, once the host node is known to hold its
+// bucket: the grants are paths on the host node, and without them every upload is refused.
+const wishedUploads = computed(() => (first.value ? (wishes.value?.uploads ?? null) : null))
+const proposed = ref<{ bucket: string; folder: string } | null>(null)
+let lookup = 0
+watch([wishedUploads, () => props.open], async ([uploads, open]) => {
+  const id = ++lookup
+  proposed.value = null
+  if (!open || !uploads) return
+  const { group_id: group, host_node: host } = applet.value
+  const hits = await exactBuckets(searchBuckets, uploads.bucket, { groupId: group }).catch(() => [])
+  if (id !== lookup || !hits.some((hit) => hit.node_id === host)) return
+  proposed.value = { bucket: uploads.bucket, folder: uploads.prefix }
+  if (!form.value.bucket.trim()) Object.assign(form.value, proposed.value)
 }, { immediate: true })
 
 const hosting = computed(() => record.settings.value?.hosting ?? null)
@@ -120,7 +137,7 @@ async function save() {
 
 function useNames() {
   const aruna = useAruna()
-  return { userInfo: aruna.userInfo, groupName: (id: string) => aruna.userInfo.value?.groups.find((group) => group.group_id === id)?.display_name ?? 'the group' }
+  return { userInfo: aruna.userInfo, searchBuckets: aruna.searchBuckets, groupName: (id: string) => aruna.userInfo.value?.groups.find((group) => group.group_id === id)?.display_name ?? 'the group' }
 }
 </script>
 
@@ -171,9 +188,10 @@ function useNames() {
             </label>
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">Folder in that bucket</span>
-              <Input v-model="form.folder" class="mt-1" placeholder="submissions/" spellcheck="false" />
+              <Input v-model="form.folder" class="mt-1" placeholder="submissions/" spellcheck="false" data-request-folder />
             </label>
           </div>
+          <p v-if="proposed && form.bucket === proposed.bucket && form.folder === proposed.folder" class="text-xs text-muted-foreground">Proposed as chosen when the applet was made.</p>
           <label v-if="startOptions.length > 1" class="block">
             <span class="text-xs font-medium text-muted-foreground">Starts</span>
             <Select :model-value="form.start ? 'kept' : 'none'" :options="startOptions" aria-label="Starts" class="mt-1" @update:model-value="pickStart" />

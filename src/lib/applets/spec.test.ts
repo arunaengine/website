@@ -30,9 +30,9 @@ describe('applet built by hand', () => {
 describe('the wishes of a builder applet', () => {
   it('reads who may open it and the workflow its form starts, and nothing from another file', () => {
     const spec = { ...newSpec(), kind: 'form' as const, access: 'group_members' as const, form: { ...newForm(), bucket: 'reads', automation: '01KAUTO' } }
-    expect(specWishes(specText(spec))).toEqual({ access: 'group_members', automation: '01KAUTO' })
-    expect(specWishes('{"kind":"table","access":"everyone"}')).toEqual({ access: null, automation: null })
-    expect(specWishes('not json')).toEqual({ access: null, automation: null })
+    expect(specWishes(specText(spec))).toEqual({ access: 'group_members', automation: '01KAUTO', uploads: { bucket: 'reads', prefix: 'uploads/' } })
+    expect(specWishes('{"kind":"table","access":"everyone"}')).toEqual({ access: null, automation: null, uploads: null })
+    expect(specWishes('not json')).toEqual({ access: null, automation: null, uploads: null })
   })
 
   it('counts a request as the first only while no version was approved and none waits', () => {

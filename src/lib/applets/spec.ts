@@ -122,10 +122,12 @@ export function readSpec(text: string): AppletSpec | null {
   }
 }
 
-/** What the builder wished for in applet.json: who may open it and the workflow its form starts. */
+/** What the builder wished for in applet.json: who may open it, the workflow its form starts and
+ * where the form's files go. */
 export interface SpecWishes {
   access: AppletAccess | null
   automation: string | null
+  uploads?: { bucket: string; prefix: string } | null
 }
 
 const ACCESS_KINDS: readonly AppletAccess[] = ['private', 'group_members', 'public']
@@ -134,9 +136,11 @@ const ACCESS_KINDS: readonly AppletAccess[] = ['private', 'group_members', 'publ
 export function specWishes(text: string): SpecWishes {
   const spec = readSpec(text)
   const automation = spec?.form?.automation
+  const form = spec?.kind === 'form' ? spec.form : null
   return {
     access: spec && ACCESS_KINDS.includes(spec.access) ? spec.access : null,
     automation: typeof automation === 'string' && automation ? automation : null,
+    uploads: typeof form?.bucket === 'string' && form.bucket ? { bucket: form.bucket, prefix: typeof form.prefix === 'string' ? form.prefix : '' } : null,
   }
 }
 

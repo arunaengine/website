@@ -10,6 +10,7 @@ const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_,
 const Field = (tag: string) => defineComponent({ inheritAttrs: false, props: { modelValue: [String, Number] }, setup: (props, { attrs }) => () => h(tag, { ...attrs, value: props.modelValue }) })
 
 const requestApproval = vi.fn()
+const exactBuckets = vi.fn()
 const wishes = ref<SpecWishes | null>(null)
 let workspace = fakeWorkspace()
 
@@ -30,7 +31,8 @@ const Dialog = compileClientComponent(new URL('./RequestDialog.vue', import.meta
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/Textarea.vue': moduleDefault(Field('textarea')),
   '@/components/compute/starts/names': { useStartNames: () => ({ names: {}, want: vi.fn() }) },
-  '@/composables/useAruna': { useAruna: () => ({ userInfo: ref({ realm: { realm_id: 'r' }, groups: [{ group_id: '01KGROUP00000000000000001', display_name: 'Plant genomics' }] }) }) },
+  '@/composables/useAruna': { useAruna: () => ({ userInfo: ref({ realm: { realm_id: 'r' }, groups: [{ group_id: '01KGROUP00000000000000001', display_name: 'Plant genomics' }] }), searchBuckets: vi.fn() }) },
+  '@/composables/useBucketCount': { exactBuckets },
   '@/lib/api/applets': { requestApproval },
   '@/lib/applets/access': await import('@/lib/applets/access'),
   '@/lib/applets/grants': await import('@/lib/applets/grants'),
@@ -66,6 +68,7 @@ beforeEach(() => {
   workspace = fakeWorkspace({ applet: { versions: VERSIONS } })
   wishes.value = null
   requestApproval.mockReset().mockResolvedValue(null)
+  exactBuckets.mockReset().mockResolvedValue([])
 })
 
 describe('the approval request of an applet version', () => {
@@ -136,6 +139,32 @@ describe('the approval request of an applet version', () => {
     expect(marked(root, 'data-request-access').props.value).toBe('group_members')
     expect(content(root)).toContain('Proposed as chosen when the applet was made.')
     expect(content(root)).toContain('The applet waits as a whole.')
+    app.unmount()
+  })
+
+  it('proposes the upload folder of a first request when the host node holds its bucket', async () => {
+    workspace = fakeWorkspace({ applet: { versions: [VERSIONS[1]!], live_version: null } })
+    wishes.value = { access: null, automation: null, uploads: { bucket: 'reads', prefix: 'uploads/' } }
+    exactBuckets.mockResolvedValue([{ bucket: 'reads', node_id: 'node-1', group_id: '01KGROUP00000000000000001' }])
+    const { root, app } = await shown()
+    expect(exactBuckets.mock.calls[0]!.slice(1)).toEqual(['reads', { groupId: '01KGROUP00000000000000001' }])
+    expect(marked(root, 'data-request-bucket').props.value).toBe('reads')
+    expect(marked(root, 'data-request-folder').props.value).toBe('uploads/')
+    expect(content(root)).toContain('Proposed as chosen when the applet was made.')
+    await send(root)
+    expect(requestApproval.mock.calls[0]![1].grants.submissions).toEqual({ bucket: 'reads', prefix: 'uploads/' })
+    app.unmount()
+  })
+
+  it('proposes no upload folder in a bucket of another node', async () => {
+    workspace = fakeWorkspace({ applet: { versions: [VERSIONS[1]!], live_version: null } })
+    wishes.value = { access: null, automation: null, uploads: { bucket: 'reads', prefix: 'uploads/' } }
+    exactBuckets.mockResolvedValue([{ bucket: 'reads', node_id: 'node-2', group_id: '01KGROUP00000000000000001' }])
+    const { root, app } = await shown()
+    expect(marked(root, 'data-request-bucket').props.value).toBe('')
+    expect(content(root)).not.toContain('Proposed as chosen when the applet was made.')
+    await send(root)
+    expect(requestApproval.mock.calls[0]![1].grants.submissions).toBeNull()
     app.unmount()
   })
 })
