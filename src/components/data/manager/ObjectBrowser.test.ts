@@ -485,6 +485,17 @@ describe('object browser link a local folder', () => {
     }
   })
 
+  it('names the referenced files as a lower bound when the node may not list them all', async () => {
+    const stats = computed(() => ({ count: 3, bytes: 300, groups: [] }))
+    const shown = computed(() => true)
+
+    expect(content(await render({ referenceStats: stats, showReferenceStats: shown, referencesPartial: computed(() => true) })))
+      .toContain('At least 3 referenced, at least 300')
+    const complete = content(await render({ referenceStats: stats, showReferenceStats: shown, referencesPartial: computed(() => false) }))
+    expect(complete).toContain('3 referenced, 300')
+    expect(complete).not.toContain('At least')
+  })
+
   it('says up to date only once the sync has finished and waits for nothing', async () => {
     const base = { source: 'arn:aruna:realm:self:s3/reef', target: 'arn:aruna:realm:laptop-1:s3/reef', state: 'enabled' }
     const shown = async (relationship: object) => content(await render({ syncsForKey: () => [{ relationship, direction: 'outgoing' }] }))

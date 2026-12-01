@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The settings of the whole bucket. The node replaces them as one object and does not report the
-// current values, so every field is set here.
+// The settings of the whole bucket. The node replaces them as one object, so the draft starts from
+// the values it reports and a field nobody touched keeps its value.
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -15,7 +15,7 @@ import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { useSetChanges } from '@/composables/useSetChanges'
-import { defaultDraft, draftProblem, RANGE_MODES, REFRESH_OPTIONS, settingsBody, type DistributedBucket, type RangeMode, type SettingsDraft } from '@/lib/distribution'
+import { defaultDraft, draftProblem, RANGE_MODES, REFRESH_OPTIONS, refreshLabel, settingsBody, settingsDraft, type DistributedBucket, type RangeMode, type SettingsDraft } from '@/lib/distribution'
 
 const props = defineProps<{ open: boolean; bucket: DistributedBucket }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'changed'): void }>()
@@ -23,7 +23,12 @@ const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'change
 const draft = ref<SettingsDraft>(defaultDraft())
 const changes = useSetChanges(computed(() => props.bucket.live))
 
-watch(() => props.open, (open) => open && (draft.value = defaultDraft()))
+// An older node reports no settings; saving then sets every field as shown.
+const reported = computed(() => props.bucket.live?.settings)
+watch(() => props.open, (open) => open && (draft.value = reported.value ? settingsDraft(reported.value) : defaultDraft()), { immediate: true })
+const refreshOptions = computed(() => (REFRESH_OPTIONS.some((option) => option.value === draft.value.refresh)
+  ? REFRESH_OPTIONS
+  : [...REFRESH_OPTIONS, { value: draft.value.refresh, label: refreshLabel(Number(draft.value.refresh)) }]))
 
 const MODES = [{ value: 'member', label: 'Each node decides' }, ...RANGE_MODES.map(({ value, label }) => ({ value, label }))]
 const modeHint = computed(() => RANGE_MODES.find((mode) => mode.value === draft.value.mode)?.hint ?? 'Each node follows its own data strategy.')
@@ -47,13 +52,13 @@ async function save() {
         <DialogTitle>Reads and updates</DialogTitle>
         <DialogDescription>These settings apply to the whole bucket.</DialogDescription>
       </DialogHeader>
-      <Notice tone="warning">
+      <Notice v-if="!reported" tone="warning">
         The node does not report the current values. Saving sets every field below.
       </Notice>
       <div class="space-y-4">
         <div class="space-y-1">
           <label class="text-xs font-medium text-foreground" for="set-refresh">Check external sources</label>
-          <Select id="set-refresh" :model-value="draft.refresh" :options="REFRESH_OPTIONS" aria-label="Refresh interval" @update:model-value="set('refresh', $event)" />
+          <Select id="set-refresh" :model-value="draft.refresh" :options="refreshOptions" aria-label="Refresh interval" @update:model-value="set('refresh', $event)" />
         </div>
         <div class="space-y-1">
           <span class="text-xs font-medium text-foreground">Range requests</span>

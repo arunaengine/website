@@ -490,6 +490,8 @@ export function useDataManager() {
   // per-source popover breakdown. Hidden when the bucket is remote or nothing
   // is referenced.
   const showReferenceStats = computed(() => !remoteNodeId.value && referenceStats.value.count > 0)
+  // A listing that may miss files gives a lower bound, never the bucket total.
+  const referencesPartial = computed(() => !references.complete.value)
 
   // Frontend-resolved provenance anchor: staging references live on the node
   // hosting the browsed bucket, so its label anchors "connector X on node Y".
@@ -1589,6 +1591,7 @@ export function useDataManager() {
     references,
     referenceStats,
     showReferenceStats,
+    referencesPartial,
     referenceGroupLabel,
     referencedFrom,
     prefixReferenceSummary,

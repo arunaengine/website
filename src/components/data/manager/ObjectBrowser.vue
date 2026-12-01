@@ -134,6 +134,7 @@ const {
   references,
   referenceStats,
   showReferenceStats,
+  referencesPartial,
   referenceGroupLabel,
   referencedFrom,
   prefixReferenceSummary,
@@ -741,19 +742,20 @@ async function onDrop(event: DragEvent) {
           <Button
             variant="outline"
             size="sm"
-            :title="`${referenceStats.count} referenced file${referenceStats.count === 1 ? '' : 's'}, ${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
+            :title="`${referencesPartial ? 'At least ' : ''}${referenceStats.count} referenced file${referenceStats.count === 1 ? '' : 's'}, ${referencesPartial ? 'at least ' : ''}${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
           >
             <Link2 class="h-4 w-4 text-primary" />
-            <span class="text-xs">{{ referenceStats.count }} referenced, {{ formatBytes(referenceStats.bytes) }}</span>
+            <span class="text-xs">{{ referencesPartial ? 'At least ' : '' }}{{ referenceStats.count }} referenced, {{ referencesPartial ? 'at least ' : '' }}{{ formatBytes(referenceStats.bytes) }}</span>
           </Button>
           <template #content>
             <div class="space-y-2">
               <div>
                 <p class="text-sm font-semibold text-foreground">Referenced data</p>
                 <p class="mt-0.5 text-xs text-muted-foreground">
-                  {{ referenceStats.count }} file{{ referenceStats.count === 1 ? '' : 's' }} in this
+                  {{ referencesPartial ? 'At least ' : '' }}{{ referenceStats.count }} file{{ referenceStats.count === 1 ? '' : 's' }} in this
                   bucket point{{ referenceStats.count === 1 ? 's' : '' }} at data held elsewhere,
-                  {{ formatBytes(referenceStats.bytes) }} in total.
+                  {{ referencesPartial ? 'at least ' : '' }}{{ formatBytes(referenceStats.bytes) }} in total.
+                  <template v-if="referencesPartial">This node may not list every file of the bucket.</template>
                 </p>
               </div>
               <ul class="space-y-1 border-t border-border pt-2">

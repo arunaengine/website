@@ -145,6 +145,8 @@ export interface StagingReferencesResponse {
   entries: StagingReferenceEntry[]
   /** Opaque cursor; omitted on the last page. Pass back verbatim. */
   next_cursor?: string
+  /** False when this member of a distributed bucket may miss objects; absent on older nodes. */
+  complete?: boolean
 }
 
 // Import from a list (`table` of a staging job, core/src/structs/execution/table.rs). `size`,

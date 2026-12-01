@@ -42,14 +42,16 @@ export async function getStagingJob(jobId: string, nodeId?: string | null): Prom
 }
 
 // Reference-backed keys of a bucket (agreed contract, see api.ts). Follows
-// next_cursor until the listing is exhausted.
+// next_cursor until the listing is exhausted; one page that may miss objects
+// makes the whole listing a lower bound.
 export async function listStagingReferences(
   bucket: string,
   prefix?: string,
   signal?: AbortSignal,
   nodeId?: string | null,
-): Promise<StagingReferenceEntry[]> {
+): Promise<{ entries: StagingReferenceEntry[]; complete: boolean }> {
   const entries: StagingReferenceEntry[] = []
+  let complete = true
   let cursor: string | undefined
   do {
     const page = await request<StagingReferencesResponse>('/data/staging/references', {
@@ -57,7 +59,8 @@ export async function listStagingReferences(
       query: { bucket, prefix: prefix || undefined, limit: 500, cursor },
     }, nodeId)
     entries.push(...(page.entries ?? []).filter((entry) => entry.referenced))
+    complete = complete && page.complete !== false
     cursor = page.next_cursor
   } while (cursor)
-  return entries
+  return { entries, complete }
 }

@@ -1,6 +1,6 @@
 // What the portal shows of a bucket stored on more nodes. The node answers with
 // ids and states only, so a figure the node does not report stays absent here.
-import type { BehaviourName, BucketSearchHit, CreateDistributedRequest, DistributedResponse, MemberStateName, StrategyName } from '@/lib/api'
+import type { BehaviourName, BucketSearchHit, CreateDistributedRequest, DistributedResponse, MemberStateName, SettingsBody, StrategyName } from '@/lib/api'
 import type { StateTone } from '@/lib/stateBadge'
 
 export type MemberState = 'created' | 'catching up' | 'ready' | 'leaving' | 'failed'
@@ -294,6 +294,8 @@ export interface LiveState {
   deletion: LiveDeletion | null
   /** This node applies no more changes of the set: it leaves or the set is deleted. */
   publicationsClosed: boolean
+  /** The bucket-wide settings in full; absent when the node does not report them. */
+  settings?: SettingsBody
 }
 
 export interface LiveTransfer {
@@ -540,6 +542,7 @@ export function fromStatus(status: DistributedResponse): DistributedBucket {
         ? { committed: status.deletion.committed, waiting: status.deletion.waiting.map((id) => nodeOf.get(id) ?? id) }
         : null,
       publicationsClosed: status.publications_closed ?? false,
+      ...(status.settings ? { settings: status.settings } : {}),
     },
   }
 }
@@ -620,6 +623,24 @@ export function defaultDraft(): SettingsDraft {
   return { refresh: 'off', mode: 'member', index: false, public: false, splitObjects: '', splitBytes: '' }
 }
 
+/** The draft of the settings a node reports; an interval no choice names keeps its seconds. */
+export function settingsDraft(settings: SettingsBody): SettingsDraft {
+  const seconds = settings.refresh_secs ?? 0
+  const refresh = seconds ? (Object.keys(REFRESH_SECONDS).find((key) => REFRESH_SECONDS[key] === seconds) ?? String(seconds)) : 'off'
+  const mode = (Object.keys(BEHAVIOURS) as RangeMode[]).find((key) => BEHAVIOURS[key] === settings.range_behaviour) ?? 'member'
+  const limit = (value: number | null | undefined) => (value ? String(value) : '')
+  return { refresh, mode, index: settings.search_index ?? false, public: settings.public ?? false, splitObjects: limit(settings.split_objects), splitBytes: limit(settings.split_bytes) }
+}
+
+const UNITS: Array<[string, number]> = [['day', 86_400], ['hour', 3_600], ['minute', 60], ['second', 1]]
+
+/** The label of a refresh interval no choice names, given in seconds. */
+export function refreshLabel(seconds: number): string {
+  const [name, size] = UNITS.find(([, length]) => seconds % length === 0) ?? ['second', 1]
+  const count = seconds / size
+  return `Every ${count}\u00a0${name}${count === 1 ? '' : 's'}`
+}
+
 function wholeNumber(value: string): number | null {
   const text = value.trim()
   return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : null
@@ -635,7 +656,7 @@ export function draftProblem(draft: SettingsDraft): string | null {
 
 export function settingsBody(draft: SettingsDraft): NonNullable<CreateDistributedRequest['settings']> {
   return {
-    refresh_secs: REFRESH_SECONDS[draft.refresh] ?? null,
+    refresh_secs: REFRESH_SECONDS[draft.refresh] ?? (/^\d+$/.test(draft.refresh) ? Number(draft.refresh) : null),
     range_behaviour: draft.mode === 'member' ? null : BEHAVIOURS[draft.mode],
     search_index: draft.index,
     public: draft.public,

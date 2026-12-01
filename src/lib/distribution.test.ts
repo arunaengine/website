@@ -43,6 +43,13 @@ describe('status to view', () => {
     expect(view.live?.recommendedGrant).toBe('/r/g/g1/data/*/bakrep/**')
   })
 
+  it('keeps the settings the node reports and leaves them absent when it reports none', () => {
+    const settings = { refresh_secs: 1_800, range_behaviour: null, search_index: true, public: false, split_objects: null, split_bytes: 5_000_000 }
+
+    expect(fromStatus(status({ settings })).live?.settings).toEqual(settings)
+    expect(fromStatus(status()).live).not.toHaveProperty('settings')
+  })
+
   it('marks the members and ranges behind an unreachable coordinator', () => {
     const view = fromStatus(status())
 

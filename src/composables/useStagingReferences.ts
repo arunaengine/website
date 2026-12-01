@@ -15,6 +15,8 @@ export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>,
   const { authToken, listStagingReferences } = useAruna()
 
   const entries = ref<StagingReferenceEntry[]>([])
+  // False when the node may miss referenced files, so counts are a lower bound.
+  const complete = ref(true)
   const loading = ref(false)
   const status = ref<StagingReferencesStatus>('unknown')
   const error = ref<string | null>(null)
@@ -26,6 +28,7 @@ export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>,
     controller?.abort()
     controller = undefined
     entries.value = []
+    complete.value = true
     loading.value = false
     status.value = 'unknown'
     error.value = null
@@ -38,7 +41,8 @@ export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>,
     try {
       const result = await listStagingReferences(bucket.value, undefined, signal, nodeId?.value)
       if (id !== requestId) return
-      entries.value = result
+      entries.value = result.entries
+      complete.value = result.complete
       status.value = 'loaded'
     } catch (caught) {
       if (id !== requestId || signal.aborted) return
@@ -79,6 +83,7 @@ export function useStagingReferences(bucket: Ref<string>, active?: Ref<boolean>,
     status,
     error,
     entries,
+    complete,
     referencedByKey,
     keyIsReferenced,
     prefixHasReferences,

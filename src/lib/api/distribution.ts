@@ -116,6 +116,8 @@ export interface DistributedResponse {
   ranges: DistributedRangeResponse[]
   /** The node glob grant that covers this bucket on every member node. */
   recommended_grant: string
+  /** The current settings in full; absent on older nodes. */
+  settings?: SettingsBody
   /** Open transfers of ranges to another coordinator; absent on older nodes. */
   transfers?: TransferResponse[]
   /** The deletion of the set, once it is prepared. */
