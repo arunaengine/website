@@ -133,7 +133,7 @@ beforeEach(() => {
   job.value = null
   targetNode = null
   for (const mock of [submitRepositoryImport, lookupPid, listPersistentIds, createRepositoryConnector, loadConnectors]) mock.mockReset()
-  lookupPid.mockResolvedValue([])
+  lookupPid.mockResolvedValue({ matches: [], incomplete: false })
   submitRepositoryImport.mockResolvedValue({ job_id: 'j1', status_url: '/jobs/j1' })
 })
 
@@ -188,7 +188,7 @@ describe('RepositoryImportPanel', () => {
   })
 
   it('warns when datasets already hold the typed DOI', async () => {
-    lookupPid.mockResolvedValue([{ document_id: 'd1', origin: 'published' }, { document_id: 'd2', origin: 'imported' }])
+    lookupPid.mockResolvedValue({ matches: [{ document_id: 'd1', origin: 'published' }, { document_id: 'd2', origin: 'imported' }], incomplete: false })
     const mounted = await mount()
     await typeValue(recordField(mounted.root), '10.5281/zenodo.42')
     await flush()
@@ -205,12 +205,40 @@ describe('RepositoryImportPanel', () => {
     await flush()
 
     expect(content(mounted.root)).toContain('could not check')
-    lookupPid.mockResolvedValue([{ document_id: 'd1', origin: 'imported' }])
+    lookupPid.mockResolvedValue({ matches: [{ document_id: 'd1', origin: 'imported' }], incomplete: false })
     await click(button(mounted.root, 'Retry'))
 
     expect(lookupPid).toHaveBeenCalledTimes(2)
     expect(lookupPid).toHaveBeenLastCalledWith('doi', '10.5281/zenodo.42', expect.anything())
     expect(content(mounted.root)).toContain('A dataset already holds this DOI')
+    mounted.app.unmount()
+  })
+
+  it('says at least how many datasets hold the DOI while a node did not answer, and checks again on Retry', async () => {
+    lookupPid.mockResolvedValue({ matches: [{ document_id: 'd1', origin: 'imported' }, { document_id: 'd2', origin: 'imported' }], incomplete: true })
+    const mounted = await mount()
+    await typeValue(recordField(mounted.root), '10.5281/zenodo.42')
+    await flush()
+
+    expect(content(mounted.root)).toContain('At least 2 datasets already hold this DOI')
+    expect(content(mounted.root)).toContain('Not every node answered.')
+    lookupPid.mockResolvedValue({ matches: [{ document_id: 'd1', origin: 'imported' }, { document_id: 'd2', origin: 'imported' }, { document_id: 'd3', origin: 'imported' }], incomplete: false })
+    await click(button(mounted.root, 'Retry'))
+    await flush()
+
+    expect(lookupPid).toHaveBeenCalledTimes(2)
+    expect(content(mounted.root)).toContain('3 datasets already hold this DOI')
+    expect(content(mounted.root)).not.toContain('At least')
+    expect(content(mounted.root)).not.toContain('Not every node answered.')
+    mounted.app.unmount()
+  })
+
+  it('says at least one dataset holds the DOI when one was found and a node did not answer', async () => {
+    lookupPid.mockResolvedValue({ matches: [{ document_id: 'd1', origin: 'published' }], incomplete: true })
+    const mounted = await mount()
+    await typeValue(recordField(mounted.root), '10.5281/zenodo.42')
+    await flush()
+    expect(content(mounted.root).replace(/\s+/g, ' ')).toContain('At least one dataset already holds this DOI as its own published record.')
     mounted.app.unmount()
   })
 

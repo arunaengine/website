@@ -163,13 +163,19 @@ describe('repository links', () => {
 describe('pid lookup', () => {
   it('reads a miss as no dataset', async () => {
     stubFetch({ error: 'not found' }, 404)
-    expect(await lookupPid('doi', '10.5281/zenodo.1', CLIENT)).toEqual([])
+    expect(await lookupPid('doi', '10.5281/zenodo.1', CLIENT)).toEqual({ matches: [], incomplete: false })
   })
 
   it('returns every holding dataset', async () => {
     const matches = [{ document_id: 'd1', origin: 'published' }, { document_id: 'd2', origin: 'imported' }]
-    const calls = stubFetch({ matches })
-    expect(await lookupPid('doi', '10.5281/zenodo.1', CLIENT)).toEqual(matches)
+    const calls = stubFetch({ matches, incomplete: false })
+    expect(await lookupPid('doi', '10.5281/zenodo.1', CLIENT)).toEqual({ matches, incomplete: false })
     expect(new URL(calls[0].url).searchParams.get('value')).toBe('10.5281/zenodo.1')
+  })
+
+  it('keeps the answer partial when some node did not answer', async () => {
+    const matches = [{ document_id: 'd1', origin: 'imported' }]
+    stubFetch({ matches, incomplete: true })
+    expect(await lookupPid('doi', '10.5281/zenodo.1', CLIENT)).toEqual({ matches, incomplete: true })
   })
 })

@@ -422,17 +422,23 @@ export interface PidLookupMatch {
   origin: IdentifierOrigin
 }
 
+export interface PidLookup {
+  matches: PidLookupMatch[]
+  /** Some node did not answer, so more datasets may hold the identifier. */
+  incomplete: boolean
+}
+
 // GET /pid/lookup: every readable dataset holding the identifier, published first.
 export async function lookupPid(
   kind: SecondaryIdentifierKind,
   value: string,
   client: ApiClientOptions,
-): Promise<PidLookupMatch[]> {
+): Promise<PidLookup> {
   try {
-    const body = await apiRequest<{ matches?: PidLookupMatch[] }>('/pid/lookup', { query: { kind, value } }, client)
-    return body?.matches ?? []
+    const body = await apiRequest<{ matches?: PidLookupMatch[]; incomplete?: boolean }>('/pid/lookup', { query: { kind, value } }, client)
+    return { matches: body?.matches ?? [], incomplete: body?.incomplete === true }
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) return []
+    if (err instanceof ApiError && err.status === 404) return { matches: [], incomplete: false }
     throw err
   }
 }

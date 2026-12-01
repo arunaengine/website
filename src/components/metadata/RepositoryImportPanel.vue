@@ -176,6 +176,8 @@ function pickHit(hit: RepositoryHit) {
 const existing = ref<PidLookupMatch[]>([])
 // Some node did not answer and nothing matched, so the check is open.
 const lookupOpen = ref(false)
+// Some node did not answer, so more datasets than the ones found may hold the DOI.
+const lookupPartial = ref(false)
 let lookupGeneration = 0
 let lookupDoi = ''
 async function checkExisting(doi: string) {
@@ -186,10 +188,13 @@ async function checkExisting(doi: string) {
   const fresh = () => current === lookupGeneration && epoch === sessionEpoch.value && recordInput.value === input
   existing.value = []
   lookupOpen.value = false
+  lookupPartial.value = false
   if (!doi) return
   try {
     const found = await lookupPid('doi', doi, client())
-    if (fresh()) existing.value = found
+    if (!fresh()) return
+    existing.value = found.matches
+    lookupPartial.value = found.incomplete
   } catch (err) {
     // The hint is optional; only an unanswered realm is worth a retry.
     if (fresh() && err instanceof ApiError && err.status === 503) lookupOpen.value = true
@@ -385,13 +390,18 @@ watch(sessionEpoch, () => {
           <Button variant="ghost" size="sm" class="h-6 px-1 text-xs" @click="checkExisting(lookupDoi)">Retry</Button>
         </p>
         <Notice v-if="existing.length" tone="info">
-          {{ existing.length === 1 ? 'A dataset already holds' : `${existing.length} datasets already hold` }} this DOI
+          <template v-if="lookupPartial">At least {{ existing.length === 1 ? 'one dataset already holds' : `${existing.length} datasets already hold` }}</template>
+          <template v-else>{{ existing.length === 1 ? 'A dataset already holds' : `${existing.length} datasets already hold` }}</template> this DOI
           <template v-if="existing[0].origin === 'published'"> as its own published record</template>.
           <RouterLink
             :to="{ name: 'dataset', params: { id: existing[0].document_id } }"
             class="font-medium text-primary hover:underline"
             @click="emit('close')"
           >Open it</RouterLink>
+          <template v-if="lookupPartial">
+            Not every node answered.
+            <Button variant="ghost" size="sm" class="h-6 px-1 text-xs" data-lookup-retry @click="checkExisting(lookupDoi)">Retry</Button>
+          </template>
         </Notice>
 
         <div class="space-y-1.5">
