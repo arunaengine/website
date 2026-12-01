@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AppletSettings } from '@/lib/api/applets'
 import { sampleApplet } from '@/lib/applets/testing'
-import { APPLET_SANDBOX, appletShow, offered } from './applet'
+import { APPLET_SANDBOX, SETTINGS_FRESH_MS, appletShow, clearHostSettings, hostSettings, offered } from './applet'
+
+const { getAppletSettings } = vi.hoisted(() => ({ getAppletSettings: vi.fn() }))
+vi.mock('@/lib/api/applets', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api/applets')>()), getAppletSettings }))
+vi.mock('@/composables/aruna/state', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/composables/aruna/state')>()),
+  nodeClientReady: async (nodeId: string) => ({ baseUrl: `https://${nodeId}.test/api/v1` }),
+}))
 import { fileOf, fileViewSettings, placeOf } from './file'
 import { readFailure } from './reading'
 
@@ -74,5 +81,36 @@ describe('File view settings', () => {
     expect(readFailure(new TypeError('Failed to fetch'))).toBe('offline')
     expect(readFailure(Object.assign(new Error('x'), { $metadata: { httpStatusCode: 503 } }))).toBe('offline')
     expect(readFailure(Object.assign(new Error('x'), { $metadata: { httpStatusCode: 500 } }))).toBe('other')
+  })
+})
+
+describe('the host settings of an applet', () => {
+  it('reads them again once they are old, and at once after the Desk forgot them', async () => {
+    let clock = 0
+    const now = () => clock
+    getAppletSettings.mockResolvedValueOnce(settings()).mockResolvedValueOnce(settings({ portal_origin: null })).mockResolvedValue(settings({ embedding: false }))
+    clearHostSettings()
+
+    expect((await hostSettings('g1', 'n2', now)).hosting?.portal_origin).toBe(PORTAL)
+    clock = SETTINGS_FRESH_MS - 1
+    expect((await hostSettings('g1', 'n2', now)).hosting?.portal_origin).toBe(PORTAL)
+    expect(getAppletSettings).toHaveBeenCalledTimes(1)
+
+    clock = SETTINGS_FRESH_MS
+    expect((await hostSettings('g1', 'n2', now)).hosting?.portal_origin).toBeNull()
+    expect(getAppletSettings).toHaveBeenLastCalledWith('g1', { baseUrl: 'https://n2.test/api/v1' })
+
+    clearHostSettings()
+    expect((await hostSettings('g1', 'n2', now)).hosting?.embedding).toBe(false)
+    expect(getAppletSettings).toHaveBeenCalledTimes(3)
+  })
+
+  it('never keeps a failed read', async () => {
+    clearHostSettings()
+    getAppletSettings.mockReset()
+    getAppletSettings.mockRejectedValueOnce(new Error('node down')).mockResolvedValue(settings())
+    await expect(hostSettings('g1', 'n3', () => 0)).rejects.toThrow('node down')
+    await Promise.resolve()
+    expect((await hostSettings('g1', 'n3', () => 0)).hosting?.portal_origin).toBe(PORTAL)
   })
 })

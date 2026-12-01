@@ -14,6 +14,7 @@ import { useDeskBridge } from './bridge'
 import DeskGrid from './DeskGrid.vue'
 import LayoutMenu from './LayoutMenu.vue'
 import { useDeskLayouts } from './layouts'
+import { clearHostSettings } from './windows/applet'
 
 const route = useRoute()
 const router = useRouter()
@@ -51,7 +52,10 @@ function added(id: string) {
 }
 
 // Back at the page, another tab's change to the layouts shows here, unless this tab has unsaved changes.
-const stopWake = onWake(() => void desk.refresh())
+const stopWake = onWake(() => {
+  clearHostSettings()
+  void desk.refresh()
+})
 onBeforeUnmount(() => {
   stopWake()
   if (freshTimer) clearTimeout(freshTimer)

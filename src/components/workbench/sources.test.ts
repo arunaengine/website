@@ -94,6 +94,16 @@ describe('finding the node of a bucket', () => {
     expect(read).toMatchObject({ state: 'unavailable', rows: [], note: 'Giessen compute 2 did not answer.' })
   })
 
+  it('says that node discovery failed instead of naming it as a node', async () => {
+    vi.mocked(searchBuckets).mockResolvedValue({ hits: [], nodes_queried: 1, nodes_failed: 1, failed_nodes: ['partition-discovery'] })
+    const alone = readOf(await readSource('images/runs/results.tsv', context({ findBucket: (bucket) => findBucket(bucket, GROUP) })))
+    expect(alone).toMatchObject({ state: 'unavailable', note: 'Node discovery failed.' })
+
+    vi.mocked(searchBuckets).mockResolvedValue({ hits: [], nodes_queried: 2, nodes_failed: 2, failed_nodes: ['n2', 'partition-discovery'] })
+    const both = readOf(await readSource('images/runs/results.tsv', context({ findBucket: (bucket) => findBucket(bucket, GROUP) })))
+    expect(both.note).toBe('Giessen compute 2 did not answer. Node discovery failed.')
+  })
+
   it('finds a bucket whose exact name is on a later page of the search', async () => {
     const hit = (bucket: string, node: string) => ({ arn: '', bucket, node_id: node, group_id: GROUP, created_at: '' })
     vi.mocked(searchBuckets)
@@ -242,5 +252,11 @@ describe('places and files', () => {
     expect(fields).toEqual({ gene_id: 'text', padj: 'number', 'column 3': 'text', 'padj 4': 'number' })
     expect(rows[1]).toEqual({ gene_id: 'AT2', padj: null, 'column 3': 'y', 'padj 4': 2 })
     expect(rows[2]!['column 3']).toBeNull()
+  })
+
+  it('gives a repeated column name a number no other column has, so no cell is lost', () => {
+    const { rows, fields } = tableRows([['x', 'x', 'x 2', 'x'], ['a', 'b', 'c', 'd']])
+    expect(Object.keys(fields)).toEqual(['x', 'x 3', 'x 2', 'x 4'])
+    expect(rows[0]).toEqual({ x: 'a', 'x 3': 'b', 'x 2': 'c', 'x 4': 'd' })
   })
 })

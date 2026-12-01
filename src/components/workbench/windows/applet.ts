@@ -52,18 +52,27 @@ export function appletShow(applet: Applet, settings: AppletSettings | null, orig
 /** Offered in Add to Desk: live, not private and served now. */
 export const offered = (applet: Applet) => applet.lifecycle === 'live' && applet.access !== 'private' && applet.serving === 'live'
 
-const asked = new Map<string, Promise<AppletSettings>>()
+/** How long a read of the host settings is used again; an admin's change shows after this. */
+export const SETTINGS_FRESH_MS = 2 * 60_000
 
-/** The host node's applet settings for the group, asked once per session, group and node. */
-export function hostSettings(groupId: string, nodeId: string): Promise<AppletSettings> {
+const asked = new Map<string, { at: number; found: Promise<AppletSettings> }>()
+
+/** The host node's applet settings for the group, asked again per session, group and node once old. */
+export function hostSettings(groupId: string, nodeId: string, now: () => number = Date.now): Promise<AppletSettings> {
   const epoch = sessionEpoch.value
   const key = `${epoch}|${groupId}|${nodeId}`
-  let found = asked.get(key)
-  if (!found) {
-    found = nodeClientReady(nodeId, epoch).then((client) => getAppletSettings(groupId, client))
-    // A failed read is asked again next time, never kept.
-    found.catch(() => asked.delete(key))
-    asked.set(key, found)
-  }
-  return found
+  const known = asked.get(key)
+  if (known && now() - known.at < SETTINGS_FRESH_MS) return known.found
+  const entry = { at: now(), found: nodeClientReady(nodeId, epoch).then((client) => getAppletSettings(groupId, client)) }
+  // A failed read is asked again next time, never kept.
+  entry.found.catch(() => {
+    if (asked.get(key) === entry) asked.delete(key)
+  })
+  asked.set(key, entry)
+  return entry.found
+}
+
+/** Forgets every read of the host settings, so the Desk reads them again after a refresh. */
+export function clearHostSettings() {
+  asked.clear()
 }

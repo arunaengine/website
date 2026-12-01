@@ -504,7 +504,15 @@ const EMPTY = new Set(['', 'na', 'nan', 'null', 'none'])
 /** The rows of a table file: the first line names the columns, a column of numbers only holds numbers. */
 export function tableRows(table: string[][]): { rows: Row[]; fields: Fields } {
   const header = (table[0] ?? []).map((cell, index) => cell.trim() || `column ${index + 1}`)
-  const names = header.map((name, index) => (header.indexOf(name) === index ? name : `${name} ${index + 1}`))
+  // A repeated name takes the next number no other column has, so `x,x,x 2` keeps three columns.
+  const taken = new Set(header)
+  const names = header.map((name, index) => {
+    if (header.indexOf(name) === index) return name
+    let number = index + 1
+    while (taken.has(`${name} ${number}`)) number++
+    taken.add(`${name} ${number}`)
+    return `${name} ${number}`
+  })
   const body = table.slice(1)
   const fields: Fields = {}
   names.forEach((name, index) => {
@@ -550,13 +558,18 @@ export async function readSource(from: string, context: ReadContext): Promise<An
     if (place.type === 'folder' || place.type === 'file') {
       // A node that does not answer is named; a refusal of the node is said in the portal's words.
       const named = (id: string | null) => context.nodes.find((node) => node.nodeId !== null && node.nodeId === id)?.name
-      const holder = error instanceof BucketUnanswered ? listed(error.nodes.map((id) => named(id) ?? id)) : (named(context.node) ?? `The node that holds ${place.bucket}`)
-      const message = error instanceof TypeError || error instanceof BucketUnanswered ? `${holder} did not answer.` : place.type === 'file' ? s3ErrorMessage(error, place.bucket) : errorMessage(error)
+      // The node list names `partition-discovery` when finding the nodes failed, which is no node.
+      const silent = error instanceof BucketUnanswered ? error.nodes.filter((id) => id !== DISCOVERY) : []
+      const holder = error instanceof BucketUnanswered ? listed(silent.map((id) => named(id) ?? id)) : (named(context.node) ?? `The node that holds ${place.bucket}`)
+      const unanswered = [holder ? `${holder} did not answer.` : '', error instanceof BucketUnanswered && error.nodes.includes(DISCOVERY) ? 'Node discovery failed.' : ''].filter(Boolean).join(' ')
+      const message = error instanceof TypeError || error instanceof BucketUnanswered ? unanswered : place.type === 'file' ? s3ErrorMessage(error, place.bucket) : errorMessage(error)
       return failed(knownFields(from) ?? {}, message)
     }
     return failed(knownFields(from) ?? {}, errorMessage(error))
   }
 }
+
+const DISCOVERY = 'partition-discovery'
 
 /** A bucket that was not found while some nodes did not answer: it may be on one of them. */
 export class BucketUnanswered extends Error {
