@@ -322,9 +322,9 @@ async function save() {
         <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
           <SectionHeading id="admin-usage-heading" title="Realm usage" :icon="Gauge" />
           <div v-if="usageInfo?.realm" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell label="Data on disk" :icon="HardDrive" info="Physical blob storage on every node. The logical size of the data counts against quotas.">
+            <OverviewCell label="Data on disk" :icon="HardDrive" info="Physical blob storage on every node, beside the logical size of the stored data.">
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
-              <span><Layers /><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> counted against quotas</span>
+              <span><Layers />Logical bytes <b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b></span>
             </OverviewCell>
             <OverviewCell label="Referenced data" :icon="Link2" tone="aqua" info="Data that stays at its source.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>

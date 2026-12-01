@@ -15,6 +15,7 @@ const isAuthenticated = ref(true)
 const authPending = ref(false)
 const tab = ref('realm')
 const readGrant = ref(false)
+const usageInfo = ref<{ realm: Record<string, number> } | null>(null)
 const setRealmQuota = vi.fn(async () => {})
 const push = vi.fn()
 
@@ -43,7 +44,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   'vue-router': { RouterLink: Passthrough, useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('header', slots.actions?.()))),
-  '@/components/dashboard/OverviewCell.vue': moduleDefault(Empty),
+  '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]) })),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.actions?.()))),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -79,7 +80,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/views/adminTabs': { adminTabs },
   '@/composables/useAruna': {
     useAruna: () => ({
-      realmInfo, usageInfo: ref(null), isRealmAdmin, canInspectUsers: ref(false), canManageOnboarding: ref(false), canManageQuarantine,
+      realmInfo, usageInfo, isRealmAdmin, canInspectUsers: ref(false), canManageOnboarding: ref(false), canManageQuarantine,
       setRealmQuota, saving: ref(false), myGroups: ref([{ id: 'g1', name: 'Reef' }, { id: 'g2', name: 'Plants' }]), discoverableGroups: ref([]), searchUsers: vi.fn(), refresh: vi.fn(),
     }),
   },
@@ -116,6 +117,19 @@ beforeEach(() => {
   authPending.value = false
   tab.value = 'realm'
   readGrant.value = false
+  usageInfo.value = null
+})
+
+describe('the realm usage', () => {
+  it('names the logical size as logical bytes beside the data on disk', async () => {
+    usageInfo.value = { realm: { buckets: 2, objects: 3, stored_blobs: 4, stored_bytes: 2048, logical_bytes: 1024, referenced_bytes: 0 } }
+    const { root, app } = await mountApp(AdminView)
+    const text = content(root)
+    expect(text).toContain('Data on disk')
+    expect(text).toContain(`Logical bytes ${Utils.formatBytes(1024)}`)
+    expect(text).not.toContain(`${Utils.formatBytes(1024)} counted against quotas`)
+    app.unmount()
+  })
 })
 
 describe('the realm administration access', () => {
