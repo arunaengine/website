@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One Iceberg table: what its current metadata says (schema, snapshots and their statistics),
-// and its first rows, read from the current snapshot, an older snapshot or a release.
+// and its first rows, read from the current snapshot, an older snapshot or a release, which
+// the Download menu saves as one file.
 import { computed, ref, toRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
@@ -9,6 +10,10 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -17,9 +22,12 @@ import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
+import { EXPORT_CHOICES, useTableDownload } from '@/composables/useTableDownload'
 import { useTableDetails, type TableRef } from '@/composables/useTableExplorer'
+import type { ExportFormat } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime } from '@/lib/utils'
+import { ChevronDown } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; bucket: string; nodeId: string | null; target: TableRef | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
@@ -81,13 +89,21 @@ const snapshotOptions = computed(() => snapshots.value.map((snapshot) => ({ valu
 const canSample = computed(() =>
   !details.sampling.value && (source.value === 'current' || (source.value === 'snapshot' ? Boolean(snapshotId.value) : Boolean(release.value.trim()))))
 
+// The download reads what the rows are picked from: the current snapshot, a snapshot or a release.
+const download = useTableDownload(toRef(props, 'bucket'), toRef(props, 'nodeId'))
+const picked = () => (source.value === 'snapshot' ? { snapshotId: snapshotId.value } : source.value === 'release' ? { release: release.value.trim() } : {})
+const canDownload = computed(() => !download.downloading.value && (source.value === 'current' || Boolean(source.value === 'snapshot' ? snapshotId.value : release.value.trim())))
+function save(format: ExportFormat) {
+  if (props.target && canDownload.value) void download.download(props.target, format, picked())
+}
+
 function sample(pickedSnapshot?: string) {
   if (pickedSnapshot) {
     source.value = 'snapshot'
     snapshotId.value = pickedSnapshot
   }
   if (!canSample.value) return
-  void details.inspect(source.value === 'snapshot' ? { snapshotId: snapshotId.value } : source.value === 'release' ? { release: release.value.trim() } : {})
+  void details.inspect(picked())
 }
 
 // A table opened again is read again, as tools may have committed to it meanwhile; the reads
@@ -98,6 +114,7 @@ watch(() => [props.open, props.target], () => {
   source.value = 'current'
   snapshotId.value = ''
   release.value = ''
+  download.reset()
 })
 </script>
 
@@ -174,7 +191,16 @@ watch(() => [props.open, props.target], () => {
             <SearchableSelect v-if="source === 'snapshot'" v-model="snapshotId" :options="snapshotOptions" placeholder="Pick a snapshot" aria-label="Snapshot" class="w-80" />
             <Input v-if="source === 'release'" v-model="release" placeholder="2026-11" aria-label="Release label" class="w-48" @keyup.enter="sample()" />
             <Button variant="outline" :disabled="!canSample" @click="sample()">{{ details.sampling.value ? 'Reading…' : 'Read rows' }}</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <Button variant="outline" :disabled="!canDownload">{{ download.downloading.value ? 'Preparing…' : 'Download' }}<ChevronDown class="h-3.5 w-3.5" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem v-for="choice in EXPORT_CHOICES" :key="choice.format" @click="save(choice.format)">{{ choice.label }}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
+          <RefusalNote v-if="download.error.value" :message="download.error.value" />
           <RefusalNote v-if="details.sampleError.value" :message="details.sampleError.value" />
           <template v-if="details.sample.value">
             <p class="text-xs text-muted-foreground">

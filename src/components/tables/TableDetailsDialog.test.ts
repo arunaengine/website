@@ -1,9 +1,9 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as FormatCount from '@/lib/formatCount'
 import * as Utils from '@/lib/utils'
-import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
 
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
@@ -20,6 +20,18 @@ const details = {
   reload: () => {},
   inspect: () => {},
 }
+const download = vi.fn()
+const InputStub = defineComponent({
+  props: { modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () =>
+    h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+const SelectStub = defineComponent({
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => h('select', { ...attrs, value: props.modelValue, onChange: (value: string) => emit('update:modelValue', value) }),
+})
 const Dialog = compileClientComponent(new URL('./TableDetailsDialog.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
@@ -29,15 +41,24 @@ const Dialog = compileClientComponent(new URL('./TableDetailsDialog.vue', import
   '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
   '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('header')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
-  '@/components/ui/Input.vue': moduleDefault(Slotted('input')),
+  '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/ListPager.vue': moduleDefault(Pager),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefusalNote.vue': moduleDefault(Slotted('p')),
-  '@/components/ui/Select.vue': moduleDefault(Slotted('select')),
+  '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/SearchableSelect.vue': moduleDefault(Slotted('select')),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/components/tables/ResultGrid.vue': moduleDefault(Slotted('table')),
   '@/composables/useTableExplorer': { useTableDetails: () => details },
+  '@/composables/useTableDownload': {
+    EXPORT_CHOICES: [{ format: 'csv', label: 'CSV (.csv)' }, { format: 'parquet', label: 'Parquet (.parquet)' }],
+    useTableDownload: () => ({ downloading: ref(null), error: ref(null), download, reset: () => {} }),
+  },
+  '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/lib/formatCount': FormatCount,
   '@/lib/utils': Utils,
 })
@@ -67,5 +88,24 @@ describe('table details', () => {
     } finally {
       details.sampledFrom.value = {}
     }
+  })
+
+  it('downloads the release the rows are picked from', async () => {
+    download.mockClear()
+    const { root } = await mountApp(defineComponent(() => () =>
+      h(Dialog, { open: true, bucket: 'lake', nodeId: 'node-2', target: { namespace: 'lab', table: 'samples' } })))
+    await flush()
+    const item = (label: string) => nodes(root).find((node) => node.tag === 'button' && content(node).trim() === label)!
+
+    await click(item('CSV (.csv)'))
+    expect(download).toHaveBeenLastCalledWith({ namespace: 'lab', table: 'samples' }, 'csv', {})
+
+    const select = nodes(root).find((node) => node.props['aria-label'] === 'Rows from')!
+    ;(select.props.onChange as (value: string) => void)('release')
+    await flush()
+    await typeValue(nodes(root).find((node) => node.props['aria-label'] === 'Release label')!, ' 2026-11 ')
+    await click(item('Parquet (.parquet)'))
+
+    expect(download).toHaveBeenLastCalledWith({ namespace: 'lab', table: 'samples' }, 'parquet', { release: '2026-11' })
   })
 })
