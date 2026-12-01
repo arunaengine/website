@@ -94,7 +94,7 @@ describe('the page a share link opens', () => {
 
   it('shows only the upload area for an upload-only link, never a file list', async () => {
     phase.value = 'ready'
-    share.value = { kind: 'files', mode: 'upload', name: 'Plate scans', expires_at: null }
+    share.value = { kind: 'folder', mode: 'upload', name: 'Plate scans', expires_at: null }
     const { root, app } = await shown()
     expect(areas(root)).toEqual(['upload'])
     const upload = element(root, (node) => node.props['data-area'] === 'upload')
@@ -107,7 +107,7 @@ describe('the page a share link opens', () => {
 
   it('lists the files of a read link, with uploads only where the link allows them', async () => {
     phase.value = 'ready'
-    share.value = { kind: 'files', mode: 'read', name: null, expires_at: null }
+    share.value = { kind: 'folder', mode: 'read', name: null, expires_at: null }
     const { root, app } = await shown()
     expect(areas(root)).toEqual(['files'])
     expect(element(root, (node) => node.props['data-area'] === 'files').props).toMatchObject({ 'root-name': 'Shared files', uploads: false, visit })

@@ -40,8 +40,9 @@ const Dialog = compileClientComponent(new URL('./ConnectorDialog.vue', import.me
 })
 
 const STORED: SourceConnectorSummary = {
-  connector_id: 'c1', group_id: 'g1', name: 'reference-data', kind: 's3', public_config: { endpoint: 'https://s3.example.org', bucket: 'refs', skip_signature: 'true' }, has_secret_config: true,
-} as SourceConnectorSummary
+  connector_id: 'c1', group_id: 'g1', name: 'reference-data', kind: 's3', public_config: { endpoint: 'https://s3.example.org', bucket: 'refs' }, has_secret_config: true,
+  created_at: '2026-11-20T08:00:00Z', updated_at: '2026-11-20T08:00:00Z', created_by: 'u1',
+}
 
 const field = (root: HostNode, suffix: string) => element(root, (node) => node.tag === 'input' && String(node.props.id ?? '').endsWith(suffix))
 const typeInto = async (root: HostNode, suffix: string, value: string) => {
@@ -109,7 +110,7 @@ describe('the data source dialog', () => {
   })
 
   it('warns that saving an edit without credentials removes the stored ones, and replaces the source', async () => {
-    const { root, app } = await shown({ ...STORED, public_config: { endpoint: 'https://s3.example.org', bucket: 'refs' } })
+    const { root, app } = await shown(STORED)
     expect(content(root)).toContain('Edit data source')
     expect(field(root, '-pub-bucket').props.value).toBe('refs')
     expect(content(root)).toContain('leave the fields blank to remove them')

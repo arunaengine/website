@@ -46,7 +46,7 @@ const api = {
   createMount: vi.fn(),
   getBucketDistribution,
   listHosts,
-  listMounts: vi.fn(async () => ({ items: [], next_cursor: null })),
+  listMounts: vi.fn(async () => ({ items: [] as unknown[], next_cursor: null })),
   readAll: async <T,>(read: (cursor?: string) => Promise<{ items: T[] }>) => (await read()).items,
   smbTunnelEnabled,
 }
