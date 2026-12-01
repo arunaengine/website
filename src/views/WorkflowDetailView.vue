@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -26,6 +27,7 @@ import { autoLayout } from '@/composables/useWorkflowStudio'
 import { ApiError, failureText } from '@/lib/api'
 import {
   checkWorkflowVersion,
+  deleteWorkflow,
   getWorkflow,
   getVersionFiles,
   getWorkflowGraph,
@@ -161,6 +163,30 @@ const fileList = computed(() => files.value?.files ?? [])
 const filePager = usePagedList(fileList)
 const shown = computed(() => fileList.value.find((file) => file.path === shownPath.value && file.encoding === 'utf8') ?? null)
 const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId: workflowId.value }, query: asked.value ? { version: asked.value } : {} }))
+
+const deleting = ref(false)
+const removing = ref(false)
+const removeError = ref<string | null>(null)
+function askDelete() {
+  removeError.value = null
+  deleting.value = true
+}
+async function confirmDelete() {
+  const epoch = sessionEpoch.value
+  const target = workflowId.value
+  removing.value = true
+  removeError.value = null
+  try {
+    await deleteWorkflow(target, await nodeClientReady(null, epoch))
+    if (epoch !== sessionEpoch.value || target !== workflowId.value) return
+    deleting.value = false
+    void router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' })
+  } catch (cause) {
+    if (epoch === sessionEpoch.value && target === workflowId.value) removeError.value = `The workflow could not be deleted: ${failureText(cause)}`
+  } finally {
+    removing.value = false
+  }
+}
 </script>
 
 <template>
@@ -173,6 +199,7 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
         <Button v-if="canWrite && workflow.language !== 'uwe'" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-import', query: { into: workflowId } }">Import a newer version</RouterLink>
         </Button>
+        <Button v-if="canWrite" variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="askDelete">Delete</Button>
         <Button v-if="version && mayRun" size="sm" as-child>
           <RouterLink :to="runRoute"><Play class="size-3.5" /> Run</RouterLink>
         </Button>
@@ -210,7 +237,13 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
               <dd class="whitespace-pre-line">{{ workflow.description }}</dd>
             </template>
           </dl>
-          <Notice v-if="errors.length || warnings.length" :tone="errors.length ? 'error' : 'warning'" class="mt-4" :lines="[...errors, ...warnings].map((entry) => (entry.node ? `${entry.node}: ${entry.message}` : entry.message))" />
+          <details v-if="check?.ok && (errors.length || warnings.length)" class="mt-4 text-xs text-muted-foreground" data-check-notes>
+            <summary class="cursor-pointer font-medium">Notes from the check ({{ errors.length + warnings.length }})</summary>
+            <ul class="mt-2 space-y-1">
+              <li v-for="(entry, index) in [...errors, ...warnings]" :key="index">{{ entry.node ? `${entry.node}: ${entry.message}` : entry.message }}</li>
+            </ul>
+          </details>
+          <Notice v-else-if="errors.length || warnings.length" :tone="errors.length ? 'error' : 'warning'" class="mt-4" :lines="[...errors, ...warnings].map((entry) => (entry.node ? `${entry.node}: ${entry.message}` : entry.message))" />
         </section>
 
         <section v-if="version" class="space-y-3" data-inputs>
@@ -254,5 +287,15 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
         </section>
       </template>
     </div>
+    <ConfirmDialog
+      :open="deleting"
+      title="Delete this workflow?"
+      description="This deletes the workflow and all its versions."
+      confirm-label="Delete"
+      :busy="removing"
+      :error="removeError"
+      @update:open="(open: boolean) => (deleting = open)"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>
