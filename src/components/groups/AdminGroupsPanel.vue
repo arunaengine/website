@@ -12,6 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { ArrowDown, ArrowUp, Trash2, Users } from '@lucide/vue'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { getGroupStatistics, listGroupStatistics, type GroupStatistics } from '@/lib/api'
+import { quotaCountedBytes } from '@/lib/quota'
 import { errorMessage, formatBytes, formatNumber } from '@/lib/utils'
 
 type SortKey = 'display_name' | 'members' | 'admins' | 'buckets' | 'logical_bytes' | 'referenced_bytes' | 'objects' | 'quota' | 'jobs'
@@ -54,17 +55,12 @@ watch(sessionEpoch, () => {
   void load()
 }, { immediate: true })
 
-// What the quota counts; an older node sends only the stored bytes.
-function quotaUsed(group: GroupStatistics): number {
-  return group.quota?.used_bytes ?? group.logical_bytes
-}
-
 // An unknown quota sorts first, then unlimited ones; a 0 B limit has no room at all.
 function quotaUse(group: GroupStatistics): number {
   if (!group.quota) return -2
   const limit = group.quota.quota_bytes
   if (limit === null) return -1
-  return limit === 0 ? Infinity : quotaUsed(group) / limit
+  return limit === 0 ? Infinity : quotaCountedBytes(group) / limit
 }
 
 function quotaLabel(group: GroupStatistics): string {
@@ -166,7 +162,7 @@ function onDeleted() {
             <td class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.referenced_bytes) }}</td>
             <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.objects) }}</td>
             <td class="min-w-32 px-4 py-2.5 text-xs">
-              <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaUsed(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
+              <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaCountedBytes(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
               <span v-else class="block text-right text-muted-foreground">{{ quotaLabel(group) }}</span>
             </td>
             <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.running_jobs) }} running</td>

@@ -48,7 +48,7 @@ import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { hasGroupWrite } from '@/lib/groupAdmin'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
-import { assessQuota, quotaCountedBytes, referencedBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
+import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { errorMessage, formatBytes, formatNumber, relativeTime } from '@/lib/utils'
@@ -132,8 +132,12 @@ const docsCountLabel = computed(() => {
 })
 
 const quotaStatus = computed(() => usage.value?.quota ?? null)
-// The counter the backend QuotaGate enforces against (realm-wide logical bytes).
+// The counter the backend QuotaGate enforces against (logical plus charged replicas).
 const usedBytes = computed(() => (usage.value ? quotaCountedBytes(usage.value) : 0))
+// Without a byte limit the figure is the plain stored total.
+const storageBytes = computed(() =>
+  quotaStatus.value?.quota_bytes != null ? usedBytes.value : usage.value ? storedLogicalBytes(usage.value) : 0,
+)
 const referenceBytes = computed(() => (usage.value ? referencedBytes(usage.value) : 0))
 const quotaAssessment = computed(() => assessQuota(quotaStatus.value, usedBytes.value))
 const quotaBadge = computed(() => QUOTA_STATE_BADGES[quotaAssessment.value.state])
@@ -542,7 +546,7 @@ async function leave() {
 
       <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
-          <template #value>{{ formatBytes(usedBytes) }}</template>
+          <template #value>{{ formatBytes(storageBytes) }}</template>
           <template #unit>{{ quotaStatus?.quota_bytes != null ? `of ${formatBytes(quotaStatus.quota_bytes)}` : 'stored' }}</template>
           <span v-if="referenceBytes"><Link /><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
           <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>

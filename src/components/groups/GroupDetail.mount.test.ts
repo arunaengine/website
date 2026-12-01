@@ -55,7 +55,11 @@ const inboxError = ref<string | null>(null)
 const Empty = defineComponent(() => () => null)
 const OverviewCellStub = defineComponent({
   props: { label: String },
-  setup: (props, { slots }) => () => h('div', { 'data-cell': props.label }, slots.value?.()),
+  setup: (props, { slots }) => () => h('div', { 'data-cell': props.label }, [slots.value?.(), slots.action?.()]),
+})
+const QuotaBarStub = defineComponent({
+  props: { used: Number, quota: Number },
+  setup: (props) => () => h('meter', { 'data-quota-used': String(props.used), 'data-quota-limit': String(props.quota) }),
 })
 const icons = new Proxy({}, { get: () => Empty })
 const Passthrough = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
@@ -159,7 +163,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/lib/tes': { TES_GROUP_TAG: 'aruna-engine.org/group' },
   '@/components/ui/Button.vue': moduleDefault(Passthrough),
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
-  '@/components/ui/QuotaBar.vue': moduleDefault(Empty),
+  '@/components/ui/QuotaBar.vue': moduleDefault(QuotaBarStub),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),
@@ -335,6 +339,26 @@ describe('Group tab counts', () => {
     const { root } = await mount('/app/groups/g1')
 
     expect(content(element(root, (node) => node.props['data-cell'] === 'Files'))).toContain('44438129')
+  })
+
+  it('fills the quota bar with what the quota charges, replicas included', async () => {
+    const quota = { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: true, used_bytes: 95 }
+    getGroupUsage.mockResolvedValueOnce({ quota, buckets: 0, objects: 0, referenced_bytes: 0, realm: { buckets: 1, objects: 1, logical_bytes: 60, referenced_bytes: 0 } })
+    const { root } = await mount('/app/groups/g1')
+    const storage = element(root, (node) => node.props['data-cell'] === 'Storage')
+
+    expect(element(storage, (node) => node.props['data-quota-used'] !== undefined).props['data-quota-used']).toBe('95')
+    expect(content(storage)).toContain('95\u00a0B')
+  })
+
+  it('shows the plain stored total when the group has no byte limit', async () => {
+    const quota = { quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false, used_bytes: 95 }
+    getGroupUsage.mockResolvedValueOnce({ quota, buckets: 0, objects: 0, referenced_bytes: 0, realm: { buckets: 1, objects: 1, logical_bytes: 60, referenced_bytes: 0 } })
+    const { root } = await mount('/app/groups/g1')
+    const storage = element(root, (node) => node.props['data-cell'] === 'Storage')
+
+    expect(content(storage)).toContain('60\u00a0B')
+    expect(content(storage)).not.toContain('95\u00a0B')
   })
 
   it('tells the storage tab which bucket the dataset location uses', async () => {

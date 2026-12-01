@@ -4,6 +4,7 @@ import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import { computed } from 'vue'
 import type { GroupStatistics } from '@/lib/api'
+import { quotaCountedBytes } from '@/lib/quota'
 import { formatBytes, formatNumber } from '@/lib/utils'
 
 const props = defineProps<{ stats: GroupStatistics }>()
@@ -33,7 +34,7 @@ const items = computed<Detail[]>(() => {
     <div v-if="stats.quota">
       <p class="type-label mb-1">Quota</p>
       <QuotaBar
-        :used="stats.logical_bytes"
+        :used="quotaCountedBytes(stats)"
         :quota="stats.quota.quota_bytes"
         :ceiling="stats.quota.ceiling_bytes"
         :warn="stats.quota.warning"

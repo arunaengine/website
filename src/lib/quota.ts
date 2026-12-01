@@ -2,10 +2,10 @@
 // (GET /access/groups/{id}/usage). The server owns the warn flag and the limits;
 // this module only classifies "where usage sits relative to those limits"
 // so the quota bar, dashboard cards and upload precheck all say the same
-// thing. The QuotaGate enforces against the group's REALM-WIDE
-// logical_bytes, so quotaCountedBytes() must be the only way callers pick
-// the counter.
-import type { GroupQuotaStatus, UsageResponse } from './api'
+// thing. The QuotaGate counts quota.used_bytes (logical plus charged replicas);
+// older nodes send only the realm-wide logical_bytes. quotaCountedBytes() must
+// be the only way callers pick the counter.
+import type { GroupQuotaStatus, UsageResponse, UsageTotals } from './api'
 
 export type QuotaState =
   | 'no-policy' // usage response carried no quota block (old backend)
@@ -26,8 +26,20 @@ export interface QuotaAssessment {
   remainingToCeiling: number | null
 }
 
+/** Usage figures that carry a quota counter: group usage and admin group statistics. */
+export interface QuotaCounters {
+  quota?: GroupQuotaStatus | null
+  realm?: Pick<UsageTotals, 'logical_bytes'>
+  logical_bytes?: number
+}
+
 /** The counter the backend QuotaGate enforces against (groups.rs get_group_usage). */
-export function quotaCountedBytes(usage: UsageResponse): number {
+export function quotaCountedBytes(usage: QuotaCounters): number {
+  return usage.quota?.used_bytes ?? usage.realm?.logical_bytes ?? usage.logical_bytes ?? 0
+}
+
+/** Stored bytes without charged replicas, for plain storage totals. */
+export function storedLogicalBytes(usage: QuotaCounters): number {
   return usage.realm?.logical_bytes ?? usage.logical_bytes ?? 0
 }
 

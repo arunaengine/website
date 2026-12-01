@@ -20,6 +20,37 @@ describe('quota counter contract', () => {
     expect(quota.quotaCountedBytes(usage)).toBe(7)
     expect(quota.referencedBytes(usage)).toBe(11)
   })
+
+  it('counts the charged replicas the node reports in used_bytes', () => {
+    const usage = {
+      logical_bytes: 3,
+      referenced_bytes: 0,
+      realm: { logical_bytes: 60, referenced_bytes: 0 },
+      quota: { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: true, used_bytes: 95 },
+    } as UsageResponse
+
+    expect(quota.quotaCountedBytes(usage)).toBe(95)
+    expect(quota.storedLogicalBytes(usage)).toBe(60)
+  })
+
+  it('falls back to logical bytes on a node without used_bytes', () => {
+    const stats = { logical_bytes: 40, quota: { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: false } }
+
+    expect(quota.quotaCountedBytes(stats)).toBe(40)
+    expect(quota.quotaCountedBytes({})).toBe(0)
+  })
+
+  it('refuses an upload that charged replicas push past the hard cap', () => {
+    const status = { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: true, used_bytes: 95 }
+    const usage = { logical_bytes: 60, referenced_bytes: 0, realm: { logical_bytes: 60, referenced_bytes: 0 }, quota: status } as UsageResponse
+
+    const projected = quota.assessQuota(status, quota.quotaCountedBytes(usage) + 20)
+
+    expect(projected.state).toBe('over-ceiling')
+    expect(projected.remainingToCeiling).toBe(0)
+    // The logical counter alone would only have warned.
+    expect(quota.assessQuota(status, quota.storedLogicalBytes(usage) + 20).state).toBe('warning')
+  })
 })
 
 describe('physical blob labels', () => {

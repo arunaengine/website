@@ -34,6 +34,7 @@ const Panel = compileClientComponent(new URL('./AdminGroupsPanel.vue', import.me
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/lib/utils': Utils,
+  '@/lib/quota': await import('@/lib/quota'),
   '@/lib/api': { listGroupStatistics, getGroupStatistics },
   '@/composables/aruna/state': { refreshContext: () => ({ epoch: 1, client: {} }), sessionEpoch: ref(1) },
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))),

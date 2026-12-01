@@ -125,6 +125,19 @@ describe('shared my groups usage', () => {
     expect(Object.keys(aggregate.value)).not.toContain('storedBytes')
   })
 
+  it('counts what the quota charges, replicas included', async () => {
+    aruna.myGroups.value = [{ id: 'charged-1', name: 'Charged' }]
+    const quota = { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: true, used_bytes: 95 }
+    aruna.getGroupUsage.mockResolvedValue(usage({ realm: { buckets: 1, objects: 1, logical_bytes: 60, referenced_bytes: 0 }, quota }))
+    const { aggregate, entries, load } = useMyGroupsUsage()
+
+    await load()
+
+    expect(entries.value[0]?.usedBytes).toBe(95)
+    expect(aggregate.value.usedBytes).toBe(95)
+    expect(aggregate.value.worstState).toBe('warning')
+  })
+
   it('serves concurrent consumers from one round of requests', async () => {
     aruna.myGroups.value = [
       { id: 'shared-1', name: 'Alpha' },
