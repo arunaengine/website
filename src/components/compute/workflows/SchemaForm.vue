@@ -134,6 +134,12 @@ const choiceIndex = (field: FormField) => {
   const index = (field.choices ?? []).findIndex((choice) => choice === value)
   return index < 0 ? '' : String(index)
 }
+// The shared Select renders its visible combobox inside the Radix root.
+function labelChoice(element: unknown, field: FormField) {
+  if (field.kind !== 'choice' || typeof HTMLElement === 'undefined' || !(element instanceof HTMLElement)) return
+  const trigger = element.querySelector('button[role=combobox]')
+  if (trigger) trigger.id = `field-${field.pointer}`
+}
 function setChoice(field: FormField, index: string) {
   emit('set', field.pointer, index === '' ? undefined : field.choices?.[Number(index)])
 }
@@ -192,11 +198,7 @@ function addItem(field: FormField) {
             <Button variant="outline" size="sm" @click="addItem(row.field)"><Plus class="size-3.5" /> Add item</Button>
           </div>
           <div v-else class="flex items-start gap-2">
-            <div class="min-w-0 flex-1" :ref="(el) => {
-              if (row.field.kind !== 'choice' || !(typeof HTMLElement !== 'undefined' && el instanceof HTMLElement)) return
-              const trigger = el.querySelector('button[role=combobox]')
-              if (trigger) trigger.id = `field-${row.field.pointer}`
-            }">
+            <div class="min-w-0 flex-1" :ref="(el) => labelChoice(el, row.field)">
               <label v-if="row.field.kind === 'boolean'" class="flex items-center gap-2 pt-1.5 text-sm">
                 <Switch :id="`field-${row.field.pointer}`" :checked="valueOf(row.field) === true" :aria-label="row.field.title" @update:checked="(on: boolean) => emit('set', row.field.pointer, on)" />
                 {{ valueOf(row.field) === true ? 'On' : valueOf(row.field) === false ? 'Off' : 'Not set' }}

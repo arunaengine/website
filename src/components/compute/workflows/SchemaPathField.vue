@@ -19,7 +19,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { isFastq } from '@/lib/workflows/sampleSheet'
-import type { FormField } from '@/lib/workflows/schemaForm'
+import { fieldKind, type FormField } from '@/lib/workflows/schemaForm'
 import { X } from '@lucide/vue'
 
 const props = defineProps<{
@@ -44,7 +44,7 @@ const emit = defineEmits<{
 
 const { localNodeId } = useRealmNodes()
 const list = computed<PinnedInput[]>(() => (Array.isArray(props.pins) ? props.pins : props.pins ? [props.pins] : []))
-const kind = computed(() => (props.field.kind === 'array' ? 'file' : props.field.kind))
+const kind = computed(() => (props.field.kind === 'array' && props.field.items ? fieldKind(props.field.items) : props.field.kind))
 const folders = computed(() => kind.value === 'directory' || kind.value === 'path')
 
 const browsing = ref(false)

@@ -133,6 +133,19 @@ describe('starting a workflow run', () => {
     scope.stop()
   })
 
+  it('sends directory lists as ordered addresses and retains each holder', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [
+      { bucket: 'reads', key: 'one/', version_id: '', source_node_id: 'node-2' },
+      { bucket: 'reads', key: 'two/', version_id: '', source_node_id: 'node-3' },
+    ], true)
+    await settle()
+    expect(launch.request.value?.inputs).toEqual({})
+    expect(launch.request.value?.values.reads).toEqual(['aruna://reads/one/', 'aruna://node-3@reads/two/'])
+    scope.stop()
+  })
+
   it('sends the same Idempotency-Key again for the same request, and a new one once it changes', async () => {
     const { launch, scope } = mountLaunch()
     await settle()
@@ -593,6 +606,24 @@ const runButton = (root: HostNode) => nodes(root).find((node) => node.tag === 'b
 const offline = (root: HostNode) => nodes(root).some((node) => node.props['data-offline'] !== undefined)
 
 describe('the launch page in the desktop', () => {
+  it('opens the enclosing section before scrolling to and focusing a required input', async () => {
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    const section = { open: false }
+    const visited: string[] = []
+    const row = { dataset: { pointer: '/reads' }, closest: () => section, scrollIntoView: () => visited.push(section.open ? 'open' : 'closed') }
+    vi.stubGlobal('document', { querySelectorAll: () => [row], getElementById: (id: string) => ({ focus: () => visited.push(id) }) })
+    try {
+      const chip = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Reads: Needed')!
+      ;(chip.props.onClick as () => void)()
+      expect(visited).toEqual(['open', 'field-/reads'])
+    } finally {
+      vi.unstubAllGlobals()
+      mounted.app.unmount()
+    }
+  })
+
   it('keeps Run off while a required value is missing', async () => {
     runTarget.target.value = 'local'
     const mounted = await mountApp(view)

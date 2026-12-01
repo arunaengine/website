@@ -480,13 +480,21 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     if (!workflow.value || !version.value) return null
     let runValues = values.value
     const inputs = { ...bindings.value }
-    for (const [pointer, pick] of Object.entries(bindings.value)) {
-      if (Array.isArray(pick) || pick.version_id || !(pick.key === '' || pick.key.endsWith('/'))) continue
-      delete inputs[pointer]
-      const holder = pick.source_node_id ?? nodeInfo?.value?.node.peer_id
-      const remote = holder && (runTarget.local.value || holder !== routeNode.value)
-      const key = pick.key.split('/').map(encodeURIComponent).join('/')
-      runValues = setValue(runValues, pointer, `aruna://${remote ? holder + '@' : ''}${pick.bucket}/${key}`) as Record<string, unknown>
+    const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
+    for (const [pointer, selected] of Object.entries(bindings.value)) {
+      const picks = Array.isArray(selected) ? selected : [selected]
+      if (!picks.some(isFolder)) continue
+      const files = picks.filter((pin) => !isFolder(pin))
+      if (files.length) inputs[pointer] = files
+      else delete inputs[pointer]
+      const urls = picks.map((pin) => {
+        if (!isFolder(pin)) return `s3://${pin.bucket}/${pin.key}`
+        const holder = pin.source_node_id ?? nodeInfo?.value?.node.peer_id
+        const remote = holder && (runTarget.local.value || holder !== routeNode.value)
+        const key = pin.key.split('/').map(encodeURIComponent).join('/')
+        return `aruna://${remote ? holder + '@' : ''}${pin.bucket}/${key}`
+      })
+      runValues = setValue(runValues, pointer, Array.isArray(selected) ? urls : urls[0]) as Record<string, unknown>
     }
     const body: WorkflowRunRequest = {
       group_id: options.groupId.value || workflow.value.group_id,
@@ -573,7 +581,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
     if (missing.value.length || outputProblem.value) {
       plan.value = null
-      planState.value = 'incomplete'
+      planState.value = outputProblem.value ? 'idle' : 'incomplete'
       return
     }
     planState.value = 'waiting'
