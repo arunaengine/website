@@ -25,7 +25,7 @@ import {
   useSelectionDelete,
 } from '@/components/data/deletion/useSelectionDelete'
 import { removeBucket } from '@/components/groups/bucketRemoval'
-import { getDeleteImpact, type DeleteImpact, type DeleteScope } from '@/lib/api'
+import { ApiError, failureText, getDeleteImpact, type DeleteImpact, type DeleteScope } from '@/lib/api'
 import { organizeError, type ProgressJob } from '@/lib/organize'
 import { nodeApiBase } from '@/composables/s3/endpoints'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -55,6 +55,7 @@ import {
 import { versionStateLabel, type ObjectVersionEntry } from '@/lib/objectVersions'
 import { formatBytes, relativeTime } from '@/lib/utils'
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 const props = defineProps<{ request: DeleteRequest | null; syncApplies?: boolean }>()
 const emit = defineEmits<{
@@ -77,6 +78,9 @@ const impact = ref<DeleteImpact | null>(null)
 const impactScope = ref<DeleteScope | null>(null)
 // pending: asked; failed: could not be read; missing: this node has no storage deletion.
 const impactState = ref<'idle' | 'pending' | 'failed' | 'missing' | 'ready'>('idle')
+// The node's own sentence for a failed check; a live table namespace also links to Tables.
+const impactError = ref<string | null>(null)
+const impactTables = ref(false)
 const remaining = ref<StorageDeletionPreflight | null>(null)
 const remainingBusy = ref(false)
 const remainingMissing = ref(false)
@@ -199,7 +203,7 @@ const title = computed(() => {
   const current = request.value
   if (!current) return 'Delete'
   if (selected.value?.id === 'make-current') return 'Make this version current'
-  if (selected.value?.id === 'restore') return 'Restore this object'
+  if (selected.value?.id === 'restore') return 'Restore this file'
   return `Delete ${requestNoun(current)}`
 })
 // A selection has no single name, so the bucket name is the one to type.
@@ -275,6 +279,8 @@ function reset() {
   impact.value = null
   impactScope.value = null
   impactState.value = 'idle'
+  impactError.value = null
+  impactTables.value = false
   preflightBusy.value = false
   remaining.value = null
   remainingBusy.value = false
@@ -381,6 +387,8 @@ async function loadImpact() {
   const key = outcomeKey.value
   impact.value = null
   impactState.value = 'pending'
+  impactError.value = null
+  impactTables.value = false
   const kind = target.kind === 'prefix' ? 'folder' : target.kind
   const path = target.kind === 'file' ? target.key : target.kind === 'prefix' ? target.prefix : ''
   const asked = { kind, bucket: target.bucket, key: path } as const
@@ -393,6 +401,8 @@ async function loadImpact() {
   } catch (caught) {
     if (id !== requestId || key !== outcomeKey.value) return
     impactState.value = isUnsupportedEndpoint(caught) ? 'missing' : 'failed'
+    impactError.value = failureText(caught)
+    impactTables.value = caught instanceof ApiError && caught.status === 409 && caught.code === 'table_bucket'
   }
 }
 
@@ -724,8 +734,17 @@ onUnmounted(() => {
           <p v-else-if="impactState === 'pending'" class="text-muted-foreground">
             Checking what is deleted in your storage…
           </p>
-          <div v-else-if="impactState === 'failed'" class="flex items-center gap-2 text-destructive">
+          <div v-else-if="impactState === 'failed'" class="flex flex-wrap items-center gap-2 text-destructive">
             <span>Could not check what is deleted in your storage. Nothing is deleted yet.</span>
+            <span v-if="impactError" data-testid="impact-error">{{ impactError }}</span>
+            <RouterLink
+              v-if="impactTables"
+              :to="{ name: 'bucket', params: { bucketId: request.bucket }, query: request.nodeId ? { node: request.nodeId } : {} }"
+              class="font-medium text-primary hover:underline"
+              @click="close"
+            >
+              Open Tables
+            </RouterLink>
             <Button variant="outline" size="sm" @click="loadImpact">Try again</Button>
           </div>
           <div

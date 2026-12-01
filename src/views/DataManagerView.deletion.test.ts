@@ -9,6 +9,7 @@ import * as TablesLib from '@/lib/api/tables'
 import * as DeletionRequest from '@/lib/deletion/request'
 import * as ObjectVersions from '@/lib/objectVersions'
 import * as Utils from '@/lib/utils'
+import { ApiError, failureText } from '@/lib/api/client'
 import {
   click,
   compileClientComponent,
@@ -478,7 +479,8 @@ const deleteDialogComponent = compileClientComponent(
     '@/components/data/deletion/PermanentDeleteImpact.vue': moduleDefault(Slotted('section')),
     '@/components/storage/JobProgress.vue': moduleDefault(Slotted('section')),
     '@/lib/organize': { organizeError: (err: unknown) => String(err) },
-    '@/lib/api': { getDeleteImpact: async () => { throw new Error('not found') } },
+    '@/lib/api': { ApiError, failureText, getDeleteImpact: async () => { throw new Error('not found') } },
+    'vue-router': { RouterLink: Slotted('a') },
     '@/components/data/deletion/PurgeProgress.vue': moduleDefault(Slotted('section')),
     '@/components/data/deletion/VersionPicker.vue': moduleDefault(Slotted('section')),
     '@/components/data/deletion/useDeletionPreflight': {

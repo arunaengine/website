@@ -10,6 +10,7 @@ import * as DeletionRequest from '@/lib/deletion/request'
 import * as ObjectVersions from '@/lib/objectVersions'
 import * as StateBadge from '@/lib/stateBadge'
 import { s3ErrorMessage } from '@/composables/s3/errors'
+import { ApiError, failureText } from '@/lib/api/client'
 import { prefixDeleteFailure, useSelectionDelete } from './deletion/useSelectionDelete'
 import {
   button,
@@ -115,6 +116,12 @@ const ImpactStub = defineComponent({
   setup: (props) => () => h('section', props.quotaNote ?? 'impact'),
 })
 
+const LinkStub = defineComponent({
+  inheritAttrs: false,
+  props: { to: Object },
+  setup: (props, { attrs, slots }) => () => h('a', { ...attrs, 'data-to': JSON.stringify(props.to) }, slots.default?.()),
+})
+
 const RefusalStub = defineComponent({
   props: { message: String, tone: String },
   setup: (props) => () => h('aside', props.message),
@@ -144,8 +151,9 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   '@/lib/api/tables': { ...TablesLib, listNamespaces: (...args: unknown[]) => listNamespaces(...args) },
   '@/lib/deletion/request': DeletionRequest,
   '@/lib/objectVersions': ObjectVersions,
-  '@/lib/api': { getDeleteImpact },
+  '@/lib/api': { ApiError, failureText, getDeleteImpact },
   '@/lib/organize': Organize,
+  'vue-router': { RouterLink: LinkStub },
   '@/components/data/deletion/PermanentDeleteImpact.vue': moduleDefault(
     compileClientComponent(new URL('./deletion/PermanentDeleteImpact.vue', import.meta.url), {
       vue: VueRuntime,
@@ -841,6 +849,27 @@ describe('delete dialog', () => {
     await click(button(root, 'Try again'))
     expect(content(root)).toContain('This cannot be undone.')
     expect(confirmButton(root).props.disabled).toBe(false)
+  })
+
+  it('keeps the node sentence of a refused check and links a table bucket to its Tables', async () => {
+    getDeleteImpact.mockRejectedValueOnce(
+      new ApiError(409, 'a live namespace blocks deletion; drop its tables and the namespace first', 'table_bucket'),
+    )
+    const { root, closes } = await open({ kind: 'bucket', bucket: 'lake', nodeId: 'n2', option: 'delete-permanently' })
+    expect(content(root)).toContain('a live namespace blocks deletion; drop its tables and the namespace first')
+    expect(confirmButton(root).props.disabled).toBe(true)
+    const link = element(root, (node) => node.tag === 'a')
+    expect(content(link)).toContain('Open Tables')
+    expect(JSON.parse(String(link.props['data-to']))).toEqual({ name: 'bucket', params: { bucketId: 'lake' }, query: { node: 'n2' } })
+    await click(link)
+    expect(closes).toHaveLength(1)
+  })
+
+  it('keeps the node sentence of another refused check without a Tables link', async () => {
+    getDeleteImpact.mockRejectedValueOnce(new ApiError(403, 'You may not read this bucket.'))
+    const { root } = await open({ kind: 'folder', bucket: 'reef', nodeId: null, key: 'raw/', option: 'delete-permanently' })
+    expect(content(root)).toContain('You may not read this bucket.')
+    expect(nodes(root).some((node) => node.tag === 'a')).toBe(false)
   })
 
   it('drops the storage warning when another outcome is chosen and ignores its late answer', async () => {
