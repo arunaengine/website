@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -9,7 +9,7 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import Spinner from '@/components/ui/Spinner.vue'
+import Pagination from '@/components/ui/Pagination.vue'
 import { Bell, Check, Eye, ListChecks } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useNotifications } from '@/composables/useNotifications'
@@ -17,7 +17,10 @@ import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { describeNotification, type NotificationDisplayContext } from '@/lib/notifications'
 import type { ApiNotification } from '@/lib/api'
+import { formatCount } from '@/lib/formatCount'
 import { relativeTime } from '@/lib/utils'
+
+const PAGE_SIZE = 10
 
 const router = useRouter()
 const { myGroups, discoverableGroups } = useAruna()
@@ -50,11 +53,32 @@ const ctx: NotificationDisplayContext = {
 }
 
 const rows = computed(() => items.value.map((n) => ({ n, display: describeNotification(n, ctx) })))
+
+// Pages of the rows read so far; a page past them reads the next cursor page first.
+const page = ref(1)
+const pageCount = computed(() => Math.max(1, Math.ceil(items.value.length / PAGE_SIZE)))
+const pageRows = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+const hasNext = computed(() => page.value < pageCount.value || Boolean(nextCursor.value))
+const range = computed(() => {
+  const first = (page.value - 1) * PAGE_SIZE + 1
+  const last = Math.min(page.value * PAGE_SIZE, items.value.length)
+  return `${formatCount(first)}-${formatCount(last)} of ${nextCursor.value ? 'an unknown number' : formatCount(items.value.length)}`
+})
+// A reload holds only the first cursor page, so a later page may be gone.
+watch(pageCount, (count) => {
+  if (page.value > count) page.value = count
+})
+
+async function turn(next: number) {
+  if (next > pageCount.value) await loadMore()
+  if (next <= pageCount.value) page.value = next
+}
 const hasUnread = computed(() => unreadCount.value > 0 || items.value.some((n) => !n.read))
 
 function onOpenChange(value: boolean) {
   open.value = value
   if (value) {
+    page.value = 1
     void loadNotifications()
     void fetchUnread()
   }
@@ -77,12 +101,6 @@ function markOnly(event: Event, n: ApiNotification) {
   event.preventDefault()
   event.stopPropagation()
   void markRead([n.id])
-}
-
-function onLoadMore(event: Event) {
-  // preventDefault on radix select keeps the menu open.
-  event.preventDefault()
-  void loadMore()
 }
 </script>
 
@@ -137,7 +155,7 @@ function onLoadMore(event: Event) {
         <!-- rows -->
         <template v-else>
           <DropdownMenuItem
-            v-for="{ n, display } in rows"
+            v-for="{ n, display } in pageRows"
             :key="n.id"
             class="group items-start gap-3 border-b border-border/60 px-3 py-2.5 last:border-0"
             @select="openNotification(n)"
@@ -175,14 +193,13 @@ function onLoadMore(event: Event) {
               <Check class="h-3.5 w-3.5" />
             </button>
           </DropdownMenuItem>
-          <DropdownMenuItem
-            v-if="nextCursor"
-            class="justify-center py-2 text-xs text-muted-foreground"
-            @select="onLoadMore"
+          <div
+            v-if="items.length > PAGE_SIZE || nextCursor"
+            class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground"
           >
-            <Spinner v-if="loadingMore" label="Loading more notifications…" />
-            <span v-else>Load more</span>
-          </DropdownMenuItem>
+            <span class="tabular-nums">{{ range }}</span>
+            <Pagination :page="page" :page-count="pageCount" :has-next="hasNext" :disabled="loadingMore" @update:page="turn" />
+          </div>
         </template>
       </div>
       <div v-if="watchesAvailable && shown('watches')" class="border-t border-border">

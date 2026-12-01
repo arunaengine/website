@@ -37,7 +37,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/compute/RemoteObjectPicker.vue': 1,
     'src/components/compute/TasksPanel.vue': 1,
     'src/components/compute/run/PlacementCard.vue': 1,
-    'src/components/dashboard/NotificationBell.vue': 1,
     'src/components/data/FileDetailsDialog.vue': 1,
     'src/components/data/MetadataSearch.vue': 2,
     'src/components/data/ObjectBrowserPanel.vue': 2,
