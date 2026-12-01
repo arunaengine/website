@@ -61,6 +61,18 @@ describe('status to view', () => {
     expect(keyHolder(view, 'zz')).toBe(NODE_B)
   })
 
+  it('orders keys by their UTF-8 bytes, where U+1F600 sorts after U+FF21', () => {
+    const view = fromStatus(status({
+      ranges: [
+        { range_id: 'r1', lower: '', upper: '\uFF21', coordinator: 'm1', epoch: 1, replicas: [], degraded: false },
+        { range_id: 'r2', lower: '\uFF21', coordinator: 'm2', epoch: 1, replicas: [], degraded: false },
+      ],
+    }))
+
+    expect(keyHolder(view, '\u{1F600}')).toBe(NODE_B)
+    expect(keyHolder(view, '\uFF20')).toBe(NODE_A)
+  })
+
   it('reads a degraded range as degraded when the time of the last contact is unknown', () => {
     const view = fromStatus(status({
       ranges: [{ range_id: 'r1', lower: '', coordinator: 'm1', epoch: 1, replicas: [], degraded: true }],
@@ -136,6 +148,8 @@ describe('create request', () => {
     expect(placementProblem(placement('sharding-replicas', [member('a'), member('b', 'stream')]))).toBe('A copy of each range needs two nodes that keep copies.')
     expect(placementProblem(placement('sharding', [member('a'), member('b')], { keys: 'm\nb' }))).toBe('Split keys must be in order, one per line.')
     expect(placementProblem(placement('sharding', [member('a'), member('b')], { keys: 'b\nm' }))).toBeNull()
+    expect(placementProblem(placement('sharding', [member('a'), member('b')], { keys: '\uFF21\n\u{1F600}' }))).toBeNull()
+    expect(placementProblem(placement('sharding', [member('a'), member('b')], { keys: '\u{1F600}\n\uFF21' }))).toBe('Split keys must be in order, one per line.')
     expect(placementProblem(placement('mirror', [member('a'), member('b')], { splitObjects: '12x' }))).toContain('objects')
   })
 })

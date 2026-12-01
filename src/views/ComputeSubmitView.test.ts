@@ -815,6 +815,38 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('reads a pick of my buckets on its own node though the result node has a bucket of the same name', async () => {
+    const version = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new')
+    await fillValidRun(mounted.root)
+    const dialog = element(mounted.root, (node) => 'mount-default' in node.props || 'mountDefault' in node.props)
+    ;(dialog.props.onAdd as (entry: Tes.TesDataRefEntry) => void)({ kind: 'file', url: 's3://refs/k12.fna', path: '/work/in/k12.fna', name: 'k12.fna', nodeId: 'node-id' })
+    await flush()
+    searchBuckets.mockImplementation(async (q: string) => ({
+      hits: q === 'refs'
+        ? [{ bucket: q, node_id: 'node-id', group_id: 'group-id' }, { bucket: q, node_id: 'node-b', group_id: 'group-id' }]
+        : [{ bucket: q, node_id: 'node-b', group_id: 'group-id' }],
+      nodes_failed: 0,
+      next_cursor: null,
+    }))
+    listBucketObjects.mockClear()
+    listBucketObjects.mockResolvedValueOnce({ objects: [{ key: 'k12.fna', version_id: version }], next_cursor: null })
+    createTask.mockClear()
+
+    await click(runButton(mounted.root))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect(listBucketObjects).toHaveBeenCalledWith('refs', expect.objectContaining({ prefix: 'k12.fna' }), null)
+    const [submitted, base] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask, string]
+    expect(base).toBe('https://node-b.example.org/api/v1')
+    expect(submitted.inputs?.find((entry) => entry.path === '/work/in/k12.fna')?.url)
+      .toBe(ContentIdentity.versionObjectId('realm', 'node-id', 'refs', 'k12.fna', version))
+    searchBuckets.mockReset()
+    searchBuckets.mockImplementation(async (q: string) => ({ hits: [{ bucket: q || 'results', node_id: 'node-id', group_id: 'group-id' }], nodes_failed: 0, next_cursor: null }))
+    mounted.app.unmount()
+  })
+
   it('pins an input of a distributed bucket on the node that holds its range', async () => {
     const version = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
     searchBuckets.mockImplementation(async (q: string) => ({

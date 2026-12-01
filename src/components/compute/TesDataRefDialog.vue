@@ -26,6 +26,7 @@ import { errorMessage } from '@/lib/utils'
 import { ApiError, type BucketSearchHit } from '@/lib/api'
 import { fromStatus, keyHolder } from '@/lib/distribution'
 import {
+  listedVersions,
   normalizeContainerDir,
   pickedEntries,
   validContainerDir,
@@ -54,7 +55,7 @@ const emit = defineEmits<{
 
 const s3 = useS3()
 const { currentUser, myGroups, getBucketDistribution, listBucketObjects, nodeInfo, searchBuckets, sessionEpoch } = useAruna()
-const { isLocalNode, isTarget } = useRealmNodes()
+const { isLocalNode, isTarget, localNodeId } = useRealmNodes()
 const credentialDialogOpen = ref(false)
 
 // Inputs come from a bucket of this group on this node, a database, or any other bucket the user
@@ -110,7 +111,8 @@ const mountDir = ref(props.mountDefault)
 const mountDirValid = computed(() => Boolean(props.destination) || validContainerDir(mountDir.value))
 const mountDirNormalized = computed(() => props.destination ?? normalizeContainerDir(mountDir.value))
 
-type Selection = { bucket: string; objects: ObjectEntry[]; folders: FolderEntry[] }
+/** `nodeId` is the node the browser listed; null is the connected node. */
+type Selection = { bucket: string; objects: ObjectEntry[]; folders: FolderEntry[]; nodeId?: string | null }
 const pendingSelection = ref<Selection | null>(null)
 
 // Directly selected objects that also sit under a selected folder ride along
@@ -143,6 +145,8 @@ async function addSelection(selection: Selection) {
   folderError.value = null
   try {
     const mount = mountDirNormalized.value
+    // The run reads each pick on this node, though another node has a bucket of the same name.
+    const nodeId = selection.nodeId ?? localNodeId.value ?? undefined
     const entries: TesDataRefEntry[] = []
     for (const object of selection.objects) {
       if (coveredByFolder(object.key, selection.folders)) continue
@@ -151,11 +155,12 @@ async function addSelection(selection: Selection) {
         url: `s3://${selection.bucket}/${object.key}`,
         path: `${mount}${object.name}`,
         name: object.name,
+        nodeId,
       })
     }
     // A folder is one DIRECTORY input; the node pins every file below it when it accepts the run.
     for (const folder of selection.folders) {
-      entries.push({ kind: 'folder', bucket: selection.bucket, prefix: folder.prefix, name: folder.name, basePath: `${mount}${folder.name}/`, files: [], directory: true })
+      entries.push({ kind: 'folder', bucket: selection.bucket, prefix: folder.prefix, name: folder.name, basePath: `${mount}${folder.name}/`, files: [], directory: true, nodeId })
     }
     if (!entries.length) {
       folderError.value = 'The selection contains no files.'
@@ -172,14 +177,10 @@ async function addSelection(selection: Selection) {
 
 // Every file below a folder of another node, with its version, read page by page.
 async function folderFiles(bucket: string, nodeId: string | null, prefix: string) {
-  const files: { key: string; versionId: string }[] = []
-  let cursor: string | undefined
-  do {
-    const page = await listBucketObjects(bucket, { prefix, cursor, limit: 1000 }, nodeId)
-    files.push(...page.objects.map((item) => ({ key: item.key, versionId: item.version_id })))
-    cursor = page.next_cursor ?? undefined
-  } while (cursor)
-  return files
+  const listed = await listedVersions((cursor) => listBucketObjects(bucket, { prefix, cursor, limit: 1000 }, nodeId))
+  // A copy that lags may miss recent files, so the folder is not taken as complete.
+  if (listed.stale) throw new Error(`Part of ${bucket}/${prefix} is listed from a copy that may miss recent files. Try again later, or pick its files.`)
+  return listed.files
 }
 
 // Each remote pick has its number; closing or reopening the picker or a newer pick ends an older one.

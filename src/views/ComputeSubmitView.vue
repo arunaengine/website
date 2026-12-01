@@ -35,7 +35,7 @@ import { provideRunFormBridge } from '@/composables/useAssistantRunForm'
 import { createRunFormBridge } from '@/lib/runFormBridge'
 import { defaultPlacement, isNativeBlocked, tesFormToExecutionRequest } from '@/lib/nativeSubmit'
 import { submitJob } from '@/lib/jobs'
-import { TES_GROUP_TAG, nativeInput, parseS3Url, runRoute, taskBuckets, type TesInput, type TesTask } from '@/lib/tes'
+import { TES_GROUP_TAG, inputNodes, listedVersions, nativeInput, parseS3Url, runRoute, taskBuckets, type TesInput, type TesTask } from '@/lib/tes'
 import { versionObjectId } from '@/lib/contentIdentity'
 import { fromStatus, keyHolder, type DistributedBucket } from '@/lib/distribution'
 import { errorMessage } from '@/lib/utils'
@@ -73,6 +73,7 @@ const store = useCustomRun({
 const {
   groupId,
   task,
+  inputs,
   hasScript,
   language,
   reuseSelectedScript,
@@ -193,35 +194,24 @@ async function bucketHolders(name: string, groupId?: string): Promise<{ nodes: s
 }
 
 /** Every current version below a key prefix on one node; `stale` when a lagging copy answered. */
-async function listedVersions(bucket: string, prefix: string, nodeId: string) {
-  const files: { key: string; versionId: string }[] = []
-  let stale = false
-  let cursor: string | undefined
-  do {
-    const page = await listBucketObjects(bucket, { prefix, cursor, limit: 1000 }, isLocalNode(nodeId) ? null : nodeId)
-    files.push(...page.objects.map((item) => ({ key: item.key, versionId: item.version_id })))
-    if (page.stale_ranges?.length) stale = true
-    cursor = page.next_cursor ?? undefined
-  } while (cursor)
-  return { files, stale }
-}
+const versionsOn = (bucket: string, prefix: string, nodeId: string) =>
+  listedVersions((cursor) => listBucketObjects(bucket, { prefix, cursor, limit: 1000 }, isLocalNode(nodeId) ? null : nodeId))
 
 /** An input of another node, named by the exact versions it reads there; a folder becomes its files. */
-async function pinInput(input: TesInput, holders: ReadonlyMap<string, readonly string[]>, realmId: string, sets: readonly DistributedBucket[] = []): Promise<TesInput[]> {
+async function pinInput(input: TesInput, node: string | undefined, realmId: string, sets: readonly DistributedBucket[] = []): Promise<TesInput[]> {
   const { bucket, key } = parseS3Url(input.url ?? '')!
-  const node = [...(holders.get(bucket) ?? [])].sort()[0]
   if (!node) throw new Error(`No node holds bucket ${bucket}, so the run was not started.`)
   // A key of a distributed bucket is pinned on the node that holds its range, within the chosen node's set.
   const ranges = sets.find((set) => set.members.some((member) => member.nodeId === node))
   const holder = (file: { key: string }) => (ranges && keyHolder(ranges, file.key)) || node
   const pinned = (file: { key: string; versionId: string }) => versionObjectId(realmId, holder(file), bucket, file.key, file.versionId)
   if (input.type !== 'DIRECTORY' && !key.endsWith('/')) {
-    const file = (await listedVersions(bucket, key, node)).files.find((entry) => entry.key === key)
+    const file = (await versionsOn(bucket, key, node)).files.find((entry) => entry.key === key)
     if (!file) throw new Error(`${bucket}/${key} was not found on ${displayName(node)}, so the run was not started.`)
     return [{ ...input, url: pinned(file) }]
   }
   const prefix = key.endsWith('/') ? key : `${key}/`
-  const listed = await listedVersions(bucket, prefix, node)
+  const listed = await versionsOn(bucket, prefix, node)
   const stale = listed.stale
   // A key ending in a slash marks a folder and holds no file.
   const files = listed.files.filter((file) => !file.key.endsWith('/'))
@@ -259,7 +249,7 @@ function pinUploads(draft: TesTask, target: UploadTarget, uploads: Array<{ key: 
 }
 
 /** The run as the receiving node reads it, and that node's API; undefined keeps the connected node. */
-async function routeRun(draft: TesTask): Promise<{ draft: TesTask; base: string | undefined }> {
+async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): Promise<{ draft: TesTask; base: string | undefined }> {
   const { inputs, outputs } = taskBuckets(draft)
   const names = [...new Set([...inputs, ...outputs])]
   // Results are written to a bucket of the run's own group.
@@ -276,12 +266,22 @@ async function routeRun(draft: TesTask): Promise<{ draft: TesTask; base: string 
   const partial = outputs.find((name) => found.get(name)!.partial)
   if (!route && partial) throw unavailable(partial)
   if (!route) throw new Error('No node holds every result bucket of this run, so it was not started. Choose result buckets on one node.')
-  if (route.pin.length) {
+  // A pick is read on the node it was listed on, though the receiving node has a bucket of the same name.
+  const receiving = route.node ?? localNodeId.value
+  const source = (input: TesInput) => (input.url ? sources.get(input.url) : undefined)
+  const bucketOf = (input: TesInput) => (input.url?.startsWith('s3://') ? parseS3Url(input.url)?.bucket : undefined)
+  const pinned = (input: TesInput) => {
+    const bucket = bucketOf(input)
+    const node = source(input)
+    return Boolean(bucket) && (node ? node !== receiving : route.pin.includes(bucket!))
+  }
+  if ((draft.inputs ?? []).some(pinned)) {
     const realmId = nodeInfo.value?.node.realm_id
     if (!realmId) throw new Error('The realm of this node is not known yet, so the run was not started. Try again.')
     const read = (input: TesInput) => {
-      const bucket = parseS3Url(input.url ?? '')?.bucket
-      return bucket && input.url?.startsWith('s3://') && route.pin.includes(bucket) ? pinInput(input, holders, realmId, found.get(bucket)?.ranges) : Promise.resolve([input])
+      const bucket = bucketOf(input)
+      if (!bucket || !pinned(input)) return Promise.resolve([input])
+      return pinInput(input, source(input) ?? [...(holders.get(bucket) ?? [])].sort()[0], realmId, found.get(bucket)?.ranges)
     }
     draft = { ...draft, inputs: (await Promise.all((draft.inputs ?? []).map(read))).flat() }
   }
@@ -307,6 +307,7 @@ async function run() {
   }
   try {
     let draft = task.value
+    const sources = inputNodes(inputs.value)
     // The draft names these keys; an edit while the upload runs must not change what is pinned.
     // A staging bucket on another node gets the files through that node's own session.
     const remote = stagingNode.value
@@ -349,7 +350,7 @@ async function run() {
       scriptUpload && { key: target.scriptKey, versionId: scriptUpload.versionId },
       dependencyUpload && { key: target.dependencyKey, versionId: dependencyUpload.versionId },
     ])
-    const routed = await routeRun(draft)
+    const routed = await routeRun(draft, sources)
     fence()
     submission.sent = true
     const created = await createTask(routed.draft, routed.base)

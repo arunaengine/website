@@ -38,7 +38,13 @@ const component = compileClientComponent(new URL('./TesDataRefDialog.vue', impor
   '@/components/ui/OptionToggle.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs }) => () => h('div', { ...attrs, role: 'radiogroup' }) })),
   '@/components/data/ObjectBrowserPanel.vue': moduleDefault(defineComponent({
     props: { bucket: String, groupId: String },
-    setup: (props) => () => h('section', `browser ${props.bucket ?? 'any'} ${props.groupId ?? ''}`),
+    emits: ['add'],
+    setup: (props, { emit }) => () => h('section', [
+      `browser ${props.bucket ?? 'any'} ${props.groupId ?? ''}`,
+      h('button', {
+        onClick: () => emit('add', { bucket: 'refs', objects: [{ key: 'k12.fna', name: 'k12.fna' }], folders: [{ prefix: 'db/', name: 'db' }], nodeId: null }),
+      }, 'Add from browser'),
+    ]),
   })),
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(Empty),
   '@/components/data/BucketSearchBox.vue': moduleDefault(Empty),
@@ -71,7 +77,7 @@ const component = compileClientComponent(new URL('./TesDataRefDialog.vue', impor
   })),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', `node ${props.nodeId}`) })),
   '@/composables/useGroupSelection': { activeGroupId: ref('') },
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'n1', isTarget: (id: string) => id !== 'device-1' }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'n1', isTarget: (id: string) => id !== 'device-1', localNodeId: ref('n1') }) },
   '@/lib/utils': { errorMessage: (cause: unknown) => String(cause) },
   '@/lib/tes': Tes,
   '@/lib/api': { ApiError },
@@ -97,6 +103,21 @@ describe('TES input picker my buckets', () => {
     expect(content(root)).toContain('pick far n2')
     currentUser.value = null
     myGroups.value = []
+  })
+})
+
+describe('TES input picker my buckets node', () => {
+  it('names the node the browser listed on every pick, so the run reads it there', async () => {
+    const added: unknown[] = []
+    const { root } = await mountApp(component, { props: { open: true, mode: 'input', onAdd: (entry: unknown) => added.push(entry) } })
+    await flush()
+
+    await click(button(root, 'Add from browser'))
+    await flush()
+    expect(added).toEqual([
+      { kind: 'file', url: 's3://refs/k12.fna', path: '/inputs/k12.fna', name: 'k12.fna', nodeId: 'n1' },
+      { kind: 'folder', bucket: 'refs', prefix: 'db/', name: 'db', basePath: '/inputs/db/', files: [], directory: true, nodeId: 'n1' },
+    ])
   })
 })
 
@@ -167,6 +188,44 @@ describe('TES input picker databases', () => {
       { kind: 'file', url: `arn:aruna:realm:n2:s3/far-db/db/x.tsv@${V1}`, path: '/inputs/x.tsv', name: 'x.tsv' },
       { kind: 'file', url: `arn:aruna:realm:n2:s3/far-db/db/6.0/y.tsv@${V2}`, path: '/inputs/6.0/y.tsv', name: '6.0/y.tsv' },
     ])
+  })
+
+  it('leaves folder markers of a folder on another node out of its files', async () => {
+    listBucketObjects.mockResolvedValueOnce({
+      bucket: 'far-db',
+      objects: [{ key: 'db/6.0/', version_id: V1 }, { key: 'db/6.0/sub/', version_id: V1 }, { key: 'db/6.0/sub/y.tsv', version_id: V2 }],
+      prefixes: [],
+    })
+    const added: unknown[] = []
+    const { root } = await mountApp(component, { props: { open: true, mode: 'input', onAdd: (entry: unknown) => added.push(entry) } })
+    ;(element(root, (node) => node.props.role === 'radiogroup').props['onUpdate:modelValue'] as (value: string) => void)('databases')
+    await flush()
+
+    await click(button(root, 'Far database'))
+    await click(button(root, 'pick far-db n2'))
+    await flush()
+    expect(added).toEqual([
+      { kind: 'file', url: `arn:aruna:realm:n2:s3/far-db/db/x.tsv@${V1}`, path: '/inputs/x.tsv', name: 'x.tsv' },
+      { kind: 'file', url: `arn:aruna:realm:n2:s3/far-db/db/6.0/sub/y.tsv@${V2}`, path: '/inputs/6.0/sub/y.tsv', name: '6.0/sub/y.tsv' },
+    ])
+  })
+
+  it('refuses a folder of another node when a later page comes from a lagging copy', async () => {
+    listBucketObjects.mockClear()
+    listBucketObjects
+      .mockResolvedValueOnce({ bucket: 'far-db', objects: [{ key: 'db/6.0/a.tsv', version_id: V1 }], prefixes: [], next_cursor: 'page-2' } as never)
+      .mockResolvedValueOnce({ bucket: 'far-db', objects: [{ key: 'db/6.0/b.tsv', version_id: V2 }], prefixes: [], stale_ranges: ['db/6.0/'] } as never)
+    const added: unknown[] = []
+    const { root } = await mountApp(component, { props: { open: true, mode: 'input', onAdd: (entry: unknown) => added.push(entry) } })
+    ;(element(root, (node) => node.props.role === 'radiogroup').props['onUpdate:modelValue'] as (value: string) => void)('databases')
+    await flush()
+
+    await click(button(root, 'Far database'))
+    await click(button(root, 'pick far-db n2'))
+    await flush()
+    expect(listBucketObjects).toHaveBeenLastCalledWith('far-db', { prefix: 'db/6.0/', cursor: 'page-2', limit: 1000 }, 'n2')
+    expect(added).toEqual([])
+    expect(content(root)).toContain('listed from a copy that may miss recent files')
   })
 
   it('pins each pick of a distributed bucket on the node that holds its range', async () => {
@@ -241,7 +300,7 @@ describe('TES input picker databases', () => {
     await click(button(root, 'Local database'))
     await click(button(root, 'pick spire n1'))
     await flush()
-    expect(added[1]).toEqual({ kind: 'folder', bucket: 'spire', prefix: 'db/6.0/', name: '6.0', basePath: '/inputs/6.0/', files: [], directory: true })
+    expect(added[1]).toEqual({ kind: 'folder', bucket: 'spire', prefix: 'db/6.0/', name: '6.0', basePath: '/inputs/6.0/', files: [], directory: true, nodeId: 'n1' })
   })
 
   it('offers databases without an S3 session, which only my buckets need', async () => {

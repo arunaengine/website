@@ -452,7 +452,7 @@ export function normalizeContainerDir(path: string): string {
 // editors render a summary row. The facade accepts type FILE inputs only, so
 // folders MUST be expanded to per-file inputs at task assembly.
 export type TesDataRefEntry =
-  | { kind: 'file'; url: string; path: string; name: string }
+  | { kind: 'file'; url: string; path: string; name: string; /** The node an `s3://` pick was listed on. */ nodeId?: string }
   | {
       kind: 'folder'
       bucket: string
@@ -463,6 +463,8 @@ export type TesDataRefEntry =
       files: Array<{ key: string; /** Path relative to the folder prefix (may contain '/'). */ name: string }>
       /** One DIRECTORY input: the node pins every file below the prefix when it accepts the run. */
       directory?: boolean
+      /** The node the folder was listed on. */
+      nodeId?: string
     }
 
 /** Where picks come from: the realm, the node that listed them, the bucket and whether it is this node. */
@@ -487,18 +489,51 @@ export function pickedEntries(
   mount: string,
 ): TesDataRefEntry[] {
   const pinned = (key: string, versionId: string) => versionObjectId(place.realmId, place.holder?.(key) ?? place.nodeId, place.bucket, key, versionId)
-  const entries: TesDataRefEntry[] = files.map((file) => ({ kind: 'file', url: pinned(file.key, file.versionId), path: `${mount}${file.name}`, name: file.name }))
+  // A key ending in a slash marks a folder and holds no file.
+  const entries: TesDataRefEntry[] = files.filter((file) => !file.key.endsWith('/'))
+    .map((file) => ({ kind: 'file', url: pinned(file.key, file.versionId), path: `${mount}${file.name}`, name: file.name }))
   for (const folder of folders) {
     if (place.local) {
-      entries.push({ kind: 'folder', bucket: place.bucket, prefix: folder.prefix, name: folder.name, basePath: `${mount}${folder.name}/`, files: [], directory: true })
+      entries.push({ kind: 'folder', bucket: place.bucket, prefix: folder.prefix, name: folder.name, basePath: `${mount}${folder.name}/`, files: [], directory: true, nodeId: place.nodeId })
       continue
     }
-    for (const file of folder.files ?? []) {
+    for (const file of (folder.files ?? []).filter((entry) => !entry.key.endsWith('/'))) {
       const relative = file.key.slice(folder.prefix.length)
       entries.push({ kind: 'file', url: pinned(file.key, file.versionId), path: `${mount}${folder.name}/${relative}`, name: `${folder.name}/${relative}` })
     }
   }
   return entries
+}
+
+/** One page of a REST object listing, as `listBucketObjects` answers it. */
+interface ListedPage {
+  objects: ReadonlyArray<{ key: string; version_id: string }>
+  next_cursor?: string | null
+  stale_ranges?: readonly unknown[]
+}
+
+/** Every current version a listing reads page by page; `stale` when any page came from a lagging copy. */
+export async function listedVersions(list: (cursor: string | undefined) => Promise<ListedPage>) {
+  const files: { key: string; versionId: string }[] = []
+  let stale = false
+  let cursor: string | undefined
+  do {
+    const page = await list(cursor)
+    files.push(...page.objects.map((item) => ({ key: item.key, versionId: item.version_id })))
+    if (page.stale_ranges?.length) stale = true
+    cursor = page.next_cursor ?? undefined
+  } while (cursor)
+  return { files, stale }
+}
+
+/** The node each picked `s3://` input was listed on, by the url of its TES input. */
+export function inputNodes(entries: readonly TesDataRefEntry[]): Map<string, string> {
+  const nodes = new Map<string, string>()
+  for (const entry of entries) {
+    if (!entry.nodeId) continue
+    for (const input of expandDataRefEntry(entry)) if (input.url?.startsWith('s3://')) nodes.set(input.url, entry.nodeId)
+  }
+  return nodes
 }
 
 /** Where a run's capture goes below a folder: `<prefix>results/<run>/<path>`. */

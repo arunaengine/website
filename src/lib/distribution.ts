@@ -374,9 +374,19 @@ export function degradedRanges(bucket: DistributedBucket): DistributedRange[] {
   return bucket.ranges.filter(isDegraded)
 }
 
+const encoder = new TextEncoder()
+
+/** Orders keys by their UTF-8 bytes as Aruna does; JS compares UTF-16 units, which differ above U+FFFF. */
+function compareKeys(left: string, right: string): number {
+  const a = encoder.encode(left)
+  const b = encoder.encode(right)
+  for (let index = 0; index < Math.min(a.length, b.length); index++) if (a[index] !== b[index]) return a[index] - b[index]
+  return a.length - b.length
+}
+
 /** The node that coordinates the range of a key: it holds the key, so a run reads it there. */
 export function keyHolder(bucket: Pick<DistributedBucket, 'ranges'>, key: string): string | undefined {
-  return bucket.ranges.find((range) => range.lower <= key && (!range.upper || key < range.upper))?.coordinator
+  return bucket.ranges.find((range) => compareKeys(range.lower, key) <= 0 && (!range.upper || compareKeys(key, range.upper) < 0))?.coordinator
 }
 
 /** Role paths like data/node-1/bakrep/** by bucket: the nodes each one names. */
@@ -568,7 +578,7 @@ export function placementProblem(placement: Placement): string | null {
   if (placement.preset === 'sharding-replicas' && copies.length < 2) return 'A copy of each range needs two nodes that keep copies.'
   const keys = splitKeys(placement.settings)
   if (keys.length + 1 > MAX_RANGES) return `At most ${MAX_RANGES} ranges.`
-  if (keys.some((key, index) => index > 0 && key <= keys[index - 1])) return 'Split keys must be in order, one per line.'
+  if (keys.some((key, index) => index > 0 && compareKeys(key, keys[index - 1]) <= 0)) return 'Split keys must be in order, one per line.'
   return null
 }
 
