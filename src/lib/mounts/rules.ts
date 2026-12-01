@@ -58,9 +58,12 @@ export interface BucketFacts {
   nodeName: string
 }
 
-/** Why no file server can serve the bucket, or null when one can. */
-export function blocker(bucket: BucketFacts): string | null {
-  if (bucket.distributed) return `${bucket.name} is spread over several nodes. SMB and NFS serve only a bucket kept on one node.`
+/**
+ * Why no way of mounting serves the bucket, or null when one can. `cloudFiles` says whether aruna-cli
+ * with Cloud Files is open here (Windows); it reads S3, so it also mounts a bucket spread over nodes.
+ */
+export function blocker(bucket: BucketFacts, cloudFiles = false): string | null {
+  if (bucket.distributed && !cloudFiles) return `${bucket.name} is spread over several nodes. SMB and NFS serve only a bucket kept on one node. Only aruna-cli with Cloud Files on Windows mounts it.`
   if (bucket.locked) return `${bucket.name} is locked by the vault. The file server cannot read its files until a key holder unlocks it.`
   if (!bucket.reachable) return `${bucket.nodeName} publishes no address, so the portal cannot name its file server.`
   return null

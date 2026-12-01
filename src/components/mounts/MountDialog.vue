@@ -106,8 +106,13 @@ const groupWrites = computed(() => Boolean(group.value && writesInGroup(group.va
 const bucketAdmin = computed(() => Boolean(group.value && ownRolesWrite(group.value.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.value.group_id}/admin/**`)))
 // The node that holds the bucket says whether it is spread over several nodes; the page may not know yet.
 const spread = ref(false)
+const spreadBucket = computed(() => Boolean(target.value?.distributed || spread.value))
+const facts = computed(() =>
+  target.value ? { name: target.value.bucket, distributed: spreadBucket.value, locked: target.value.locked, reachable: Boolean(node.value), nodeName: nodeName.value } : null,
+)
+// Only SMB and NFS need a bucket kept on one node; Cloud Files on Windows mounts a spread one too.
 const why = computed(() =>
-  target.value ? blocker({ name: target.value.bucket, distributed: target.value.distributed || spread.value, locked: target.value.locked, reachable: Boolean(node.value), nodeName: nodeName.value }) : null,
+  facts.value ? blocker(facts.value, system.value === 'windows' && Boolean(cliApi.value && node.value?.nodeId)) : null,
 )
 const server = computed(() => (node.value ? serverName(node.value.client.baseUrl ?? '', window.location.origin) : ''))
 
@@ -122,7 +127,7 @@ const tunnel = ref<'checking' | 'on' | 'off' | 'failed' | null>(null)
 const method = ref<'tunnel' | 'direct'>('tunnel')
 const cliApi = computed(() => (node.value ? tunnelAddress(node.value.client.baseUrl ?? '', window.location.origin) : null))
 const tunnelShown = computed(() => Boolean(cliApi.value && node.value?.nodeId) && (tunnel.value === 'on' || system.value === 'windows'))
-const viaTunnel = computed(() => tunnelShown.value && method.value === 'tunnel')
+const viaTunnel = computed(() => tunnelShown.value && (method.value === 'tunnel' || spreadBucket.value))
 const methods = computed(() => [{ value: 'tunnel', label: 'aruna-cli over HTTPS' }, { value: 'direct', label: way.value === 'smb' ? 'Direct SMB' : 'Direct NFS' }])
 
 // The keys and computers of the bucket's node, read for each opening and bucket.
@@ -133,7 +138,7 @@ const loadError = ref<string | null>(null)
 const keyError = ref<string | null>(null)
 const hostError = ref<string | null>(null)
 // Whether the bucket is kept on this node alone; the automatic mount waits for the answer.
-const distribution = ref<'pending' | 'single' | 'failed'>('pending')
+const distribution = ref<'pending' | 'single' | 'spread' | 'failed'>('pending')
 // One read per opening, account, node address, bucket, folder and group; a newer one aborts it.
 let reads = 0
 let controller: AbortController | null = null
@@ -151,7 +156,8 @@ async function load(): Promise<void> {
   distribution.value = 'pending'
   tunnel.value = null
   const at = node.value
-  if (!props.open || !target.value || why.value || !at) return
+  // A spread bucket still reads on: Cloud Files may serve it once Windows is chosen.
+  if (!props.open || !target.value || !facts.value || blocker(facts.value, true) || !at) return
   const ours = new AbortController()
   controller = ours
   const signal = ours.signal
@@ -165,7 +171,11 @@ async function load(): Promise<void> {
       (cause: unknown) => (cause instanceof ApiError && cause.status === 404 ? false : Promise.reject(cause)),
     )
     if (!current(mine, epoch, signal)) return
-    if (distributed) return void (spread.value = true)
+    if (distributed) {
+      spread.value = true
+      distribution.value = 'spread'
+      return
+    }
     distribution.value = 'single'
   } catch (cause) {
     if (!current(mine, epoch, signal)) return
@@ -244,9 +254,9 @@ const keysOffered = computed(() => Boolean(shown('s3-keys') && createKey.value &
 const tunnelSettled = computed(() => distribution.value === 'single'
   && (tunnel.value !== 'on' || (['ready', 'failed', 'absent'].includes(keysLoad.value) && (keys.value !== null || keyError.value !== null))))
 // Cloud Files on Windows waits only for the bucket; SMB joins it once its own facts are read.
-const cloudReady = computed(() => system.value === 'windows' && distribution.value === 'single')
+const cloudReady = computed(() => system.value === 'windows' && (distribution.value === 'single' || distribution.value === 'spread'))
 const stepsReady = computed(() => tunnelSettled.value || cloudReady.value)
-const smbPending = computed(() => tunnel.value === 'checking' || (tunnel.value === 'on' && !tunnelSettled.value))
+const smbPending = computed(() => !spreadBucket.value && (tunnel.value === 'checking' || (tunnel.value === 'on' && !tunnelSettled.value)))
 const autoBlocked = computed(() =>
   target.value
     ? autoKeyBlock({ keys: keysFeature.value, legacy: keysLoad.value === 'absent', access: folderAccess.value, bucket: target.value.bucket, prefix: target.value.prefix, groupName: groupName.value, nodeName: nodeName.value })
@@ -444,13 +454,13 @@ const userId = computed(() => currentUser.value?.id ?? '')
             <span class="font-mono text-foreground">{{ target.bucket }}{{ target.prefix ? `/${target.prefix.replace(/^\/+|\/+$/g, '')}` : '' }}</span><template v-if="!why">,
             served by {{ nodeName }}, the node that holds the bucket.</template>
           </p>
-          <Notice v-if="why" tone="warning">{{ why }} Nothing here would work for it.</Notice>
+          <div v-if="!why || spreadBucket" class="space-y-1.5">
+            <p id="mount-place" class="text-xs font-medium text-foreground">Where you work</p>
+            <OptionToggle v-model="place" :options="PLACES.map((entry) => ({ ...entry }))" aria-label="Where you work" />
+          </div>
+          <Notice v-if="why" tone="warning">{{ why }}<template v-if="!spreadBucket || system === 'windows'"> Nothing here would work for it.</template></Notice>
 
           <template v-else>
-            <div class="space-y-1.5">
-              <p id="mount-place" class="text-xs font-medium text-foreground">Where you work</p>
-              <OptionToggle v-model="place" :options="PLACES.map((entry) => ({ ...entry }))" aria-label="Where you work" />
-            </div>
 
             <Notice v-if="loadError" tone="error">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -469,10 +479,10 @@ const userId = computed(() => currentUser.value?.id ?? '')
             <template v-if="way === 'smb' || way === 'nfs'">
               <div class="space-y-1">
                 <p class="text-xs font-medium text-foreground">Way to connect</p>
-                <OptionToggle v-if="tunnelShown" v-model="method" :options="methods" aria-label="Way to connect" />
-                <p v-else class="text-sm text-foreground">{{ way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
+                <OptionToggle v-if="tunnelShown && !spreadBucket" v-model="method" :options="methods" aria-label="Way to connect" />
+                <p v-else class="text-sm text-foreground">{{ viaTunnel ? 'aruna-cli over HTTPS' : way === 'smb' ? 'Direct SMB' : 'Direct NFS' }}</p>
                 <p class="text-xs text-muted-foreground">
-                  {{ viaTunnel ? (tunnel === 'on' ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : `From any network. Cloud Files reads through the HTTPS address of ${nodeName}.`) : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node. Whether ${nodeName} serves SMB directly is not checked here.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
+                  {{ viaTunnel ? (tunnel === 'on' && !spreadBucket ? `From any network. SMB runs through the HTTPS address of ${nodeName}.` : `From any network. Cloud Files reads through the HTTPS address of ${nodeName}.`) : way === 'smb' ? `Only inside the network of ${nodeName} or over its VPN. You sign in with an S3 key of this node. Whether ${nodeName} serves SMB directly is not checked here.` : `For servers and clusters inside the network of ${nodeName}. The computer is enrolled once.` }}
                 </p>
                 <p v-if="tunnel === 'checking'" class="text-xs text-muted-foreground">Asking {{ nodeName }} whether it takes aruna-cli over HTTPS…</p>
                 <div v-else-if="tunnel === 'failed'" class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -561,9 +571,9 @@ const userId = computed(() => currentUser.value?.id ?? '')
                   <p class="text-xs text-muted-foreground">{{ access.reason ?? 'The rights of the key decide what you can change.' }}</p>
                 </div>
                 <ol v-if="system === 'windows'" class="space-y-4">
-                  <MountStep :number="1" title="Connect the folder as drive Z:" where="Your Windows computer, in Command Prompt or PowerShell" needs="The secret of the key, saved when you created it">
+                  <MountStep :number="1" title="Connect the folder as a drive" where="Your Windows computer, in Command Prompt or PowerShell" needs="The secret of the key, saved when you created it">
                     <CommandBox :text="smb.connect" label="Copy the connect command" />
-                    <p class="text-xs text-muted-foreground">Windows then asks for the password. Paste the secret of the key.</p>
+                    <p class="text-xs text-muted-foreground">Windows then asks for the password. Paste the secret of the key. Windows names the drive letter it picked.</p>
                   </MountStep>
                   <MountStep :number="2" title="Or use File Explorer" where="The same computer">
                     <p class="text-xs text-muted-foreground">This PC, Map network drive, then this folder. The user name is {{ keyId }}, the password the secret of this key.</p>

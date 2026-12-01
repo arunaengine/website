@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enrollLines, hubVolume, mountFolder, nfsLines, notebookCell, smbLines, tunnelLines } from './commands'
+import { enrollLines, hubVolume, mountFolder, nfsLines, notebookCell, smbLines, TLS_SETUP, tunnelLines } from './commands'
 
 describe('mount lines', () => {
   it('mounts the export of a mount id with mutual TLS', () => {
@@ -12,7 +12,8 @@ describe('mount lines', () => {
 
   it('signs in to SMB with the key as user name and never carries a secret', () => {
     const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/')
-    expect(windows.connect).toBe('net use Z: \\\\node.example\\plant-raw\\reads /user:AK1 /persistent:no')
+    expect(windows.connect).toBe('net use * \\\\node.example\\plant-raw\\reads /user:AK1 /persistent:no')
+    expect(windows.disconnect).toBe('net use \\\\node.example\\plant-raw\\reads /delete')
     const mac = smbLines('mac', 'node.example', 'plant-raw', 'AK1', null)
     expect(mac.address).toBe('smb://node.example/plant-raw')
     expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw ~/plant-raw')
@@ -23,7 +24,15 @@ describe('mount lines', () => {
     expect(mac.address).toBe('smb://node.example/plant-raw/reads/run%201')
     expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw/reads/run%201 ~/plant-raw')
     const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/run 1')
-    expect(windows.connect).toBe('net use Z: "\\\\node.example\\plant-raw\\reads\\run 1" /user:AK1 /persistent:no')
+    expect(windows.connect).toBe('net use * "\\\\node.example\\plant-raw\\reads\\run 1" /user:AK1 /persistent:no')
+    expect(windows.disconnect).toBe('net use "\\\\node.example\\plant-raw\\reads\\run 1" /delete')
+  })
+
+  it('adds the TLS client section only when tlshd.conf does not hold it yet', () => {
+    const lines = TLS_SETUP.split('\n')
+    expect(lines[0]).toBe("sudo grep -qs '^\\[authenticate\\.client\\]' /etc/tlshd.conf || sudo tee -a /etc/tlshd.conf <<'EOF'")
+    expect(lines.filter((line) => line === '[authenticate.client]')).toHaveLength(1)
+    expect(lines.at(-1)).toBe('sudo systemctl restart tlshd')
   })
 
   it('mounts with aruna-cli on the node that holds the bucket, read only when asked', () => {

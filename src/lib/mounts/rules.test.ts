@@ -94,6 +94,8 @@ describe('mount rules', () => {
   it('says why no file server serves a bucket', () => {
     expect(blocker(facts)).toBeNull()
     expect(blocker({ ...facts, distributed: true })).toMatch(/spread over several nodes/)
+    expect(blocker({ ...facts, distributed: true }, true)).toBeNull()
+    expect(blocker({ ...facts, distributed: true, locked: true }, true)).toMatch(/locked by the vault/)
     expect(blocker({ ...facts, locked: true })).toMatch(/locked by the vault/)
     expect(blocker({ ...facts, reachable: false })).toMatch(/Marburg storage publishes no address/)
   })

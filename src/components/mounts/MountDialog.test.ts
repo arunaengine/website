@@ -191,6 +191,30 @@ describe('mount as folder', () => {
     expect(shownSteps.at(-1)).toMatchObject({ system: 'windows', smb: false })
   })
 
+  it('keeps Cloud Files for a spread bucket on Windows and blocks only SMB and NFS', async () => {
+    getBucketDistribution.mockResolvedValue({ set_id: 's1' })
+    state.target = { ...state.target, distributed: true }
+    try {
+      const mounted = await open()
+      expect(content(mounted.root)).toContain('Only aruna-cli with Cloud Files on Windows mounts it.')
+      expect(content(mounted.root)).not.toContain('Nothing here would work for it.')
+      expect(getBucketDistribution).toHaveBeenCalled()
+      const choose = labelled(mounted.root, 'Where you work')!.props['onUpdate:modelValue'] as (value: string) => void
+      choose('windows')
+      await settle()
+      expect(content(mounted.root)).not.toContain('spread over several nodes')
+      expect(labelled(mounted.root, 'Way to connect')).toBeUndefined()
+      expect(content(mounted.root)).toContain('Cloud Files reads through the HTTPS address of Node B.')
+      expect(shownSteps.at(-1)).toMatchObject({ system: 'windows', bucket: 'plant-raw', smb: false, smbPending: false })
+      expect(listDeviceCredentials).not.toHaveBeenCalled()
+      choose('mac')
+      await settle()
+      expect(content(mounted.root)).toContain('Only aruna-cli with Cloud Files on Windows mounts it.')
+    } finally {
+      state.target = { ...state.target, distributed: false }
+    }
+  })
+
   it('says an unanswered probe is not confirmed and asks again on request', async () => {
     smbTunnelEnabled.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(true)
     const mounted = await open()

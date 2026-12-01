@@ -3,9 +3,9 @@
 
 export type System = 'windows' | 'mac' | 'linux'
 
-/** The client side of NFS with mutual TLS, once per computer (ktls-utils). */
+/** The client side of NFS with mutual TLS (ktls-utils); a second run keeps the section it added. */
 export const TLS_SETUP = [
-  "sudo tee -a /etc/tlshd.conf <<'EOF'",
+  "sudo grep -qs '^\\[authenticate\\.client\\]' /etc/tlshd.conf || sudo tee -a /etc/tlshd.conf <<'EOF'",
   '[authenticate.client]',
   'x509.certificate= /etc/aruna/host.crt',
   'x509.private_key= /etc/aruna/host.key',
@@ -40,7 +40,8 @@ export function smbLines(system: Exclude<System, 'linux'>, server: string, bucke
     const share = `\\\\${server}\\${bucket}${folder ? `\\${folder.replace(/\//g, '\\')}` : ''}`
     // A path with a space is one word only in quotes, in Command Prompt and PowerShell alike.
     const word = /\s/.test(share) ? `"${share}"` : share
-    return { address: share, connect: `net use Z: ${word} /user:${accessKey} /persistent:no`, disconnect: 'net use Z: /delete' }
+    // `*` takes the next free drive letter; the share name disconnects it again.
+    return { address: share, connect: `net use * ${word} /user:${accessKey} /persistent:no`, disconnect: `net use ${word} /delete` }
   }
   const local = `~/${bucket}`
   // The folder belongs to the address. Each part is fully URL encoded, so it is one shell word too.
