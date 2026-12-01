@@ -189,10 +189,7 @@ async function readTasks(context: ReadContext): Promise<Part> {
       }
       // Pages run newest first, so a page that reaches past the window ends the read; the working
       // runs behind it are read by their states, so none of them is left out.
-      const past = await readAll(undefined, (page) => {
-        const last = page.tasks.at(-1)
-        return Boolean(last && !runListed(last, context.now))
-      })
+      const past = await readAll(undefined, (page) => page.tasks.some((task) => !runListed(task, context.now)))
       if (past) await Promise.all(WORKING_STATES.map((state) => readAll(state, () => false)))
       return { node, page: { tasks, next_page_token: undefined as string | undefined } }
     } catch {

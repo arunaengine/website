@@ -184,7 +184,13 @@ const removeRealm = () => run('realm-off', realmFail, async () => {
   fillProfile(null)
 })
 
-const portInvalid = computed(() => Boolean(port.value.trim()) && !/^\d{1,5}$/.test(port.value.trim()))
+const portInvalid = computed(() => {
+  const value = port.value.trim()
+  if (!value) return false
+  if (!/^\d{1,5}$/.test(value)) return true
+  const number = Number(value)
+  return number < 1 || number > 65535
+})
 const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim()) && !portInvalid.value && !busy.value)
 </script>
 
@@ -294,7 +300,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
             <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
-              {{ realmError ?? (portInvalid ? 'The port is a number up to 65535.' : realm.configured ? 'On' : 'Off') }}
+              {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : realm.configured ? 'On' : 'Off') }}
             </p>
             <div class="flex gap-2">
               <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>

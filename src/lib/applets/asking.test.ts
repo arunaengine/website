@@ -43,6 +43,7 @@ describe('the sites of an applet', () => {
     expect(siteOrigin('https://wiki.example.org:443')).toBe('https://wiki.example.org')
     expect(siteOrigin('https://Wiki.Example.org:0443/')).toBe('https://wiki.example.org')
     expect(siteOrigin('https://wiki.example.org:08443')).toBe('https://wiki.example.org:8443')
+    expect(siteOrigin('https://wiki.example.org:0')).toBeNull()
     expect(siteOrigin('https://wiki.example.org:70000')).toBeNull()
     const current = ['https://wiki.example.org']
     expect(current.includes(siteOrigin('https://wiki.example.org:443')!)).toBe(true)

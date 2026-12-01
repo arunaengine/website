@@ -230,11 +230,14 @@ describe('starting a workflow run', () => {
     const { launch, scope } = mountLaunch()
     await settle()
     launch.bind('/reads', [pin('reads', 'node-2')], false)
+    launch.bind('/reference', [pin('desk', 'device-1')], false)
     await settle()
-    // The realm input keeps its holder; the results stay on this computer, never next to the input.
+    // The realm input keeps its holder while an input on this computer omits &node; results stay
+    // on this computer, never next to the input.
     expect(launch.output.value).toEqual({ bucket: 'desk', prefix: 'results/', nodeId: 'device-1' })
     expect(launch.outputProblem.value).toBeNull()
     expect(launch.request.value?.values.reads).toBe('aruna://reads/reads/sample.fastq.gz?version=v-reads&node=node-2')
+    expect(launch.request.value?.values.reference).toBe('aruna://desk/desk/sample.fastq.gz?version=v-desk')
     expect(launch.request.value?.output).toMatchObject({ bucket: 'desk', node_id: 'device-1' })
     await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
 

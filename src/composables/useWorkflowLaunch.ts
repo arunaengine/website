@@ -595,7 +595,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
     const remoteHolder = (pin: PinnedInput) => {
       const holder = pin.source_node_id ?? nodeInfo?.value?.node.peer_id ?? null
-      return holder && (runTarget.local.value || holder !== routeNode.value) ? holder : null
+      const target = runTarget.local.value ? localNode.value : routeNode.value
+      return holder && holder !== target ? holder : null
     }
     for (const [pointer, selected] of Object.entries(bindings.value)) {
       const picks = Array.isArray(selected) ? selected : [selected]

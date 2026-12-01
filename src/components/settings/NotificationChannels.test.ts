@@ -158,9 +158,11 @@ describe('the realm email for realm admins', () => {
     await click(saves().at(-1)!)
     expect(api.setRealmEmail.mock.calls.at(-1)?.[0]).toMatchObject({ password: 'new-secret' })
 
-    await typeValue(field(root, 'notify-realm-port'), 'abc')
-    expect(saves().at(-1)!.props.disabled).toBe(true)
-    expect(content(root)).toContain('The port is a number up to 65535.')
+    for (const badPort of ['abc', '0', '70000']) {
+      await typeValue(field(root, 'notify-realm-port'), badPort)
+      expect(saves().at(-1)!.props.disabled).toBe(true)
+      expect(content(root)).toContain('The port is a number from 1 to 65535.')
+    }
 
     const removes = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Remove')
     await click(removes.at(-1)!)

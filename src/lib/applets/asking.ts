@@ -32,6 +32,6 @@ export function siteOrigin(text: string): string | null {
   const match = /^https:\/\/([a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(:(\d{1,5}))?$/i.exec(value)
   if (!match) return null
   const port = match[6] === undefined ? null : Number(match[6])
-  if (port !== null && port > 65535) return null
+  if (port !== null && (port < 1 || port > 65535)) return null
   return `https://${match[1]!.toLowerCase()}${port === null || port === 443 ? '' : `:${port}`}`
 }
