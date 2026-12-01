@@ -113,7 +113,7 @@ describe('the script of an upload form', () => {
       querySelectorAll: () => [],
     }
     const answers: Array<() => void> = []
-    const fetch = vi.fn(() => new Promise((done) => answers.push(() => done({ status: 200, ok: true, json: async () => ({ key: 'k', version_id: 'v', bucket: 'b' }) }))))
+    const fetch = vi.fn<(route: string, init?: RequestInit) => Promise<unknown>>(() => new Promise((done) => answers.push(() => done({ status: 200, ok: true, json: async () => ({ key: 'k', version_id: 'v', bucket: 'b' }) }))))
     new Function('document', 'fetch', 'location', SCRIPT)(document, fetch, { pathname: '/' })
     return { submit: () => submit({ preventDefault: () => undefined }), button, status, fetch, answers }
   }
@@ -129,7 +129,7 @@ describe('the script of an upload form', () => {
     await vi.waitFor(() => expect(page.fetch).toHaveBeenCalledTimes(2))
     page.answers.shift()!()
     await first
-    expect(page.fetch.mock.calls.map(([route]) => String(route))).toEqual(['/_aruna/uploads?name=r1.fastq', '/_aruna/submissions'])
+    expect(page.fetch.mock.calls.map(([route]) => route)).toEqual(['/_aruna/uploads?name=r1.fastq', '/_aruna/submissions'])
     expect(page.status.textContent).toBe('Sent. Thank you.')
     expect(page.button.disabled).toBe(false)
   })
