@@ -36,9 +36,6 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DropdownMenuLabel.vue': moduleDefault(Slotted('span')),
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Empty),
-  '@/components/ui/DropdownMenuSub.vue': moduleDefault(Slotted('div')),
-  '@/components/ui/DropdownMenuSubContent.vue': moduleDefault(Slotted('div')),
-  '@/components/ui/DropdownMenuSubTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
@@ -113,8 +110,15 @@ describe('importing and downloading tables', () => {
     return root
   }
 
-  it('downloads a table in the format picked from its menu', async () => {
+  it('downloads a table in the format picked from its own Download menu', async () => {
     const root = await mount()
+
+    // The formats sit directly in a menu of their own, not in a submenu that opens on hover.
+    const menu = nodes(root).find((node) => node.props['data-download'] !== undefined)!
+    expect(menu.props['aria-label']).toBe('Download lab.samples')
+    const formats = nodes(menu.parent!.parent!).filter((node) => node.tag === 'button' && content(node).includes('(.'))
+    expect(formats.map((node) => content(node).trim())).toEqual(['CSV (.csv)', 'Excel (.xlsx)'])
+    expect(buttons(root, 'Excel (.xlsx)')).toHaveLength(1)
 
     await click(buttons(root, 'Excel (.xlsx)')[0])
 

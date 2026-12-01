@@ -10,9 +10,6 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
-import DropdownMenuSub from '@/components/ui/DropdownMenuSub.vue'
-import DropdownMenuSubContent from '@/components/ui/DropdownMenuSubContent.vue'
-import DropdownMenuSubTrigger from '@/components/ui/DropdownMenuSubTrigger.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -190,6 +187,18 @@ async function confirmDrop() {
             <Button variant="ghost" size="sm" @click="openDetails(table)">Details</Button>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
+                <Button variant="outline" size="icon" class="h-8 w-8" :title="`Download ${nameOf(table)}`" :aria-label="`Download ${nameOf(table)}`" data-download>
+                  <Download class="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Download as</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem v-for="choice in EXPORT_CHOICES" :key="choice.format" @click="download.download(table, choice.format)">{{ choice.label }}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
                 <Button variant="outline" size="icon" class="h-8 w-8" :title="`Actions for ${nameOf(table)}`" :aria-label="`Actions for ${nameOf(table)}`">
                   <Ellipsis class="size-3.5" />
                 </Button>
@@ -198,12 +207,6 @@ async function confirmDrop() {
                 <DropdownMenuLabel class="max-w-[14rem] truncate font-mono">{{ nameOf(table) }}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem @click="openQuery(table)"><SquareTerminal class="h-4 w-4" /> Query</DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger><Download class="h-4 w-4" /> Download</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem v-for="choice in EXPORT_CHOICES" :key="choice.format" @click="download.download(table, choice.format)">{{ choice.label }}</DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
                 <DropdownMenuItem
                   v-for="action in actionsFor(table)"
                   :key="action.kind"
