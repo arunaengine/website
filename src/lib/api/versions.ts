@@ -152,10 +152,18 @@ export function deleteBranch(documentId: string, name: string, head: string, cli
   )
 }
 
+/** `expected_source` is the reviewed head of the branch; a branch that moved since is refused with 412. */
+export interface MergeBranchBody {
+  into: string
+  message?: string
+  expected_source?: string
+}
+
+/** `head` is the expected head of the target branch, sent as If-Match. */
 export function mergeBranch(
   documentId: string,
   name: string,
-  input: { into: string; message?: string },
+  input: MergeBranchBody,
   head: string | undefined,
   client: ApiClientOptions,
 ): Promise<MergeResult> {

@@ -46,6 +46,8 @@ const message = ref('')
 const busy = ref(false)
 const error = ref('')
 const conflict = ref<MergeConflictBody | null>(null)
+// The source or target moved after the preview: this merge can only be opened again.
+const stale = ref(false)
 const preview = ref<MergePreview | null>(null)
 const previewError = ref('')
 const loading = ref(false)
@@ -77,6 +79,7 @@ watch(open, (isOpen) => {
   message.value = ''
   error.value = ''
   conflict.value = null
+  stale.value = false
   void loadPreview()
 }, { immediate: true })
 
@@ -104,8 +107,12 @@ async function submit() {
     emit('merged', result)
   } catch (err) {
     conflict.value = conflictOf(err)
-    if (!conflict.value) error.value = writeMessage(err, props.target)
-    if (err instanceof ApiError && err.status === 412) emit('stale')
+    stale.value = err instanceof ApiError && err.status === 412
+    if (stale.value) {
+      const moved = props.kept ? props.target : `${props.source} or ${props.target}`
+      error.value = `Nothing was merged: ${moved} changed after you opened this. Open the merge again to review the new version.`
+      emit('stale')
+    } else if (!conflict.value) error.value = writeMessage(err, props.target)
   } finally {
     busy.value = false
   }
@@ -259,10 +266,10 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
       <Notice v-if="error" tone="error">{{ error }}</Notice>
 
       <DialogFooter>
-        <DialogClose as-child><Button variant="outline">{{ conflict || readOnly || !run ? 'Close' : 'Cancel' }}</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">{{ conflict || stale || readOnly || !run ? 'Close' : 'Cancel' }}</Button></DialogClose>
         <Button v-if="discard && !readOnly" variant="outline" :disabled="busy" @click="discard">Discard</Button>
         <Button v-if="toDraft && !readOnly" :disabled="busy" @click="makeDraft">Make a draft from this change</Button>
-        <Button v-else-if="run && !conflict && !readOnly" :disabled="busy || loading" @click="submit">{{ busy ? 'Merging…' : 'Merge' }}</Button>
+        <Button v-else-if="run && !conflict && !stale && !readOnly" :disabled="busy || loading" @click="submit">{{ busy ? 'Merging…' : 'Merge' }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

@@ -147,14 +147,16 @@ function mergeDraft() {
   const list = versions.value ?? []
   const oldest = nextCursor.value ? undefined : list[list.length - 1]
   const was = props.history.headOf('main')
+  // The merge takes the draft as it was reviewed; a draft that moved since is refused.
+  const head = props.history.headOf(name)
   openMerge({
     source: name,
     target: 'main',
     withMessage: true,
     base: oldest ? oldest.parents[0] ?? '' : undefined,
-    head: props.history.headOf(name),
+    head,
     was,
-    run: (message) => mergeBranch(documentId(), name, { into: 'main', message }, was, props.history.client()),
+    run: (message) => mergeBranch(documentId(), name, { into: 'main', message, expected_source: head }, was, props.history.client()),
   })
 }
 async function merged(result: MergeResult) {
