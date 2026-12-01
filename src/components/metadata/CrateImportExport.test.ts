@@ -1,0 +1,142 @@
+import * as VueRuntime from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, type HostNode } from '@/test/clientRender'
+import { ApiError } from '@/lib/api'
+import { crateGraph } from '@/lib/dataEntities'
+import { analyzeCrateJson } from '@/lib/crateImport'
+import * as Utils from '@/lib/utils'
+
+const replaceMetadataRoCrate = vi.fn()
+const copyToClipboard = vi.fn(async () => {})
+const downloadCrateJson = vi.fn()
+const profiles = ref([{ profileUri: 'https://w3id.org/aruna/profile/known', graphIri: '' }])
+
+const Empty = defineComponent(() => () => null)
+const ButtonStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
+const TextareaStub = defineComponent({
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('textarea', { value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+const NoticeStub = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
+
+const CrateImportExport = compileClientComponent(new URL('./CrateImportExport.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
+  '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),
+  '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/composables/useAruna': { useAruna: () => ({ profiles, saving: ref(false), replaceMetadataRoCrate }) },
+  '@/lib/api': { ApiError },
+  '@/lib/dataEntities': { crateGraph },
+  '@/lib/crateImport': { analyzeCrateJson, downloadCrateJson },
+  '@/lib/utils': { ...Utils, copyToClipboard },
+})
+
+const CRATE = {
+  '@context': 'https://w3id.org/ro/crate/1.2/context',
+  '@graph': [
+    { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' }, conformsTo: { '@id': 'https://w3id.org/ro/crate/1.2' } },
+    { '@id': './', '@type': 'Dataset', name: 'Reef survey', hasPart: [{ '@id': 'a.csv' }], conformsTo: [{ '@id': 'https://w3id.org/aruna/profile/known' }, { '@id': 'https://example.org/profile/other' }] },
+    { '@id': 'a.csv', '@type': 'File', name: 'a.csv' },
+  ],
+}
+
+// The section with a handle on what it exposes to the page header.
+async function shown(canImport = true) {
+  const documentId = ref('doc-1')
+  const section = ref<{ openImport: () => void; openRaw: () => void } | null>(null)
+  const imported = vi.fn()
+  const Host = defineComponent(() => () => h(CrateImportExport, { ref: section, crate: CRATE, documentId: documentId.value, canImport, onImported: imported }))
+  const mounted = await mountApp(Host)
+  return { documentId, section, imported, ...mounted }
+}
+
+async function paste(root: HostNode, text: string) {
+  ;(element(root, (node) => node.tag === 'textarea').props.onInput as (event: { target: { value: string } }) => void)({ target: { value: text } })
+  await nextTick()
+  await click(button(root, 'Preview pasted JSON'))
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  // The host tree cannot scroll, so the frame that scrolls the panel into view never runs.
+  vi.stubGlobal('requestAnimationFrame', () => 0)
+  vi.stubGlobal('window', { setTimeout: () => 1, clearTimeout: () => {} })
+  replaceMetadataRoCrate.mockResolvedValue({ id: 'doc-1', updated_at: '2026-12-01T10:00:00Z' })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('the raw RO-Crate of a dataset', () => {
+  it('counts the entities, shows the JSON-LD and copies it', async () => {
+    const { root, app } = await shown()
+    expect(content(root)).toContain('3 entities')
+    expect(content(root)).not.toContain('"Reef survey"')
+    await click(button(root, 'RO-Crate JSON-LD (raw)'))
+    expect(content(root)).toContain('"name": "Reef survey"')
+    await click(element(root, (node) => node.props['aria-label'] === 'Copy JSON-LD to clipboard'))
+    expect(copyToClipboard).toHaveBeenCalledWith(JSON.stringify(CRATE, null, 2))
+    await click(element(root, (node) => node.props['aria-label'] === 'Download ro-crate-metadata.json'))
+    expect(downloadCrateJson).toHaveBeenCalledWith(CRATE)
+    app.unmount()
+  })
+})
+
+describe('importing RO-Crate metadata', () => {
+  it('opens only for a caller who may import', async () => {
+    const reader = await shown(false)
+    reader.section.value?.openImport()
+    await flush()
+    expect(content(reader.root)).not.toContain('Import RO-Crate metadata')
+    reader.app.unmount()
+  })
+
+  it('previews pasted metadata, names unknown profiles and replaces only after the confirm', async () => {
+    const { root, section, imported, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, '{"@graph": []}')
+    expect(content(root)).toContain('Not an RO-Crate: the top-level @context is missing.')
+
+    await paste(root, JSON.stringify(CRATE))
+    const text = content(root)
+    expect(text).toContain('pasted JSON: Reef survey')
+    expect(text).toContain('3 entities in the graph, 1 referenced data file.')
+    expect(text).toContain('https://example.org/profile/other')
+    expect(text).not.toContain('https://w3id.org/aruna/profile/known')
+    expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
+
+    await click(button(root, 'Replace metadata'))
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', { rocrate: CRATE })
+    expect(imported).toHaveBeenCalledWith({ id: 'doc-1', updated_at: '2026-12-01T10:00:00Z' })
+    expect(content(root)).toContain('Imported Reef survey (3 entities).')
+    app.unmount()
+  })
+
+  it('names a refused write and keeps the preview', async () => {
+    replaceMetadataRoCrate.mockRejectedValue(new ApiError(403, 'forbidden'))
+    const { root, section, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(content(root)).toContain('You need write permission in the owning group.')
+    expect(content(root)).toContain('pasted JSON: Reef survey')
+    app.unmount()
+  })
+
+  it('drops a preview when the page moves to another dataset', async () => {
+    const { root, section, documentId, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    documentId.value = 'doc-2'
+    await flush()
+    expect(content(root)).not.toContain('pasted JSON: Reef survey')
+    expect(content(root)).not.toContain('Import RO-Crate metadata')
+    app.unmount()
+  })
+})
