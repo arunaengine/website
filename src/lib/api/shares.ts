@@ -67,8 +67,19 @@ export function createShare(body: CreateShareRequest, client: ApiClientOptions):
   return apiRequest('/shares', { method: 'POST', body: JSON.stringify(body) }, client)
 }
 
+/** Every link of the caller on this node, read page by page; a repeated cursor fails the read. */
 export async function listShares(client: ApiClientOptions, signal?: AbortSignal): Promise<ShareInfo[]> {
-  return (await apiRequest<{ shares: ShareInfo[] }>('/shares', { signal }, client)).shares ?? []
+  const shares: ShareInfo[] = []
+  const seen = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const page = await apiRequest<{ shares?: ShareInfo[]; next_cursor?: string | null }>('/shares', { query: { cursor }, signal }, client)
+    shares.push(...(page.shares ?? []))
+    cursor = page.next_cursor ?? undefined
+    if (cursor && seen.has(cursor)) throw new Error('The node repeated a page of its share links.')
+    if (cursor) seen.add(cursor)
+  } while (cursor)
+  return shares
 }
 
 export function getShare(id: string, client: ApiClientOptions): Promise<ShareDetails> {

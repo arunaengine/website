@@ -127,6 +127,32 @@ describe('SharedLinksPanel', () => {
     expect(content(rowOf(root, 'reef'))).toContain('Revoked')
   })
 
+  it('reads every page of a node so a link past the first page can be revoked', async () => {
+    routes['GET https://remote.test/api/v1/shares'] = json({ shares: [share('R1', { status: 'expired' })], next_cursor: 'c1' })
+    routes['GET https://remote.test/api/v1/shares?cursor=c1'] = json({ shares: [], next_cursor: 'c2' })
+    routes['GET https://remote.test/api/v1/shares?cursor=c2'] = json({ shares: [share('R2', { target: { kind: 'bucket', bucket: 'late' } })] })
+    routes['DELETE https://remote.test/api/v1/shares/R2'] = () => new Response(null, { status: 204 })
+    const { root } = await mountApp(SharedLinksPanel)
+    await vi.waitFor(() => expect(content(root)).toContain('late'))
+    await flush()
+
+    expect(content(root)).toContain('1 node did not answer')
+    await (element(rowOf(root, 'late'), (node) => node.tag === 'button' && content(node) === 'Revoke').props.onClick as () => Promise<void>)()
+    await flush()
+    expect(sent.at(-1)).toEqual({ url: 'https://remote.test/api/v1/shares/R2', method: 'DELETE' })
+    expect(content(rowOf(root, 'late'))).toContain('Revoked')
+  })
+
+  it('names a node that repeats a page instead of reading it forever', async () => {
+    routes['GET https://remote.test/api/v1/shares'] = json({ shares: [share('R1')], next_cursor: 'c1' })
+    routes['GET https://remote.test/api/v1/shares?cursor=c1'] = json({ shares: [], next_cursor: 'c1' })
+    const { root } = await mountApp(SharedLinksPanel)
+    await vi.waitFor(() => expect(content(root)).toContain('2 nodes did not answer'))
+
+    expect(sent.filter((entry) => entry.url.startsWith('https://remote.test/'))).toHaveLength(2)
+    expect(content(root)).toContain('data/results/')
+  })
+
   it('asks the other nodes once the realm names them', async () => {
     const nodesBefore = aruna.realmInfo.value.nodes
     aruna.realmInfo.value = { nodes: [] }

@@ -151,6 +151,19 @@ describe('ShareLinkDialog', () => {
     expect(nodes(root).filter((node) => node.tag === 'button' && content(node) === 'Revoke')).toHaveLength(0)
   })
 
+  it('reads every page of links so a link of this item past the first page can be revoked', async () => {
+    const others = Array.from({ length: 100 }, (_, index) => share({ id: `B${index}`, target: { kind: 'bucket', bucket: 'data' } }))
+    answers.push({ body: { shares: others, next_cursor: 'c1' } }, { body: { shares: [share({ id: 'S9', label: 'Second page' })] } }, { status: 204 })
+    const { root } = await open({ kind: 'folder', bucket: 'data', prefix: 'results/' })
+    await vi.waitFor(() => expect(content(root)).toContain('Second page'))
+
+    expect(sent.map((entry) => entry.url)).toEqual(['https://node.test/api/v1/shares', 'https://node.test/api/v1/shares?cursor=c1'])
+    expect(nodes(root).filter((node) => node.tag === 'tr')).toHaveLength(2)
+    await click(button(root, 'Revoke'))
+    expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S9', method: 'DELETE' })
+    expect(content(root)).toContain('Revoked')
+  })
+
   it('names each link by its label so two links of one item read apart', async () => {
     answers.push({ body: { shares: [share({ label: 'For reviewers' }), share({ id: 'S4' })] } })
     const { root } = await open({ kind: 'folder', bucket: 'data', prefix: 'results/' })
