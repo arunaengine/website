@@ -48,10 +48,12 @@ export function compareVersions(left: string, right: string): number {
   return 0
 }
 
-/** The versions of each plugin, newest first, by plugin name in order. */
+/** The versions of each plugin by plugin name. The first is the one the node installs when none is
+ *  named (install.rs `pick_version`): the latest publication, the larger digest on a tie. */
 export function byPlugin(plugins: readonly PluginView[]): Map<string, PluginView[]> {
   const out = new Map<string, PluginView[]>()
-  for (const plugin of [...plugins].sort((a, b) => a.name.localeCompare(b.name) || compareVersions(b.version, a.version))) {
+  const digest = (a: PluginView, b: PluginView) => (a.digest === b.digest ? 0 : a.digest < b.digest ? 1 : -1)
+  for (const plugin of [...plugins].sort((a, b) => a.name.localeCompare(b.name) || b.published_at_ms - a.published_at_ms || digest(a, b) || compareVersions(b.version, a.version))) {
     out.set(plugin.name, [...(out.get(plugin.name) ?? []), plugin])
   }
   return out
