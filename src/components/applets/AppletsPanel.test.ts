@@ -16,7 +16,7 @@ const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_,
 const ShellStub = defineComponent({
   props: { state: String, error: String },
   setup: (props, { slots }) => () =>
-    h('div', { 'data-shell': props.state }, props.state === 'ready' ? [slots.filters?.(), slots.default?.(), slots.footer?.()] : props.state === 'error' ? props.error : props.state === 'empty' ? slots['empty-actions']?.() : null),
+    h('div', { 'data-shell': props.state }, props.state === 'ready' ? [slots.filters?.(), slots.default?.(), slots.footer?.()] : props.state === 'error' ? props.error : props.state === 'empty' ? slots['empty-actions']?.() : undefined),
 })
 const InputStub = defineComponent({ inheritAttrs: false, props: { modelValue: String }, setup: (props, { attrs }) => () => h('input', { ...attrs, value: props.modelValue }) })
 const ChipsStub = defineComponent({
