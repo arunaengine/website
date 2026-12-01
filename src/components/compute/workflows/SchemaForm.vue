@@ -12,6 +12,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import SchemaPathField from './SchemaPathField.vue'
 import type { PinnedInput } from '@/lib/api/workflows'
+import { textLinks } from '@/lib/textLinks'
 import { inInputs } from '@/lib/workflows/runFill'
 import { fieldKind, isOutputPathField, readFieldText, valueAt, type FieldKind, type FormField, type ValueDiagnostic } from '@/lib/workflows/schemaForm'
 import { Plus, X } from '@lucide/vue'
@@ -235,7 +236,12 @@ function addItem(field: FormField) {
           </p>
           <details v-if="row.field.helpText && !isItem(row)" class="text-xs">
             <summary class="cursor-pointer text-primary">More details</summary>
-            <p class="mt-1 whitespace-pre-line text-muted-foreground">{{ row.field.helpText }}</p>
+            <p class="mt-1 whitespace-pre-line text-muted-foreground" data-help>
+              <template v-for="(part, index) in textLinks(row.field.helpText)" :key="index">
+                <a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer" class="text-primary underline">{{ part.text }}</a>
+                <template v-else>{{ part.text }}</template>
+              </template>
+            </p>
           </details>
           <p v-for="(entry, index) in faults(row.field)" :key="index" class="text-xs" :class="entry.severity === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-destructive'">
             {{ entry.message }}

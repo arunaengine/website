@@ -17,6 +17,7 @@ const SchemaForm = compileClientComponent(new URL('./SchemaForm.vue', import.met
   '@/components/ui/Switch.vue': moduleDefault(Plain('button')),
   '@/components/ui/Textarea.vue': moduleDefault(Plain('textarea')),
   './SchemaPathField.vue': moduleDefault(PathStub),
+  '@/lib/textLinks': await import('@/lib/textLinks'),
   '@/lib/workflows/runFill': await import('@/lib/workflows/runFill'),
   '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
   '@lucide/vue': new Proxy({}, { get: () => Plain('i') }),
@@ -74,5 +75,24 @@ describe('the launch form of an nf-core pipeline', () => {
     expect(content(sections[0]!)).toContain('1 setting')
     expect(content(sections[0]!)).toContain('Where the data comes from and goes.')
     expect(content(sections[1]!)).toContain('Igenomes ignore')
+  })
+
+  it('links the addresses of a help text and keeps the rest as plain text', async () => {
+    const schema: Schema = {
+      type: 'object',
+      required: ['input'],
+      properties: {
+        input: { type: 'string', help_text: 'See [usage](https://nf-co.re/demo/usage) or https://example.org/x. <b>bold</b> [bad](javascript:alert(1))' },
+      },
+    }
+    const { root } = await mountApp(SchemaForm, { props: { form: buildForm(schema), values: {}, bindings: {}, diagnostics: new Map(), part: 'inputs' } })
+    const help = nodes(root).find((node) => node.props['data-help'] !== undefined)!
+    const links = nodes(help).filter((node) => node.tag === 'a')
+    expect(links.map((node) => [content(node), node.props.href, node.props.target, node.props.rel])).toEqual([
+      ['usage', 'https://nf-co.re/demo/usage', '_blank', 'noopener noreferrer'],
+      ['https://example.org/x', 'https://example.org/x', '_blank', 'noopener noreferrer'],
+    ])
+    expect(nodes(help).some((node) => node.tag === 'b')).toBe(false)
+    expect(content(help)).toBe('See usage or https://example.org/x. <b>bold</b> [bad](javascript:alert(1))')
   })
 })

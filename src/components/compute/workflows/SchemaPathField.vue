@@ -94,6 +94,7 @@ function remove(index: number) {
   <div class="space-y-1.5">
     <template v-if="kind === 'pattern'">
       <Input
+        :id="`field-${field.pointer}`"
         :model-value="typeof value === 'string' ? value : ''"
         class="h-8 font-mono text-xs"
         placeholder="s3://bucket/reads/*.fastq.gz"
@@ -120,7 +121,7 @@ function remove(index: number) {
         </li>
       </ul>
       <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open">Browse data</Button>
+        <Button :id="`field-${field.pointer}`" variant="outline" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open">Browse data</Button>
         <Input
           v-if="typed && !list.length"
           :model-value="typeof value === 'string' ? value : ''"
