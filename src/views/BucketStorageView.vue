@@ -90,6 +90,9 @@ watch([bucket, () => route.query.node, groupId, sessionEpoch, resolveAgain], asy
   if (!holder) choices.value = { holders, hits: lookup.hits, partial: !lookup.complete }
   else if (!realmNodes.isLocalNode(holder.node_id)) {
     await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
+  } else if (!scope && holder.group_id) {
+    // Without an S3 session the link is the only place the group of a local bucket comes from.
+    await router.replace({ query: { ...route.query, group: holder.group_id } })
   }
   if (run === resolveRun) resolving.value = false
 }, { immediate: true })

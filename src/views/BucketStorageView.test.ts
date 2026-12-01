@@ -37,6 +37,8 @@ const setState = ref('ordinary')
 const setError = ref<string | null>(null)
 const group = ref<GroupDetailResponse>(groupDetail(false))
 const sessionEpoch = ref(0)
+// The S3 session the person has open, which names a group when the link does not.
+const activeContext = ref<{ groupId: string } | null>({ groupId: 'g-1' })
 // Without a node in the link, the connected node holds the only bucket of the name.
 const LOCAL_HIT = { bucket: 'reef-survey', node_id: 'node-local', group_id: 'g-1' }
 const searchBuckets = vi.fn(async (..._args: unknown[]): Promise<object> => ({ hits: [LOCAL_HIT] as object[], nodes_failed: 0, failed_nodes: [] }))
@@ -139,7 +141,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
         },
       }),
   },
-  '@/composables/useS3': { useS3: () => ({ activeContext: ref({ groupId: 'g-1' }) }) },
+  '@/composables/useS3': { useS3: () => ({ activeContext }) },
   '@/lib/distribution': Distribution,
   '@/lib/groupAdmin': GroupAdmin,
 })
@@ -298,6 +300,25 @@ describe('bucket storage page', () => {
 
     expect(searchBuckets).toHaveBeenCalledWith('reef-survey', expect.objectContaining({ groupId: 'g-2' }))
     expect(content(root)).toContain('No bucket with this name was found.')
+  })
+
+  it('names the group of the one bucket on this node when neither the link nor a session does', async () => {
+    activeContext.value = null
+    searchBuckets.mockClear()
+    replace.mockClear()
+    getGroup.mockClear()
+    try {
+      const root = await render({ admin: true })
+      for (let index = 0; index < 3; index++) await flush()
+      expect(searchBuckets.mock.calls[0]).toEqual(['reef-survey', { limit: 50, groupId: undefined, cursor: undefined, signal: undefined }])
+      expect(replace).toHaveBeenCalledWith({ query: { group: 'g-1' } })
+      expect(route.query).toEqual({ group: 'g-1' })
+      expect(getGroup).toHaveBeenCalledWith('g-1')
+      expect(tabs(root)).toEqual(expect.arrayContaining(['access', 'storage']))
+      expect(content(root)).toContain('bucket deletion')
+    } finally {
+      activeContext.value = { groupId: 'g-1' }
+    }
   })
 
   it('says a failed group read instead of hiding the admin tabs unseen, and reads it again on Retry', async () => {
