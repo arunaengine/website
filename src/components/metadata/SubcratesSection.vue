@@ -5,9 +5,11 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { Layers, Pencil } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
 import type { MetadataDocumentListItem } from '@/lib/api'
 import { isProjectCrate, subcrateLinksOf, type SubcrateLink } from '@/lib/subcrates'
 import { documentIdFromIri, isDocumentId } from '@/lib/graphIri'
@@ -25,6 +27,7 @@ const { toMetadataDoc, metadataItems, getMetadataItem } = useAruna()
 
 const links = computed(() => subcrateLinksOf(props.crate))
 const isProject = computed(() => isProjectCrate(props.crate))
+const { page, pageSize, shown, total, paged } = usePagedList(links)
 
 // In-portal resolution is a pure decision on the link itself: the identifier
 // (a document id) wins, the Aruna graph IRI is the fallback; anything else
@@ -83,7 +86,7 @@ function displayName(link: SubcrateLink): string {
     </SectionHeading>
     <div class="surface overflow-hidden">
       <ul v-if="links.length" class="divide-y divide-border">
-        <li v-for="link in links" :key="link.iri" class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
+        <li v-for="link in shown" :key="link.iri" class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
           <div class="flex min-w-0 items-center gap-2.5">
             <Layers class="h-4 w-4 shrink-0 text-muted-foreground" />
             <div class="min-w-0">
@@ -109,6 +112,7 @@ function displayName(link: SubcrateLink): string {
         title="No datasets linked yet."
         description="Link existing datasets in the editor to make this a project-level dataset that groups them."
       />
+      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border" />
     </div>
   </section>
 </template>
