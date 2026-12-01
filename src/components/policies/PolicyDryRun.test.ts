@@ -116,3 +116,30 @@ describe('the policy test console', () => {
     app.unmount()
   })
 })
+
+describe('a session in the policy test console', () => {
+  it('sends the chosen session, so an assistant session and a portal session get their own verdicts', async () => {
+    dryRun.mockImplementation(async (request: Policies.DryRunRequest) => request.session?.kind === 'assistant'
+      ? { denied: true, policy_name: 'no-assistant-writes', matched_scope: 'realm', trace: [] }
+      : { denied: false, trace: [] })
+    const { root, app } = await mountApp(PolicyDryRun, { props: { scope: 'realm', draft: [], dirty: false } })
+    await type(byPlaceholder(root, '/{realm}/g/{group}/objects/bucket/key'), '/r/meta')
+    await click(button(root, 'Run test'))
+    expect(dryRun.mock.calls[0][0].session).toBeUndefined()
+    expect(content(root)).toContain('No policy denied this request.')
+
+    await type(byLabel(root, 'Session kind'), 'assistant')
+    await type(byPlaceholder(root, 'sid'), ' s-1 ')
+    await type(byPlaceholder(root, 'Laptop'), 'Chat')
+    await click(button(root, 'Run test'))
+    expect(dryRun.mock.calls[1][0].session).toEqual({ sid: 's-1', kind: 'assistant', label: 'Chat' })
+    expect(content(root)).toContain('Denied')
+    expect(content(root)).toContain('by no-assistant-writes')
+
+    await type(byLabel(root, 'Session kind'), 'portal')
+    await click(button(root, 'Run test'))
+    expect(dryRun.mock.calls[2][0].session).toEqual({ sid: 's-1', kind: 'portal', label: 'Chat' })
+    expect(content(root)).toContain('No policy denied this request.')
+    app.unmount()
+  })
+})

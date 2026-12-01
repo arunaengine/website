@@ -89,6 +89,14 @@ export interface ValidatePolicyResponse {
 
 export type DryRunScope = 'realm' | 'group' | 'effective'
 
+/** A hypothetical session, read by the policies as `request.session`. */
+export interface DryRunSession {
+  sid: string
+  /** portal, assistant, api, federated or share. */
+  kind: string
+  label: string
+}
+
 export interface DryRunRequest {
   path: string
   permission: string
@@ -97,6 +105,7 @@ export interface DryRunRequest {
   params?: Record<string, string>
   headers?: Record<string, string>
   body?: unknown
+  session?: DryRunSession
   /** Ad hoc policies to try instead of a stored scope. */
   candidate_policies?: Policy[]
   scope?: DryRunScope

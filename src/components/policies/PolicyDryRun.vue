@@ -37,6 +37,10 @@ const bodyText = ref('')
 const showAdvanced = ref(false)
 const paramsText = ref('')
 const headersText = ref('')
+// An empty kind sends no session, so the policies see empty session values.
+const sessionKind = ref('')
+const sessionId = ref('')
+const sessionLabel = ref('')
 
 const running = ref(false)
 const error = ref<string | null>(null)
@@ -47,6 +51,15 @@ const targetOptions = computed(() => [
   ...(props.scope === 'group' ? [{ value: 'effective', label: 'Effective (realm + group)' }] : []),
   { value: 'draft', label: `Unsaved draft (${props.draft.length})` },
 ])
+
+const sessionOptions = [
+  { value: '', label: 'No session' },
+  { value: 'portal', label: 'portal' },
+  { value: 'assistant', label: 'assistant' },
+  { value: 'api', label: 'api' },
+  { value: 'federated', label: 'federated' },
+  { value: 'share', label: 'share' },
+]
 
 const permissionOptions = [
   { value: 'read', label: 'read' },
@@ -89,6 +102,9 @@ async function run() {
       body: parseJson('Request body', bodyText.value),
       params: stringMap('Parameters', paramsText.value),
       headers: stringMap('Headers', headersText.value),
+    }
+    if (sessionKind.value) {
+      request.session = { sid: sessionId.value.trim(), kind: sessionKind.value, label: sessionLabel.value.trim() }
     }
     if (target.value === 'draft') {
       // Candidates are evaluated as given, so an unsaved edit can be tested
@@ -152,6 +168,23 @@ async function run() {
         <span class="mb-1 block text-xs font-medium text-muted-foreground">Operation</span>
         <Input v-model="operation" placeholder="rest" class="font-mono" />
       </label>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-muted-foreground">Session</span>
+        <Select v-model="sessionKind" :options="sessionOptions" aria-label="Session kind" />
+      </label>
+      <template v-if="sessionKind">
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-muted-foreground">Session id</span>
+          <Input v-model="sessionId" placeholder="sid" class="font-mono" />
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-muted-foreground">Session label</span>
+          <Input v-model="sessionLabel" placeholder="Laptop" />
+        </label>
+      </template>
     </div>
 
     <label class="block">
