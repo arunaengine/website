@@ -28,8 +28,8 @@ import type { SqlSeed } from '@/composables/useSqlQuery'
 import { EXPORT_CHOICES, useTableDownload } from '@/composables/useTableDownload'
 import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
-import { dropNamespace, dropTable } from '@/lib/api/tables'
-import { failureText } from '@/lib/api/client'
+import { dropNamespace, dropTable, loadTable } from '@/lib/api/tables'
+import { ApiError, failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
 import { Download, Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
@@ -125,24 +125,61 @@ const dropText = computed(() => (dropping.value?.kind === 'table'
 function askDrop(next: NonNullable<typeof dropping.value>) {
   dropError.value = null
   dropping.value = next
+  void readTableId()
 }
+const dropScope = () => `${props.bucket}|${props.nodeId ?? ''}|${sessionEpoch.value}`
+
+// The table the drop names, read when it is asked: a table replaced since is refused, not dropped.
+const tableId = ref<string | null>(null)
+const tableIdBusy = ref(false)
+const tableIdError = ref<string | null>(null)
+let tableIdRun = 0
+async function readTableId() {
+  const asked = dropping.value
+  const run = ++tableIdRun
+  const scope = dropScope()
+  const current = () => run === tableIdRun && dropping.value === asked && scope === dropScope()
+  tableId.value = null
+  tableIdError.value = null
+  tableIdBusy.value = asked?.kind === 'table'
+  if (asked?.kind !== 'table') return
+  try {
+    const client = await nodeClientReady(props.nodeId)
+    if (!current()) return
+    const id = (await loadTable(props.bucket, asked.table.namespace, asked.table.table, client)).metadata['table-uuid']
+    if (!current()) return
+    if (typeof id !== 'string' || !id) throw new Error('The catalog named no table id, so the table cannot be dropped safely.')
+    tableId.value = id
+  } catch (cause) {
+    if (current()) tableIdError.value = failureText(cause)
+  } finally {
+    if (run === tableIdRun) tableIdBusy.value = false
+  }
+}
+
 async function confirmDrop() {
   const asked = dropping.value
-  if (!asked || dropBusy.value) return
-  const scope = `${props.bucket}|${props.nodeId ?? ''}|${sessionEpoch.value}`
-  const current = () => dropping.value === asked && scope === `${props.bucket}|${props.nodeId ?? ''}|${sessionEpoch.value}`
+  const expected = tableId.value
+  if (!asked || dropBusy.value || (asked.kind === 'table' && !expected)) return
+  const scope = dropScope()
+  const current = () => dropping.value === asked && scope === dropScope()
   dropBusy.value = true
   dropError.value = null
   try {
     const client = await nodeClientReady(props.nodeId)
     if (!current()) return
-    if (asked.kind === 'table') await dropTable(props.bucket, asked.table.namespace, asked.table.table, client)
+    if (asked.kind === 'table') await dropTable(props.bucket, asked.table.namespace, asked.table.table, client, expected!)
     else await dropNamespace(props.bucket, asked.name, client)
     if (!current()) return
     dropping.value = null
     void explorer.reload()
   } catch (cause) {
-    if (current()) dropError.value = failureText(cause)
+    if (!current()) return
+    const replaced = asked.kind === 'table' && cause instanceof ApiError && cause.status === 409
+    if (replaced) tableId.value = null
+    dropError.value = replaced
+      ? 'The table changed after you opened this, so it was not dropped. Close this and choose Drop again to check it.'
+      : failureText(cause)
   } finally {
     dropBusy.value = false
   }
@@ -243,10 +280,17 @@ async function confirmDrop() {
     :description="dropText"
     confirm-label="Drop"
     :busy="dropBusy"
+    :blocked="dropping?.kind === 'table' && !tableId"
     :error="dropError"
     @update:open="(open: boolean) => { if (!open && !dropBusy) dropping = null }"
     @confirm="confirmDrop"
-  />
+  >
+    <Spinner v-if="tableIdBusy" show-label label="Reading the table…" />
+    <div v-else-if="tableIdError" class="flex flex-wrap items-center gap-2">
+      <Notice tone="error" class="min-w-0 flex-1">{{ tableIdError }}</Notice>
+      <Button variant="outline" size="sm" @click="readTableId">Try again</Button>
+    </div>
+  </ConfirmDialog>
   <CatalogDialog v-model:open="catalogOpen" :bucket="bucket" :node-id="nodeId" />
   <SqlQueryDialog v-model:open="queryOpen" :bucket="bucket" :node-id="nodeId" :group-id="groupId" table-bucket :tables="tables" :seed="seed" />
   <TableImportDialog v-model:open="importOpen" :mode="importMode" :bucket="bucket" :node-id="nodeId" :namespaces="namespaceNames" :tables="tables" @done="explorer.reload()" />

@@ -5,6 +5,7 @@ import {
   collectTable,
   compactTable,
   createTableBucket,
+  dropTable,
   exportTableFile,
   importTableFile,
   inspectObject,
@@ -166,6 +167,18 @@ describe('table actions', () => {
     expect(calls[0].url.searchParams.get('snapshot_id')).toBe('3051729675574597004')
     expect(calls[0].url.searchParams.has('release')).toBe(false)
     expect([calls[1].method, calls[1].url.pathname, calls[1].body]).toEqual(['POST', '/api/v1/data/buckets/lake/tables/lab/samples/compact', '{"workspace":"scratch"}'])
+  })
+
+  it('drops a table only as the one the caller read, when it names it', async () => {
+    const calls = stubFetch([{ status: 204, body: '' }, { status: 204, body: '' }])
+
+    await dropTable('lake', 'lab', 'samples', node2, 'uuid-1')
+    await dropTable('lake', 'lab', 'samples', node2)
+
+    expect(calls[0].method).toBe('DELETE')
+    expect(calls[0].url.pathname).toBe('/iceberg/v1/lake/namespaces/lab/tables/samples')
+    expect(calls[0].url.searchParams.get('expectedTableUuid')).toBe('uuid-1')
+    expect(calls[1].url.searchParams.has('expectedTableUuid')).toBe(false)
   })
 })
 

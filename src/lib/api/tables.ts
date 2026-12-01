@@ -445,10 +445,13 @@ export async function listTables(bucket: string, namespace: string, client: ApiC
   })
 }
 
-/** Drops a table; the node retires its files, so a release keeps what it pins. */
-export async function dropTable(bucket: string, namespace: string, table: string, client: ApiClientOptions): Promise<void> {
+/**
+ * Drops a table; the node retires its files, so a release keeps what it pins. With
+ * `expectedTableUuid`, a table that was replaced since is refused with 409, not dropped.
+ */
+export async function dropTable(bucket: string, namespace: string, table: string, client: ApiClientOptions, expectedTableUuid?: string): Promise<void> {
   const path = `/${encodeURIComponent(bucket)}/namespaces/${encodeURIComponent(namespace)}/tables/${encodeURIComponent(table)}`
-  await catalogRequest<void>(path, { method: 'DELETE' }, client)
+  await catalogRequest<void>(path, { method: 'DELETE', query: { expectedTableUuid } }, client)
 }
 
 /** Drops an empty namespace; the catalog refuses one that holds a table. */
