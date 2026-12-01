@@ -208,8 +208,13 @@ if (table) fetch('data.json').then((r) => r.json()).then((data) => {
   search.addEventListener('input', () => { page = 0; draw() }); filters.forEach((f) => f.addEventListener('change', () => { page = 0; draw() }))
 })
 const form = $('[data-upload-form]')
+let sending = false
 if (form) form.addEventListener('submit', async (event) => {
   event.preventDefault()
+  // A second click while one sending runs starts nothing.
+  if (sending) return
+  sending = true
+  const button = form.querySelector('button[type=submit]'); button.disabled = true
   const status = $('[data-upload-status]'), say = (text) => { status.textContent = text }
   const send = async (route, init) => { const r = await fetch('/_aruna/' + route, { credentials: 'same-origin', ...init }); if (r.status === 401) { location.assign('/_aruna/auth/start?return=' + encodeURIComponent(location.pathname)); throw new Error('Sign in first.') } if (!r.ok) throw new Error('The upload was not taken (' + r.status + ').'); return r.json() }
   try {
@@ -220,7 +225,7 @@ if (form) form.addEventListener('submit', async (event) => {
     for (const input of form.querySelectorAll('input[data-label]')) values[input.dataset.label] = input.value
     await send('submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...values, files }) })
     form.reset(); say('Sent. Thank you.')
-  } catch (error) { say(error.message) }
+  } catch (error) { say(error.message) } finally { sending = false; button.disabled = false }
 })
 `
 

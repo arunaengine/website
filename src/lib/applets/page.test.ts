@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { appletFiles, chartSvg, commitBytes, encodedFiles, MAX_BODY, previewHtml, shippedData, sizeProblem } from './page'
+import { describe, expect, it, vi } from 'vitest'
+import { appletFiles, chartSvg, commitBytes, encodedFiles, MAX_BODY, previewHtml, SCRIPT, shippedData, sizeProblem } from './page'
 import { newForm, newSpec, readSpec, type AppletSpec } from './spec'
 import { chartFits, chartProposals, readTable, type FileTable } from './table'
 
@@ -93,5 +93,44 @@ describe('the files of an applet built by hand', () => {
     const html = previewHtml(tableSpec, 'Samples', many)
     expect(html.match(/<tr>/g)).toHaveLength(11)
     expect(html).toContain('The first 10 of 2,666 rows')
+  })
+})
+
+describe('the script of an upload form', () => {
+  // The page script runs against a form with one file input; each request waits until it is answered.
+  function mountForm() {
+    let submit!: (event: { preventDefault: () => void }) => Promise<void>
+    const button = { disabled: false }
+    const status = { textContent: '' }
+    const form = {
+      addEventListener: (_type: string, listener: typeof submit) => { submit = listener },
+      querySelector: (selector: string) => (selector === 'button[type=submit]' ? button : null),
+      querySelectorAll: (selector: string) => (selector === 'input[type=file]' ? [{ files: [{ name: 'r1.fastq' }] }] : []),
+      reset: vi.fn(),
+    }
+    const document = {
+      querySelector: (selector: string) => ({ '[data-upload-form]': form, '[data-upload-status]': status })[selector] ?? null,
+      querySelectorAll: () => [],
+    }
+    const answers: Array<() => void> = []
+    const fetch = vi.fn(() => new Promise((done) => answers.push(() => done({ status: 200, ok: true, json: async () => ({ key: 'k', version_id: 'v', bucket: 'b' }) }))))
+    new Function('document', 'fetch', 'location', SCRIPT)(document, fetch, { pathname: '/' })
+    return { submit: () => submit({ preventDefault: () => undefined }), button, status, fetch, answers }
+  }
+
+  it('sends once on a double click and turns Send off while it runs', async () => {
+    const page = mountForm()
+    const first = page.submit()
+    const second = page.submit()
+    expect(page.fetch).toHaveBeenCalledTimes(1)
+    expect(page.button.disabled).toBe(true)
+    await second
+    page.answers.shift()!()
+    await vi.waitFor(() => expect(page.fetch).toHaveBeenCalledTimes(2))
+    page.answers.shift()!()
+    await first
+    expect(page.fetch.mock.calls.map(([route]) => String(route))).toEqual(['/_aruna/uploads?name=r1.fastq', '/_aruna/submissions'])
+    expect(page.status.textContent).toBe('Sent. Thank you.')
+    expect(page.button.disabled).toBe(false)
   })
 })
