@@ -21,6 +21,7 @@ import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
 import { useHostNodes } from '@/components/compute/starts/nodes'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -44,6 +45,7 @@ import {
   type WorkflowVersion,
 } from '@/lib/api/workflows'
 import { asyncChunkError } from '@/lib/chunk-recovery'
+import { isDesktop } from '@/lib/desktop'
 import { formatBytes, formatDateTime } from '@/lib/utils'
 import { FileCode, FileInput, GitBranch, Play } from '@lucide/vue'
 
@@ -170,12 +172,14 @@ const deleting = ref(false)
 const removing = ref(false)
 const removeError = ref<string | null>(null)
 const hostNodes = useHostNodes()
+const { targets } = useRealmNodes()
 watch([workflowId, sessionEpoch], () => { deleting.value = false })
 const { note: dependencyNote, checking } = useWorkflowDeleteCheck({
   target: computed(() => (deleting.value && workflow.value ? { workflowId: workflowId.value, groupId: workflow.value.group_id } : null)),
   epoch: sessionEpoch,
   hostNodes,
   groupIds: computed(() => groups.groups.value.map((group) => group.group_id)),
+  leftOut: computed(() => isDesktop() || targets.value.filter((node) => node.kind !== 'user').length > hostNodes.value.length),
 })
 function askDelete() {
   removeError.value = null

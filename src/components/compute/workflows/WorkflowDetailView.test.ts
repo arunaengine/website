@@ -70,6 +70,8 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
   '@/composables/useWorkflowDeleteCheck': await import('@/composables/useWorkflowDeleteCheck'),
   '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null }]) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: ref([]) }) },
+  '@/lib/desktop': { isDesktop: () => false },
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true }) }) },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), canWrite: () => false }) },

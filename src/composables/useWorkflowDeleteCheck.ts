@@ -17,11 +17,15 @@ export function useWorkflowDeleteCheck(options: {
   hostNodes: Ref<AskedNode[]>
   /** The other groups the caller sees, whose automations may use the workflow too. */
   groupIds: Ref<string[]>
+  /** The realm has host nodes that were not asked, as in the desktop, which asks only its own. */
+  leftOut?: Ref<boolean>
 }) {
   const note = ref('')
   const checking = ref(false)
 
-  watch([() => JSON.stringify(options.target.value), options.epoch], async (_, __, cleanup) => {
+  // Nodes and groups that become known after the dialog opened are asked as well.
+  const asked = () => JSON.stringify([options.hostNodes.value.map((node) => node.nodeId), options.groupIds.value, options.leftOut?.value ?? false])
+  watch([() => JSON.stringify(options.target.value), options.epoch, asked], async (_, __, cleanup) => {
     const target = options.target.value
     note.value = ''
     checking.value = false
@@ -47,6 +51,7 @@ export function useWorkflowDeleteCheck(options: {
       note.value = [
         names.size ? `Used by these automations: ${[...names.values()].sort().join(', ')}.` : '',
         pages.some((page) => page.failed.length) ? 'Some automations could not be checked.' : '',
+        options.leftOut?.value ? 'Automations on other nodes were not checked.' : '',
       ].filter(Boolean).join(' ')
     } catch {
       if (!read.signal.aborted) note.value = 'Automations could not be checked.'

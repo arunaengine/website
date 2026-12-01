@@ -24,6 +24,8 @@ import { useGroupCatalog } from '@/components/compute/starts/catalog'
 import { useHostedWorkflows, type HostedChange } from '@/components/compute/starts/hosted'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useHostNodes } from '@/components/compute/starts/nodes'
+import { useRealmNodes } from '@/composables/useRealmNodes'
+import { isDesktop } from '@/lib/desktop'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowDeleteCheck } from '@/composables/useWorkflowDeleteCheck'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
@@ -164,11 +166,14 @@ watch(() => route.query.import, (asked) => {
 
 const deleting = ref<WorkflowSummary | null>(null)
 const { sessionEpoch } = useAruna()
+const hostNodes = useHostNodes()
+const { targets } = useRealmNodes()
 const dependents = useWorkflowDeleteCheck({
   target: computed(() => (deleting.value ? { workflowId: deleting.value.workflow_id, groupId: deleting.value.group_id } : null)),
   epoch: sessionEpoch,
-  hostNodes: useHostNodes(),
+  hostNodes,
   groupIds: computed(() => groups.groups.value.map((group) => group.group_id)),
+  leftOut: computed(() => isDesktop() || targets.value.filter((node) => node.kind !== 'user').length > hostNodes.value.length),
 })
 async function confirmDelete() {
   const target = deleting.value

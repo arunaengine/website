@@ -26,6 +26,10 @@ const catalogOf = (items: typeof wholeItems) => ({ items, loaded: ref(true), err
 const wholeCatalog = catalogOf(wholeItems)
 const change = vi.fn(async () => ({ ok: true, text: 'Nightly is paused. It starts nothing until it is resumed.' }))
 const features = ref<Record<string, { state: string; reason: string }>>({})
+// The host nodes asked, and the nodes the realm lists; the desktop asks only its own node.
+const hosts = ref<Array<{ nodeId: string | null; name: string }>>([])
+const realmTargets = ref<Array<{ nodeId: string; kind: string }>>([])
+const desktop = { on: false }
 const writes = ref(true)
 
 const { listAutomations, askNodes } = vi.hoisted(() => ({
@@ -87,7 +91,9 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/hosted': {
     useHostedWorkflows: () => ({ items: hostedItems, failed: hostedFailed, loaded: ref(true), loading: ref(false), acting: ref(''), reload: vi.fn(), change }),
   },
-  '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null, name: 'Here' }, { nodeId: 'n3', name: 'Node 3' }]) },
+  '@/components/compute/starts/nodes': { useHostNodes: () => hosts },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: realmTargets }) },
+  '@/lib/desktop': { isDesktop: () => desktop.on },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch: ref(1) }) },
   '@/composables/useWorkflowDeleteCheck': DeleteCheck,
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: (id: string) => (id === 'A1' ? 'Leaf image upload' : null) }, want: vi.fn() }) },
@@ -111,6 +117,9 @@ const names = (root: HostNode) => nodes(root).filter((node) => node.tag === 'tr'
 const chip = (root: HostNode, label: string) => element(root, (node) => node.tag === 'button' && content(node).replace(/\s+/g, ' ').trim() === label)
 
 beforeEach(() => {
+  hosts.value = [{ nodeId: null, name: 'Here' }, { nodeId: 'n3', name: 'Node 3' }]
+  realmTargets.value = [{ nodeId: 'n1', kind: 'server' }, { nodeId: 'n3', kind: 'server' }, { nodeId: 'd1', kind: 'user' }]
+  desktop.on = false
   route.query = {}
   replace.mockClear()
   change.mockClear()
@@ -294,6 +303,45 @@ describe('the Workflows list', () => {
     await flush()
     const dialog = element(mounted.root, (node) => node.props['data-confirm'] === 'Delete Soil amplicons?')
     expect(content(dialog)).toContain('This deletes the workflow and its versions. It cannot be undone. Automations could not be checked.')
+    mounted.app.unmount()
+  })
+
+  it('asks host nodes that become known after the dialog opened, and says which nodes were not asked', async () => {
+    const using = { automation_id: 'F1', workflow_id: 'W2', name: 'Weekly counts', spec: { stages: [], triggers: [], scope: { workflows: [] } }, pending: null }
+    askNodes.mockImplementation(async (asked: Array<{ nodeId: string | null }>) => ({
+      items: asked.some((node) => node.nodeId === 'n5') ? [{ item: using, nodeId: 'n5' }] : [],
+      failed: [],
+    }))
+    hosts.value = [{ nodeId: null, name: 'Here' }]
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-row'] === 'Soil amplicons')
+    await click(element(row, (node) => node.tag === 'span' && content(node).trim() === 'Delete'))
+    await flush()
+    const dialog = () => element(mounted.root, (node) => node.props['data-confirm'] === 'Delete Soil amplicons?')
+    // The realm lists two servers, and only the connected node was asked so far.
+    expect(content(dialog())).toContain('Automations on other nodes were not checked.')
+    expect(content(dialog())).not.toContain('Weekly counts')
+
+    hosts.value = [{ nodeId: null, name: 'Here' }, { nodeId: 'n5', name: 'Node 5' }]
+    await flush()
+    expect(askNodes.mock.lastCall?.[0]).toEqual(hosts.value)
+    expect(content(dialog())).toContain('Used by these automations: Weekly counts.')
+    expect(content(dialog())).not.toContain('not checked')
+    mounted.app.unmount()
+  })
+
+  it('says that automations on other nodes were not checked in the desktop', async () => {
+    askNodes.mockResolvedValue({ items: [], failed: [] })
+    desktop.on = true
+    hosts.value = [{ nodeId: null, name: 'This computer' }]
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-row'] === 'Soil amplicons')
+    await click(element(row, (node) => node.tag === 'span' && content(node).trim() === 'Delete'))
+    await flush()
+    const dialog = element(mounted.root, (node) => node.props['data-confirm'] === 'Delete Soil amplicons?')
+    expect(content(dialog)).toContain('Automations on other nodes were not checked.')
     mounted.app.unmount()
   })
 
