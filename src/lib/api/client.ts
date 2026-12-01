@@ -159,7 +159,8 @@ export async function apiRequest<T>(
     if (waited && (client.baseUrl || defaultApiBaseUrl()) === sessionGate.baseUrl()) token = sessionGate.token()
   }
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (options.body && !headers.has('Content-Type')) {
+  // A form body sets its own multipart type with the boundary.
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 

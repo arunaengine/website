@@ -5,6 +5,8 @@ import {
   collectTable,
   compactTable,
   createTableBucket,
+  exportTableFile,
+  importTableFile,
   inspectObject,
   isReleaseCrate,
   inspectTable,
@@ -14,8 +16,10 @@ import {
   listTables,
   loadTable,
   parseExact,
+  previewTableImport,
   probeBucketKind,
   runSql,
+  runSqlDownload,
   stringifyExact,
   submitSqlJob,
   tabularFormat,
@@ -24,18 +28,19 @@ import {
 // The bucket lives on node 2; every call must reach node 2's own base, never the portal's node.
 const node2 = { baseUrl: 'https://node2.test/api/v1', token: 'tok' }
 
-interface Call { url: URL; method: string; body: string | null; auth: string | null }
+interface Call { url: URL; method: string; body: string | null; form: FormData | null; type: string | null; auth: string | null }
 
-function stubFetch(answers: { status?: number; body: string }[]) {
+function stubFetch(answers: { status?: number; body: BodyInit; headers?: Record<string, string> }[]) {
   const calls: Call[] = []
   vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: URL, init?: RequestInit) => {
       const headers = new Headers(init?.headers)
-      calls.push({ url: new URL(String(input)), method: init?.method ?? 'GET', body: init?.body ? String(init.body) : null, auth: headers.get('Authorization') })
+      const form = init?.body instanceof FormData ? init.body : null
+      calls.push({ url: new URL(String(input)), method: init?.method ?? 'GET', body: init?.body && !form ? String(init.body) : null, form, type: headers.get('Content-Type'), auth: headers.get('Authorization') })
       const answer = answers.shift() ?? { body: '{}' }
-      return new Response(answer.body === '' ? null : answer.body, { status: answer.status ?? 200 })
+      return new Response(answer.body === '' ? null : answer.body, { status: answer.status ?? 200, headers: answer.headers })
     }),
   )
   return calls
@@ -261,7 +266,79 @@ describe('exact parsing and formats', () => {
   })
 
   it('reads the format from the extension as the node does', () => {
-    expect(['a.parquet', 'a.csv.gz', 'b.tab', 'c.ndjson.zst', 'd.feather', 'a.parquet.gz', 'readme.md'].map(tabularFormat))
-      .toEqual(['parquet', 'csv', 'tsv', 'json_lines', 'arrow_ipc', null, null])
+    expect(['a.parquet', 'a.csv.gz', 'b.tab', 'c.ndjson.zst', 'd.feather', 'a.parquet.gz', 'readme.md', 'e.XLSX', 'e.xlsx.gz'].map(tabularFormat))
+      .toEqual(['parquet', 'csv', 'tsv', 'json_lines', 'arrow_ipc', null, null, 'xlsx', null])
+  })
+})
+
+describe('table files', () => {
+  const preview = '{"format":"xlsx","compression":"none","sheets":["a","b"],"selected_sheet":"b","columns":[{"name":"id","iceberg_type":"long","arrow_type":"Int64","nullable":false}],"row_count":2,"sample_rows":[{"id":9007199254740993,"snapshot_id":5}]}'
+
+  it('sends a file preview as a form to the bucket node and keeps large cells exact', async () => {
+    const calls = stubFetch([{ body: preview }])
+    const file = new File(['x'], 'plates.xlsx')
+
+    const answer = await previewTableImport('lake', { file, sheet: 'b', hasHeader: false, sampleRows: 50 }, node2)
+
+    expect(`${calls[0].method} ${calls[0].url.origin}${calls[0].url.pathname}`).toBe('POST https://node2.test/api/v1/data/buckets/lake/tables/import/preview')
+    // The browser names the multipart boundary; a JSON type would break the form.
+    expect(calls[0].type).toBeNull()
+    expect(calls[0].auth).toBe('Bearer tok')
+    expect((calls[0].form?.get('file') as File).name).toBe('plates.xlsx')
+    expect([...calls[0].form!.keys()].sort()).toEqual(['file', 'has_header', 'sample_rows', 'sheet'])
+    expect([calls[0].form?.get('has_header'), calls[0].form?.get('sample_rows')]).toEqual(['false', '50'])
+    expect(answer.sample_rows).toEqual([{ id: '9007199254740993', snapshot_id: 5 }])
+  })
+
+  it('imports a file with its options as one JSON field and keeps the snapshot id exact', async () => {
+    const created = '{"namespace":"lab","table":"plates","created_namespace":true,"created_table":true,"snapshot_id":3051729675574597004,"row_count":2,"bytes":10,"columns":[],"metadata_location":"m"}'
+    const calls = stubFetch([{ status: 201, body: created }])
+    const options = { mode: 'create' as const, create_namespace: true, format: 'csv' as const, filename: 'plates.csv', columns: [{ name: 'id', iceberg_type: 'long', nullable: false }] }
+
+    const answer = await importTableFile('lake', 'lab', 'plates', new Blob(['id\n']), options, node2)
+
+    expect(calls[0].url.pathname).toBe('/api/v1/data/buckets/lake/tables/lab/plates/import')
+    expect([...calls[0].form!.keys()].sort()).toEqual(['file', 'options'])
+    expect(JSON.parse(calls[0].form?.get('options') as string)).toEqual(options)
+    expect((calls[0].form?.get('file') as File).name).toBe('plates.csv')
+    expect(answer).toMatchObject({ created_table: true, snapshot_id: '3051729675574597004' })
+  })
+
+  it('downloads an export of a pinned snapshot under the name the node gives', async () => {
+    const calls = stubFetch([
+      { body: 'id\n1\n', headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="lab_plates.csv"' } },
+      { body: new Uint8Array([1, 2]), headers: { 'Content-Type': 'application/vnd.apache.arrow.stream' } },
+    ])
+
+    const csv = await exportTableFile('lake', 'lab', 'plates', { snapshotId: '3051729675574597004' }, node2)
+    const arrow = await exportTableFile('lake', 'lab', 'plates', { format: 'arrow_ipc', release: 'v1', limit: 10 }, node2)
+
+    expect(calls[0].url.pathname).toBe('/api/v1/data/buckets/lake/tables/lab/plates/export')
+    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({ format: 'csv', snapshot_id: '3051729675574597004' })
+    expect(Object.fromEntries(calls[1].url.searchParams)).toEqual({ format: 'arrow_ipc', release: 'v1', limit: '10' })
+    expect(calls.every((call) => call.auth === 'Bearer tok')).toBe(true)
+    expect([csv.filename, csv.contentType, await csv.blob.text()]).toEqual(['lab_plates.csv', 'text/csv', 'id\n1\n'])
+    expect(arrow.filename).toBe('lab_plates.arrows')
+  })
+
+  it('keeps the node refusal of a too large export in its own words', async () => {
+    stubFetch([{ status: 413, body: '{"error":"the answer is larger than 32 MiB","code":"too_large"}' }])
+
+    const refused = await exportTableFile('lake', 'lab', 'plates', { format: 'parquet' }, node2).catch((error: unknown) => error)
+
+    expect(refused).toBeInstanceOf(ApiError)
+    expect(refused).toMatchObject({ status: 413, message: 'the answer is larger than 32 MiB', code: 'too_large' })
+  })
+
+  it('runs a strict SQL download with the pinned snapshot sent as a bare number', async () => {
+    const calls = stubFetch([{ body: new Uint8Array([80, 75]) }])
+    const tables = { r: { table: 'lab.samples', snapshot_id: '3051729675574597004' } }
+
+    const file = await runSqlDownload('lake', { sql: 'SELECT * FROM r', tables, format: 'xlsx' }, node2)
+
+    expect(`${calls[0].method} ${calls[0].url.pathname}`).toBe('POST /api/v1/data/buckets/lake/sql')
+    expect(calls[0].type).toBe('application/json')
+    expect(calls[0].body).toBe('{"sql":"SELECT * FROM r","tables":{"r":{"table":"lab.samples","snapshot_id":3051729675574597004}},"format":"xlsx","strict_inline":true}')
+    expect(file.filename).toBe('result.xlsx')
   })
 })

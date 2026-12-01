@@ -2,7 +2,9 @@
 // Verified against aruna frontends/api/src/routes/storage/tables.rs, query.rs, table_jobs.rs and
 // routes/iceberg (3.0.0-alpha.220). Every call goes to the node that holds the bucket: the
 // client passed in is that node's, and the catalog lives beside its REST base under /iceberg/v1.
-import { ApiError, apiRequest, type ApiClientOptions, type ApiRequestOptions } from './client'
+import { ApiError, apiRequest, apiUrl, type ApiClientOptions, type ApiRequestOptions } from './client'
+import { fetchWithRetry } from '../fetch'
+import { dispositionName } from '../rocrateArchive'
 
 /** An ordinary bucket holds files; a table bucket holds Iceberg tables that change through the catalog. */
 export type BucketKind = 'table' | 'ordinary'
@@ -50,7 +52,13 @@ export interface SqlStored {
   expires_at_ms?: number | null
 }
 
-export type SourceFormat = 'parquet' | 'arrow_ipc' | 'csv' | 'tsv' | 'json_lines'
+export type SourceFormat = 'parquet' | 'arrow_ipc' | 'csv' | 'tsv' | 'json_lines' | 'xlsx'
+
+/** How the node encodes an answer it sends back in the response body. */
+export type InlineFormat = 'json' | 'arrow_ipc' | 'csv' | 'tsv' | 'parquet' | 'xlsx'
+
+/** The file formats a table is exported as. */
+export type ExportFormat = 'csv' | 'tsv' | 'parquet' | 'xlsx' | 'arrow_ipc'
 
 /** What a SQL table name stands for: one file, every file below a prefix, or an Iceberg table. */
 export type TableSource =
@@ -58,7 +66,7 @@ export type TableSource =
   | { prefix: string; format: SourceFormat }
   | { table: string; snapshot_id?: string | null; release?: string | null }
 
-export type StoredFormat = 'parquet' | 'csv' | 'arrow_ipc'
+export type StoredFormat = 'parquet' | 'csv' | 'tsv' | 'arrow_ipc' | 'xlsx'
 
 export interface SqlOutput {
   bucket: string
@@ -73,6 +81,8 @@ export interface SqlRequest {
   tables: Record<string, TableSource>
   inline_max_bytes?: number
   strict_inline?: boolean
+  /** The encoding of inline rows; JSON unless set. */
+  format?: InlineFormat
   output?: SqlOutput
 }
 
@@ -128,6 +138,60 @@ export interface TableIngestRequest {
   lookup?: string[]
   target_bytes?: number
   workspace: string
+}
+
+/** One column of a file to import, as the node reads it and would store it in Iceberg. */
+export interface ImportColumn {
+  name: string
+  iceberg_type: string
+  arrow_type: string
+  nullable: boolean
+}
+
+export interface ImportPreview {
+  format: SourceFormat
+  compression: string
+  /** The sheets of a workbook; empty for other formats. */
+  sheets: string[]
+  selected_sheet: string | null
+  columns: ImportColumn[]
+  row_count: number
+  sample_rows: SqlRow[]
+}
+
+export type ImportMode = 'create' | 'append' | 'create_or_append'
+
+export interface ImportOptions {
+  mode?: ImportMode
+  create_namespace?: boolean
+  filename?: string
+  format?: SourceFormat
+  sheet?: string
+  has_header?: boolean
+  /** Column overrides; with a header-only file they define an empty table. */
+  columns?: { name: string; iceberg_type?: string; nullable?: boolean }[]
+  sort_by?: string[]
+  lookup?: string[]
+}
+
+export interface TableImportResponse {
+  namespace: string
+  table: string
+  created_namespace: boolean
+  created_table: boolean
+  /** Kept as text; null for an empty table. */
+  snapshot_id: string | null
+  row_count: number
+  bytes: number
+  columns: ImportColumn[]
+  metadata_location: string
+}
+
+/** A file the node sent to save, named by its Content-Disposition or the fallback. */
+export interface SavedFile {
+  blob: Blob
+  filename: string
+  contentType: string
 }
 
 export interface TableCompactRequest {
@@ -442,6 +506,84 @@ export function compactTable(bucket: string, namespace: string, table: string, b
   return apiRequest(tablePath(bucket, namespace, table, 'compact'), { method: 'POST', body: JSON.stringify(body), timeoutMs: QUERY_TIMEOUT_MS }, client)
 }
 
+/** What a table file upload may carry: the node reads at most 32 MiB of a file. */
+export const IMPORT_LIMIT_BYTES = 32 * 1024 * 1024
+
+function fileForm(file: Blob, filename: string | undefined, fields: Record<string, string | undefined>): FormData {
+  const form = new FormData()
+  if (filename) form.append('file', file, filename)
+  else form.append('file', file)
+  for (const [name, value] of Object.entries(fields)) if (value !== undefined) form.append(name, value)
+  return form
+}
+
+/** Columns, types and first rows of a file as the node would import it; nothing is stored. */
+export function previewTableImport(
+  bucket: string,
+  form: { file: Blob; filename?: string; format?: SourceFormat; sheet?: string; hasHeader?: boolean; sampleRows?: number },
+  client: ApiClientOptions,
+  signal?: AbortSignal,
+): Promise<ImportPreview> {
+  const header = form.hasHeader === undefined ? undefined : String(form.hasHeader)
+  const sample = form.sampleRows === undefined ? undefined : String(form.sampleRows)
+  const body = fileForm(form.file, form.filename, { filename: form.filename, format: form.format, sheet: form.sheet, has_header: header, sample_rows: sample })
+  return apiRequest(`${bucketPath(bucket)}/tables/import/preview`, { method: 'POST', body, signal, parse: parseExact, timeoutMs: QUERY_TIMEOUT_MS }, client)
+}
+
+/** Creates a table from a file or appends its rows, in one commit on the bucket's node. */
+export function importTableFile(bucket: string, namespace: string, table: string, file: Blob, options: ImportOptions, client: ApiClientOptions): Promise<TableImportResponse> {
+  const body = fileForm(file, options.filename, { options: JSON.stringify(options) })
+  return apiRequest(tablePath(bucket, namespace, table, 'import'), { method: 'POST', body, parse: exact, timeoutMs: QUERY_TIMEOUT_MS }, client)
+}
+
+// A refusal keeps the node's own message, as `apiRequest` reads it.
+async function refusal(response: Response): Promise<ApiError> {
+  let details: Record<string, unknown> | undefined
+  try {
+    details = (await response.json()) as Record<string, unknown>
+  } catch {
+    // The status names the refusal when the body is no JSON.
+  }
+  const said = details?.message ?? details?.error
+  const code = typeof details?.code === 'string' ? details.code : undefined
+  return new ApiError(response.status, typeof said === 'string' ? said : `${response.status} ${response.statusText}`, code, details)
+}
+
+async function fileRequest(path: string, init: { method?: string; body?: string; query?: ApiRequestOptions['query']; signal?: AbortSignal }, client: ApiClientOptions, fallback: string): Promise<SavedFile> {
+  const headers = new Headers()
+  if (client.token) headers.set('Authorization', `Bearer ${client.token}`)
+  if (init.body) headers.set('Content-Type', 'application/json')
+  const request = { method: init.method ?? 'GET', body: init.body, headers, signal: init.signal, cache: 'no-store' as const }
+  const response = await fetchWithRetry(apiUrl(path, init.query, client), request, QUERY_TIMEOUT_MS)
+  if (!response.ok) throw await refusal(response)
+  const blob = await response.blob()
+  const contentType = response.headers.get('Content-Type') ?? blob.type
+  return { blob, filename: dispositionName(response.headers.get('Content-Disposition')) || fallback, contentType }
+}
+
+const EXPORT_EXTENSIONS: Record<ExportFormat, string> = { csv: 'csv', tsv: 'tsv', parquet: 'parquet', xlsx: 'xlsx', arrow_ipc: 'arrows' }
+
+/** One table, or one of its snapshots or releases, as a file of at most 32 MiB; 413 when larger. */
+export function exportTableFile(
+  bucket: string,
+  namespace: string,
+  table: string,
+  params: { format?: ExportFormat; snapshotId?: string | null; release?: string | null; limit?: number },
+  client: ApiClientOptions,
+  signal?: AbortSignal,
+): Promise<SavedFile> {
+  const format = params.format ?? 'csv'
+  const query = { format, snapshot_id: params.snapshotId, release: params.release, limit: params.limit }
+  return fileRequest(tablePath(bucket, namespace, table, 'export'), { query, signal }, client, `${namespace}_${table}.${EXPORT_EXTENSIONS[format]}`)
+}
+
+/** Runs one statement and returns its whole answer as a file in `request.format`. */
+export async function runSqlDownload(bucket: string, request: SqlRequest & { format: Exclude<InlineFormat, 'json'> }, client: ApiClientOptions, signal?: AbortSignal): Promise<{ blob: Blob; filename: string }> {
+  const body = stringifyExact({ ...request, strict_inline: true })
+  const file = await fileRequest(`${bucketPath(bucket)}/sql`, { method: 'POST', body, signal }, client, `result.${EXPORT_EXTENSIONS[request.format]}`)
+  return { blob: file.blob, filename: file.filename }
+}
+
 /** Schema, statistics and sample rows of one Parquet, Arrow IPC, CSV, TSV or JSON Lines file. */
 export function inspectObject(
   bucket: string,
@@ -478,7 +620,7 @@ export function isReleaseCrate(key: string): boolean {
 
 const EXTENSIONS: Record<string, SourceFormat> = {
   parquet: 'parquet', arrow: 'arrow_ipc', arrows: 'arrow_ipc', ipc: 'arrow_ipc', feather: 'arrow_ipc',
-  csv: 'csv', tsv: 'tsv', tab: 'tsv', jsonl: 'json_lines', ndjson: 'json_lines',
+  csv: 'csv', tsv: 'tsv', tab: 'tsv', jsonl: 'json_lines', ndjson: 'json_lines', xlsx: 'xlsx',
 }
 
 /** The format the node reads from a key's extensions, as `FileFormat::of_key` does; else null. */
@@ -488,6 +630,6 @@ export function tabularFormat(key: string): SourceFormat | null {
   const rest = lower.replace(/\.(gz|zst)$/, '')
   const dot = rest.lastIndexOf('.')
   const format = dot >= 0 ? EXTENSIONS[rest.slice(dot + 1)] ?? null : null
-  // Parquet and Arrow IPC compress inside the file, so a wrapped one is refused.
-  return format && wrapped && (format === 'parquet' || format === 'arrow_ipc') ? null : format
+  // Parquet, Arrow IPC and workbooks compress inside the file, so a wrapped one is refused.
+  return format && wrapped && (format === 'parquet' || format === 'arrow_ipc' || format === 'xlsx') ? null : format
 }

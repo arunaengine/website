@@ -311,7 +311,7 @@ export async function fetchArchiveReport<T>(
 }
 
 // RFC 5987 `filename*` first, then the plain `filename`.
-function dispositionName(header: string | null): string | null {
+export function dispositionName(header: string | null): string | null {
   if (!header) return null
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)
   if (encoded) {
