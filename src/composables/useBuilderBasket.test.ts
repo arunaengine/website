@@ -1,5 +1,5 @@
-import { effectScope, ref } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
   createStagingJob: vi.fn(async () => ({ job_id: 'job-1' })),
@@ -8,8 +8,12 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('./useAruna', () => ({ useAruna: () => api }))
 vi.mock('./useStaging', () => ({ useStaging: () => ({}), stagingErrorMessage: (err: unknown) => String(err) }))
-const enqueue = vi.hoisted(() => vi.fn())
-vi.mock('./useUploadQueue', () => ({ useUploadQueue: () => ({ items: ref([]), enqueue }) }))
+const queue = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { items: ref<Array<Record<string, unknown> & { id: number; state: string }>>([]), enqueue: vi.fn(), retry: vi.fn() }
+})
+const enqueue = queue.enqueue
+vi.mock('./useUploadQueue', () => ({ useUploadQueue: () => queue }))
 vi.mock('@/lib/config', () => ({ portalConfig: () => ({ features: {} }) }))
 
 import { useBuilderBasket } from './useBuilderBasket'
@@ -47,6 +51,82 @@ describe('file uploads', () => {
     await basket.submit()
 
     expect(enqueue).toHaveBeenCalledWith([file], expect.objectContaining({ bucket: 'reads', nodeId: 'node-b' }))
+    scope.stop()
+  })
+})
+
+function mountBasket(bucket = ref('reads'), nodeId = ref<string | null>('node-b'), groupId = ref<string | null>('group-1')) {
+  const scope = effectScope()
+  const basket = scope.run(() => useBuilderBasket({ bucket, prefix: ref('raw/'), groupId, nodeId }))!
+  return { basket, scope, bucket, nodeId, groupId }
+}
+
+beforeEach(() => {
+  queue.items.value = []
+  queue.enqueue.mockReset().mockImplementation(() => void queue.items.value.push({ id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
+  queue.retry.mockReset()
+})
+
+describe('retrying an upload row', () => {
+  it.each([
+    ['paused for its session', { state: 'error', pausedForSession: true, error: 'Upload paused: the session expired.' }],
+    ['failed with parts kept on the node', { state: 'error', uploadId: 'mp-1', error: 'Network error' }],
+    ['canceled', { state: 'canceled' }],
+  ])('retries the queue item it started: %s', async (_, failed) => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'a.fastq')])
+    await basket.submit()
+    Object.assign(queue.items.value[0]!, failed)
+    await nextTick()
+    expect(basket.rows.value[0]!.state).toBe('error')
+
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(queue.retry).toHaveBeenCalledWith(queue.items.value[0])
+    expect(queue.enqueue).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('starts the file again once its queue item is gone', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'a.fastq')])
+    await basket.submit()
+    queue.items.value[0]!.state = 'error'
+    await nextTick()
+    queue.items.value = []
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(queue.retry).not.toHaveBeenCalled()
+    expect(queue.enqueue).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+})
+
+describe('another bucket', () => {
+  it('drops the rows not sent yet when the bucket, node or group changes', async () => {
+    const { basket, scope, bucket, nodeId, groupId } = mountBasket()
+    const seed = { source: 'runs/a.fastq', strategy: 'reference', groupId: 'group-1', connectorId: 'conn-1', connectorName: 'NCBI' }
+    for (const change of [() => (bucket.value = 'other'), () => (nodeId.value = 'node-c'), () => (groupId.value = 'group-2')]) {
+      basket.addUploads([new File(['x'], 'a.fastq')])
+      basket.addStaging('connector', [seed] as never)
+      expect(basket.rows.value).toHaveLength(2)
+      change()
+      await nextTick()
+      expect(basket.rows.value).toEqual([])
+    }
+    await basket.submit()
+    expect(queue.enqueue).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('keeps a row that already runs', async () => {
+    const { basket, scope, bucket } = mountBasket()
+    basket.addUploads([new File(['x'], 'a.fastq')])
+    await basket.submit()
+    await nextTick()
+    basket.addUploads([new File(['y'], 'b.fastq')])
+    bucket.value = 'other'
+    await nextTick()
+    expect(basket.rows.value.map((row) => [row.source, row.state])).toEqual([['a.fastq', 'submitting']])
+    expect(queue.enqueue).toHaveBeenCalledWith([expect.any(File)], expect.objectContaining({ bucket: 'reads', groupId: 'group-1', nodeId: 'node-b' }))
     scope.stop()
   })
 })

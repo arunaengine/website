@@ -411,9 +411,20 @@ export function useBuilderBasket(ctx: {
   async function retryRow(id: number) {
     const row = rows.value.find((entry) => entry.id === id)
     if (!row || (row.state !== 'error' && row.state !== 'blocked')) return
-    if (row.sourceKind === 'upload') startUpload(row)
-    else await runBatch([row])
+    if (row.sourceKind !== 'upload') return await runBatch([row])
+    // The queue item keeps its target, session and kept parts; a second item would send the file twice.
+    const item = uploads.items.value.find((entry) => entry.id === row.uploadId)
+    if (item) uploads.retry(item)
+    else startUpload(row)
   }
+
+  // Rows belong to the bucket, node and group they were added for. Another target drops every row
+  // that is not running or done, so nothing added for one bucket goes into another.
+  watch([ctx.bucket, () => ctx.nodeId?.value ?? null, ctx.groupId], () => {
+    const kept = rows.value.filter((row) => row.state === 'submitting' || row.state === 'done')
+    for (const row of rows.value) if (!kept.includes(row)) files.delete(row.id)
+    rows.value = kept
+  })
 
   // Auto-fill target keys from the (changing) prefix until the user edits a row.
   watch(ctx.prefix, () => {
