@@ -49,6 +49,7 @@ const SCRIPTS_CHECKED = [
   'src/components/tables/TableActionDialog.vue',
   'src/components/tables/TableImportDialog.vue',
   'src/composables/s3/errors.ts',
+  'src/composables/useAuth.ts',
   'src/composables/useDataManager.ts',
   'src/composables/useFederation.ts',
   'src/composables/useLinking.ts',
