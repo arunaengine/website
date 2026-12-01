@@ -27,6 +27,14 @@ export interface ApiNotification {
   relationship_id?: string
   versions_synced?: number
   error?: string
+  // secret_use_widened: the secret name; group_id or node_id names its scope
+  secret?: string
+  // automation_notice: the notify stage of an approved automation and its fixed text
+  automation_id?: string
+  firing_id?: string
+  stage?: string
+  message?: string
+  run_link?: string
 }
 
 export interface NotificationListResponse {

@@ -97,3 +97,75 @@ describe('sync notifications', () => {
     expect(display.link).toEqual({ name: 'bucket-storage', params: { bucketId: 'reef' }, query: { tab: 'transfers' } })
   })
 })
+
+describe('bucket deleted notifications', () => {
+  it('names the bucket and its node without a link to the deleted bucket', () => {
+    const notification: ApiNotification = {
+      id: 'notification-5', category: 'bucket.deleted', kind: 'bucket_deleted', class: 'direct',
+      created_at_ms: 1, read: false, bucket: 'reef', node_id: 'node-b', group_id: 'group-1',
+    }
+    const display = describeNotification(notification, { groupName: () => undefined })
+    expect(display.title).toBe('Bucket reef was deleted')
+    expect(display.detail).toBe('On node node-b')
+    expect(display.link).toBeNull()
+  })
+})
+
+describe('secret use notifications', () => {
+  it('names the secret and its group and opens the group', () => {
+    const notification: ApiNotification = {
+      id: 'notification-6', category: 'secret.use', kind: 'secret_use_widened', class: 'direct',
+      created_at_ms: 1, read: false, secret: 'smtp-token', group_id: 'group-1', actor_user_id: 'ada',
+    }
+    const display = describeNotification(notification, { groupName: () => 'Research lab' })
+    expect(display.title).toBe('Wider use of the secret smtp-token')
+    expect(display.detail).toBe('Group Research lab')
+    expect(display.link).toEqual({ name: 'group', params: { id: 'group-1' } })
+  })
+
+  it('names the node of a node secret and opens that node', () => {
+    const notification: ApiNotification = {
+      id: 'notification-7', category: 'secret.use', kind: 'secret_use_widened', class: 'direct',
+      created_at_ms: 1, read: false, secret: 'backup-key', node_id: 'node-b', actor_user_id: 'ada',
+    }
+    const display = describeNotification(notification, { groupName: () => undefined })
+    expect(display.detail).toBe('Node node-b')
+    expect(display.link).toEqual({ name: 'status', query: { node: 'node-b' } })
+  })
+})
+
+describe('automation notices', () => {
+  it('shows the message and opens the run it came from', () => {
+    const notification: ApiNotification = {
+      id: 'notification-8', category: 'automation.notice', kind: 'automation_notice', class: 'direct',
+      created_at_ms: 1, read: false, group_id: 'group-1', automation_id: 'auto-1', firing_id: 'run-1',
+      stage: 'notify', message: 'The nightly import is ready.', run_link: '/compute/automation-runs/run-1',
+    }
+    const display = describeNotification(notification, { groupName: () => 'Research lab' })
+    expect(display.title).toBe('Workflow notice in Research lab')
+    expect(display.detail).toBe('The nightly import is ready.')
+    expect(display.link).toEqual({ name: 'workflow-start', params: { startId: 'run-1' } })
+  })
+
+  it('falls back to the run id at the end of the run link', () => {
+    const notification: ApiNotification = {
+      id: 'notification-9', category: 'automation.notice', kind: 'automation_notice', class: 'direct',
+      created_at_ms: 1, read: false, message: 'Done', run_link: '/compute/automation-runs/run-2',
+    }
+    const display = describeNotification(notification, { groupName: () => undefined })
+    expect(display.link).toEqual({ name: 'workflow-start', params: { startId: 'run-2' } })
+  })
+})
+
+describe('unknown notification kinds', () => {
+  it('degrade to a generic unlinked row', () => {
+    const notification: ApiNotification = {
+      id: 'notification-10', category: 'future', kind: 'future_thing_happened', class: 'direct',
+      created_at_ms: 1, read: false, path: 'meta/group-1/x',
+    }
+    const display = describeNotification(notification, { groupName: () => undefined })
+    expect(display.title).toBe('future thing happened')
+    expect(display.detail).toBe('meta/group-1/x')
+    expect(display.link).toBeNull()
+  })
+})

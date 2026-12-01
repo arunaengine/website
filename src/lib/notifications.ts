@@ -6,8 +6,11 @@ import {
   Bell,
   FileJson2,
   HardDrive,
+  KeyRound,
   Lock,
+  Megaphone,
   ShieldAlert,
+  Trash2,
   Upload,
   UserMinus,
   UserPlus,
@@ -39,6 +42,13 @@ function groupLabel(n: ApiNotification, ctx: NotificationDisplayContext): string
 // Object keys prefixed with the S3 key's parent folder open the bucket at that prefix.
 function keyPrefix(key: string): string {
   return key.split('/').slice(0, -1).join('/')
+}
+
+// The run page of an automation notice: the firing id, or the id at the end of its run link.
+function runTarget(n: ApiNotification): string | undefined {
+  if (n.firing_id) return n.firing_id
+  const match = n.run_link?.match(/\/compute\/automation-runs\/([^/?#]+)$/)
+  return match ? decodeURIComponent(match[1]!) : undefined
 }
 
 // A sync event opens the Transfers tab of its bucket with that sync marked.
@@ -164,6 +174,38 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
       n.bucket
         ? { name: 'bucket', params: { bucketId: n.bucket }, query: n.node_id ? { node: n.node_id } : {} }
         : null,
+  },
+  // The bucket is gone, so the row names it and its node without a link.
+  bucket_deleted: {
+    icon: Trash2,
+    title: (n) => (n.bucket ? `Bucket ${n.bucket} was deleted` : 'A bucket was deleted'),
+    detail: (n) => (n.node_id ? `On node ${truncateMiddle(n.node_id)}` : undefined),
+    link: () => null,
+  },
+  // A manager widened who may use a secret; a group or node id names its scope.
+  secret_use_widened: {
+    icon: KeyRound,
+    title: (n) => (n.secret ? `Wider use of the secret ${n.secret}` : 'Wider use of a secret'),
+    detail: (n, ctx) => {
+      if (n.group_id) return `Group ${groupLabel(n, ctx)}`
+      if (n.node_id) return `Node ${truncateMiddle(n.node_id)}`
+      return 'Realm secret'
+    },
+    link: (n) => {
+      if (n.group_id) return { name: 'group', params: { id: n.group_id } }
+      if (n.node_id) return { name: 'status', query: { node: n.node_id } }
+      return null
+    },
+  },
+  // The fixed text of an automation's notify stage; opens the run it came from.
+  automation_notice: {
+    icon: Megaphone,
+    title: (n, ctx) => (n.group_id ? `Workflow notice in ${groupLabel(n, ctx)}` : 'Workflow notice'),
+    detail: (n) => n.message,
+    link: (n) => {
+      const startId = runTarget(n)
+      return startId ? { name: 'workflow-start', params: { startId } } : null
+    },
   },
   sync_failed: {
     icon: AlertTriangle,
