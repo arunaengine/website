@@ -33,6 +33,7 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   getWorkflow: vi.fn(),
   getWorkflowVersion: vi.fn(),
   getWorkflowGraph: vi.fn(),
+  getWorkflowSchema: vi.fn(),
   getTool: vi.fn(async () => {
     throw new Error('unknown tool')
   }),
@@ -228,6 +229,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/composables/useUserDirectory': { useUserDirectory: () => ({ cachedUser: () => null, resolveUsers: async () => [] }) },
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: () => null }, want: async () => {} }) },
   '@/lib/api/automations': AutomationApi,
+  '@/lib/automations/bindings': await import('@/lib/automations/bindings'),
   '@/lib/automations/flow': Flow,
   '@/lib/automations/plan': Plan,
   '@/lib/automations/refusals': Refusals,
@@ -812,5 +814,83 @@ describe('what starts a workflow', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('inputs of a step that runs a saved workflow', () => {
+  // The shape of nf-core/demo: a sample sheet, an output folder and a title.
+  const demoSchema = {
+    type: 'object',
+    required: ['input', 'outdir'],
+    properties: { input: { type: 'string', format: 'file-path' }, outdir: { type: 'string', format: 'directory-path' }, multiqc_title: { type: 'string' } },
+  }
+  const demo = {
+    name: 'demo', needs: [], when: 'passed', kind: 'run', workflow_id: 'wf-demo', version: 2, values_json: '{"genome":"GRCh38"}',
+    output_bucket: 'results', output_prefix: 'demo/', secrets: {}, provenance_crate: true,
+  }
+  const settle = async () => {
+    for (let turn = 0; turn < 6; turn++) await flush()
+  }
+  const planNow = () => forms.StageDialog!.props.plan as import('@/lib/automations/plan').Plan
+  const demoValues = () => JSON.parse((planNow().stages.find((stage) => stage.name === 'demo') as { values_json: string }).values_json)
+
+  async function withDemo() {
+    featureState.automations = 'on'
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(demoSchema)
+    const mounted = await mountStudio()
+    forms.StageDialog!.emit('apply', demo, null)
+    await settle()
+    return mounted
+  }
+
+  it('lists the open inputs of the step under Expose step inputs and asks one when started', async () => {
+    const { root } = await withDemo()
+    canvas.emit?.('configure', 'trigger:0')
+    await flush()
+    forms.TriggerDialog!.emit('apply', { kind: 'schedule', every: 'day', at: '06:00', zone: 'UTC' }, false)
+    await settle()
+
+    expect(Api.getWorkflowSchema).toHaveBeenCalledWith('wf-demo', '2', expect.objectContaining({ baseUrl: 'https://node-1.test/api/v1' }))
+    expect(has(root, 'Expose step inputs')).toBe(true)
+    const offered = nodes(root).filter((node) => node.props['data-stage-input'] !== undefined).map((node) => content(node).trim())
+    expect(offered).toEqual(['demo / input', 'demo / multiqc_title'])
+
+    await click(button(root, 'demo / input'))
+    await settle()
+
+    expect(demoValues()).toEqual({ genome: 'GRCh38', input: '{{trigger.input}}' })
+    expect(planNow().triggers.map((trigger) => trigger.kind)).toEqual(['schedule', 'manual'])
+    expect(nodes(root).filter((node) => node.props['data-stage-input'] !== undefined).map((node) => content(node).trim())).toEqual(['demo / multiqc_title'])
+    expect(Api.getWorkflowSchema).toHaveBeenCalledTimes(1)
+  })
+
+  it('connects a workflow input to an open input of the step from its settings', async () => {
+    const { root } = await withDemo()
+    await click(button(root, 'Add input'))
+    const dialog = () => nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')
+    const target = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Connect to step input')!
+    expect((target.props.options as Array<{ value: string; label: string }>).filter((option) => option.value.startsWith('/'))).toEqual([
+      { value: '/demo/input', label: 'demo / input' },
+      { value: '/demo/multiqc_title', label: 'demo / multiqc_title' },
+    ])
+    ;(target.props['onUpdate:modelValue'] as (value: string) => void)('/demo/multiqc_title')
+    await flush()
+    await click(button(dialog()!, 'Done'))
+    await settle()
+
+    expect(dialog()).toBeUndefined()
+    expect(canvasNodes().map((node) => node.id)).toContain('input:input')
+    expect(demoValues()).toEqual({ genome: 'GRCh38', multiqc_title: '{{trigger.input}}' })
+    expect(planNow().triggers.map((trigger) => trigger.kind)).toEqual(['manual'])
+  })
+
+  it('offers nothing for a step whose workflow inputs could not be read', async () => {
+    featureState.automations = 'on'
+    vi.mocked(Api.getWorkflowSchema).mockRejectedValue(new Error('gone'))
+    const { root } = await mountStudio()
+    forms.StageDialog!.emit('apply', demo, null)
+    await settle()
+
+    expect(has(root, 'Expose step inputs')).toBe(false)
   })
 })

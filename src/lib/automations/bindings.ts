@@ -2,7 +2,7 @@
 // when a person starts it, a fixed value, a key of the trigger event, or an output of an earlier step.
 import type { AutomationTrigger } from '@/lib/api/automations'
 import type { ModelInput } from '@/lib/workflows/composedModel'
-import type { Schema } from '@/lib/workflows/schemaForm'
+import { buildForm, isOutputPathField, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import { EVENT_KEYS } from './starting'
 
 export type Source = 'unset' | 'ask' | 'value' | 'trigger' | 'stage'
@@ -56,6 +56,24 @@ export function readValues(text: string): Record<string, unknown> | null {
   } catch {
     return null
   }
+}
+
+/**
+ * The top-level inputs of a run step's workflow that its values leave open, required ones first. The
+ * output folder is left out, as the step's results location sets it; hidden settings unless required.
+ */
+export function openInputs(schema: Schema, valuesJson: string): FormField[] {
+  const values = readValues(valuesJson)
+  if (!values) return []
+  const empty = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)
+  const open = buildForm(schema).children.filter((field) => field.kind !== 'object' && !isOutputPathField(field) && (!field.hidden || field.required) && empty(values[field.name]))
+  return [...open.filter((field) => field.required), ...open.filter((field) => !field.required)]
+}
+
+/** `values_json` with one input asked when started under a trigger key; the other values stay. */
+export function askInput(valuesJson: string, input: string, key: string): string | null {
+  const values = readValues(valuesJson)
+  return values ? JSON.stringify({ ...values, [input]: bindingValue({ source: 'ask', key }) }) : null
 }
 
 /** The JSON Schema of a workflow's own inputs, so its step reads them as it reads any workflow. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bindingOf, bindingValue, eventKeys, inputsSchema, readValues } from './bindings'
+import { askInput, bindingOf, bindingValue, eventKeys, inputsSchema, openInputs, readValues } from './bindings'
 import { buildForm } from '@/lib/workflows/schemaForm'
 
 describe('the bindings of a step input', () => {
@@ -35,5 +35,33 @@ describe('the bindings of a step input', () => {
       { id: 'input:threads', name: 'threads', type: 'integer', list: false, pair: false, formats: [], required: false, default: 4, description: 'Cores.', raw },
     ]))
     expect(form.children.map((field) => [field.name, field.kind, field.required, field.default])).toEqual([['reads', 'array', true, undefined], ['threads', 'integer', false, 4]])
+  })
+})
+
+describe('the open inputs of a run step', () => {
+  // The shape of nf-core/demo: an input sample sheet, an output folder, a genome and a hidden switch.
+  const schema = {
+    type: 'object',
+    required: ['input', 'outdir'],
+    properties: {
+      input: { type: 'string', format: 'file-path' },
+      outdir: { type: 'string', format: 'directory-path' },
+      genome: { type: 'string' },
+      multiqc_title: { type: 'string' },
+      help: { type: 'boolean', hidden: true },
+      options: { type: 'object', properties: { depth: { type: 'integer' } } },
+    },
+  }
+
+  it('lists the top-level inputs not set yet, required ones first, without the output folder', () => {
+    expect(openInputs(schema, '{}').map((field) => field.name)).toEqual(['input', 'genome', 'multiqc_title'])
+    expect(openInputs(schema, '{"genome":"GRCh38","input":"","multiqc_title":null}').map((field) => field.name)).toEqual(['input', 'multiqc_title'])
+    expect(openInputs(schema, 'not json')).toEqual([])
+  })
+
+  it('asks one input when started and keeps the other values', () => {
+    expect(JSON.parse(askInput('{"genome":"GRCh38","input":""}', 'input', 'samples')!)).toEqual({ genome: 'GRCh38', input: '{{trigger.samples}}' })
+    expect(JSON.parse(askInput('', 'input', 'sample sheet')!)).toEqual({ input: '{{trigger.sample_sheet}}' })
+    expect(askInput('[1]', 'input', 'input')).toBeNull()
   })
 })

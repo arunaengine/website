@@ -3,7 +3,7 @@
 // or the code of an imported language with the node's graph preview, and around the tools what
 // starts it, its conditions, the steps after them and its limits. Tools come from the group's
 // catalog; every check, setting and wire opens in the shared centered modal.
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
@@ -57,7 +57,8 @@ import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
 import { flowIds, flowWires, stageId, toolEnds } from '@/lib/automations/flow'
-import { newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
+import { askInput, openInputs } from '@/lib/automations/bindings'
+import { NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
 import { STUDIO_PAGE } from '@/lib/assistant/prompt'
 import type { Access, Features } from '@/lib/automations/rights'
@@ -66,9 +67,10 @@ import { pauseText, waitingFor, workflowState } from '@/lib/automations/states'
 import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { formatDateTime } from '@/lib/utils'
-import { WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
+import { getWorkflowSchema, WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
 import { exposePort, inputId, isOutputNode, unwiredPorts, type End } from '@/lib/workflows/composedModel'
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
+import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { Ellipsis, Play, Redo2, Undo2, Wrench } from '@lucide/vue'
 
@@ -441,6 +443,42 @@ function expose(step: string, port: string) {
   if (exposed) studio.apply(exposed.model)
 }
 
+// A step that runs a saved workflow takes inputs too: each one its values leave open can be asked
+// when started. The schemas are read once per version and session; an ended session's answer is dropped.
+const stageSchemas = shallowRef<ReadonlyMap<string, Schema | null>>(new Map())
+const schemaReads = new Set<string>()
+const runStages = computed(() => plan.value.stages.flatMap((stage) => (stage.kind === 'run' && stage.workflow_id && stage.workflow_id !== NEW_WORKFLOW && stage.version ? [stage] : [])))
+const schemaKey = (stage: { workflow_id: string; version: number }) => `${stage.workflow_id}@${stage.version}#${sessionEpoch.value}`
+watch(() => (outerEditable.value ? runStages.value.map(schemaKey).join('\n') : ''), () => {
+  const epoch = sessionEpoch.value
+  for (const stage of outerEditable.value ? runStages.value : []) {
+    const key = schemaKey(stage)
+    if (stageSchemas.value.has(key) || schemaReads.has(key)) continue
+    schemaReads.add(key)
+    void nodeClientReady(null, epoch)
+      .then((client) => getWorkflowSchema(stage.workflow_id, String(stage.version), client))
+      .catch(() => null)
+      .then((found) => {
+        schemaReads.delete(key)
+        if (epoch === sessionEpoch.value) stageSchemas.value = new Map(stageSchemas.value).set(key, found)
+      })
+  }
+}, { immediate: true })
+const stageInputs = computed(() => (outerEditable.value ? runStages.value : []).flatMap((stage) => {
+  const schema = stageSchemas.value.get(schemaKey(stage))
+  return schema ? openInputs(schema, stage.values_json ?? '{}').map((field) => ({ stage: stage.name, name: field.name })) : []
+}))
+/** Asks a step's input when started, under a trigger key; a Manual trigger is added when none exists. */
+function askStageInput(stage: string, input: string, key: string) {
+  const target = plan.value.stages.find((entry) => entry.name === stage)
+  const values = target?.kind === 'run' ? askInput(target.values_json ?? '{}', input, key) : null
+  if (values === null) return
+  change((next) => {
+    next.stages = next.stages.map((entry) => (entry.name === stage && entry.kind === 'run' ? { ...entry, values_json: values } : entry))
+    if (!next.triggers.some((trigger) => trigger.kind === 'manual')) next.triggers.push({ kind: 'manual' })
+  })
+}
+
 function addOutput() {
   const name = newPortName('output', studio.model.value.outputs.map((output) => output.name))
   studio.addOutput(name)
@@ -805,13 +843,16 @@ const runTarget = computed(() => {
               <Button v-if="canEdit" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Wrench class="size-3.5" /> Tools</Button>
               <template v-if="canEdit">
                 <Button variant="outline" size="sm" @click="addInput">Add input</Button>
-                <DropdownMenu v-if="openPorts.length">
+                <DropdownMenu v-if="openPorts.length || stageInputs.length">
                   <DropdownMenuTrigger as-child>
                     <Button variant="outline" size="sm">Expose step inputs</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" class="max-h-80 w-72 overflow-y-auto p-1.5">
                     <DropdownMenuItem v-for="entry in openPorts" :key="`${entry.step}/${entry.port.name}`" class="cursor-pointer" @click="expose(entry.step, entry.port.name)">
                       <span class="font-mono">{{ entry.step }}/{{ entry.port.name }}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-for="entry in stageInputs" :key="`${entry.stage} / ${entry.name}`" class="cursor-pointer" data-stage-input @click="askStageInput(entry.stage, entry.name, entry.name)">
+                      <span class="font-mono">{{ entry.stage }} / {{ entry.name }}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -884,8 +925,10 @@ const runTarget = computed(() => {
       :node-id="configuring"
       :edam="studio.edam.value"
       :formats="studio.formatList.value"
+      :stage-inputs="stageInputs"
       @update:open="(open: boolean) => { if (!open) configuring = null }"
       @apply="studio.apply"
+      @ask="askStageInput"
       @remove="studio.removeNode"
     />
     <EdgeInspectorDialog

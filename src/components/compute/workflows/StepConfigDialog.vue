@@ -45,10 +45,19 @@ import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField
 import type { Json, JsonObject } from '@/lib/workflows/yamlText'
 import { Plus, X } from '@lucide/vue'
 
-const props = defineProps<{ open: boolean; model: ComposedModel; nodeId: string | null; edam?: EdamHierarchy; formats?: readonly EdamFormat[] | null }>()
+const props = defineProps<{
+  open: boolean
+  model: ComposedModel
+  nodeId: string | null
+  edam?: EdamHierarchy
+  formats?: readonly EdamFormat[] | null
+  /** Open inputs of steps that run a saved workflow; an input connected to one is asked when started. */
+  stageInputs?: ReadonlyArray<{ stage: string; name: string }>
+}>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'apply', model: ComposedModel, moved?: { from: string; to: string }): void
+  (e: 'ask', stage: string, input: string, key: string): void
   (e: 'remove', id: string): void
 }>()
 
@@ -92,7 +101,8 @@ const searchFormats = useDebounceFn(() => formatPicker.search(formatSearch.value
 watch(formatSearch, () => void searchFormats())
 const outputDescription = ref('')
 const renameError = ref<string | null>(null)
-// A step input port to wire this input into on Done, as `<step>/<port>`.
+// A step input port to wire this input into on Done, as `<step>/<port>`; `/<step>/<input>` for a
+// step that runs a saved workflow, as a step id never starts with a slash.
 const connectTo = ref('')
 const defaultText = ref('')
 const defaultStart = ref('')
@@ -187,6 +197,7 @@ const targets = computed(() => {
   return unwiredPorts(props.model)
     .filter((entry) => !type || type === 'json' || portType(entry.port) === type)
     .map((entry) => ({ value: `${entry.step}/${entry.port.name}`, label: `${entry.step}/${entry.port.name}` }))
+    .concat((props.stageInputs ?? []).map((entry) => ({ value: `/${entry.stage}/${entry.name}`, label: `${entry.stage} / ${entry.name}` })))
 })
 const isFile = computed(() => inputDraft.value?.type === 'file')
 
@@ -287,7 +298,7 @@ function applyInput(): ComposedModel | null {
   const kept = { ...draft, default: read.value, formats: [...chosenFormats.value] }
   const next = { ...props.model, inputs: props.model.inputs.map((entry) => (entry.id === draft.id ? kept : entry)) }
   const renamed = renameInput(next, draft.id, name)
-  if (!renamed || !connectTo.value) return renamed
+  if (!renamed || !connectTo.value || connectTo.value.startsWith('/')) return renamed
   const at = connectTo.value.indexOf('/')
   const wired = connect(renamed, { node: inputId(name), port: name }, { node: connectTo.value.slice(0, at), port: connectTo.value.slice(at + 1) })
   return 'refused' in wired ? renamed : wired.model
@@ -305,7 +316,9 @@ function done() {
   // A renamed step or input keeps its place on the canvas.
   const moved = step.value && stepId.value.trim() !== step.value.id ? { from: step.value.id, to: stepId.value.trim() }
     : input.value && inputName.value.trim() !== input.value.name ? { from: input.value.id, to: inputId(inputName.value.trim()) } : undefined
+  const asked = input.value && connectTo.value.startsWith('/') ? connectTo.value.slice(1) : ''
   emit('apply', next, moved)
+  if (asked) emit('ask', asked.slice(0, asked.indexOf('/')), asked.slice(asked.indexOf('/') + 1), inputName.value.trim())
   emit('update:open', false)
 }
 
