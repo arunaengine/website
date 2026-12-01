@@ -285,6 +285,18 @@ describe('the open run of another node', () => {
 })
 
 describe('local paging next to other nodes', () => {
+  it('loads an older active task behind a page containing only finished tasks', async () => {
+    const old = { ...localRun, creation_time: '2020-01-01T00:00:00Z' }
+    listTasks.mockReset().mockResolvedValueOnce({ tasks: [{ ...old, state: 'COMPLETE' }], next_page_token: 'p2' })
+      .mockResolvedValueOnce({ tasks: [{ ...old, id: 'active', name: 'Still working', state: 'PAUSED' }] })
+    const mounted = await mountApp(TasksPanel)
+    await flush()
+    await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
+    await flush()
+    expect(content(mounted.root)).toContain('Still working')
+    mounted.app.unmount()
+  })
+
   it('keeps Load more for the local continuation when an old remote run sorts last', async () => {
     desktopMode.value = false
     realmNodes.value = [{ name: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]

@@ -21,7 +21,7 @@ export function forgetBucket(bucket: string) {
   if (firstPage) firstPage = { ...firstPage, hits: firstPage.hits.filter((hit) => hit.bucket !== bucket) }
 }
 
-export function useAllBuckets(query: Ref<string>, groupId: Ref<string>, enabled: Ref<boolean>) {
+export function useAllBuckets(query: Ref<string>, groupId: Ref<string>, enabled: Ref<boolean>, options: { groupOnly?: boolean } = {}) {
   const { apiBaseUrl, currentUser, searchBuckets, sessionEpoch } = useAruna()
   const { isTarget } = useRealmNodes()
   const found = ref<BucketSearchHit[]>([])
@@ -78,7 +78,7 @@ export function useAllBuckets(query: Ref<string>, groupId: Ref<string>, enabled:
     const after = next ? cursor : null
     loading.value = true
     error.value = null
-    if (!after) void loadShared(term, id)
+    if (!after && !options.groupOnly) void loadShared(term, id)
     try {
       const response = await searchBuckets(term, {
         limit: BUCKET_PAGE,

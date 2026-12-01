@@ -53,11 +53,11 @@ const settle = async () => {
 
 const scopes: ReturnType<typeof effectScope>[] = []
 
-function start(enabled = true) {
+function start(enabled = true, groupOnly = false) {
   const query = ref('')
   const scope = effectScope()
   scopes.push(scope)
-  const list = scope.run(() => useAllBuckets(query, ref('g1'), ref(enabled)))!
+  const list = scope.run(() => useAllBuckets(query, ref('g1'), ref(enabled), { groupOnly }))!
   return { query, list, scope }
 }
 
@@ -130,6 +130,15 @@ describe('all-nodes bucket list', () => {
     await settle()
 
     expect(list.hits.value.map((entry) => entry.bucket)).toEqual(['results'])
+  })
+
+  it('only requests group pages for a group picker', async () => {
+    searchBuckets.mockResolvedValueOnce(answer([], { next_cursor: 'c1' })).mockResolvedValueOnce(answer([hit('lab')]))
+    const { list } = start(true, true)
+    await settle()
+    await list.loadMore()
+    expect(sharedSearch).not.toHaveBeenCalled()
+    expect(list.hits.value.map((entry) => entry.bucket)).toEqual(['lab'])
   })
 
   it('lists the group buckets of every node and counts nodes that did not answer', async () => {

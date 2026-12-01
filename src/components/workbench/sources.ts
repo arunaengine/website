@@ -167,15 +167,17 @@ async function readTasks(context: ReadContext): Promise<Part> {
   if (!context.runsOn) return { rows: [], missing: [], cut: null }
   const answers = await Promise.all(context.nodes.map(async (node) => {
     try {
-      // Every page within the runs list's window: pages run newest first, so one reaching past it ends the read.
       const tasks: TesTask[] = []
       let token: string | undefined
+      const seen = new Set<string>()
       for (;;) {
+        context.signal.throwIfAborted()
         const page = await context.listTasks({ view: 'BASIC', page_size: PAGE, page_token: token, tag_key: TES_GROUP_TAG, tag_value: context.groupId }, node.nodeId === null ? undefined : context.apiBase(node.nodeId))
-        tasks.push(...page.tasks)
+        tasks.push(...page.tasks.filter((task) => runListed(task, context.now)))
         const next = page.next_page_token || undefined
-        const last = page.tasks.at(-1)
-        if (!next || next === token || (last && !runListed(last, context.now))) break
+        if (!next) break
+        if (seen.has(next)) throw new Error('The task listing repeated a page.')
+        seen.add(next)
         token = next
       }
       return { node, page: { tasks, next_page_token: undefined as string | undefined } }
@@ -558,17 +560,23 @@ const listed = (names: string[]) => (names.length < 3 ? names.join(' and ') : `$
 export async function findBucket(bucket: string, groupId: string): Promise<string | null> {
   // The name is searched as a substring, so the exact bucket may sit on a later page.
   const failed = new Set<string>()
+  const holders = new Map<string, string>()
+  const cursors = new Set<string>()
   let cursor: string | undefined
   do {
     const found = await searchBuckets(bucket, { groupId, limit: 50, cursor })
-    const node = found.hits.find((hit) => hit.bucket === bucket && hit.group_id === groupId)?.node_id
-    if (node) return node
+    for (const hit of found.hits) {
+      if (hit.bucket !== bucket || hit.group_id !== groupId) continue
+      holders.set(hit.set_id ? 'set:' + hit.set_id : hit.node_id, hit.node_id)
+      if (holders.size > 1) throw new Error(`Choose a node for bucket ${bucket} in the window settings.`)
+    }
     for (const id of found.failed_nodes) failed.add(id)
-    const next = found.next_cursor ?? undefined
-    cursor = next && next !== cursor ? next : undefined
+    cursor = found.next_cursor ?? undefined
+    if (cursor && cursors.has(cursor)) throw new Error('The bucket listing repeated a page.')
+    if (cursor) cursors.add(cursor)
   } while (cursor)
   if (failed.size) throw new BucketUnanswered([...failed])
-  return null
+  return holders.values().next().value ?? null
 }
 
 // ---- One shared read per source ----

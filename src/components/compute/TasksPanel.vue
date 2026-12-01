@@ -449,8 +449,6 @@ function onDeleted() {
 const listState = ref<'idle' | 'loading' | 'ready' | 'error' | 'unsupported' | 'signed-out'>('idle')
 const listError = ref<string | null>(null)
 const nextPageToken = ref<string | undefined>(undefined)
-// The last run of the local pages; runs merged in from other nodes do not page here.
-const localLastCreated = ref<string | undefined>(undefined)
 const pagesLoaded = ref(0)
 const refreshing = ref(false)
 const lastPollError = ref<string | null>(null)
@@ -618,7 +616,6 @@ function clearNoUser() {
   workflowFailed.value = []
   workflowTruncated.value = []
   nextPageToken.value = undefined
-  localLastCreated.value = undefined
   pagesLoaded.value = 0
   otherNodes.value = { failed: [], truncated: [] }
   remoteNode.value = new Map()
@@ -689,7 +686,6 @@ async function fetchList({ more = false, silent = false } = {}) {
       tasks.value = [...tasks.value, ...res.tasks]
     }
     nextPageToken.value = res.next_page_token
-    localLastCreated.value = res.tasks.at(-1)?.creation_time ?? (more ? localLastCreated.value : undefined)
     pagesLoaded.value = more ? pagesLoaded.value + 1 : 1
     listState.value = 'ready'
     lastPollError.value = null
@@ -743,12 +739,8 @@ const spinning = computed(() => reloadBusy.value || refreshing.value)
 
 // No listed run brings the run-mode chooser back.
 const listEmpty = computed(() => !shownTasks.value.length && !workflowRuns.value.length && !starts.items.value.length)
-// Pages run newest first, so a page reaching past the window ends the list.
-const moreListed = computed(() => {
-  const last = localLastCreated.value
-  return Boolean(nextPageToken.value) && (!last || runListed({ creation_time: last }, now.value))
-})
-const olderHidden = computed(() => olderCount.value > 0 || (Boolean(nextPageToken.value) && !moreListed.value))
+const moreListed = computed(() => Boolean(nextPageToken.value))
+const olderHidden = computed(() => olderCount.value > 0)
 // Another node, the workflow runs or the starts may hold more while this node's list ended.
 const anyMore = computed(() => moreListed.value || otherNodes.value.truncated.length > 0 || workflowTruncated.value.length > 0 || starts.truncated.value.length > 0)
 watch(tally, (value) => emit('tally', value), { immediate: true })
@@ -763,7 +755,7 @@ const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
     case 'signed-out':
       return 'empty'
     default:
-      return listEmpty.value ? 'empty' : 'ready'
+      return listEmpty.value && !anyMore.value ? 'empty' : 'ready'
   }
 })
 // The service banner and the list paint together, once both have answered.

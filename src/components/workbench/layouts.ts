@@ -26,12 +26,12 @@ export type SaveState =
   | { state: 'failed' | 'too-large'; message: string }
   | { state: 'conflict'; message: string; theirs: Record<string, string> }
 
-function overview(): WindowSpec[] {
+function overview(height = 18): WindowSpec[] {
   return [
-    { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: 18, settings: {} },
-    { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: 18, settings: {} },
-    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: 18, w: 28, h: 13, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
-    { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: 18, w: 20, h: 13, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
+    { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: height, settings: {} },
+    { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: height, settings: {} },
+    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: height, w: 28, h: 13, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
+    { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: height, w: 20, h: 13, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
   ]
 }
 
@@ -120,6 +120,19 @@ function adopt(attributes: Record<string, string>) {
   stored = Array.isArray(list)
   const entries = stored ? (list as unknown[]).filter((entry): entry is { id: string; name: string } => isObject(entry) && typeof entry.id === 'string' && typeof entry.name === 'string') : []
   const next = entries.map((entry) => ({ id: entry.id, name: entry.name, windows: readWindows(attributes[LAYOUT_PREFIX + entry.id]) }))
+  const saved = next.find((entry) => entry.id === DEFAULT_ID && entry.name === 'Overview')
+  if (saved) {
+    const width = overviewWidth(saved.windows.map(boxOf))
+    if (width && saved.windows[0]?.h === 15) {
+      const legacy = overview(15)
+      const boxes = fitColumns(legacy.map(boxOf), width)
+      const expected = legacy.map((window, index) => {
+        const { x, y, w, h } = boxes[index]!
+        return { ...window, x, y, w, h }
+      })
+      if (JSON.stringify(saved.windows) === JSON.stringify(expected)) saved.windows = overview()
+    }
+  }
   layouts.value = next.length ? next : [{ id: DEFAULT_ID, name: 'Overview', windows: overview() }]
   if (!next.length) stored = false
   if (!layouts.value.some((layout) => layout.id === currentId.value)) currentId.value = layouts.value[0].id

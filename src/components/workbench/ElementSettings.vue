@@ -105,7 +105,7 @@ const FILES = '\u0000files'
 const choosingBucket = ref(false)
 const groupRef = computed(() => props.groupId ?? '')
 const bucketQuery = ref('')
-const buckets = useAllBuckets(bucketQuery, groupRef, computed(() => Boolean(props.groupId) && (choosingBucket.value || Boolean(bucket.value))))
+const buckets = useAllBuckets(bucketQuery, groupRef, computed(() => Boolean(props.groupId) && (choosingBucket.value || Boolean(bucket.value))), { groupOnly: true })
 // Only the group's own buckets: a public bucket of another group is no source of this one.
 const groupBuckets = computed(() => buckets.hits.value.filter((hit) => hit.group_id === props.groupId))
 const sourceOptions = computed(() => {
@@ -131,8 +131,7 @@ const bucketOptions = computed(() => {
 const bucketValue = computed(() => {
   if (!bucket.value) return ''
   const node = typeof props.settings.node === 'string' ? props.settings.node : null
-  const hit = groupBuckets.value.find((entry) => entry.bucket === bucket.value && (!node || entry.node_id === node))
-  return hit ? bucketKey(hit) : `${node ?? ''}|${bucket.value}`
+  return node ? `${node}|${bucket.value}` : ''
 })
 // A source typed into the expression ends the choice of a bucket.
 watch(() => model.value?.from, () => {
@@ -143,6 +142,7 @@ function pickBucket(value: string) {
   const hit = groupBuckets.value.find((entry) => bucketKey(entry) === value)
   if (!model.value || !hit) return
   choosingBucket.value = false
+  if (hit.bucket === bucket.value) return store(text.value, model.value.from, hit.node_id)
   apply(reseated(moved(`${hit.bucket}/`), knownFields(`${hit.bucket}/`)), hit.node_id)
 }
 
@@ -199,6 +199,7 @@ async function readEntries(run: number, name: string, at: string, holder: string
 watch([bucket, folder, () => props.settings.node, () => props.groupId], async ([name, at, node, group]) => {
   const run = ++listing
   entries.value = null
+  bucketNode.value = null
   entriesLoading.value = false
   if (!name || at === null || !group) return
   try {

@@ -74,6 +74,15 @@ describe('the default layout', () => {
     expect(places(store)).toEqual(['files 0,0 23x18', 'start 23,0 17x18', 'runs 0,18 23x13', 'latest 23,18 17x13'])
   })
 
+  it('upgrades the saved older Overview only while its windows are unchanged', async () => {
+    const first = await open()
+    const windows = first.current.value!.windows.map((w) => ({ ...w, ...(w.y ? { y: 15 } : { h: 15 }) }))
+    const attrs = () => ({ 'ui.desk.layouts': '[{"id":"overview","name":"Overview"}]', 'ui.desk.overview': JSON.stringify({ windows }) })
+    expect(places(await open(attrs()))[0]).toBe('files 0,0 28x18')
+    windows[2]!.title = 'My runs'
+    expect(places(await open(attrs()))[0]).toBe('files 0,0 28x15')
+  })
+
   it('fills a wide Desk although a first narrow width could not scale the layout', async () => {
     const store = await open()
     store.setColumns(8)
