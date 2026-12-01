@@ -1,0 +1,194 @@
+import * as VueRuntime from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
+import { ApiError, EMAIL_CATEGORIES, type EmailOptIn, type RealmEmailState, type WebhookSubscription } from '@/lib/api'
+import * as Utils from '@/lib/utils'
+
+const api = {
+  getRealmEmail: vi.fn<() => Promise<RealmEmailState>>(),
+  getEmailOptIn: vi.fn<() => Promise<EmailOptIn>>(),
+  getWebhook: vi.fn<() => Promise<WebhookSubscription>>(),
+  setEmailOptIn: vi.fn(async (request: { categories: string[] }) => ({ categories: [...request.categories].sort(), created_at_ms: 1_700_000_000_000 })),
+  deleteEmailOptIn: vi.fn(async () => {}),
+  setWebhook: vi.fn(async (url: string) => ({ subscription_id: 'w1', url, event: 'share.upload', created_at_ms: 1_700_000_000_000, secret: 'ab'.repeat(32) })),
+  deleteWebhook: vi.fn(async () => {}),
+  setRealmEmail: vi.fn(async (request: Record<string, unknown>) => ({ ...PROFILE, ...request, has_password: true })),
+  deleteRealmEmail: vi.fn(async () => {}),
+}
+const PROFILE = { host: 'smtp.example.org', port: 587, tls: 'starttls' as const, username: 'aruna', from: 'Aruna <aruna@example.org>', has_password: true, revision: 'r1', changed_by: 'u1', changed_at_ms: 1 }
+const missing = () => Promise.reject(new ApiError(404, 'Not found'))
+
+const sessionEpoch = ref(1)
+const currentUser = ref<{ id: string; email: string } | null>({ id: 'u1', email: 'ada@example.org' })
+const isRealmAdmin = ref(false)
+
+const Empty = defineComponent(() => () => null)
+const ButtonStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
+const InputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => h('input', { id: attrs.id, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+})
+const NoticeStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })
+const HeadingStub = defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) })
+const SelectStub = defineComponent({
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('select', { value: props.modelValue, onChange: (value: string) => emit('update:modelValue', value) }),
+})
+
+const NotificationChannels = compileClientComponent(new URL('./NotificationChannels.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/CopyButton.vue': moduleDefault(Empty),
+  '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
+  '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
+  '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
+  '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('https://node.test'), authToken: ref('T'), currentUser, isRealmAdmin, sessionEpoch }) },
+  '@/lib/api': { ApiError, EMAIL_CATEGORIES, ...api },
+  '@/lib/utils': Utils,
+})
+
+function field(root: HostNode, id: string): HostNode {
+  return element(root, (node) => node.tag === 'input' && node.props.id === id)
+}
+
+function checkbox(root: HostNode, label: string): HostNode {
+  const row = element(root, (node) => node.tag === 'label' && content(node).trim() === label)
+  return nodes(row).find((node) => node.tag === 'input')!
+}
+
+async function check(node: HostNode, checked: boolean) {
+  ;(node.props.onChange as (event: { target: { checked: boolean } }) => void)({ target: { checked } })
+  await flush()
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  sessionEpoch.value = 1
+  currentUser.value = { id: 'u1', email: 'ada@example.org' }
+  isRealmAdmin.value = false
+  api.getRealmEmail.mockResolvedValue({ configured: true })
+  api.getEmailOptIn.mockImplementation(missing)
+  api.getWebhook.mockImplementation(missing)
+})
+
+describe('notification emails', () => {
+  it('says the realm sends no email and leaves the realm setup to admins', async () => {
+    api.getRealmEmail.mockResolvedValue({ configured: false })
+    const { root, app } = await mountApp(NotificationChannels)
+    const text = content(root)
+    expect(text).toContain('This realm sends no email.')
+    expect(text).not.toContain('Set up the realm email below')
+    expect(text).not.toContain('Realm email')
+    expect(text).toContain('Webhook')
+    app.unmount()
+  })
+
+  it('turns email on with the chosen categories and off again', async () => {
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(field(root, 'notify-email-address').props.value).toBe('ada@example.org')
+    expect(content(root)).toContain('Off')
+    await check(checkbox(root, 'Group membership changes'), true)
+    await click(button(root, 'Turn on'))
+    expect(api.setEmailOptIn).toHaveBeenCalledWith({ address: 'ada@example.org', categories: ['share.upload', 'group.membership'] }, { baseUrl: 'https://node.test', token: 'T' })
+    expect(content(root)).toContain('On since')
+
+    await click(button(root, 'Turn off'))
+    expect(api.deleteEmailOptIn).toHaveBeenCalledOnce()
+    expect(content(root)).toContain('Off')
+    app.unmount()
+  })
+
+  it('keeps Turn on off without a category and shows a refusal beside the section', async () => {
+    api.getEmailOptIn.mockResolvedValue({ categories: ['share.upload'], created_at_ms: 1 })
+    api.setEmailOptIn.mockRejectedValueOnce(new ApiError(400, "The address is not the caller's verified address"))
+    const { root, app } = await mountApp(NotificationChannels)
+    await click(button(root, 'Save'))
+    expect(content(root)).toContain("The address is not the caller's verified address")
+    await check(checkbox(root, 'Uploads through your shared links'), false)
+    expect(button(root, 'Save').props.disabled).toBe(true)
+    app.unmount()
+  })
+})
+
+describe('the webhook', () => {
+  it('shows the signing secret once and forgets it on another account', async () => {
+    const { root, app } = await mountApp(NotificationChannels)
+    await typeValue(field(root, 'notify-webhook-url'), 'https://hooks.example.org/aruna')
+    await click(button(root, 'Save'))
+    expect(api.setWebhook).toHaveBeenCalledWith('https://hooks.example.org/aruna', expect.anything())
+    expect(content(root)).toContain('Signing secret, shown only now')
+    expect(content(root)).toContain('ab'.repeat(32))
+
+    api.getWebhook.mockResolvedValue({ subscription_id: 'w1', url: 'https://hooks.example.org/aruna', event: 'share.upload', created_at_ms: 1 })
+    sessionEpoch.value = 2
+    await flush()
+    expect(content(root)).not.toContain('ab'.repeat(32))
+    app.unmount()
+  })
+
+  it('removes the webhook', async () => {
+    api.getWebhook.mockResolvedValue({ subscription_id: 'w1', url: 'https://hooks.example.org/aruna', event: 'share.upload', created_at_ms: 1 })
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(field(root, 'notify-webhook-url').props.value).toBe('https://hooks.example.org/aruna')
+    await click(button(root, 'Remove'))
+    expect(api.deleteWebhook).toHaveBeenCalledOnce()
+    expect(field(root, 'notify-webhook-url').props.value).toBe('')
+    app.unmount()
+  })
+})
+
+describe('the realm email for realm admins', () => {
+  it('keeps the stored password unless a new one is typed, and removes the profile', async () => {
+    isRealmAdmin.value = true
+    api.getRealmEmail.mockResolvedValue({ configured: true, profile: PROFILE })
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(field(root, 'notify-realm-host').props.value).toBe('smtp.example.org')
+    const saves = () => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Save')
+    await click(saves().at(-1)!)
+    expect(api.setRealmEmail).toHaveBeenLastCalledWith({ host: 'smtp.example.org', port: 587, tls: 'starttls', username: 'aruna', from: 'Aruna <aruna@example.org>' }, expect.anything())
+
+    await typeValue(field(root, 'notify-realm-password'), 'new-secret')
+    await click(saves().at(-1)!)
+    expect(api.setRealmEmail.mock.calls.at(-1)?.[0]).toMatchObject({ password: 'new-secret' })
+
+    await typeValue(field(root, 'notify-realm-port'), 'abc')
+    expect(saves().at(-1)!.props.disabled).toBe(true)
+    expect(content(root)).toContain('The port is a number up to 65535.')
+
+    const removes = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Remove')
+    await click(removes.at(-1)!)
+    expect(api.deleteRealmEmail).toHaveBeenCalledOnce()
+    expect(content(root)).toContain('This realm sends no email. Set up the realm email below to turn it on.')
+    app.unmount()
+  })
+})
+
+describe('reading the settings', () => {
+  it('names a failed read instead of showing empty settings', async () => {
+    api.getRealmEmail.mockRejectedValue(new ApiError(503, 'The realm configuration cannot be read now'))
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(content(root)).toContain('The notification settings could not be read: The realm configuration cannot be read now')
+    expect(content(root)).not.toContain('Webhook')
+    app.unmount()
+  })
+
+  it('drops an answer that lands after the account changed', async () => {
+    let answer: (value: RealmEmailState) => void = () => {}
+    api.getRealmEmail.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    api.getRealmEmail.mockResolvedValue({ configured: false })
+    const { root, app } = await mountApp(NotificationChannels)
+    sessionEpoch.value = 2
+    await flush()
+    answer({ configured: true })
+    await flush()
+    expect(content(root)).toContain('This realm sends no email.')
+    app.unmount()
+  })
+})
