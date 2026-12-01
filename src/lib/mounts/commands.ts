@@ -24,6 +24,7 @@ END {
 /**
  * The client side of NFS with mutual TLS (ktls-utils). Only missing settings are added to
  * [authenticate.client]; other certificate or key files there stop it before tlshd restarts.
+ * A stop ends with a nonzero status from a subshell, so a script fails and a terminal stays open.
  */
 export const TLS_SETUP = [
   'sudo touch /etc/tlshd.conf',
@@ -31,8 +32,8 @@ export const TLS_SETUP = [
   'case $tlshd_state in',
   `  0) printf '%s\\n' "$tlshd_conf" | sudo tee /etc/tlshd.conf >/dev/null && sudo systemctl restart tlshd ;;`,
   '  10) sudo systemctl restart tlshd ;;',
-  "  3) printf '%s\\n' \"$tlshd_conf\" >&2; echo '[authenticate.client] in /etc/tlshd.conf names the files above. Set them to /etc/aruna/host.crt and /etc/aruna/host.key, then run these lines again.' >&2 ;;",
-  "  *) echo '/etc/tlshd.conf could not be read.' >&2 ;;",
+  "  3) ( printf '%s\\n' \"$tlshd_conf\" >&2; echo '[authenticate.client] in /etc/tlshd.conf names the files above. Set them to /etc/aruna/host.crt and /etc/aruna/host.key, then run these lines again.' >&2; exit 3 ) ;;",
+  "  *) ( echo '/etc/tlshd.conf could not be read.' >&2; exit 1 ) ;;",
   'esac',
 ].join('\n')
 
@@ -61,8 +62,8 @@ export function smbLines(system: Exclude<System, 'linux'>, server: string, bucke
   const folder = trimmed(prefix)
   if (system === 'windows') {
     const share = `\\\\${server}\\${bucket}${folder ? `\\${folder.replace(/\//g, '\\')}` : ''}`
-    // A path with a space is one word only in quotes, in Command Prompt and PowerShell alike.
-    const word = /\s/.test(share) ? `"${share}"` : share
+    // The lines are for PowerShell: the share is one verbatim literal, whatever signs a folder holds.
+    const word = quoted(share, 'windows')
     // `*` takes the next free drive letter; the share name disconnects it again.
     return { address: share, connect: `net use * ${word} /user:${accessKey} /persistent:no`, disconnect: `net use ${word} /delete` }
   }

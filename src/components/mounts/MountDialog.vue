@@ -583,7 +583,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
                   <p class="text-xs text-muted-foreground">{{ access.reason ?? 'The rights of the key decide what you can change.' }}</p>
                 </div>
                 <ol v-if="system === 'windows'" class="space-y-4">
-                  <MountStep :number="1" title="Connect the folder as a drive" where="Your Windows computer, in Command Prompt or PowerShell" needs="The secret of the key, saved when you created it">
+                  <MountStep :number="1" title="Connect the folder as a drive" where="Your Windows computer, in PowerShell" needs="The secret of the key, saved when you created it">
                     <CommandBox :text="smb.connect" label="Copy the connect command" />
                     <p class="text-xs text-muted-foreground">Windows then asks for the password. Paste the secret of the key. Windows names the drive letter it picked.</p>
                   </MountStep>

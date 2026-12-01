@@ -16,8 +16,8 @@ describe('mount lines', () => {
 
   it('signs in to SMB with the key as user name and never carries a secret', () => {
     const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/')
-    expect(windows.connect).toBe('net use * \\\\node.example\\plant-raw\\reads /user:AK1 /persistent:no')
-    expect(windows.disconnect).toBe('net use \\\\node.example\\plant-raw\\reads /delete')
+    expect(windows.connect).toBe("net use * '\\\\node.example\\plant-raw\\reads' /user:AK1 /persistent:no")
+    expect(windows.disconnect).toBe("net use '\\\\node.example\\plant-raw\\reads' /delete")
     const mac = smbLines('mac', 'node.example', 'plant-raw', 'AK1', null)
     expect(mac.address).toBe('smb://node.example/plant-raw')
     expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw ~/plant-raw')
@@ -28,8 +28,15 @@ describe('mount lines', () => {
     expect(mac.address).toBe('smb://node.example/plant-raw/reads/run%201')
     expect(mac.connect).toContain('mount_smbfs //AK1@node.example/plant-raw/reads/run%201 ~/plant-raw')
     const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/run 1')
-    expect(windows.connect).toBe('net use * "\\\\node.example\\plant-raw\\reads\\run 1" /user:AK1 /persistent:no')
-    expect(windows.disconnect).toBe('net use "\\\\node.example\\plant-raw\\reads\\run 1" /delete')
+    expect(windows.connect).toBe("net use * '\\\\node.example\\plant-raw\\reads\\run 1' /user:AK1 /persistent:no")
+    expect(windows.disconnect).toBe("net use '\\\\node.example\\plant-raw\\reads\\run 1' /delete")
+  })
+
+  it('keeps a Windows folder name with PowerShell signs one verbatim literal', () => {
+    const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', "Bob's $(run) & plates; `x`")
+    expect(windows.address).toBe("\\\\node.example\\plant-raw\\Bob's $(run) & plates; `x`")
+    expect(windows.connect).toBe("net use * '\\\\node.example\\plant-raw\\Bob''s $(run) & plates; `x`' /user:AK1 /persistent:no")
+    expect(windows.disconnect).toBe("net use '\\\\node.example\\plant-raw\\Bob''s $(run) & plates; `x`' /delete")
   })
 
   it('mounts with aruna-cli on the node that holds the bucket, read only when asked', () => {
@@ -121,7 +128,8 @@ describe('TLS setup of tlshd.conf', () => {
     const file = join(folder, 'tlshd.conf')
     if (config !== null) writeFileSync(file, config)
     const script = TLS_SETUP.replaceAll('sudo systemctl restart tlshd', 'echo restarted').replaceAll('sudo ', '').replaceAll('/etc/tlshd.conf', file)
-    const result = spawnSync('sh', ['-c', script], { encoding: 'utf8', timeout: 60_000 })
+    // The line after the setup shows its status and that the shell itself goes on.
+    const result = spawnSync('sh', ['-c', `${script}\necho "status $?"`], { encoding: 'utf8', timeout: 60_000 })
     return { config: readFileSync(file, 'utf8'), out: result.stdout, err: result.stderr }
   }
 
@@ -146,6 +154,7 @@ describe('TLS setup of tlshd.conf', () => {
     const result = run(start)
     expect(result.config).toBe(start)
     expect(result.out).toContain('restarted')
+    expect(result.out).toContain('status 0')
     expect(result.err).toBe('')
   })
 
@@ -161,8 +170,19 @@ describe('TLS setup of tlshd.conf', () => {
     const result = run(start)
     expect(result.config).toBe(start)
     expect(result.out).not.toContain('restarted')
+    expect(result.out).toContain('status 3')
     expect(result.err).toContain('x509.certificate= /etc/pki/other.crt')
     expect(result.err).toContain('Set them to /etc/aruna/host.crt and /etc/aruna/host.key')
+  })
+
+  it('fails with status 1 when tlshd.conf cannot be read, and the shell goes on', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'tlshd-'))
+    folders.push(folder)
+    const script = TLS_SETUP.replaceAll('sudo systemctl restart tlshd', 'echo restarted').replaceAll('sudo ', '').replaceAll('/etc/tlshd.conf', join(folder, 'missing', 'tlshd.conf'))
+    const result = spawnSync('sh', ['-c', `${script}\necho "status $?"`], { encoding: 'utf8', timeout: 60_000 })
+    expect(result.stdout).toContain('status 1')
+    expect(result.stdout).not.toContain('restarted')
+    expect(result.stderr).toContain('could not be read.')
   })
 
   it('is safe to run twice', () => {
