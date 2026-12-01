@@ -688,7 +688,7 @@ async function readObjectStart(
   if (response.status === 416 && /^bytes \*\/0$/.test(response.headers.get('content-range')?.trim() ?? '')) {
     return { bytes: new Uint8Array(0), complete: true, total: 0, type: response.headers.get('content-type') ?? '' }
   }
-  if (!response.ok) throw new Error(`The object could not be fetched (HTTP ${response.status}).`)
+  if (!response.ok) throw new Error(`The file could not be fetched (HTTP ${response.status}).`)
   const bytes = await readStart(response, limit)
   const total = objectTotal(response)
   // A body that ended before the limit is the whole object; at the limit only the stated total can tell.

@@ -299,7 +299,7 @@ export function liftShapes(turtle: string): LiftResult {
     const asserting = rootGroup.shapes.find((shape) => isDatasetType(shape.nodeClass ?? shape.targetClass ?? ''))
     notes.add(
       'partial',
-      `Rules targeting ${shortIri(rootGroup.key)} were imported onto the Root dataset. Crates written here are typed dataset only, so shapes targeting ${shortIri(rootGroup.key)} in the attached file will not match anything.`,
+      `Rules targeting ${shortIri(rootGroup.key)} were imported onto the Root dataset. Datasets written here are typed dataset only, so shapes targeting ${shortIri(rootGroup.key)} in the attached file will not match anything.`,
       asserting?.name ?? rootGroup.shapes[0]?.name,
     )
   }

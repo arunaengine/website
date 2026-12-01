@@ -105,7 +105,7 @@ export async function importGrant(
 /** The 32-byte object key of the pinned version; the caller clears it after the download. */
 export function openObject(handle: KeyHandle, envelope: ObjectEnvelopeView, pinned: PinnedVersion): Promise<Uint8Array> {
   if (!worker || handle.run !== run) return Promise.reject(new KeyWorkerClosedError())
-  if (envelope.version_id !== pinned.versionId) return Promise.reject(new Error('The envelope does not belong to this object.'))
+  if (envelope.version_id !== pinned.versionId) return Promise.reject(new Error('The envelope does not belong to this file.'))
   const input = {
     envelope: fromBase64Url(envelope.envelope.abe),
     context: fromBase64Url(envelope.context.bytes),

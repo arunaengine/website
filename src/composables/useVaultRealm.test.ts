@@ -42,7 +42,7 @@ describe('vault realm note', () => {
     signIn(ULID, token({ sid: 'S1', via: `${ULID}@RealmAHomeAAAAAAAAAAAAAAAAAAAAAAAAAAAAA` }))
 
     expect(vaultRealmNote('unlock')).toBe(`Unlock the local account vault in Reef realm (${SERVING}).`)
-    expect(vaultRealmNote('create')).toContain('A linked login opens the same vault.')
+    expect(vaultRealmNote('create')).toContain('A linked sign-in opens the same vault.')
     expect(vaultRealmNote('change')).toContain('local account vault')
   })
 

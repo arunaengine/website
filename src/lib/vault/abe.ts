@@ -291,7 +291,7 @@ export async function openObject(key: ScopedKey, input: EnvelopeInput): Promise<
     !same(fields[8], ulidBytes(expected.writeId)) ||
     !same(fields[9], expected.publicKey)
   ) {
-    throw new Error('The envelope does not belong to this object.')
+    throw new Error('The envelope does not belong to this file.')
   }
   let objectKey: Uint8Array<ArrayBuffer>
   try {

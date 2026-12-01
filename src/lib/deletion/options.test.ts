@@ -112,7 +112,7 @@ describe('deletion options', () => {
     const denied = { canWrite: false, canPurge: true }
 
     expect(deletionOptions(target({ permissions: denied }))[0].disabledReason).toBe(
-      'This session cannot delete this object.',
+      'This session cannot delete this file.',
     )
     expect(
       deletionOptions(target({ kind: 'folder', permissions: denied }))[0].disabledReason,

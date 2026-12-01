@@ -136,7 +136,7 @@ export function crateGraph(source: unknown, vocab: VocabIndex | null = null): Cr
             kind: 'external',
             badge: BADGES.external,
             label: target,
-            facts: hostOf(target) || 'Not in this crate',
+            facts: hostOf(target) || 'Not in this Dataset',
             types: isAbsoluteUri(target) ? ['URL'] : [],
           })
         }

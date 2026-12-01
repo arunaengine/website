@@ -67,9 +67,9 @@ export function checkHandoff(handoff: Signed<LoginHandoff>, home: VerifiedRealm,
   const payload = handoff?.payload
   const user = userIdText(payload?.user)
   if (!payload || realmIdText(payload.issuer) !== home.realmId || !user.endsWith(`@${home.realmId}`)) {
-    throw new RequestError(`${home.name} sent a login for another realm.`)
+    throw new RequestError(`${home.name} sent a sign-in for another realm.`)
   }
-  if (payload.nonce?.toLowerCase() !== nonce) throw new RequestError('The login does not belong to this attempt.')
+  if (payload.nonce?.toLowerCase() !== nonce) throw new RequestError('The sign-in does not belong to this attempt.')
 }
 
 /** Short words for a failed popup flow, per the reason it ended. */

@@ -1398,7 +1398,7 @@ function createStore(deps: CustomRunDeps) {
     const pinned = url ? nativeInput({ path: '', url }) : null
     const scriptRef = pinned?.url ? parseS3Url(pinned.url) : null
     if (!scriptRef) {
-      notes.push('The original script is not an s3:// object, so its content could not be restored.')
+      notes.push('The original script has no s3:// address, so its content could not be restored.')
       return
     }
     if (!pinned?.source_node_id && groupId.value) await s3.ensureSession(groupId.value).catch(() => {})

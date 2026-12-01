@@ -95,7 +95,7 @@ describe('crateGraph', () => {
   it('says when a dangling reference is no URL', () => {
     const draft = Editor.addValue(seeded(), './', 'publisher', { kind: 'reference', value: '#gone' })
 
-    expect(nodeById(draft, '#gone')).toMatchObject({ kind: 'external', facts: 'Not in this crate', types: [] })
+    expect(nodeById(draft, '#gone')).toMatchObject({ kind: 'external', facts: 'Not in this Dataset', types: [] })
   })
 
   it('labels each edge with the property it stands for', () => {

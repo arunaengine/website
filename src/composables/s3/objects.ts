@@ -926,7 +926,7 @@ async function fetchObject(
   const url = await downloadUrl(bucket, key, nodeId, versionId, undefined, reference)
   const response = await fetch(url)
   if (!response.ok) {
-    throw Object.assign(new Error(`The object could not be fetched (HTTP ${response.status}).`), {
+    throw Object.assign(new Error(`The file could not be fetched (HTTP ${response.status}).`), {
       $metadata: { httpStatusCode: response.status },
       bucketLocked: response.status === 403 && response.headers.get(BUCKET_LOCKED_HEADER) === 'true',
     })

@@ -286,6 +286,6 @@ describe('preserving an edited profile crate', () => {
   })
 
   it('refuses a malformed original rather than replacing it with a generated subset', () => {
-    expect(() => updateProfileCrate({}, buildProfileCrate(input))).toThrow('original profile crate')
+    expect(() => updateProfileCrate({}, buildProfileCrate(input))).toThrow('original profile could not be read')
   })
 })

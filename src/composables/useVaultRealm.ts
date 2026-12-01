@@ -15,7 +15,7 @@ export function vaultRealmNote(action: VaultAction): string | null {
   const where = `${name} (${realmId})`
   if (tokenVia(authToken.value)) {
     const vault = `the local account vault in ${where}`
-    if (action === 'create') return `Create ${vault}. A linked login opens the same vault.`
+    if (action === 'create') return `Create ${vault}. A linked sign-in opens the same vault.`
     return `${action === 'unlock' ? 'Unlock' : 'Change the passphrase of'} ${vault}.`
   }
   if (!homeRealmLabel(userId, realmId)) return null

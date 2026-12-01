@@ -132,7 +132,7 @@ export function liftRuleGroup(
   // The portal writes the profile conformance reference itself, so an editable
   // field for it would only invite conflicting values.
   if (path === DCT_CONFORMS_TO) {
-    notes.add('no-field', 'Profile conformance (dcterms:conformsTo) is written automatically for every crate, so it gets no input.', ownerName)
+    notes.add('no-field', 'Profile conformance (dcterms:conformsTo) is written automatically for every Dataset, so it gets no input.', ownerName)
     return undefined
   }
 

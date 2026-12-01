@@ -225,7 +225,7 @@ export function updateProfileCrate(original: unknown, generated: Record<string, 
   const next = graph(generated)
   const nextRoot = profileRoot(next)
   if (!isRecord(original) || !root || typeof root['@id'] !== 'string' || !nextRoot) {
-    throw new Error('The original profile crate could not be read. Reload it before saving.')
+    throw new Error('The original profile could not be read. Reload it before saving.')
   }
   const ids = new Map<string, string>([['./', root['@id']]])
   const existingIds = new Set(entries.map((entry) => idValue(entry['@id'])))

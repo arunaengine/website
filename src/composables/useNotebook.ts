@@ -332,7 +332,7 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
     if (!reference) throw new Error('The notebook storage session is unavailable.')
     const saved = await s3.putTextObject(target.bucket, snapshotKey, text, NOTEBOOK_CONTENT_TYPE, target.nodeId, reference)
     if (!current()) throw new Error('The notebook changed during capture.')
-    if (!saved.versionId) throw new Error('The snapshot was stored without a version; its run-crate was not created.')
+    if (!saved.versionId) throw new Error('The snapshot was stored without a version, so its Run was not created.')
     const identity = contentIdentityFromBlake3(hash)
     if (identity.status !== 'resolved') throw new Error('The snapshot content identity is unavailable.')
     const result = await createMetadata({

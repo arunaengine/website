@@ -86,7 +86,7 @@ function writeReason(kind: DeletionKind): string {
   if (kind === 'folder') return 'This session cannot delete this entire folder.'
   if (kind === 'selection') return 'This session cannot delete everything selected.'
   if (kind === 'bucket') return 'This session cannot delete this bucket.'
-  return 'This session cannot delete this object.'
+  return 'This session cannot delete this file.'
 }
 
 function writeBlocked(target: DeletionTarget): string | null {
@@ -107,8 +107,8 @@ function deleteOption(target: DeletionTarget): DeletionOption {
     id: 'delete',
     label: 'Delete',
     description: many
-      ? 'Writes a delete marker for every current object in this scope. Earlier versions stay, and Include deleted brings each object back.'
-      : 'Writes a delete marker. The object leaves the listing, every earlier version stays, and Include deleted brings it back.',
+      ? 'Writes a delete marker for every current file in this scope. Earlier versions stay, and Include deleted brings each file back.'
+      : 'Writes a delete marker. The file leaves the listing, every earlier version stays, and Include deleted brings it back.',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
