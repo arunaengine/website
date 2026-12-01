@@ -286,10 +286,21 @@ const newUsername = computed(() => {
   const user = username.value.trim()
   return Boolean(user) && (user !== storedUsername.value || !realm.value?.profile?.has_password)
 })
-const needsPassword = computed(() => newUsername.value && !password.value)
+// A stored password would go to another mail server too, so a changed server needs it typed again.
+const newServer = computed(() => {
+  const profile = realm.value?.profile
+  if (!profile || !username.value.trim()) return false
+  return host.value.trim() !== profile.host || port.value.trim() !== (profile.port ? String(profile.port) : '') || tls.value !== profile.tls
+})
+const needsPassword = computed(() => {
+  if (password.value) return null
+  if (newUsername.value) return 'A new username needs its password.'
+  return newServer.value ? 'A changed mail server needs the password.' : null
+})
 const passwordWithoutUser = computed(() => Boolean(password.value) && !username.value.trim())
 const passwordHint = computed(() => {
   if (newUsername.value) return 'Required for this username'
+  if (newServer.value) return 'Required for this mail server'
   return realm.value?.profile?.has_password ? 'Stored, leave empty to keep it' : ''
 })
 
@@ -419,7 +430,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
             <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
-              {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : needsPassword ? 'A new username needs its password.' : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
+              {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
             </p>
             <div class="flex gap-2">
               <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>

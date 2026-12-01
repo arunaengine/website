@@ -298,6 +298,32 @@ describe('the realm password', () => {
     expect(content(root)).toContain('A password needs a username.')
     app.unmount()
   })
+
+  it('needs the password again for another mail server with the same username', async () => {
+    isRealmAdmin.value = true
+    api.getRealmEmail.mockResolvedValue({ configured: true, profile: PROFILE })
+    const { root, app } = await mountApp(NotificationChannels)
+    const save = () => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Save').at(-1)!
+    await typeValue(field(root, 'notify-realm-host'), 'smtp.other.example')
+    expect(save().props.disabled).toBe(true)
+    expect(content(root)).toContain('A changed mail server needs the password.')
+    expect(field(root, 'notify-realm-password').props.value).toBe('')
+
+    await typeValue(field(root, 'notify-realm-host'), 'smtp.example.org')
+    await typeValue(field(root, 'notify-realm-port'), '465')
+    expect(save().props.disabled).toBe(true)
+
+    await typeValue(field(root, 'notify-realm-port'), '587')
+    expect(save().props.disabled).toBe(false)
+    await click(save())
+    expect(api.setRealmEmail.mock.calls.at(-1)?.[0]).not.toHaveProperty('password')
+
+    await typeValue(field(root, 'notify-realm-host'), 'smtp.other.example')
+    await typeValue(field(root, 'notify-realm-password'), 'example-not-real')
+    await click(save())
+    expect(api.setRealmEmail.mock.calls.at(-1)?.[0]).toMatchObject({ host: 'smtp.other.example', username: 'aruna', password: 'example-not-real' })
+    app.unmount()
+  })
 })
 
 describe('refreshing the settings', () => {
