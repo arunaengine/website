@@ -851,12 +851,14 @@ describe('delete dialog', () => {
     expect(confirmButton(root).props.disabled).toBe(false)
   })
 
-  it('keeps the node sentence of a refused check and links a table bucket to its Tables', async () => {
+  it('refuses a table bucket for good, links its Tables and offers no second try', async () => {
     getDeleteImpact.mockRejectedValueOnce(
       new ApiError(409, 'a live namespace blocks deletion; drop its tables and the namespace first', 'table_bucket'),
     )
     const { root, closes } = await open({ kind: 'bucket', bucket: 'lake', nodeId: 'n2', option: 'delete-permanently' })
-    expect(content(root)).toContain('a live namespace blocks deletion; drop its tables and the namespace first')
+    expect(content(root)).toContain('This bucket holds tables and cannot be deleted. Drop its tables and its namespace first.')
+    expect(content(root)).not.toContain('Could not check what is deleted')
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).includes('Try again'))).toBe(false)
     expect(confirmButton(root).props.disabled).toBe(true)
     const link = element(root, (node) => node.tag === 'a')
     expect(content(link)).toContain('Open Tables')

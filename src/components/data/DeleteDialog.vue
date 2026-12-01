@@ -734,17 +734,20 @@ onUnmounted(() => {
           <p v-else-if="impactState === 'pending'" class="text-muted-foreground">
             Checking what is deleted in your storage…
           </p>
-          <div v-else-if="impactState === 'failed'" class="flex flex-wrap items-center gap-2 text-destructive">
-            <span>Could not check what is deleted in your storage. Nothing is deleted yet.</span>
-            <span v-if="impactError" data-testid="impact-error">{{ impactError }}</span>
+          <!-- A table bucket is refused for good until its tables and namespace are gone. -->
+          <div v-else-if="impactState === 'failed' && impactTables" class="flex flex-wrap items-center gap-2 text-destructive" data-testid="table-bucket-refusal">
+            <span>This bucket holds tables and cannot be deleted. Drop its tables and its namespace first.</span>
             <RouterLink
-              v-if="impactTables"
               :to="{ name: 'bucket', params: { bucketId: request.bucket }, query: request.nodeId ? { node: request.nodeId } : {} }"
               class="font-medium text-primary hover:underline"
               @click="close"
             >
               Open Tables
             </RouterLink>
+          </div>
+          <div v-else-if="impactState === 'failed'" class="flex flex-wrap items-center gap-2 text-destructive">
+            <span>Could not check what is deleted in your storage. Nothing is deleted yet.</span>
+            <span v-if="impactError" data-testid="impact-error">{{ impactError }}</span>
             <Button variant="outline" size="sm" @click="loadImpact">Try again</Button>
           </div>
           <div
