@@ -41,6 +41,28 @@ describe('the applets of a group', () => {
     scope.stop()
   })
 
+  it('keeps the copy the host node answered over an older one from another node', async () => {
+    const { nodeInfo } = await import('@/composables/aruna/state')
+    nodeInfo.value = { node: { peer_id: 'n1' } } as never
+    listApplets.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => {
+      const here = client.baseUrl !== 'n2'
+      return {
+        items: [
+          sampleApplet({ applet_id: 'A1', host_node: 'n2', revision: here ? 3 : 4 }),
+          sampleApplet({ applet_id: 'A2', host_node: 'n1', revision: here ? 9 : 8 }),
+        ],
+        next_cursor: null,
+        total: null,
+      }
+    })
+    const scope = effectScope()
+    const hosted = scope.run(() => useHostedApplets(ref('g')))!
+    await settle()
+    expect(hosted.items.value.map((item) => [item.applet_id, item.revision])).toEqual([['A1', 4], ['A2', 9]])
+    scope.stop()
+    nodeInfo.value = null
+  })
+
   it('pauses on the host node with the revision it read and keeps the answer', async () => {
     listApplets.mockResolvedValue({ items: [sampleApplet({ applet_id: 'A1', host_node: 'n2', revision: 7 })], next_cursor: null, total: null })
     changeApplet.mockResolvedValue(sampleApplet({ applet_id: 'A1', host_node: 'n2', lifecycle: 'paused', revision: 8 }))

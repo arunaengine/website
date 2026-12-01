@@ -3,7 +3,7 @@
 // does not answer stays unknown with its name. A change sends the revision it read to the host.
 import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { askNodes, useHostNodes, type AskedNode } from '@/components/compute/starts/nodes'
-import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { nodeClientReady, nodeInfo, sessionEpoch } from '@/composables/aruna/state'
 import { changeApplet, listApplets, type Applet } from '@/lib/api/applets'
 import { appletFailure } from '@/lib/applets/outcome'
 
@@ -45,8 +45,13 @@ export function useHostedApplets(groupId: Ref<string>) {
     try {
       const found = await askNodes(nodes.value, (client, cursor, signal) => listApplets({ group_id: group, cursor, limit: PAGE }, client, signal), { epoch, signal: active.signal, pages: null })
       if (id !== generation) return
-      const seen = new Set<string>()
-      items.value = found.items.map((entry) => entry.item).filter((item) => !seen.has(item.applet_id) && Boolean(seen.add(item.applet_id)))
+      // Another node may answer an older copy; the host node's answer wins over it.
+      const here = nodeInfo.value?.node.peer_id ?? null
+      const kept = new Map<string, Applet>()
+      for (const { item, nodeId } of found.items) {
+        if (!kept.has(item.applet_id) || (nodeId ?? here) === item.host_node) kept.set(item.applet_id, item)
+      }
+      items.value = [...kept.values()]
       failed.value = found.failed
       loaded.value = true
     } catch {
