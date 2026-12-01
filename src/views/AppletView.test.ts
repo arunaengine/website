@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, inject, provide, reactive, type ComputedRef } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as Access from '@/lib/applets/access'
 import * as Outcome from '@/lib/applets/outcome'
 import * as Rights from '@/lib/applets/rights'
@@ -95,6 +95,7 @@ beforeEach(() => {
   changeApplet.mockReset().mockImplementation(async (_id: string, what: string) => ({ ...workspace.applet.value, lifecycle: what === 'pause' ? 'paused' : 'live', serving: what === 'pause' ? 'paused' : 'live' }))
   takeDown.mockReset().mockImplementation(async () => ({ ...workspace.applet.value, lifecycle: 'taken_down', serving: 'gone' }) as Applet)
   replace.mockClear()
+  route.params.appletId = '01KAPPLET0000000000000001'
   workspace = fakeWorkspace()
 })
 
@@ -157,6 +158,24 @@ describe('applet workspace page', () => {
     expect(hasButton(root, 'Pause')).toBe(false)
     expect(has(root, 'data-applet-takedown')).toBe(false)
     expect(has(root, 'data-applet-open')).toBe(true)
+  })
+
+  it('drops the lines and the open question of one applet when another applet opens', async () => {
+    const root = await render()
+    ;(workspace.said as { value: unknown }).value = { ok: true, text: 'Submit reads is live again.' }
+    await click(button(root, 'Copy the address'))
+    await click(marked(root, 'data-applet-takedown'))
+    workspace.failNext.value = 'The revision changed.'
+    await click(marked(root, 'data-confirm-go'))
+    expect(content(root)).toContain('The address is copied.')
+    expect(content(marked(root, 'data-confirm'))).toContain('The revision changed.')
+
+    route.params.appletId = '01KAPPLET0000000000000002'
+    await flush()
+    expect(workspace.said.value).toBeNull()
+    expect(has(root, 'data-applet-said')).toBe(false)
+    expect(content(root)).not.toContain('The address is copied.')
+    expect(has(root, 'data-confirm')).toBe(false)
   })
 
   it('says a node that hosts no applets now', async () => {

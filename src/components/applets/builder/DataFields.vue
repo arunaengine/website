@@ -12,9 +12,9 @@ import type { SpecKind } from '@/lib/applets/spec'
 import { formatBinary } from '@/lib/utils'
 import type { FileChoice } from './choices'
 import { KIND_CHOICES } from '@/lib/applets/steps'
-import { useBuilderPage } from './page'
+import { NOTHING, useBuilderPage } from './page'
 
-const { builder, choices, change, groupId } = useBuilderPage()
+const { builder, choices, change, offer, take, groupId } = useBuilderPage()
 const spec = computed(() => builder.draft.spec)
 const kindOptions = (Object.keys(KIND_CHOICES) as SpecKind[]).map((value) => ({ value, label: KIND_CHOICES[value] }))
 const file = computed(() => (spec.value.source?.type === 'file' ? spec.value.source : null))
@@ -50,15 +50,23 @@ async function listBucket(name: string) {
 watch(bucket, (name) => void listBucket(name), { immediate: true })
 const fileOptions = computed(() => files.value.map((entry) => ({ value: entry.key, label: `${entry.key}, ${formatBinary(entry.size)}` })))
 
+// Each data choice counts; a file read for an older choice is dropped, never taken.
+let picking = 0
+
 async function setKind(kind: string) {
+  picking++
   problem.value = await change('data', { kind: kind as SpecKind })
 }
 
 async function pickFile(key: string) {
   const kind = spec.value.kind
   if (!key || !bucket.value || (kind !== 'chart' && kind !== 'table')) return
+  const id = ++picking
   problem.value = null
-  problem.value = await change('data', { kind, bucket: bucket.value, key })
+  const offered = await offer('data', { kind, bucket: bucket.value, key })
+  if (id !== picking) return
+  const why = typeof offered === 'string' ? offered : take(offered)
+  problem.value = why === NOTHING ? null : why
 }
 
 const form = computed(() => spec.value.form)

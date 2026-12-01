@@ -102,6 +102,9 @@ export function useSource(workspace: Workspace) {
     if (result.ok) {
       // Text typed while the commit was on its way stays an edit.
       for (const [path, text] of Object.entries(sent)) if (target.edits[path] === text) delete target.edits[path]
+      // The tree read before is no longer main; until main is read again it is not known.
+      target.read = null
+      target.note = null
       void read()
       return { ok: true, text: result.text }
     }

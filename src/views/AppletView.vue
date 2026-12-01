@@ -2,7 +2,7 @@
 // The workspace of one applet (`?node=` is the node that hosts it, `?tab=` the open tab): its state,
 // Open, Pause or Resume and Take down in the header, then the tabs of tabs.ts. Every change goes to
 // the host node with the revision that was read; the line above the tabs says how it went.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
@@ -96,6 +96,15 @@ async function copyAddress() {
   await copyToClipboard(addressOf(applet.value.host))
   copied.value = true
 }
+// The lines and questions above belong to one applet; another applet opens without them.
+watch([appletId, nodeId], () => {
+  said.value = null
+  copied.value = false
+  pausing.value = false
+  pauseError.value = null
+  takingDown.value = false
+  takeDownError.value = null
+})
 // The applets list of the Monitor, while it shows or can say that applets are off.
 const appletsLink = useSectionLink('applets', '#monitor-applets')
 </script>

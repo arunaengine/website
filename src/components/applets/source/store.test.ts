@@ -101,6 +101,28 @@ describe('the source of an applet', () => {
     scope.stop()
   })
 
+  it('shows main as not known when it cannot be read after a commit, never the tree before it', async () => {
+    getSource.mockResolvedValue(treeOf('c1', { 'index.html': 'a' }))
+    const { scope, source } = start()
+    await settle()
+    source.state.value.edits['index.html'] = 'b'
+    commitSource.mockResolvedValue('c2c2c2c2c2')
+    getSource.mockRejectedValue(new TypeError('Failed to fetch'))
+    const outcome = await source.commit('Change the page')
+    await settle()
+    expect(outcome.ok).toBe(true)
+    expect(source.state.value.read).toBeNull()
+    expect(source.state.value.load).toBe('failed')
+    expect(source.state.value.error).toBe('The node that hosts this applet did not answer.')
+
+    getSource.mockResolvedValue(treeOf('c2c2c2c2c2', { 'index.html': 'b' }))
+    await source.read(true)
+    expect(source.state.value.load).toBe('ready')
+    expect(source.state.value.read?.commit).toBe('c2c2c2c2c2')
+    expect(commitSource).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
   it('keeps every edit when main moved, sends nothing again, and puts the edits on the new main', async () => {
     getSource.mockResolvedValue(treeOf('c1', { 'index.html': 'a', 'app.js': 'x' }))
     const { scope, source } = start()
