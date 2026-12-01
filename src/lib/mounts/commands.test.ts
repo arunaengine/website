@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
 import { enrollLines, hubVolume, mountFolder, nfsLines, notebookCell, smbLines, TLS_SETUP, tunnelLines } from './commands'
 
 describe('mount lines', () => {
@@ -26,13 +30,6 @@ describe('mount lines', () => {
     const windows = smbLines('windows', 'node.example', 'plant-raw', 'AK1', 'reads/run 1')
     expect(windows.connect).toBe('net use * "\\\\node.example\\plant-raw\\reads\\run 1" /user:AK1 /persistent:no')
     expect(windows.disconnect).toBe('net use "\\\\node.example\\plant-raw\\reads\\run 1" /delete')
-  })
-
-  it('adds the TLS client section only when tlshd.conf does not hold it yet', () => {
-    const lines = TLS_SETUP.split('\n')
-    expect(lines[0]).toBe("sudo grep -qs '^\\[authenticate\\.client\\]' /etc/tlshd.conf || sudo tee -a /etc/tlshd.conf <<'EOF'")
-    expect(lines.filter((line) => line === '[authenticate.client]')).toHaveLength(1)
-    expect(lines.at(-1)).toBe('sudo systemctl restart tlshd')
   })
 
   it('mounts with aruna-cli on the node that holds the bucket, read only when asked', () => {
@@ -108,5 +105,68 @@ describe('mount lines', () => {
     expect(notebookCell('/home/jovyan/aruna/raw', 'raw')).toContain('Path("/home/jovyan/aruna/raw")')
     expect(notebookCell(null, 'raw')).toContain('Path.home() / "Aruna" / "raw"')
     expect(hubVolume('/mnt/raw', 'raw', true)).toContain('"mode": "ro"')
+  })
+})
+
+// The TLS setup runs on a copy of tlshd.conf in a folder of its own, without sudo or systemctl.
+describe('TLS setup of tlshd.conf', () => {
+  const folders: string[] = []
+  afterEach(() => {
+    for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
+  })
+
+  function run(config: string | null) {
+    const folder = mkdtempSync(join(tmpdir(), 'tlshd-'))
+    folders.push(folder)
+    const file = join(folder, 'tlshd.conf')
+    if (config !== null) writeFileSync(file, config)
+    const script = TLS_SETUP.replaceAll('sudo systemctl restart tlshd', 'echo restarted').replaceAll('sudo ', '').replaceAll('/etc/tlshd.conf', file)
+    const result = spawnSync('sh', ['-c', script], { encoding: 'utf8', timeout: 60_000 })
+    return { config: readFileSync(file, 'utf8'), out: result.stdout, err: result.stderr }
+  }
+
+  const CERT = 'x509.certificate= /etc/aruna/host.crt'
+  const KEY = 'x509.private_key= /etc/aruna/host.key'
+
+  it('writes the whole client section into an empty or missing file', () => {
+    for (const start of ['', null]) {
+      const result = run(start)
+      expect(result.config).toBe(`[authenticate.client]\n${CERT}\n${KEY}\n`)
+      expect(result.out).toContain('restarted')
+    }
+  })
+
+  it('appends the section after other sections and keeps them', () => {
+    const result = run('[debug]\nloglevel=1\n')
+    expect(result.config).toBe(`[debug]\nloglevel=1\n\n[authenticate.client]\n${CERT}\n${KEY}\n`)
+  })
+
+  it('leaves matching settings alone and only restarts tlshd', () => {
+    const start = `[debug]\nloglevel=1\n[authenticate.client]\nx509.certificate = /etc/aruna/host.crt\n${KEY}\n`
+    const result = run(start)
+    expect(result.config).toBe(start)
+    expect(result.out).toContain('restarted')
+    expect(result.err).toBe('')
+  })
+
+  it('adds a missing certificate or key inside the existing section only', () => {
+    const result = run(`[authenticate.client]\n${KEY}\n[authenticate.server]\nx509.certificate= /srv/server.crt\n`)
+    expect(result.config).toBe(`[authenticate.client]\n${CERT}\n${KEY}\n[authenticate.server]\nx509.certificate= /srv/server.crt\n`)
+    expect(result.config.match(/\[authenticate\.client\]/g)).toHaveLength(1)
+    expect(result.out).toContain('restarted')
+  })
+
+  it('stops on other files in the client section, changes nothing and keeps tlshd running', () => {
+    const start = `[authenticate.client]\nx509.certificate= /etc/pki/other.crt\n${KEY}\n`
+    const result = run(start)
+    expect(result.config).toBe(start)
+    expect(result.out).not.toContain('restarted')
+    expect(result.err).toContain('x509.certificate= /etc/pki/other.crt')
+    expect(result.err).toContain('Set them to /etc/aruna/host.crt and /etc/aruna/host.key')
+  })
+
+  it('is safe to run twice', () => {
+    const once = run('')
+    expect(run(once.config).config).toBe(once.config)
   })
 })

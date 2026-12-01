@@ -3,14 +3,37 @@
 
 export type System = 'windows' | 'mac' | 'linux'
 
-/** The client side of NFS with mutual TLS (ktls-utils); a second run keeps the section it added. */
+// Reads /etc/tlshd.conf and prints it with the certificate and key in [authenticate.client].
+// Exit 0: changed, 10: already set, 3: the section names other files (printed instead).
+const TLS_CHECK = String.raw`function value(line) { sub(/^[^=]*=[ \t]*/, "", line); sub(/[ \t\r]+$/, "", line); return line }
+{ lines[++n] = $0 }
+/^[ \t]*\[/ { section = $0; gsub(/[ \t\r]/, "", section); if (section == "[authenticate.client]" && !head) head = n }
+section == "[authenticate.client]" && /^[ \t]*x509\.certificate[ \t]*=/ { if (value($0) == cert) hascert = 1; else other = other "x509.certificate= " value($0) "\n" }
+section == "[authenticate.client]" && /^[ \t]*x509\.private_key[ \t]*=/ { if (value($0) == key) haskey = 1; else other = other "x509.private_key= " value($0) "\n" }
+END {
+  if (other != "") { printf "%s", other; exit 3 }
+  for (i = 1; i <= n; i++) {
+    print lines[i]
+    if (i == head && !hascert) print "x509.certificate= " cert
+    if (i == head && !haskey) print "x509.private_key= " key
+  }
+  if (!head) { if (n) print ""; print "[authenticate.client]"; print "x509.certificate= " cert; print "x509.private_key= " key }
+  if (head && hascert && haskey) exit 10
+}`
+
+/**
+ * The client side of NFS with mutual TLS (ktls-utils). Only missing settings are added to
+ * [authenticate.client]; other certificate or key files there stop it before tlshd restarts.
+ */
 export const TLS_SETUP = [
-  "sudo grep -qs '^\\[authenticate\\.client\\]' /etc/tlshd.conf || sudo tee -a /etc/tlshd.conf <<'EOF'",
-  '[authenticate.client]',
-  'x509.certificate= /etc/aruna/host.crt',
-  'x509.private_key= /etc/aruna/host.key',
-  'EOF',
-  'sudo systemctl restart tlshd',
+  'sudo touch /etc/tlshd.conf',
+  `tlshd_conf=$(sudo awk -v cert=/etc/aruna/host.crt -v key=/etc/aruna/host.key '${TLS_CHECK}' /etc/tlshd.conf); tlshd_state=$?`,
+  'case $tlshd_state in',
+  `  0) printf '%s\\n' "$tlshd_conf" | sudo tee /etc/tlshd.conf >/dev/null && sudo systemctl restart tlshd ;;`,
+  '  10) sudo systemctl restart tlshd ;;',
+  "  3) printf '%s\\n' \"$tlshd_conf\" >&2; echo '[authenticate.client] in /etc/tlshd.conf names the files above. Set them to /etc/aruna/host.crt and /etc/aruna/host.key, then run these lines again.' >&2 ;;",
+  "  *) echo '/etc/tlshd.conf could not be read.' >&2 ;;",
+  'esac',
 ].join('\n')
 
 const NFS_OPTIONS = 'nfsvers=4.1,xprtsec=mtls,hard'
