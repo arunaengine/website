@@ -1,0 +1,151 @@
+import * as VueRuntime from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { appletState } from '@/lib/applets/states'
+import { waitingFor } from '@/lib/automations/states'
+
+const route = { query: {} as Record<string, string>, hash: '' }
+const groupId = ref<string | null>('g1')
+const shown = {
+  tes: ref(true), runs: ref(true), notebooks: ref(true), applets: ref(true), workflows: ref(true), jobs: ref(false),
+}
+const reportProgress = vi.fn()
+const clearProgress = vi.fn()
+// Each section stub keeps its emit, so a test hands up what the section would.
+const emits: Record<string, (event: string, value: unknown) => void> = {}
+
+const Plain = (tag: string) => defineComponent({
+  inheritAttrs: false,
+  setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()),
+})
+const Empty = defineComponent(() => () => null)
+const Section = (name: string, event: string) => defineComponent({
+  emits: [event],
+  setup: (_, { emit }) => {
+    emits[name] = (_event, value) => emit(event as never, value as never)
+    return () => h('div', { 'data-section': name })
+  },
+})
+const Cell = defineComponent({
+  inheritAttrs: false,
+  props: { label: String, to: Object },
+  setup: (props, { attrs, slots }) => () => h('article', { ...attrs, 'data-to': props.to ? JSON.stringify(props.to) : undefined }, [
+    h('h3', props.label), h('strong', slots.value?.()), slots.default?.(),
+  ]),
+})
+const Link = defineComponent({
+  props: { to: Object },
+  setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()),
+})
+
+const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.meta.url), {
+  vue: VueRuntime,
+  'vue-router': { RouterLink: Link, useRoute: () => route },
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/dashboard/OverviewCell.vue': moduleDefault(Cell),
+  '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
+  '@/components/applets/AppletsPanel.vue': moduleDefault(Section('applets', 'listed')),
+  '@/components/compute/TasksPanel.vue': moduleDefault(Section('runs', 'tally')),
+  '@/components/compute/WorkflowsPanel.vue': moduleDefault(Section('workflows', 'listed')),
+  '@/components/jobs/JobsPanel.vue': moduleDefault(Section('jobs', 'none')),
+  '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([{ id: 'g1', name: 'Reef lab' }]) }) },
+  '@/composables/useGroupSelection': { activeGroupId: groupId },
+  '@/lib/applets/states': { appletState },
+  '@/lib/automations/states': { waitingFor },
+  '@/lib/formatCount': { formatCount: (value: number) => String(value) },
+  './SessionsCard.vue': moduleDefault(Section('notebooks', 'tally')),
+  './monitor': { clearProgress, reportProgress, useMonitorShown: () => shown },
+  './switched': { useOffWords: () => ref(null) },
+})
+
+const cell = (root: HostNode, name: string) => element(root, (node) => node.props['data-monitor-cell'] === name)
+const figure = (root: HostNode, name: string) => content(element(cell(root, name), (node) => node.tag === 'strong')).trim()
+const runTally = (extra: Record<string, unknown> = {}) => ({ total: 7, active: 2, failed: 1, completed: 4, canceled: 0, other: [], missing: [], partial: false, ...extra })
+
+beforeEach(() => {
+  groupId.value = 'g1'
+  route.hash = ''
+  for (const part of Object.values(shown)) part.value = true
+  shown.jobs.value = false
+  reportProgress.mockClear()
+  clearProgress.mockClear()
+})
+
+describe('the Monitor of a group', () => {
+  it('asks for a group before it shows anything', async () => {
+    groupId.value = null
+    const mounted = await mountApp(MonitorTab)
+    expect(content(mounted.root)).toContain('Choose a group in the top bar to see what runs in it.')
+    expect(nodes(mounted.root).some((node) => node.props['data-monitor'] !== undefined)).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('shows Loading until a section counts, a number once every node answered, and Not known after one did not', async () => {
+    const mounted = await mountApp(MonitorTab)
+    expect(figure(mounted.root, 'runs')).toBe('Loading')
+    expect(reportProgress).not.toHaveBeenCalled()
+
+    emits.runs!('tally', runTally())
+    await flush()
+    expect(figure(mounted.root, 'runs')).toBe('7')
+    expect(content(cell(mounted.root, 'runs'))).toContain('2 in progress')
+    expect(content(cell(mounted.root, 'runs'))).toContain('4 completed')
+    expect(reportProgress).toHaveBeenLastCalledWith('g1', 2)
+
+    emits.runs!('tally', runTally({ missing: ['Giessen 3'] }))
+    await flush()
+    expect(figure(mounted.root, 'runs')).toBe('Not known')
+    expect(content(cell(mounted.root, 'runs'))).not.toContain('in progress')
+    // The tab's count is not known either, never the runs of the nodes that answered.
+    expect(reportProgress).toHaveBeenLastCalledWith('g1', null)
+    mounted.app.unmount()
+  })
+
+  it('counts the notebooks and the applets in use from what their sections hand up', async () => {
+    const mounted = await mountApp(MonitorTab)
+    emits.notebooks!('tally', { total: 3, running: 1, starting: 1, stopped: 1, active: 2, missing: [] })
+    emits.applets!('listed', {
+      applets: [
+        { applet_id: 'A1', lifecycle: 'live', serving: 'live', access: 'group_members' },
+        { applet_id: 'A2', lifecycle: 'taken_down', serving: 'gone', access: 'group_members' },
+      ],
+      missing: [],
+    })
+    await flush()
+    expect(figure(mounted.root, 'notebooks')).toBe('3')
+    expect(content(cell(mounted.root, 'notebooks'))).toContain('1 starting')
+    // A taken-down applet is no longer in use.
+    expect(figure(mounted.root, 'applets')).toBe('1')
+    mounted.app.unmount()
+  })
+
+  it('opens the review of the one waiting workflow and the approvals list for a waiting change', async () => {
+    const mounted = await mountApp(MonitorTab)
+    emits.workflows!('listed', {
+      rows: [
+        { state: 'on', automation: { automation_id: 'F1', lifecycle: 'active', pending: { spec: {} }, approved_by: 'admin' } },
+        { state: 'waiting_for_approval', automation: { automation_id: 'F2', lifecycle: 'waiting_for_approval', pending: null, approved_by: null } },
+        { state: 'paused', automation: null },
+      ],
+      missing: [],
+    })
+    await flush()
+    const links = nodes(cell(mounted.root, 'workflows')).filter((node) => node.tag === 'a').map((node) => [content(node).trim(), JSON.parse(String(node.props['data-to']))])
+    expect(links).toContainEqual(['1 waiting for approval', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals', open: 'workflow:F2' } }])
+    expect(links).toContainEqual(['1 change waits for approval', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals' } }])
+    expect(links).toContainEqual(['1 paused', { query: { state: 'paused' }, hash: '#monitor-workflows' }])
+    mounted.app.unmount()
+  })
+
+  it('leaves out the cell and the section of a feature that is off', async () => {
+    shown.applets.value = false
+    shown.notebooks.value = false
+    const mounted = await mountApp(MonitorTab)
+    expect(nodes(mounted.root).map((node) => node.props['data-monitor-cell']).filter(Boolean)).toEqual(['runs', 'workflows'])
+    expect(nodes(mounted.root).map((node) => node.props['data-section']).filter(Boolean)).toEqual(['runs', 'workflows'])
+    mounted.app.unmount()
+    expect(clearProgress).toHaveBeenCalled()
+  })
+})
