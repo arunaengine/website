@@ -55,8 +55,12 @@ export function readTable(text: string, key: string): FileTable | string {
   if (!whole.length) return 'No row of the file has as many fields as its header.'
   let rows = whole.map((row) => names.map((_, index) => (row[index] ?? '').trim()))
   const kinds = (list: string[][]) => names.map((_, index) => kindOf(list.map((row) => row[index]!)))
-  // A last line without its line end may be cut; it is left out when it alone changes a column's kind.
-  if (!/\n\s*$/.test(text) && rows.length > 1 && kinds(rows).join() !== kinds(rows.slice(0, -1)).join()) rows = rows.slice(0, -1)
+  // A last line without its line end may be cut. A cut value is the start of the real one, so the
+  // line is left out only when it alone turns a column into text; a valid line such as 2.5 stays.
+  if (!/\n\s*$/.test(text) && rows.length > 1) {
+    const before = kinds(rows.slice(0, -1))
+    if (kinds(rows).some((kind, index) => kind === 'text' && before[index] !== 'text')) rows = rows.slice(0, -1)
+  }
   const columns = names.map((name, index) => {
     const values = rows.map((row) => row[index]!)
     return { name, kind: kindOf(values), distinct: new Set(values).size }

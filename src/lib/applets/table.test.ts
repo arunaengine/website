@@ -35,6 +35,16 @@ describe('applet file tables', () => {
     expect(read.rows).toEqual([['1', '2'], ['3', '4']])
     expect(read.skipped).toBe(1)
     expect(read.columns[1]!.kind).toBe('whole')
+    expect(table('day,n\n2026-01-01,1\n2026-01-02,2\n2026-0,3').rows).toHaveLength(2)
+  })
+
+  it('keeps a valid last line without its line end', () => {
+    const read = table('site,depth\nreef,1\nbay,2.5')
+    expect(read.rows).toEqual([['reef', '1'], ['bay', '2.5']])
+    expect(read.skipped).toBe(0)
+    expect(read.columns[1]!.kind).toBe('number')
+    expect(table('a,b\n1,\n2,\n3,4').rows).toEqual([['1', ''], ['2', ''], ['3', '4']])
+    expect(table('day,n\n2026-01-01,1\n2026-01-02,2').rows).toHaveLength(2)
   })
 
   it('offers only fitting columns across, as values and as splits', () => {
