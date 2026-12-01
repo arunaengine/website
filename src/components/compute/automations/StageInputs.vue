@@ -85,7 +85,7 @@ const anyOptionalSet = computed(() => optional.value.some((field) => values.valu
 <template>
   <div class="space-y-3" data-stage-inputs>
     <p v-if="note" class="text-xs text-muted-foreground">{{ note }}</p>
-    <Notice v-else-if="!values" tone="warning">The raw JSON below is not a valid JSON object. Fix it to use the inputs here.</Notice>
+    <Notice v-else-if="!values" tone="warning">The raw JSON below is not valid, or not in braces. Fix it to use the inputs here.</Notice>
     <template v-else-if="fields">
       <p v-if="!fields.length" class="text-xs text-muted-foreground">This workflow takes no inputs.</p>
       <template v-for="group in [{ list: required, folded: false }, { list: optional, folded: true }]" :key="String(group.folded)">
