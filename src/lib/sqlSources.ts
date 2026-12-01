@@ -5,6 +5,16 @@ import { tabularFormat, type SourceFormat, type TableSource } from '@/lib/api/ta
 
 export type SourceKind = 'table' | 'key' | 'prefix'
 
+/** The formats every file below a folder may be read as, by their names. */
+export const SOURCE_FORMATS: { value: SourceFormat; label: string }[] = [
+  { value: 'parquet', label: 'Parquet' },
+  { value: 'csv', label: 'CSV' },
+  { value: 'tsv', label: 'TSV' },
+  { value: 'json_lines', label: 'JSON Lines' },
+  { value: 'arrow_ipc', label: 'Arrow IPC' },
+  { value: 'xlsx', label: 'Excel (.xlsx)' },
+]
+
 /** A table name the statement starts with, such as the file or table the query was opened for. */
 export interface SqlSeed {
   alias: string

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One maintenance step on an Iceberg table, sent once to the table's node: ingest Parquet files,
+// One maintenance step on an Iceberg table, sent once to the table's node: ingest tabular files,
 // compact the current snapshot, collect unreferenced files or publish a release. Ingest and
 // compact run as jobs whose files wait in an ordinary bucket of the group on the same node.
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
@@ -22,7 +22,8 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { sessionEpoch } from '@/composables/aruna/state'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
 import { runTableAction, stepFailure, type TableAction, type TableActionAnswer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
-import type { QueryJobAccepted, TableCollectReport, TableReleaseResponse } from '@/lib/api/tables'
+import type { QueryJobAccepted, SourceFormat, TableCollectReport, TableReleaseResponse } from '@/lib/api/tables'
+import { SOURCE_FORMATS } from '@/lib/sqlSources'
 import { formatCount } from '@/lib/formatCount'
 
 const props = defineProps<{ open: boolean; kind: TableActionKind; bucket: string; nodeId: string | null; groupId: string | null; target: TableRef | null }>()
@@ -35,7 +36,7 @@ const TITLES: Record<TableActionKind, string> = {
   release: 'Publish a release',
 }
 const LINES: Record<TableActionKind, string> = {
-  ingest: 'Appends the rows of Parquet files in one snapshot, through a job on the table\'s node.',
+  ingest: 'Appends the rows of tabular files in one snapshot, through a job on the table\'s node.',
   compact: 'Rewrites the current snapshot into files of about the chosen size, through a job.',
   collect: 'Expires old snapshots and permanently deletes the file versions nothing reaches any more.',
   release: 'Pins every current file of the table, so this snapshot stays readable by its label.',
@@ -48,6 +49,7 @@ const bucketOptions = computed(() => (buckets.names.value ?? []).map((name) => (
 const sourceBucket = ref('')
 const sourceKind = ref<'key' | 'prefix'>('prefix')
 const sourcePath = ref('')
+const sourceFormat = ref<SourceFormat>('parquet')
 const sortBy = ref('')
 const lookup = ref('')
 const fileMiB = ref('')
@@ -59,8 +61,8 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const answer = ref<TableActionAnswer | null>(null)
 const SOURCE_KINDS = [
-  { value: 'prefix', label: 'Every Parquet file below a folder' },
-  { value: 'key', label: 'One Parquet file' },
+  { value: 'prefix', label: 'Every file below a folder' },
+  { value: 'key', label: 'One file' },
 ]
 
 const columns = (text: string) => text.split(',').map((name) => name.trim()).filter(Boolean)
@@ -100,7 +102,7 @@ function action(): TableAction {
   switch (props.kind) {
     case 'ingest': {
       const path = sourcePath.value.trim()
-      const source = sourceKind.value === 'key' ? { key: path } : { prefix: path, format: 'parquet' as const }
+      const source = sourceKind.value === 'key' ? { key: path } : { prefix: path, format: sourceFormat.value }
       return { kind: 'ingest', body: { source_bucket: sourceBucket.value, source, sort_by: columns(sortBy.value), lookup: columns(lookup.value), workspace: workspace.value, ...sized } }
     }
     case 'compact':
@@ -166,6 +168,7 @@ watch(() => props.open, (open) => {
   sourceBucket.value = ''
   sourceKind.value = 'prefix'
   sourcePath.value = ''
+  sourceFormat.value = 'parquet'
   sortBy.value = ''
   lookup.value = ''
   fileMiB.value = ''
@@ -227,6 +230,10 @@ const releaseItems = computed(() => (released.value ? [
               <Input v-model="sourcePath" class="mt-1 font-mono text-xs" :placeholder="sourceKind === 'key' ? 'readings/2026-11.parquet' : 'readings/2026-11/'" :aria-label="sourceKind === 'key' ? 'File key' : 'Folder'" />
             </label>
           </div>
+          <label v-if="sourceKind === 'prefix'" class="block">
+            <span class="text-xs font-medium text-muted-foreground">Format</span>
+            <Select v-model="sourceFormat" :options="SOURCE_FORMATS" aria-label="File format" class="mt-1" />
+          </label>
           <div class="grid gap-2 sm:grid-cols-2">
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">Sort by columns</span>

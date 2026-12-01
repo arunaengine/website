@@ -2,6 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as FormatCount from '@/lib/formatCount'
+import * as SqlSources from '@/lib/sqlSources'
 import { ApiError } from '@/lib/api/client'
 import { stepFailure } from '@/composables/useTableExplorer'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
@@ -53,6 +54,7 @@ const Dialog = compileClientComponent(new URL('./TableActionDialog.vue', import.
   '@/composables/useTableExplorer': { runTableAction, stepFailure },
   '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: bucketNames, error: ref(null), confirm }) },
   '@/lib/formatCount': FormatCount,
+  '@/lib/sqlSources': SqlSources,
 })
 
 const target = { namespace: 'lab', table: 'samples' }
@@ -101,6 +103,20 @@ describe('table maintenance steps', () => {
     }, expect.any(Function))
     expect(content(root)).toContain('The job is queued.')
     expect(element(root, (node) => node.tag === 'a').props['data-to']).toBe(JSON.stringify({ name: 'task', params: { taskId: 'j1' } }))
+  })
+
+  it('ingests the workbooks below a folder in the format picked for them', async () => {
+    runTableAction.mockResolvedValueOnce({ job_id: 'j2', state: 'queued', output_bucket: 'scratch', output_prefix: '_query_jobs/y/' })
+    const { field, choose, submit } = await mount('ingest')
+    expect(content(field('File format'))).toBe('Parquet|CSV|TSV|JSON Lines|Arrow IPC|Excel (.xlsx)')
+    await choose('Source bucket', 'raw')
+    await typeValue(field('Folder'), 'plates/')
+    await choose('File format', 'xlsx')
+    await choose('Workspace bucket', 'scratch')
+    await click(submit('Ingest files'))
+
+    const sent = runTableAction.mock.calls[0][2] as { body: { source: unknown } }
+    expect(sent.body.source).toEqual({ prefix: 'plates/', format: 'xlsx' })
   })
 
   it('says a compact without an answer may have run and does not send it again', async () => {
