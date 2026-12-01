@@ -319,6 +319,23 @@ describe('a table bucket in the object browser', () => {
     expect(content(root)).toContain('No files here besides the tables.')
     expect(content(root)).not.toContain('in this folder')
   })
+
+  it('leaves the empty file list out at the root and shows it again once a release file is there', async () => {
+    const catalog = ref([{ prefix: '_tables/', name: '_tables' }])
+    const card = (root: HostNode) => nodes(root).some((node) => node.props['data-tour'] === 'bucket-dropzone')
+    const empty = await render({ bucketKind: ref('table'), prefix: ref(''), folders: catalog, visibleFolders: catalog, objects: ref([]), visibleObjects: ref([]) })
+    expect(card(empty)).toBe(false)
+    expect(content(empty)).not.toContain('besides the tables')
+
+    const releases = ref([{ prefix: '_tables/', name: '_tables' }, { prefix: '_releases/', name: '_releases' }])
+    const released = await render({ bucketKind: ref('table'), prefix: ref(''), folders: releases, visibleFolders: releases, objects: ref([]), visibleObjects: ref([]) })
+    expect(card(released)).toBe(true)
+    expect(nodes(released).some((node) => node.tag === 'tr' && content(node).includes('_releases'))).toBe(true)
+
+    // A name filter that finds nothing keeps the list, so the search can be changed.
+    const filtered = await render({ bucketKind: ref('table'), prefix: ref(''), nameFilter: ref('x'), folders: catalog, visibleFolders: catalog, objects: ref([]), visibleObjects: ref([]) })
+    expect(card(filtered)).toBe(true)
+  })
 })
 
 describe('object browser toolbar', () => {

@@ -606,6 +606,10 @@ const fileFacts = (object: ObjectEntry) =>
 // The catalog folder of a table bucket is neither shown nor counted.
 const tableInternals = (list: readonly FolderEntry[]) => (tableBucket.value ? list.filter((folder) => folder.prefix === '_tables/').length : 0)
 const onlyTables = computed(() => tableBucket.value && !folderRows.value.length && !visibleObjects.value.length && !deletedRows.value.length)
+// A table bucket root that holds nothing but its catalog shows only its tables; a file such as a
+// release, a search or another folder brings the list back.
+const tablesOnly = computed(() => onlyTables.value && listedOnce.value && !listLoading.value && !listError.value && !prefix.value
+  && !nameFilter.value && !searchText.value.trim() && !wholeBucket.value && !runKey.value && page.value === 1 && !nextToken.value)
 const rangeText = computed(() => {
   const listed = folders.value.length - tableInternals(folders.value) + objects.value.length
   const shownCount = visibleFolders.value.length - tableInternals(visibleFolders.value) + visibleObjects.value.length
@@ -822,6 +826,7 @@ async function onDrop(event: DragEvent) {
       </Notice>
 
       <div
+        v-if="!tablesOnly"
         data-tour="bucket-dropzone"
         class="surface overflow-clip"
         :class="dragActive ? 'ring-2 ring-primary ring-offset-2' : ''"
