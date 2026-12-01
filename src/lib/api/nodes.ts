@@ -230,10 +230,22 @@ export interface NodeJob {
   started_at?: string
 }
 
-/** `kinds` keeps only those job kinds; `session` names notebook sessions, an unknown kind is a 400. */
-export function getNodeJobs(client: ApiClientOptions, signal?: AbortSignal, kinds?: readonly string[]): Promise<NodeJobsResponse> {
-  const query = kinds?.length ? { kind: kinds.join(',') } : undefined
-  return apiRequest<NodeJobsResponse>('/system/jobs', { signal, query }, client)
+/** `kinds` keeps only those job kinds; `session` names notebook sessions, an unknown kind is a 400.
+ * Every page is read, also one of hidden jobs only; a repeated cursor fails the read. */
+export async function getNodeJobs(client: ApiClientOptions, signal?: AbortSignal, kinds?: readonly string[]): Promise<NodeJobsResponse> {
+  const kind = kinds?.length ? kinds.join(',') : undefined
+  const answer: NodeJobsResponse = { jobs: [], hidden: 0 }
+  const seen = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const page = await apiRequest<NodeJobsResponse & { next_cursor?: string | null }>('/system/jobs', { signal, query: { kind, cursor } }, client)
+    answer.jobs.push(...page.jobs)
+    answer.hidden += page.hidden
+    cursor = page.next_cursor ?? undefined
+    if (cursor && seen.has(cursor)) throw new Error('The node repeated a page of its running jobs.')
+    if (cursor) seen.add(cursor)
+  } while (cursor)
+  return answer
 }
 
 // POST /system/realm/nodes/{node_id}/promote (routes/promotion.rs). `ready` false means the realm

@@ -24,6 +24,18 @@ describe('getNodeJobs', () => {
       'https://node.test/api/v1/system/jobs',
     ])
   })
+
+  it('fails instead of looping when the node repeats a page of its jobs', async () => {
+    const urls: string[] = []
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    vi.stubGlobal('fetch', vi.fn(async (input: URL) => {
+      urls.push(String(input))
+      return new Response(JSON.stringify({ jobs: [], hidden: 1, next_cursor: 'p2' }), { status: 200 })
+    }))
+
+    await expect(getNodeJobs({ baseUrl: 'https://node.test/api/v1' }, undefined, ['session'])).rejects.toThrow('The node repeated a page of its running jobs.')
+    expect(urls).toEqual(['https://node.test/api/v1/system/jobs?kind=session', 'https://node.test/api/v1/system/jobs?kind=session&cursor=p2'])
+  })
 })
 
 describe('promoteNode', () => {

@@ -6,6 +6,7 @@ import * as FormatCount from '@/lib/formatCount'
 import * as Utils from '@/lib/utils'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import type { NodeJobsResponse } from '@/lib/api'
+import * as NodesApi from '@/lib/api/nodes'
 
 const Empty = defineComponent(() => () => null)
 // Opens on the trigger's click and shows the content only while open, as the real popover does.
@@ -117,6 +118,31 @@ describe('node jobs popover', () => {
     const failed = await opened(Promise.reject(new Error('502 Bad Gateway')))
     expect(text(failed.root)).toContain('The node did not answer: 502 Bad Gateway')
     failed.app.unmount()
+  })
+
+  it('reads past a page of hidden jobs to the caller\'s job and counts every hidden job', async () => {
+    const urls: string[] = []
+    const pages: Record<string, unknown> = {
+      '': { jobs: [], hidden: 100, next_cursor: 'p2' },
+      p2: { jobs: [{ kind: 'copy_object', target: { bucket: 'my-bucket' }, started_at: started(2) }], hidden: 3 },
+    }
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    vi.stubGlobal('fetch', vi.fn(async (input: URL) => {
+      urls.push(String(input))
+      return new Response(JSON.stringify(pages[new URL(String(input)).searchParams.get('cursor') ?? '']), { status: 200 })
+    }))
+    getNodeJobs.mockImplementation((...args: unknown[]) => NodesApi.getNodeJobs(...(args as Parameters<typeof NodesApi.getNodeJobs>)))
+    try {
+      const mounted = await mountApp(NodeJobsPopover, { props: { nodeId: 'node-3', label: 'Copying, 1 job' } })
+      await click(element(mounted.root, (node) => node.props.role === 'trigger'))
+      await vi.waitFor(() => expect(text(mounted.root)).toContain('my-bucket'))
+
+      expect(urls).toEqual(['https://node-3.test/api/v1/system/jobs', 'https://node-3.test/api/v1/system/jobs?cursor=p2'])
+      expect(rows(mounted.root).slice(1)).toEqual(['Copying data | my-bucket | Not known | 2m ago', '103 jobs in other groups'])
+      mounted.app.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('drops an answer that arrives after the list was closed', async () => {
