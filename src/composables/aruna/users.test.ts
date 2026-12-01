@@ -16,9 +16,21 @@ vi.mock('./state', () => ({
 }))
 vi.mock('./identity', () => ({ loadAuthenticated: vi.fn() }))
 
-const { searchAllUsers, toggleFavourite } = await import('./users')
+const { listUsers, searchAllUsers, toggleFavourite } = await import('./users')
 
 const person = (id: string) => ({ user_id: id, display_name: id })
+
+describe('the user directory', () => {
+  beforeEach(() => state.request.mockReset())
+
+  it('sends a search text as q next to the page cursor', async () => {
+    state.request.mockResolvedValueOnce({ users: [], next_start_after: null })
+
+    await listUsers({ limit: 25, startAfter: 'u2', query: 'bob@' })
+
+    expect(state.request).toHaveBeenCalledWith('/access/users', { query: { limit: 25, start_after: 'u2', q: 'bob@' } })
+  })
+})
 
 describe('the people search', () => {
   beforeEach(() => state.request.mockReset())

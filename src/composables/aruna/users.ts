@@ -109,9 +109,10 @@ export async function getUser(userId: string): Promise<GetUserResponse> {
   return request<GetUserResponse>(`/access/users/${encodeURIComponent(userId)}`)
 }
 
-export async function listUsers(opts: { limit?: number; startAfter?: string } = {}): Promise<ListUsersResponse> {
+/** `query` keeps users whose name, id or any attribute value contains it, private ones included. */
+export async function listUsers(opts: { limit?: number; startAfter?: string; query?: string } = {}): Promise<ListUsersResponse> {
   return request<ListUsersResponse>('/access/users', {
-    query: { limit: opts.limit, start_after: opts.startAfter },
+    query: { limit: opts.limit, start_after: opts.startAfter, q: opts.query },
   })
 }
 

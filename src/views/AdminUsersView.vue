@@ -19,21 +19,18 @@ import Spinner from '@/components/ui/Spinner.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
+import { hasRealmGrant } from '@/composables/aruna/identity'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
-import { useUserDirectory } from '@/composables/useUserDirectory'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { DEACTIVATED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
 import { useDebounceFn } from '@vueuse/core'
 import { Ban, ChevronLeft, ChevronRight, KeyRound, Search, UserCheck, ShieldCheck, UserRound, Users, UserSearch, X } from '@lucide/vue'
 
-const { bootstrapped, currentUser, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, searchUsers, loadAuthenticated } =
-  useAruna()
+const { bootstrapped, currentUser, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, loadAuthenticated } = useAruna()
 const { isAuthenticated } = useAuth()
-// Shared realm user cache; search hydration reuses it instead of a second one.
-const { resolveUser } = useUserDirectory()
 
 const ready = computed(() => bootstrapped.value && !!currentUser.value && canInspectUsers.value)
 
@@ -114,7 +111,7 @@ async function setAdmin(userId: string, admin: boolean) {
   }
 }
 
-// Search hits carry only id + name; rows from GET /users are complete.
+// Rows from GET /access/users are complete in both modes, the directory and a search.
 interface UserRow {
   user: ApiUser
   hydrated: boolean
@@ -169,7 +166,7 @@ function prevPage() {
   if (pageIndex.value > 0 && !listLoading.value) void loadPage(pageIndex.value - 1)
 }
 
-// ── Search (GET /access/users/search, min 2 chars, backend caps limit at 20) ───────
+// ── Search (GET /access/users?q=, min 2 chars): names, ids and attributes, private ones too ──
 const query = ref('')
 const searching = computed(() => query.value.trim().length >= 2)
 const searchRows = ref<UserRow[]>([])
@@ -186,21 +183,11 @@ async function runSearch(term: string, index = 0) {
   searchLoading.value = true
   searchError.value = null
   try {
-    const response = await searchUsers(term, 20, searchCursors.value[index])
+    const response = await listUsers({ limit: PAGE_SIZE, startAfter: searchCursors.value[index], query: term })
     if (seq !== searchSeq) return
     searchNext.value = response.next_start_after ?? null
     searchPage.value = index
-    // Hydrate hits via GET /users/{id} so both modes render the same columns;
-    // a failed hydration degrades to a name-only row instead of vanishing.
-    const rows = await Promise.all(
-      response.users.map(async (hit): Promise<UserRow> => {
-        const user = await resolveUser(hit.user_id)
-        if (user) return { user, hydrated: true }
-        return { user: { user_id: hit.user_id, name: hit.name, subject_ids: [], attributes: {} }, hydrated: false }
-      }),
-    )
-    if (seq !== searchSeq) return
-    searchRows.value = rows
+    searchRows.value = response.users.map((user) => ({ user, hydrated: true }))
   } catch (err) {
     if (seq === searchSeq) {
       searchError.value = errorMessage(err)
@@ -222,8 +209,10 @@ watch(query, (value) => {
     searchNext.value = null
     return
   }
+  // A cursor of the last term must not page the new one.
   searchCursors.value = [undefined]
   searchPage.value = 0
+  searchNext.value = null
   void debouncedSearch(term)
 })
 
@@ -232,7 +221,7 @@ const activeLoading = computed(() => (searching.value ? searchLoading.value : li
 const activeError = computed(() => (searching.value ? searchError.value : listError.value))
 
 function reload(): Promise<void> {
-  return searching.value ? runSearch(query.value.trim()) : loadPage(pageIndex.value)
+  return searching.value ? runSearch(query.value.trim(), searchPage.value) : loadPage(pageIndex.value)
 }
 
 const { busy: refreshBusy, refresh: onRefresh } = useRefresh(reload)
@@ -284,6 +273,16 @@ function inspect(row: UserRow) {
   detailOpen.value = true
   void loadDetail(row.user.user_id)
 }
+
+// The node refuses a revoke without WRITE on the user's admin path, a ban or unban without the
+// realm admin grant, and a ban of oneself or of a realm admin (409).
+const canRevoke = computed(() => Boolean(detail.value && hasRealmGrant(`admin/u/${detail.value.user_id}`, 'Write')))
+const canUnban = computed(() => Boolean(detail.value && isRealmAdmin.value && isBanned(detail.value)))
+const canBan = computed(() => {
+  const user = detail.value
+  if (!user || !isRealmAdmin.value || isBanned(user)) return false
+  return user.user_id !== currentUser.value?.id && realmAdmin(user.user_id) !== true
+})
 
 // Hide attributes whose value is empty or unset so they do not render as blank rows.
 const detailAttributes = computed(() =>
@@ -524,16 +523,16 @@ const sharedGroups = computed(() => {
             </p>
           </div>
 
-          <section class="space-y-2">
+          <section v-if="canRevoke || canBan || canUnban" class="space-y-2">
             <h2 class="font-display text-sm font-semibold text-aruna-navy">Account actions</h2>
             <div class="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" @click="revokeError = null; revokeOpen = true">
+              <Button v-if="canRevoke" variant="outline" size="sm" @click="revokeError = null; revokeOpen = true">
                 <KeyRound class="h-3.5 w-3.5" /> Revoke all tokens
               </Button>
-              <Button v-if="isBanned(detail)" variant="outline" size="sm" :disabled="banBusy" @click="setBanned(detail, false)">
+              <Button v-if="canUnban" variant="outline" size="sm" :disabled="banBusy" @click="setBanned(detail, false)">
                 <UserCheck class="h-3.5 w-3.5" /> Unban
               </Button>
-              <Button v-else variant="outline" size="sm" @click="banError = null; banOpen = true">
+              <Button v-else-if="canBan" variant="outline" size="sm" @click="banError = null; banOpen = true">
                 <Ban class="h-3.5 w-3.5" /> Ban
               </Button>
             </div>
@@ -541,6 +540,7 @@ const sharedGroups = computed(() => {
             <Notice v-if="banError && !banOpen" tone="error">{{ banError }}</Notice>
             <Notice v-if="revokeDone === detail.user_id" tone="success">Every token of this user is revoked.</Notice>
           </section>
+          <p v-else-if="isBanned(detail)" class="text-xs text-muted-foreground">This user is banned and cannot sign in.</p>
 
           <section class="space-y-2">
             <h2 class="font-display text-sm font-semibold text-aruna-navy">Identity subjects</h2>
@@ -605,7 +605,9 @@ const sharedGroups = computed(() => {
     <ConfirmDialog
       :open="revokeOpen && detail !== null"
       title="Revoke all tokens"
-      description="Every session, API token, S3 key and S3 session of this user stops working on every node. The user can sign in again."
+      :description="detail?.user_id === currentUser?.id
+        ? 'Every session, API token, S3 key and S3 session of your account stops working on every node. This ends your current session at once, so you have to sign in again.'
+        : 'Every session, API token, S3 key and S3 session of this user stops working on every node. The user can sign in again.'"
       confirm-label="Revoke all tokens"
       :busy="revokeBusy"
       :error="revokeError"
