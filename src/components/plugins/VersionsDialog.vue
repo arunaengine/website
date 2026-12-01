@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // Every published version of one plugin. The registry sends no part of what a version declares, so
 // for a group admin the node's check shows what the picked version may do in that group instead.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { History, ShieldCheck } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import SummaryView from './SummaryView.vue'
+import { usePagedList } from '@/composables/usePagedList'
 import { useLoaded, usePersonName } from './usePlugins'
 import { previewInstall, type PluginView } from '@/lib/api/plugins'
 import { ApiError } from '@/lib/api/client'
@@ -19,8 +21,12 @@ const props = defineProps<{ open: boolean; versions: PluginView[]; groupId?: str
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'install', name: string): void }>()
 const personName = usePersonName()
 
+const { page, pageSize, total, shown: pageVersions, paged } = usePagedList(toRef(props, 'versions'))
 const shown = ref('')
-watch(() => [props.open, props.versions[0]?.digest], () => (shown.value = props.versions[0]?.digest ?? ''), { immediate: true })
+watch(() => [props.open, props.versions[0]?.digest], () => {
+  shown.value = props.versions[0]?.digest ?? ''
+  page.value = 1
+}, { immediate: true })
 const current = computed(() => props.versions.find((entry) => entry.digest === shown.value) ?? props.versions[0] ?? null)
 const name = computed(() => props.versions[0]?.title || props.versions[0]?.name || 'Plugin')
 const check = useLoaded(
@@ -60,7 +66,7 @@ const refused = computed(() => {
           <table class="data-table">
             <thead><tr><th class="pl-4">Version</th><th>Digest</th><th class="hidden text-right sm:table-cell">Size</th><th class="hidden md:table-cell">Published by</th><th class="hidden sm:table-cell">Published</th></tr></thead>
             <tbody>
-              <tr v-for="entry in versions" :key="entry.digest">
+              <tr v-for="entry in pageVersions" :key="entry.digest" data-plugin-version>
                 <td class="whitespace-nowrap pl-4">
                   <span v-if="!mayCheck || entry.digest === current?.digest" class="font-medium">{{ entry.version }}</span>
                   <button v-else type="button" class="font-medium text-foreground hover:underline" @click="shown = entry.digest">{{ entry.version }}</button>
@@ -73,6 +79,7 @@ const refused = computed(() => {
               </tr>
             </tbody>
           </table>
+          <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" />
         </div>
       </section>
     </div>

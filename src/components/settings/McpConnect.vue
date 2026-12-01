@@ -3,7 +3,7 @@
 // mint the session it authenticates with, paste the snippet. The token is
 // shown once, exactly like an S3 secret.
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -12,13 +12,13 @@ import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useUserSessions } from '@/composables/useUserSessions'
 import { createSession } from '@/lib/api'
-import { apiBaseUrl, authToken } from '@/composables/aruna/state'
+import { apiBaseUrl, authToken, sessionEpoch } from '@/composables/aruna/state'
 import { MCP_CLIENTS, mcpSnippet, type McpClientId } from '@/lib/assistant/mcpSnippets'
 import { errorMessage, formatDateTime, relativeTime } from '@/lib/utils'
 import { Plug } from '@lucide/vue'
 
 const { realmInfo, currentUser } = useAruna()
-const { load: reloadSessions } = useUserSessions()
+const { load: reloadSessions, error: sessionsError } = useUserSessions()
 
 const mcpUrl = computed(() => realmInfo.value?.interfaces.mcp?.url ?? '')
 const clientId = ref<McpClientId>('claude-code')
@@ -27,27 +27,42 @@ const token = ref('')
 const expiresAt = ref('')
 const busy = ref(false)
 const failure = ref<string | null>(null)
+// The session list could not be read again after a mint; the new token still stands.
+const reloadWarning = ref<string | null>(null)
+
+// A token and its snippet belong to the sign-in that made them.
+watch(sessionEpoch, () => {
+  token.value = ''
+  expiresAt.value = ''
+  failure.value = null
+  reloadWarning.value = null
+})
 
 const clientOptions = MCP_CLIENTS.map((client) => ({ value: client.id, label: client.title }))
 const client = computed(() => MCP_CLIENTS.find((entry) => entry.id === clientId.value) ?? MCP_CLIENTS[0])
 const snippet = computed(() => mcpSnippet(mcpUrl.value, token.value, clientId.value))
 
 async function mint() {
+  const epoch = sessionEpoch.value
   busy.value = true
   failure.value = null
+  reloadWarning.value = null
   try {
     const session = await createSession(
       { kind: 'assistant', label: label.value.trim() || client.value.title },
       { baseUrl: apiBaseUrl.value, token: authToken.value },
     )
+    if (epoch !== sessionEpoch.value) return
     token.value = session.token
     expiresAt.value = session.expires_at
-    await reloadSessions()
   } catch (cause) {
-    failure.value = errorMessage(cause)
+    if (epoch === sessionEpoch.value) failure.value = errorMessage(cause)
+    return
   } finally {
     busy.value = false
   }
+  await reloadSessions()
+  if (epoch === sessionEpoch.value) reloadWarning.value = sessionsError.value
 }
 </script>
 
@@ -110,6 +125,7 @@ async function mint() {
             <p class="text-xs text-muted-foreground" :title="formatDateTime(expiresAt)">
               Expires {{ relativeTime(expiresAt) }}.
             </p>
+            <Notice v-if="reloadWarning" tone="warning" data-mcp-reload-warning>The session list could not be read again: {{ reloadWarning }}</Notice>
           </div>
         </div>
       </li>

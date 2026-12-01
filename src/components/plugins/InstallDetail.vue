@@ -87,7 +87,7 @@ watch(shownRuns, (list) => {
 })
 
 const paneNote = ref<{ tone: 'success' | 'warning' | 'error'; text: string } | null>(null)
-watch(tab, () => (paneNote.value = null))
+watch([tab, () => props.installId], () => (paneNote.value = null))
 const openRun = ref('')
 const runOpen = ref(false)
 const skipping = ref<WorkView | null>(null)
