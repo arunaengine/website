@@ -143,6 +143,21 @@ describe('realm settings', () => {
     expect((await call(sim, '/system/realm/email', { token: member, method: 'PUT', body: json({ host: 'h', tls: 'tls', from: 'a@b.c' }) })).status).toBe(403)
   })
 
+  it('refuses a changed username without a password and a password without a username', async () => {
+    const sim = simulation()
+    const admin = tokenOf(sim, 'Maria Keller')
+    const profile = { host: 'smtp.example.org', port: 587, tls: 'starttls', from: 'Aruna <aruna@example.org>' }
+    const put = (extra: Record<string, unknown>) => call(sim, '/system/realm/email', { token: admin, method: 'PUT', body: json({ ...profile, ...extra }) })
+    expect((await put({ username: 'aruna' })).status).toBe(400)
+    expect((await put({ password: 'example-not-real' })).status).toBe(400)
+    expect(await body(call(sim, '/system/realm/email', { token: admin }))).toEqual({ configured: false })
+
+    const stored = await body(put({ username: 'aruna', password: 'example-not-real' }))
+    expect((await put({ username: 'mailer' })).status).toBe(400)
+    expect((await body(call(sim, '/system/realm/email', { token: admin }))).profile).toEqual(stored)
+    expect(await body(put({ username: 'aruna' }))).toMatchObject({ username: 'aruna', has_password: true })
+  })
+
   it('keeps one realm admin and one sign-in provider', async () => {
     const sim = simulation()
     const admin = tokenOf(sim, 'Maria Keller')

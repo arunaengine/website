@@ -45,4 +45,28 @@ describe('notification channels', () => {
     expect((await call(sim, '/system/notifications/webhook', { method: 'DELETE', token })).status).toBe(204)
     expect((await call(sim, '/system/notifications/webhook', { token })).status).toBe(404)
   })
+
+  it('matches the address trimmed and in any case, as the node does', async () => {
+    const sim = simulation()
+    const admin = tokenOf(sim, 'Maria Keller')
+    const token = tokenOf(sim, 'Lena Fischer')
+    const email = sim.state.world.people.find((person) => person.name === 'Lena Fischer')!.email
+    const profile = JSON.stringify({ host: 'smtp.example.org', port: 587, tls: 'starttls', from: 'Aruna <aruna@example.org>' })
+    expect((await call(sim, '/system/realm/email', { method: 'PUT', token: admin, body: profile })).status).toBe(200)
+    const put = (address: string) => call(sim, '/system/notifications/email', { method: 'PUT', token, body: JSON.stringify({ address, categories: ['share.upload'] }) })
+    expect((await put(`  ${email.toUpperCase()} `)).status).toBe(200)
+    expect((await put(`x${email}`)).status).toBe(400)
+  })
+
+  it('counts the webhook URL limit in UTF-8 bytes', async () => {
+    const sim = simulation()
+    const token = tokenOf(sim, 'Lena Fischer')
+    const base = 'https://hooks.example.org/'
+    const put = (url: string) => call(sim, '/system/notifications/webhook', { method: 'PUT', token, body: JSON.stringify({ url }) })
+    expect((await put(base + 'a'.repeat(2048 - base.length))).status).toBe(200)
+    expect((await put(base + 'a'.repeat(2049 - base.length))).status).toBe(400)
+    // Two-byte letters stay under 2048 characters but pass 2048 bytes.
+    expect((await put(base + '\u00e9'.repeat(1012))).status).toBe(400)
+    expect((await put(base + '\u00e9'.repeat(1011))).status).toBe(200)
+  })
 })

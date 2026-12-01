@@ -167,6 +167,9 @@ async function writeEmail(context: Context): Promise<Response> {
   const person = managementAdmin(context)
   const store = adminStore(context.state)
   const keeps = !body.password && store.email?.hasPassword === true && (body.username ?? null) === store.email.username
+  // Like the node: a password needs a username, and a new or changed username needs a password.
+  if (body.password && !body.username) refuse(400, 'invalid email profile: a password needs a username', 'Bad request')
+  if (body.username && !body.password && !keeps) refuse(400, 'a new or changed username needs a password', 'Bad request')
   store.email = { host, port: body.port ?? null, tls: body.tls as 'starttls' | 'tls' | 'plain', username: body.username ?? null, from, hasPassword: Boolean(body.password) || keeps, revision: context.state.nextId('email'), changedBy: person.id, changedAtMs: context.state.now() }
   context.state.changed()
   return json(emailView(store.email))

@@ -81,7 +81,9 @@ async function setEmail(context: Context): Promise<Response> {
   const person = signedIn(context)
   const body = await readJson<{ address?: string; categories?: string[] }>(context)
   if (!body.categories?.length || body.categories.some((category) => !EMAIL_CATEGORIES.includes(category))) refuse(400, 'No category, or an unknown one')
-  if (body.address !== person.email) refuse(400, "The address is not the caller's verified address")
+  // The node compares the trimmed, lowercase address with the verified one.
+  const normal = (address: string | undefined) => (address ?? '').trim().toLowerCase()
+  if (!body.address || normal(body.address) !== normal(person.email)) refuse(400, "The address is not the caller's verified address")
   if (!realmSendsEmail(context.state)) refuse(409, 'The realm sends no email.')
   const opt: EmailOptIn = { categories: [...new Set(body.categories!)].sort(), created_at_ms: context.state.now() }
   emailOptIns(context.state).set(person.id, opt)
@@ -111,7 +113,7 @@ async function setWebhook(context: Context): Promise<Response> {
   } catch {
     parsed = null
   }
-  if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || (url ?? '').length > 2048) refuse(400, 'Not an http or https URL, a URL with credentials, or longer than 2048 bytes')
+  if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || new TextEncoder().encode(url ?? '').length > 2048) refuse(400, 'Not an http or https URL, a URL with credentials, or longer than 2048 bytes')
   const hook: Webhook = { subscription_id: context.state.nextId('webhook'), url: url!, event: 'share.upload', created_at_ms: context.state.now(), secret: [...context.state.secret(32, 'webhook')].map((char) => char.charCodeAt(0).toString(16).padStart(2, '0')).join('').slice(0, 64) }
   webhooks(context.state).set(person.id, hook)
   context.state.changed()
