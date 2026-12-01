@@ -38,17 +38,7 @@ function ids() {
   return useAssistantProviders().providers.value.map((provider) => provider.provider_id)
 }
 
-// A tab's session storage; CI runs on a Node without one, so each test brings its own.
-let stored = new Map<string, string>()
-const storage = {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => void stored.set(key, value),
-  removeItem: (key: string) => void stored.delete(key),
-}
-
 beforeEach(() => {
-  stored = new Map()
-  vi.stubGlobal('sessionStorage', storage)
   authToken.value = 'token'
   userInfo.value = { user: { user_id: `user-${Math.random()}` } } as unknown as typeof userInfo.value
   getCentralAssistant.mockClear()
@@ -138,12 +128,12 @@ describe('central assistant entry', () => {
 })
 
 describe('an unconfigured realm assistant', () => {
-  it('is asked once per tab session, also after the page loads again', async () => {
+  it('is asked once per page load, and again after the page loads again', async () => {
     getCentralAssistant.mockResolvedValueOnce(null)
     await useAssistantProviders().load()
     expect(getCentralAssistant).toHaveBeenCalledTimes(1)
 
-    // A page load starts with fresh modules but the same tab storage, node and account.
+    // A page load starts with fresh modules on the same node and account.
     const user = userInfo.value
     vi.resetModules()
     const state = await import('./aruna/state')
@@ -154,8 +144,8 @@ describe('an unconfigured realm assistant', () => {
     await nextTick()
     await loaded.useAssistantProviders().load()
 
-    expect(getCentralAssistant).toHaveBeenCalledTimes(1)
-    expect(loaded.useAssistantProviders().providers.value.map((provider) => provider.provider_id)).toEqual([own.provider_id])
+    expect(getCentralAssistant).toHaveBeenCalledTimes(2)
+    expect(loaded.useAssistantProviders().providers.value.map((provider) => provider.provider_id)).toEqual(['central', own.provider_id])
   })
 
   it('is asked again by another account or a new session', async () => {
@@ -175,31 +165,12 @@ describe('an unconfigured realm assistant', () => {
     getCentralAssistant.mockResolvedValueOnce(null)
     const providers = useAssistantProviders()
     await providers.load()
-    expect([...stored.values()]).toHaveLength(1)
+    await providers.load()
+    expect(getCentralAssistant).toHaveBeenCalledTimes(1)
 
     await providers.centralChanged()
 
-    expect(stored.size).toBe(0)
     expect(getCentralAssistant).toHaveBeenCalledTimes(2)
     expect(ids()).toEqual(['central', own.provider_id])
-  })
-
-  it('still loads when the tab storage is blocked', async () => {
-    vi.stubGlobal('sessionStorage', {
-      getItem: () => {
-        throw new Error('blocked')
-      },
-      setItem: () => {
-        throw new Error('blocked')
-      },
-      removeItem: () => {
-        throw new Error('blocked')
-      },
-    })
-    getCentralAssistant.mockResolvedValueOnce(null)
-
-    await useAssistantProviders().load()
-
-    expect(ids()).toEqual([own.provider_id])
   })
 })

@@ -117,29 +117,20 @@ function unreachableCentral(): AssistantProvider {
 
 // The node context in which the realm had no assistant: it is not asked again until that changes.
 let centralAbsent: number | null = null
-// The same answer for this browser tab, so a page load does not ask an unconfigured node again.
-const ABSENT_KEY = 'aruna.assistant.central-absent'
+// The node, account and session contexts without one during this page load; a reload asks again.
+const absentMarks = new Set<string>()
 
 function absentMark(): string {
   return JSON.stringify([apiBaseUrl.value, identityKey(), sessionEpoch.value])
 }
 
 function rememberAbsent(mark: string | null) {
-  try {
-    if (typeof sessionStorage === 'undefined') return
-    if (mark) sessionStorage.setItem(ABSENT_KEY, mark)
-    else sessionStorage.removeItem(ABSENT_KEY)
-  } catch {
-    // A blocked storage only costs one more request.
-  }
+  if (mark) absentMarks.add(mark)
+  else absentMarks.clear()
 }
 
 function knownAbsent(): boolean {
-  try {
-    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(ABSENT_KEY) === absentMark()
-  } catch {
-    return false
-  }
+  return absentMarks.has(absentMark())
 }
 
 /** The setup, null when none exists; a failure other than 404 marks it unreachable. */
