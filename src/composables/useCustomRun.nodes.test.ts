@@ -229,6 +229,15 @@ describe('the Bakta template database', () => {
     return { store, scope, ensureSession, listBucketObjects }
   }
 
+  it('drops a database listing after a manual selection and removal', async () => {
+    const { store, scope } = start([row('bakta-local', 'node-1')])
+    store.addInputEntry({ kind: 'folder', bucket: 'chosen', prefix: '', name: 'db', basePath: '/work/in/db/', files: [], directory: true })
+    store.removeInputEntry(0)
+    await nextTick()
+    expect(store.inputs.value).toEqual([])
+    scope.stop()
+  })
+
   it('pins each file of the db folder of a database on another node at /work/in/db', async () => {
     const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2')])
     await vi.waitFor(() => expect(store.inputs.value).toHaveLength(2))

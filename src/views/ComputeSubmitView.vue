@@ -164,9 +164,6 @@ async function submitLocally(draft: TesTask, submission: Submission): Promise<bo
   return true
 }
 
-// A listing that keeps a failed node in its cursor ends only once that node answered.
-const HOLDER_PAGES = 10
-
 /** Every node holding a bucket of this name, of one group when given, read to the last page. */
 async function bucketHolders(name: string, groupId?: string): Promise<{ nodes: string[]; partial: boolean; ranges: DistributedBucket[] }> {
   const nodes = new Set<string>()
@@ -174,16 +171,17 @@ async function bucketHolders(name: string, groupId?: string): Promise<{ nodes: s
   const sets: BucketSearchHit[] = []
   const ranges: DistributedBucket[] = []
   let cursor: string | undefined
-  let pages = 0
+  const cursors = new Set<string>()
   do {
-    if (pages++ === HOLDER_PAGES) throw new Error(`Not every node answered, so the node holding bucket ${name} is unknown. Try again.`)
     const found = await searchBuckets(name, { limit: 50, cursor, groupId })
-    if (found.nodes_failed) partial = true
+    if (found.nodes_failed || found.failed_nodes?.length) partial = true
     // Older nodes ignore the group filter, so it is applied here as well.
     const hits = found.hits.filter((hit) => hit.bucket === name && isTarget(hit.node_id) && (!groupId || hit.group_id === groupId))
     for (const hit of hits) nodes.add(hit.node_id)
     sets.push(...hits.filter((hit) => hit.set_id))
     cursor = found.next_cursor ?? undefined
+    if (cursor && cursors.has(cursor)) throw new Error(`The search for bucket ${name} repeated a page. Try again.`)
+    if (cursor) cursors.add(cursor)
   } while (cursor)
   // The search shows a distributed bucket once; its node names every ready member.
   for (const hit of new Map(sets.map((entry) => [entry.set_id, entry])).values()) {

@@ -540,17 +540,28 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('reports a repeated search page separately from failed node coverage', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new')
+    await fillValidRun(mounted.root)
+    for (const cursor of ['one', 'two', 'one']) searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, next_cursor: cursor })
+    await click(runButton(mounted.root))
+    await flush()
+    expect(content(mounted.root)).toContain('repeated a page')
+    expect(createTask).not.toHaveBeenCalled()
+    mounted.app.unmount()
+  })
+
   it('follows the bucket search to its last page before routing', async () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
     await fillValidRun(mounted.root)
-    searchBuckets.mockImplementationOnce(async () => ({ hits: [], nodes_failed: 0, next_cursor: 'page-2' }))
+    for (let page = 2; page <= 12; page++) searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, next_cursor: `page-${page}` })
     searchBuckets.mockImplementationOnce(async (q: string) => ({ hits: [{ bucket: q, node_id: 'node-b', group_id: 'group-id' }], nodes_failed: 0, next_cursor: null }))
 
     await click(runButton(mounted.root))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
 
-    expect(searchBuckets).toHaveBeenLastCalledWith('results', { limit: 50, cursor: 'page-2', groupId: 'group-id' })
+    expect(searchBuckets).toHaveBeenLastCalledWith('results', { limit: 50, cursor: 'page-12', groupId: 'group-id' })
     expect(createTask).toHaveBeenCalledWith(expect.anything(), 'https://node-b.example.org/api/v1')
     mounted.app.unmount()
   })
