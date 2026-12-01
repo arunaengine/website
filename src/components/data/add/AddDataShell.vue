@@ -67,6 +67,18 @@ async function groupUsageFresh(groupId: string): Promise<UsageResponse | null> {
 
 const precheck = ref<{ totalBytes: number; projected: QuotaAssessment; current: QuotaAssessment } | null>(null)
 
+// Held from the click through the usage read and every batch, so a second click submits nothing.
+const submitting = ref(false)
+async function exclusive(work: () => Promise<void>) {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    await work()
+  } finally {
+    submitting.value = false
+  }
+}
+
 async function submitAll() {
   if (!basket.canSubmit.value) return
   const uploadBytes = basket.rows.value
@@ -255,7 +267,7 @@ function rowEditable(row: BuilderRow): boolean {
         <p v-if="precheck.projected.state === 'over-ceiling'" class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The node is likely to reject these uploads.</p>
         <p v-else class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The check is advisory; you can still continue.</p>
         <div class="mt-2 flex items-center gap-2">
-          <Button size="sm" @click="confirmPrecheckSubmit">Add anyway</Button>
+          <Button size="sm" @click="exclusive(confirmPrecheckSubmit)">Add anyway</Button>
           <Button variant="ghost" size="sm" @click="precheck = null">Cancel</Button>
         </div>
       </Notice>
@@ -266,9 +278,9 @@ function rowEditable(row: BuilderRow): boolean {
         <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
         <Button
           v-if="basketShown"
-          :disabled="!basket.canSubmit.value || writesDisabled"
+          :disabled="submitting || !basket.canSubmit.value || writesDisabled"
           :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-          @click="submitAll"
+          @click="exclusive(submitAll)"
         >
           <Spinner v-if="basket.busy.value" label="Adding" class="text-current" /><CloudDownload v-else class="h-4 w-4" />
           Add {{ basket.summary.value.ready || '' }}
