@@ -76,7 +76,7 @@ describe('loginWithRealm', () => {
       apiBaseUrl.value = 'https://other.example/api/v1'
       return { token: 'T', linked: false, account_hint: false }
     })
-    expect(await loginWithRealm(home, 'Marburg Archive')).toBe('The session changed during the login.')
+    expect(await loginWithRealm(home, 'Marburg Archive')).toBe('The session changed during the sign-in.')
     expect(setAuthToken).not.toHaveBeenCalled()
   })
 
@@ -84,7 +84,7 @@ describe('loginWithRealm', () => {
     createFederatedSession.mockRejectedValue(
       new ApiError(403, 'the issuing realm is not accepted here', 'handoff_rejected'),
     )
-    expect(await loginWithRealm(home, 'Marburg Archive')).toBe('Marburg Archive does not allow logins from Giessen Data.')
+    expect(await loginWithRealm(home, 'Marburg Archive')).toBe('Marburg Archive does not allow sign-ins from Giessen Data.')
   })
 
   it('opens the window at the click, before any await', () => {
@@ -107,7 +107,7 @@ describe('loginWithRealm', () => {
 
   it('says when this realm takes no logins from other realms', async () => {
     getRealmDescriptor.mockRejectedValue(new ApiError(404, 'Not found'))
-    expect(await loginWithRealm(home, 'Marburg Archive')).toBe('This realm does not take logins from other realms.')
+    expect(await loginWithRealm(home, 'Marburg Archive')).toBe('This realm does not take sign-ins from other realms.')
     expect(ask).not.toHaveBeenCalled()
     expect(close).toHaveBeenCalled()
   })

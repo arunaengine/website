@@ -50,10 +50,10 @@ export function linkFailure(error: unknown): string {
   const popup = popupFailure(error, 'link')
   if (popup) return popup
   if (error instanceof ApiError && error.code === 'link_conflict') {
-    return 'This login is already linked to another account here.'
+    return 'This sign-in is already linked to another account here.'
   }
   if (error instanceof ApiError && error.code === 'link_refused') {
-    return 'Linking was refused. Log in here again, then try once more.'
+    return 'Linking was refused. Sign in here again, then try once more.'
   }
   if (error instanceof ApiError) return 'Linking failed. Try again.'
   return apiErrorMessage(error)
@@ -69,7 +69,7 @@ export async function confirmLink(
 ): Promise<{ confirmation: Signed<LinkConfirmation>; name: string | null }> {
   const context = refreshContext()
   const sessionId = tokenSessionId(context.client.token ?? '')
-  if (!sessionId) throw new Error('Log in here first.')
+  if (!sessionId) throw new Error('Sign in here first.')
   const channel = openPopup(window)
   try {
     const { secret } = await newSecret()

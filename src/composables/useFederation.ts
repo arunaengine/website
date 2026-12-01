@@ -80,7 +80,7 @@ export async function requestHandoff(
       ;[descriptor, checked] = await Promise.all([getRealmDescriptor(context.client), recheckRealm(home)])
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        throw new FederationError('This realm does not take logins from other realms.')
+        throw new FederationError('This realm does not take sign-ins from other realms.')
       }
       throw error
     }
@@ -97,10 +97,10 @@ export async function requestHandoff(
 
 function sessionFailure(error: unknown, home: VerifiedRealm, servingName: string): string {
   if (error instanceof ApiError && error.code === 'federation_disabled') {
-    return `${servingName} does not take logins from other realms.`
+    return `${servingName} does not take sign-ins from other realms.`
   }
   if (error instanceof ApiError && error.code === 'handoff_rejected' && /not accepted/i.test(error.message)) {
-    return `${servingName} does not allow logins from ${home.name}.`
+    return `${servingName} does not allow sign-ins from ${home.name}.`
   }
   return popupFailure(error, 'login') ?? apiErrorMessage(error)
 }
@@ -119,7 +119,7 @@ export async function loginWithRealm(home: VerifiedRealm, servingName: string): 
     const handoff = await requestHandoff(channel, home, nonce)
     const session = await createFederatedSession(handoff, secret, { baseUrl: startedFor })
     if (apiBaseUrl.value !== startedFor || authToken.value !== startToken) {
-      throw new FederationError('The session changed during the login.')
+      throw new FederationError('The session changed during the sign-in.')
     }
     rememberRealm(home)
     setAuthToken(session.token)

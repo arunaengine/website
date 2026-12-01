@@ -71,15 +71,15 @@ describe('confirmLink', () => {
 
   it('needs a local session first', async () => {
     authToken.value = ''
-    await expect(confirmLink({ realmId: 'HOME' } as never)).rejects.toThrow('Log in here first.')
+    await expect(confirmLink({ realmId: 'HOME' } as never)).rejects.toThrow('Sign in here first.')
     expect(openPopup).not.toHaveBeenCalled()
   })
 })
 
 describe('linkFailure', () => {
   it('uses short words per failure', () => {
-    expect(linkFailure(new ApiError(409, 'x', 'link_conflict'))).toBe('This login is already linked to another account here.')
-    expect(linkFailure(new ApiError(403, 'x', 'link_refused'))).toContain('Log in here again')
+    expect(linkFailure(new ApiError(409, 'x', 'link_conflict'))).toBe('This sign-in is already linked to another account here.')
+    expect(linkFailure(new ApiError(403, 'x', 'link_refused'))).toContain('Sign in here again')
     expect(linkFailure(new ApiError(500, 'x'))).toBe('Linking failed. Try again.')
     expect(linkFailure(new HandshakeError('closed', 'x'))).toBe('Linking canceled.')
   })

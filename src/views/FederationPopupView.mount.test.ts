@@ -67,7 +67,7 @@ const View = compileClientComponent(new URL('./FederationPopupView.vue', import.
   },
   '@/composables/useSourceExport': {
     ExportStop: class extends Error {},
-    SESSION_CHANGED: 'The login here changed. Start again.',
+    SESSION_CHANGED: 'The sign-in here changed. Start again.',
     exportFailure: (error: Error) => error.message,
     exportForIntent: vi.fn(),
     serveFollowUps: vi.fn(),

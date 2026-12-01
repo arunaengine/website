@@ -20,7 +20,7 @@ import type { PopupRequest } from '@/lib/federation/popup'
 import { getJob, isTerminalJobState } from '@/lib/jobs'
 
 const POLL_MS = 2_000
-export const SESSION_CHANGED = 'The login here changed. Start again.'
+export const SESSION_CHANGED = 'The sign-in here changed. Start again.'
 
 export interface SourceExport {
   descriptor: Signed<RealmDescriptor>

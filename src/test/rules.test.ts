@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from '@vue/compiler-sfc'
 import { NodeTypes, type ElementNode, type TemplateChildNode } from '@vue/compiler-dom'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { BASELINE, type RuleName } from './rules.baseline'
 
@@ -38,6 +39,31 @@ const PAGING_ALLOWED: Array<{ file: string; phrase: string; reason: string }> = 
   { file: 'src/components/workbench/windows/FilesWindow.vue', phrase: 'Load more', reason: 'the next listing of a folder opened in place, which only its node\'s cursor reaches' },
   { file: 'src/components/workbench/windows/FilesWindow.vue', phrase: 'Load more', reason: 'the next listing of the open folder, which only its node\'s cursor reaches' },
 ]
+
+// Scripts whose sentences already use the portal words; a script joins once it is clean.
+const SCRIPTS_CHECKED = [
+  'src/components/data/DeleteDialog.vue',
+  'src/components/groups/AdminGroupsPanel.vue',
+  'src/components/mounts/MountDialog.vue',
+  'src/components/tables/SqlQueryDialog.vue',
+  'src/components/tables/TableActionDialog.vue',
+  'src/components/tables/TableImportDialog.vue',
+  'src/composables/s3/errors.ts',
+  'src/composables/useDataManager.ts',
+  'src/composables/useFederation.ts',
+  'src/composables/useLinking.ts',
+  'src/composables/useSourceExport.ts',
+  'src/composables/useTableDownload.ts',
+  'src/lib/bucketEncryption.ts',
+  'src/lib/mounts/rules.ts',
+  'src/lib/rocrateArchive.ts',
+  'src/lib/watches.ts',
+  'src/views/BucketStorageView.vue',
+]
+// A text a person reads, a sentence or a title: capitalised, three words or more, no code signs.
+const SENTENCE = /^[A-Z][^\s=<>{}]*(?:\s+[^\s=<>{}]+){2,}$/
+// A technical term that keeps its word.
+const TECHNICAL = /\bJSON objects?\b/gi
 
 const WORD_ATTRIBUTES = new Set(['label', 'title', 'placeholder', 'description', 'info', 'aria-label', 'confirm-label', 'empty-title'])
 const WORDS = /\b(?:objects?|prefix(?:es)?|(?<!ro-)crates?|log\s+in|logins?|succeeded)\b/gi
@@ -143,7 +169,31 @@ function readHits(): Record<RuleName, Map<string, string[]>> {
 
 const hits = readHits()
 
+// The sentences among the string literals of a script; a template keeps its text around the holes.
+function sentences(file: string): string[] {
+  const source = readFileSync(join(repoRoot, file), 'utf8')
+  const descriptor = file.endsWith('.vue') ? parse(source, { filename: file }).descriptor : null
+  const code = descriptor ? [descriptor.script?.content, descriptor.scriptSetup?.content].join('\n') : source
+  const texts: string[] = []
+  const visit = (node: ts.Node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) texts.push(node.text)
+    if (ts.isTemplateExpression(node)) texts.push([node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join('X'))
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true))
+  return texts.map((text) => text.trim()).filter((text) => SENTENCE.test(text))
+}
+
 describe('portal rules', () => {
+  it('keeps the portal words in the sentences of the checked scripts', () => {
+    expect(sentences('src/composables/s3/errors.ts')).toContain('That file does not exist.')
+    expect(sentences('src/components/data/DeleteDialog.vue')).toContain('Restore this file')
+    const problems = SCRIPTS_CHECKED.flatMap((file) => sentences(file)
+      .filter((text) => text.replace(TECHNICAL, '').match(WORDS))
+      .map((text) => `${file}: "${text}". ${ADVICE.words}`))
+    expect(problems).toEqual([])
+  })
+
   for (const rule of Object.keys(ADVICE) as RuleName[]) {
     it(`keeps the ${rule} breaches at or below the baseline`, () => {
       const baseline = BASELINE[rule]

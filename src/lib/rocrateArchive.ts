@@ -221,7 +221,7 @@ const UPLOAD_MESSAGES: Record<number, string> = {
 
 const SUBMIT_MESSAGES: Record<number, string> = {
   401: 'Sign in to import an RO-Crate archive.',
-  403: 'You may not write to that group, bucket or prefix.',
+  403: 'You may not write to that group, bucket or folder.',
   404: 'The target bucket or the upload could not be found; the upload may have expired.',
   409: 'Import conflict: the metadata path may already exist, the upload may already be claimed, or too many RO-Crate transfers are active.',
 }

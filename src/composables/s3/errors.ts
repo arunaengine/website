@@ -27,11 +27,11 @@ const CODE_SENTENCES: Record<string, string> = {
   BucketAlreadyOwnedByYou: 'You already own a bucket with that name.',
   AccessDenied: 'This session is not allowed to do that.',
   InternalError: 'The node hit an internal error and did not complete the request.',
-  InvalidURI: 'That bucket or object address cannot be read as an S3 path.',
+  InvalidURI: 'That bucket or file address cannot be read as an S3 path.',
   KeyTooLongError: `A file path may be at most ${OBJECT_KEY_MAX_BYTES} bytes.`,
   NoSuchBucket: 'That bucket does not exist.',
-  NoSuchKey: 'That object does not exist.',
-  OperationAborted: 'The node is still assembling this object from its uploaded parts.',
+  NoSuchKey: 'That file does not exist.',
+  OperationAborted: 'The node is still assembling this file from its uploaded parts.',
 }
 
 const NODE_FAILURE_SENTENCE = 'The node could not complete the request.'

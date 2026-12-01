@@ -798,7 +798,7 @@ export function useDataManager() {
   async function loadObjects(renewed = false) {
     if (!contextReady.value || !effectiveEndpoint.value || !bucket.value) return
     if (!s3.canRead(bucket.value, s3Prefix.value, remoteNodeId.value)) {
-      listError.value = 'This session does not allow reading the selected bucket and prefix.'
+      listError.value = 'This session does not allow reading the selected bucket and folder.'
       return
     }
     const requestId = ++listRequestId
@@ -1180,7 +1180,7 @@ export function useDataManager() {
   const writeRestrictionMessage = computed(() =>
     canWriteCurrentPrefix.value
       ? null
-      : kindWriteReason.value ?? 'This session is read-only for the selected bucket or prefix. Upload, create, and delete actions are unavailable.',
+      : kindWriteReason.value ?? 'This session is read-only for the selected bucket or folder. Upload, create, and delete actions are unavailable.',
   )
 
   // Canonical data watch prefix for the browsed bucket/prefix. It uses the
