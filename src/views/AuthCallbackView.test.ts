@@ -11,6 +11,7 @@ const stageError = ref<string | null>(null)
 const completeSignIn = vi.fn(async (_params: URLSearchParams): Promise<string | null> => '/app')
 const signIn = vi.fn()
 const requestSignIn = vi.fn()
+const retryOptions = vi.fn(() => ({ redirectTo: '/app' }))
 const joinExistingAccount = vi.fn(async (_login?: LoginOption): Promise<string | null> => '/app')
 const createNewAccount = vi.fn(async (): Promise<string | null> => '/app')
 const matchBusy = ref(false)
@@ -42,7 +43,7 @@ const AuthCallbackView = compileClientComponent(new URL('./AuthCallbackView.vue'
   '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', slots.default?.()))),
   '@/components/ui/Spinner.vue': moduleDefault(EmptyStub),
   '@/composables/accountMatch': { createNewAccount, joinExistingAccount, matchBusy, matchFailure, matchStale },
-  '@/composables/useAuth': { useAuth: () => ({ completeSignIn, signIn, requestSignIn, stage, stageError }) },
+  '@/composables/useAuth': { useAuth: () => ({ completeSignIn, signIn, requestSignIn, retryOptions, stage, stageError }) },
   '@/lib/desktop': { isDesktop: () => true },
 })
 
@@ -162,6 +163,21 @@ describe('completing a sign in', () => {
     expect(() => button(mounted.root, 'This is me')).toThrow()
     await click(button(mounted.root, 'Sign in again'))
     expect(requestSignIn).toHaveBeenCalledWith({ redirectTo: '/app' })
+    mounted.app.unmount()
+  })
+
+  it('tries again with the secret and target of the failed attempt', async () => {
+    retryOptions.mockReturnValueOnce({ redirectTo: '/app/settings', onboardingSecret: 'secret-1' } as never)
+    completeSignIn.mockImplementationOnce(async () => {
+      stage.value = 'error'
+      stageError.value = 'Token exchange failed'
+      throw new Error('Token exchange failed')
+    })
+    const router = await routed('/auth/callback?code=first&state=s1')
+    const mounted = await mountApp(AuthCallbackView, { router })
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Sign-in failed'))
+    await click(button(mounted.root, 'Try again'))
+    expect(requestSignIn).toHaveBeenCalledWith({ redirectTo: '/app/settings', onboardingSecret: 'secret-1' })
     mounted.app.unmount()
   })
 })

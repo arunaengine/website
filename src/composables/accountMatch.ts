@@ -96,7 +96,7 @@ export async function createNewAccount(): Promise<string | null> {
   const { baseUrl, check } = fence(match)
   try {
     const client = { baseUrl, token: match.oidcToken }
-    const body = JSON.stringify({ create_new: true })
+    const body = JSON.stringify({ create_new: true, ...(match.accessToken && { access_token: match.accessToken }) })
     await apiRequest('/access/users/register', { method: 'POST', body }, client)
     const token = await issueToken(match.oidcToken, baseUrl)
     check()

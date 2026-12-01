@@ -56,6 +56,8 @@ export interface AccountMatch {
   oidcToken: string
   /** Stored once a session for the new sign-in is adopted, to end it at the provider. */
   idToken?: string
+  /** The provider access token, sent again when a new account is created anyway. */
+  accessToken?: string
   redirectTo: string
 }
 
@@ -74,6 +76,10 @@ interface GetTokenResponse {
 export type AuthOpener = (url: string) => void
 
 let authOpener: AuthOpener | null = null
+
+// The secret and target of the last sign-in, kept so "Try again" after a failed callback keeps them.
+// A successful sign-in or a sign-out drops them.
+let lastAttempt: Pick<SignInOptions, 'onboardingSecret' | 'redirectTo'> | null = null
 
 /** Installs the system-browser opener; null restores in-page navigation. */
 export function setAuthOpener(opener: AuthOpener | null): void {
@@ -206,6 +212,7 @@ async function authorize(options: SignInOptions & { link?: string }) {
     else window.sessionStorage.removeItem(UPSTREAM_KEY)
     window.sessionStorage.setItem(STATE_KEY, state)
     window.sessionStorage.setItem(REDIRECT_KEY, options.redirectTo ?? '/app')
+    if (!options.link) lastAttempt = { onboardingSecret: options.onboardingSecret?.trim() || undefined, redirectTo: options.redirectTo ?? '/app' }
     if (options.onboardingSecret?.trim()) {
       window.sessionStorage.setItem(ONBOARDING_KEY, options.onboardingSecret.trim())
     } else {
@@ -268,7 +275,7 @@ async function confirmLink(params: URLSearchParams, name: string): Promise<Provi
   if (own && account === own) return { name, linked: true }
   const message = account !== undefined
     ? 'The identity provider is signed in as another account and linked it there. Sign out of the identity provider, then link again.'
-    : 'It could not be confirmed for this account. Check the linked logins in your account.'
+    : 'It could not be confirmed for this account. Check the linked sign-ins in your account.'
   return { name, linked: false, message }
 }
 
@@ -352,6 +359,8 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
     consumeTransaction = true
     const linking = window.sessionStorage.getItem(LINK_KEY)
     if (linking) return await finishLink(params, linking)
+    const onboardingSecret = window.sessionStorage.getItem(ONBOARDING_KEY)
+    lastAttempt = { onboardingSecret: onboardingSecret || undefined, redirectTo: window.sessionStorage.getItem(REDIRECT_KEY) || '/app' }
 
     const oidcError = params.get('error')
     if (oidcError) {
@@ -374,25 +383,37 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
 
     stage.value = 'registering'
     const client = { baseUrl: aruna.apiBaseUrl.value, token: oidcToken }
-    const onboardingSecret = window.sessionStorage.getItem(ONBOARDING_KEY)
+    // The node fills missing claims of a first sign-in from the provider's userinfo with it.
+    const accessToken = tokens.access_token || undefined
     try {
       await apiRequest<RegisterUserResponse>(
         '/access/users/register',
         {
           method: 'POST',
-          body: JSON.stringify(onboardingSecret ? { onboarding_secret: onboardingSecret } : {}),
+          body: JSON.stringify({
+            ...(onboardingSecret && { onboarding_secret: onboardingSecret }),
+            ...(accessToken && { access_token: accessToken }),
+          }),
         },
         client,
       )
     } catch (err) {
+      if (onboardingSecret) throw claimFailure(err)
       if (!(err instanceof ApiError && err.code === 'account_match')) throw err
-      accountMatch.value = { oidcToken, idToken: endSession, redirectTo: window.sessionStorage.getItem(REDIRECT_KEY) || '/app' }
+      accountMatch.value = { oidcToken, idToken: endSession, accessToken, redirectTo: window.sessionStorage.getItem(REDIRECT_KEY) || '/app' }
       stage.value = 'match'
       return null
     }
     const issued = await apiRequest<GetTokenResponse>('/access/token', {}, client)
     await adoptSession(issued.token, endSession)
+    // The node may register the account without the role, such as on a realm that has its admin.
+    if (onboardingSecret && !aruna.isRealmAdmin.value) {
+      stage.value = 'error'
+      stageError.value = 'You are signed in as an ordinary user. The administrator role was not claimed with the onboarding secret.'
+      return null
+    }
 
+    lastAttempt = null
     stage.value = 'done'
     const redirectTo = window.sessionStorage.getItem(REDIRECT_KEY) || '/app'
     return redirectTo
@@ -410,6 +431,12 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
       window.sessionStorage.removeItem(UPSTREAM_KEY)
     }
   }
+}
+
+// A refused or failed registration with an onboarding secret, named as such.
+function claimFailure(err: unknown): Error {
+  const status = err instanceof ApiError ? ` (${err.status})` : ''
+  return new Error(`Claiming the administrator role failed${status}: ${errorMessage(err)}`)
 }
 
 // Best effort: a refused or lost revoke still signs out here, and the session then expires.
@@ -431,6 +458,7 @@ async function signOut() {
   aruna.setAuthToken('')
   const idToken = window.sessionStorage.getItem(ID_TOKEN_KEY)
   window.sessionStorage.removeItem(ID_TOKEN_KEY)
+  lastAttempt = null
   stage.value = 'idle'
   stageError.value = null
   if (idToken) {
@@ -471,6 +499,8 @@ export function useAuth() {
     providerLink,
     cancelSignIn,
     completeSignIn,
+    /** The options of the last sign-in, to try it again with its secret and target. */
+    retryOptions: (): SignInOptions => ({ redirectTo: '/app', ...lastAttempt }),
     signOut,
     /** A bearer token is configured (session may still be loading or invalid). */
     hasSession: computed(() => Boolean(aruna.authToken.value)),

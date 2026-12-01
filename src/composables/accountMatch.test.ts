@@ -121,7 +121,7 @@ async function matched() {
 describe('a first sign-in that matches an account', () => {
   it('stops before any session and keeps the new sign-in in memory', async () => {
     await matched()
-    expect(accountMatch.value).toEqual({ oidcToken: NEW_SIGN_IN, idToken: NEW_SIGN_IN, redirectTo: '/app/data' })
+    expect(accountMatch.value).toEqual({ oidcToken: NEW_SIGN_IN, idToken: NEW_SIGN_IN, accessToken: 'x', redirectTo: '/app/data' })
     expect(setAuthToken).not.toHaveBeenCalled()
     expect(calls.map((call) => call.path)).toEqual(['/access/users/register'])
     expect(storage.has('aruna.oidc.verifier')).toBe(false)
@@ -192,7 +192,7 @@ describe('a first sign-in that matches an account', () => {
     await expect(createNewAccount()).resolves.toBe('/app/data')
 
     const registered = calls.filter((call) => call.path === '/access/users/register')
-    expect(registered.map((call) => call.body)).toEqual([{}, { create_new: true }])
+    expect(registered.map((call) => call.body)).toEqual([{ access_token: 'x' }, { create_new: true, access_token: 'x' }])
     expect(registered[1].bearer).toBe(NEW_SIGN_IN)
     expect(authToken.value).toBe('realm-of-new')
     expect(popupSignIn).not.toHaveBeenCalled()

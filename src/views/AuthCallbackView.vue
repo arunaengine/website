@@ -13,15 +13,16 @@ import { useRoute, useRouter, RouterLink, type LocationQuery } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
-const { completeSignIn, requestSignIn, stage, stageError } = useAuth()
+const { completeSignIn, requestSignIn, retryOptions, stage, stageError } = useAuth()
 // The shell has no guest surface to fall back to: signing in is the way in.
 const inDesktop = isDesktop()
 // With configured logins the person picks the login of the existing account.
 const hasLogins = portalConfig().login.options.length > 0
 const choosing = ref(false)
 
+// The failed attempt's onboarding secret and target carry over.
 function retry() {
-  void requestSignIn({ redirectTo: '/app' })
+  void requestSignIn(retryOptions())
 }
 
 const stageLabels: Record<string, string> = {
