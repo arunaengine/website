@@ -1,0 +1,173 @@
+import * as VueRuntime from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { ApiError } from '@/lib/api/client'
+import type { SourceConnectorSummary } from '@/lib/api'
+
+const Empty = defineComponent(() => () => null)
+const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
+const Field = (tag: string) => defineComponent({ inheritAttrs: false, props: { modelValue: String }, setup: (props, { attrs }) => () => h(tag, { ...attrs, value: props.modelValue }) })
+
+const createGroupConnector = vi.fn()
+const replaceGroupConnector = vi.fn()
+const checkConnectorConfig = vi.fn()
+const saving = ref(false)
+const writesDisabled = ref(false)
+
+const Dialog = compileClientComponent(new URL('./ConnectorDialog.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/Dialog.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DialogClose.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DialogContent.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DialogDescription.vue': moduleDefault(Plain('p')),
+  '@/components/ui/DialogFooter.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DialogHeader.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DialogTitle.vue': moduleDefault(Plain('h2')),
+  '@/components/ui/Input.vue': moduleDefault(Field('input')),
+  '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
+  '@/components/ui/Select.vue': moduleDefault(Field('select')),
+  '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/components/ui/Switch.vue': moduleDefault(Plain('button')),
+  '@/composables/useAruna': {
+    useAruna: () => ({ createGroupConnector, replaceGroupConnector, checkConnectorConfig, saving }),
+    isUnsupportedEndpoint: (err: unknown) => err instanceof ApiError && [404, 405, 501].includes(err.status),
+  },
+  '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled }) },
+  '@/lib/utils': await import('@/lib/utils'),
+})
+
+const STORED: SourceConnectorSummary = {
+  connector_id: 'c1', group_id: 'g1', name: 'reference-data', kind: 's3', public_config: { endpoint: 'https://s3.example.org', bucket: 'refs', skip_signature: 'true' }, has_secret_config: true,
+} as SourceConnectorSummary
+
+const field = (root: HostNode, suffix: string) => element(root, (node) => node.tag === 'input' && String(node.props.id ?? '').endsWith(suffix))
+const typeInto = async (root: HostNode, suffix: string, value: string) => {
+  ;(field(root, suffix).props['onUpdate:modelValue'] as (text: string) => void)(value)
+  await flush()
+}
+const button = (root: HostNode, text: string) => element(root, (node) => node.tag === 'button' && content(node).includes(text))
+const submit = async (root: HostNode) => {
+  await (element(root, (node) => node.tag === 'form').props.onSubmit as (event: object) => Promise<void>)({ preventDefault: () => undefined })
+  await flush()
+}
+
+async function shown(connector: SourceConnectorSummary | null = null) {
+  const state = reactive({ open: false })
+  const events: Array<[string, unknown]> = []
+  const host = defineComponent(() => () => h(Dialog, {
+    open: state.open, groupId: 'g1', connector,
+    onSaved: (saved: unknown) => events.push(['saved', saved]),
+    'onUpdate:open': (value: boolean) => events.push(['open', value]),
+  }))
+  const mounted = await mountApp(host)
+  state.open = true
+  await flush()
+  return { ...mounted, events }
+}
+
+beforeEach(() => {
+  createGroupConnector.mockReset().mockImplementation(async (_group: string, body: object) => ({ connector_id: 'c9', ...body }))
+  replaceGroupConnector.mockReset().mockImplementation(async (_group: string, id: string, body: object) => ({ connector_id: id, ...body }))
+  checkConnectorConfig.mockReset()
+  saving.value = false
+  writesDisabled.value = false
+})
+
+describe('the data source dialog', () => {
+  it('adds a source only once its name and endpoint are set, and sends only filled fields', async () => {
+    const { root, app, events } = await shown()
+    expect(content(root)).toContain('Add data source')
+    expect(button(root, 'Add data source').props.disabled).toBe(true)
+    await typeInto(root, '-name', '  genomes ')
+    expect(button(root, 'Add data source').props.disabled).toBe(true)
+    await typeInto(root, '-pub-endpoint', ' https://data.example.org ')
+    await typeInto(root, '-sec-token', 'tok')
+    expect(button(root, 'Add data source').props.disabled).toBe(false)
+    await submit(root)
+    expect(createGroupConnector).toHaveBeenCalledWith('g1', { name: 'genomes', kind: 'http', public_config: { endpoint: 'https://data.example.org' }, secret_config: { token: 'tok' } })
+    expect(events.map(([kind]) => kind)).toEqual(['saved', 'open'])
+    app.unmount()
+  })
+
+  it('sends a public S3 bucket unsigned and without the credentials typed before', async () => {
+    const { root, app } = await shown()
+    ;(element(root, (node) => node.tag === 'select' && node.props['aria-label'] === 'Kind').props['onUpdate:modelValue'] as (value: string) => void)('s3')
+    await flush()
+    await typeInto(root, '-name', 'open-refs')
+    await typeInto(root, '-pub-endpoint', 'https://s3.example.org')
+    await typeInto(root, '-pub-bucket', 'refs')
+    await typeInto(root, '-sec-secret_access_key', 'hidden')
+    ;(element(root, (node) => node.props['aria-label'] === 'Public bucket (no authentication)').props['onUpdate:checked'] as (value: boolean) => void)(true)
+    await flush()
+    expect(content(root)).toContain('A public bucket is read anonymously, so no credentials are sent.')
+    await submit(root)
+    expect(createGroupConnector.mock.calls[0]![1]).toEqual({ name: 'open-refs', kind: 's3', public_config: { endpoint: 'https://s3.example.org', bucket: 'refs', skip_signature: 'true' }, secret_config: {} })
+    app.unmount()
+  })
+
+  it('warns that saving an edit without credentials removes the stored ones, and replaces the source', async () => {
+    const { root, app } = await shown({ ...STORED, public_config: { endpoint: 'https://s3.example.org', bucket: 'refs' } })
+    expect(content(root)).toContain('Edit data source')
+    expect(field(root, '-pub-bucket').props.value).toBe('refs')
+    expect(content(root)).toContain('leave the fields blank to remove them')
+    await typeInto(root, '-sec-access_key_id', 'AK')
+    expect(content(root)).not.toContain('leave the fields blank to remove them')
+    await submit(root)
+    expect(replaceGroupConnector).toHaveBeenCalledWith('g1', 'c1', expect.objectContaining({ name: 'reference-data', secret_config: { access_key_id: 'AK' } }))
+    app.unmount()
+  })
+
+  it('tests the connection before saving and forgets the verdict once a field changes', async () => {
+    checkConnectorConfig.mockResolvedValue({ ok: true, latency_ms: 12 })
+    const { root, app } = await shown()
+    await typeInto(root, '-pub-endpoint', 'https://data.example.org')
+    await (button(root, 'Test connection').props.onClick as () => Promise<void>)()
+    await flush()
+    expect(checkConnectorConfig).toHaveBeenCalledWith('g1', { name: 'connection-test', kind: 'http', public_config: { endpoint: 'https://data.example.org' }, secret_config: {} })
+    expect(content(root)).toContain('Connection OK, 12 ms.')
+    await typeInto(root, '-pub-root', 'datasets/')
+    expect(content(root)).not.toContain('Connection OK')
+    expect(createGroupConnector).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('hides the test where the node has no check, and says a failed check', async () => {
+    checkConnectorConfig.mockRejectedValueOnce(new ApiError(500, 'checker crashed')).mockRejectedValueOnce(new ApiError(404, 'not found'))
+    const { root, app } = await shown()
+    await typeInto(root, '-pub-endpoint', 'https://data.example.org')
+    await (button(root, 'Test connection').props.onClick as () => Promise<void>)()
+    await flush()
+    expect(content(root)).toContain('Connection test failed: checker crashed')
+    await (button(root, 'Test connection').props.onClick as () => Promise<void>)()
+    await flush()
+    expect(content(root)).toContain('Connection tests are not supported by this node yet.')
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).includes('Test connection'))).toBe(false)
+    app.unmount()
+  })
+
+  it('saves nothing without a connection and says why', async () => {
+    writesDisabled.value = true
+    const { root, app } = await shown()
+    await typeInto(root, '-name', 'genomes')
+    await typeInto(root, '-pub-endpoint', 'https://data.example.org')
+    expect(button(root, 'Add data source').props.disabled).toBe(true)
+    expect(content(root)).toContain('saving a data source needs connectivity')
+    await submit(root)
+    expect(createGroupConnector).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('keeps the dialog open and says why the node refused the save', async () => {
+    createGroupConnector.mockRejectedValue(new ApiError(400, 'endpoint must use https'))
+    const { root, app, events } = await shown()
+    await typeInto(root, '-name', 'genomes')
+    await typeInto(root, '-pub-endpoint', 'http://data.example.org')
+    await submit(root)
+    expect(content(root)).toContain('endpoint must use https')
+    expect(events).toEqual([])
+    app.unmount()
+  })
+})
