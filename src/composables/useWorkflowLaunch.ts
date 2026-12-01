@@ -44,6 +44,7 @@ import {
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
 import { fillFromRun, launchVersion } from '@/lib/workflows/runFill'
 import { isActiveRun } from '@/lib/workflows/runState'
+import { addressOf } from '@/lib/workflows/sampleSheet'
 import { isHiddenBucket } from '@/lib/workspaces'
 import type { LaunchHandoff } from '@/composables/useWorkflowLaunchContext'
 
@@ -148,17 +149,6 @@ export function parseAddress(url: string): { bucket: string; key: string; versio
   } catch {
     return null
   }
-}
-
-/**
- * The address a run reads a pick at: a file names its exact version, a folder ends in `/`, and
- * `holder` is set only when another node holds it, as the node writes `aruna://` addresses.
- */
-export function addressOf(pin: PinnedInput, holder: string | null): string {
-  const key = pin.key.split('/').map(encodeURIComponent).join('/')
-  if (!pin.version_id) return `aruna://${holder ? `${holder}@` : ''}${pin.bucket}/${key}`
-  const node = holder ? `&node=${encodeURIComponent(holder)}` : ''
-  return `aruna://${pin.bucket}/${key}?version=${encodeURIComponent(pin.version_id)}${node}`
 }
 
 function newKey(): string {
@@ -575,6 +565,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   }
 
   const routeNode = computed<string | null>(() => (runTarget.local.value ? '' : pinnedNode.value) || (primaryInput.value?.source_node_id ?? output.value.nodeId ?? null))
+  /** The node the run reads its inputs on; a sample sheet names every other holder. */
+  const runNode = computed(() => (runTarget.local.value ? localNode.value : routeNode.value))
   const outputProblem = computed(() => {
     const holder = output.value.nodeId ?? nodeInfo?.value?.node.peer_id ?? null
     if (runTarget.local.value) {
@@ -595,8 +587,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
     const remoteHolder = (pin: PinnedInput) => {
       const holder = pin.source_node_id ?? nodeInfo?.value?.node.peer_id ?? null
-      const target = runTarget.local.value ? localNode.value : routeNode.value
-      return holder && holder !== target ? holder : null
+      return holder && holder !== runNode.value ? holder : null
     }
     for (const [pointer, selected] of Object.entries(bindings.value)) {
       const picks = Array.isArray(selected) ? selected : [selected]
@@ -802,6 +793,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     unmatched,
     primaryInput,
     routeNode,
+    runNode,
     output,
     chooseOutput,
     crate,

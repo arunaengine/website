@@ -109,4 +109,20 @@ describe('the sample sheet review', () => {
     expect(text).toContain('Not set')
     mounted.app.unmount()
   })
+
+  it('writes each read with its exact version and names the holder the run does not read on', async () => {
+    putTextObject.mockClear()
+    const binds: unknown[][] = []
+    const mounted = await mountApp(Sheet, { props: { open: true, field: { title: 'Samples', sheetSchema: SCHEMA }, files: FILES.slice(0, 2), groupId: 'g1', targetNode: 'node-3', onBind: (...args: unknown[]) => binds.push(args) } })
+    await flush()
+    const write = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('Write and use sheet'))!
+    ;(write.props.onClick as () => void)()
+    await flush()
+
+    const [bucket, , text] = putTextObject.mock.calls[0] as unknown as [string, string, string]
+    expect(bucket).toBe('raw')
+    expect(text.split('\n')[1]).toBe('a,aruna://raw/a_R1.fastq.gz?version=v-a_R1.fastq.gz&node=node-1,aruna://raw/a_R2.fastq.gz?version=v-a_R2.fastq.gz&node=node-1,')
+    expect(binds[0]?.[1]).toEqual(FILES.slice(0, 2))
+    mounted.app.unmount()
+  })
 })

@@ -376,6 +376,25 @@ describe('the values and pinned inputs of a start agree', () => {
     expect(launch.request.value?.values.input).toBe('aruna://reads/samplesheet.csv?version=v-sheet')
     scope.stop()
   })
+
+  it('names the node a sample sheet is read on: the input\'s, a pinned one, or this computer', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json' } } })
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.runNode.value).toBeNull()
+    launch.bindSheet('/input', { bucket: 'reads', key: 'samplesheet.csv', version_id: 'v-sheet', source_node_id: 'node-2' }, [pin('reads', 'node-2'), pin('reads', 'node-3')])
+    await settle()
+    expect(launch.runNode.value).toBe('node-2')
+    launch.pinnedNode.value = 'node-3'
+    expect(launch.runNode.value).toBe('node-3')
+    // The sheet stays one value, pinned alone; its rows pin each read's version and holder.
+    expect(launch.request.value?.values.input).toBe('aruna://reads/samplesheet.csv?version=v-sheet&node=node-2')
+    expect(launch.request.value?.inputs).toEqual({ '/input': { bucket: 'reads', key: 'samplesheet.csv', version_id: 'v-sheet', source_node_id: 'node-2' } })
+    runTarget.target.value = 'local'
+    expect(launch.runNode.value).toBe('device-1')
+    scope.stop()
+  })
 })
 
 // ── Filling from an earlier run ──────────────────────────────────────────────
@@ -721,7 +740,7 @@ const Toggle = defineComponent({
 const Empty = defineComponent(() => () => null)
 const sheetDialog: { props: Record<string, unknown> | null } = { props: null }
 const SheetDialog = defineComponent({
-  props: { open: Boolean, field: Object, files: Array, groupId: String },
+  props: { open: Boolean, field: Object, files: Array, groupId: String, targetNode: String },
   setup: (props) => () => {
     sheetDialog.props = { ...props }
     return h('section', { 'data-sheet-dialog': '' })
@@ -894,6 +913,8 @@ describe('the launch page with picked FASTQ files', () => {
     expect(opened?.open).toBe(true)
     expect((opened?.field as { pointer: string }).pointer).toBe('/input')
     expect(opened?.files).toEqual(mates.map(exact))
+    // No input picks the run's node yet, so the sheet names the holder of every read.
+    expect(opened?.targetNode).toBeNull()
     mounted.app.unmount()
   })
 })

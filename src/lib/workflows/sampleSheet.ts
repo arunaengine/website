@@ -3,6 +3,20 @@
 // written as CSV or TSV. The node checks the sheet again; this check only catches clear mistakes.
 import type { PinnedInput } from '@/lib/api/workflows'
 
+/**
+ * The address a run reads a pick at: a file names its exact version, a folder ends in `/`, and
+ * `holder` is set only when another node holds it, as the node writes `aruna://` addresses.
+ */
+export function addressOf(pin: PinnedInput, holder: string | null): string {
+  const key = pin.key.split('/').map(encodeURIComponent).join('/')
+  if (!pin.version_id) return `aruna://${holder ? `${holder}@` : ''}${pin.bucket}/${key}`
+  const node = holder ? `&node=${encodeURIComponent(holder)}` : ''
+  return `aruna://${pin.bucket}/${key}?version=${encodeURIComponent(pin.version_id)}${node}`
+}
+
+// A pick is one file only on its own node; buckets of one name on two nodes are not the same.
+const fileKey = (pin: PinnedInput) => `${pin.source_node_id ?? ''}|${pin.bucket}/${pin.key}`
+
 export interface SheetRow {
   sample: string
   /** The first read, or the only one of a single-end sample. */
@@ -64,7 +78,7 @@ export function pairReads(files: readonly PinnedInput[]): { rows: SheetRow[]; sk
     }
     const name = readName(file.key)
     const folder = file.key.slice(0, file.key.length - (file.key.split('/').pop() ?? '').length)
-    const group = `${file.bucket}/${folder}${name.base}`
+    const group = `${file.source_node_id ?? ''}|${file.bucket}/${folder}${name.base}`
     const entry = groups.get(group) ?? { sample: name.sample, mates: [null, null], singles: [] }
     groups.set(group, entry)
     if (name.mate === null || entry.mates[name.mate - 1]) entry.singles.push(file)
@@ -123,11 +137,20 @@ export function sheetColumns(sheetSchema: unknown): SheetColumn[] {
   return columns
 }
 
-/** The text of one cell of a row. */
-export function cellText(row: SheetRow, column: SheetColumn): string {
+/**
+ * The exact version of a read and, unless the run's node `target` holds it, its holder: the
+ * sheet is read as written, so a newer head or a bucket of the same name elsewhere never counts.
+ */
+function readAddress(pin: PinnedInput, target: string | null): string {
+  const holder = pin.source_node_id ?? null
+  return addressOf(pin, holder && holder !== target ? holder : null)
+}
+
+/** The text of one cell of a row; `target` is the node the run reads the sheet on, when known. */
+export function cellText(row: SheetRow, column: SheetColumn, target: string | null = null): string {
   if (column.role === 'sample') return row.sample
-  if (column.role === 'first') return `s3://${row.first.bucket}/${row.first.key}`
-  if (column.role === 'second') return row.second ? `s3://${row.second.bucket}/${row.second.key}` : ''
+  if (column.role === 'first') return readAddress(row.first, target)
+  if (column.role === 'second') return row.second ? readAddress(row.second, target) : ''
   return row.cells[column.name] ?? column.default ?? ''
 }
 
@@ -140,9 +163,9 @@ export function quoteCell(text: string, delimiter: Delimiter): string {
   return text.includes(delimiter) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export function sheetText(rows: readonly SheetRow[], columns: readonly SheetColumn[], delimiter: Delimiter = ','): string {
+export function sheetText(rows: readonly SheetRow[], columns: readonly SheetColumn[], delimiter: Delimiter = ',', target: string | null = null): string {
   const lines = [columns.map((column) => quoteCell(column.name, delimiter)).join(delimiter)]
-  for (const row of rows) lines.push(columns.map((column) => quoteCell(cellText(row, column), delimiter)).join(delimiter))
+  for (const row of rows) lines.push(columns.map((column) => quoteCell(cellText(row, column, target), delimiter)).join(delimiter))
   return `${lines.join('\n')}\n`
 }
 
@@ -171,13 +194,15 @@ export function checkSheet(rows: readonly SheetRow[], columns: readonly SheetCol
         if (column.required) problems.push({ row: index, column: column.name, message: `${column.name} is required.` })
         continue
       }
-      if (column.pattern && matches(column.pattern, text) === false) problems.push({ row: index, column: column.name, message: `${column.name} does not match ${column.pattern}.` })
+      // A file name pattern of nf-schema still holds for a read whose address names its version.
+      const plain = column.role === 'first' || column.role === 'second' ? text.split('?')[0]! : text
+      if (column.pattern && matches(column.pattern, text) === false && !matches(column.pattern, plain)) problems.push({ row: index, column: column.name, message: `${column.name} does not match ${column.pattern}.` })
       if (column.choices && !column.choices.includes(text)) problems.push({ row: index, column: column.name, message: `${column.name} must be one of ${column.choices.join(', ')}.` })
     }
-    if (row.second && row.second.bucket === row.first.bucket && row.second.key === row.first.key) {
+    if (row.second && fileKey(row.second) === fileKey(row.first)) {
       problems.push({ row: index, column: null, message: 'Both reads are the same file.' })
     }
-    const key = `${row.sample}|${row.first.bucket}/${row.first.key}`
+    const key = `${row.sample}|${fileKey(row.first)}`
     if (seen.has(key)) problems.push({ row: index, column: null, message: `${row.sample} has this read twice.` })
     seen.add(key)
   })
@@ -188,7 +213,7 @@ export function checkSheet(rows: readonly SheetRow[], columns: readonly SheetCol
 export function sheetFiles(rows: readonly SheetRow[]): PinnedInput[] {
   const found = new Map<string, PinnedInput>()
   for (const row of rows) {
-    for (const file of [row.first, row.second]) if (file) found.set(`${file.bucket}/${file.key}/${file.version_id}`, file)
+    for (const file of [row.first, row.second]) if (file) found.set(`${fileKey(file)}/${file.version_id}`, file)
   }
   return [...found.values()]
 }

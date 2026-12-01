@@ -353,6 +353,7 @@ async function run() {
       :field="sheetField"
       :files="sheet.files"
       :group-id="activeGroupId ?? ''"
+      :target-node="launch.runNode.value"
       @update:open="(open: boolean) => { if (!open) sheet = null }"
       @bind="useSheet"
     />

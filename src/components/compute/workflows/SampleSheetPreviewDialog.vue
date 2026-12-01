@@ -30,6 +30,8 @@ const props = defineProps<{
   files: PinnedInput[]
   /** The group whose session writes the sheet. */
   groupId: string
+  /** The node the run reads the sheet on, when known; reads held elsewhere name their node. */
+  targetNode?: string | null
 }>()
 const emit = defineEmits<{
   (e: 'update:open', open: boolean): void
@@ -110,7 +112,7 @@ async function save() {
   saving.value = true
   saveError.value = null
   try {
-    const text = sheetText(rows.value, columns.value, delimiterOf(key))
+    const text = sheetText(rows.value, columns.value, delimiterOf(key), props.targetNode ?? null)
     const node = target.source_node_id ?? null
     const reference = await s3.referenceForNode(node, props.groupId)
     if (!current()) return

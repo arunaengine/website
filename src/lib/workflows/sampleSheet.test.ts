@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PinnedInput } from '@/lib/api/workflows'
-import { checkSheet, delimiterOf, pairReads, quoteCell, readName, sheetColumns, sheetFiles, sheetText, DEFAULT_COLUMNS } from './sampleSheet'
+import { cellText, checkSheet, delimiterOf, pairReads, quoteCell, readName, sheetColumns, sheetFiles, sheetText, DEFAULT_COLUMNS } from './sampleSheet'
 
 const file = (key: string, bucket = 'reads'): PinnedInput => ({ bucket, key, version_id: `v-${key}`, source_node_id: 'node-2' })
 
@@ -79,8 +79,8 @@ describe('columns and text of a sheet', () => {
     const { rows } = pairReads([file('S1_R1.fq.gz'), file('S1_R2.fq.gz')])
     rows[0].cells.strandedness = 'reverse'
     const columns = sheetColumns(SHEET_SCHEMA)
-    expect(sheetText(rows, columns)).toBe('sample,fastq_1,fastq_2,strandedness\nS1,s3://reads/S1_R1.fq.gz,s3://reads/S1_R2.fq.gz,reverse\n')
-    expect(sheetText(rows, columns, '\t').split('\n')[1]).toBe('S1\ts3://reads/S1_R1.fq.gz\ts3://reads/S1_R2.fq.gz\treverse')
+    expect(sheetText(rows, columns, ',', 'node-2')).toBe('sample,fastq_1,fastq_2,strandedness\nS1,aruna://reads/S1_R1.fq.gz?version=v-S1_R1.fq.gz,aruna://reads/S1_R2.fq.gz?version=v-S1_R2.fq.gz,reverse\n')
+    expect(sheetText(rows, columns, '\t', 'node-2').split('\n')[1]).toBe('S1\taruna://reads/S1_R1.fq.gz?version=v-S1_R1.fq.gz\taruna://reads/S1_R2.fq.gz?version=v-S1_R2.fq.gz\treverse')
     expect(quoteCell('a,b', ',')).toBe('"a,b"')
     expect(quoteCell('say "hi"', '\t')).toBe('"say ""hi"""')
     expect(quoteCell('a,b', '\t')).toBe('a,b')
@@ -102,5 +102,50 @@ describe('columns and text of a sheet', () => {
   it('lists every file the sheet names once, with its pinned version', () => {
     const { rows } = pairReads([file('S1_R1.fq.gz'), file('S1_R2.fq.gz')])
     expect(sheetFiles([...rows, ...rows]).map((pin) => pin.version_id)).toEqual(['v-S1_R1.fq.gz', 'v-S1_R2.fq.gz'])
+  })
+
+  it('names the exact version of each read, and its holder unless the run reads it there', () => {
+    const { rows } = pairReads([file('in run/S1_R1.fq.gz'), { ...file('S1_R2.fq.gz', 'raw'), source_node_id: 'node-3' }, { ...file('S2.fq.gz'), source_node_id: null }])
+    const [first, second] = DEFAULT_COLUMNS.slice(1)
+    expect(cellText(rows[0], first!, 'node-2')).toBe('aruna://reads/in%20run/S1_R1.fq.gz?version=v-in%20run%2FS1_R1.fq.gz')
+    expect(cellText(rows[0], first!, 'node-3')).toBe('aruna://reads/in%20run/S1_R1.fq.gz?version=v-in%20run%2FS1_R1.fq.gz&node=node-2')
+    // A run whose node is not known yet reads each read at its holder.
+    expect(cellText(rows[1], first!)).toBe('aruna://raw/S1_R2.fq.gz?version=v-S1_R2.fq.gz&node=node-3')
+    expect(cellText(rows[2], first!, 'node-2')).toBe('aruna://reads/S2.fq.gz?version=v-S2.fq.gz')
+    expect(cellText(rows[0], second!, 'node-2')).toBe('')
+  })
+
+  it('keeps the version a read was picked at after the head of its key changed', () => {
+    const picked = { ...file('S1_R1.fq.gz'), version_id: 'v-old' }
+    const { rows } = pairReads([picked])
+    const later = { ...picked, version_id: 'v-new' }
+    const text = sheetText(rows, DEFAULT_COLUMNS, ',', 'node-2')
+    expect(text).toContain('?version=v-old')
+    expect(text).not.toContain('v-new')
+    // A changed head is another file, so both versions count once each.
+    expect(sheetFiles([...rows, ...pairReads([later]).rows]).map((pin) => pin.version_id)).toEqual(['v-old', 'v-new'])
+  })
+
+  it('keeps reads of two nodes apart when their buckets share a name', () => {
+    const here = file('S1_R1.fq.gz')
+    const there = { ...file('S1_R2.fq.gz'), source_node_id: 'node-3' }
+    const { rows } = pairReads([here, there])
+    expect(rows.map((row) => [row.first.source_node_id, row.second])).toEqual([['node-2', null], ['node-3', null]])
+
+    const twin = { ...here, source_node_id: 'node-3' }
+    const both = pairReads([here, twin]).rows
+    expect(checkSheet(both, DEFAULT_COLUMNS)).toEqual([])
+    expect(sheetFiles(both).map((pin) => pin.source_node_id)).toEqual(['node-2', 'node-3'])
+    expect(checkSheet([{ sample: 'S1', first: here, second: twin, cells: {} }], DEFAULT_COLUMNS)).toEqual([])
+    expect(checkSheet([{ sample: 'S1', first: here, second: { ...here }, cells: {} }], DEFAULT_COLUMNS).map((problem) => problem.message)).toEqual(['Both reads are the same file.'])
+  })
+
+  it('checks a file name pattern against the address without its version', () => {
+    const columns = sheetColumns({ items: { required: ['sample', 'fastq_1'], properties: { sample: { type: 'string', pattern: '^\\S+$' }, fastq_1: { type: 'string', format: 'file-path', pattern: '^\\S+\\.f(ast)?q\\.gz$' }, fastq_2: { type: 'string', format: 'file-path', pattern: '^\\S+\\.f(ast)?q\\.gz$' } } } })
+    const { rows } = pairReads([file('S1_R1.fastq.gz'), file('S1_R2.fastq.gz'), file('S2.fq')])
+    expect(checkSheet(rows, columns).map((problem) => [problem.row, problem.column])).toEqual([[1, 'fastq_1']])
+    // The sample name is no address, so its query part is never cut off.
+    rows[0].sample = 'S1?x y'
+    expect(checkSheet(rows, columns).map((problem) => [problem.row, problem.column])).toEqual([[0, 'sample'], [1, 'fastq_1']])
   })
 })
