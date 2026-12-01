@@ -319,7 +319,7 @@ const stages = computed(() => watchStages(watchState.value))
             <Button variant="outline" size="sm" @click="emit('update:step', HANDOFF_STEP)">
               <ArrowLeft class="h-4 w-4" /> Hand-off
             </Button>
-            <Button v-if="watchState.phase === 'expired'" size="sm" @click="startOver">Start over</Button>
+            <Button v-if="watchState.phase === 'expired' || watchState.phase === 'unconfirmed'" size="sm" @click="startOver">Start over</Button>
             <Button v-else-if="watchState.phase === 'present'" variant="outline" size="sm" @click="startOver">
               Enroll another device
             </Button>

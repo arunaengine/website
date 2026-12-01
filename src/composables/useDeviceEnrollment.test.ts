@@ -217,26 +217,63 @@ describe('claim watch', () => {
     expect(watch.value.phase).toBe('present')
   })
 
-  it('settles a pruned enrollment from the device list', async () => {
+  it('settles a pruned enrollment from the device list by its claimed node', async () => {
     // The record is deleted once enrollment completes, so the status route 404s
     // exactly when the device has landed.
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-08-24T00:00:00Z'))
+    const expiresAt = Date.now() / 1000 + 600
+    let pruned = false
     let landed = false
     serve((url) => {
-      if (url.includes('/status')) return json({ message: 'not found' }, 404)
-      return json({ devices: landed ? [device({ id: 'node-7', node_id: 'node-7' })] : [] })
+      if (url.includes('/status')) {
+        if (pruned) return json({ message: 'not found' }, 404)
+        return json({ enrollment_id: 'enr-1', mode: 'User', owner: null, status: 'claimed', claimed_node_id: 'node-7', expires_at: expiresAt })
+      }
+      const other = device({ id: 'node-8', node_id: 'node-8' })
+      return json({ devices: landed ? [other, device({ id: 'node-7', node_id: 'node-7' })] : [other] })
     })
 
     const { startWatch, watch } = await mount()
-    startWatch('enr-1', Date.now() / 1000 + 600)
+    startWatch('enr-1', expiresAt)
     await vi.advanceTimersByTimeAsync(0)
-    expect(watch.value.phase).toBe('pending')
+    expect(watch.value).toMatchObject({ phase: 'claimed', nodeId: 'node-7' })
+
+    // Another device joining meanwhile is not this enrollment's outcome.
+    pruned = true
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(watch.value).toMatchObject({ phase: 'claimed', nodeId: 'node-7' })
 
     landed = true
     await vi.advanceTimersByTimeAsync(5000)
     expect(watch.value.phase).toBe('present')
     expect(watch.value.nodeId).toBe('node-7')
+  })
+
+  it('does not take another joined device as a revoked enrollment\'s outcome', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-08-24T00:00:00Z'))
+    const expiresAt = Date.now() / 1000 + 600
+    let revoked = false
+    const calls = serve((url) => {
+      if (url.includes('/status')) {
+        if (revoked) return json({ message: 'not found' }, 404)
+        return json({ enrollment_id: 'enr-1', mode: 'User', owner: null, status: 'pending', claimed_node_id: null, expires_at: expiresAt })
+      }
+      return json({ devices: revoked ? [device({ id: 'node-8', node_id: 'node-8' })] : [] })
+    })
+
+    const { startWatch, watch } = await mount()
+    startWatch('enr-1', expiresAt)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(watch.value.phase).toBe('pending')
+
+    revoked = true
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(watch.value).toMatchObject({ phase: 'unconfirmed', nodeId: null })
+    const polls = calls.length
+    await vi.advanceTimersByTimeAsync(15000)
+    expect(calls.length).toBe(polls)
   })
 
   it('gives up once the secret outlives its expiry', async () => {

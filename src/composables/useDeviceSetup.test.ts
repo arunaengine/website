@@ -137,6 +137,14 @@ describe('following the node', () => {
     expect(nodeStatus).toHaveBeenCalledTimes(2)
   })
 
+  it('shows an enrollment that ended unconfirmed as neither claimed nor joined', async () => {
+    const api = await mounted()
+    state.value = { phase: 'unconfirmed', enrollmentId: 'enr-3', nodeId: null, lastError: null }
+    expect(api.joined.value).toBe(false)
+    expect(api.stages.value.map((stage) => [stage.key, stage.state])).toEqual([['minted', 'done'], ['claim', 'failed'], ['join', 'pending']])
+    expect(api.stages.value[1].detail).toContain('could not be confirmed')
+  })
+
   it('keeps watching across a context switch', async () => {
     // The shell restarts the node and points this window at it mid-setup;
     // nothing is left on record to resume from.

@@ -36,6 +36,17 @@ export function watchStages(state: DeviceWatch): WatchStage[] {
     return stages
   }
 
+  if (state.phase === 'unconfirmed') {
+    stages.push({
+      key: 'claim',
+      label: 'Claimed by the device',
+      state: 'failed',
+      detail: 'The enrollment ended. Its outcome could not be confirmed.',
+    })
+    stages.push({ key: 'join', label: 'Joined the realm', state: 'pending' })
+    return stages
+  }
+
   const claimed = state.phase === 'claimed' || state.phase === 'present'
   const joined = state.phase === 'present'
   stages.push({

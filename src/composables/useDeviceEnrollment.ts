@@ -27,7 +27,8 @@ export const WATCH_INTERVAL_MS = 5_000
 // pending → the secret is live and unclaimed; claimed → a device redeemed it;
 // present → it is a member of the realm configuration. Devices never publish
 // DHT presence, so membership is the last stage the realm can observe.
-export type DevicePhase = 'idle' | 'pending' | 'claimed' | 'present' | 'expired'
+// unconfirmed → the record went away before this page saw which device claimed it.
+export type DevicePhase = 'idle' | 'pending' | 'claimed' | 'present' | 'expired' | 'unconfirmed'
 
 export interface DeviceWatch {
   phase: DevicePhase
@@ -201,11 +202,11 @@ export function useDeviceEnrollment() {
   }
 
   // Fallback when the status route cannot answer: the device list is the
-  // authority on what actually landed.
-  async function settleFromDevices(): Promise<void> {
+  // authority on what actually landed. With `nodeId`, only that node's device counts.
+  async function settleFromDevices(nodeId?: string): Promise<void> {
     await loadDevices()
     const joined = devices.value.find(
-      (device) => device.status === 'enrolled' && !devicesBefore.has(device.id),
+      (device) => device.status === 'enrolled' && !devicesBefore.has(device.id) && (!nodeId || device.node_id === nodeId),
     )
     if (joined) {
       patch({ nodeId: joined.node_id })
@@ -226,11 +227,12 @@ export function useDeviceEnrollment() {
       patch({ phase: 'claimed', nodeId: status.claimed_node_id })
       await checkPresence()
     } catch (err) {
-      // The record is pruned once enrollment completes, and a foreign id answers
-      // alike, so a 404 means the device list decides what happened.
+      // The record is pruned once enrollment completes, and a revoked or foreign id
+      // answers alike. Only the node this enrollment was seen claimed by can settle it;
+      // another device that joined meanwhile is not its outcome.
       if (err instanceof ApiError && err.status === 404) {
-        await settleFromDevices()
-        return
+        if (watch.value.nodeId) return await settleFromDevices(watch.value.nodeId)
+        return finish('unconfirmed')
       }
       patch({ lastError: message(err) })
     }
