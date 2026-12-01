@@ -3,8 +3,10 @@
 // listing reduced to a choice, and it defaults to the current version.
 import Badge from '@/components/ui/Badge.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { s3ErrorMessage, useS3 } from '@/composables/useS3'
+import { usePagedList } from '@/composables/usePagedList'
+import { s3ErrorMessage, useS3, type ObjectVersionList, type VersionCursor } from '@/composables/useS3'
 import { versionStateLabel, type ObjectVersionEntry } from '@/lib/objectVersions'
 import { stateVariant } from '@/lib/stateBadge'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
@@ -21,30 +23,73 @@ const emit = defineEmits<{ (e: 'select', entry: ObjectVersionEntry | null): void
 
 const s3 = useS3()
 const versions = ref<ObjectVersionEntry[]>([])
-const truncated = ref(false)
+// Where the next part of a long history starts; `unreachable` when more exist that no cursor reaches.
+const next = ref<VersionCursor | null>(null)
+const unreachable = ref(false)
 const loading = ref(false)
+const reading = ref(false)
 const loadError = ref<string | null>(null)
+const partError = ref<string | null>(null)
 let loadSeq = 0
+let followed = new Set<string>()
+const { page, pageSize, total, pageCount, shown, paged } = usePagedList(versions)
+
+// A cursor the node names a second time would read the same part again, so it ends the history.
+function keepCursor(listed: ObjectVersionList) {
+  const key = listed.next ? `${listed.next.keyMarker ?? ''}\n${listed.next.versionMarker ?? ''}` : null
+  next.value = key && !followed.has(key) ? listed.next : null
+  if (key) followed.add(key)
+  unreachable.value = listed.truncated && !next.value
+}
 
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  reading.value = false
   loadError.value = null
+  partError.value = null
+  followed = new Set()
+  page.value = 1
   try {
-    const page = await s3.listObjectVersions(props.bucket, props.objectKey, props.nodeId)
+    const listed = await s3.listObjectVersions(props.bucket, props.objectKey, props.nodeId)
     if (seq !== loadSeq) return
-    versions.value = page.versions
-    truncated.value = page.truncated
-    emit('select', page.versions.find((entry) => entry.isLatest) ?? page.versions[0] ?? null)
+    versions.value = listed.versions
+    keepCursor(listed)
+    emit('select', listed.versions.find((entry) => entry.isLatest) ?? listed.versions[0] ?? null)
   } catch (caught) {
     if (seq !== loadSeq) return
     versions.value = []
+    next.value = null
+    unreachable.value = false
     loadError.value = s3ErrorMessage(caught)
     emit('select', null)
   } finally {
     if (seq === loadSeq) loading.value = false
   }
 }
+
+// The next part is read once the person pages to the last version read so far.
+async function readNext() {
+  const from = next.value
+  if (!from || reading.value) return
+  const seq = loadSeq
+  reading.value = true
+  partError.value = null
+  try {
+    const listed = await s3.listObjectVersions(props.bucket, props.objectKey, props.nodeId, from)
+    if (seq !== loadSeq) return
+    versions.value = [...versions.value, ...listed.versions]
+    keepCursor(listed)
+  } catch (caught) {
+    if (seq !== loadSeq) return
+    partError.value = s3ErrorMessage(caught)
+  } finally {
+    if (seq === loadSeq) reading.value = false
+  }
+}
+watch([page, pageCount, next], () => {
+  if (page.value >= pageCount.value && next.value && !partError.value) void readNext()
+})
 
 watch(
   () => [props.bucket, props.objectKey, props.nodeId],
@@ -63,7 +108,7 @@ watch(
     </p>
     <fieldset v-else class="space-y-1" :disabled="props.disabled">
       <label
-        v-for="entry in versions"
+        v-for="entry in shown"
         :key="entry.versionId"
         class="flex cursor-pointer flex-wrap items-center gap-2 rounded-md border border-border px-2 py-1.5"
       >
@@ -87,8 +132,11 @@ watch(
         </span>
       </label>
     </fieldset>
-    <p v-if="truncated" class="text-muted-foreground">
-      Only the newest versions of this file are listed.
+    <ListPager v-if="paged && !loading && !loadError" v-model:page="page" v-model:page-size="pageSize" :total="total" :partial="Boolean(next)" />
+    <Spinner v-if="reading" show-label label="Loading versions…" class="py-2" />
+    <ErrorPanel v-if="partError" :message="partError" @retry="readNext" />
+    <p v-if="unreachable" class="text-muted-foreground">
+      More versions exist, but the node did not say where they continue.
     </p>
   </div>
 </template>

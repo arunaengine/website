@@ -2,6 +2,7 @@ import { computed, defineComponent, h, ref, type Component } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as CursorPage from '@/composables/useCursorPage'
+import * as PagedList from '@/composables/usePagedList'
 import * as Organize from '@/lib/organize'
 import * as Utils from '@/lib/utils'
 import * as DeletionOptions from '@/lib/deletion/options'
@@ -136,6 +137,8 @@ const versionPicker = compileClientComponent(
     '@/components/ui/Badge.vue': moduleDefault(slotted('span')),
     '@/components/ui/ErrorPanel.vue': moduleDefault(RefusalStub),
     '@/components/ui/Spinner.vue': moduleDefault(slotted('i')),
+    '@/components/ui/ListPager.vue': moduleDefault(slotted('nav')),
+    '@/composables/usePagedList': PagedList,
     '@/composables/useS3': {
       s3ErrorMessage,
       useS3: () => ({ listObjectVersions }),
@@ -332,6 +335,7 @@ async function open(
   listObjectVersions.mockResolvedValue({
     versions: [currentVersion, olderVersion],
     truncated: false,
+    next: null,
   })
   preflightResponse.mockResolvedValue({
     scope: { kind: 'bucket', bucket: request.bucket },
