@@ -499,6 +499,7 @@ const deleteDialogComponent = compileClientComponent(
         submission: ref(null),
         status: ref(null),
         progress: ref(null),
+        pollError: ref(null),
         reset: () => {},
         run: vi.fn(),
       }),

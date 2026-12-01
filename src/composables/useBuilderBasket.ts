@@ -20,6 +20,9 @@ export interface BuilderRow {
   targetKey: string
   strategy: StagingStrategy | null
   groupId: string | null
+  /** The bucket and node the row was added for; a retry after a switch still goes there. */
+  bucket: string
+  nodeId: string | null
   connectorId: string | null
   connectorName: string | null
   size: number | null
@@ -130,6 +133,8 @@ export function useBuilderBasket(ctx: {
         targetKey: seed.targetKey ?? (seed.isPrefix ? `${ctx.prefix.value}${basename(seed.source)}/` : targetFor(seed.source)),
         strategy: seed.strategy,
         groupId: seed.groupId,
+        bucket: ctx.bucket.value,
+        nodeId: ctx.nodeId?.value ?? null,
         connectorId: seed.connectorId,
         connectorName: seed.connectorName,
         size: null,
@@ -165,6 +170,8 @@ export function useBuilderBasket(ctx: {
         targetKey: `${ctx.prefix.value}${source}`,
         strategy: null,
         groupId: ctx.groupId.value,
+        bucket: ctx.bucket.value,
+        nodeId: ctx.nodeId?.value ?? null,
         connectorId: null,
         connectorName: null,
         size: file.size,
@@ -210,12 +217,12 @@ export function useBuilderBasket(ctx: {
     row.error = null
     const targetKey = row.targetKey.trim()
     uploads.enqueue([file], {
-      bucket: ctx.bucket.value,
+      bucket: row.bucket,
       prefix: ctx.prefix.value,
       groupId: row.groupId,
       key: targetKey,
       overwrite: ctx.existingKeys?.value.has(targetKey) ?? false,
-      nodeId: ctx.nodeId?.value ?? null,
+      nodeId: row.nodeId,
     })
     // enqueue appends synchronously, so the row's item is the last one.
     row.uploadId = uploads.items.value[uploads.items.value.length - 1]?.id ?? null
@@ -233,7 +240,7 @@ export function useBuilderBasket(ctx: {
         connectorId: row.connectorId,
         connectorName: row.connectorName ?? row.connectorId,
         sourcePath: stagingSourcePath(row),
-        bucket: ctx.bucket.value,
+        bucket: row.bucket,
         key: row.targetKey.trim(),
       })
       row.state = 'done'
@@ -350,7 +357,7 @@ export function useBuilderBasket(ctx: {
     const body: StagingBatchRequest = {
       group_id: first.groupId,
       connector_id: first.connectorId,
-      bucket: ctx.bucket.value,
+      bucket: first.bucket,
       strategy: first.strategy === 'sync' ? 'snapshot' : first.strategy,
       items: batch
         .filter((row) => !row.isPrefix)
@@ -361,8 +368,8 @@ export function useBuilderBasket(ctx: {
     }
     if (!body.items?.length) delete body.items
     if (!body.prefixes?.length) delete body.prefixes
-    // Captured once so a later node change cannot split the job across nodes.
-    const nodeId = ctx.nodeId?.value ?? null
+    // The node the rows were added for, so a later switch cannot move or split the job.
+    const nodeId = first.nodeId
     try {
       if (jobsUnsupported) {
         await runLegacyBatch(batch, body, nodeId)

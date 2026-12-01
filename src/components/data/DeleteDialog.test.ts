@@ -54,6 +54,7 @@ const deleteBucket = vi.fn(async () => undefined)
 const listNamespaces = vi.fn(async (..._args: unknown[]): Promise<string[]> => { throw new Error('no catalog') })
 const purgeStatus = ref<unknown>(null)
 const purgePaused = ref(false)
+const purgePollError = ref<string | null>(null)
 const purgeControl = vi.fn(async (..._args: unknown[]) => undefined)
 const purgeRun = vi.fn(async () => ({ state: 'succeeded' }))
 const removeBucket = vi.fn(async (_nodeId: string, _bucket: string, _job: unknown) => undefined)
@@ -206,6 +207,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
       status: purgeStatus,
       progress: ref({ current: 3, total: 10, unit: 'versions' }),
       paused: purgePaused,
+      pollError: purgePollError,
       reset: () => {},
       run: purgeRun,
       control: purgeControl,
@@ -758,6 +760,24 @@ describe('delete dialog', () => {
       expect(purgeControl).toHaveBeenCalledWith('abort', expect.anything())
     } finally {
       purgePaused.value = false
+      purgeStatus.value = null
+    }
+  })
+
+  it('warns of a failed read of a running delete and keeps its controls', async () => {
+    purgeStatus.value = { state: 'running' }
+    purgePollError.value = 'The node did not answer.'
+    try {
+      const { root } = await open({ kind: 'folder', bucket: 'reef', nodeId: null, key: 'a/', option: 'delete-permanently' })
+      expect(content(root)).toContain('The node did not answer. The deletion keeps running. Trying again.')
+      await click(button(root, 'job running'))
+      expect(purgeControl).toHaveBeenCalledWith('abort', expect.anything())
+      purgePollError.value = null
+      await flush()
+      expect(content(root)).not.toContain('Trying again.')
+      expect(content(root)).toContain('job running 3 of 10')
+    } finally {
+      purgePollError.value = null
       purgeStatus.value = null
     }
   })

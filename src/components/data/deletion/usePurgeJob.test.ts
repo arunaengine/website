@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const controlStoragePurge = vi.fn()
 const getStoragePurgeJob = vi.fn()
@@ -123,5 +123,53 @@ describe('usePurgeJob pause', () => {
     await second
     expect(getStoragePurgeState).toHaveBeenCalledWith('new', CLIENT)
     expect(job.paused.value).toBe(true)
+  })
+})
+
+describe('usePurgeJob polling', () => {
+  const operation = { scope: { kind: 'bucket', bucket: 'b' }, idempotencyKey: 'k' } as const
+  beforeEach(() => {
+    getStoragePurgeState.mockReset().mockRejectedValue({ status: 404 })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('keeps asking a job the node did not answer for, waits longer each time and clears the warning once it answers', async () => {
+    vi.useFakeTimers()
+    startStoragePurge.mockReset().mockResolvedValue({ job_id: 'j5' })
+    getStoragePurgeJob.mockReset()
+      .mockResolvedValueOnce(running())
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValueOnce(running({ progress: { current: 4, unit: 'versions' } }))
+      .mockResolvedValueOnce({ ...running(), state: 'succeeded' })
+    const job = usePurgeJob()
+    const done = job.run(operation, CLIENT)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(getStoragePurgeJob).toHaveBeenCalledTimes(2)
+    expect(job.pollError.value).toBeTruthy()
+    expect(job.status.value?.state).toBe('running')
+    expect(job.submission.value?.job_id).toBe('j5')
+
+    await vi.advanceTimersByTimeAsync(1_999)
+    expect(getStoragePurgeJob).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(getStoragePurgeJob).toHaveBeenCalledTimes(3)
+    await job.control('pause', CLIENT)
+    expect(controlStoragePurge).toHaveBeenLastCalledWith('j5', 'pause', CLIENT)
+
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(getStoragePurgeJob).toHaveBeenCalledTimes(4)
+    expect(job.pollError.value).toBeNull()
+    expect(job.progress.value?.current).toBe(4)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await expect(done).resolves.toMatchObject({ state: 'succeeded' })
+  })
+
+  it('ends with the refusal when the node no longer shows the job', async () => {
+    startStoragePurge.mockReset().mockResolvedValue({ job_id: 'j6' })
+    getStoragePurgeJob.mockReset().mockRejectedValueOnce({ status: 404 })
+    const job = usePurgeJob()
+    await expect(job.run(operation, CLIENT)).rejects.toEqual({ status: 404 })
+    expect(job.pollError.value).toBeNull()
   })
 })

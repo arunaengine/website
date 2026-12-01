@@ -9,6 +9,7 @@ import {
   isTerminalStoragePurgeJob,
   retainStoragePurgeProgress,
   startStoragePurge,
+  storageDeletionErrorMessage,
   type StoragePurgeJobStatus,
   type StoragePurgeOperation,
   type StoragePurgeProgress,
@@ -17,6 +18,14 @@ import {
 import type { ApiClientOptions } from '@/lib/api'
 
 const POLL_INTERVAL_MS = 1_000
+// A failed read waits twice as long as the one before, up to this.
+const POLL_BACKOFF_MS = 30_000
+
+// No answer, or a busy or failing node: the job still runs there, so the read is tried again.
+function transient(err: unknown): boolean {
+  const status = (err as { status?: number }).status
+  return typeof status !== 'number' || status >= 500 || status === 408 || status === 429
+}
 
 export function usePurgeJob() {
   const submission = ref<StoragePurgeSubmission | null>(null)
@@ -24,6 +33,8 @@ export function usePurgeJob() {
   const progress = ref<StoragePurgeProgress | null>(null)
   // The node's `paused` field wins; until it says, a pause the node accepted counts.
   const paused = ref(false)
+  // Why the last read of the running job failed; the job and its controls stay.
+  const pollError = ref<string | null>(null)
   // False once the node lacks the state route; the pause is then tracked here.
   let stateRoute = true
   let runId = 0
@@ -34,6 +45,7 @@ export function usePurgeJob() {
     status.value = null
     progress.value = null
     paused.value = false
+    pollError.value = null
     stateRoute = true
   }
 
@@ -61,9 +73,23 @@ export function usePurgeJob() {
     const started = await startStoragePurge(operation, client)
     if (id !== runId) return null
     submission.value = started
+    let failures = 0
     for (;;) {
-      const next = await getStoragePurgeJob(started.job_id, client)
+      let next: StoragePurgeJobStatus
+      try {
+        next = await getStoragePurgeJob(started.job_id, client)
+      } catch (err) {
+        if (id !== runId) return null
+        if (!transient(err)) throw err
+        pollError.value = storageDeletionErrorMessage(err)
+        failures++
+        await new Promise((resolve) => setTimeout(resolve, Math.min(POLL_INTERVAL_MS * 2 ** failures, POLL_BACKOFF_MS)))
+        if (id !== runId) return null
+        continue
+      }
       if (id !== runId) return null
+      failures = 0
+      pollError.value = null
       if (next.kind !== 'storage_purge') {
         throw new Error(`System job ${started.job_id} is not a permanent deletion.`)
       }
@@ -91,7 +117,7 @@ export function usePurgeJob() {
     else if (action === 'resume') paused.value = false
   }
 
-  return { submission, status, progress, paused, reset, run, control }
+  return { submission, status, progress, paused, pollError, reset, run, control }
 }
 
 export type PurgeJob = ReturnType<typeof usePurgeJob>

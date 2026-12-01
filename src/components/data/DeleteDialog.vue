@@ -825,6 +825,9 @@ onUnmounted(() => {
         <p v-if="isSelection && selection.pollError.value" class="text-destructive">
           {{ selection.pollError.value }} The deletions keep running. Trying again.
         </p>
+        <p v-if="!isSelection && purge.pollError.value" class="text-destructive" data-purge-poll-error>
+          {{ purge.pollError.value }} The deletion keeps running. Trying again.
+        </p>
 
         <PurgeProgress
           :submission="purge.submission.value"

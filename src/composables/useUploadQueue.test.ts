@@ -146,7 +146,7 @@ describe('upload queue session attribution', () => {
       'utf8',
     )
     expect(panel).toContain("if (item.pausedForSession) return 'warn'")
-    expect(panel).toContain("item.pausedForSession ? 'PAUSED' : item.state")
+    expect(panel).toContain("if (item.pausedForSession) return 'Paused'")
     expect(panel).toContain("item.pausedForSession ? 'text-amber-700 dark:text-amber-400' : 'text-destructive'")
     expect(panel).toContain("item.state === 'error' || item.state === 'canceled'")
   })

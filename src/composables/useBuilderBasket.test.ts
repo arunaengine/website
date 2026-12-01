@@ -129,4 +129,41 @@ describe('another bucket', () => {
     expect(queue.enqueue).toHaveBeenCalledWith([expect.any(File)], expect.objectContaining({ bucket: 'reads', groupId: 'group-1', nodeId: 'node-b' }))
     scope.stop()
   })
+
+  it('retries a staging row that failed after a switch on the bucket and node it was added for', async () => {
+    const { basket, scope, bucket, nodeId } = mountBasket()
+    basket.addStaging('connector', [{ source: 'runs/a.fastq', strategy: 'reference', groupId: 'group-1', connectorId: 'conn-1', connectorName: 'NCBI' }] as never)
+    let fail: (reason: unknown) => void = () => {}
+    api.createStagingJob.mockImplementationOnce(() => new Promise<{ job_id: string }>((_, reject) => (fail = reject)))
+    const submitted = basket.submit()
+    bucket.value = 'other'
+    nodeId.value = 'node-c'
+    await nextTick()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['submitting'])
+    fail(new Error('offline'))
+    await submitted
+    expect(basket.rows.value[0]!.state).toBe('error')
+
+    api.createStagingJob.mockClear()
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(api.createStagingJob).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'reads' }), 'node-b')
+    expect(api.getStagingJob).toHaveBeenLastCalledWith('job-1', 'node-b')
+    scope.stop()
+  })
+
+  it('starts an upload again on its own bucket once its queue item is gone after a switch', async () => {
+    const { basket, scope, bucket, nodeId } = mountBasket()
+    basket.addUploads([new File(['x'], 'a.fastq')])
+    await basket.submit()
+    bucket.value = 'other'
+    nodeId.value = 'node-c'
+    await nextTick()
+    queue.items.value[0]!.state = 'error'
+    await nextTick()
+    queue.items.value = []
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(queue.enqueue).toHaveBeenCalledTimes(2)
+    expect(queue.enqueue).toHaveBeenLastCalledWith([expect.any(File)], expect.objectContaining({ bucket: 'reads', nodeId: 'node-b' }))
+    scope.stop()
+  })
 })

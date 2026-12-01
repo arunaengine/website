@@ -8,6 +8,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { AlertTriangle, ChevronDown, ChevronUp, UploadCloud, X } from '@lucide/vue'
 import { stateVariant, type BadgeVariant } from '@/lib/stateBadge'
+import { STATE_WORDS, stateWord } from '@/lib/terms'
 
 // Compact floating transfers list, bottom-right (file-transfer toasts): one
 // row per queued upload with live progress. Completed rows clear themselves
@@ -62,6 +63,14 @@ function transferVariant(item: UploadQueueItem): BadgeVariant {
   if (item.pausedForSession) return 'warn'
   return stateVariant(item.state)
 }
+
+// The badge says a state in the portal's state words, as every other state badge does.
+function transferLabel(item: UploadQueueItem): string {
+  if (item.pausedForSession) return 'Paused'
+  if (item.state === 'error') return STATE_WORDS.failed
+  if (item.state === 'done') return STATE_WORDS.completed
+  return stateWord(item.state)
+}
 </script>
 
 <template>
@@ -102,7 +111,7 @@ function transferVariant(item: UploadQueueItem): BadgeVariant {
             size="sm"
             class="shrink-0"
           >
-            {{ item.pausedForSession ? 'PAUSED' : item.state }}
+            {{ transferLabel(item) }}
           </Badge>
           <span v-else class="shrink-0 font-mono text-xs text-muted-foreground">{{ item.progress }}%</span>
           <Button
