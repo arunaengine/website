@@ -319,19 +319,28 @@ const HEX64 = /^[0-9a-f]{64}$/i
 export interface ParsedS3Ref {
   bucket: string
   key: string
+  /** The `versionId` of a path-style URL that names one version. */
+  versionId?: string
 }
 
-// s3://bucket/key, or path-style {endpoint}/bucket/key when `endpoint` is given.
+// s3://bucket/key, or path-style {endpoint}/bucket/key when `endpoint` is given. The query of a
+// path-style URL is not part of the key; its `versionId` names the version.
 export function parseS3Url(url: string, endpoint?: string | null): ParsedS3Ref | null {
   const value = url.trim()
   if (!value) return null
   let rest: string | null = null
+  let versionId: string | null = null
   if (value.startsWith('s3://')) {
     rest = value.slice('s3://'.length)
   } else if (endpoint) {
     const base = endpoint.replace(/\/+$/, '')
     if (value === base) return null
-    if (value.startsWith(`${base}/`)) rest = value.slice(base.length + 1)
+    if (value.startsWith(`${base}/`)) {
+      const tail = value.slice(base.length + 1)
+      const mark = tail.indexOf('?')
+      rest = mark < 0 ? tail : tail.slice(0, mark)
+      if (mark >= 0) versionId = new URLSearchParams(tail.slice(mark + 1)).get('versionId')
+    }
   }
   if (rest === null) return null
   rest = rest.replace(/^\/+/, '')
@@ -340,7 +349,7 @@ export function parseS3Url(url: string, endpoint?: string | null): ParsedS3Ref |
   const bucket = rest.slice(0, slash)
   const key = rest.slice(slash + 1)
   if (!bucket || !key) return null
-  return { bucket, key }
+  return versionId ? { bucket, key, versionId } : { bucket, key }
 }
 
 function s3Bucket(url: string | undefined): string | null {

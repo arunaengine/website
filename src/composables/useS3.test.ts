@@ -442,6 +442,17 @@ describe('portal S3 session boundaries and node scope', () => {
     })
   })
 
+  it('signs the key and version of a pasted versioned node URL', async () => {
+    await s3.activateContext(null, 'group-a')
+    fetchMock.mockImplementationOnce(async () => new Response('shapes'))
+    const url = 'https://s3.node-a.test/profiles-x/profiles/p/shapes.ttl?versionId=01JV0A'
+    await expect(s3.fetchUrlText(url)).resolves.toBe('shapes')
+    const signed = new URL(String((fetchMock.mock.calls.at(-1) as unknown as [string])[0]))
+    expect(signed.pathname).toBe('/profiles-x/profiles/p/shapes.ttl')
+    expect(signed.searchParams.get('versionId')).toBe('01JV0A')
+    expect(signed.searchParams.get('X-Amz-Security-Token')).toBe('token-a')
+  })
+
   it('reads a public file on another node without the session', async () => {
     await s3.activateContext(null, 'group-a')
     const fetchMock = vi.fn(async () => new Response('shapes'))

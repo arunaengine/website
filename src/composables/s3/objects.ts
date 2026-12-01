@@ -994,7 +994,7 @@ export async function getObjectBlob(
 export async function fetchUrlText(target: string): Promise<string> {
   const object = hasActiveKey.value ? resolveObjectUrl(target) : null
   // The session signs only for its own node; a file on another node is read as a visitor reads it.
-  if (object && !contextMismatch(object.nodeId)) return getObjectText(object.bucket, object.key, object.nodeId)
+  if (object && !contextMismatch(object.nodeId)) return getObjectText(object.bucket, object.key, object.nodeId, object.versionId)
   if (isDrsReference(target) && !/^drs:\/\//i.test(target)) return fetchDrsText(target)
   // Published profile artifacts keep their URL across updates, so revalidate
   // instead of trusting the HTTP cache's heuristic freshness.

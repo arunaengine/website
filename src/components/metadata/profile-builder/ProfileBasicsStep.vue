@@ -121,7 +121,7 @@ async function shapesFromUrl() {
   shapesError.value = ''
   try {
     const text = await fetchArtifactText(target)
-    await attachShapesText(text, target.split('/').pop() || 'shapes.ttl')
+    await attachShapesText(text, target.split('?')[0].split('/').pop() || 'shapes.ttl')
   } catch (err) {
     shapesError.value = err instanceof TypeError
       ? 'Could not fetch that URL. If it is hosted on another server (or redirects to one, like a w3id.org id), that server does not allow browser (cross-origin) access. Download the file and upload it instead.'

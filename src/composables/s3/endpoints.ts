@@ -44,7 +44,7 @@ export function endpointForNode(nodeId?: string | null): string | null {
 // directly.
 export function resolveObjectUrl(
   url: string,
-): { bucket: string; key: string; nodeId: string | null } | null {
+): { bucket: string; key: string; versionId?: string; nodeId: string | null } | null {
   const local = parseS3Url(url, connectedEndpoint.value)
   if (local) return { ...local, nodeId: null }
   for (const node of realmInfo.value?.nodes ?? []) {
