@@ -318,6 +318,18 @@ describe('Run again fills the launch page from the run', () => {
     scope.stop()
   })
 
+  it('keeps the original holder when a folder run is launched again elsewhere', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { reads: { type: 'string', format: 'directory-path' } } })
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ inputs: {}, values: { reads: 'aruna://reads/sample%231/' } }))
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+    expect(launch.routeNode.value).toBe('node-4')
+    launch.pinnedNode.value = 'node-5'
+    expect(launch.request.value?.values.reads).toBe('aruna://node-4@reads/sample%231/')
+    expect(launch.request.value?.inputs).toEqual({})
+    scope.stop()
+  })
+
   it('marks an input its bucket no longer lists and refuses to start with it', async () => {
     vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
     const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })

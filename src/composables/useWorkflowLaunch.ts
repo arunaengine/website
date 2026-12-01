@@ -28,6 +28,8 @@ import {
 import {
   buildForm,
   diagnosticsByField,
+  fieldKind,
+  formFields,
   isOutputPathField,
   leafFields,
   pointerTokens,
@@ -271,7 +273,30 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const base = withInputs ? defaults : { ...defaults, ...pathValues() }
     const fill = fillFromRun(buildForm(schema.value, base), base, run, withInputs)
     values.value = fill.values
-    if (withInputs) bindings.value = { ...bindings.value, ...fill.bindings }
+    if (withInputs) {
+      bindings.value = { ...bindings.value, ...fill.bindings }
+      for (const field of formFields(buildForm(schema.value, fill.values))) {
+        const kind = field.kind === 'array' && field.items ? fieldKind(field.items) : field.kind
+        if (kind !== 'directory' && kind !== 'path') continue
+        const parent = field.pointer.slice(0, field.pointer.lastIndexOf('/'))
+        if (Array.isArray(valueAt(fill.values, parent))) continue
+        const value = valueAt(fill.values, field.pointer)
+        const urls = Array.isArray(value) ? value : [value]
+        const existing = [fill.bindings[field.pointer] ?? []].flat()
+        const picks = urls.map((url) => {
+          if (typeof url !== 'string') return undefined
+          const match = /^aruna:\/\/(?:([^/@?#]+)@)?([^/@?#]+)\/([^?#]*)$/.exec(url)
+          if (!match || !url.endsWith('/')) return existing.find((pin) => url === `s3://${pin.bucket}/${pin.key}`)
+          try {
+            return { bucket: match[2]!, key: decodeURIComponent(match[3]!), version_id: '',
+              source_node_id: match[1] ?? run.node_id ?? options.again?.value?.node ?? nodeInfo?.value?.node.peer_id ?? null }
+          } catch {
+            return undefined
+          }
+        })
+        if (picks.some((pin) => pin && !pin.version_id) && picks.every((pin) => pin !== undefined)) bind(field.pointer, picks, Array.isArray(value))
+      }
+    }
     filledFrom.value = { created: run.created_at ?? null, withInputs, kept: fill.kept, lost: fill.lost, left: fill.left }
     return fill
   }
