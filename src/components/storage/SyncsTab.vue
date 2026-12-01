@@ -43,7 +43,6 @@ const {
   hostedOn,
   loading,
   error: listError,
-  remoteError,
   hostOpts,
   load: loadSyncs,
   cancel,
@@ -73,7 +72,7 @@ const listState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
 
 // Only a complete list can say that the linked sync is gone.
 const focusMissing = computed(
-  () => Boolean(props.focus) && listState.value !== 'loading' && listState.value !== 'error' && !remoteError.value
+  () => Boolean(props.focus) && listState.value !== 'loading' && listState.value !== 'error'
     && !rows.value.some((row) => row.relationship.id === props.focus),
 )
 let focusShown = ''
@@ -84,10 +83,10 @@ watch([listState, () => props.focus], async ([state, focus]) => {
   document.getElementById(`sync-${focus}`)?.scrollIntoView({ block: 'nearest' })
 }, { immediate: true })
 
-// A failed list, or one another node could not complete, says nothing about the count.
-watch([listState, remoteError], ([state]) => {
+// A failed list says nothing about the count.
+watch(listState, (state) => {
   if (state === 'loading') return
-  emit('count', state === 'error' || remoteError.value ? null : rows.value.length)
+  emit('count', state === 'error' ? null : rows.value.length)
 })
 
 function clearPoll() {
@@ -236,7 +235,6 @@ function remove(row: SyncRow) {
       </div>
     </div>
 
-    <Notice v-if="remoteError" tone="warning">{{ remoteError }}</Notice>
     <Notice v-if="focusMissing" tone="info">The linked sync is not listed. It may have been deleted, or someone else created it.</Notice>
     <Notice v-if="!pausingSupported" tone="info">
       This node does not serve pausing a sync, so the pause control is hidden.

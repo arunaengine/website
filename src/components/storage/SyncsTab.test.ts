@@ -38,7 +38,7 @@ const rows = ref([{ relationship: relationship('enabled'), direction: 'outgoing'
 const updateSyncRelationship = vi.fn()
 const getSyncRelationship = vi.fn()
 const syncsLoading = ref(false)
-const remoteError = ref<string | null>(null)
+const syncsError = ref<string | null>(null)
 
 const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
 const Slotted = (tag: string) =>
@@ -82,8 +82,7 @@ const tab = compileClientComponent(new URL('./SyncsTab.vue', import.meta.url), {
       rows,
       hostedOn: ref({}),
       loading: syncsLoading,
-      error: ref(null),
-      remoteError,
+      error: syncsError,
       hostOpts: () => ({}),
       load: () => Promise.resolve(0),
       cancel: () => undefined,
@@ -197,7 +196,7 @@ describe('a linked sync', () => {
 })
 
 describe('sync count for the transfers tab', () => {
-  it('reports an unknown count when the other node could not be asked', async () => {
+  it('reports an unknown count when the node holding the bucket could not be asked', async () => {
     rows.value = []
     syncsLoading.value = true
     const counts: Array<number | null> = []
@@ -205,12 +204,12 @@ describe('sync count for the transfers tab', () => {
       props: { bucket: 'reef-survey', nodeId: null, onCount: (count: number | null) => counts.push(count) },
     })
 
-    remoteError.value = 'node-b did not answer'
+    syncsError.value = 'Could not ask Node B for its sync relationships'
     syncsLoading.value = false
     await flush()
 
     expect(counts.at(-1)).toBeNull()
-    remoteError.value = null
+    syncsError.value = null
     syncsLoading.value = false
   })
 })

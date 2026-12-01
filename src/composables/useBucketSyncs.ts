@@ -1,7 +1,7 @@
 // The sync relationships that touch one bucket, outgoing and incoming. The
-// backend lists only the relationships the caller created. Relationships live
-// on their SOURCE node, so a bucket hosted elsewhere is asked on that node too
-// and the answers are merged; a failure there degrades to a notice.
+// backend lists only the relationships the caller created. The node that holds
+// a bucket keeps both directions of its syncs, so a bucket hosted elsewhere is
+// asked only there; the connected node would answer for its own same-named bucket.
 import { computed, ref, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -23,7 +23,6 @@ export function useBucketSyncs(bucket: Ref<string>, nodeId: Ref<string | null>) 
   const hostedOn = ref<Record<string, string>>({})
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const remoteError = ref<string | null>(null)
   let sequence = 0
 
   const remoteApiBase = computed(() =>
@@ -34,7 +33,7 @@ export function useBucketSyncs(bucket: Ref<string>, nodeId: Ref<string | null>) 
     ...incoming.value.map((relationship) => ({ relationship, direction: 'incoming' as const })),
   ])
 
-  /** Base-url override for a row the remote node answered for. */
+  /** Base-url override for a row the node holding the bucket answered for. */
   function hostOpts(relationshipId: string): { baseUrl?: string } {
     return hostedOn.value[relationshipId] && remoteApiBase.value
       ? { baseUrl: remoteApiBase.value }
@@ -47,46 +46,20 @@ export function useBucketSyncs(bucket: Ref<string>, nodeId: Ref<string | null>) 
       loading.value = true
       error.value = null
     }
+    const remote = nodeId.value && !realmNodes.isLocalNode(nodeId.value) ? nodeId.value : null
+    const baseUrl = remote ? remoteApiBase.value : undefined
     try {
-      const response = await listSyncRelationships({ bucket: bucket.value, direction: 'both' })
+      if (remote && !baseUrl) throw new Error('no published API base')
+      const response = await listSyncRelationships({ bucket: bucket.value, direction: 'both' }, baseUrl ? { baseUrl } : {})
       if (request !== sequence) return request
-      let mergedOutgoing = response.outgoing
-      let mergedIncoming = response.incoming
-      const hosts: Record<string, string> = {}
-      if (nodeId.value) {
-        try {
-          if (!remoteApiBase.value) throw new Error('no published API base')
-          const remote = await listSyncRelationships(
-            { bucket: bucket.value, direction: 'both' },
-            { baseUrl: remoteApiBase.value },
-          )
-          if (request !== sequence) return request
-          const known = new Set([...mergedOutgoing, ...mergedIncoming].map((entry) => entry.id))
-          for (const entry of remote.outgoing) {
-            if (known.has(entry.id)) continue
-            hosts[entry.id] = nodeId.value
-            mergedOutgoing = [...mergedOutgoing, entry]
-          }
-          for (const entry of remote.incoming) {
-            if (known.has(entry.id)) continue
-            hosts[entry.id] = nodeId.value
-            mergedIncoming = [...mergedIncoming, entry]
-          }
-          remoteError.value = null
-        } catch (remoteErr) {
-          if (request !== sequence) return request
-          // A changed session aborts the whole load, not just this leg.
-          if (remoteErr instanceof DOMException && remoteErr.name === 'AbortError') throw remoteErr
-          remoteError.value = `Could not ask ${realmNodes.displayName(nodeId.value)} for its sync relationships`
-        }
-      } else {
-        remoteError.value = null
-      }
-      outgoing.value = mergedOutgoing
-      incoming.value = mergedIncoming
-      hostedOn.value = hosts
+      outgoing.value = response.outgoing
+      incoming.value = response.incoming
+      const listed = [...response.outgoing, ...response.incoming]
+      hostedOn.value = remote ? Object.fromEntries(listed.map((entry) => [entry.id, remote])) : {}
     } catch (err) {
-      if (request === sequence && !silent) error.value = errorMessage(err)
+      if (request !== sequence || silent) return request
+      const asked = remote && !(err instanceof DOMException && err.name === 'AbortError')
+      error.value = asked ? `Could not ask ${realmNodes.displayName(remote)} for its sync relationships` : errorMessage(err)
     } finally {
       if (request === sequence) loading.value = false
     }
@@ -104,7 +77,6 @@ export function useBucketSyncs(bucket: Ref<string>, nodeId: Ref<string | null>) 
     hostedOn,
     loading,
     error,
-    remoteError,
     remoteApiBase,
     hostOpts,
     load,
