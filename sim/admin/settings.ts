@@ -1,6 +1,7 @@
 // Realm settings a realm admin changes: secrets, the email profile, sign-in providers, admins, node names.
 import { paging, readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse } from '../router'
+import type { SimState } from '../state'
 import type { Person } from '../world'
 import { adminStore, type AuditRow, type RealmSecret } from './store'
 
@@ -135,6 +136,11 @@ function deleteSecret(context: Context): Response {
   audit(context, 'secret_deleted', person, secret.name)
   context.state.changed()
   return new Response(null, { status: 204 })
+}
+
+/** Whether the realm sends notification emails; an opt-in needs it. */
+export function realmSendsEmail(state: SimState): boolean {
+  return adminStore(state).email !== null
 }
 
 function readEmail(context: Context): Response {

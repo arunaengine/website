@@ -10,6 +10,7 @@ import type {
   UnreadCountResponse,
   WatchListResponse,
 } from '../../src/lib/api'
+import { realmSendsEmail } from '../admin/settings'
 import { paging, readJson, signedIn, type Context, type Handler } from '../context'
 import { json, refuse } from '../router'
 import type { SimNotification, SimState } from '../state'
@@ -35,9 +36,14 @@ export const notificationRoutes: Record<string, Handler> = {
     context.state.watches.set(watch.id, { ...watch, userId: person.id })
     return json(watch, 201)
   },
-  'GET /system/notifications/email': (context) => (signedIn(context), refuse(404, 'The caller receives no notification emails')),
+  'GET /system/notifications/email': (context) =>
+    json(emailOptIns(context.state).get(signedIn(context).id) ?? refuse(404, 'The caller receives no notification emails')),
   'PUT /system/notifications/email': setEmail,
-  'DELETE /system/notifications/email': (context) => (signedIn(context), new Response(null, { status: 204 })),
+  'DELETE /system/notifications/email': (context) => {
+    emailOptIns(context.state).delete(signedIn(context).id)
+    context.state.changed()
+    return new Response(null, { status: 204 })
+  },
   'GET /system/notifications/webhook': (context) => {
     const hook = webhooks(context.state).get(signedIn(context).id) ?? refuse(404, 'The caller has no webhook')
     const { secret: _secret, ...stored } = hook
@@ -60,13 +66,27 @@ export const notificationRoutes: Record<string, Handler> = {
 
 const EMAIL_CATEGORIES = ['group.membership', 'share.upload', 'bucket.encryption']
 
-// The simulated realm has no mail server configured, so the node refuses an opt-in as unconfigured.
+interface EmailOptIn {
+  categories: string[]
+  created_at_ms: number
+}
+
+// The address stays sealed on the node, so only the categories and the time are kept and shown.
+function emailOptIns(state: SimState): Map<string, EmailOptIn> {
+  return state.area('notification-emails', () => new Map<string, EmailOptIn>())
+}
+
+// An opt-in needs the realm email profile; removing the profile later keeps the opt-ins.
 async function setEmail(context: Context): Promise<Response> {
   const person = signedIn(context)
   const body = await readJson<{ address?: string; categories?: string[] }>(context)
   if (!body.categories?.length || body.categories.some((category) => !EMAIL_CATEGORIES.includes(category))) refuse(400, 'No category, or an unknown one')
   if (body.address !== person.email) refuse(400, "The address is not the caller's verified address")
-  return refuse(409, 'The realm sends no email.')
+  if (!realmSendsEmail(context.state)) refuse(409, 'The realm sends no email.')
+  const opt: EmailOptIn = { categories: [...new Set(body.categories!)].sort(), created_at_ms: context.state.now() }
+  emailOptIns(context.state).set(person.id, opt)
+  context.state.changed()
+  return json(opt)
 }
 
 interface Webhook {
