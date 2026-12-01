@@ -194,6 +194,7 @@ describe('run actions', () => {
 
     await expect(run.remove()).resolves.toBe(false)
     expect(run.actionError.value).toBe('The run still works. Cancel it first, then delete it.')
+    expect(run.actionFailed.value).toBe('delete')
     expect(Api.deleteWorkflowRun).toHaveBeenCalledWith('R1', { baseUrl: 'https://node-2.test/api/v1', token: 't' })
     expect(run.snapshot.value?.run_id).toBe('R1')
     scope.stop()

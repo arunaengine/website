@@ -43,6 +43,7 @@ import WorkflowTimePanel from '@/components/compute/workflows/WorkflowTimePanel.
 import { runGraph, type RunStepNodeData } from '@/components/compute/workflows/nodeData'
 import { saveBlob } from '@/composables/useKeyedRead'
 import { PAGE_SIZES } from '@/composables/useListPages'
+import { usePagedList } from '@/composables/usePagedList'
 import { useWorkflowRun } from '@/composables/useWorkflowRun'
 import { askNodes, useHostNodes } from '@/components/compute/starts/nodes'
 import { sessionEpoch } from '@/composables/aruna/state'
@@ -219,9 +220,20 @@ const outputSize = ref(10)
 const pagedOutputs = computed(() => outputs.value.length > 10 ? outputs.value.slice((outputPage.value - 1) * outputSize.value, outputPage.value * outputSize.value) : outputs.value)
 const valueRows = computed(() => Object.entries(snapshot.value?.values ?? {}).map(([name, value]) => ({ name, text: typeof value === 'string' ? value : JSON.stringify(value) })))
 const pinRows = computed(() => Object.entries(snapshot.value?.inputs ?? {}).flatMap(([name, pins]) => (Array.isArray(pins) ? pins : [pins]).map((pin) => ({ name, pin }))))
+const { page: pinPage, pageSize: pinSize, total: pinTotal, shown: shownPins, paged: pinsPaged } = usePagedList(pinRows)
 
 // ── Actions ──────────────────────────────────────────────────────────────────
 
+// Cancel, Delete and Publish show their failure in their dialog; the other actions above the run.
+const DIALOG_ACTIONS: string[] = ['cancel', 'delete', 'publish']
+const failureOf = (name: string) => (run.actionFailed.value === name ? run.actionError.value : null)
+const pageFailure = computed(() => (DIALOG_ACTIONS.includes(run.actionFailed.value ?? '') ? null : run.actionError.value))
+// A dialog opens without the failure of its last try.
+function forget(name: string) {
+  if (run.actionFailed.value !== name) return
+  run.actionError.value = null
+  run.actionFailed.value = null
+}
 const deleting = ref(false)
 const cancelOpen = ref(false)
 async function confirmCancel() {
@@ -265,7 +277,7 @@ async function publish() {
     <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
-          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="cancelOpen = true">Cancel</Button>
+          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true">Cancel</Button>
           <Button v-if="resumable" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="resume">Resume</Button>
           <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain">Run again</Button>
           <!-- Delete sits in the "..." menu, as on the dataset page; on a phone Compare and the exports join it. -->
@@ -289,7 +301,7 @@ async function publish() {
               <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveReport">Export report (.html file)</DropdownMenuItem>
               <template v-if="finished && mayAct">
                 <DropdownMenuSeparator class="sm:hidden" />
-                <DropdownMenuItem class="cursor-pointer gap-2 text-destructive focus:text-destructive" @click="deleting = true"><Trash2 class="size-3.5" /> Delete run</DropdownMenuItem>
+                <DropdownMenuItem class="cursor-pointer gap-2 text-destructive focus:text-destructive" @click="forget('delete'); deleting = true"><Trash2 class="size-3.5" /> Delete run</DropdownMenuItem>
               </template>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -302,7 +314,7 @@ async function publish() {
       <SectionSkeleton v-else-if="run.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'The run could not be read.'" @retry="run.reload" />
       <template v-else-if="snapshot">
-        <Notice v-if="run.actionError.value" tone="error">{{ run.actionError.value }}</Notice>
+        <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
         <section class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-sm" aria-label="Summary">
@@ -343,7 +355,7 @@ async function publish() {
 
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
           <span class="flex-1">This run and its results are only on this computer.</span>
-          <Button v-if="finished" variant="outline" size="sm" @click="publishing = true">Publish results to group</Button>
+          <Button v-if="finished" variant="outline" size="sm" @click="forget('publish'); publishing = true">Publish results to group</Button>
         </Notice>
 
         <Tabs :model-value="view" @update:model-value="setView">
@@ -461,13 +473,14 @@ async function publish() {
               </dl>
               <p v-else class="text-sm text-muted-foreground">No values were given.</p>
               <ul v-if="pinRows.length" class="divide-y divide-border rounded-md border border-border text-xs">
-                <li v-for="(row, index) in pinRows" :key="index" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+                <li v-for="(row, index) in shownPins" :key="index" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5" data-run-input>
                   <span class="shrink-0 font-mono text-muted-foreground">{{ row.name }}</span>
                   <span class="min-w-0 flex-1 truncate font-mono">s3://{{ row.pin.bucket }}/{{ row.pin.key }}</span>
                   <span v-if="row.pin.version_id" class="hash shrink-0 text-muted-foreground" :title="row.pin.version_id">version {{ row.pin.version_id.slice(0, 8) }}</span>
                   <NodeLabel v-if="row.pin.source_node_id" :node-id="row.pin.source_node_id" size="sm" />
                 </li>
               </ul>
+              <ListPager v-if="pinsPaged" v-model:page="pinPage" v-model:page-size="pinSize" :total="pinTotal" />
             </div>
           </TabsContent>
         </Tabs>
@@ -489,7 +502,7 @@ async function publish() {
       description="The run stops. A canceled run can be resumed later."
       confirm-label="Cancel run"
       :busy="run.acting.value === 'cancel'"
-      :error="run.actionError.value"
+      :error="failureOf('cancel')"
       @update:open="(open: boolean) => (cancelOpen = open)"
       @confirm="confirmCancel"
     />
@@ -499,7 +512,7 @@ async function publish() {
       description="This deletes the run record and its logs. Outputs in buckets stay."
       confirm-label="Delete"
       :busy="run.acting.value === 'delete'"
-      :error="run.actionError.value"
+      :error="failureOf('delete')"
       @update:open="(open: boolean) => (deleting = open)"
       @confirm="confirmDelete"
     />
@@ -522,7 +535,7 @@ async function publish() {
       </div>
       <template #footer>
         <div class="flex items-center justify-end gap-2">
-          <Notice v-if="run.actionError.value && run.acting.value === ''" tone="error" class="mr-auto">{{ run.actionError.value }}</Notice>
+          <Notice v-if="failureOf('publish') && run.acting.value === ''" tone="error" class="mr-auto">{{ failureOf('publish') }}</Notice>
           <Button :disabled="!publishTarget || run.acting.value === 'publish'" @click="publish">Publish</Button>
         </div>
       </template>

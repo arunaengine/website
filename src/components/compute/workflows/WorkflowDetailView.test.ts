@@ -33,6 +33,7 @@ const diagnostic = (message: string, severity = 'warning') => ({ severity, messa
 
 let check: WorkflowCheck = { ok: true, diagnostics: [] } as unknown as WorkflowCheck
 let workflow = summary()
+const checkWorkflowVersion = vi.fn(async () => check)
 const getWorkflow = vi.fn(async () => workflow)
 const deleteWorkflow = vi.fn(async (id: string, client: unknown) => void [id, client])
 const { listAutomations, askNodes } = vi.hoisted(() => ({
@@ -78,7 +79,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/composables/useWorkflowStudio': { autoLayout: () => new Map() },
   '@/lib/api': await import('@/lib/api'),
   '@/lib/api/workflows': {
-    checkWorkflowVersion: async () => check,
+    checkWorkflowVersion,
     deleteWorkflow,
     getWorkflow,
     getVersionFiles: async () => ({ entrypoint: 'main.nf', files: [] }),
@@ -136,6 +137,20 @@ describe('the check result of a workflow', () => {
     expect(notes(mounted.root)).toBeUndefined()
     const red = notices(mounted.root).filter((node) => node.props['data-tone'] === 'error')
     expect(red.map((node) => content(node))).toEqual(['no entry file'])
+    mounted.app.unmount()
+  })
+
+  it('says a check that could not run and tries again, never Not checked', async () => {
+    checkWorkflowVersion.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const mounted = await mountApp(view)
+    await settle()
+
+    expect(content(mounted.root)).toContain('The check could not run: The node did not answer.')
+    expect(content(mounted.root)).not.toContain('Not checked')
+    await click(button(mounted.root, 'Try again'))
+    await settle()
+    expect(content(mounted.root)).not.toContain('The check could not run')
+    expect(nodes(mounted.root).some((node) => node.tag === 'b' && content(node).trim() === 'Checks')).toBe(true)
     mounted.app.unmount()
   })
 

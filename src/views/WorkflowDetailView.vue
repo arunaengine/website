@@ -66,6 +66,8 @@ const asked = computed(() => (typeof route.query.version === 'string' ? route.qu
 const workflow = shallowRef<WorkflowSummary | null>(null)
 const versions = shallowRef<WorkflowVersion[]>([])
 const check = shallowRef<WorkflowCheck | null>(null)
+// Why the check request failed; a failed request is not the same as no check.
+const checkError = ref<string | null>(null)
 const graph = shallowRef<WorkflowGraph | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const error = ref<string | null>(null)
@@ -97,6 +99,7 @@ async function load() {
   missing.value = false
   graphError.value = null
   check.value = null
+  checkError.value = null
   graph.value = null
   files.value = null
   filesError.value = null
@@ -112,7 +115,10 @@ async function load() {
     const chosen = version.value
     if (!chosen) return
     const [checked, stored, shape, inputs] = await Promise.all([
-      checkWorkflowVersion(target, chosen, api, active.signal).catch(() => null),
+      checkWorkflowVersion(target, chosen, api, active.signal).catch((cause) => {
+        if (current()) checkError.value = failureText(cause)
+        return null
+      }),
       getVersionFiles(target, chosen, api, undefined, active.signal).catch((cause) => {
         if (current()) filesError.value = failureText(cause)
         return null
@@ -241,7 +247,11 @@ async function confirmDelete() {
             </dd>
             <dt class="text-muted-foreground">Check</dt>
             <dd>
-              <span v-if="!check" class="text-xs text-muted-foreground">Not checked</span>
+              <template v-if="!check && checkError">
+                <span class="text-xs text-destructive" data-check-error>The check could not run: {{ checkError }}</span>
+                <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
+              </template>
+              <span v-else-if="!check" class="text-xs text-muted-foreground">Not checked</span>
               <Badge v-else-if="check.ok" variant="success" size="sm">Checks</Badge>
               <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
             </dd>

@@ -320,11 +320,14 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
 
   const acting = ref<'' | 'cancel' | 'resume' | 'repeat' | 'delete' | 'report' | 'crate' | 'publish'>('')
   const actionError = ref<string | null>(null)
+  /** The action the failure belongs to, so a dialog shows only its own. */
+  const actionFailed = ref<Exclude<typeof acting.value, ''> | null>(null)
 
   async function act<T>(name: Exclude<typeof acting.value, ''>, run: (api: ApiClientOptions, runId: string) => Promise<T>, refused: (status: number) => string | null = () => null): Promise<T | null> {
     const guard = fence()
     acting.value = name
     actionError.value = null
+    actionFailed.value = null
     try {
       const answer = await run(await clientFor(guard.epoch), guard.runId)
       return guard.current() ? answer : null
@@ -332,6 +335,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       if (!guard.current()) return null
       const status = cause instanceof ApiError ? cause.status : 0
       actionError.value = refused(status) ?? runError(cause)
+      actionFailed.value = name
       return null
     } finally {
       if (acting.value === name) acting.value = ''
@@ -420,6 +424,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     timeSource,
     acting,
     actionError,
+    actionFailed,
     cancel,
     again,
     remove,

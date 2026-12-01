@@ -80,9 +80,16 @@ const Canvas = defineComponent({
 })
 
 const Confirm = defineComponent({
-  props: { open: Boolean, title: String, confirmLabel: String },
-  emits: ['confirm'],
-  setup: (props, { emit }) => () => (props.open ? h('section', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, props.confirmLabel)]) : null),
+  props: { open: Boolean, title: String, confirmLabel: String, error: String },
+  emits: ['confirm', 'update:open'],
+  setup: (props, { emit }) => () => (props.open
+    ? h('section', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, props.confirmLabel), props.error, h('button', { 'data-confirm-close': '', onClick: () => emit('update:open', false) })])
+    : null),
+})
+const Pager = defineComponent({
+  props: { page: Number, pageSize: Number, total: Number },
+  emits: ['update:page'],
+  setup: (props, { emit }) => () => h('nav', { 'data-pager': props.total }, [h('button', { 'data-pager-next': '', onClick: () => emit('update:page', (props.page ?? 1) + 1) })]),
 })
 
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
@@ -144,7 +151,8 @@ const fake = {
     logs: vi.fn(async () => ({ stream: 'stdout', offset: 0, text: 'counting', next_offset: 8, complete: false })),
   },
   acting: ref(''),
-  actionError: ref(null),
+  actionError: ref<string | null>(null),
+  actionFailed: ref<string | null>(null),
   cancel: vi.fn(),
   again: vi.fn(),
   remove: vi.fn(),
@@ -178,7 +186,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
     ui('ErrorPanel'),
     ui('FilterChips', Empty),
     ui('Input', Empty),
-    ui('ListPager', Empty),
+    ui('ListPager', Pager),
     ui('ListShell'),
     ui('NodeLabel', Empty),
     ui('Notice', Plain('aside')),
@@ -205,6 +213,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/lib/api/workflows': { getWorkflowRunSnapshot: vi.fn() },
   '@/composables/useKeyedRead': { saveBlob },
   '@/composables/useListPages': { PAGE_SIZES: [10, 25, 50, 100] },
+  '@/composables/usePagedList': await import('@/composables/usePagedList'),
   '@/composables/useWorkflowRun': { useWorkflowRun },
   '@/composables/useWorkflowStudio': { autoLayout: place },
   '@/lib/crate/dataIdentity': await import('@/lib/crate/dataIdentity'),
@@ -216,9 +225,22 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
 })
 
 const dialogs = (root: HostNode) => nodes(root).filter((node) => node.props['data-detail-dialog'] === 'centered')
+const said = (root: HostNode, text: string) => content(root).split(text).length - 1
+const press = async (root: HostNode, label: string) => {
+  await (nodes(root).find((node) => node.tag === 'button' && content(node).trim() === label)!.props.onClick as () => Promise<void>)()
+  await flush()
+}
+// The composable marks a failure with the action it belongs to.
+const fails = (action: string, text: string) => async () => {
+  fake.actionError.value = text
+  fake.actionFailed.value = action
+  return null as never
+}
 
 beforeEach(() => {
   route.query = { node: 'node-2' }
+  fake.actionError.value = null
+  fake.actionFailed.value = null
   router.replace.mockClear()
   saveBlob.mockClear()
   canvas.props = null
@@ -382,6 +404,64 @@ describe('the live run page', () => {
       expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/v-html|<iframe|srcdoc|innerHTML/)
     }
     expect(nodes(mounted.root).some((node) => node.tag === 'iframe')).toBe(false)
+    mounted.app.unmount()
+  })
+  it('shows a failed export once above the run and never inside the Delete question', async () => {
+    fake.snapshot.value = { ...snapshot, state: 'failed' }
+    fake.report.mockImplementationOnce(fails('report', 'The node did not answer.'))
+    const mounted = await mountApp(view)
+    await flush()
+
+    const item = nodes(mounted.root).find((node) => node.props.role === 'menuitem' && content(node).includes('Report'))!
+    await (item.props.onClick as () => Promise<void>)()
+    await flush()
+    expect(saveBlob).not.toHaveBeenCalled()
+    expect(nodes(mounted.root).some((node) => node.props['data-run-failure'] !== undefined)).toBe(true)
+
+    await press(mounted.root, 'Delete run')
+    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Delete this run?')!
+    expect(content(dialog)).not.toContain('The node did not answer.')
+    expect(said(mounted.root, 'The node did not answer.')).toBe(1)
+    fake.snapshot.value = snapshot
+    mounted.app.unmount()
+  })
+
+  it('keeps a failed cancel inside its question only and asks again without it', async () => {
+    fake.cancel.mockReset().mockImplementation(fails('cancel', 'The run has already ended.'))
+    const mounted = await mountApp(view)
+    await flush()
+
+    await press(mounted.root, 'Cancel')
+    await press(mounted.root, 'Cancel run')
+    const dialog = () => nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel this run')!
+    expect(content(dialog())).toContain('The run has already ended.')
+    expect(said(mounted.root, 'The run has already ended.')).toBe(1)
+
+    await (nodes(dialog()).find((node) => node.props['data-confirm-close'] !== undefined)!.props.onClick as () => void)()
+    await flush()
+    expect(said(mounted.root, 'The run has already ended.')).toBe(0)
+    await press(mounted.root, 'Cancel')
+    expect(content(dialog())).not.toContain('The run has already ended.')
+    mounted.app.unmount()
+  })
+
+  it('pages a long list of inputs with the Data-style pager', async () => {
+    const pins = Array.from({ length: 23 }, (_, index) => ({ bucket: 'reads', key: `sample-${index}.fq`, version_id: `v${index}` }))
+    fake.snapshot.value = { ...snapshot, inputs: { reads: pins } }
+    const mounted = await mountApp(view)
+    await flush()
+
+    const rows = () => nodes(mounted.root).filter((node) => node.props['data-run-input'] !== undefined)
+    expect(rows()).toHaveLength(10)
+    const pager = nodes(mounted.root).find((node) => node.props['data-pager'] === 23)!
+    const next = nodes(pager).find((node) => node.props['data-pager-next'] !== undefined)!
+    await (next.props.onClick as () => void)()
+    await flush()
+    await (next.props.onClick as () => void)()
+    await flush()
+    expect(rows()).toHaveLength(3)
+    expect(content(rows()[0]!)).toContain('s3://reads/sample-20.fq')
+    fake.snapshot.value = snapshot
     mounted.app.unmount()
   })
 })
