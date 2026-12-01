@@ -70,8 +70,8 @@ const DEMO_OFF: FeaturePolicy = {
   features: { workflows: { mode: 'scoped', default: true, groups: { [DEMO]: false } }, automations: { mode: 'scoped', default: true, groups: {} } },
 }
 
-async function opened(featureKey: string, onEdit = vi.fn()) {
-  getFeaturePolicy.mockResolvedValueOnce(DEMO_OFF)
+async function opened(featureKey: string, onEdit = vi.fn(), stored = DEMO_OFF) {
+  getFeaturePolicy.mockResolvedValueOnce(stored)
   const policy = usePolicy()
   await policy.load()
   const { root } = await mountApp(Dialog, { props: { open: true, featureKey, nodes: [], onEdit } })
@@ -85,6 +85,22 @@ describe('feature dialog by group', () => {
     const { root } = await opened('automations', onEdit)
     expect(content(root)).toContain('demo: Off. It needs Workflows, which is off here.')
     await click(button(root, 'Edit Workflows'))
+    expect(onEdit).toHaveBeenCalledWith('workflows')
+  })
+
+  it('asks before a needed feature replaces unsaved changes', async () => {
+    const onEdit = vi.fn()
+    const features = { ...DEMO_OFF.features, automations: { mode: 'scoped' as const, default: true, groups: { other: true } } }
+    const { root } = await opened('automations', onEdit, { features })
+    await click(button(root, 'Setting for A group not listed here Off'))
+    await click(button(root, 'Edit Workflows'))
+    expect(onEdit).not.toHaveBeenCalled()
+    expect(content(root)).toContain('Discard the changes to Automatic workflow starts?')
+    await click(button(root, 'Keep editing'))
+    expect(content(root)).not.toContain('Discard the changes')
+    expect(content(root)).toContain('Setting for A group not listed here Off (picked)')
+    await click(button(root, 'Edit Workflows'))
+    await click(button(root, 'Discard and edit Workflows'))
     expect(onEdit).toHaveBeenCalledWith('workflows')
   })
 

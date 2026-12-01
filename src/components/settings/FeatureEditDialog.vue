@@ -37,11 +37,14 @@ const page = ref(1)
 const pageSize = ref(10)
 // Set when the realm leaves "off for all groups" while group settings were put aside.
 const restored = ref(0)
+// The needed feature to open once unsaved changes here may be dropped.
+const switching = ref<FeatureKey | null>(null)
 
 watch(
   [() => props.open, () => props.featureKey],
   ([open]) => {
     restored.value = 0
+    switching.value = null
     if (!open) return
     const start = settingOf(current.value, props.featureKey)
     work.value = start ? JSON.parse(JSON.stringify(start)) : null
@@ -120,6 +123,18 @@ function endFor(groupId: string | null, off: FeatureKey[] | null) {
   return endWords({ state: resolved.on ? 'on' : 'off', reason: resolved.reason, dependency: resolved.dependency })
 }
 
+// Opening the needed feature resets this draft, so unsaved changes ask first.
+function editNeeded(key: FeatureKey) {
+  if (unchanged.value) emit('edit', key)
+  else switching.value = key
+}
+
+function discardAndEdit() {
+  const key = switching.value
+  switching.value = null
+  if (key) emit('edit', key)
+}
+
 function apply() {
   policy.setFeature(props.featureKey, work.value)
   emit('update:open', false)
@@ -167,8 +182,14 @@ const GROUP = [
           <template v-else>
             <div v-for="group in heldGroups" :key="`held-${group.id}`" class="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span class="text-foreground">{{ groupName(group.id) }}: {{ endWords({ state: 'off', reason: 'dependency', dependency: group.dependency }) }}</span>
-              <Button size="sm" variant="outline" @click="emit('edit', group.dependency!)">Edit {{ nodeFeature(group.dependency!)?.label }}</Button>
+              <Button size="sm" variant="outline" @click="editNeeded(group.dependency!)">Edit {{ nodeFeature(group.dependency!)?.label }}</Button>
             </div>
+            <Notice v-if="switching" tone="warning" :title="`Discard the changes to ${info.label}?`">
+              <div class="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" @click="switching = null">Keep editing</Button>
+                <Button size="sm" @click="discardAndEdit">Discard and edit {{ nodeFeature(switching)?.label }}</Button>
+              </div>
+            </Notice>
             <p v-if="!work" class="text-xs text-muted-foreground">Setting a group sets the realm to its built-in value, {{ builtIn ? 'on' : 'off' }}.</p>
             <div v-for="id in visible" :key="id" class="grid items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(9rem,12rem)_auto_minmax(0,1fr)]">
               <span class="truncate font-medium text-foreground">{{ groupName(id) }}</span>
