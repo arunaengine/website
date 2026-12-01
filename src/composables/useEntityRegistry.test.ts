@@ -10,6 +10,7 @@ const SAVED = '01J00000000000000000000004'
 const searchEntities = vi.fn()
 const fetchRoCrateRaw = vi.fn()
 const getMetadataDocument = vi.fn()
+const getMetadataItem = vi.fn()
 const listCatalogPage = vi.fn()
 
 let registry: typeof import('./useEntityRegistry')
@@ -18,7 +19,7 @@ beforeAll(async () => {
   vi.doMock('@/lib/api/metadata', async (original) => ({ ...await original<object>(), searchEntities }))
   vi.doMock('./aruna/crates', () => ({ fetchRoCrateRaw }))
   vi.doMock('./aruna/catalog', () => ({ listCatalogPage, CATALOG_PAGE_SIZE: 2 }))
-  vi.doMock('./aruna/documents', () => ({ getMetadataDocument }))
+  vi.doMock('./aruna/documents', () => ({ getMetadataDocument, getMetadataItem }))
   registry = await import('./useEntityRegistry')
 })
 
@@ -92,6 +93,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   fetchRoCrateRaw.mockImplementation(async (id: string) => sourceCrate(id))
   getMetadataDocument.mockResolvedValue({ group_id: 'group-1', document_path: 'datasets/example' })
+  getMetadataItem.mockImplementation(async (id: string) => ({ ...metadata(id), rocrate_summary: sourceCrate(id) }))
   documents([])
 })
 
@@ -194,5 +196,68 @@ describe('full dataset entity discovery', () => {
   it('reports a failed discovery', async () => {
     listCatalogPage.mockRejectedValue(new Error('offline'))
     await expect(registry.findCandidates('Person', { details: true, groupId: 'group-1' })).rejects.toThrow('offline')
+  })
+})
+
+describe('the titles of entity sources', () => {
+  const person = (documentId: string, subject: string, extra: Record<string, unknown> = {}) =>
+    ({ document_id: documentId, subject_iri: subject, name: subject, types: ['http://schema.org/Person'], ...extra })
+
+  it('names a source by the title the search gives, and reads each other title once from its metadata', async () => {
+    searchEntities.mockResolvedValue({
+      entities: [person(SAVED, '#grace', { document_name: 'Reef survey' }), person(OTHER, ada.id), person(OTHER, institute.id)],
+      next_cursor: null,
+    })
+    const found = await registry.findRecentCandidates({ groupId: 'group-1' })
+
+    expect(found.candidates.map((entry) => entry.source.title)).toEqual(['Reef survey', 'Other dataset', 'Other dataset'])
+    expect(getMetadataItem).toHaveBeenCalledOnce()
+    expect(getMetadataItem).toHaveBeenCalledWith(OTHER)
+    expect(fetchRoCrateRaw).not.toHaveBeenCalled()
+  })
+
+  it('shows a shortened ID, never the whole ID, for a source whose metadata cannot be read', async () => {
+    searchEntities.mockResolvedValue({ entities: [person(OTHER, ada.id)], next_cursor: null })
+    getMetadataItem.mockRejectedValue(new Error('forbidden'))
+    const found = await registry.findRecentCandidates({ groupId: 'group-1' })
+
+    const title = found.candidates[0]!.source.title
+    expect(title).not.toBe(OTHER)
+    expect(title.startsWith(OTHER.slice(0, 4))).toBe(true)
+    expect(title.endsWith(OTHER.slice(-4))).toBe(true)
+  })
+
+  it('keeps the candidates found so far as a partial list when the search repeats a page', async () => {
+    searchEntities
+      .mockResolvedValueOnce({ entities: [person(SAVED, '#grace')], next_cursor: 'c1' })
+      .mockResolvedValueOnce({ entities: [person(SAVED, '#alan')], next_cursor: 'c1' })
+    const found = await registry.findRecentCandidates({ groupId: 'group-1' })
+
+    expect(found.candidates.map((entry) => entry.entity.id)).toEqual(['#grace', '#alan'])
+    expect(found.partial).toBe(true)
+    expect(found.loadMore).toBeUndefined()
+    expect(searchEntities).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('resolving a picked entity in its saved dataset', () => {
+  it('finds a file the search names by its projected ./ path in the raw crate', async () => {
+    const file: DraftEntity = { id: 'reads/a.csv', types: ['File'], properties: { name: [{ kind: 'text', value: 'Reads' }] } }
+    fetchRoCrateRaw.mockResolvedValue(dataset('Reef survey', [file]))
+    const found = await registry.resolveReference({ documentId: SAVED, entityId: './reads/a.csv' })
+
+    expect(found.entity.id).toBe('reads/a.csv')
+    expect(found.source.title).toBe('Reef survey')
+  })
+
+  it('finds an entity with an absolute IRI as the raw crate holds it, with what it references', async () => {
+    const found = await registry.resolveReference(adaReference)
+    expect(found.entity).toMatchObject({ id: ada.id, types: ['Person'] })
+    expect(found.related.map((entity) => entity.id)).toEqual([institute.id])
+  })
+
+  it('refuses the root dataset and an entity the crate no longer holds', async () => {
+    await expect(registry.resolveReference({ documentId: SAVED, entityId: './' })).rejects.toThrow('no longer in the saved source dataset')
+    await expect(registry.resolveReference({ documentId: SAVED, entityId: '#gone' })).rejects.toThrow('no longer in the saved source dataset')
   })
 })

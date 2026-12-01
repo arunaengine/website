@@ -11,7 +11,9 @@ import { isDocumentId } from '@/lib/graphIri'
 import { CATALOG_PAGE_SIZE, listCatalogPage } from './aruna/catalog'
 import type { ListMetadataResponse, MetadataDocumentListItem } from '@/lib/api'
 import { fetchRoCrateRaw } from './aruna/crates'
-import { getMetadataDocument } from './aruna/documents'
+import { getMetadataDocument, getMetadataItem } from './aruna/documents'
+import { mapMetadataDoc } from './aruna/mapping'
+import { truncateMiddle } from '@/lib/utils'
 import { assertCurrentSession, refreshContext } from './aruna/state'
 
 export interface ReuseSource {
@@ -95,6 +97,22 @@ async function searchCandidates(type: string | null, options: SearchOptions): Pr
   let more = true
   const seen = new Set<string>()
   const cursors = new Set<string>()
+  // The title of each source dataset, read once from its metadata; one that cannot be read shows
+  // its shortened ID.
+  const titles = new Map<string, Promise<string>>()
+  async function named(candidates: ReuseCandidate[]): Promise<ReuseCandidate[]> {
+    const untitled = candidates.filter((candidate) => !candidate.source.title)
+    for (const { source } of untitled) {
+      if (!titles.has(source.documentId)) titles.set(source.documentId, getMetadataItem(source.documentId)
+        .then((item) => mapMetadataDoc(item).title, () => truncateMiddle(source.documentId)))
+    }
+    await Promise.all(untitled.map(async ({ source }) => {
+      source.title = await titles.get(source.documentId)!
+    }))
+    options.signal?.throwIfAborted()
+    assertCurrentSession(epoch)
+    return candidates
+  }
   async function loadMore(): Promise<ReuseSearch> {
     const candidates: ReuseCandidate[] = []
     while (more && candidates.length < CANDIDATE_LIMIT) {
@@ -109,11 +127,11 @@ async function searchCandidates(type: string | null, options: SearchOptions): Pr
         options.signal?.throwIfAborted()
         assertCurrentSession(epoch)
         if (!candidates.length) throw error
-        return { candidates, partial: true, loadMore }
+        return { candidates: await named(candidates), partial: true, loadMore }
       }
       options.signal?.throwIfAborted()
       assertCurrentSession(epoch)
-      for (const item of page.entities) {
+      for (const item of page.entities as Array<(typeof page.entities)[number] & { document_name?: string | null }>) {
         if (item.document_id === options.excludeDocumentId || item.subject_iri === DESCRIPTOR_ID) continue
         const reference = { documentId: item.document_id, entityId: item.subject_iri }
         const key = JSON.stringify(reference)
@@ -122,20 +140,24 @@ async function searchCandidates(type: string | null, options: SearchOptions): Pr
         const candidate: ReuseCandidate = {
           reference, related: [],
           entity: { id: item.subject_iri, types: item.types, properties: item.name ? { name: [{ kind: 'text', value: item.name }] } : {} },
-          source: { documentId: item.document_id, title: item.document_id, groupId: group ?? '', public: group ? undefined : true },
+          source: { documentId: item.document_id, title: item.document_name?.trim() ?? '', groupId: group ?? '', public: group ? undefined : true },
         }
         if (!options.accept || options.accept(candidate)) candidates.push(candidate)
       }
       cursor = page.next_cursor ?? undefined
       if (cursor) {
-        if (cursors.has(cursor)) throw new Error('Entity search repeated a page.')
+        // A node that repeats a page would loop; the candidates found so far stay, as a partial list.
+        if (cursors.has(cursor)) {
+          more = false
+          return { candidates: await named(candidates), partial: true }
+        }
         cursors.add(cursor)
       } else if (group) {
         group = undefined
         cursors.clear()
       } else more = false
     }
-    return { candidates, partial: false, ...(more ? { loadMore } : {}) }
+    return { candidates: await named(candidates), partial: false, ...(more ? { loadMore } : {}) }
   }
   return loadMore()
 }

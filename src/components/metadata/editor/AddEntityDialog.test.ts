@@ -215,6 +215,64 @@ function candidate(entity: Editor.DraftEntity, related: Editor.DraftEntity[], sa
 }
 
 describe('AddEntityDialog', () => {
+  it('labels each suggestion with its type, where its dataset lives and the dataset title', async () => {
+    findRecentCandidates.mockResolvedValue({ candidates: [candidate(grace, [], true), candidate(ada, [], false)], partial: false })
+    const mounted = await mount()
+    await flush()
+    const labels = nodes(mounted.root)
+      .filter((node) => node.tag === 'span' && String(node.props.class ?? '').includes('text-xs text-muted-foreground'))
+      .map((node) => content(node).replace(/\s+/g, ' ').trim())
+    expect(labels).toContain('Person · This group · Saved dataset')
+    expect(labels).toContain('Person · Public dataset · Other dataset')
+    mounted.app.unmount()
+  })
+
+  it('picks an entity by its projected full IRI and copies the entity the saved crate holds', async () => {
+    // The entity search answers with the subject as projected: an absolute IRI stays whole.
+    const projected: Editor.DraftEntity = { ...grace, id: 'https://orcid.org/0000-0002-9079-593X' }
+    const found = candidate(projected, [], true)
+    findRecentCandidates.mockResolvedValue({ candidates: [found], partial: false })
+    // The saved crate names the entity by its crate-local id, as the raw crate is read.
+    resolveReference.mockResolvedValue({ ...found, entity: { ...projected, properties: { ...grace.properties, email: [{ kind: 'text', value: 'grace@example.test' }] } } })
+    const created: Created[] = []
+    const mounted = await mount({}, created)
+    await flush()
+
+    await click(button(mounted.root, 'Grace Hopper'))
+    expect(field(mounted.root, 'Identifier').props.value).toBe(projected.id)
+    await click(button(mounted.root, 'Create'))
+
+    expect(resolveReference).toHaveBeenCalledWith({ documentId: 'source-1', entityId: 'https://orcid.org/0000-0002-9079-593X' })
+    expect(created).toHaveLength(1)
+    expect(created[0].entity.id).toBe('https://orcid.org/0000-0002-9079-593X')
+    expect(created[0].entity.types).toEqual(['Person'])
+    expect(created[0].entity.properties.email).toEqual([{ kind: 'text', value: 'grace@example.test' }])
+    mounted.app.unmount()
+  })
+
+  it('searches full datasets only when asked, and only while a query is typed', async () => {
+    vi.useFakeTimers()
+    const mounted = await mount()
+    try {
+      await flush()
+      expect(nodes(mounted.root).some((node) => node.tag === 'input' && node.props.type === 'checkbox')).toBe(false)
+      await typeValue(field(mounted.root, 'Search entities and types'), 'Hopper')
+      await vi.advanceTimersByTimeAsync(250)
+      expect(findRecentCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hopper', details: false }))
+
+      const box = element(mounted.root, (node) => node.tag === 'input' && node.props.type === 'checkbox')
+      expect(content(box.parent!)).toContain('Search full datasets for titles, types and identifiers')
+      ;(box as unknown as { checked: boolean }).checked = true
+      for (const listener of box.listeners.get('change') ?? []) listener({ target: box })
+      await flush()
+      await vi.advanceTimersByTimeAsync(250)
+      expect(findRecentCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hopper', details: true, groupId: 'group-1' }))
+    } finally {
+      mounted.app.unmount()
+      vi.useRealTimers()
+    }
+  })
+
   it('matches every saved type in both search steps', async () => {
     const found = candidate({ ...ada, types: ['Person', 'Thing'] }, [], true)
     findRecentCandidates.mockResolvedValue({ candidates: [found], partial: false })
