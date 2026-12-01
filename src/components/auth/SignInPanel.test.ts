@@ -40,7 +40,7 @@ describe('sign-in panel', () => {
   it('keeps the realm frame and the first-admin path on the sign-in page', async () => {
     const text = await render(false)
     expect(text).toContain('Demo realm')
-    expect(text).toContain('First user on a fresh realm?')
+    expect(text).toContain('Claim initial administrator')
   })
 
   it.each([false, true])('leaves logins with another realm to the chooser (compact %s)', async (compact) => {
@@ -51,7 +51,7 @@ describe('sign-in panel', () => {
     const text = await render(true)
     expect(text).toContain('Sign in')
     expect(text).not.toContain('Demo realm')
-    expect(text).not.toContain('First user on a fresh realm?')
+    expect(text).not.toContain('Claim initial administrator')
   })
 
   it.each([false, true])('opens the login chooser from the sign-in button (compact %s)', async (compact) => {

@@ -18,11 +18,11 @@ const ButtonStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, sl
 const titled = (tag: string) => defineComponent({ props: { title: String, description: String, message: String }, setup: (props, { slots }) => () => h(tag, [props.title, props.description, props.message, slots.default?.()].filter(Boolean)) })
 // A row shows its policy and edits or removes it like the real one.
 const RowStub = defineComponent({
-  props: { policy: Object },
+  props: { policy: Object, startOpen: Boolean },
   emits: ['update', 'remove'],
   setup: (props, { emit }) => () => {
     const policy = props.policy as Policy
-    return h('article', { 'data-name': policy.name }, [
+    return h('article', { 'data-name': policy.name, 'data-open': String(Boolean(props.startOpen)) }, [
       h('button', { onClick: () => emit('update', { ...policy, name: 'named', expression: 'true' }) }, `Fill ${policy.name || 'new'}`),
       h('button', { onClick: () => emit('remove') }, `Remove ${policy.name || 'new'}`),
     ])
@@ -61,6 +61,12 @@ function rows(root: HostNode): string[] {
   return nodes(root).filter((node) => node.tag === 'article').map((node) => String(node.props['data-name']))
 }
 
+function rowOpenStates(root: HostNode): Array<{ name: string; open: string }> {
+  return nodes(root)
+    .filter((node) => node.tag === 'article')
+    .map((node) => ({ name: String(node.props['data-name']), open: String(node.props['data-open']) }))
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   writesDisabled.value = false
@@ -84,8 +90,11 @@ describe('the request policies of a scope', () => {
   it('saves a finished draft against the hash it read and keeps the new hash', async () => {
     setRealmPolicies.mockResolvedValue({ policies: [STORED, { ...STORED, policy_id: 'p2', name: 'named', expression: 'true' }], set_hash: 'h2' })
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
+    expect(rowOpenStates(root)).toEqual([{ name: 'no-public', open: 'false' }])
     await click(button(root, 'Add policy'))
+    expect(rowOpenStates(root)).toEqual([{ name: 'no-public', open: 'false' }, { name: '', open: 'true' }])
     await click(button(root, 'Fill new'))
+    expect(rowOpenStates(root)).toEqual([{ name: 'no-public', open: 'false' }, { name: 'named', open: 'true' }])
     expect(dryRunDrafts.at(-1)?.dirty).toBe(true)
     await click(button(root, 'Save policies'))
     expect(setRealmPolicies).toHaveBeenCalledWith([STORED, { ...Policies.emptyPolicy(), name: 'named', expression: 'true' }], 'h1')

@@ -7,7 +7,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { Plus, Save, ShieldAlert } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -53,10 +53,11 @@ const localIds = new WeakMap<Policy, string>()
 let nextLocalId = 0
 function rowKey(policy: Policy): string {
   if (policy.policy_id) return policy.policy_id
-  let id = localIds.get(policy)
+  const raw = toRaw(policy)
+  let id = localIds.get(raw)
   if (!id) {
     id = `draft-${nextLocalId++}`
-    localIds.set(policy, id)
+    localIds.set(raw, id)
   }
   return id
 }
@@ -104,8 +105,8 @@ function addPolicy() {
 function updatePolicy(index: number, policy: Policy) {
   const next = [...draft.value]
   const previous = next[index]
-  const id = localIds.get(previous)
-  if (id) localIds.set(policy, id)
+  const id = localIds.get(toRaw(previous))
+  if (id) localIds.set(toRaw(policy), id)
   next[index] = policy
   draft.value = next
 }
