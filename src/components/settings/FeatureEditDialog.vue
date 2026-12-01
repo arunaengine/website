@@ -10,6 +10,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -39,12 +40,15 @@ const pageSize = ref(10)
 const restored = ref(0)
 // The needed feature to open once unsaved changes here may be dropped.
 const switching = ref<FeatureKey | null>(null)
+// Cancel, the close button and the overlay ask first while changes are unsaved.
+const closing = ref(false)
 
 watch(
   [() => props.open, () => props.featureKey],
   ([open]) => {
     restored.value = 0
     switching.value = null
+    closing.value = false
     if (!open) return
     const start = settingOf(current.value, props.featureKey)
     work.value = start ? JSON.parse(JSON.stringify(start)) : null
@@ -135,6 +139,16 @@ function discardAndEdit() {
   if (key) emit('edit', key)
 }
 
+function requestClose(open: boolean) {
+  if (open || unchanged.value) emit('update:open', open)
+  else closing.value = true
+}
+
+function discardAndClose() {
+  closing.value = false
+  emit('update:open', false)
+}
+
 function apply() {
   policy.setFeature(props.featureKey, work.value)
   emit('update:open', false)
@@ -153,7 +167,7 @@ const GROUP = [
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+  <Dialog :open="open" @update:open="requestClose">
     <DialogContent v-if="info" class="max-w-4xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><Pencil class="h-4 w-4 text-primary" /> {{ info.label }} by group and node</DialogTitle>
@@ -228,9 +242,10 @@ const GROUP = [
         </section>
       </div>
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
+        <Button variant="outline" @click="requestClose(false)">Cancel</Button>
         <Button @click="apply">Apply</Button>
       </DialogFooter>
+      <DiscardDraftConfirm :open="closing" @keep="closing = false" @discard="discardAndClose" />
     </DialogContent>
   </Dialog>
 </template>
