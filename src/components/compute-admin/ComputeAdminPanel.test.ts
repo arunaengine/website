@@ -1,0 +1,163 @@
+import * as VueRuntime from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, type HostNode } from '@/test/clientRender'
+import { ApiError } from '@/lib/api'
+import * as ComputeAdmin from '@/lib/computeAdmin'
+import type { ComputeConfigBody } from '@/lib/computeAdmin'
+import * as Utils from '@/lib/utils'
+
+const api = {
+  getComputeConfig: vi.fn(),
+  getComputeSnapshots: vi.fn(),
+  putComputeConfig: vi.fn(),
+  setComputeDrain: vi.fn(),
+}
+const bootstrapped = ref(true)
+const isRealmAdmin = ref(true)
+
+const Empty = defineComponent(() => () => null)
+const Passthrough = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
+const ButtonStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
+const titled = (tag: string) => defineComponent({ props: { title: String, message: String }, setup: (props, { slots }) => () => h(tag, [props.title, props.message, slots.default?.(), slots.actions?.()].filter(Boolean)) })
+const field = (tag: string) => defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: [String, Number] },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => h(tag, { 'aria-label': attrs['aria-label'], value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value) }),
+})
+const SwitchStub = defineComponent({
+  inheritAttrs: false,
+  props: { checked: Boolean, disabled: Boolean },
+  emits: ['update:checked'],
+  setup: (props, { attrs, emit }) => () => h('button', { role: 'switch', 'aria-label': attrs['aria-label'], checked: props.checked, disabled: props.disabled, onClick: () => emit('update:checked', !props.checked) }),
+})
+
+const ComputeAdminPanel = compileClientComponent(new URL('./ComputeAdminPanel.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(titled('h3')),
+  '@/components/ui/Badge.vue': moduleDefault(Passthrough),
+  '@/components/ui/Notice.vue': moduleDefault(titled('div')),
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyState.vue': moduleDefault(titled('div')),
+  '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
+  '@/components/ui/Input.vue': moduleDefault(field('input')),
+  '@/components/ui/SearchableSelect.vue': moduleDefault(field('select')),
+  '@/components/ui/Select.vue': moduleDefault(field('select')),
+  '@/components/ui/Skeleton.vue': moduleDefault(Empty),
+  '@/components/ui/StatCard.vue': moduleDefault(Empty),
+  '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
+  '@/components/compute-admin/ComputeQuotaFields.vue': moduleDefault(Empty),
+  '@/composables/useAruna': {
+    useAruna: () => ({ bootstrapped, currentUser: ref({ id: 'u1' }), discoverableGroups: ref([]), isRealmAdmin, myGroups: ref([{ id: 'g1', name: 'Reef' }]), realmInfo: ref({ nodes: [] }) }),
+  },
+  '@/composables/useComputeAdmin': { useComputeAdmin: () => api },
+  '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: ref(false), refresh: run }) },
+  '@/lib/computeAdmin': ComputeAdmin,
+  '@/lib/placement': { knownLocations: () => ['eu-de', 'eu-fr'] },
+  '@/lib/utils': Utils,
+})
+
+const CONFIG: ComputeConfigBody = {
+  links: [{ from: 'eu-de', to: 'eu-fr', bandwidth_bytes_per_sec: 100 * 1024 ** 2 }],
+  pessimistic_bandwidth_bytes_per_sec: 10 * 1024 ** 2,
+  availability_stale_after_ms: 60_000,
+  witness_base_delay_ms: 500,
+  session_idle_after_ms: 1_800_000,
+  default_group_quota: { max_jobs: 10 },
+  group_quotas: [],
+}
+const SNAPSHOTS = {
+  approximate: true,
+  operator_draining: false,
+  nodes: [{ node_id: 'node-1', membership_generation: 3, publisher_generation: 7, observed_at_ms: 1, compute_draining: false, leaving: false, reserved: { count: 2, cpu_cores: 8, ram_bytes: 1024 ** 3, disk_bytes: 0 }, demand_groups: 1, demand_truncated: false }],
+}
+
+function labelled(root: HostNode, label: string): HostNode {
+  return element(root, (node) => node.props['aria-label'] === label)
+}
+
+async function type(node: HostNode, value: string) {
+  ;(node.props.onInput as (value: string) => void)(value)
+  await flush()
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  bootstrapped.value = true
+  isRealmAdmin.value = true
+  api.getComputeConfig.mockResolvedValue(structuredClone(CONFIG))
+  api.getComputeSnapshots.mockResolvedValue(structuredClone(SNAPSHOTS))
+  api.putComputeConfig.mockImplementation(async (body: ComputeConfigBody) => body)
+  api.setComputeDrain.mockResolvedValue({ draining: true, changed: true })
+})
+
+describe('the compute administration', () => {
+  it('reads nothing for a caller who is not a realm admin', async () => {
+    isRealmAdmin.value = false
+    const { app } = await mountApp(ComputeAdminPanel)
+    expect(api.getComputeConfig).not.toHaveBeenCalled()
+    expect(api.getComputeSnapshots).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('shows the stored links and node snapshots, and blocks a duplicate link', async () => {
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    expect(labelled(root, 'From location for link 1').props.value).toBe('eu-de')
+    expect(labelled(root, 'Bandwidth for link 1').props.value).toBe('100')
+    expect(content(root)).toContain('membership 3, publisher 7')
+    await click(button(root, 'Add link'))
+    await type(labelled(root, 'From location for link 2'), 'eu-de')
+    await type(labelled(root, 'To location for link 2'), 'eu-fr')
+    await type(labelled(root, 'Bandwidth for link 2'), '50')
+    expect(content(root)).toContain('The directed link eu-de to eu-fr appears twice.')
+    expect(button(root, 'Save whole configuration').props.disabled).toBe(true)
+    app.unmount()
+  })
+
+  it('saves the whole configuration, not a patch', async () => {
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    await type(labelled(root, 'Bandwidth for link 1'), '200')
+    await click(button(root, 'Save whole configuration'))
+    expect(api.putComputeConfig).toHaveBeenCalledWith(expect.objectContaining({
+      links: [{ from: 'eu-de', to: 'eu-fr', bandwidth_bytes_per_sec: 200 * 1024 ** 2 }],
+      pessimistic_bandwidth_bytes_per_sec: 10 * 1024 ** 2,
+      availability_stale_after_ms: 60_000,
+      default_group_quota: { max_jobs: 10 },
+      group_quotas: [],
+    }))
+    expect(content(root)).toContain('Whole compute configuration saved.')
+    app.unmount()
+  })
+
+  it('names a node without the compute configuration and a failed read', async () => {
+    api.getComputeConfig.mockRejectedValueOnce(new ApiError(404, 'missing'))
+    const old = await mountApp(ComputeAdminPanel)
+    expect(content(old.root)).toContain('Compute configuration is unavailable')
+    old.app.unmount()
+
+    api.getComputeConfig.mockRejectedValueOnce(new ApiError(500, 'storage broke'))
+    const broken = await mountApp(ComputeAdminPanel)
+    expect(content(broken.root)).toContain('storage broke')
+    expect(() => button(broken.root, 'Save whole configuration')).toThrow()
+    broken.app.unmount()
+  })
+
+  it('drains this node and says whether that changed anything', async () => {
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    const toggle = labelled(root, 'Accept new compute work on this node')
+    expect(toggle.props.checked).toBe(true)
+    await click(toggle)
+    expect(api.setComputeDrain).toHaveBeenCalledWith(true)
+    expect(content(root)).toContain('This node is now draining.')
+    expect(content(root)).toContain('Draining')
+
+    api.setComputeDrain.mockResolvedValueOnce({ draining: true, changed: false })
+    await click(labelled(root, 'Accept new compute work on this node'))
+    expect(api.setComputeDrain).toHaveBeenLastCalledWith(false)
+    expect(content(root)).toContain('This node was already draining.')
+    app.unmount()
+  })
+})
