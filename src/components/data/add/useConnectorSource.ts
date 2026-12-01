@@ -38,7 +38,8 @@ export function useConnectorSource(options: {
 
   const groupOptions = computed(() => myGroups.value.map((group) => ({ value: group.id, label: group.name })))
 
-  async function loadConnectors() {
+  // A connector saved here stays listed and picked while the reload does not list it yet.
+  async function loadConnectors(saved?: SourceConnectorSummary) {
     const groupId = groupSel.value
     if (!groupId) {
       connectors.value = []
@@ -50,7 +51,9 @@ export function useConnectorSource(options: {
     try {
       const response = await listGroupConnectors(groupId)
       if (seq !== connLoadSeq) return
-      connectors.value = response.connectors
+      const listed = response.connectors
+      const missing = saved?.group_id === groupId && !listed.some((entry) => entry.connector_id === saved.connector_id)
+      connectors.value = missing && saved ? [...listed, saved] : listed
     } catch (err) {
       if (seq !== connLoadSeq) return
       connectorsError.value = errorMessage(err)
@@ -59,11 +62,11 @@ export function useConnectorSource(options: {
       if (seq === connLoadSeq) connectorsLoading.value = false
     }
   }
-  watch(groupSel, loadConnectors)
+  watch(groupSel, () => loadConnectors())
 
   function onConnectorSaved(connector: SourceConnectorSummary) {
     connectorSel.value = connector.connector_id
-    void loadConnectors()
+    void loadConnectors(connector)
   }
 
   const connectorOptions = computed(() =>

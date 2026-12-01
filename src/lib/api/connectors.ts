@@ -16,6 +16,7 @@ export interface SourceConnectorSummary {
 
 export interface ListSourceConnectorsResponse {
   connectors: SourceConnectorSummary[]
+  next_cursor?: string | null
 }
 
 // Shared body of POST and PUT (CreateSourceConnectorRequest /

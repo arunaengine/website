@@ -5,12 +5,15 @@ import {
   type ListSourceConnectorsResponse,
   type SourceConnectorRequest,
   type SourceConnectorSummary,
+  storagePages,
 } from '@/lib/api'
 import { request, saving } from './state'
 
-// Source connectors registered on a group (GET /data/groups/{group_id}/connectors).
+// Source connectors registered on a group (GET /data/groups/{group_id}/connectors), every page:
+// an empty filtered page may still name the next one.
 export async function listGroupConnectors(groupId: string): Promise<ListSourceConnectorsResponse> {
-  return request<ListSourceConnectorsResponse>(`/data/groups/${groupId}/connectors`)
+  const read = (cursor?: string) => request<ListSourceConnectorsResponse>(`/data/groups/${groupId}/connectors`, { query: { cursor } })
+  return { connectors: await storagePages(read, (page) => page.connectors) }
 }
 
 export async function getGroupConnector(groupId: string, connectorId: string): Promise<SourceConnectorSummary> {
