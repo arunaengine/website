@@ -8,6 +8,7 @@ import QuotaBar from '@/components/ui/QuotaBar.vue'
 import { readableWarning, statusProblem, warningPeer } from './node-display'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { CircleCheck, Database, ExternalLink, HardDrive, Network, Tag, TriangleAlert, Users } from '@lucide/vue'
+import { PORTAL_VERSION } from '@/lib/portalVersion'
 import { backendQuota } from '@/lib/storage'
 import { formatBytes } from '@/lib/utils'
 import type { InfoResponse } from '@/lib/api'
@@ -38,7 +39,7 @@ const portalValue = computed(() => {
   const p = portal.value
   if (!p) return 'unknown'
   if (!p.installed) return 'not installed'
-  return p.version || 'unknown version'
+  return p.version || PORTAL_VERSION || 'unknown version'
 })
 
 const details = computed(() => [

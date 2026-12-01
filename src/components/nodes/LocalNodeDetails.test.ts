@@ -34,6 +34,7 @@ const details = compileClientComponent(new URL('./LocalNodeDetails.vue', import.
   '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/QuotaBar.vue': moduleDefault(Slotted('div')),
+  '@/lib/portalVersion': { PORTAL_VERSION: '0.6.22' },
   '@/lib/storage': Storage,
   '@/lib/utils': Utils,
 })
@@ -160,5 +161,25 @@ describe('node interfaces', () => {
 
     expect(content(root)).not.toContain('Warnings')
     expect(content(root)).not.toContain('unreachable')
+  })
+})
+
+describe('portal version', () => {
+  const portalOf = async (portal: InfoResponse['portal']) => {
+    const { root, app } = await mountApp(details, { props: { info: { ...info(), portal } as InfoResponse } })
+    const row = nodes(root).find((node) => node.tag === 'div' && content(node).startsWith('Portal') && !content(node).startsWith('Portal source'))
+    const shown = content(row!).slice('Portal'.length)
+    app.unmount()
+    return shown
+  }
+
+  it('shows the version the node reports, else the version of this build', async () => {
+    expect(await portalOf({ installed: true, version: '0.6.21' } as InfoResponse['portal'])).toBe('0.6.21')
+    expect(await portalOf({ installed: true } as InfoResponse['portal'])).toBe('0.6.22')
+  })
+
+  it('keeps a missing or absent portal as it is reported', async () => {
+    expect(await portalOf(undefined)).toBe('unknown')
+    expect(await portalOf({ installed: false } as InfoResponse['portal'])).toBe('not installed')
   })
 })

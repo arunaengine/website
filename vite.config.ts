@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { simulatedNode } from './sim/plugin.ts'
 
@@ -8,9 +9,13 @@ const apiBaseUrl = process.env.VITE_ARUNA_API_BASE_URL?.trim()
 const devProxyTarget = process.env.ARUNA_PROXY_TARGET || 'http://127.0.0.1:3000'
 // `npm run sim`: a simulated realm answers /api in the dev server; nothing is proxied.
 const simulated = process.env.ARUNA_SIM === '1'
+const portalVersion = String(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version ?? '')
 
 export default defineConfig({
   plugins: [vue(), ...(simulated ? [simulatedNode()] : [])],
+  define: {
+    __PORTAL_VERSION__: JSON.stringify(portalVersion),
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
