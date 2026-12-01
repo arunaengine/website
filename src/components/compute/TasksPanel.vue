@@ -1087,6 +1087,8 @@ onUnmounted(() => {
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>
           <span v-else-if="olderHidden">Finished runs started more than 48 hours ago are not listed.</span>
+          <!-- The list updates itself only while it holds the first page of every source. -->
+          <span v-if="pagesLoaded > 1" data-updates-paused>Updates paused. Refresh to see new runs.</span>
         </div>
       </template>
     </ListShell>

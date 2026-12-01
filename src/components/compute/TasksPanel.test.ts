@@ -635,8 +635,12 @@ describe('workflow runs in the run list', () => {
     expect(content(mounted.root)).toContain('More workflow runs of node-2 are not listed yet.')
     // A full page without a cursor is the whole list of that node.
     expect(content(mounted.root)).not.toContain('workflow runs of this node')
+    const paused = () => nodes(mounted.root).find((node) => node.props['data-updates-paused'] !== undefined)
+    expect(paused()).toBeUndefined()
     await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
     for (let tick = 0; tick < 5; tick++) await flush()
+    // Past the first page the list no longer updates itself, and says so.
+    expect(content(paused()!)).toBe('Updates paused. Refresh to see new runs.')
     expect(listWorkflowRuns).toHaveBeenCalledWith(expect.objectContaining({ cursor: 'c2' }), expect.objectContaining({ baseUrl: expect.stringContaining('node-2') }))
     expect(listWorkflowRuns.mock.calls.filter(([query]) => (query as { cursor?: string }).cursor).length).toBe(1)
     expect(content(mounted.root)).not.toContain('More workflow runs of node-2')
