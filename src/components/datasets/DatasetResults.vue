@@ -155,7 +155,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     </div>
   </section>
 
-  <!-- A query shorter than two characters searches no bucket and no user, so it gets no answer here. -->
+  <!-- A query shorter than two characters searches no bucket and no user, so it gets a hint instead of an answer. -->
   <EmptyState
     v-if="textQuery && kindFilter === 'buckets' && !bucketsSearching && !bucketResults.length && !bucketsError && !bucketsPartial && (textQuery.length > 1 || !currentUser)"
     title="No matching buckets"
@@ -171,6 +171,8 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
     title="No matching users"
     :description="currentUser ? `No user in ${realm.shortName} matched “${textQuery}”.` : 'Sign in to search for users.'"
   />
+  <p v-else-if="kindFilter === 'buckets' && currentUser && textQuery.length === 1" class="text-sm text-muted-foreground">Type at least 2 characters to search buckets.</p>
+  <p v-else-if="kindFilter === 'people' && currentUser && textQuery.length === 1" class="text-sm text-muted-foreground">Type at least 2 characters to search users.</p>
 
   <DatasetHits v-if="showKind('datasets')" :state="state" />
 </template>

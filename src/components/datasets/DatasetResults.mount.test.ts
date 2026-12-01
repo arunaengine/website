@@ -131,7 +131,7 @@ describe('search page results', () => {
     expect(text(root)).not.toContain("No bucket on the realm's nodes matched")
   })
 
-  it('leaves out the no match answers for a one character query, which searches no bucket and no user', async () => {
+  it('asks for a second character instead of a no match answer for a one character query', async () => {
     bucketAnswer.value = { hits: [], nodes_queried: 3, nodes_failed: 1, failed_nodes: ['n3'], next_cursor: null }
     const { root } = await open()
     await vi.waitFor(() => expect(text(root)).toContain('2 of 3 nodes answered'))
@@ -142,10 +142,14 @@ describe('search page results', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flush()
     expect(text(root)).not.toContain('nodes answered')
+    expect(text(root)).not.toContain('Type at least 2 characters')
     await click(button(root, 'Buckets'))
     expect(text(root)).not.toContain('No matching buckets')
+    expect(text(root)).toContain('Type at least 2 characters to search buckets.')
     await click(button(root, 'Users'))
     expect(text(root)).not.toContain('No matching users')
+    expect(text(root)).toContain('Type at least 2 characters to search users.')
+    expect(text(root)).not.toContain('to search buckets')
     expect(searchBuckets).not.toHaveBeenCalled()
     expect(searchAllUsers).not.toHaveBeenCalled()
   })
