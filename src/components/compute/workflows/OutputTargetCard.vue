@@ -14,6 +14,7 @@ import Textarea from '@/components/ui/Textarea.vue'
 import ValueInput from '@/components/metadata/editor/ValueInput.vue'
 import BucketChooser from './BucketChooser.vue'
 import { folderOf, type OutputTarget, type ResultsDataset } from '@/composables/useWorkflowLaunch'
+import type { ApiClientOptions } from '@/lib/api'
 import { LICENSE_PRESETS } from '@/lib/crate/editor'
 
 const props = defineProps<{
@@ -23,6 +24,9 @@ const props = defineProps<{
   groupId?: string
   /** The dataset needs a title and a description. */
   datasetProblem?: string | null
+  /** A run on this computer: its node's API lists the buckets this computer holds. */
+  localClient?: ApiClientOptions | null
+  localNode?: string | null
 }>()
 const emit = defineEmits<{
   (e: 'update:target', value: OutputTarget): void
@@ -84,7 +88,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
         <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Choose where results go</DialogTitle>
         <DialogDescription class="mt-0.5 text-xs text-muted-foreground">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
       </template>
-      <BucketChooser :group-id="groupId" @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
+      <BucketChooser :group-id="groupId" :client="localClient" :node-id="localNode" ordinary @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
     </DetailDialog>
   </div>
 </template>

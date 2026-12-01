@@ -15,6 +15,8 @@ const Input = defineComponent({
 const NodeLabel = defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', `on ${props.nodeId}`) })
 
 const searchBuckets = vi.fn()
+// Buckets named `tables-*` are table buckets; their kind is read on the node that holds them.
+const tableBuckets = { ensureBucket: vi.fn(), kindOf: (bucket: string) => (bucket.startsWith('tables-') ? 'table' : 'ordinary') }
 const Chooser = compileClientComponent(new URL('./BucketChooser.vue', import.meta.url), {
   vue: VueRuntime,
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
@@ -25,7 +27,8 @@ const Chooser = compileClientComponent(new URL('./BucketChooser.vue', import.met
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/composables/useAruna': { useAruna: () => ({ searchBuckets, sessionEpoch: ref(1), myGroups: ref([{ id: 'g1', name: 'Lab' }]) }) },
   '@/composables/usePicker': Picker,
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isTarget: () => true }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isTarget: (node: string) => node !== 'device-1' }) },
+  '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
   '@/lib/workspaces': Workspaces,
 })
 
@@ -58,5 +61,27 @@ describe('the bucket chooser of workflows', () => {
     expect(rows.map(content)).toEqual([expect.stringContaining('on n2'), expect.stringContaining('on n3')])
     await click(rows[1]!)
     expect(chosen).toEqual([{ bucket: 'raw', nodeId: 'n3', groupId: 'g1' }])
+  })
+
+  it('lists the buckets of this computer through its own node and leaves table buckets out', async () => {
+    const device = { baseUrl: 'http://127.0.0.1:7100/api/v1', token: 'device' }
+    searchBuckets.mockResolvedValue({ hits: [hit('desk', 'device-1'), hit('tables-desk', 'device-1'), hit('raw', 'n2')], nodes_failed: 0, next_cursor: null })
+    const { root } = await mountApp(defineComponent(() => () => h(Chooser, { groupId: 'g1', client: device, nodeId: 'device-1', ordinary: true })))
+    await flush()
+
+    expect(searchBuckets).toHaveBeenLastCalledWith('', expect.objectContaining({ groupId: 'g1', client: device }))
+    const rows = nodes(root).filter((node) => node.tag === 'button' && content(node).includes('on '))
+    expect(rows.map(content)).toEqual([expect.stringContaining('desk')])
+    expect(tableBuckets.ensureBucket).toHaveBeenCalledWith('tables-desk', 'g1', 'device-1')
+  })
+
+  it('keeps a realm list without a client to the realm nodes, never this computer', async () => {
+    searchBuckets.mockResolvedValue({ hits: [hit('desk', 'device-1'), hit('raw', 'n2'), hit('tables-raw', 'n2')], nodes_failed: 0, next_cursor: null })
+    const { root } = await mountApp(defineComponent(() => () => h(Chooser, { groupId: 'g1', ordinary: true })))
+    await flush()
+
+    expect(searchBuckets).toHaveBeenLastCalledWith('', expect.objectContaining({ client: undefined }))
+    const rows = nodes(root).filter((node) => node.tag === 'button' && content(node).includes('on '))
+    expect(rows.map(content)).toEqual([expect.stringContaining('raw')])
   })
 })

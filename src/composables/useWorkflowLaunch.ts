@@ -4,11 +4,15 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { listBucketObjects } from '@/composables/aruna/storage'
+import { headObject } from '@/composables/s3/objects'
+import { referenceForNode } from '@/composables/s3/session'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useAruna } from '@/composables/useAruna'
 import { useRunTarget } from '@/composables/useRunTarget'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { readDefaults, rememberDefaults } from '@/composables/useInputDefaults'
 import { ApiError, failureText, type ApiClientOptions } from '@/lib/api'
+import { listTableBuckets } from '@/lib/api/tables'
 import {
   getWorkflow,
   getWorkflowRunSnapshot,
@@ -151,10 +155,37 @@ export function parseAddress(url: string): { bucket: string; key: string; versio
   }
 }
 
+/** A folder pick: no version, and a key that names the bucket root or ends in `/`. */
+const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
+
+/** A pin of a stored run that names no holder is held by the run's node, as the node reads it. */
+const heldBy = (pin: PinnedInput, node: string | null): PinnedInput => (pin.source_node_id || !node ? pin : { ...pin, source_node_id: node })
+
 function newKey(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
+// The key of a start that may have gone out, kept per tab so a reload sends the same key again.
+const KEY_STORE = 'aruna.workflow-run-key'
+
+function storedKey(name: string, text: string): string | null {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(`${KEY_STORE}:${name}`) ?? 'null') as { text?: unknown; key?: unknown } | null
+    return stored?.text === text && typeof stored.key === 'string' ? stored.key : null
+  } catch {
+    return null
+  }
+}
+
+function storeKey(name: string, entry: { text: string; key: string } | null) {
+  try {
+    if (entry) sessionStorage.setItem(`${KEY_STORE}:${name}`, JSON.stringify(entry))
+    else sessionStorage.removeItem(`${KEY_STORE}:${name}`)
+  } catch {
+    // Without session storage the key lives as long as the page.
+  }
 }
 
 export function useWorkflowLaunch(options: LaunchOptions) {
@@ -194,7 +225,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   /** The version whose form is loaded, which can be the version of the run to fill from. */
   const loadedVersion = ref('')
-  const version = computed(() => options.version.value || loadedVersion.value || workflow.value?.latest_version || '')
+  // A version the workflow lacks shows only in the warning; the form, plan and start use the loaded one.
+  const version = computed(() => loadedVersion.value || options.version.value || workflow.value?.latest_version || '')
   const form = computed(() => (schema.value ? buildForm(schema.value, values.value) : null))
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -263,9 +295,10 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       applyHandoff(document, epoch)
       if (!run) applyRemembered(document)
       if (run && !picked.runGone) {
-        const taken = applyRun(run, true)
-        if (run.output?.bucket) chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: run.output.node_id ?? null })
-        void checkPresence(Object.values(taken?.bindings ?? {}).flat(), id)
+        applyRun(run, true)
+        const origin = run.node_id ?? again?.node ?? null
+        if (run.output?.bucket) chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: run.output.node_id ?? origin })
+        void checkPresence(Object.values(bindings.value).flat(), id)
       }
       loadState.value = 'ready'
     } catch (cause) {
@@ -290,7 +323,10 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     if (!schema.value) return null
     const defaults = schemaDefaults(schema.value)
     const base = withInputs ? defaults : { ...defaults, ...pathValues() }
-    const fill = fillFromRun(buildForm(schema.value, base), base, { values: run.values, inputs: listInputs(run.inputs) }, withInputs)
+    const origin = run.node_id ?? options.again?.value?.node ?? null
+    // Every pin names its holder before it is checked, routed or sent again.
+    const stored = Object.fromEntries(Object.entries(run.inputs ?? {}).map(([name, pins]) => [name, Array.isArray(pins) ? pins.map((pin) => heldBy(pin, origin)) : heldBy(pins, origin)]))
+    const fill = fillFromRun(buildForm(schema.value, base), base, { values: run.values, inputs: run.inputs ? listInputs(stored) : null }, withInputs)
     values.value = fill.values
     if (withInputs) {
       bindings.value = { ...bindings.value, ...fill.bindings }
@@ -302,15 +338,19 @@ export function useWorkflowLaunch(options: LaunchOptions) {
         const value = valueAt(fill.values, field.pointer)
         const urls = Array.isArray(value) ? value : [value]
         const existing = [fill.bindings[field.pointer] ?? []].flat()
-        const picks = urls.map((url) => {
+        const picks = urls.map((url, index): PinnedInput | undefined => {
           const parts = typeof url === 'string' ? parseAddress(url) : null
           if (!parts) return undefined
-          const holder = parts.node ?? run.node_id ?? options.again?.value?.node ?? nodeInfo?.value?.node.peer_id ?? null
-          if (!parts.version && parts.key.endsWith('/') && url.startsWith('aruna://')) return { bucket: parts.bucket, key: parts.key, version_id: '', source_node_id: holder }
+          const holder = parts.node ?? origin ?? nodeInfo?.value?.node.peer_id ?? null
+          const pick = { bucket: parts.bucket, key: parts.key, version_id: parts.version ?? '', source_node_id: holder }
+          if (isFolder(pick)) return pick
+          // A list entry was pinned at its own index, so its place holds even with repeats.
+          const at = Array.isArray(value) ? stored[joinPointer(field.pointer, index)] : undefined
+          if (at && !Array.isArray(at) && at.bucket === parts.bucket && at.key === parts.key) return at
           const same = existing.find((pin) => pin.bucket === parts.bucket && pin.key === parts.key && (!parts.version || pin.version_id === parts.version))
-          return same ?? (parts.version ? { bucket: parts.bucket, key: parts.key, version_id: parts.version, source_node_id: holder } : undefined)
+          return same ?? (parts.version ? pick : undefined)
         })
-        if (picks.some((pin) => pin && !pin.version_id) && picks.every((pin) => pin !== undefined)) bind(field.pointer, picks, Array.isArray(value))
+        if (picks.some((pin) => pin && isFolder(pin)) && picks.every((pin) => pin !== undefined)) bind(field.pointer, picks as PinnedInput[], Array.isArray(value))
       }
     }
     filledFrom.value = { created: run.created_at ?? null, withInputs, kept: fill.kept, lost: fill.lost, left: fill.left }
@@ -351,16 +391,24 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     return kept
   }
 
-  // The bucket lists each taken-over input on its node; one it no longer lists is gone, and one
-  // whose listing fails stays unknown rather than found.
+  // A taken-over file is asked for by its version on the node that holds it, so a newer head or
+  // a delete marker of its key changes nothing; a folder is listed. Only a node's 404 says gone,
+  // and an input whose node does not answer stays unknown rather than found.
   async function checkPresence(pins: PinnedInput[], id: number) {
+    const groupId = options.groupId.value || workflow.value?.group_id || ''
     const answers = await Promise.all(pins.map(async (pin) => {
+      const holder = pin.source_node_id ?? null
       try {
-        const page = await listBucketObjects(pin.bucket, { prefix: pin.key, limit: 2 }, pin.source_node_id ?? null)
-        const found = pin.key.endsWith('/') ? page.objects.length > 0 || page.prefixes.length > 0 : page.objects.some((entry) => entry.key === pin.key)
+        if (pin.version_id) {
+          await headObject(pin.bucket, pin.key, holder, pin.version_id, await referenceForNode(holder, groupId))
+          return { pin, found: true }
+        }
+        const page = await listBucketObjects(pin.bucket, { prefix: pin.key, limit: 2 }, holder)
+        const found = isFolder(pin) ? page.objects.length > 0 || page.prefixes.length > 0 : page.objects.some((entry) => entry.key === pin.key)
         return { pin, found }
-      } catch {
-        return { pin, found: null }
+      } catch (cause) {
+        const status = (cause as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode
+        return { pin, found: pin.version_id && status === 404 ? false : null }
       }
     }))
     if (id !== loadGeneration) return
@@ -516,7 +564,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     return (Array.isArray(any) ? any[0] : any) ?? null
   })
 
-  // A run on this computer keeps its results here, in a bucket of the group its node holds.
+  // A run on this computer keeps its results here, in an ordinary bucket of the group its node
+  // holds. The realm's servers do not list a person's computer, so its own node is asked.
   const localOutput = shallowRef<OutputTarget | null>(null)
   const localOutputState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
   let localGeneration = 0
@@ -524,18 +573,33 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const id = ++localGeneration
     const node = localNode.value
     const groupId = options.groupId.value
+    const client = runTarget.localClient.value
     localOutput.value = null
-    if (!runTarget.local.value || !node) {
+    if (!runTarget.local.value || !node || !client) {
       localOutputState.value = 'idle'
       return
     }
     localOutputState.value = 'loading'
     try {
+      const tables = new Map<string, Promise<Set<string>>>()
+      const tablesOf = (group: string) => tables.get(group) ?? tables.set(group, (async () => {
+        const names = new Set<string>()
+        let next: string | null = null
+        do {
+          const page = await listTableBuckets(group, next, client)
+          for (const bucket of page.buckets) names.add(bucket.name)
+          next = page.next_cursor && page.next_cursor !== next ? page.next_cursor : null
+        } while (next)
+        return names
+      })()).get(group)!
       let cursor: string | undefined
       do {
-        const page = await searchBuckets('', { limit: 50, groupId: groupId || undefined, cursor })
+        const page = await searchBuckets('', { limit: 50, groupId: groupId || undefined, cursor, client })
         if (id !== localGeneration) return
-        const hit = page.hits.find((entry) => entry.node_id === node && (!groupId || entry.group_id === groupId) && !isHiddenBucket(entry.bucket))
+        const hits = page.hits.filter((entry) => entry.node_id === node && (!groupId || entry.group_id === groupId) && !isHiddenBucket(entry.bucket))
+        let hit = null
+        for (const entry of hits) if (!hit && !(await tablesOf(entry.group_id)).has(entry.bucket)) hit = entry
+        if (id !== localGeneration) return
         if (hit) {
           localOutput.value = { bucket: hit.bucket, prefix: 'results/', nodeId: node }
           break
@@ -547,15 +611,26 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (id === localGeneration) localOutputState.value = 'error'
     }
   }
-  watch([runTarget.local, localNode, options.groupId, sessionEpoch], () => void findLocalOutput(), { immediate: true })
+  watch([runTarget.local, localNode, options.groupId, sessionEpoch, runTarget.localClient], () => void findLocalOutput(), { immediate: true })
+
+  // A table bucket keeps tables only, so results never go next to an input there.
+  const tableBuckets = useTableBuckets()
+  const inputInTable = computed(() => {
+    const pin = primaryInput.value
+    const groupId = options.groupId.value || workflow.value?.group_id
+    if (!pin || !groupId) return false
+    tableBuckets.ensureBucket(pin.bucket, groupId, pin.source_node_id)
+    return tableBuckets.kindOf(pin.bucket, groupId, pin.source_node_id) === 'table'
+  })
 
   // The results go next to the first input, or on this computer for a run here, until the user
   // picks another place.
-  watch([primaryInput, runTarget.local, localOutput], ([pin, local, found]) => {
+  watch([primaryInput, runTarget.local, localOutput, inputInTable], ([pin, local, found, table]) => {
     if (outputChosen.value) return
     const prefix = output.value.prefix || 'results/'
     if (local) output.value = found ? { ...found, prefix } : { bucket: '', prefix, nodeId: null }
-    else if (pin) output.value = { bucket: pin.bucket, prefix, nodeId: pin.source_node_id ?? null }
+    else if (pin && !table) output.value = { bucket: pin.bucket, prefix, nodeId: pin.source_node_id ?? null }
+    else if (pin) output.value = { bucket: '', prefix, nodeId: null }
     else if (output.value.nodeId && output.value.nodeId === localNode.value) output.value = { bucket: '', prefix, nodeId: null }
   })
 
@@ -573,9 +648,9 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (output.value.bucket && localNode.value && holder === localNode.value) return null
       return localOutputState.value === 'loading' && !output.value.bucket ? 'Looking for a results bucket on this computer.' : 'Choose a results bucket on this computer.'
     }
-    return output.value.bucket && routeNode.value && holder !== routeNode.value
-      ? 'Choose a results bucket on the node where the workflow will run.'
-      : null
+    // The node keeps a run's task files below its output, so a realm run needs a bucket too.
+    if (!output.value.bucket) return 'Choose a results bucket.'
+    return routeNode.value && holder !== routeNode.value ? 'Choose a results bucket on the node where the workflow will run.' : null
   })
 
   const request = computed<WorkflowRunRequest | null>(() => {
@@ -584,7 +659,6 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     // one entry per file where a list also holds folders, so the node's merge keeps the order.
     let runValues = values.value
     const inputs: Record<string, PinnedInput | PinnedInput[]> = {}
-    const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
     const remoteHolder = (pin: PinnedInput) => {
       const holder = pin.source_node_id ?? nodeInfo?.value?.node.peer_id ?? null
       return holder && holder !== runNode.value ? holder : null
@@ -690,7 +764,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
     if (missing.value.length || outputProblem.value) {
       plan.value = null
-      planState.value = outputProblem.value ? 'idle' : 'incomplete'
+      planState.value = missing.value.length ? 'incomplete' : 'idle'
       return
     }
     planState.value = 'waiting'
@@ -728,8 +802,10 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
     saveRemembered()
     const text = JSON.stringify({ body, local })
-    if (sent?.text !== text) sent = { text, key: newKey() }
+    const keyName = `${body.workflow_id}:${body.group_id}`
+    if (sent?.text !== text) sent = { text, key: storedKey(keyName, text) ?? newKey() }
     const key = sent.key
+    storeKey(keyName, sent)
     const epoch = sessionEpoch.value
     const node = local ? null : routeNode.value
     submitting.value = true
@@ -739,6 +815,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (epoch !== sessionEpoch.value) throw new Error('The session changed while the run was being prepared, so it was not started.')
       started = true
       const run = await startWorkflowRun(body, key, api)
+      storeKey(keyName, null)
       if (epoch !== sessionEpoch.value) return null
       return { run, node: run.node_id ?? node, local }
     } catch (cause) {

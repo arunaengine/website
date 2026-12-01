@@ -301,6 +301,8 @@ async function run() {
               :dataset="launch.dataset.value"
               :group-id="activeGroupId"
               :dataset-problem="launch.datasetProblem.value"
+              :local-client="runTarget.localClient.value"
+              :local-node="runTarget.local.value ? launch.runNode.value : null"
               @update:target="launch.chooseOutput"
               @update:crate="(on: boolean) => (launch.crate.value = on)"
               @update:dataset="(next) => (launch.dataset.value = next)"

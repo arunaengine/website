@@ -1,5 +1,7 @@
 import type { SparqlExecutionMode, SparqlResult } from '@/data/types'
 import {
+  apiRequest,
+  type ApiClientOptions,
   type BucketSearchHit,
   type BucketSearchResponse,
   type MetadataSearchOptions,
@@ -192,11 +194,12 @@ export async function searchObjects(
 
 // GET /search/buckets: federated bucket-name substring search. Auth required.
 // An empty `q` asks for every bucket; nodes that require a name answer 400.
+// `client` asks one node's API, such as this computer's device node, which lists its own buckets.
 export async function searchBuckets(
   q: string,
-  options: { limit?: number; groupId?: string; cursor?: string; database?: boolean; signal?: AbortSignal } = {},
+  options: { limit?: number; groupId?: string; cursor?: string; database?: boolean; signal?: AbortSignal; client?: ApiClientOptions } = {},
 ): Promise<BucketSearchResponse> {
-  const page = await request<BucketSearchResponse>('/search/buckets', {
+  const asked = {
     // Backend default is 10, clamped 1..=50; mirror the clamp here.
     query: {
       q,
@@ -206,7 +209,8 @@ export async function searchBuckets(
       database: options.database || undefined,
     },
     signal: options.signal,
-  })
+  }
+  const page = options.client ? await apiRequest<BucketSearchResponse>('/search/buckets', asked, options.client) : await request<BucketSearchResponse>('/search/buckets', asked)
   // A distributed bucket is listed once; its member nodes come from its distribution.
   const sets = new Map<string, BucketSearchHit>()
   for (const hit of page.hits) if (hit.set_id && !sets.has(hit.set_id)) sets.set(hit.set_id, hit)

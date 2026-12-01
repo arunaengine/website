@@ -24,6 +24,11 @@ vi.mock('@/composables/aruna/state', async () => ({
 }))
 vi.mock('@/composables/useRunTarget', () => ({ useRunTarget: () => runTarget }))
 vi.mock('@/composables/aruna/storage', () => ({ listBucketObjects: vi.fn() }))
+vi.mock('@/composables/s3/objects', () => ({ headObject: vi.fn() }))
+vi.mock('@/composables/s3/session', () => ({ referenceForNode: vi.fn(async (node: string | null, group: string) => ({ node, group })) }))
+// Buckets named `tables-*` are table buckets, on every node.
+vi.mock('@/composables/useTableBuckets', () => ({ useTableBuckets: () => ({ ensureBucket: vi.fn(), kindOf: (bucket: string) => (bucket.startsWith('tables-') ? 'table' : 'ordinary') }) }))
+vi.mock('@/lib/api/tables', () => ({ listTableBuckets: vi.fn(async () => ({ buckets: [], next_cursor: null })) }))
 vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/workflows')>()),
   getWorkflow: vi.fn(),
@@ -35,6 +40,8 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   getWorkflowRunSnapshot: vi.fn(),
 }))
 const Storage = await import('@/composables/aruna/storage')
+const Objects = await import('@/composables/s3/objects')
+const Tables = await import('@/lib/api/tables')
 
 const Api = await import('@/lib/api/workflows')
 const Launch = await import('@/composables/useWorkflowLaunch')
@@ -79,6 +86,8 @@ beforeEach(() => {
   vi.mocked(Api.startWorkflowRun).mockResolvedValue(run)
   vi.mocked(Api.listWorkflowRuns).mockResolvedValue({ items: [], next_cursor: null, total: null })
   vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [], prefixes: [] } as never)
+  vi.mocked(Objects.headObject).mockResolvedValue({ metadata: {} })
+  vi.mocked(Tables.listTableBuckets).mockResolvedValue({ buckets: [], next_cursor: null } as never)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -185,9 +194,89 @@ describe('starting a workflow run', () => {
 
     expect(launch.datasetProblem.value).toBe('Choose a bucket for the results dataset.')
     await expect(launch.submit()).resolves.toBeNull()
-    expect(launch.submitError.value).toBe('Choose a bucket for the results dataset.')
+    expect(launch.submitError.value).toBe('Choose a results bucket.')
     expect(Api.startWorkflowRun).not.toHaveBeenCalled()
     scope.stop()
+  })
+
+  it('needs a results bucket for a realm run as well and never takes a table bucket for it', async () => {
+    vi.useFakeTimers()
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.outputProblem.value).toBe('Choose a results bucket.')
+    launch.bind('/reads', [pin('tables-reads', 'node-2')], false)
+    await settle()
+    expect(launch.output.value.bucket).toBe('')
+    expect(launch.outputProblem.value).toBe('Choose a results bucket.')
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(launch.planState.value).toBe('idle')
+    expect(Api.planWorkflowRun).not.toHaveBeenCalled()
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe('Choose a results bucket.')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+
+    launch.chooseOutput({ bucket: 'results', prefix: '', nodeId: 'node-2' })
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(Api.planWorkflowRun).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('finds results buckets of this computer on its own node, apart from the realm list', async () => {
+    runTarget.target.value = 'local'
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    // The realm's servers never list a person's computer; only its own node does.
+    searchBuckets.mockImplementation(async (...args: unknown[]) => {
+      const options = args[1] as { client?: unknown }
+      return options.client === device
+        ? { hits: [{ bucket: 'tables-desk', node_id: 'device-1', group_id: 'g1' }, { bucket: 'desk', node_id: 'device-1', group_id: 'g1' }], next_cursor: null }
+        : { hits: [{ bucket: 'reads', node_id: 'node-2', group_id: 'g1' }], next_cursor: null }
+    })
+    vi.mocked(Tables.listTableBuckets).mockResolvedValue({ buckets: [{ name: 'tables-desk' }], next_cursor: null } as never)
+    const { launch, scope } = mountLaunch()
+    await settle()
+
+    expect(searchBuckets.mock.calls.every((call) => (call[1] as { client?: unknown }).client === device)).toBe(true)
+    expect(vi.mocked(Tables.listTableBuckets).mock.calls[0]).toEqual(['g1', null, device])
+    expect(launch.output.value).toEqual({ bucket: 'desk', prefix: 'results/', nodeId: 'device-1' })
+    scope.stop()
+  })
+
+  it('keeps the key of a start across a reload of the page and drops it once the run started', async () => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value), removeItem: (key: string) => void storage.delete(key) })
+    const first = mountLaunch()
+    await settle()
+    first.launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    vi.mocked(Api.startWorkflowRun).mockRejectedValueOnce(new TypeError('network'))
+    await expect(first.launch.submit()).resolves.toBeNull()
+    first.scope.stop()
+    expect(storage.size).toBe(1)
+
+    const reloaded = mountLaunch()
+    await settle()
+    reloaded.launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    await reloaded.launch.submit()
+    const keys = vi.mocked(Api.startWorkflowRun).mock.calls.map(([, key]) => key)
+    expect(keys[1]).toBe(keys[0])
+    expect(storage.size).toBe(0)
+    reloaded.scope.stop()
+
+    // Without session storage the key still holds for the page.
+    vi.stubGlobal('sessionStorage', { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') }, removeItem: () => { throw new Error('blocked') } })
+    const blocked = mountLaunch()
+    await settle()
+    blocked.launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    vi.mocked(Api.startWorkflowRun).mockRejectedValueOnce(new TypeError('network'))
+    await blocked.launch.submit()
+    await blocked.launch.submit()
+    const later = vi.mocked(Api.startWorkflowRun).mock.calls.slice(2).map(([, key]) => key)
+    expect(later[0]).toBe(later[1])
+    expect(later[0]).not.toBe(keys[0])
+    blocked.scope.stop()
+    vi.unstubAllGlobals()
   })
 
   it('refuses to start while a required value is missing and shows it at its field', async () => {
@@ -505,8 +594,11 @@ describe('Run again fills the launch page from the run', () => {
     scope.stop()
   })
 
-  it('marks an input its bucket no longer lists and refuses to start with it', async () => {
+  it('marks an input whose pinned version its holder no longer has and refuses to start with it', async () => {
     vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
+    // The key has a newer head, but the version the run read was removed.
+    vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [{ key: READS.key }], prefixes: [] } as never)
+    vi.mocked(Objects.headObject).mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
     const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
     await settle()
 
@@ -518,14 +610,66 @@ describe('Run again fills the launch page from the run', () => {
     scope.stop()
   })
 
-  it('keeps an input unknown, not gone, when its listing fails', async () => {
+  it('keeps an input unknown, not gone, when its holder does not answer', async () => {
     vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
-    vi.mocked(Storage.listBucketObjects).mockRejectedValue(new Error('node down'))
+    vi.mocked(Objects.headObject).mockRejectedValue(new Error('node down'))
     const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
     await settle()
 
     expect(launch.gone.value).toEqual([])
     expect(launch.unchecked.value).toContain('s3://reads/run/S1.fastq.gz')
+    scope.stop()
+  })
+
+  it('reads a pinned version that a delete marker hides from the listing on its holder', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun())
+    vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [], prefixes: [] } as never)
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+
+    expect(vi.mocked(Objects.headObject).mock.calls.map((call) => call.slice(0, 4))).toEqual([['reads', READS.key, 'node-2', 'v-old']])
+    expect(Storage.listBucketObjects).not.toHaveBeenCalled()
+    expect(launch.gone.value).toEqual([])
+    expect(launch.unchecked.value).toEqual([])
+    scope.stop()
+  })
+
+  it('names the run\'s node as the holder of every pin and of the results that name none', async () => {
+    const bare = { bucket: 'reads', key: 'run/S1.fastq.gz', version_id: 'v-old' }
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ inputs: { '/reads': bare }, output: { bucket: 'results', prefix: 'drought/' } }))
+    vi.useFakeTimers()
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+
+    expect(launch.bindings.value).toEqual({ '/reads': { ...bare, source_node_id: 'node-4' } })
+    expect(launch.output.value).toEqual({ bucket: 'results', prefix: 'drought/', nodeId: 'node-4' })
+    expect(vi.mocked(Objects.headObject).mock.calls[0]?.slice(0, 4)).toEqual(['reads', bare.key, 'node-4', 'v-old'])
+    expect(launch.routeNode.value).toBe('node-4')
+    expect(launch.outputProblem.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(clientOf(vi.mocked(Api.planWorkflowRun).mock.calls[0])).toBe('https://node-4.test/api/v1')
+    expect(vi.mocked(Api.planWorkflowRun).mock.calls[0][0].inputs).toEqual({ '/reads': { ...bare, source_node_id: 'node-4' } })
+    scope.stop()
+  })
+
+  it('keeps a bucket root of a mixed list in its place', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { samples: { type: 'array', items: { type: 'string', format: 'path' } } } })
+    const file = { bucket: 'refs', key: 'genome.fa', version_id: 'v-fa', source_node_id: 'node-3' }
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({
+      values: { samples: ['aruna://reads/', 'aruna://refs/genome.fa?version=v-fa&node=node-3', 'aruna://node-3@raw/'] },
+      inputs: { '/samples/1': file },
+    }))
+    vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [], prefixes: ['a/'] } as never)
+    const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
+    await settle()
+
+    expect(launch.bindings.value['/samples']).toEqual([
+      { bucket: 'reads', key: '', version_id: '', source_node_id: 'node-4' },
+      file,
+      { bucket: 'raw', key: '', version_id: '', source_node_id: 'node-3' },
+    ])
+    expect(launch.request.value?.inputs).toEqual({ '/samples/1': file })
+    expect(launch.gone.value).toEqual([])
     scope.stop()
   })
 
@@ -549,6 +693,22 @@ describe('versions on the launch page', () => {
 
     expect(launch.unknownVersion.value).toBe('9')
     expect(vi.mocked(Api.getWorkflowSchema).mock.calls[0][1]).toBe('2')
+    scope.stop()
+  })
+
+  it('plans and starts the version it shows, never the unknown one the address asked for', async () => {
+    vi.useFakeTimers()
+    const scope = effectScope()
+    const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId: ref('wf-1'), version: ref('9'), groupId: ref('g1') }))!
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    expect(launch.version.value).toBe('2')
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(vi.mocked(Api.planWorkflowRun).mock.calls[0][0].version).toBe('2')
+    await launch.submit()
+    expect(vi.mocked(Api.startWorkflowRun).mock.calls[0][0].version).toBe('2')
+    expect(launch.unknownVersion.value).toBe('9')
     scope.stop()
   })
 
