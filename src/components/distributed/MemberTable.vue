@@ -3,7 +3,7 @@
 import Badge from '@/components/ui/Badge.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { MEMBER_TONE, stamp, type DistributedBucket } from '@/lib/distribution'
+import { MEMBER_TONE, stamp, type DistributedBucket, type DistributedMember } from '@/lib/distribution'
 import { toneVariant } from '@/lib/stateBadge'
 
 const props = defineProps<{ bucket: DistributedBucket }>()
@@ -11,11 +11,12 @@ const { nodeById } = useRealmNodes()
 
 const locationOf = (nodeId: string) => nodeById(nodeId)?.location ?? 'Not set'
 
-function roles(nodeId: string) {
+// A node that left and joined again has two members; a range that names its members counts per member.
+function roles(member: DistributedMember) {
   const ranges = props.bucket.ranges
   return {
-    writes: ranges.filter((range) => range.coordinator === nodeId).length,
-    copies: ranges.filter((range) => range.replicas.includes(nodeId)).length,
+    writes: ranges.filter((range) => (range.coordinatorId ? range.coordinatorId === member.memberId : range.coordinator === member.nodeId)).length,
+    copies: ranges.filter((range) => (range.replicaIds ? range.replicaIds.includes(member.memberId ?? '') : range.replicas.includes(member.nodeId))).length,
   }
 }
 </script>
@@ -36,7 +37,7 @@ function roles(nodeId: string) {
         </tr>
       </thead>
       <tbody class="divide-y divide-border">
-        <tr v-for="member in bucket.members" :key="member.nodeId">
+        <tr v-for="(member, index) in bucket.members" :key="member.memberId ?? `${member.nodeId}#${index}`" data-member-row>
           <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.nodeId" /></td>
           <td class="px-3 py-2">{{ locationOf(member.nodeId) }}</td>
           <td class="px-3 py-2">
@@ -48,8 +49,8 @@ function roles(nodeId: string) {
           </td>
           <td class="px-3 py-2">{{ member.strategy }}</td>
           <td class="px-3 py-2">{{ member.coverage }}</td>
-          <td class="px-3 py-2">{{ roles(member.nodeId).writes }} {{ roles(member.nodeId).writes === 1 ? 'range' : 'ranges' }}</td>
-          <td class="px-3 py-2">{{ roles(member.nodeId).copies }} {{ roles(member.nodeId).copies === 1 ? 'range' : 'ranges' }}</td>
+          <td class="px-3 py-2">{{ roles(member).writes }} {{ roles(member).writes === 1 ? 'range' : 'ranges' }}</td>
+          <td class="px-3 py-2">{{ roles(member).copies }} {{ roles(member).copies === 1 ? 'range' : 'ranges' }}</td>
           <td class="px-3 py-2">{{ member.lag ?? 'Not reported' }}</td>
         </tr>
       </tbody>

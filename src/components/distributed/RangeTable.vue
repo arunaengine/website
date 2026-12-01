@@ -1,15 +1,14 @@
 <script setup lang="ts">
-// Key ranges of one bucket stored on several nodes. A long list shows the first rows and a button for the rest.
-import { computed, ref } from 'vue'
+// Key ranges of one bucket stored on several nodes. More than ten ranges get the Data-style pager.
+import { computed, toRef } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
-import Button from '@/components/ui/Button.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
+import { usePagedList } from '@/composables/usePagedList'
 import { isDegraded, stamp, type DistributedRange } from '@/lib/distribution'
 import { formatBytes, formatNumber } from '@/lib/utils'
 
 const props = defineProps<{ ranges: DistributedRange[] }>()
-
-const SHOWN = 8
 
 // A range that was split from another names it. The parent may be gone, so its id stands in.
 function parentBounds(id?: string): string {
@@ -17,8 +16,7 @@ function parentBounds(id?: string): string {
   const parent = props.ranges.find((range) => range.id === id)
   return parent ? `${parent.lower || '(start)'} to ${parent.upper || '(end)'}` : id
 }
-const all = ref(false)
-const rows = computed(() => (all.value ? props.ranges : props.ranges.slice(0, SHOWN)))
+const { page, pageSize, total, shown: rows, paged } = usePagedList(toRef(props, 'ranges'))
 // A node that reports no counts or refresh times gets no columns for them.
 const counted = computed(() => props.ranges.some((range) => range.objects !== undefined))
 const split = computed(() => props.ranges.some((range) => range.lineage))
@@ -45,7 +43,7 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
-          <tr v-for="range in rows" :key="range.id" :class="isDegraded(range) ? 'bg-amber-500/5' : ''">
+          <tr v-for="range in rows" :key="range.id" :class="isDegraded(range) ? 'bg-amber-500/5' : ''" data-range-row>
             <td class="max-w-[10rem] truncate px-3 py-2 font-mono" :title="range.id">{{ range.id }}</td>
             <td class="px-3 py-2 font-mono">{{ range.lower || '(start)' }} to {{ range.upper || '(end)' }}</td>
             <td class="px-3 py-2">
@@ -69,8 +67,6 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
         </tbody>
       </table>
     </div>
-    <Button v-if="ranges.length > SHOWN" variant="ghost" size="sm" @click="all = !all">
-      {{ all ? 'Show fewer ranges' : `Show all ${ranges.length} ranges` }}
-    </Button>
+    <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" />
   </div>
 </template>

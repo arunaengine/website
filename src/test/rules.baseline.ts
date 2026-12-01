@@ -44,7 +44,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/datasets/DatasetObjectResults.vue': 1,
     'src/components/desktop/ActivityCard.vue': 1,
     'src/components/desktop/LinkBucketPicker.vue': 1,
-    'src/components/distributed/RangeTable.vue': 1,
     'src/components/groups/DataPathTree.vue': 1,
     'src/components/groups/GroupAuditTrail.vue': 1,
     'src/components/groups/PermissionPathPicker.vue': 1,

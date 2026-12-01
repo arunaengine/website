@@ -24,7 +24,12 @@ const emit = defineEmits<{
 const chosen = ref('')
 const changes = useSetChanges(computed(() => props.bucket.live))
 
-watch(() => props.open, (open) => open && (chosen.value = ''))
+// Each opening, and another bucket, starts without a choice and without the last failure.
+watch([() => props.open, () => props.bucket.live?.setId ?? props.bucket.name], ([open]) => {
+  if (!open) return
+  chosen.value = ''
+  changes.failure.value = null
+})
 
 const options = computed(() =>
   props.bucket.members.map((member) => ({ member, key: member.memberId ?? member.nodeId, block: leaveBlock(props.bucket, member) })),
