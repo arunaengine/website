@@ -42,11 +42,12 @@ const planned = computed(() => (props.step && notStarted(props.stage) && !['canc
 const runFolder = computed(() => {
   const step = props.step
   if (step?.kind !== 'run' || props.stage.state !== 'succeeded' || !step.output_bucket) return null
-  return { text: `${step.output_bucket}/${step.output_prefix ?? ''}`, to: folderRoute(step.output_bucket, step.output_prefix ?? '', props.run.group_id) }
+  // A run step writes on the node that hosts the start, as its copies do.
+  return { text: `${step.output_bucket}/${step.output_prefix ?? ''}`, to: folderRoute(step.output_bucket, step.output_prefix ?? '', props.run.group_id, props.hostNode) }
 })
 const copied = computed(() => {
   const folder = copyFolder(receipt.value.copied)
-  return folder ? { text: `${folder.bucket}/${folder.prefix}`, to: folderRoute(folder.bucket, folder.prefix, props.run.group_id) } : null
+  return folder ? { text: `${folder.bucket}/${folder.prefix}`, to: folderRoute(folder.bucket, folder.prefix, props.run.group_id, props.hostNode) } : null
 })
 const waits = computed(() => props.stage.state === 'waiting_for_approval')
 const decision = computed(() => stageDecision(props.run, props.stage, props.access, props.features, props.nowMs))

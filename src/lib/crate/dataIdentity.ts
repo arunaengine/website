@@ -164,13 +164,13 @@ export function hasLocalIdentity(
   return exact?.realmId === realmId ? exact.nodeId === nodeId : values.some((value) => Boolean(parseObjectUrl(value)))
 }
 
-/** The data browser opened at a folder; `prefix` may end in a slash. */
-export function folderRoute(bucket: string, prefix: string, groupId?: string | null) {
+/** The data browser opened at a folder; `prefix` may end in a slash, `nodeId` names its holder. */
+export function folderRoute(bucket: string, prefix: string, groupId?: string | null, nodeId?: string | null) {
   const folder = prefix.replace(/^\/+|\/+$/g, '')
   return {
     name: 'bucket',
     params: { bucketId: bucket },
-    query: { ...(folder ? { prefix: folder } : {}), ...(groupId ? { group: groupId } : {}) },
+    query: { ...(folder ? { prefix: folder } : {}), ...(groupId ? { group: groupId } : {}), ...(nodeId ? { node: nodeId } : {}) },
   }
 }
 

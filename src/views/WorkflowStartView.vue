@@ -116,7 +116,7 @@ async function answer(reply: { done: boolean; note: string }) {
 const askTarget = computed(() => {
   const stage = run.value?.stages.find((entry) => entry.name === asking.value?.stage)
   const folder = stage ? copyFolder(stage.receipt.copied) : null
-  return folder && run.value ? { text: `${folder.bucket}/${folder.prefix}`, to: folderRoute(folder.bucket, folder.prefix, run.value.group_id) } : null
+  return folder && run.value ? { text: `${folder.bucket}/${folder.prefix}`, to: folderRoute(folder.bucket, folder.prefix, run.value.group_id, nodeId.value) } : null
 })
 const resolutionWord = (stage: string, done: boolean) => (stepOf({ name: stage }, steps.value)?.kind === 'approval' ? (done ? 'Approved' : 'Rejected') : done ? 'It happened' : 'It did not happen')
 const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
