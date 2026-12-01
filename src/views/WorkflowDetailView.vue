@@ -20,6 +20,8 @@ import { previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
+import { askNodes, useHostNodes } from '@/components/compute/starts/nodes'
+import { listAutomations, type AutomationSpec } from '@/lib/api/automations'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -167,11 +169,47 @@ const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId
 const deleting = ref(false)
 const removing = ref(false)
 const removeError = ref<string | null>(null)
+const hostNodes = useHostNodes()
+const dependencyNote = ref('')
+const checking = ref(false)
+watch([workflowId, sessionEpoch], () => { deleting.value = false })
+watch(deleting, async (open, _, cleanup) => {
+  if (!open || !workflow.value) return
+  const read = new AbortController()
+  cleanup(() => read.abort())
+  const target = workflowId.value
+  const epoch = sessionEpoch.value
+  const groupIds = new Set([workflow.value.group_id, ...groups.groups.value.map((group) => group.group_id)])
+  const references = (spec: AutomationSpec) => spec.stages.some((stage) => stage.kind === 'run' && stage.workflow_id === target)
+    || spec.triggers.some((trigger) => trigger.kind === 'run_finished' && trigger.workflow_id === target)
+    || spec.scope.workflows.some((pin) => pin.workflow_id === target)
+  checking.value = true
+  dependencyNote.value = 'Checking visible automations.'
+  try {
+    const pages = await Promise.all([...groupIds].map((group) => askNodes(hostNodes.value,
+      (client, cursor, signal) => listAutomations({ group_id: group, cursor, limit: 200 }, client, signal),
+      { epoch, signal: read.signal, pages: null })))
+    if (read.signal.aborted) return
+    const names = new Map<string, string>()
+    for (const { items } of pages) for (const { item } of items) {
+      if (item.workflow_id === target || references(item.spec) || (item.pending && references(item.pending.spec))) names.set(item.automation_id, item.name)
+    }
+    dependencyNote.value = [
+      names.size ? `Used by these automations: ${[...names.values()].sort().join(', ')}.` : '',
+      pages.some((page) => page.failed.length) ? 'Some automations could not be checked.' : '',
+    ].filter(Boolean).join(' ')
+  } catch {
+    if (!read.signal.aborted) dependencyNote.value = 'Automations could not be checked.'
+  } finally {
+    if (!read.signal.aborted) checking.value = false
+  }
+})
 function askDelete() {
   removeError.value = null
   deleting.value = true
 }
 async function confirmDelete() {
+  if (!deleting.value || checking.value || removing.value) return
   const epoch = sessionEpoch.value
   const target = workflowId.value
   removing.value = true
@@ -290,9 +328,9 @@ async function confirmDelete() {
     <ConfirmDialog
       :open="deleting"
       title="Delete this workflow?"
-      description="This deletes the workflow and all its versions."
+      :description="['This deletes the workflow and all its versions.', dependencyNote].filter(Boolean).join(' ')"
       confirm-label="Delete"
-      :busy="removing"
+      :busy="removing || checking"
       :error="removeError"
       @update:open="(open: boolean) => (deleting = open)"
       @confirm="confirmDelete"

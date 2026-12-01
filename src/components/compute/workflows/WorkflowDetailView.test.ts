@@ -12,10 +12,10 @@ const Plain = (tag: string) => defineComponent({
 })
 const Empty = defineComponent(() => () => null)
 const Confirm = defineComponent({
-  props: { open: Boolean, error: String, busy: Boolean, confirmLabel: String },
+  props: { open: Boolean, description: String, error: String, busy: Boolean, confirmLabel: String },
   emits: ['confirm', 'update:open'],
   setup: (props, { emit }) => () => props.open
-    ? h('div', { 'data-confirm': '' }, [h('button', { onClick: () => emit('confirm') }, `Confirm ${props.confirmLabel}`), props.error ? h('p', { 'data-confirm-error': '' }, props.error) : null])
+    ? h('div', { 'data-confirm': '' }, [props.description, h('button', { onClick: () => emit('confirm') }, `Confirm ${props.confirmLabel}`), props.error ? h('p', { 'data-confirm-error': '' }, props.error) : null])
     : null,
 })
 
@@ -35,6 +35,7 @@ let check: WorkflowCheck = { ok: true, diagnostics: [] } as unknown as WorkflowC
 let workflow = summary()
 const getWorkflow = vi.fn(async () => workflow)
 const deleteWorkflow = vi.fn(async (id: string, client: unknown) => void [id, client])
+const listAutomations = vi.fn()
 const nodeClientReady = vi.fn(async () => ({ baseUrl: 'https://serving.test/api/v1' }))
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
@@ -62,6 +63,11 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/composables/aruna/state': { nodeClientReady },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch }) },
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
+  '@/lib/api/automations': { listAutomations },
+  '@/components/compute/starts/nodes': {
+    useHostNodes: () => ref([{ nodeId: null }]),
+    askNodes: async (_nodes: unknown, read: () => Promise<{ items: unknown[] }>) => ({ items: (await read()).items.map((item) => ({ item })), failed: [] }),
+  },
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true }) }) },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), canWrite: () => false }) },
@@ -97,6 +103,7 @@ beforeEach(() => {
   workflow = summary()
   check = { ok: true, diagnostics: [] } as unknown as WorkflowCheck
   router.push.mockClear()
+  listAutomations.mockReset().mockResolvedValue({ items: [] })
   deleteWorkflow.mockReset()
   deleteWorkflow.mockImplementation(async () => undefined)
 })
@@ -148,11 +155,29 @@ describe('deleting a workflow', () => {
     mounted.app.unmount()
   })
 
+  it('names dependent automations and reports an unavailable check', async () => {
+    listAutomations.mockResolvedValueOnce({ items: [{ automation_id: 'a', workflow_id: 'wf-1', name: 'Count reads' }] })
+    const mounted = await mountApp(view)
+    await settle()
+    await click(button(mounted.root, 'Delete'))
+    await settle()
+    expect(content(mounted.root)).toContain('Used by these automations: Count reads.')
+    mounted.app.unmount()
+    listAutomations.mockRejectedValueOnce(new Error('offline'))
+    const second = await mountApp(view)
+    await settle()
+    await click(button(second.root, 'Delete'))
+    await settle()
+    expect(content(second.root)).toContain('Automations could not be checked.')
+    second.app.unmount()
+  })
+
   it('deletes after the confirmation and opens the workflow list', async () => {
     const mounted = await mountApp(view)
     await settle()
 
     await click(button(mounted.root, 'Delete'))
+    await settle()
     expect(deleteWorkflow).not.toHaveBeenCalled()
     await click(button(mounted.root, 'Confirm Delete'))
     await settle()
@@ -170,6 +195,7 @@ describe('deleting a workflow', () => {
     await settle()
 
     await click(button(mounted.root, 'Delete'))
+    await settle()
     await click(button(mounted.root, 'Confirm Delete'))
     await settle()
 
