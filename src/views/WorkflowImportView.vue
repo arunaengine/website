@@ -588,11 +588,17 @@ const intoDetails = computed(() => [
             <Button v-if="gitUnknown" variant="outline" size="sm" @click="kind = 'files'">Upload files instead</Button>
             <template v-if="checked">
               <DetailList :items="[{ label: 'Language', value: languageLabel(checked.language) }, ...(checked.entry ? [{ label: 'Entry file', value: checked.entry, mono: true }] : [])]" />
-              <ul v-if="checked.diagnostics.length" class="space-y-1 text-xs">
+              <ul v-if="checked.diagnostics.length && !checked.ok" class="space-y-1 text-xs" data-check-problems>
                 <li v-for="(entry, index) in checked.diagnostics" :key="index" :class="entry.severity === 'error' ? 'text-destructive' : 'text-muted-foreground'">
                   {{ entry.message }}<span v-if="where(entry)" class="text-muted-foreground"> ({{ where(entry) }})</span>
                 </li>
               </ul>
+              <details v-else-if="checked.diagnostics.length" class="text-xs text-muted-foreground" data-check-notes>
+                <summary class="cursor-pointer font-medium">Notes from the check ({{ checked.diagnostics.length }})</summary>
+                <ul class="mt-2 space-y-1">
+                  <li v-for="(entry, index) in checked.diagnostics" :key="index">{{ entry.message }}<span v-if="where(entry)"> ({{ where(entry) }})</span></li>
+                </ul>
+              </details>
               <div v-if="checked.schema" class="space-y-2" data-detected-inputs>
                 <p class="text-xs font-medium text-foreground">Detected inputs</p>
                 <InputSummary :schema="checked.schema" compact />

@@ -217,6 +217,40 @@ describe('importing from a Git repository, which the node fetches', () => {
     expect(detected).toContain('1 optional parameter')
   })
 
+  it('folds the notes of a passing check into a closed, muted list', async () => {
+    const diagnostics = [{ severity: 'error', message: 'the input input is required, but has no value' }, { severity: 'error', message: 'the input outdir is required, but has no value', file: 'nextflow.config', line: 3 }]
+    validateWorkflow.mockResolvedValueOnce({ check: { ok: true, diagnostics }, graph: { nodes: [], edges: [], complete: true } } as never)
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await language(root, 'nextflow')
+    await click(button(root, 'Check'))
+    await flush()
+    expect(text(root)).toContain('Ready to import')
+    const notes = element(root, (node) => node.props['data-check-notes'] !== undefined)
+    expect(notes.tag).toBe('details')
+    expect(notes.props.open).toBeFalsy()
+    expect(text(element(notes, (node) => node.tag === 'summary'))).toBe('Notes from the check (2)')
+    expect(text(notes)).toContain('the input outdir is required, but has no value')
+    expect(text(notes)).toContain('(nextflow.config, line 3)')
+    expect(nodes(root).some((node) => String(node.props.class ?? '').includes('text-destructive'))).toBe(false)
+    expect(nodes(root).some((node) => node.props['data-check-problems'] !== undefined)).toBe(false)
+  })
+
+  it('shows the errors of a failing check at once', async () => {
+    validateWorkflow.mockResolvedValueOnce({ check: { ok: false, diagnostics: [{ severity: 'error', message: 'main.nf has no workflow block' }] }, graph: null } as never)
+    const { root } = await mountApp(View)
+    await chooseGithub(root)
+    await language(root, 'nextflow')
+    await click(button(root, 'Check'))
+    await flush()
+    expect(text(root)).toContain('Cannot be imported')
+    const problems = element(root, (node) => node.props['data-check-problems'] !== undefined)
+    const entry = element(problems, (node) => node.tag === 'li')
+    expect(text(entry)).toContain('main.nf has no workflow block')
+    expect(String(entry.props.class)).toContain('text-destructive')
+    expect(nodes(root).some((node) => node.props['data-check-notes'] !== undefined)).toBe(false)
+  })
+
   it('runs a check asked while the releases are read once they are in, for the release then chosen', async () => {
     const { root } = await mountApp(View)
     await click(button(root, 'Pick demo'))
