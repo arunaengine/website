@@ -35,7 +35,7 @@ const DEMO: Schema = {
       properties: {
         input: { type: 'string', format: 'file-path', schema: 'assets/schema_input.json', help_text: 'One row per sample.' },
         outdir: { type: 'string', format: 'directory-path' },
-        email: { type: 'string' },
+        email: { type: 'string', enum: ['always', 'never'] },
       },
     },
     reference_genome_options: {
@@ -72,6 +72,7 @@ describe('the launch form of an nf-core pipeline', () => {
     const sections = nodes(root).filter((node) => node.tag === 'details' && node.props['data-section'])
     expect(sections.map((node) => node.props['data-section'])).toEqual(['Input/output options', 'Reference genome options'])
     expect(sections.map((node) => Boolean(node.props.open))).toEqual([true, false])
+    expect(nodes(sections[0]!).find((node) => node.tag === 'select')?.props.id).toBe('field-/email')
     expect(content(sections[0]!)).toContain('1 setting')
     expect(content(sections[0]!)).toContain('Where the data comes from and goes.')
     expect(content(sections[1]!)).toContain('Igenomes ignore')

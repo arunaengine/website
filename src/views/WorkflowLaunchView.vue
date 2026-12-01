@@ -87,6 +87,8 @@ const stillNeeded = computed(() => needed.value.filter((entry) => !entry.ready).
 function showField(pointer: string) {
   if (typeof document === 'undefined') return
   const row = [...document.querySelectorAll<HTMLElement>('[data-pointer]')].find((node) => node.dataset.pointer === pointer)
+  const section = row?.closest('details')
+  if (section) section.open = true
   row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   document.getElementById(`field-${pointer}`)?.focus({ preventScroll: true })
 }
@@ -162,7 +164,7 @@ function useSheet(written: PinnedInput, files: PinnedInput[]) {
   if (sheet.value) launch.bindSheet(sheet.value.pointer, written, files)
   sheet.value = null
 }
-const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || launch.missing.value.length > 0 || (!runTarget.local.value && realmOffline.value))
+const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || launch.missing.value.length > 0 || Boolean(launch.outputProblem.value) || (!runTarget.local.value && realmOffline.value))
 
 async function run() {
   const started = await launch.submit()
@@ -292,6 +294,7 @@ async function run() {
           </section>
           <section class="surface p-5">
             <SectionHeading title="Results" :icon="FolderOutput" />
+            <Notice v-if="launch.outputProblem.value" tone="error">{{ launch.outputProblem.value }}</Notice>
             <OutputTargetCard
               :target="launch.output.value"
               :crate="launch.crate.value"

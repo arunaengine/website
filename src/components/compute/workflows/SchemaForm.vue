@@ -192,13 +192,18 @@ function addItem(field: FormField) {
             <Button variant="outline" size="sm" @click="addItem(row.field)"><Plus class="size-3.5" /> Add item</Button>
           </div>
           <div v-else class="flex items-start gap-2">
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1" :ref="(el) => {
+              if (row.field.kind !== 'choice' || !(typeof HTMLElement !== 'undefined' && el instanceof HTMLElement)) return
+              const trigger = el.querySelector('button[role=combobox]')
+              if (trigger) trigger.id = `field-${row.field.pointer}`
+            }">
               <label v-if="row.field.kind === 'boolean'" class="flex items-center gap-2 pt-1.5 text-sm">
                 <Switch :id="`field-${row.field.pointer}`" :checked="valueOf(row.field) === true" :aria-label="row.field.title" @update:checked="(on: boolean) => emit('set', row.field.pointer, on)" />
                 {{ valueOf(row.field) === true ? 'On' : valueOf(row.field) === false ? 'Off' : 'Not set' }}
               </label>
               <Select
                 v-else-if="row.field.kind === 'choice'"
+                :id="`field-${row.field.pointer}`"
                 :model-value="choiceIndex(row.field)"
                 :options="choiceOptions(row.field)"
                 :aria-label="row.field.title"

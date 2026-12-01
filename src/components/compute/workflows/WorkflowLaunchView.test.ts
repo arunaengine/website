@@ -109,6 +109,30 @@ describe('starting a workflow run', () => {
     scope.stop()
   })
 
+  it('routes a folder plan and start together and blocks results on a different node', async () => {
+    vi.useFakeTimers()
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [{ bucket: 'reads', key: 'raw #1/', version_id: '', source_node_id: 'node-2' }], false)
+    await settle()
+    expect(launch.request.value?.inputs).toEqual({})
+    expect(launch.request.value?.values.reads).toBe('aruna://reads/raw%20%231/')
+    expect(launch.output.value.nodeId).toBe('node-2')
+    launch.pinnedNode.value = 'node-3'
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(Api.planWorkflowRun).not.toHaveBeenCalled()
+    await expect(launch.submit()).resolves.toBeNull()
+    expect(launch.submitError.value).toBe(launch.outputProblem.value)
+    launch.chooseOutput({ nodeId: 'node-3', bucket: 'results', prefix: '' })
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    const [body, client] = vi.mocked(Api.planWorkflowRun).mock.calls[0]
+    expect(body.values.reads).toBe('aruna://node-2@reads/raw%20%231/')
+    expect(client.baseUrl).toContain('node-3')
+    await launch.submit()
+    expect(Api.startWorkflowRun).toHaveBeenCalledWith(body, expect.any(String), client)
+    scope.stop()
+  })
+
   it('sends the same Idempotency-Key again for the same request, and a new one once it changes', async () => {
     const { launch, scope } = mountLaunch()
     await settle()

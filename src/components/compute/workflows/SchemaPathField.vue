@@ -62,7 +62,7 @@ function add(pick: RemotePick) {
   const node = bucket.value.nodeId || localNodeId.value || null
   const files = kind.value === 'directory' ? [] : pick.files.map((file) => ({ bucket: bucket.value!.bucket, key: file.key, version_id: file.versionId, source_node_id: node }))
   // A folder has no version of its own; the run reads it as it is when the run starts.
-  const dirs = folders.value ? pick.folders.map((folder) => ({ bucket: bucket.value!.bucket, key: folder.prefix, version_id: '', source_node_id: node })) : []
+  const dirs = folders.value ? pick.folders.map((folder) => ({ bucket: bucket.value!.bucket, key: folder.prefix && folder.prefix.replace(/\/?$/, '/'), version_id: '', source_node_id: node })) : []
   const picked = [...files, ...dirs]
   if (!props.typed && props.field.kind === 'sample-sheet' && files.length && files.every((file) => isFastq(file.key))) {
     emit('sheet', files)

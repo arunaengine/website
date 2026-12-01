@@ -140,7 +140,7 @@ function newKey(): string {
 }
 
 export function useWorkflowLaunch(options: LaunchOptions) {
-  const { sessionEpoch } = useAruna()
+  const { sessionEpoch, nodeInfo } = useAruna()
   const runTarget = useRunTarget()
 
   const workflow = shallowRef<WorkflowSummary | null>(null)
@@ -468,20 +468,35 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     output.value = next
   }
 
-  /** The node plans and starts go to: the holder of the first input, never another one. */
-  const routeNode = computed<string | null>(() => primaryInput.value?.source_node_id ?? (output.value.bucket ? output.value.nodeId : null) ?? null)
+  const routeNode = computed<string | null>(() => (runTarget.local.value ? '' : pinnedNode.value) || (primaryInput.value?.source_node_id ?? output.value.nodeId ?? null))
+  const outputProblem = computed(() => {
+    const holder = output.value.nodeId ?? nodeInfo?.value?.node.peer_id ?? null
+    return !runTarget.local.value && output.value.bucket && routeNode.value && holder !== routeNode.value
+      ? 'Choose a results bucket on the node where the workflow will run.'
+      : null
+  })
 
   const request = computed<WorkflowRunRequest | null>(() => {
     if (!workflow.value || !version.value) return null
+    let runValues = values.value
+    const inputs = { ...bindings.value }
+    for (const [pointer, pick] of Object.entries(bindings.value)) {
+      if (Array.isArray(pick) || pick.version_id || !(pick.key === '' || pick.key.endsWith('/'))) continue
+      delete inputs[pointer]
+      const holder = pick.source_node_id ?? nodeInfo?.value?.node.peer_id
+      const remote = holder && (runTarget.local.value || holder !== routeNode.value)
+      const key = pick.key.split('/').map(encodeURIComponent).join('/')
+      runValues = setValue(runValues, pointer, `aruna://${remote ? holder + '@' : ''}${pick.bucket}/${key}`) as Record<string, unknown>
+    }
     const body: WorkflowRunRequest = {
       group_id: options.groupId.value || workflow.value.group_id,
       workflow_id: workflow.value.workflow_id,
       version: version.value,
-      values: values.value,
-      inputs: bindings.value,
+      values: runValues,
+      inputs,
       provenance: { crate: crate.value },
     }
-    if (pinnedNode.value) body.placement = { node_id: pinnedNode.value }
+    if (!runTarget.local.value && pinnedNode.value) body.placement = { node_id: pinnedNode.value }
     if (output.value.bucket) {
       body.output = { bucket: output.value.bucket, prefix: folderOf(output.value.prefix) || undefined, node_id: output.value.nodeId }
       if (dataset.value.enabled) {
@@ -548,7 +563,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   }
 
   // A plan waits for a pause in typing, and only for a form that has every required value.
-  watch([() => JSON.stringify(request.value), () => missing.value.length, runTarget.local], ([text]) => {
+  watch([() => JSON.stringify(request.value), () => missing.value.length, runTarget.local, routeNode, outputProblem], ([text]) => {
     clearTimeout(planTimer)
     planController?.abort()
     const id = ++planGeneration
@@ -556,7 +571,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       planState.value = 'idle'
       return
     }
-    if (missing.value.length) {
+    if (missing.value.length || outputProblem.value) {
       plan.value = null
       planState.value = 'incomplete'
       return
@@ -580,17 +595,17 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       submitError.value = 'Fill in the required values first.'
       return null
     }
-    if (datasetProblem.value) {
-      submitError.value = datasetProblem.value
-      return null
-    }
     const listed = new Set(Object.values(body.inputs ?? {}).flat().map((pin) => `s3://${pin.bucket}/${pin.key}`))
     if (gone.value.some((address) => listed.has(address))) {
       submitError.value = 'Remove the inputs that are no longer found first.'
       return null
     }
+    if (outputProblem.value || datasetProblem.value) {
+      submitError.value = outputProblem.value ?? datasetProblem.value
+      return null
+    }
     const local = runTarget.local.value
-    if (local && Object.values(body.inputs ?? {}).flat().some((pin) => !pin.source_node_id || !pin.version_id)) {
+    if (local && Object.values(bindings.value).flat().some((pin) => !pin.source_node_id || !pin.version_id)) {
       submitError.value = 'Realm data needs an exact version for a run on this computer.'
       return null
     }
@@ -666,6 +681,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     crate,
     dataset,
     datasetProblem,
+    outputProblem,
     pinnedNode,
     request,
     missing,
