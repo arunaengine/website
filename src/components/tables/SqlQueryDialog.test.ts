@@ -35,6 +35,7 @@ const query = {
   canceled: ref(false),
   elapsedMs: ref<number | null>(null),
   run: vi.fn(),
+  download: vi.fn(),
   submit: vi.fn(),
   cancel: vi.fn(),
   reset: vi.fn(),
@@ -42,6 +43,7 @@ const query = {
 const epoch = ref(1)
 const runs = ref<'on' | 'off' | 'unknown'>('on')
 const groupWrite = ref(true)
+const saveBlob = vi.fn()
 const confirm = vi.fn(async (_name: string): Promise<string | null> => null)
 const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -54,6 +56,10 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
   '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('header')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
@@ -64,6 +70,7 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/components/ui/Textarea.vue': moduleDefault(InputStub),
   '@/components/tables/ResultGrid.vue': moduleDefault(defineComponent({ props: { rows: Array }, setup: (props) => () => h('table', `${props.rows?.length} result rows`) })),
   '@/composables/useSqlQuery': { useSqlQuery: () => query },
+  '@/composables/useKeyedRead': { saveBlob },
   '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: ref(['results']), error: ref(null), confirm }) },
   '@/composables/aruna/state': { sessionEpoch: epoch },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureInEffect: () => runs.value },
@@ -85,7 +92,7 @@ async function mount(seed: SqlSources.SqlSeed) {
 
 describe('SQL dialog', () => {
   beforeEach(() => {
-    for (const fn of [query.run, query.submit, query.cancel, query.reset]) fn.mockClear()
+    for (const fn of [query.run, query.download, query.submit, query.cancel, query.reset, saveBlob]) fn.mockClear()
     query.rows.value = null
   })
 
@@ -105,6 +112,21 @@ describe('SQL dialog', () => {
     await flush()
     const names = nodes(root).filter((node) => node.tag === 'select').map((node) => node.props['aria-label'])
     expect(names).toEqual(['Source of table 1', 'Format of table 1', 'Answer', 'Into bucket', 'Result format'])
+    expect(content(field('Format of table 1'))).toBe('parquet|csv|tsv|json_lines|arrow_ipc|xlsx')
+    expect(content(field('Result format'))).toBe('parquet|csv|tsv|xlsx|arrow_ipc')
+  })
+
+  it('saves the whole answer in the format picked from Download', async () => {
+    const file = { blob: new Blob(['x']), filename: 'result.xlsx' }
+    query.download.mockResolvedValueOnce(file)
+    const { root } = await mount({ alias: 't1', source: { key: 'a.parquet' } })
+    const item = (label: string) => nodes(root).find((node) => node.tag === 'button' && content(node).trim() === label) as HostNode
+    expect(['CSV (.csv)', 'TSV (.tsv)', 'Excel (.xlsx)', 'Parquet (.parquet)'].every((label) => item(label))).toBe(true)
+
+    await click(item('Excel (.xlsx)'))
+
+    expect(query.download).toHaveBeenCalledWith({ sql: 'SELECT * FROM t1 LIMIT 100', tables: { t1: { key: 'a.parquet' } } }, 'xlsx')
+    expect(saveBlob).toHaveBeenCalledWith(file.blob, 'result.xlsx')
   })
 
   it('offers a job for a Parquet file but not for a CSV file', async () => {

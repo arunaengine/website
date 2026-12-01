@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ sessionEpoch: { value: 1 }, nodeClientReady: vi.fn() }))
 const api = vi.hoisted(() => ({
   runSql: vi.fn(),
+  runSqlDownload: vi.fn(),
   submitSqlJob: vi.fn(),
   isStored: (answer: { query_id?: unknown }) => typeof answer.query_id === 'string',
 }))
@@ -177,6 +178,34 @@ describe('inline SQL', () => {
     expect(query.stored.value).toBeNull()
     await query.run(request)
     expect(query.error.value).toBe('Every query worker of the node is busy, or none runs.')
+    scope.stop()
+  })
+
+  it('downloads the whole answer as a file and words one too large for it', async () => {
+    const file = { blob: new Blob(['n\n3\n']), filename: 'result.csv' }
+    api.runSqlDownload.mockReset().mockResolvedValueOnce(file).mockRejectedValueOnce(new ApiError(413, 'too large'))
+    const { query, scope } = start()
+
+    expect(await query.download(request, 'csv')).toBe(file)
+    expect(api.runSqlDownload).toHaveBeenCalledWith('lake', { ...request, format: 'csv' }, clientOf('node-2'), expect.any(AbortSignal))
+    expect(query.running.value).toBe(false)
+
+    expect(await query.download(request, 'xlsx')).toBeNull()
+    expect(query.error.value).toBe('The answer is larger than the inline limit. Query it with the result stored as a file instead.')
+    scope.stop()
+  })
+
+  it('hands back no file once the bucket changes while it is on its way', async () => {
+    const answer = deferred<unknown>()
+    api.runSqlDownload.mockReset().mockReturnValueOnce(answer.promise)
+    const { query, scope, bucket } = start()
+
+    const pending = query.download(request, 'parquet')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    bucket.value = 'other'
+    answer.resolve({ blob: new Blob([]), filename: 'result.parquet' })
+
+    expect(await pending).toBeNull()
     scope.stop()
   })
 

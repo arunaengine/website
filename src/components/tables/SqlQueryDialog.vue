@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // One read-only SQL statement over a bucket, run by the bucket's node with Apache DataFusion.
 // Each table name stands for an Iceberg table of a table bucket, one file, or every file below
-// a folder. The answer shows inline, is stored as one file, or is written by a compute job.
+// a folder. The answer shows inline, downloads as a file, is stored as one file in a bucket, or
+// is written by a compute job.
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -11,6 +12,10 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -22,15 +27,16 @@ import Textarea from '@/components/ui/Textarea.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
 import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { sessionEpoch } from '@/composables/aruna/state'
+import { saveBlob } from '@/composables/useKeyedRead'
 import { useS3 } from '@/composables/useS3'
 import { useSqlQuery } from '@/composables/useSqlQuery'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
 import type { TableRef } from '@/composables/useTableExplorer'
-import type { StoredFormat, TableSource } from '@/lib/api/tables'
+import type { InlineFormat, StoredFormat, TableSource } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
-import { aliasProblem, entryOf, jobReadable, located, pinNote, sourceOf, type SourceEntry, type SqlSeed } from '@/lib/sqlSources'
+import { SOURCE_FORMATS, aliasProblem, entryOf, jobReadable, located, pinNote, sourceOf, type SourceEntry, type SqlSeed } from '@/lib/sqlSources'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { X } from '@lucide/vue'
+import { ChevronDown, X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -51,8 +57,13 @@ const KINDS = computed(() => [
   { value: 'key', label: 'One file' },
   { value: 'prefix', label: 'Files below a folder' },
 ])
-const FORMATS = (['parquet', 'csv', 'tsv', 'json_lines', 'arrow_ipc'] as const).map((value) => ({ value, label: { parquet: 'Parquet', csv: 'CSV', tsv: 'TSV', json_lines: 'JSON Lines', arrow_ipc: 'Arrow IPC' }[value] }))
-const STORED = [{ value: 'parquet', label: 'Parquet' }, { value: 'csv', label: 'CSV' }, { value: 'arrow_ipc', label: 'Arrow IPC' }]
+const STORED = [{ value: 'parquet', label: 'Parquet' }, { value: 'csv', label: 'CSV' }, { value: 'tsv', label: 'TSV' }, { value: 'xlsx', label: 'Excel (.xlsx)' }, { value: 'arrow_ipc', label: 'Arrow IPC' }]
+const DOWNLOADS: { format: Exclude<InlineFormat, 'json'>; label: string }[] = [
+  { format: 'csv', label: 'CSV (.csv)' },
+  { format: 'tsv', label: 'TSV (.tsv)' },
+  { format: 'xlsx', label: 'Excel (.xlsx)' },
+  { format: 'parquet', label: 'Parquet (.parquet)' },
+]
 
 const query = useSqlQuery(toRef(props, 'bucket'), toRef(props, 'nodeId'))
 const entries = ref<SourceEntry[]>([])
@@ -127,6 +138,15 @@ async function run() {
   void query.run({ sql: sql.value, tables: sources.value, ...output })
 }
 
+// The whole answer as a file to save, for the dialog lifetime and account that asked for it.
+async function downloadAs(format: Exclude<InlineFormat, 'json'>) {
+  if (!ready.value || mode.value !== 'inline') return
+  const [ticket, epoch] = [lifetime, sessionEpoch.value]
+  sentKey.value = null
+  const file = await query.download({ sql: sql.value, tables: sources.value }, format)
+  if (file && ticket === lifetime && epoch === sessionEpoch.value) saveBlob(file.blob, file.filename)
+}
+
 // Another bucket, node or group closes the dialog, so no statement goes to a bucket left behind.
 watch(() => [props.bucket, props.nodeId, props.groupId, sessionEpoch.value], () => {
   lifetime++
@@ -181,7 +201,7 @@ const storedItems = computed(() => {
           <div class="flex min-w-0 gap-2">
             <SearchableSelect v-if="entry.kind === 'table' && tableOptions.length" v-model="entry.value" :options="tableOptions" placeholder="Pick a table" :aria-label="`Iceberg table ${index + 1}`" class="min-w-0 flex-1" />
             <Input v-else v-model="entry.value" class="min-w-0 flex-1 font-mono text-xs" :placeholder="entry.kind === 'table' ? 'namespace.table' : entry.kind === 'key' ? 'runs/samples.parquet' : 'runs/2026/'" :aria-label="`Location of table ${index + 1}`" />
-            <Select v-if="entry.kind === 'prefix'" v-model="entry.format" :options="FORMATS" :aria-label="`Format of table ${index + 1}`" class="w-32 shrink-0" />
+            <Select v-if="entry.kind === 'prefix'" v-model="entry.format" :options="SOURCE_FORMATS" :aria-label="`Format of table ${index + 1}`" class="w-32 shrink-0" />
           </div>
           <IconButton v-if="entries.length > 1" :label="`Remove ${entry.alias}`" @click="entries.splice(index, 1)"><X class="h-4 w-4" /></IconButton>
           <p v-if="pinNote(entry)" class="text-xs text-muted-foreground sm:col-start-3">Reads <span class="font-mono">{{ pinNote(entry) }}</span></p>
@@ -220,6 +240,14 @@ const storedItems = computed(() => {
         </template>
         <div class="ml-auto flex gap-2">
           <Button v-if="query.running.value && mode !== 'job'" variant="outline" @click="query.cancel()">Cancel</Button>
+          <DropdownMenu v-if="mode === 'inline'">
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" :disabled="!ready">Download<ChevronDown class="h-3.5 w-3.5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem v-for="choice in DOWNLOADS" :key="choice.format" @click="downloadAs(choice.format)">{{ choice.label }}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button :disabled="!ready || confirming" @click="run">
             {{ query.running.value || confirming ? (mode === 'job' ? 'Submitting…' : 'Running…') : mode === 'job' ? 'Submit job' : 'Run' }}
           </Button>
