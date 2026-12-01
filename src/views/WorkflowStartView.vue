@@ -19,7 +19,7 @@ import StepDialog, { type StepAsk } from '@/components/compute/starts/StepDialog
 import { useStartAccess } from '@/components/compute/starts/access'
 import { useKeptEvents } from '@/components/compute/starts/kept'
 import { useStartNames } from '@/components/compute/starts/names'
-import { useStartRun } from '@/components/compute/starts/run'
+import { useStartRun, type RunChange } from '@/components/compute/starts/run'
 import { givenValues, useValueSchemas } from '@/components/compute/starts/values'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
 import { useAruna } from '@/composables/useAruna'
@@ -86,12 +86,18 @@ watch(automation, (found) => void want([], (found?.spec.stages ?? []).map((stage
 // One answer line above the page: what a change did, or why it did not.
 const said = ref<{ ok: boolean; text: string } | null>(null)
 const cancelOpen = ref(false)
+// An answer about the run shown before the route moved on is dropped.
+async function changeShown(what: RunChange) {
+  const asked = runId.value
+  const result = await start.change(what)
+  return asked === runId.value ? result : null
+}
 async function cancel() {
-  said.value = await start.change({ kind: 'cancel' })
+  said.value = await changeShown({ kind: 'cancel' })
   cancelOpen.value = false
 }
 async function resume() {
-  said.value = await start.change({ kind: 'resume' })
+  said.value = await changeShown({ kind: 'resume' })
 }
 
 const asking = ref<{ ask: StepAsk; stage: string } | null>(null)
@@ -104,8 +110,9 @@ async function answer(reply: { done: boolean; note: string }) {
   const open = asking.value
   if (!open) return
   const result = open.ask === 'resolve'
-    ? await start.change({ kind: 'resolve', stage: open.stage, done: reply.done, note: reply.note })
-    : await start.change({ kind: 'decide', stage: open.stage, approve: open.ask === 'approve', note: reply.note })
+    ? await changeShown({ kind: 'resolve', stage: open.stage, done: reply.done, note: reply.note })
+    : await changeShown({ kind: 'decide', stage: open.stage, approve: open.ask === 'approve', note: reply.note })
+  if (!result) return
   if (!result.ok) {
     askError.value = result.text
     return
@@ -113,6 +120,13 @@ async function answer(reply: { done: boolean; note: string }) {
   asking.value = null
   said.value = result
 }
+// A notification can open another run in this same view; what was said or asked about the last one goes.
+watch(runId, () => {
+  said.value = null
+  askError.value = null
+  asking.value = null
+  cancelOpen.value = false
+})
 const askTarget = computed(() => {
   const stage = run.value?.stages.find((entry) => entry.name === asking.value?.stage)
   const folder = stage ? copyFolder(stage.receipt.copied) : null
