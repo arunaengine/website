@@ -11,6 +11,8 @@ export interface ObjectTarget {
   name?: string
   size?: number
   nodeId?: string | null
+  /** The group that holds the bucket; looked up by the bucket name when absent. */
+  groupId?: string | null
 }
 
 type ObjectOpener = (target: ObjectTarget) => void
