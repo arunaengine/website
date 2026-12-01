@@ -130,7 +130,7 @@ const bucketOptions = computed(() => {
 })
 const bucketValue = computed(() => {
   if (!bucket.value) return ''
-  const node = typeof props.settings.node === 'string' ? props.settings.node : null
+  const node = typeof props.settings.node === 'string' ? props.settings.node : bucketNode.value
   return node ? `${node}|${bucket.value}` : ''
 })
 // A source typed into the expression ends the choice of a bucket.
@@ -142,7 +142,7 @@ function pickBucket(value: string) {
   const hit = groupBuckets.value.find((entry) => bucketKey(entry) === value)
   if (!model.value || !hit) return
   choosingBucket.value = false
-  if (hit.bucket === bucket.value) return store(text.value, model.value.from, hit.node_id)
+  if (hit.bucket === bucket.value) return apply(model.value, hit.node_id)
   apply(reseated(moved(`${hit.bucket}/`), knownFields(`${hit.bucket}/`)), hit.node_id)
 }
 

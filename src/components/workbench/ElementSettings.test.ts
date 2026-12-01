@@ -15,6 +15,7 @@ const more = ref(false)
 const loadMore = vi.fn()
 const asked: string[] = []
 const listBucketObjects = vi.fn()
+const findBucket = vi.fn(async () => 'n2')
 
 const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
@@ -54,7 +55,7 @@ const Settings = compileClientComponent(new URL('./ElementSettings.vue', import.
   },
   './expression': Expression,
   './edits': Edits,
-  './sources': { ...Sources, findBucket: async () => 'n2' },
+  './sources': { ...Sources, findBucket },
   './elements/ConditionRows.vue': moduleDefault(Empty),
   './kinds': Kinds,
 })
@@ -106,6 +107,19 @@ describe('the source of an element', () => {
     await flush()
     expect(changes.at(-1)).toMatchObject({ node: 'n3' })
     expect(String(changes.at(-1)!.expr)).toContain('raw/')
+    app.unmount()
+  })
+
+  it('preserves the typed folder when the user chooses between matching bucket names', async () => {
+    findBucket.mockRejectedValueOnce(new Error('Choose a node'))
+    const { root, changes, app } = await open("select * from 'raw/data/'")
+    expect(labelled(root, 'Bucket')!.props['model-value']).toBe('')
+    expect(listBucketObjects).not.toHaveBeenCalled()
+    ;(labelled(root, 'Bucket')!.props['onUpdate:modelValue'] as (value: string) => void)('n3|raw')
+    await flush()
+    expect(changes.at(-1)?.node).toBe('n3')
+    expect(String(changes.at(-1)?.expr)).toContain('raw/data/')
+    expect(listBucketObjects.mock.calls.at(-1)?.[2]).toBe('n3')
     app.unmount()
   })
 
