@@ -18,6 +18,7 @@ import {
   POLICY_VARIABLES,
   emptyPolicy,
   policyProblems,
+  reapplyEdits,
   type Policy,
 } from '@/lib/policies'
 
@@ -63,7 +64,8 @@ function rowKey(policy: Policy): string {
 }
 
 let loadSeq = 0
-async function load() {
+// True when this read's answer is the one in place.
+async function load(): Promise<boolean> {
   const seq = ++loadSeq
   loading.value = true
   loadError.value = null
@@ -76,16 +78,18 @@ async function load() {
       props.scope === 'group' && props.groupId
         ? await getGroupPolicies(props.groupId)
         : await getRealmPolicies()
-    if (seq !== loadSeq) return
+    if (seq !== loadSeq) return false
     stored.value = response.policies
     draft.value = response.policies.map((policy) => ({ ...policy }))
     setHash.value = response.set_hash
     openIds.value = []
+    return true
   } catch (err) {
-    if (seq !== loadSeq) return
+    if (seq !== loadSeq) return false
     if (isPoliciesUnsupported(err)) unsupported.value = true
     else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) hidden.value = true
     else loadError.value = apiErrorMessage(err)
+    return false
   } finally {
     if (seq === loadSeq) loading.value = false
   }
@@ -121,20 +125,36 @@ function revert() {
   staleWrite.value = false
 }
 
+// After a stale write: reads the newer set and keeps this draft's edits on top of it.
+async function reloadKeepingEdits() {
+  const base = stored.value
+  const edits = draft.value
+  const open = openIds.value
+  if (!(await load())) return
+  draft.value = reapplyEdits(stored.value, base, edits)
+  openIds.value = open
+}
+
+// An answer that lands after another scope, group or read took over is dropped.
 async function save() {
+  const seq = loadSeq
+  const { scope, groupId } = props
+  const current = () => seq === loadSeq && scope === props.scope && groupId === props.groupId
   saveError.value = null
   staleWrite.value = false
   try {
     const response =
-      props.scope === 'group' && props.groupId
-        ? await setGroupPolicies(props.groupId, draft.value, setHash.value)
+      scope === 'group' && groupId
+        ? await setGroupPolicies(groupId, draft.value, setHash.value)
         : await setRealmPolicies(draft.value, setHash.value)
+    if (!current()) return
     stored.value = response.policies
     draft.value = response.policies.map((policy) => ({ ...policy }))
     setHash.value = response.set_hash
   } catch (err) {
-    // A 409 means the stored set moved under us; the draft is kept so the
-    // author can re-apply it after reloading rather than losing the edit.
+    if (!current()) return
+    // A 409 means the stored set moved under us; Reload reads the newer set and
+    // keeps the draft's edits on top of it.
     if (isStaleWrite(err)) staleWrite.value = true
     else saveError.value = apiErrorMessage(err)
   }
@@ -200,9 +220,9 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 
       <Notice v-if="staleWrite" tone="warning" title="Someone else changed this policy set." class="text-sm">
         <p class="mt-1">
-          Your edits are still here. Reload to pull their version, then re-apply what you need.
+          Your edits are still here. Reload reads their version and keeps your edits on top of it.
         </p>
-        <Button variant="outline" size="sm" class="mt-2" @click="load">Reload</Button>
+        <Button variant="outline" size="sm" class="mt-2" @click="reloadKeepingEdits">Reload</Button>
       </Notice>
 
       <p v-if="saveError" class="text-sm text-destructive">{{ saveError }}</p>

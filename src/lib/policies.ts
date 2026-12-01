@@ -133,6 +133,27 @@ export interface DryRunResponse {
   trace: TraceEntry[]
 }
 
+/**
+ * The local edits of `draft`, made on `base`, applied again on a newer stored set: removed
+ * policies stay removed, edited ones replace theirs, and new ones are added at the end. An
+ * edited policy the newer set no longer holds comes back as a new one.
+ */
+export function reapplyEdits(remote: Policy[], base: Policy[], draft: Policy[]): Policy[] {
+  const same = (a: Policy, b: Policy) => JSON.stringify(a) === JSON.stringify(b)
+  const removed = new Set(base.filter((policy) => !draft.some((entry) => entry.policy_id === policy.policy_id)).map((policy) => policy.policy_id))
+  const edited = draft.filter((policy) => {
+    const before = base.find((entry) => entry.policy_id === policy.policy_id)
+    return policy.policy_id && before && !same(before, policy)
+  })
+  const kept = remote
+    .filter((policy) => !removed.has(policy.policy_id))
+    .map((policy) => edited.find((entry) => entry.policy_id === policy.policy_id) ?? { ...policy })
+  const orphaned = edited
+    .filter((policy) => !remote.some((entry) => entry.policy_id === policy.policy_id))
+    .map(({ policy_id: _gone, ...policy }) => policy)
+  return [...kept, ...orphaned, ...draft.filter((policy) => !policy.policy_id)]
+}
+
 export function emptyPolicy(): Policy {
   return { name: '', kind: 'deny', when: '', expression: '', enabled: true }
 }

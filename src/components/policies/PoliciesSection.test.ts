@@ -103,17 +103,58 @@ describe('the request policies of a scope', () => {
     app.unmount()
   })
 
-  it('keeps the edits after someone else saved first and reads their set on Reload', async () => {
-    setRealmPolicies.mockRejectedValue(new ApiError(409, 'stale'))
+  it('keeps the edits after someone else saved first and applies them on their set on Reload', async () => {
+    setRealmPolicies.mockRejectedValueOnce(new ApiError(409, 'stale'))
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
     await click(button(root, 'Remove no-public'))
     await click(button(root, 'Save policies'))
     expect(content(root)).toContain('Someone else changed this policy set.')
     expect(rows(root)).toEqual([])
-    getRealmPolicies.mockResolvedValue({ policies: [STORED, { ...STORED, policy_id: 'p3', name: 'theirs' }], set_hash: 'h3' })
+    const theirs = { ...STORED, policy_id: 'p3', name: 'theirs' }
+    getRealmPolicies.mockResolvedValue({ policies: [STORED, theirs], set_hash: 'h3' })
     const reloads = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Reload')
     await click(reloads.at(-1)!)
-    expect(rows(root)).toEqual(['no-public', 'theirs'])
+    expect(rows(root)).toEqual(['theirs'])
+    expect(content(root)).not.toContain('Someone else changed this policy set.')
+    setRealmPolicies.mockResolvedValueOnce({ policies: [theirs], set_hash: 'h4' })
+    await click(button(root, 'Save policies'))
+    expect(setRealmPolicies).toHaveBeenLastCalledWith([theirs], 'h3')
+    app.unmount()
+  })
+
+  it('keeps an edited policy and a new one on top of the newer set', async () => {
+    setRealmPolicies.mockRejectedValueOnce(new ApiError(409, 'stale'))
+    const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
+    await click(button(root, 'Fill no-public'))
+    await click(button(root, 'Add policy'))
+    await click(button(root, 'Fill new'))
+    await click(button(root, 'Save policies'))
+    getRealmPolicies.mockResolvedValue({ policies: [{ ...STORED, policy_id: 'p3', name: 'theirs' }, STORED], set_hash: 'h3' })
+    const reloads = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Reload')
+    await click(reloads.at(-1)!)
+    expect(rowOpenStates(root)).toEqual([{ name: 'theirs', open: 'false' }, { name: 'named', open: 'false' }, { name: 'named', open: 'true' }])
+    expect(button(root, 'Save policies').props.disabled).toBe(false)
+    app.unmount()
+  })
+
+  it('drops a save answer that lands after the group changed', async () => {
+    let answer: (value: unknown) => void = () => {}
+    setGroupPolicies.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    getGroupPolicies.mockImplementation(async (groupId: string) => ({ policies: [{ ...STORED, policy_id: `${groupId}-p`, name: `${groupId}-policy` }], set_hash: groupId }))
+    const groupId = ref('g1')
+    const Host = defineComponent(() => () => h(PoliciesSection, { scope: 'group', groupId: groupId.value, canAdmin: true }))
+    const { root, app } = await mountApp(Host)
+    await click(button(root, 'Remove g1-policy'))
+    const saving = (button(root, 'Save policies').props.onClick as () => Promise<void>)()
+    await flush()
+    groupId.value = 'g2'
+    await flush()
+    expect(rows(root)).toEqual(['g2-policy'])
+    answer({ policies: [], set_hash: 'g1-new' })
+    await saving
+    await flush()
+    expect(rows(root)).toEqual(['g2-policy'])
+    expect(() => button(root, 'Discard changes')).toThrow()
     app.unmount()
   })
 
