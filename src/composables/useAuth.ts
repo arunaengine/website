@@ -40,7 +40,7 @@ const stageError = ref<string | null>(null)
 export type ClaimOutcome = 'ordinary' | 'blocked' | 'refused' | 'failed'
 
 const claimOutcome = ref<ClaimOutcome | null>(null)
-/** The node answered 500: the secret may already be consumed. */
+/** The node answered 500 or 502: the secret may already be consumed. */
 const claimConsumed = ref(false)
 
 export interface SignInOptions {
@@ -421,13 +421,13 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
     }
     const issued = await apiRequest<GetTokenResponse>('/access/token', {}, client)
     await adoptSession(issued.token, endSession)
-    // The node may register the account without the role, such as on a realm that has its admin.
-    if (onboardingSecret && !aruna.isRealmAdmin.value) {
+    // The claim took the role on the management node; this node may show it a moment later.
+    if (onboardingSecret && !(await awaitAdminRole())) {
       // The secret cannot claim the role on a second try, so only the target stays.
       lastAttempt = { redirectTo: lastAttempt?.redirectTo ?? '/app' }
       stage.value = 'error'
       claimOutcome.value = 'ordinary'
-      stageError.value = 'You are signed in as an ordinary user. The administrator role was not claimed with the onboarding secret.'
+      stageError.value = 'You are signed in as an ordinary user for now. The administrator role has not reached this node yet. Reload the page in a moment to check again.'
       return null
     }
 
@@ -451,13 +451,31 @@ async function completeSignIn(params: URLSearchParams): Promise<string | null> {
   }
 }
 
+const ROLE_SYNC_WAITS_MS = [500, 1_000, 2_000]
+
+// Reads the session again a few times until the claimed role shows; a failed read waits for the next.
+async function awaitAdminRole(): Promise<boolean> {
+  const aruna = useAruna()
+  const epoch = aruna.sessionEpoch.value
+  const replaced = () => new DOMException('Another session started meanwhile.', 'AbortError')
+  for (const wait of ROLE_SYNC_WAITS_MS) {
+    if (aruna.isRealmAdmin.value) return true
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    if (epoch !== aruna.sessionEpoch.value) throw replaced()
+    await aruna.refresh().catch(() => undefined)
+    if (epoch !== aruna.sessionEpoch.value) throw replaced()
+  }
+  return aruna.isRealmAdmin.value
+}
+
 // A refused or failed registration with an onboarding secret, named and classified as such.
 function claimFailure(err: unknown): Error {
   const code = err instanceof ApiError ? err.status : 0
   if (code === 409) claimOutcome.value = 'blocked'
   else if (code >= 400 && code < 500) claimOutcome.value = 'refused'
   else claimOutcome.value = 'failed'
-  claimConsumed.value = code === 500
+  // A 502 relay_failed may come after the management node applied the claim.
+  claimConsumed.value = code === 500 || code === 502
   const status = code ? ` (${code})` : ''
   return new Error(`Claiming the administrator role failed${status}: ${errorMessage(err)}`)
 }

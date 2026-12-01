@@ -82,6 +82,7 @@ async function setup(stored: Record<string, string>) {
 const complete = () => useAuth().completeSignIn(new URLSearchParams({ state: 's1', code: 'c1' }))
 
 beforeEach(() => {
+  refresh.mockClear()
   calls = []
   authToken.value = ''
   currentUser.value = null
@@ -90,6 +91,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   await useAuth().signOut()
   accountMatch.value = null
   vi.unstubAllGlobals()
@@ -113,12 +115,18 @@ describe('a first-admin sign-in', () => {
     expect(calls[0].body).toEqual({ access_token: 'access-1' })
   })
 
-  it('reports a sign-in that did not claim the administrator role', async () => {
+  it('reports a sign-in whose administrator role does not show after a few reads', async () => {
     await setup({ 'aruna.oidc.onboardingSecret': 'secret-1', 'aruna.oidc.redirect': '/app/settings' })
     const auth = useAuth()
-    await expect(complete()).resolves.toBeNull()
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const signingIn = complete()
+    await vi.advanceTimersByTimeAsync(3_500)
+    await expect(signingIn).resolves.toBeNull()
+    vi.useRealTimers()
+    expect(refresh).toHaveBeenCalledTimes(4)
     expect(auth.stage.value).toBe('error')
     expect(auth.stageError.value).toContain('signed in as an ordinary user')
+    expect(auth.stageError.value).toContain('has not reached this node yet')
     expect(auth.claimOutcome.value).toBe('ordinary')
     expect(authToken.value).toBe('realm-token')
     // The secret cannot claim the role on a second try.
@@ -130,6 +138,7 @@ describe('a first-admin sign-in', () => {
     [401, 'unauthorized', 'refused', false],
     [403, 'forbidden', 'refused', false],
     [500, 'internal', 'failed', true],
+    [502, 'relay_failed', 'failed', true],
     [503, 'no_management_node', 'failed', false],
   ])('names a refused claim (%i) by its kind', async (status, code, outcome, consumed) => {
     await setup({ 'aruna.oidc.onboardingSecret': 'secret-1' })
@@ -143,6 +152,25 @@ describe('a first-admin sign-in', () => {
     expect(accountMatch.value).toBeNull()
     expect(authToken.value).toBe('')
     expect(calls.map((call) => call.path)).toEqual(['/access/users/register'])
+  })
+
+  it('waits for the claimed role to reach this node before it reports an ordinary user', async () => {
+    await setup({ 'aruna.oidc.onboardingSecret': 'secret-1', 'aruna.oidc.redirect': '/app/settings' })
+    refresh.mockImplementationOnce(async () => {
+      currentUser.value = { id: 'a1@R' }
+    })
+    refresh.mockImplementationOnce(async () => {
+      isRealmAdmin.value = true
+    })
+    const auth = useAuth()
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const signingIn = complete()
+    await vi.advanceTimersByTimeAsync(500)
+    await expect(signingIn).resolves.toBe('/app/settings')
+    vi.useRealTimers()
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(auth.stage.value).toBe('done')
+    expect(auth.claimOutcome.value).toBeNull()
   })
 
   it('offers the account match of a 409 account_match, which is no claim answer', async () => {

@@ -219,7 +219,7 @@ describe('a sign-in with an onboarding secret', () => {
     })
     const router = await routed('/auth/callback?code=first&state=s1')
     const mounted = await mountApp(AuthCallbackView, { router })
-    await vi.waitFor(() => expect(content(mounted.root)).toContain('Administrator role not claimed'))
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Administrator role not active yet'))
     expect(content(mounted.root)).not.toContain('Sign-in failed')
     expect(labels(mounted.root)).toEqual(['Continue to the portal'])
     const link = element(mounted.root, (node) => node.tag === 'a')

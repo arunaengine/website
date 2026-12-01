@@ -124,7 +124,7 @@ watch(
         </template>
         <template v-else>
           <h1 class="font-display text-base font-semibold text-foreground">
-            {{ ordinary ? 'Administrator role not claimed' : 'Sign-in failed' }}
+            {{ ordinary ? 'Administrator role not active yet' : 'Sign-in failed' }}
           </h1>
           <p class="mt-2 text-sm text-muted-foreground">{{ stageError }}</p>
           <p v-if="claimHint" class="mt-2 text-sm text-muted-foreground">{{ claimHint }}</p>
