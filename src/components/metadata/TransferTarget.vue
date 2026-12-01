@@ -68,7 +68,8 @@ async function useTyped() {
   }
 }
 
-// Prefer the last browsed bucket of this group that the nodes still hold, then the only one.
+// Prefer the last browsed bucket of this group that the nodes still hold, then the only one. A node
+// that did not answer may hold another bucket, so a lone hit is not the only one then.
 async function preselect() {
   const group = groupId.value
   const run = typedRun
@@ -81,7 +82,7 @@ async function preselect() {
     }
     const page = await searchBuckets('', { limit: 2, groupId: group })
     const hits = page.hits.filter((hit) => hit.group_id === group && !isHiddenBucket(hit.bucket) && isTarget(hit.node_id))
-    if (hits.length === 1 && !page.next_cursor && current()) choose({ bucket: hits[0]!.bucket, nodeId: place(hits[0]!.node_id) })
+    if (hits.length === 1 && !page.next_cursor && !page.nodes_failed && current()) choose({ bucket: hits[0]!.bucket, nodeId: place(hits[0]!.node_id) })
   } catch {
     // The list still offers every bucket.
   }

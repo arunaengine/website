@@ -26,7 +26,7 @@ import { Upload } from '@lucide/vue'
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
-const { apiBaseUrl, authToken } = useAruna()
+const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
 const { bumpDashboard } = useNotifications()
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
@@ -50,9 +50,10 @@ const prefix = ref('')
 const nodeId = ref<string | null>(null)
 const isPublic = ref(false)
 
-// One attempt = one uploaded archive: keeping the key across a retried submit
+// One attempt = one uploaded archive and plan: keeping the key across a retried submit
 // replays the first job instead of racing a second one for the same upload.
 const attemptKey = ref('')
+let attemptPlan = ''
 const uploadId = ref<string | null>(null)
 const uploadedBytes = ref(0)
 const busy = ref<'' | 'uploading' | 'submitting'>('')
@@ -86,6 +87,7 @@ watch(terminal, (settled) => {
 })
 
 function pickFile(next: File | null) {
+  if (busy.value) return
   submitError.value = null
   if (!next) return
   if (!archiveMediaType(next.name)) {
@@ -121,41 +123,66 @@ const importReady = computed(
   () => Boolean(file.value && groupId.value && documentPath.value.trim() && bucket.value.trim()),
 )
 
+// Each press has its number; a newer press, a reset or another account ends an older one.
+let importRun = 0
+let uploadAbort: AbortController | null = null
+function endImport() {
+  importRun++
+  uploadAbort?.abort()
+  busy.value = ''
+}
+
 async function startImport() {
   const selected = file.value
   if (!selected || !importReady.value || busy.value) return
   submitError.value = null
+  const run = ++importRun
+  const epoch = sessionEpoch.value
+  const current = () => run === importRun && epoch === sessionEpoch.value
   try {
+    // The plan is read once, so an edit while the archive uploads never mixes into this import.
     const target = targetClient()
+    const plan = {
+      target: { bucket: bucket.value.trim(), prefix: prefix.value.trim() },
+      metadata: { group_id: groupId.value, path: documentPath.value.trim(), public: isPublic.value },
+    }
+    // A changed plan is a new attempt: its key must not replay or clash with the earlier one.
+    if (!attemptKey.value || attemptPlan !== JSON.stringify(plan)) {
+      attemptKey.value = crypto.randomUUID()
+      attemptPlan = JSON.stringify(plan)
+    }
+    const key = attemptKey.value
     let uploaded = uploadId.value
     if (!uploaded) {
-      attemptKey.value = crypto.randomUUID()
       busy.value = 'uploading'
-      const upload = await uploadArchive(selected, target)
+      uploadAbort = new AbortController()
+      const upload = await uploadArchive(selected, target, { signal: uploadAbort.signal })
+      if (!current()) return
       uploaded = upload.upload_id
       uploadId.value = upload.upload_id
       uploadedBytes.value = upload.size
     }
     busy.value = 'submitting'
-    const submitted = await submitImport(
-      {
-        source: { kind: 'upload', upload_id: uploaded },
-        target: { bucket: bucket.value.trim(), prefix: prefix.value.trim() },
-        metadata: { group_id: groupId.value, path: documentPath.value.trim(), public: isPublic.value },
-        idempotency_key: attemptKey.value,
-      },
-      target,
-    )
+    const submitted = await submitImport({ source: { kind: 'upload', upload_id: uploaded }, ...plan, idempotency_key: key }, target)
+    if (!current()) return
     jobClient.value = target
     activeJobId.value = submitted.job_id
   } catch (err) {
-    submitError.value = errorMessage(err)
+    if (current()) submitError.value = errorMessage(err)
   } finally {
-    busy.value = ''
+    if (run === importRun) busy.value = ''
   }
 }
 
+// An upload of another account is not this one's to import.
+watch(sessionEpoch, () => {
+  endImport()
+  uploadId.value = null
+  attemptKey.value = ''
+})
+
 function reset() {
+  endImport()
   activeJobId.value = null
   jobClient.value = null
   submitError.value = null
@@ -168,7 +195,7 @@ function reset() {
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4">
     <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-      <template v-if="!activeJobId">
+      <fieldset v-if="!activeJobId" :disabled="Boolean(busy)" class="min-w-0 space-y-4">
         <p class="text-xs text-muted-foreground">
           Upload a .zip or .eln RO-Crate, unpack its payload into a bucket and create a dataset from it.
         </p>
@@ -212,7 +239,7 @@ function reset() {
         <p class="text-xs text-muted-foreground">
           The archive is uploaded privately first, then unpacked in the background. You need write access to the bucket and the group.
         </p>
-      </template>
+      </fieldset>
 
       <section v-else class="space-y-3">
         <TransferJobStatus :job="job" :load-state="loadState" :load-error="loadError" :last-poll-error="lastPollError" @retry="load" />

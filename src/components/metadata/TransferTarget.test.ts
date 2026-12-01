@@ -81,6 +81,23 @@ describe('TransferTarget', () => {
     app.unmount()
   })
 
+  it('takes a lone bucket of the group only when every node answered', async () => {
+    const lone = (failed: number) => async () => ({ hits: [{ bucket: 'demo', node_id: 'node-2', group_id: 'g1' }], nodes_failed: failed, next_cursor: null })
+    searchBuckets.mockImplementationOnce(lone(1))
+    const partial = mountTarget()
+    const first = await partial.mounted
+    await flush()
+    expect(partial.target.bucket.value).toBe('')
+    first.app.unmount()
+
+    searchBuckets.mockImplementationOnce(lone(0))
+    const complete = mountTarget()
+    const second = await complete.mounted
+    await flush()
+    expect([complete.target.bucket.value, complete.target.nodeId.value]).toEqual(['demo', 'node-2'])
+    second.app.unmount()
+  })
+
   it('looks a typed name up on the nodes and asks for a choice when several hold it', async () => {
     const { mounted, target } = mountTarget()
     const { root, app } = await mounted
