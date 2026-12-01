@@ -27,6 +27,8 @@ export interface GroupQuotaStatus {
   warn_threshold_percent: number
   // True when group usage has reached the warn threshold; false when unlimited.
   warning: boolean
+  // The bytes the quota counts, replicas included where they count; absent on older nodes.
+  used_bytes?: number
 }
 
 export interface UsageTotals {

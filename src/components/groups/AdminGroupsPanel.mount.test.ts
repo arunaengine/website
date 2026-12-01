@@ -10,6 +10,10 @@ const stats = (group_id: string, display_name: string, logical_bytes: number, me
 })
 const GROUPS = [stats('g1', 'Beta lab', 500, 2), stats('g2', 'Alpha lab', 100, 9)]
 const listGroupStatistics = vi.fn(async (..._args: unknown[]) => ({ groups: GROUPS }))
+const QuotaStub = defineComponent({
+  props: { used: Number, quota: Number },
+  setup: (props) => () => h('meter', { 'data-used': props.used, 'data-quota': props.quota }),
+})
 const getGroupStatistics = vi.fn(async (id: unknown) => ({ ...GROUPS.find((group) => group.group_id === id)!, active_tokens: 4 }))
 const Empty = defineComponent(() => () => null)
 const Passthrough = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
@@ -37,7 +41,7 @@ const Panel = compileClientComponent(new URL('./AdminGroupsPanel.vue', import.me
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
-  '@/components/ui/QuotaBar.vue': moduleDefault(Empty),
+  '@/components/ui/QuotaBar.vue': moduleDefault(QuotaStub),
   '@/components/groups/DeleteGroupDialog.vue': moduleDefault(DeleteStub),
   '@/components/groups/GroupStatsGrid.vue': moduleDefault(StatsStub),
 })
@@ -62,6 +66,30 @@ describe('admin groups overview', () => {
     expect(groupOrder(mounted.root)).toEqual(['Alpha lab', 'Beta lab'])
     await click(header('Members'))
     expect(groupOrder(mounted.root)).toEqual(['Alpha lab', 'Beta lab'])
+    mounted.app.unmount()
+  })
+
+  it('names an unknown, unlimited and 0 B quota apart and sorts by what the quota counts', async () => {
+    const quota = (quota_bytes: number | null, used_bytes?: number) => ({ quota_bytes, ceiling_bytes: quota_bytes, warn_threshold_percent: 80, warning: false, used_bytes })
+    listGroupStatistics.mockResolvedValueOnce({ groups: [
+      { ...stats('g1', 'Beta lab', 100, 1), quota: quota(1000, 900) },
+      { ...stats('g2', 'Alpha lab', 500, 1), quota: quota(1000) },
+      { ...stats('g3', 'Gamma lab', 0, 1), quota: quota(null) },
+      { ...stats('g4', 'Delta lab', 0, 1), quota: quota(0) },
+      stats('g5', 'Epsilon lab', 0, 1),
+    ] })
+    const mounted = await mountApp(Panel)
+    await flush()
+    const row = (name: string) => element(mounted.root, (node) => node.tag === 'tr' && content(node).includes(name))
+    expect(content(row('Gamma lab'))).toContain('Unlimited')
+    expect(content(row('Delta lab'))).toContain('0\u00a0B limit')
+    expect(content(row('Epsilon lab'))).toContain('Quota unavailable')
+    expect(element(row('Beta lab'), (node) => node.tag === 'meter').props['data-used']).toBe(900)
+    expect(element(row('Alpha lab'), (node) => node.tag === 'meter').props['data-used']).toBe(500)
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Quota use'))
+    const order = nodes(mounted.root).filter((node) => node.tag === 'tr' && content(node).includes(' lab'))
+      .map((node) => content(node).match(/(\w+) lab/)?.[1])
+    expect(order).toEqual(['Delta', 'Beta', 'Alpha', 'Gamma', 'Epsilon'])
     mounted.app.unmount()
   })
 

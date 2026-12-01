@@ -54,9 +54,22 @@ watch(sessionEpoch, () => {
   void load()
 }, { immediate: true })
 
+// What the quota counts; an older node sends only the stored bytes.
+function quotaUsed(group: GroupStatistics): number {
+  return group.quota?.used_bytes ?? group.logical_bytes
+}
+
+// An unknown quota sorts first, then unlimited ones; a 0 B limit has no room at all.
 function quotaUse(group: GroupStatistics): number {
-  const limit = group.quota?.quota_bytes
-  return limit ? group.logical_bytes / limit : -1
+  if (!group.quota) return -2
+  const limit = group.quota.quota_bytes
+  if (limit === null) return -1
+  return limit === 0 ? Infinity : quotaUsed(group) / limit
+}
+
+function quotaLabel(group: GroupStatistics): string {
+  if (!group.quota) return 'Quota unavailable'
+  return group.quota.quota_bytes === null ? 'Unlimited' : `${formatBytes(0)} limit`
 }
 
 function sortValue(group: GroupStatistics, key: SortKey): number | string {
@@ -153,8 +166,8 @@ function onDeleted() {
             <td class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.referenced_bytes) }}</td>
             <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.objects) }}</td>
             <td class="min-w-32 px-4 py-2.5 text-xs">
-              <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="group.logical_bytes" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
-              <span v-else class="block text-right text-muted-foreground">No quota</span>
+              <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaUsed(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
+              <span v-else class="block text-right text-muted-foreground">{{ quotaLabel(group) }}</span>
             </td>
             <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.running_jobs) }} running</td>
           </tr>
