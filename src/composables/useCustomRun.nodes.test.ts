@@ -192,9 +192,19 @@ describe('the group of a new run', () => {
 describe('the Bakta template database', () => {
   const V1 = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
   const row = (bucket: string, nodeId: string) => ({ bucket, title: null, target: { kind: 'ordinary', node_id: nodeId, bucket } })
-  const start = (rows: unknown[]) => {
+  const V2 = '01K8W1B3D5F7H9KMQ1S3V5X7Z2'
+  // The bucket on node 2 keeps the database in db/ next to releases/ and src/.
+  const nestedKeys = ['db/', 'db/bakta.db', 'db/amrfinderplus-db/latest/AMR.LIB', 'releases/v6.tar.gz', 'src/README.md']
+  const listing = (keys: string[] | null) => async (_bucket: string, query: { delimiter?: string }) => {
+    if (!keys) throw new Error('offline')
+    if (!query.delimiter) return { bucket: 'bakta-database', objects: keys.map((key) => ({ key, version_id: V1 })), prefixes: [], next_cursor: null }
+    const top = keys.filter((key) => !key.includes('/'))
+    const prefixes = [...new Set(keys.filter((key) => key.includes('/')).map((key) => `${key.split('/')[0]}/`))]
+    return { bucket: 'bakta-database', objects: top.map((key) => ({ key, version_id: V2 })), prefixes, next_cursor: null }
+  }
+  const start = (rows: unknown[], keys: string[] | null = nestedKeys) => {
     const ensureSession = vi.fn(async () => {})
-    const listBucketObjects = vi.fn(async () => ({ bucket: 'bakta-database', objects: [{ key: 'db/bakta.db', version_id: V1 }], prefixes: [], next_cursor: null }))
+    const listBucketObjects = vi.fn(listing(keys))
     const scope = effectScope()
     const store = scope.run(() =>
       createCustomRun({
@@ -219,24 +229,58 @@ describe('the Bakta template database', () => {
     return { store, scope, ensureSession, listBucketObjects }
   }
 
-  it('pins each file of the one database on another node at its version there', async () => {
+  it('pins each file of the db folder of a database on another node at /work/in/db', async () => {
     const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2')])
-    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(1))
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(2))
 
     expect(listBucketObjects).toHaveBeenCalledWith('bakta-database', expect.objectContaining({ prefix: '' }), 'node-2')
+    expect(store.inputs.value.map((entry) => entry.kind === 'file' && entry.path)).toEqual(['/work/in/db/bakta.db', '/work/in/db/amrfinderplus-db/latest/AMR.LIB'])
     const [entry] = store.inputs.value
-    expect(entry).toMatchObject({ kind: 'file', path: '/work/in/db/db/bakta.db' })
     expect(entry?.kind === 'file' && entry.url).toContain(':node-2:s3/bakta-database/db/bakta.db@')
     expect(store.problems.value.some((problem) => problem.text.includes('/work/in/db/'))).toBe(false)
     scope.stop()
   })
 
-  it('prefers the database of this node as one folder input', async () => {
-    const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2'), row('bakta-local', 'node-1')])
-    await nextTick()
+  it('pins every file of a flat database on another node at /work/in/db', async () => {
+    const { store, scope } = start([row('bakta-database', 'node-2')], ['bakta.db', 'version.json', 'amrfinderplus-db/latest/AMR.LIB'])
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(3))
 
-    expect(store.inputs.value).toEqual([expect.objectContaining({ kind: 'folder', bucket: 'bakta-local', basePath: '/work/in/db/', directory: true })])
-    expect(listBucketObjects).not.toHaveBeenCalled()
+    expect(store.inputs.value.map((entry) => entry.kind === 'file' && entry.path)).toEqual(['/work/in/db/bakta.db', '/work/in/db/version.json', '/work/in/db/amrfinderplus-db/latest/AMR.LIB'])
+    scope.stop()
+  })
+
+  it('keeps a db folder of a flat database where it is', async () => {
+    const { store, scope } = start([row('bakta-database', 'node-2')], ['bakta.db', 'db/extra.txt'])
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(2))
+
+    expect(store.inputs.value.map((entry) => entry.kind === 'file' && entry.path)).toEqual(['/work/in/db/bakta.db', '/work/in/db/db/extra.txt'])
+    scope.stop()
+  })
+
+  it('prefers the database of this node as one folder input, its db folder when it keeps one', async () => {
+    const { store, scope, listBucketObjects } = start([row('bakta-database', 'node-2'), row('bakta-local', 'node-1')])
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(1))
+
+    expect(store.inputs.value).toEqual([expect.objectContaining({ kind: 'folder', bucket: 'bakta-local', prefix: 'db/', basePath: '/work/in/db/', directory: true })])
+    expect(listBucketObjects).toHaveBeenCalledTimes(1)
+    expect(listBucketObjects).toHaveBeenCalledWith('bakta-local', expect.objectContaining({ prefix: '', delimiter: '/' }), 'node-1')
+    scope.stop()
+  })
+
+  it('takes the whole bucket of this node when the database lies at its top', async () => {
+    const { store, scope } = start([row('bakta-local', 'node-1')], ['bakta.db', 'version.json', 'db/old.txt'])
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(1))
+
+    expect(store.inputs.value).toEqual([expect.objectContaining({ kind: 'folder', bucket: 'bakta-local', prefix: '', basePath: '/work/in/db/', directory: true })])
+    scope.stop()
+  })
+
+  it('takes the whole bucket of this node when its listing fails', async () => {
+    const { store, scope, listBucketObjects } = start([row('bakta-local', 'node-1')], null)
+    await vi.waitFor(() => expect(store.inputs.value).toHaveLength(1))
+
+    expect(listBucketObjects).toHaveBeenCalledTimes(1)
+    expect(store.inputs.value[0]).toMatchObject({ kind: 'folder', bucket: 'bakta-local', prefix: '', basePath: '/work/in/db/' })
     scope.stop()
   })
 

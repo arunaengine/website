@@ -122,6 +122,7 @@ export const NODE_LABEL_KEY = 'aruna-engine.org/node'
 const BAKTA_IMAGE = 'harbor.computational.bio.uni-giessen.de/aruna/bakta-rs@sha256:2bf286e66203f8cd5dac0e5b08a7f75156f986330d437d6eef937a3b900f32cc'
 const BAKTA_COMMAND = '/bakta --db /work/in/db/ --output /work/out/ --force --prefix genome --threads 4 --skip-plot /work/in/genome.fna.gz'
 const BAKTA_DB_PATH = '/work/in/db/'
+const BAKTA_DB_FOLDER = 'db/'
 const SYSTEM_LABEL_PREFIX = 'aruna-engine.org/'
 export const MAX_LABEL_CONSTRAINTS = 8
 
@@ -1157,10 +1158,33 @@ function createStore(deps: CustomRunDeps) {
     if (match?.target.kind !== 'ordinary') return
     const bucket = match.bucket
     if (deps.isLocalNode(match.target.node_id)) {
-      addInputEntry({ kind: 'folder', bucket, prefix: '', name: bucket, basePath: BAKTA_DB_PATH, files: [], directory: true })
+      void bindLocalDatabase(bucket, match.target.node_id)
     } else {
       void bindRemoteDatabase(bucket, match.target.node_id)
     }
+  }
+  // A database bucket may keep the database in a db/ folder next to other folders and no file of
+  // its own at the top; then /work/in/db/ takes that folder, as the Bakta command reads it there.
+  async function bindLocalDatabase(bucket: string, nodeId: string) {
+    let prefix = ''
+    if (deps.listBucketObjects) {
+      try {
+        let cursor: string | undefined
+        let topFiles = false
+        let dbFolder = false
+        do {
+          const page = await deps.listBucketObjects(bucket, { prefix: '', delimiter: '/', cursor, limit: 1000 }, nodeId)
+          topFiles ||= page.objects.length > 0
+          dbFolder ||= page.prefixes.includes(BAKTA_DB_FOLDER)
+          cursor = page.next_cursor ?? undefined
+        } while (cursor)
+        if (dbFolder && !topFiles) prefix = BAKTA_DB_FOLDER
+      } catch {
+        // Unlisted, the bucket itself stays the database.
+      }
+    }
+    if (!baktaFree()) return
+    addInputEntry({ kind: 'folder', bucket, prefix, name: prefix ? 'db' : bucket, basePath: BAKTA_DB_PATH, files: [], directory: true })
   }
   // A folder input names a bucket of the submitting node, so the files of another node's database
   // are each pinned to their version there, as the input picker does.
@@ -1179,7 +1203,11 @@ function createStore(deps: CustomRunDeps) {
       return
     }
     if (!files.length || !baktaFree()) return
-    const entries = pickedEntries({ realmId, nodeId, bucket, local: false }, [], [{ prefix: '', name: bucket, files }], '/')
+    const nested = files.some((file) => file.key.startsWith(BAKTA_DB_FOLDER)) && !files.some((file) => !file.key.includes('/'))
+    const folder = nested
+      ? { prefix: BAKTA_DB_FOLDER, name: 'db', files: files.filter((file) => file.key.startsWith(BAKTA_DB_FOLDER) && file.key !== BAKTA_DB_FOLDER) }
+      : { prefix: '', name: bucket, files }
+    const entries = pickedEntries({ realmId, nodeId, bucket, local: false }, [], [folder], '/')
     for (const entry of answerEntries(BAKTA_DB_PATH.replace(/\/$/, ''), entries)) addInputEntry(entry)
   }
   watch(() => deps.databases?.state.value, bindBaktaDatabase)
