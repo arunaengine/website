@@ -86,7 +86,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/mounts/EnrollDialog.vue': moduleDefault(Empty),
   '@/components/mounts/JupyterSteps.vue': moduleDefault(Empty),
   '@/components/mounts/MountStep.vue': moduleDefault(Plain('li')),
-  '@/components/mounts/NfsSteps.vue': moduleDefault(Empty),
+  '@/components/mounts/NfsSteps.vue': moduleDefault(defineComponent({ props: ['mount'], setup: (props) => () => h('section', { 'data-mount': (props.mount as { mount_id: string }).mount_id }) })),
   '@/components/mounts/TunnelSteps.vue': moduleDefault(Tunnel),
   '@/components/settings/nodeLists': { useListNodes: () => nodeList },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value, reloadFeatures },
@@ -395,6 +395,51 @@ describe('mount as folder', () => {
     nodeList.value = [{ ...nodeB, local: true, nodeId: 'n3', client: { baseUrl: 'https://node-c.test/api/v1', token: 't' } }]
     await settle()
     expect(createButton()).toBe(false)
+  })
+
+  describe('after a create without an answer', () => {
+    const host = { host_id: 'H1', allowed_networks: [], created_at_ms: 0, worker_pool: false, revoked_at_ms: null }
+    const mount = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ mount_id: id, host_id: 'H1', access_key: 'AK1', group_id: 'g1', kind: 'folder', bucket: 'plant-raw', prefix: 'reads/', job_id: null, read_only: false, allowed_networks: [], display_uid: 0, display_gid: 0, mode: 0o755, created_at_ms: at, ...extra })
+    const button = (root: HostNode, text: string) => nodes(root).find((node) => node.tag === 'button' && content(node).includes(text))!
+    async function lost() {
+      smbTunnelEnabled.mockResolvedValue(false)
+      state.target = { ...state.target, nodeId: null as unknown as string }
+      nodeList.value = [{ ...nodeB, local: true }]
+      listDeviceCredentials.mockResolvedValue([key('AK1')])
+      listHosts.mockResolvedValue({ items: [host], next_cursor: null })
+      api.createMount.mockReset().mockRejectedValue(new Error('connection reset'))
+      const mounted = await open()
+      await (button(mounted.root, 'Create mount').props.onClick as () => Promise<void>)()
+      await settle()
+      expect(content(mounted.root)).toContain('No answer came, so the mount is not confirmed.')
+      return mounted
+    }
+
+    it('takes the newest matching mount, whatever the clock of the node says', async () => {
+      const { root } = await lost()
+      // The node's clock is far behind this one; other hosts, keys and folders are not the sent mount.
+      api.listMounts.mockResolvedValueOnce({ items: [mount('M1', 1_000), mount('M3', 3_000, { prefix: 'other/' }), mount('M2', 2_000, { prefix: '/reads' }), mount('M4', 4_000, { access_key: 'AK2' })], next_cursor: null })
+      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
+      await settle()
+      expect(nodes(root).find((node) => node.props['data-mount'])?.props['data-mount']).toBe('M2')
+      expect(content(root)).toContain('Mount created on Node B')
+      expect(api.createMount).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps an answer for the folder chosen before off the folder chosen now', async () => {
+      const { root } = await lost()
+      const list = deferred<{ items: unknown[]; next_cursor: null }>()
+      api.listMounts.mockReturnValueOnce(list.promise)
+      void (button(root, 'Read again').props.onClick as () => Promise<void>)()
+      state.target = { ...state.target, prefix: 'plates' }
+      await settle()
+      list.resolve({ items: [mount('M1', 1_000)], next_cursor: null })
+      await settle()
+      expect(nodes(root).some((node) => node.props['data-mount'])).toBe(false)
+      expect(content(root)).not.toContain('Mount created')
+      expect(content(root)).not.toContain('The node lists no such mount')
+      expect(button(root, 'Create mount').props.disabled).toBe(false)
+    })
   })
 
   it('offers a bucket name that repeats on another node once per node, named by its node', async () => {

@@ -312,7 +312,7 @@ async function onEnrolled(host: NfsHost): Promise<void> {
 const created = ref<NfsMount | null>(null)
 const busy = ref(false)
 const createError = ref<string | null>(null)
-const unconfirmed = ref<{ sentAt: number; host: string; key: string } | null>(null)
+const unconfirmed = ref<{ host: string; key: string } | null>(null)
 
 watch(
   () => [props.open, target.value?.bucket, node.value?.nodeId, target.value?.prefix, target.value?.groupId, node.value?.client.baseUrl, sessionEpoch.value] as const,
@@ -378,34 +378,40 @@ async function create(): Promise<void> {
   busy.value = true
   createError.value = null
   unconfirmed.value = null
-  const sentAt = Date.now()
   try {
     const mount = await createMount(request, at.client)
     if (mine === reads) created.value = mount
   } catch (cause) {
     if (mine !== reads) return
     if (cause instanceof ApiError) createError.value = refusal(cause, { 404: 'The computer or the bucket is gone. Read the lists again.', 403: 'The node refused: the key must be yours, of this node, and allowed to list this folder.' })
-    else unconfirmed.value = { sentAt, host: request.host_id, key: request.access_key }
+    else unconfirmed.value = { host: request.host_id, key: request.access_key }
   } finally {
     if (mine === reads) busy.value = false
   }
 }
 
 // After a lost answer the node's list tells whether the mount exists; it is never sent again by itself.
+// The node's clock and this one may differ, so the newest mount of the same host, key and folder counts.
 async function readAgain(): Promise<void> {
   const at = node.value
   const sent = unconfirmed.value
   if (!at || !sent || !target.value) return
+  const mine = reads
+  const epoch = sessionEpoch.value
+  const bucket = target.value.bucket
+  const folder = (prefix?: string | null) => (prefix ?? '').replace(/^\/+|\/+$/g, '')
+  const prefix = folder(target.value.prefix)
   busy.value = true
   try {
-    const prefix = target.value.prefix ? target.value.prefix.replace(/\/?$/, '/') : null
     const list = await readAll((cursor) => listMounts(at.client, cursor))
-    const found = list.find((mount) => mount.host_id === sent.host && mount.access_key === sent.key && mount.bucket === target.value?.bucket && (mount.prefix ?? null) === prefix && mount.created_at_ms >= sent.sentAt - 60_000)
+    if (mine !== reads || epoch !== sessionEpoch.value) return
+    const matches = list.filter((mount) => mount.host_id === sent.host && mount.access_key === sent.key && mount.bucket === bucket && folder(mount.prefix) === prefix)
+    const found = matches.reduce<NfsMount | null>((newest, mount) => (!newest || mount.created_at_ms > newest.created_at_ms ? mount : newest), null)
     if (found) created.value = found
     else createError.value = 'The node lists no such mount. Nothing was created, so you can create it now.'
     unconfirmed.value = null
   } catch (cause) {
-    createError.value = refusal(cause)
+    if (mine === reads && epoch === sessionEpoch.value) createError.value = refusal(cause)
   } finally {
     busy.value = false
   }
