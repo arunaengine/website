@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Where notices go besides the bell: the caller's notification emails and webhook, and for realm
 // admins the mail server the realm sends with. The bell's inbox stays the full record.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { Mail, Send, Server } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -49,6 +49,10 @@ const loadError = ref<string | null>(null)
 const realm = ref<RealmEmailState | null>(null)
 const optIn = ref<EmailOptIn | null>(null)
 const hook = ref<WebhookSubscription | null>(null)
+// A user device keeps no personal channels and answers their reads with 409.
+const onDevice = ref(false)
+const optInReadError = ref<string | null>(null)
+const hookReadError = ref<string | null>(null)
 
 const address = ref('')
 const categories = ref<string[]>([])
@@ -62,6 +66,7 @@ const password = ref('')
 const from = ref('')
 
 const busy = ref('')
+const addressError = ref<string | null>(null)
 const emailError = ref<string | null>(null)
 const hookError = ref<string | null>(null)
 const realmError = ref<string | null>(null)
@@ -78,67 +83,142 @@ async function orNone<T>(read: Promise<T>): Promise<T | null> {
   }
 }
 
-function fillProfile(state: RealmEmailState | null) {
-  const profile = state?.profile
-  host.value = profile?.host ?? ''
-  port.value = profile?.port ? String(profile.port) : ''
-  tls.value = profile?.tls ?? 'starttls'
-  username.value = profile?.username ?? ''
-  password.value = ''
-  from.value = profile?.from ?? ''
-}
+const isDevice = (cause: unknown) => cause instanceof ApiError && cause.status === 409
 
-// Answers of an earlier account or API base are dropped.
-async function load() {
-  if (!currentUser.value) return
-  const epoch = sessionEpoch.value
-  loading.value = true
-  loadError.value = null
-  try {
-    const [nextRealm, nextOptIn, nextHook] = await Promise.all([
-      getRealmEmail(client()),
-      orNone(getEmailOptIn(client())),
-      orNone(getWebhook(client())),
-    ])
-    if (epoch !== sessionEpoch.value) return
-    realm.value = nextRealm
-    optIn.value = nextOptIn
-    hook.value = nextHook
-    categories.value = nextOptIn ? [...nextOptIn.categories] : ['share.upload']
-    address.value = currentUser.value?.email ?? ''
-    hookUrl.value = nextHook?.url ?? ''
-    fillProfile(nextRealm)
-  } catch (cause) {
-    if (epoch === sessionEpoch.value) loadError.value = errorMessage(cause)
-  } finally {
-    if (epoch === sessionEpoch.value) loading.value = false
+// The editable fields and the values last filled into them from the node.
+interface Form {
+  address: string
+  categories: string[]
+  hookUrl: string
+  host: string
+  port: string
+  tls: SmtpTls
+  username: string
+  from: string
+}
+const fields: { [K in keyof Form]: Ref<Form[K]> } = { address, categories, hookUrl, host, port, tls, username, from }
+let shown: Form | null = null
+
+function formOf(state: RealmEmailState | null, opt: EmailOptIn | null, stored: WebhookSubscription | null): Form {
+  const profile = state?.profile
+  return {
+    address: currentUser.value?.email ?? '',
+    categories: opt ? [...opt.categories] : ['share.upload'],
+    hookUrl: stored?.url ?? '',
+    host: profile?.host ?? '',
+    port: profile?.port ? String(profile.port) : '',
+    tls: profile?.tls ?? 'starttls',
+    username: profile?.username ?? '',
+    from: profile?.from ?? '',
   }
 }
 
-// A shown secret belongs to the account that set it.
-watch([() => currentUser.value?.id, sessionEpoch], ([id]) => {
+// Fills the fields from the node; a field the user changed since the last fill keeps its value
+// unless it is named in `force`.
+function fill(next: Form, force: Array<keyof Form> | 'all' = []) {
+  for (const key of Object.keys(fields) as Array<keyof Form>) {
+    const field = fields[key] as Ref<unknown>
+    const edited = shown !== null && JSON.stringify(field.value) !== JSON.stringify(shown[key])
+    if (force === 'all' || force.includes(key) || !edited) field.value = Array.isArray(next[key]) ? [...(next[key] as string[])] : next[key]
+  }
+  shown = next
+}
+
+const REALM_FIELDS: Array<keyof Form> = ['host', 'port', 'tls', 'username', 'from']
+
+// Marks the fields of a saved section as matching the node again.
+function settle(keys: Array<keyof Form>) {
+  if (!shown) return
+  shown = { ...shown, ...Object.fromEntries(keys.map((key) => [key, JSON.parse(JSON.stringify(fields[key].value))])) }
+}
+
+let loadSeq = 0
+// Everything shown belongs to one account and session; a switch forgets it at once.
+function clear() {
+  loadSeq += 1
+  loading.value = true
+  loadError.value = null
+  realm.value = null
+  optIn.value = null
+  hook.value = null
+  onDevice.value = false
+  optInReadError.value = null
+  hookReadError.value = null
   secret.value = ''
+  password.value = ''
+  busy.value = ''
+  addressError.value = null
+  emailError.value = null
+  hookError.value = null
+  realmError.value = null
+  shown = null
+  fill(formOf(null, null, null), 'all')
+}
+
+// The three reads stand alone; answers of an older load, account or API base are dropped.
+async function load() {
+  if (!currentUser.value) return
+  const seq = ++loadSeq
+  const userId = currentUser.value.id
+  const epoch = sessionEpoch.value
+  const current = () => seq === loadSeq && userId === currentUser.value?.id && epoch === sessionEpoch.value
+  loading.value = true
+  loadError.value = null
+  const [realmRead, optInRead, hookRead] = await Promise.allSettled([
+    getRealmEmail(client()),
+    orNone(getEmailOptIn(client())),
+    orNone(getWebhook(client())),
+  ])
+  if (!current()) return
+  loading.value = false
+  if (realmRead.status === 'rejected') {
+    loadError.value = errorMessage(realmRead.reason)
+    return
+  }
+  onDevice.value = [optInRead, hookRead].some((read) => read.status === 'rejected' && isDevice(read.reason))
+  optInReadError.value = optInRead.status === 'rejected' && !isDevice(optInRead.reason) ? errorMessage(optInRead.reason) : null
+  hookReadError.value = hookRead.status === 'rejected' && !isDevice(hookRead.reason) ? errorMessage(hookRead.reason) : null
+  const nextOptIn = optInRead.status === 'fulfilled' ? optInRead.value : null
+  const nextHook = hookRead.status === 'fulfilled' ? hookRead.value : null
+  realm.value = realmRead.value
+  optIn.value = nextOptIn
+  hook.value = nextHook
+  fill(formOf(realmRead.value, nextOptIn, nextHook))
+}
+
+// A shown secret, a running write and every field belong to the account that set them.
+watch([() => currentUser.value?.id, sessionEpoch], ([id]) => {
+  clear()
   if (id) void load()
 }, { immediate: true })
 watch(() => props.refreshRevision, () => void load())
 
-// One write at a time; its failure shows beside its own section.
-async function run(name: string, fail: (message: string | null) => void, write: () => Promise<void>) {
+// One write at a time; its failure shows beside its own section. The write returns its state
+// change, which applies only while the account and session that started it are still current.
+async function run(name: string, fail: (cause: unknown) => void, write: () => Promise<() => void>) {
+  const userId = currentUser.value?.id
   const epoch = sessionEpoch.value
+  const current = () => userId === currentUser.value?.id && epoch === sessionEpoch.value
   busy.value = name
   fail(null)
   try {
-    await write()
+    const apply = await write()
+    if (current()) apply()
   } catch (cause) {
-    if (epoch === sessionEpoch.value) fail(errorMessage(cause))
+    if (current()) fail(cause)
   } finally {
-    if (epoch === sessionEpoch.value) busy.value = ''
+    if (current()) busy.value = ''
   }
 }
 
-const emailFail = (message: string | null) => (emailError.value = message)
-const hookFail = (message: string | null) => (hookError.value = message)
-const realmFail = (message: string | null) => (realmError.value = message)
+// A 400 names the address or the categories, so it shows under the address field.
+const emailFail = (cause: unknown) => {
+  const invalid = cause instanceof ApiError && cause.status === 400
+  addressError.value = invalid ? errorMessage(cause) : null
+  emailError.value = cause && !invalid ? errorMessage(cause) : null
+}
+const hookFail = (cause: unknown) => (hookError.value = cause ? errorMessage(cause) : null)
+const realmFail = (cause: unknown) => (realmError.value = cause ? errorMessage(cause) : null)
 
 const canSaveEmail = computed(() => Boolean(address.value.trim()) && categories.value.length > 0 && !busy.value)
 
@@ -147,23 +227,33 @@ function toggle(category: string, on: boolean) {
 }
 
 const saveEmail = () => run('email', emailFail, async () => {
-  optIn.value = await setEmailOptIn({ address: address.value.trim(), categories: categories.value }, client())
+  const stored = await setEmailOptIn({ address: address.value.trim(), categories: categories.value }, client())
+  return () => {
+    optIn.value = stored
+    settle(['address', 'categories'])
+  }
 })
 const stopEmail = () => run('email-off', emailFail, async () => {
   await deleteEmailOptIn(client())
-  optIn.value = null
+  return () => (optIn.value = null)
 })
 const saveHook = () => run('hook', hookFail, async () => {
   const stored = await setWebhook(hookUrl.value.trim(), client())
-  secret.value = stored.secret ?? ''
-  const { secret: _shown, ...kept } = stored
-  hook.value = kept
+  return () => {
+    secret.value = stored.secret ?? ''
+    const { secret: _shown, ...kept } = stored
+    hook.value = kept
+    settle(['hookUrl'])
+  }
 })
 const removeHook = () => run('hook-off', hookFail, async () => {
   await deleteWebhook(client())
-  hook.value = null
-  secret.value = ''
-  hookUrl.value = ''
+  return () => {
+    hook.value = null
+    secret.value = ''
+    hookUrl.value = ''
+    settle(['hookUrl'])
+  }
 })
 const saveRealm = () => run('realm', realmFail, async () => {
   const user = username.value.trim()
@@ -175,13 +265,32 @@ const saveRealm = () => run('realm', realmFail, async () => {
     ...(password.value ? { password: password.value } : {}),
     from: from.value.trim(),
   }, client())
-  realm.value = { configured: true, profile }
-  fillProfile(realm.value)
+  return () => {
+    realm.value = { configured: true, profile }
+    password.value = ''
+    fill(formOf(realm.value, optIn.value, hook.value), REALM_FIELDS)
+  }
 })
 const removeRealm = () => run('realm-off', realmFail, async () => {
   await deleteRealmEmail(client())
-  realm.value = { configured: false }
-  fillProfile(null)
+  return () => {
+    realm.value = { configured: false }
+    password.value = ''
+    fill(formOf(null, optIn.value, hook.value), REALM_FIELDS)
+  }
+})
+
+// The node keeps a stored password only for the same username; a new one needs its password.
+const storedUsername = computed(() => realm.value?.profile?.username ?? null)
+const newUsername = computed(() => {
+  const user = username.value.trim()
+  return Boolean(user) && (user !== storedUsername.value || !realm.value?.profile?.has_password)
+})
+const needsPassword = computed(() => newUsername.value && !password.value)
+const passwordWithoutUser = computed(() => Boolean(password.value) && !username.value.trim())
+const passwordHint = computed(() => {
+  if (newUsername.value) return 'Required for this username'
+  return realm.value?.profile?.has_password ? 'Stored, leave empty to keep it' : ''
 })
 
 const portInvalid = computed(() => {
@@ -191,7 +300,7 @@ const portInvalid = computed(() => {
   const number = Number(value)
   return number < 1 || number > 65535
 })
-const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim()) && !portInvalid.value && !busy.value)
+const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim()) && !portInvalid.value && !needsPassword.value && !passwordWithoutUser.value && !busy.value)
 </script>
 
 <template>
@@ -199,68 +308,78 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
     <SectionSkeleton v-if="loading && !realm" :lines="4" />
     <Notice v-else-if="loadError" tone="error">The notification settings could not be read: {{ loadError }}</Notice>
     <template v-else-if="realm">
-      <section aria-labelledby="notify-email-heading">
-        <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details." />
-        <div class="surface">
-          <p v-if="!realm.configured" class="px-5 py-4 text-sm text-muted-foreground">
-            This realm sends no email.{{ isRealmAdmin ? ' Set up the realm email below to turn it on.' : '' }}
-          </p>
-          <template v-else>
-            <div class="grid gap-5 p-5 md:grid-cols-2">
-              <div>
-                <label for="notify-email-address" class="text-xs font-medium text-foreground">Your verified email</label>
-                <Input id="notify-email-address" v-model="address" type="email" class="mt-1" />
-                <p class="mt-1 text-xs text-muted-foreground">The address your sign-in provider confirmed.</p>
-              </div>
-              <fieldset>
-                <legend class="text-xs font-medium text-foreground">Send an email for</legend>
-                <label v-for="category in EMAIL_CATEGORIES" :key="category" class="mt-2 flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    class="accent-primary"
-                    :checked="categories.includes(category)"
-                    @change="toggle(category, ($event.target as HTMLInputElement).checked)"
-                  />
-                  {{ CATEGORY_LABELS[category] }}
-                </label>
-              </fieldset>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-              <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
-                {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : 'Off') }}
+      <Notice v-if="onDevice" tone="info" title="Personal notifications are set on a realm server">
+        This device keeps no notification email or webhook. Set them in the web portal of a realm server.
+      </Notice>
+      <template v-else>
+        <section aria-labelledby="notify-email-heading">
+          <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details." />
+          <div class="surface">
+            <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
+            <template v-else>
+              <p v-if="!realm.configured" class="px-5 py-4 text-sm text-muted-foreground">
+                This realm sends no email.{{ isRealmAdmin ? ' Set up the realm email below to turn it on.' : '' }}
               </p>
-              <div class="flex gap-2">
-                <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
-                <Button size="sm" :disabled="!canSaveEmail" @click="saveEmail">{{ optIn ? 'Save' : 'Turn on' }}</Button>
+              <div v-else class="grid gap-5 p-5 md:grid-cols-2">
+                <div>
+                  <label for="notify-email-address" class="text-xs font-medium text-foreground">Email address</label>
+                  <Input id="notify-email-address" v-model="address" type="email" class="mt-1" />
+                  <p v-if="addressError" role="alert" class="mt-1 text-xs text-destructive">{{ addressError }}</p>
+                  <p v-else class="mt-1 text-xs text-muted-foreground">Must match the address your sign-in provider verified.</p>
+                </div>
+                <fieldset>
+                  <legend class="text-xs font-medium text-foreground">Send an email for</legend>
+                  <label v-for="category in EMAIL_CATEGORIES" :key="category" class="mt-2 flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      class="accent-primary"
+                      :checked="categories.includes(category)"
+                      @change="toggle(category, ($event.target as HTMLInputElement).checked)"
+                    />
+                    {{ CATEGORY_LABELS[category] }}
+                  </label>
+                </fieldset>
               </div>
-            </div>
-          </template>
-        </div>
-      </section>
+              <div v-if="realm.configured || optIn" class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+                <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
+                  {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : 'Off') }}
+                </p>
+                <div class="flex gap-2">
+                  <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
+                  <Button v-if="realm.configured" size="sm" :disabled="!canSaveEmail" @click="saveEmail">{{ optIn ? 'Save' : 'Turn on' }}</Button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
 
-      <section aria-labelledby="notify-webhook-heading">
-        <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" info="Each upload through one of your shared links is sent to this URL as signed JSON." />
-        <div class="surface">
-          <div class="p-5">
-            <label for="notify-webhook-url" class="text-xs font-medium text-foreground">Webhook URL</label>
-            <Input id="notify-webhook-url" v-model="hookUrl" type="url" class="mt-1" placeholder="https://hooks.example.org/aruna" />
-            <p v-if="hook" class="mt-1 text-xs text-muted-foreground">Set since {{ formatDateTime(hook.created_at_ms) }}. Saving makes a new signing secret.</p>
+        <section aria-labelledby="notify-webhook-heading">
+          <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" info="Each upload through one of your shared links is sent to this URL as signed JSON." />
+          <div class="surface">
+            <Notice v-if="hookReadError" tone="error" class="m-5">Your webhook could not be read: {{ hookReadError }}</Notice>
+            <template v-else>
+              <div class="p-5">
+                <label for="notify-webhook-url" class="text-xs font-medium text-foreground">Webhook URL</label>
+                <Input id="notify-webhook-url" v-model="hookUrl" type="url" class="mt-1" placeholder="https://hooks.example.org/aruna" />
+                <p v-if="hook" class="mt-1 text-xs text-muted-foreground">Set since {{ formatDateTime(hook.created_at_ms) }}. Saving makes a new signing secret.</p>
+              </div>
+              <Notice v-if="secret" tone="success" class="mx-5 mb-4" title="Signing secret, shown only now">
+                <div class="mt-2 flex items-center gap-2">
+                  <code class="min-w-0 flex-1 break-all font-mono text-xs">{{ secret }}</code>
+                  <CopyButton :value="secret" label="Copy the signing secret" />
+                </div>
+              </Notice>
+              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+                <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'On' : 'Off') }}</p>
+                <div class="flex gap-2">
+                  <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
+                  <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook">Save</Button>
+                </div>
+              </div>
+            </template>
           </div>
-          <Notice v-if="secret" tone="success" class="mx-5 mb-4" title="Signing secret, shown only now">
-            <div class="mt-2 flex items-center gap-2">
-              <code class="min-w-0 flex-1 break-all font-mono text-xs">{{ secret }}</code>
-              <CopyButton :value="secret" label="Copy the signing secret" />
-            </div>
-          </Notice>
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-            <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'On' : 'Off') }}</p>
-            <div class="flex gap-2">
-              <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
-              <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook">Save</Button>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      </template>
 
       <section v-if="isRealmAdmin" aria-labelledby="notify-realm-heading">
         <SectionHeading id="notify-realm-heading" title="Realm email" :icon="Server" info="The mail server every server node sends notification emails with." />
@@ -290,7 +409,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                 type="password"
                 class="mt-1"
                 autocomplete="new-password"
-                :placeholder="realm.profile?.has_password ? 'Stored, leave empty to keep it' : ''"
+                :placeholder="passwordHint"
               />
             </div>
             <div class="md:col-span-3">
@@ -300,7 +419,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
             <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
-              {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : realm.configured ? 'On' : 'Off') }}
+              {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : needsPassword ? 'A new username needs its password.' : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
             </p>
             <div class="flex gap-2">
               <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>

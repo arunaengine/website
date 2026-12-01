@@ -194,3 +194,139 @@ describe('reading the settings', () => {
     app.unmount()
   })
 })
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {}
+  const promise = new Promise<T>((done) => (resolve = done))
+  return { promise, resolve }
+}
+
+const revision = ref(0)
+const Refreshing = defineComponent(() => () => h(NotificationChannels, { refreshRevision: revision.value }))
+
+describe('account switches during a write', () => {
+  it('never shows a signing secret that lands for the earlier account and frees the next one', async () => {
+    const put = deferred<WebhookSubscription & { secret: string }>()
+    api.setWebhook.mockReturnValueOnce(put.promise)
+    const { root, app } = await mountApp(NotificationChannels)
+    await typeValue(field(root, 'notify-webhook-url'), 'https://hooks.example.org/aruna')
+    const saving = (button(root, 'Save').props.onClick as () => Promise<void>)()
+    await flush()
+    expect(button(root, 'Save').props.disabled).toBe(true)
+
+    currentUser.value = { id: 'u2', email: 'bo@example.org' }
+    await flush()
+    expect(field(root, 'notify-webhook-url').props.value).toBe('')
+    put.resolve({ subscription_id: 'w1', url: 'https://hooks.example.org/aruna', event: 'share.upload', created_at_ms: 1, secret: 'cd'.repeat(32) })
+    await saving
+    await flush()
+    expect(content(root)).not.toContain('cd'.repeat(32))
+    expect(content(root)).not.toContain('Signing secret')
+    expect(field(root, 'notify-email-address').props.value).toBe('bo@example.org')
+    await typeValue(field(root, 'notify-webhook-url'), 'https://hooks.example.org/bo')
+    expect(button(root, 'Save').props.disabled).toBe(false)
+    app.unmount()
+  })
+})
+
+describe('a user device', () => {
+  it('names where personal channels live and still shows the realm email', async () => {
+    isRealmAdmin.value = true
+    api.getRealmEmail.mockResolvedValue({ configured: true, profile: PROFILE })
+    api.getEmailOptIn.mockRejectedValue(new ApiError(409, 'user devices keep no notification settings'))
+    api.getWebhook.mockRejectedValue(new ApiError(409, 'user devices keep no notification settings'))
+    const { root, app } = await mountApp(NotificationChannels)
+    const text = content(root)
+    expect(text).toContain('Personal notifications are set on a realm server')
+    expect(text).not.toContain('could not be read')
+    expect(nodes(root).some((node) => node.props.id === 'notify-webhook-url' || node.props.id === 'notify-email-address')).toBe(false)
+    expect(field(root, 'notify-realm-host').props.value).toBe('smtp.example.org')
+    app.unmount()
+  })
+
+  it('names a failed webhook read in its own section only', async () => {
+    api.getWebhook.mockRejectedValue(new ApiError(503, 'The node is busy'))
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(content(root)).toContain('Your webhook could not be read: The node is busy')
+    expect(field(root, 'notify-email-address').props.value).toBe('ada@example.org')
+    expect(nodes(root).some((node) => node.props.id === 'notify-webhook-url')).toBe(false)
+    app.unmount()
+  })
+})
+
+describe('email without a realm mail server', () => {
+  it('keeps Turn off for a kept opt-in', async () => {
+    api.getRealmEmail.mockResolvedValue({ configured: false })
+    api.getEmailOptIn.mockResolvedValue({ categories: ['share.upload'], created_at_ms: 1 })
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(content(root)).toContain('This realm sends no email.')
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Turn on')).toBe(false)
+    await click(button(root, 'Turn off'))
+    expect(api.deleteEmailOptIn).toHaveBeenCalledOnce()
+    expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Turn off')).toBe(false)
+    app.unmount()
+  })
+
+  it('shows a refused address under the address field', async () => {
+    api.setEmailOptIn.mockRejectedValueOnce(new ApiError(400, "The address is not the caller's verified address"))
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(content(root)).toContain('Email address')
+    await click(button(root, 'Turn on'))
+    const alert = element(root, (node) => node.props.role === 'alert')
+    expect(content(alert)).toBe("The address is not the caller's verified address")
+    app.unmount()
+  })
+})
+
+describe('the realm password', () => {
+  it('needs a password for a changed username', async () => {
+    isRealmAdmin.value = true
+    api.getRealmEmail.mockResolvedValue({ configured: true, profile: PROFILE })
+    const { root, app } = await mountApp(NotificationChannels)
+    const save = () => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Save').at(-1)!
+    await typeValue(field(root, 'notify-realm-user'), 'mailer')
+    expect(save().props.disabled).toBe(true)
+    expect(content(root)).toContain('A new username needs its password.')
+    await typeValue(field(root, 'notify-realm-password'), 'example-not-real')
+    expect(save().props.disabled).toBe(false)
+    await click(save())
+    expect(api.setRealmEmail.mock.calls.at(-1)?.[0]).toMatchObject({ username: 'mailer', password: 'example-not-real' })
+
+    await typeValue(field(root, 'notify-realm-user'), '')
+    await typeValue(field(root, 'notify-realm-password'), 'example-not-real')
+    expect(save().props.disabled).toBe(true)
+    expect(content(root)).toContain('A password needs a username.')
+    app.unmount()
+  })
+})
+
+describe('refreshing the settings', () => {
+  it('keeps the fields a user edited and fills the others', async () => {
+    revision.value = 0
+    api.getWebhook.mockResolvedValue({ subscription_id: 'w1', url: 'https://hooks.example.org/old', event: 'share.upload', created_at_ms: 1 })
+    const { root, app } = await mountApp(Refreshing)
+    await typeValue(field(root, 'notify-email-address'), 'Ada@Example.org')
+    api.getWebhook.mockResolvedValue({ subscription_id: 'w2', url: 'https://hooks.example.org/new', event: 'share.upload', created_at_ms: 2 })
+    revision.value = 1
+    await flush()
+    expect(field(root, 'notify-email-address').props.value).toBe('Ada@Example.org')
+    expect(field(root, 'notify-webhook-url').props.value).toBe('https://hooks.example.org/new')
+    app.unmount()
+  })
+
+  it('keeps the answer of the newest load when loads overlap', async () => {
+    revision.value = 0
+    const first = deferred<WebhookSubscription>()
+    const second = deferred<WebhookSubscription>()
+    api.getWebhook.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const { root, app } = await mountApp(Refreshing)
+    revision.value = 1
+    await flush()
+    second.resolve({ subscription_id: 'w2', url: 'https://hooks.example.org/new', event: 'share.upload', created_at_ms: 2 })
+    await flush()
+    first.resolve({ subscription_id: 'w1', url: 'https://hooks.example.org/old', event: 'share.upload', created_at_ms: 1 })
+    await flush()
+    expect(field(root, 'notify-webhook-url').props.value).toBe('https://hooks.example.org/new')
+    app.unmount()
+  })
+})
