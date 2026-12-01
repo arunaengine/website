@@ -90,6 +90,7 @@ const Dialog = compileClientComponent(new URL('./MountDialog.vue', import.meta.u
   '@/components/mounts/TunnelSteps.vue': moduleDefault(Tunnel),
   '@/components/settings/nodeLists': { useListNodes: () => nodeList },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: vi.fn(async () => {}), featureInEffect: (key: string) => features[key] ?? 'unknown', featureLoad: () => featureRead.value, reloadFeatures },
+  '@/composables/useBucketCount': await import('@/composables/useBucketCount'),
   '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: bucketHits, loading: ref(false), error: ref(null), more: bucketsMore, loadMore: loadMoreBuckets }) },
   '@/composables/useAruna': {
     useAruna: () => ({
@@ -403,20 +404,47 @@ describe('mount as folder', () => {
       { bucket: 'raw', node_id: 'n2', group_id: 'g1' },
       { bucket: 'raw', node_id: 'n3', group_id: 'g1' },
       { bucket: 'solo', node_id: 'n3', group_id: 'g1' },
-      // A spread bucket cannot be mounted, so the picker leaves both members out.
+      // A spread bucket is one choice for all its members.
       { bucket: 'bakrep', node_id: 'n2', group_id: 'g1', set_id: 's1' },
       { bucket: 'bakrep', node_id: 'n3', group_id: 'g1', set_id: 's1' },
     ]
     try {
       const { root } = await open()
       const options = labelled(root, 'Bucket')!.props.options as Array<{ value: string; label: string }>
-      expect(options.map((option) => option.label)).toEqual([`raw on ${nodeB.label}`, 'raw on n3', 'solo'])
-      expect(new Set(options.map((option) => option.value)).size).toBe(3)
+      expect(options.map((option) => option.label)).toEqual([`raw on ${nodeB.label}`, 'raw on n3', 'solo', 'bakrep'])
+      expect(new Set(options.map((option) => option.value)).size).toBe(4)
       // Buckets past the first page join the choices.
       bucketsMore.value = true
       await settle()
       expect(loadMoreBuckets).toHaveBeenCalledOnce()
       expect((labelled(root, 'Bucket')!.props.options as Array<{ label: string }>).map((option) => option.label)).toContain('later')
+    } finally {
+      state.target = saved
+      bucketHits.value = []
+    }
+  })
+
+  it('lets Windows choose a spread bucket from the picker for Cloud Files and blocks SMB and NFS after', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
+    const saved = state.target
+    ;(state as { target: unknown }).target = null
+    bucketHits.value = [
+      { bucket: 'bakrep', node_id: 'n2', group_id: 'g1', set_id: 's1' },
+      { bucket: 'bakrep', node_id: 'n3', group_id: 'g1', set_id: 's1' },
+    ]
+    try {
+      const { root } = await open()
+      const picker = labelled(root, 'Bucket')!
+      expect((picker.props.options as Array<{ label: string }>).map((option) => option.label)).toEqual(['bakrep'])
+      ;(picker.props['onUpdate:modelValue'] as (value: string) => void)('set|s1')
+      await settle()
+      expect(content(root)).not.toContain('Only aruna-cli with Cloud Files on Windows mounts it.')
+      expect(content(root)).toContain('Cloud Files reads through the HTTPS address of Node B.')
+      expect(shownSteps.at(-1)).toMatchObject({ system: 'windows', bucket: 'bakrep' })
+
+      ;(labelled(root, 'Where you work')!.props['onUpdate:modelValue'] as (value: string) => void)('mac')
+      await settle()
+      expect(content(root)).toContain('Only aruna-cli with Cloud Files on Windows mounts it.')
     } finally {
       state.target = saved
       bucketHits.value = []

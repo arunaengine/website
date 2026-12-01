@@ -57,12 +57,12 @@ export async function exactBuckets(...args: Parameters<typeof lookupBuckets>): P
 
 /**
  * One hit per distinct bucket: a distributed bucket once by its set (a member on the connected
- * node when there is one), an ordinary bucket once per node that holds it.
+ * node when there is one), an ordinary bucket once per node, group and name.
  */
 export function distinctHolders(hits: readonly BucketSearchHit[], isLocalNode: (nodeId: string) => boolean): BucketSearchHit[] {
   const holders = new Map<string, BucketSearchHit>()
   for (const hit of hits) {
-    const key = hit.set_id ? `set:${hit.set_id}` : `node:${hit.node_id}`
+    const key = hit.set_id ? `set:${hit.set_id}` : `node:${hit.node_id}|${hit.group_id}|${hit.bucket}`
     const known = holders.get(key)
     if (!known || (!isLocalNode(known.node_id) && isLocalNode(hit.node_id))) holders.set(key, hit)
   }

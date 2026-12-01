@@ -26,6 +26,7 @@ import TunnelSteps from '@/components/mounts/TunnelSteps.vue'
 import { useListNodes } from '@/components/settings/nodeLists'
 import { featureInEffect, featureLoad, loadFeatures, reloadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useAllBuckets } from '@/composables/useAllBuckets'
+import { distinctHolders } from '@/composables/useBucketCount'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -78,19 +79,24 @@ const all = useAllBuckets(pickQuery, pickGroup, pickerOn)
 watch([pickerOn, all.more, all.loading], ([on, more, loading]) => {
   if (on && more && !loading) void all.loadMore()
 })
-// One choice per bucket and node: a name that repeats on another node says which node holds it.
-const pickKey = (hit: { node_id: string; group_id: string; bucket: string }) => `${hit.node_id}|${hit.group_id}|${hit.bucket}`
-// A bucket spread over several nodes cannot be mounted, so the picker leaves it out.
-const mountable = computed(() => all.hits.value.filter((hit) => !hit.set_id))
+// One choice per bucket and node, and one per distributed bucket: a name that repeats says where
+// it is. SMB and NFS refuse a distributed bucket once it is chosen; Cloud Files on Windows mounts it.
+const pickKey = (hit: { node_id: string; group_id: string; bucket: string; set_id?: string | null }) =>
+  hit.set_id ? `set|${hit.set_id}` : `${hit.node_id}|${hit.group_id}|${hit.bucket}`
+const isLocal = (nodeId: string) => listNodes.value.some((entry) => entry.local && entry.nodeId === nodeId)
+const mountable = computed(() => distinctHolders(all.hits.value, isLocal))
+function holderLabel(hit: { node_id: string; set_id?: string | null }): string {
+  if (!hit.set_id) return listNodes.value.find((entry) => entry.nodeId === hit.node_id)?.label ?? hit.node_id
+  return `${new Set(all.hits.value.filter((other) => other.set_id === hit.set_id).map((other) => other.node_id)).size} nodes`
+}
 const pickOptions = computed(() => mountable.value.map((hit) => {
   const repeated = mountable.value.some((other) => other.bucket === hit.bucket && pickKey(other) !== pickKey(hit))
-  const holder = listNodes.value.find((entry) => entry.nodeId === hit.node_id)?.label ?? hit.node_id
-  return { value: pickKey(hit), label: repeated ? `${hit.bucket} on ${holder}` : hit.bucket }
+  return { value: pickKey(hit), label: repeated ? `${hit.bucket} on ${holderLabel(hit)}` : hit.bucket }
 }))
 
 const target = computed<MountTarget | null>(() => {
   if (props.target) return props.target
-  const hit = all.hits.value.find((entry) => pickKey(entry) === picked.value)
+  const hit = mountable.value.find((entry) => pickKey(entry) === picked.value)
   if (!hit) return null
   const local = listNodes.value.find((node) => node.local)
   return { bucket: hit.bucket, nodeId: hit.node_id === local?.nodeId ? null : hit.node_id, groupId: hit.group_id, prefix: pickedPrefix.value.trim(), distributed: Boolean(hit.set_id), locked: false }
