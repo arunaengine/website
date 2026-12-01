@@ -3,6 +3,7 @@
 // every call uses that node's API base.
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
+import { reportGlobalError } from '@/composables/useGlobalErrors'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { NotebookStore } from '@/composables/useNotebook'
@@ -379,7 +380,7 @@ export function createNotebookSession(notebook: NotebookStore) {
       const created = await submitJob(request, origin)
       submitted = created.job_id
       if (!active()) {
-        await cancelJob(submitted, origin).catch(() => {})
+        await cancelLeft(submitted, origin)
         return
       }
       pendingKey = ''
@@ -412,6 +413,19 @@ export function createNotebookSession(notebook: NotebookStore) {
     } finally {
       if (active()) starting.value = false
     }
+  }
+
+  /** Cancels a job whose page went away while it was submitted; a job still there is named. */
+  async function cancelLeft(id: string, origin: ApiClientOptions): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await cancelJob(id, origin)
+        return
+      } catch {
+        // The second answer decides.
+      }
+    }
+    reportGlobalError(`Job ${id} of a notebook session you left could not be cancelled, so it runs until its time limit.`)
   }
 
   /** Best effort: end the session, and cancel the job when that fails. */

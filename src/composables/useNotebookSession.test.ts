@@ -654,6 +654,34 @@ describe('createNotebookSession', () => {
     scope.stop()
   })
 
+  it('cancels a job submitted for a notebook that was left, once more after a failure, and names a job it could not cancel', async () => {
+    const { errors, dismissGlobalError } = (await import('@/composables/useGlobalErrors')).useGlobalErrors()
+    for (const shown of errors.value) dismissGlobalError(shown.id)
+    const draft = { groupId: 'group-1', name: 'counts', runtime: 'python-notebook' as const, workspaceBucket: 'lab-data' }
+
+    const first = await setup()
+    jobs.submitJob.mockImplementation(async () => {
+      first.scope.stop()
+      return { job_id: '01LEFT' }
+    })
+    jobs.cancelJob.mockRejectedValueOnce(new ApiError(503, 'busy')).mockResolvedValueOnce({ job_id: '01LEFT', state: 'cancelled' })
+    await first.session.start(draft)
+    expect(jobs.cancelJob).toHaveBeenCalledTimes(2)
+    expect(errors.value).toEqual([])
+
+    const second = await setup()
+    jobs.cancelJob.mockReset()
+    jobs.submitJob.mockImplementation(async () => {
+      second.scope.stop()
+      return { job_id: '01STUCK' }
+    })
+    jobs.cancelJob.mockRejectedValue(new ApiError(503, 'busy'))
+    await second.session.start(draft)
+    expect(jobs.cancelJob).toHaveBeenCalledTimes(2)
+    expect(errors.value.map((entry) => entry.message)).toEqual(['Job 01STUCK of a notebook session you left could not be cancelled, so it runs until its time limit.'])
+    for (const shown of errors.value) dismissGlobalError(shown.id)
+  })
+
   it('leaves the job of an earlier session alone when a submit fails', async () => {
     const { notebook, session: store, scope } = await setup()
     notebook.patchMeta({ job_id: '01OLD', executor_node_id: 'node-a' })
