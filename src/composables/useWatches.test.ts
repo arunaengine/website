@@ -263,3 +263,29 @@ describe('old watches an edit could not delete', () => {
     expect(action.key).toContain('|u1|')
   })
 })
+
+describe('a watch that stopped delivering', () => {
+  const revoked = { id: 'dead/1', path_prefix: '', events: [], created_at_ms: 0, authorized: false }
+  const live = { id: 'w1', path_prefix: 's3/g1/n1/reef/', events: ['data_uploaded'], created_at_ms: 1 }
+
+  it('is listed but never taken for the watch of a folder', async () => {
+    stubFetch([{ payload: { watches: [revoked, live] } }])
+    const watches = await freshWatches()
+    await watches.loadWatches()
+
+    expect(watches.watches.value.map((w) => w.id).sort()).toEqual(['dead/1', 'w1'])
+    expect(watches.findWatch('s3/g1/n1/reef/')?.id).toBe('w1')
+    expect(watches.findWatch('s3/g1/n1/other/')).toBeUndefined()
+  })
+
+  it('is deleted by its id alone and leaves the others', async () => {
+    const urls = stubFetch([{ payload: { watches: [revoked, live] } }, { status: 204 }])
+    const watches = await freshWatches()
+    await watches.loadWatches()
+
+    await watches.deleteWatch('dead/1')
+
+    expect(urls[1]).toBe('https://api.test/api/v1/system/notifications/watches/dead%2F1')
+    expect(watches.watches.value.map((w) => w.id)).toEqual(['w1'])
+  })
+})
