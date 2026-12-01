@@ -2,6 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { ApiError } from '@/lib/api/client'
 import type { InstallView, PluginView } from '@/lib/api/plugins'
 
 const Plain = (tag: string) => defineComponent({
@@ -31,6 +32,7 @@ const Review = compileClientComponent(new URL('./PluginReview.vue', import.meta.
   './SummaryView.vue': moduleDefault(Empty),
   './usePlugins': { pluginClient: async () => ({ baseUrl: 'https://node.test/api/v1' }), usePersonName: () => (id: string | null) => (id === 'U1@realm' ? 'Jonas Weber' : 'Not stated') },
   '@/composables/aruna/state': { sessionEpoch: ref(1) },
+  '@/lib/api/client': { ApiError },
   '@/lib/api/plugins': api,
   '@/lib/plugins/rules': await import('@/lib/plugins/rules'),
   '@/lib/plugins/words': await import('@/lib/plugins/words'),
@@ -98,15 +100,38 @@ describe('the review of a plugin update', () => {
     await click(button(mounted.root, 'Reject'))
     for (let index = 0; index < 6; index++) await flush()
     expect(api.putVersion).toHaveBeenCalledTimes(1)
-    expect(api.putVersion.mock.calls[0]!.slice(0, 3)).toEqual(['I1', 'sha256:0.1.0', null])
+    expect(api.putVersion.mock.calls[0]!).toEqual(['I1', 'sha256:0.1.0', null, { baseUrl: 'https://node.test/api/v1' }, 4])
     expect(events.map(([outcome]) => outcome)).toEqual(['reject'])
     mounted.app.unmount()
 
     const approving = await open(true, events)
     await click(button(approving.root, 'Approve'))
     for (let index = 0; index < 6; index++) await flush()
-    expect(api.putGrants.mock.calls[0]!.slice(0, 2)).toEqual(['I1', { read: [`${GROUP}/meta/**`] }])
+    expect(api.putGrants.mock.calls[0]!).toEqual(['I1', { read: [`${GROUP}/meta/**`] }, { baseUrl: 'https://node.test/api/v1' }, 4])
     approving.app.unmount()
+  })
+
+  it.each(['Approve', 'Reject'])('reads the install again and changes nothing more when %s meets a newer revision', async (label) => {
+    reset()
+    // The read on open and the read right before the decision still see revision 4; the node then refuses it.
+    api.getInstall.mockResolvedValueOnce(waiting()).mockResolvedValueOnce(waiting()).mockResolvedValue(waiting({ version: '0.3.0', revision: 5 }))
+    const changed = new ApiError(409, 'the install changed meanwhile')
+    api.putGrants.mockRejectedValue(changed)
+    api.putVersion.mockRejectedValue(changed)
+    const events: Array<[string, InstallView | null]> = []
+    const mounted = await open(true, events)
+    await click(button(mounted.root, label))
+    for (let index = 0; index < 8; index++) await flush()
+    const sent = label === 'Approve' ? api.putGrants : api.putVersion
+    expect(sent).toHaveBeenCalledTimes(1)
+    expect(sent.mock.calls[0]!.at(-1)).toBe(4)
+    expect(api.getInstall).toHaveBeenCalledTimes(3)
+    expect(api.putGrants.mock.calls.length + api.putVersion.mock.calls.length).toBe(1)
+    expect(events).toEqual([])
+    expect(content(mounted.root)).toContain('Nothing changed. Close this to see where it stands now.')
+    expect(content(mounted.root)).not.toContain('the install changed meanwhile')
+    expect(nodes(mounted.root).filter((node) => node.tag === 'button').map(content)).toEqual(['Close'])
+    mounted.app.unmount()
   })
 
   it('sends nothing when the update was decided in the meantime', async () => {

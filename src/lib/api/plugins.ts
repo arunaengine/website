@@ -273,14 +273,17 @@ export function removeInstall(id: string, client: ApiClientOptions): Promise<voi
   return apiRequest<void>(installPath(id), { method: 'DELETE' }, client)
 }
 
-export function putGrants(id: string, grants: Grants, client: ApiClientOptions): Promise<InstallView> {
-  return apiRequest<InstallView>(`${installPath(id)}/grants`, { method: 'PUT', body: json({ grants }) }, client)
+/** With `expected`, the node answers 409 when the install has another revision by now. */
+export function putGrants(id: string, grants: Grants, client: ApiClientOptions, expected?: number): Promise<InstallView> {
+  return apiRequest<InstallView>(`${installPath(id)}/grants`, { method: 'PUT', body: json({ grants, ...revisionOf(expected) }) }, client)
 }
 
 /** Moves to a published digest; the same digest with settings saves new settings. */
-export function putVersion(id: string, digest: string, settings: Record<string, unknown> | null, client: ApiClientOptions): Promise<UpdateView> {
-  return apiRequest<UpdateView>(`${installPath(id)}/version`, { method: 'PUT', body: json(settings ? { version: digest, settings } : { version: digest }) }, client)
+export function putVersion(id: string, digest: string, settings: Record<string, unknown> | null, client: ApiClientOptions, expected?: number): Promise<UpdateView> {
+  return apiRequest<UpdateView>(`${installPath(id)}/version`, { method: 'PUT', body: json({ version: digest, ...(settings ? { settings } : {}), ...revisionOf(expected) }) }, client)
 }
+
+const revisionOf = (expected?: number) => (expected === undefined ? {} : { expected_revision: expected })
 
 export function pauseInstall(id: string, client: ApiClientOptions): Promise<InstallView> {
   return apiRequest<InstallView>(`${installPath(id)}/pause`, { method: 'POST' }, client)

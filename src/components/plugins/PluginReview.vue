@@ -13,6 +13,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import SummaryView from './SummaryView.vue'
 import { pluginClient, usePersonName } from './usePlugins'
 import { sessionEpoch } from '@/composables/aruna/state'
+import { ApiError } from '@/lib/api/client'
 import { getInstall, listPlugins, previewInstall, putGrants, putVersion, type InstallSummary, type InstallView, type PluginView } from '@/lib/api/plugins'
 import { approvalGrants, compareVersions, missingRights, summaryChanges, waitsForApproval } from '@/lib/plugins/rules'
 import { changeHeading, changeText, refusalText, rightWord, uncertain } from '@/lib/plugins/words'
@@ -133,17 +134,28 @@ async function decide(kind: 'approve' | 'reject') {
   try {
     const client = await pluginClient()
     if (!(await still(client)) || epoch !== sessionEpoch.value) return
-    const done = kind === 'approve' ? await putGrants(seen.id, approvalGrants(seen.summary), client) : (await putVersion(seen.id, back.value!.plugin.digest, null, client)).install
+    const done = kind === 'approve' ? await putGrants(seen.id, approvalGrants(seen.summary), client, seen.revision) : (await putVersion(seen.id, back.value!.plugin.digest, null, client, seen.revision)).install
     if (epoch !== sessionEpoch.value) return
     emit('decided', kind, done)
     emit('update:open', false)
   } catch (cause) {
     if (epoch !== sessionEpoch.value) return
-    if (uncertain(cause)) unconfirmed.value = true
+    // 409: the install moved to another revision after the last read, so this decision is stale.
+    if (cause instanceof ApiError && cause.status === 409) await changedMeanwhile(epoch)
+    else if (uncertain(cause)) unconfirmed.value = true
     else error.value = refusalText(cause)
   } finally {
     busy.value = null
   }
+}
+
+async function changedMeanwhile(epoch: number) {
+  try {
+    await still(await pluginClient())
+  } catch {
+    // The warning below says enough when the install cannot be read again.
+  }
+  if (epoch === sessionEpoch.value) stale.value = true
 }
 
 function readAgain() {

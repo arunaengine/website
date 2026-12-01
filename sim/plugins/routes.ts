@@ -44,8 +44,8 @@ export const pluginRoutes: Record<string, Handler> = {
   },
   'PUT /plugin-installs/{id}/grants': async (context) => {
     const { world, entry } = adminCall(context, true)
-    const body = await readJson<{ grants?: Grants }>(context)
-    settled(entry)
+    const body = await readJson<{ grants?: Grants; expected_revision?: number }>(context)
+    settled(entry, body.expected_revision)
     const manifest = manifestOf(world, entry.digest)!
     entry.grants = narrow(context, manifest, entry.groupId, body.grants ?? {})
     if (entry.state === 'blocked') Object.assign(entry, { state: entry.paused ? 'paused' : 'active', requestedBy: null, requestedAtMs: null })
@@ -53,8 +53,8 @@ export const pluginRoutes: Record<string, Handler> = {
   },
   'PUT /plugin-installs/{id}/version': async (context) => {
     const { world, entry } = adminCall(context, true)
-    const body = await readJson<{ version?: string; settings?: Record<string, unknown> }>(context)
-    settled(entry)
+    const body = await readJson<{ version?: string; settings?: Record<string, unknown>; expected_revision?: number }>(context)
+    settled(entry, body.expected_revision)
     const target = world.published.find((other) => other.digest === body.version && other.manifest.name === entry.plugin) ?? refuse(404, 'no published version of this plugin matches')
     supported(target.manifest)
     const settings = checkSettings(target.manifest.settings, body.settings ?? entry.settings, 'settings')
@@ -267,8 +267,9 @@ function bindSlots(world: PluginWorld, groupId: string, manifest: Manifest, aske
   return bound
 }
 
-function settled(entry: Install) {
+function settled(entry: Install, expected?: number) {
   if (entry.state === 'preparing' || entry.state === 'removing') refuse(409, `the install is ${entry.state}`)
+  if (expected !== undefined && expected !== entry.revision) refuse(409, `the install changed meanwhile: revision ${entry.revision}, not ${expected}`)
 }
 
 function find(context: Context): { world: PluginWorld; entry: Install } {
