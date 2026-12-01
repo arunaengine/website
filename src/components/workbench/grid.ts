@@ -378,14 +378,14 @@ export function tidy(list: Box[], cols: number): Box[] {
 }
 
 /**
- * The default layout is drawn for `BASE_COLUMNS`; on another width it starts scaled to it, once. When a
- * window would get narrower than its least width, nothing is scaled.
+ * The default layout is drawn for `BASE_COLUMNS` (or `fromCols`); on another width it starts scaled to
+ * it, once. When a window would get narrower than its least width, nothing is scaled.
  */
-export function fitColumns(list: Box[], cols: number): Box[] {
-  if (cols === BASE_COLUMNS) return list.map(copy)
+export function fitColumns(list: Box[], cols: number, fromCols = BASE_COLUMNS): Box[] {
+  if (cols === fromCols) return list.map(copy)
   const next = list.map((box) => {
-    const left = Math.round((box.x * cols) / BASE_COLUMNS)
-    return { ...box, x: left, w: Math.round(((box.x + box.w) * cols) / BASE_COLUMNS) - left }
+    const left = Math.round((box.x * cols) / fromCols)
+    return { ...box, x: left, w: Math.round(((box.x + box.w) * cols) / fromCols) - left }
   })
   return next.some((box) => box.w < box.minW) ? list.map(copy) : next
 }

@@ -28,10 +28,10 @@ export type SaveState =
 
 function overview(): WindowSpec[] {
   return [
-    { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: 15, settings: {} },
-    { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: 15, settings: {} },
-    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: 15, w: 28, h: 13, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
-    { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: 15, w: 20, h: 13, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
+    { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: 18, settings: {} },
+    { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: 18, settings: {} },
+    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: 18, w: 28, h: 13, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
+    { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: 18, w: 20, h: 13, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
   ]
 }
 
@@ -47,7 +47,7 @@ const history = new Map<string, WindowSpec[][]>()
 const dirty = new Map<string, number>()
 const removed = new Set<string>()
 const fitted = new Set<string>()
-// The default layout as drawn for BASE_COLUMNS while it shows scaled, and the windows it shows then.
+// The default layout as drawn for BASE_COLUMNS while it shows scaled, and the places it shows then.
 let drawn: Box[] | null = null
 let scaledAs = ''
 let stored = false
@@ -123,6 +123,20 @@ function adopt(attributes: Record<string, string>) {
   layouts.value = next.length ? next : [{ id: DEFAULT_ID, name: 'Overview', windows: overview() }]
   if (!next.length) stored = false
   if (!layouts.value.some((layout) => layout.id === currentId.value)) currentId.value = layouts.value[0].id
+}
+
+// Only places and sizes: a changed setting keeps the default layout scaling with the Desk.
+const geometry = (windows: WindowSpec[]) => JSON.stringify(windows.map(({ id, x, y, w, h }) => [id, x, y, w, h]))
+
+// The four windows of the default layout in their two flush rows, at any width; null otherwise.
+function overviewWidth(boxes: Box[]): number | null {
+  const at = new Map(boxes.map((box) => [box.id, box]))
+  const [files, start, runs, latest] = ['files', 'start', 'runs', 'latest'].map((id) => at.get(id))
+  if (boxes.length !== 4 || !files || !start || !runs || !latest) return null
+  const right = files.w + start.w
+  const top = files.x === 0 && files.y === 0 && start.x === files.w && start.y === 0 && files.h === start.h
+  const bottom = runs.x === 0 && runs.w === files.w && latest.x === runs.w && runs.y === files.h && latest.y === files.h && runs.w + latest.w === right
+  return top && bottom ? right : null
 }
 
 const bytes = (text: string) => new TextEncoder().encode(text).length
@@ -231,22 +245,28 @@ export function useDeskLayouts() {
 
   /**
    * The default layout, drawn for BASE_COLUMNS, is scaled to every width of the Desk while it stays as
-   * drawn: its right edge at BASE_COLUMNS, stored or not. Once the person changes it, it stays.
+   * drawn: its right edge at BASE_COLUMNS, or its four windows in their grid at another stored width.
+   * Once the person moves or sizes a window, it stays.
    */
   function setColumns(cols: number) {
     columns.value = cols
     const list = layouts.value
     const layout = list?.find((entry) => entry.id === DEFAULT_ID)
     if (!list || !layout) return
-    if (drawn && JSON.stringify(layout.windows) !== scaledAs) drawn = null
+    if (drawn && geometry(layout.windows) !== scaledAs) drawn = null
     if (!drawn) {
       const boxes = layout.windows.map(boxOf)
-      if (fitted.has(DEFAULT_ID) || !boxes.length || Math.max(...boxes.map((box) => box.x + box.w)) !== BASE_COLUMNS) return
-      drawn = boxes
+      if (fitted.has(DEFAULT_ID) || !boxes.length) return
+      const right = Math.max(...boxes.map((box) => box.x + box.w))
+      const width = right === BASE_COLUMNS ? right : overviewWidth(boxes)
+      if (width === null) return
+      const base = fitColumns(boxes, BASE_COLUMNS, width)
+      if (Math.max(...base.map((box) => box.x + box.w)) !== BASE_COLUMNS) return
+      drawn = base
     }
     fitted.add(DEFAULT_ID)
     const windows = withPlaces(layout.windows, fitColumns(drawn, cols))
-    scaledAs = JSON.stringify(windows)
+    scaledAs = geometry(windows)
     layouts.value = list.map((entry) => (entry.id === DEFAULT_ID ? { ...entry, windows } : entry))
   }
 
@@ -296,6 +316,12 @@ export function useDeskLayouts() {
     if (layouts.value?.some((layout) => layout.id === id)) currentId.value = id
   }
 
+  // The default layout while it shows scaled is stored as drawn, so it scales again on any width.
+  function asDrawn(layout: LayoutSpec): LayoutSpec {
+    if (layout.id !== DEFAULT_ID || !drawn || geometry(layout.windows) !== scaledAs) return layout
+    return { ...layout, windows: withPlaces(layout.windows, drawn) }
+  }
+
   function plan() {
     const list = layouts.value ?? []
     const set: Record<string, string> = {}
@@ -303,7 +329,7 @@ export function useDeskLayouts() {
       if (key === LIST_KEY) set[key] = listValue(list)
       else {
         const layout = list.find((entry) => LAYOUT_PREFIX + entry.id === key)
-        if (layout) set[key] = layoutValue(layout)
+        if (layout) set[key] = layoutValue(asDrawn(layout))
       }
     }
     return { set, remove: [...removed], revisions: new Map(dirty) }

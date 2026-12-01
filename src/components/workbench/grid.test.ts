@@ -221,6 +221,12 @@ describe('tidy, fit and guides', () => {
     expect(fitColumns(list, 20).map(place)).toEqual(list.map(place))
   })
 
+  it('scales a layout from the width it was stored for', () => {
+    const list = [box('a', 0, 0, 41, 6, 14, 4), box('b', 41, 0, 29, 6, 12, 4)]
+    expect(fitColumns(list, 48, 70).map(place)).toEqual([[0, 0, 28, 6], [28, 0, 20, 6]])
+    expect(fitColumns(list, 70, 70).map(place)).toEqual(list.map(place))
+  })
+
   it('names the lines where edges meet', () => {
     const list = [box('a', 0, 0, 10, 6), box('b', 10, 8, 6, 6)]
     expect(guides(list, { id: 'h', x: 10, y: 0, w: 6, h: 8 })).toEqual({ columns: [10, 16], rows: [0, 8] })
