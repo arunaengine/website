@@ -31,6 +31,7 @@ import { saveBlob } from '@/composables/useKeyedRead'
 import { useS3 } from '@/composables/useS3'
 import { useSqlQuery } from '@/composables/useSqlQuery'
 import { useNodeBuckets } from '@/composables/useNodeBuckets'
+import { EXPORT_CHOICES } from '@/composables/useTableDownload'
 import type { TableRef } from '@/composables/useTableExplorer'
 import type { InlineFormat, StoredFormat, TableSource } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
@@ -58,12 +59,8 @@ const KINDS = computed(() => [
   { value: 'prefix', label: 'Files below a folder' },
 ])
 const STORED = [{ value: 'parquet', label: 'Parquet' }, { value: 'csv', label: 'CSV' }, { value: 'tsv', label: 'TSV' }, { value: 'xlsx', label: 'Excel (.xlsx)' }, { value: 'arrow_ipc', label: 'Arrow IPC' }]
-const DOWNLOADS: { format: Exclude<InlineFormat, 'json'>; label: string }[] = [
-  { format: 'csv', label: 'CSV (.csv)' },
-  { format: 'tsv', label: 'TSV (.tsv)' },
-  { format: 'xlsx', label: 'Excel (.xlsx)' },
-  { format: 'parquet', label: 'Parquet (.parquet)' },
-]
+// A download takes every format a table export takes.
+const DOWNLOADS: { format: Exclude<InlineFormat, 'json'>; label: string }[] = EXPORT_CHOICES
 
 const query = useSqlQuery(toRef(props, 'bucket'), toRef(props, 'nodeId'))
 const entries = ref<SourceEntry[]>([])

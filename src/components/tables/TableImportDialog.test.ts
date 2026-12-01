@@ -165,6 +165,20 @@ describe('table import', () => {
     expect(content(root)).toContain('The rows were appended.')
   })
 
+  it('appends no file without data rows but still creates a table from it', async () => {
+    previewTableImport.mockResolvedValue({ ...workbook, format: 'csv', sheets: [], selected_sheet: null, row_count: 0, sample_rows: [] })
+    const { root, choose, pickFile, action } = await mount('file')
+
+    await pickFile(new File(['well\n'], 'header.csv'))
+    expect(action('Create table').props.disabled).toBe(false)
+    await choose('Target', 'append')
+    await choose('Append to table', 'lab.samples')
+    expect(content(root)).toContain('The file holds no data rows, so there is nothing to append.')
+    expect(action('Append rows').props.disabled).toBe(true)
+    await click(action('Append rows'))
+    expect(importTableFile).not.toHaveBeenCalled()
+  })
+
   it('reads no preview of a file above 32 MiB and points to Ingest instead', async () => {
     const { root, pickFile, action } = await mount('file')
     const large = new File(['x'], 'big.parquet')

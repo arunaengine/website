@@ -86,12 +86,15 @@ const schemaProblem = computed(() => {
   return new Set(names).size === names.length ? null : 'Each column name is used once.'
 })
 
+// The node appends no file without data rows; a header-only file still creates a new table.
+const noRows = computed(() => preview.value?.row_count === 0)
+
 const ready = computed(() => {
   if (busy.value || result.value) return false
   const named = Boolean(namespace.value && tableName.value.trim()) && !namespaceProblem.value && !tableProblem.value
   if (start.value === 'empty') return named && schema.value.length > 0 && !schemaProblem.value
   if (!picked.value || !preview.value || previewing.value || tooLarge.value) return false
-  return target.value === 'append' ? Boolean(appendTo.value) : named
+  return target.value === 'append' ? Boolean(appendTo.value) && !noRows.value : named
 })
 
 // Bumped on every open, close and unmount: a preview or import of another lifetime is dropped.
@@ -315,6 +318,7 @@ const resultItems = computed(() => (result.value ? [
         <div v-if="start === 'file' && preview && target === 'append'" class="block">
           <span class="text-xs font-medium text-muted-foreground">Table</span>
           <SearchableSelect v-model="appendTo" :options="tableOptions" placeholder="Pick a table" aria-label="Append to table" class="mt-1" />
+          <span v-if="noRows" class="mt-1 block text-xs text-muted-foreground">The file holds no data rows, so there is nothing to append.</span>
         </div>
 
         <section v-if="start === 'file' && preview && target === 'create'" class="min-w-0">

@@ -105,6 +105,28 @@ describe('table maintenance steps', () => {
     expect(element(root, (node) => node.tag === 'a').props['data-to']).toBe(JSON.stringify({ name: 'task', params: { taskId: 'j1' } }))
   })
 
+  it('says that an empty folder reads the whole bucket', async () => {
+    const { root, field, choose } = await mount('ingest')
+    expect(content(root)).toContain('Left empty, every file of the bucket is read.')
+    await typeValue(field('Folder'), 'readings/')
+    expect(content(root)).not.toContain('Left empty')
+    await typeValue(field('Folder'), '')
+    await choose('Files', 'key')
+    expect(content(root)).not.toContain('Left empty')
+  })
+
+  it('takes only a release label the node takes', async () => {
+    const { field, submit } = await mount('release')
+    for (const bad of ['.hidden', 'a'.repeat(129), 'v 2', 'v2/x', 'r\u00e9lease']) {
+      await typeValue(field('Release label'), bad)
+      expect(submit('Publish a release').props.disabled).toBe(true)
+    }
+    for (const good of ['v2', 'a'.repeat(128), '2026.11_rc-1', 'v.']) {
+      await typeValue(field('Release label'), good)
+      expect(submit('Publish a release').props.disabled).toBe(false)
+    }
+  })
+
   it('ingests the workbooks below a folder in the format picked for them', async () => {
     runTableAction.mockResolvedValueOnce({ job_id: 'j2', state: 'queued', output_bucket: 'scratch', output_prefix: '_query_jobs/y/' })
     const { field, choose, submit } = await mount('ingest')

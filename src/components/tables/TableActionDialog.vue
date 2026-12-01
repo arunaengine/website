@@ -79,7 +79,8 @@ const expireProblem = computed(() => {
   const hours = positive(expireHours.value)
   return hours !== null && !(Number.isInteger(hours) && hours >= 0) ? 'A whole number of hours.' : null
 })
-const labelProblem = computed(() => (label.value && !/^[A-Za-z0-9._-]+$/.test(label.value) ? 'Letters, digits, ".", "_" and "-" only.' : null))
+// The node's rule (releases.rs valid_label): one plain path segment of 1 to 128 ASCII bytes.
+const labelProblem = computed(() => (label.value && !/^(?!\.)[A-Za-z0-9._-]{1,128}$/.test(label.value) ? 'Up to 128 letters, digits, ".", "_" and "-", not starting with ".".' : null))
 
 const ready = computed(() => {
   if (busy.value || answer.value || !props.target) return false
@@ -228,6 +229,7 @@ const releaseItems = computed(() => (released.value ? [
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">{{ sourceKind === 'key' ? 'File key' : 'Folder' }}</span>
               <Input v-model="sourcePath" class="mt-1 font-mono text-xs" :placeholder="sourceKind === 'key' ? 'readings/2026-11.parquet' : 'readings/2026-11/'" :aria-label="sourceKind === 'key' ? 'File key' : 'Folder'" />
+              <span v-if="sourceKind === 'prefix' && !sourcePath.trim()" class="mt-1 block text-xs text-muted-foreground">Left empty, every file of the bucket is read.</span>
             </label>
           </div>
           <label v-if="sourceKind === 'prefix'" class="block">

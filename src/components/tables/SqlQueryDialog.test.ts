@@ -71,6 +71,7 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/components/tables/ResultGrid.vue': moduleDefault(defineComponent({ props: { rows: Array }, setup: (props) => () => h('table', `${props.rows?.length} result rows`) })),
   '@/composables/useSqlQuery': { useSqlQuery: () => query },
   '@/composables/useKeyedRead': { saveBlob },
+  '@/composables/useTableDownload': { EXPORT_CHOICES: (await import('@/composables/useTableDownload')).EXPORT_CHOICES },
   '@/composables/useNodeBuckets': { useNodeBuckets: () => ({ names: ref(['results']), error: ref(null), confirm }) },
   '@/composables/aruna/state': { sessionEpoch: epoch },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureInEffect: () => runs.value },
@@ -121,12 +122,16 @@ describe('SQL dialog', () => {
     query.download.mockResolvedValueOnce(file)
     const { root } = await mount({ alias: 't1', source: { key: 'a.parquet' } })
     const item = (label: string) => nodes(root).find((node) => node.tag === 'button' && content(node).trim() === label) as HostNode
-    expect(['CSV (.csv)', 'TSV (.tsv)', 'Excel (.xlsx)', 'Parquet (.parquet)'].every((label) => item(label))).toBe(true)
+    expect(['CSV (.csv)', 'TSV (.tsv)', 'Excel (.xlsx)', 'Parquet (.parquet)', 'Arrow IPC (.arrows)'].every((label) => item(label))).toBe(true)
 
     await click(item('Excel (.xlsx)'))
 
     expect(query.download).toHaveBeenCalledWith({ sql: 'SELECT * FROM t1 LIMIT 100', tables: { t1: { key: 'a.parquet' } } }, 'xlsx')
     expect(saveBlob).toHaveBeenCalledWith(file.blob, 'result.xlsx')
+
+    query.download.mockResolvedValueOnce({ blob: file.blob, filename: 'result.arrows' })
+    await click(item('Arrow IPC (.arrows)'))
+    expect(query.download).toHaveBeenLastCalledWith({ sql: 'SELECT * FROM t1 LIMIT 100', tables: { t1: { key: 'a.parquet' } } }, 'arrow_ipc')
   })
 
   it('offers a job for a Parquet file but not for a CSV file', async () => {
