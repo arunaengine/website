@@ -40,6 +40,11 @@ const listLoaded = ref(false)
 const listLoading = ref(false)
 const loadingMore = ref(false)
 const listError = ref<string | null>(null)
+// A failed next page keeps the rows read so far; the bell offers a retry beside its pager.
+const moreError = ref<string | null>(null)
+// Each reload of the first page or session switch starts a new list; a next page asked for an
+// older list is dropped, so it never joins rows past a boundary that moved.
+let listGeneration = 0
 const dashboardRevision = ref(0)
 // In-flight mark-read requests. Concurrent markRead calls are allowed (rows can
 // be marked back-to-back within a network RTT); `marking` stays truthy while any
@@ -90,8 +95,11 @@ async function fetchUnread(): Promise<void> {
 async function loadNotifications(): Promise<void> {
   if (!available.value || listLoading.value) return
   const current = bound()
+  listGeneration++
   listLoading.value = true
+  loadingMore.value = false
   listError.value = null
+  moreError.value = null
   try {
     const page = await request<NotificationListResponse>('/system/notifications', {
       query: { limit: PAGE_SIZE },
@@ -109,18 +117,22 @@ async function loadNotifications(): Promise<void> {
 
 async function loadMore(): Promise<void> {
   if (!available.value || !nextCursor.value || loadingMore.value) return
-  const current = bound()
+  const session = bound()
+  const generation = listGeneration
+  const cursor = nextCursor.value
+  const current = () => session() && generation === listGeneration
   loadingMore.value = true
+  moreError.value = null
   try {
     const page = await request<NotificationListResponse>('/system/notifications', {
-      query: { limit: PAGE_SIZE, cursor: nextCursor.value },
+      query: { limit: PAGE_SIZE, cursor },
     })
-    if (!current()) return
+    if (!current() || cursor !== nextCursor.value) return
     const known = new Set(items.value.map((n) => n.id))
     items.value = [...items.value, ...page.notifications.filter((n) => !known.has(n.id))]
     nextCursor.value = page.next_cursor ?? null
   } catch (err) {
-    if (current() && !noteUnavailable(err)) listError.value = errorMessage(err)
+    if (current() && !noteUnavailable(err)) moreError.value = errorMessage(err)
   } finally {
     if (current()) loadingMore.value = false
   }
@@ -225,7 +237,9 @@ function applyStateEvent(data: string) {
     ) {
       return
     }
-    const unreadChanged = unreadCount.value !== payload.unread.count || unreadCapped.value !== payload.unread.capped
+    const previousCount = unreadCount.value
+    const previousCapped = unreadCapped.value
+    const unreadChanged = previousCount !== payload.unread.count || previousCapped !== payload.unread.capped
     const revisionChanged =
       lastStateEpoch !== undefined &&
       lastStateRevision !== undefined &&
@@ -235,7 +249,12 @@ function applyStateEvent(data: string) {
     lastStateEpoch = payload.epoch
     lastStateRevision = payload.revision
     if (revisionChanged) dashboardRevision.value++
-    if (listLoaded.value && unreadChanged) void loadNotifications()
+    // Fewer unread means rows were read, so the loaded pages stay and only their flags change.
+    const onlyRead = payload.unread.count < previousCount && !(payload.unread.capped && !previousCapped)
+    if (onlyRead && payload.unread.count === 0 && !payload.unread.capped) {
+      items.value = items.value.map((n) => (n.read ? n : { ...n, read: true }))
+    }
+    if (listLoaded.value && unreadChanged && !onlyRead) void loadNotifications()
   } catch {
     // Ignore malformed frames; the next valid state reconciles the client.
   }
@@ -303,6 +322,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (userId === previousUserId) return
       supported.value = true
       forbidden.value = false
+      listGeneration++
       lastStateEpoch = undefined
       lastStateRevision = undefined
       unreadCount.value = 0
@@ -314,6 +334,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       loadingMore.value = false
       markingCount.value = 0
       listError.value = null
+      moreError.value = null
       restartStream()
     },
     { immediate: true },
@@ -349,6 +370,7 @@ export function useNotifications() {
     listLoading,
     loadingMore,
     listError,
+    moreError,
     dashboardRevision,
     bumpDashboard,
     marking,

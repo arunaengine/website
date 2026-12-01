@@ -33,6 +33,7 @@ const {
   listLoading,
   loadingMore,
   listError,
+  moreError,
   marking,
   fetchUnread,
   loadNotifications,
@@ -198,6 +199,10 @@ function markOnly(event: Event, n: ApiNotification) {
             class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground"
           >
             <span class="tabular-nums">{{ range }}</span>
+            <span v-if="moreError" class="flex items-center gap-2 text-destructive" role="alert">
+              The next page could not be read.
+              <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" :disabled="loadingMore" @click="loadMore">Retry</Button>
+            </span>
             <Pagination :page="page" :page-count="pageCount" :has-next="hasNext" :disabled="loadingMore" @update:page="turn" />
           </div>
         </template>

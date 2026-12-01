@@ -4,6 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as FormatCount from '@/lib/formatCount'
 import type { ApiNotification } from '@/lib/api'
+import { useNotifications as realNotifications } from '@/composables/useNotifications'
+
+const apiRequest = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<object>()), apiRequest }))
+vi.mock('@/composables/useAruna', async () => {
+  const { ref } = await import('vue')
+  return { useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('T'), currentUser: ref({ id: 'u1' }), sessionEpoch: ref(1) }) }
+})
+vi.mock('@/composables/useGlobalErrors', () => ({ reportGlobalError: vi.fn() }))
 
 const items = ref<ApiNotification[]>([])
 const nextCursor = ref<string | null>(null)
@@ -42,7 +51,7 @@ const ItemStub = defineComponent({
 const icons = new Proxy({}, { get: () => Empty })
 
 const Pagination = compileClientComponent(new URL('../ui/Pagination.vue', import.meta.url), { vue: VueRuntime, '@lucide/vue': icons })
-const NotificationBell = compileClientComponent(new URL('./NotificationBell.vue', import.meta.url), {
+const modules = {
   vue: VueRuntime,
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': icons,
@@ -66,6 +75,7 @@ const NotificationBell = compileClientComponent(new URL('./NotificationBell.vue'
       listLoading,
       loadingMore,
       listError,
+      moreError: ref(null),
       marking: ref(false),
       fetchUnread,
       loadNotifications,
@@ -81,6 +91,11 @@ const NotificationBell = compileClientComponent(new URL('./NotificationBell.vue'
   },
   '@/lib/formatCount': FormatCount,
   '@/lib/utils': { relativeTime: () => 'now' },
+}
+const NotificationBell = compileClientComponent(new URL('./NotificationBell.vue', import.meta.url), modules)
+const RealBell = compileClientComponent(new URL('./NotificationBell.vue', import.meta.url), {
+  ...modules,
+  '@/composables/useNotifications': { useNotifications: realNotifications },
 })
 
 function shown(root: HostNode): string[] {
@@ -169,6 +184,31 @@ describe('the notification bell', () => {
     await click(element(root, (node) => node.props.role === 'menuitem' && content(node).includes('Row n2')))
     expect(markRead).toHaveBeenCalledWith(['n2'])
     expect(push).toHaveBeenCalledWith('/app/n2')
+    app.unmount()
+  })
+})
+
+describe('the bell on the real notification list', () => {
+  it('keeps the rows read so far and retries a failed next page beside the pager', async () => {
+    const notifications = realNotifications()
+    apiRequest.mockReset()
+    apiRequest.mockResolvedValueOnce({ notifications: rows(20), next_cursor: 'after-20' })
+    await notifications.loadNotifications()
+    const { root, app } = await mountApp(RealBell)
+    await click(pageButton(root, 'Page 2'))
+    apiRequest.mockRejectedValueOnce(new Error('offline'))
+    await click(pageButton(root, 'Next page'))
+
+    expect(shown(root)[0]).toContain('Row n11')
+    expect(content(root)).toContain('11-20 of an unknown number')
+    expect(content(root)).toContain('The next page could not be read.')
+    apiRequest.mockResolvedValueOnce({ notifications: rows(5, 20), next_cursor: null })
+    await click(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Retry'))
+    expect(apiRequest.mock.calls.at(-1)![1].query).toEqual({ limit: 20, cursor: 'after-20' })
+    expect(content(root)).not.toContain('The next page could not be read.')
+    await click(pageButton(root, 'Next page'))
+    expect(shown(root)[0]).toContain('Row n21')
+    expect(content(root)).toContain('21-25 of 25')
     app.unmount()
   })
 })

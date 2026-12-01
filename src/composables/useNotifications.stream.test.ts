@@ -141,6 +141,34 @@ describe('the notification wake stream', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the loaded pages while the unread count only falls and reloads when it rises', async () => {
+    fetchMock.mockResolvedValueOnce(stream(stateFrame(4)))
+    fetchMock.mockResolvedValueOnce(stream(stateFrame(3, 2)))
+    fetchMock.mockResolvedValueOnce(stream(stateFrame(0, 3)))
+    fetchMock.mockResolvedValueOnce(stream(stateFrame(2, 4)))
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ notifications: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    const listReads = () => fetchMock.mock.calls.filter(([url]) => !String(url).includes('/stream')).length
+    const notifications = await load()
+    notifications.items.value = Array.from({ length: 40 }, (_, index) => ({
+      id: `n${index + 1}`, category: 'group', kind: 'added_to_group', class: 'direct' as const, created_at_ms: 40 - index, read: index % 2 === 0,
+    }))
+    notifications.listLoaded.value = true
+
+    await elapse()
+    expect(notifications.unreadCount.value).toBe(3)
+    expect(listReads()).toBe(0)
+    expect(notifications.items.value).toHaveLength(40)
+
+    await elapse()
+    expect(notifications.items.value).toHaveLength(40)
+    expect(notifications.items.value.every((n) => n.read)).toBe(true)
+    expect(listReads()).toBe(0)
+
+    await elapse()
+    expect(notifications.unreadCount.value).toBe(2)
+    expect(listReads()).toBe(1)
+  })
+
   it('drops the reconnect of the account before a switch', async () => {
     fetchMock.mockResolvedValueOnce(stream(stateFrame(9)))
     fetchMock.mockResolvedValue(stream())
