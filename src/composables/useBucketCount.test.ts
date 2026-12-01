@@ -24,6 +24,19 @@ describe('bucket counts', () => {
     expect(aruna.searchBuckets).toHaveBeenLastCalledWith('', { limit: 50, groupId: 'g1', cursor: 'c1' })
   })
 
+  it('reads every page however many there are, and stops on a repeated cursor', async () => {
+    aruna.searchBuckets.mockReset()
+    for (let page = 0; page < 25; page++) aruna.searchBuckets.mockResolvedValueOnce({ hits: [hit(`b${page}`, 'n1')], nodes_queried: 1, nodes_failed: 0, failed_nodes: [], next_cursor: page < 24 ? `c${page}` : null })
+    const all = await listBuckets(aruna.searchBuckets, undefined, () => true)
+    expect(all.hits).toHaveLength(25)
+    expect(all.complete).toBe(true)
+
+    aruna.searchBuckets.mockReset().mockResolvedValue({ hits: [hit('a', 'n1')], nodes_queried: 1, nodes_failed: 0, failed_nodes: [], next_cursor: 'same' })
+    const looped = await listBuckets(aruna.searchBuckets, undefined, () => true)
+    expect(looped.complete).toBe(false)
+    expect(aruna.searchBuckets).toHaveBeenCalledTimes(2)
+  })
+
   it('corrects the realm total by the distributed buckets it can list', async () => {
     aruna.searchBuckets.mockReset().mockResolvedValue({
       hits: [hit('bakrep', 'n1', 'g1', 's1'), hit('bakrep', 'n2', 'g1', 's1'), hit('bakrep', 'n3', 'g1', 's1'), hit('raw', 'n1'), hit('notes', 'n2')],

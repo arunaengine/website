@@ -8,8 +8,6 @@ import { distinctCount, mergeSets } from '@/lib/distribution'
 import { isHiddenBucket } from '@/lib/workspaces'
 
 const PAGE = 50
-// At most 1000 buckets are listed; a longer list is not whole.
-const MAX_PAGES = 20
 
 type Search = (q: string, options: { limit?: number; groupId?: string; cursor?: string; signal?: AbortSignal }) => Promise<BucketSearchResponse>
 
@@ -78,14 +76,14 @@ export interface Listing {
   failed?: string[]
 }
 
-/** Every bucket the caller may read, of one group or of the whole realm. */
+/** Every bucket the caller may read, of one group or of the whole realm, read to the last page. */
 export async function listBuckets(search: Search, groupId: string | undefined, current: () => boolean): Promise<Listing> {
   const hits: BucketSearchHit[] = []
   const failed = new Set<string>()
+  const seen = new Set<string>()
   let cursor: string | undefined
   let complete = true
-  for (let page = 0; ; page++) {
-    if (page === MAX_PAGES) return { hits, complete: false, failed: [...failed] }
+  for (;;) {
     const answer = await search('', { limit: PAGE, groupId, cursor })
     if (!current()) return { hits, complete: false, failed: [...failed] }
     // A distributed bucket may show again on the next page; each node's copy counts once.
@@ -95,6 +93,9 @@ export async function listBuckets(search: Search, groupId: string | undefined, c
     for (const node of answer.failed_nodes ?? []) failed.add(node)
     cursor = answer.next_cursor ?? undefined
     if (!cursor) return { hits, complete, failed: [...failed] }
+    // A repeated cursor ends the read, and the list is then not whole.
+    if (seen.has(cursor)) return { hits, complete: false, failed: [...failed] }
+    seen.add(cursor)
   }
 }
 
