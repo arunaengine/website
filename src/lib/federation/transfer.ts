@@ -17,18 +17,18 @@ function apiBase(url: string): string {
   return !base || base.endsWith('/api/v1') ? base : `${base}/api/v1`
 }
 
-/** How many configured nodes of this realm publish `ownerUrl` as their API address. */
-function ownerNodeCount(ownerUrl: string, realm: RealmInfoResponse): number {
+/** The configured nodes of this realm that publish `ownerUrl` as their API address. */
+function ownerNodes(ownerUrl: string, realm: RealmInfoResponse) {
   const owner = normalized(ownerUrl)
-  if (!owner) return 0
+  if (!owner) return []
   return realm.nodes.filter(
     (node) => node.configured && node.info?.urls.api && apiBase(node.info.urls.api) === owner,
-  ).length
+  )
 }
 
 /** Whether exactly one configured node of this realm publishes `ownerUrl` as its API. */
 export function ownerNodeAllowed(ownerUrl: string, realm: RealmInfoResponse): boolean {
-  return ownerNodeCount(ownerUrl, realm) === 1
+  return ownerNodes(ownerUrl, realm).length === 1
 }
 
 export class OwnerNodeError extends Error {
@@ -38,17 +38,22 @@ export class OwnerNodeError extends Error {
 
 /**
  * The upload node a push named came through the other realm, so it is untrusted. It is
- * used only when this realm's own node list, read from its signed API address, has it.
+ * used only when this realm's own node list, read from its signed API address, has it,
+ * and, with `expectedNodeId`, only when it is the node the import intent was made for.
  */
-export async function checkOwnerNode(ownerUrl: string, ownApiUrl: string, token: string): Promise<string> {
+export async function checkOwnerNode(ownerUrl: string, ownApiUrl: string, token: string, expectedNodeId?: string): Promise<string> {
   const realm = await apiRequest<RealmInfoResponse>('/system/realm', {}, { baseUrl: ownApiUrl, token })
-  if (ownerNodeCount(ownerUrl, realm) > 1) {
+  const nodes = ownerNodes(ownerUrl, realm)
+  if (nodes.length > 1) {
     const error = new OwnerNodeError('More than one node of this realm has that address.')
     error.ambiguous = true
     throw error
   }
-  if (!ownerNodeAllowed(ownerUrl, realm)) {
+  if (nodes.length !== 1) {
     throw new OwnerNodeError('The other realm named a node that is not part of this realm.')
+  }
+  if (expectedNodeId && nodes[0].node_id !== expectedNodeId) {
+    throw new OwnerNodeError('The other realm sent the files to another node than the chosen one.')
   }
   return ownerUrl
 }

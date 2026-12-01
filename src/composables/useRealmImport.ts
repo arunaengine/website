@@ -123,7 +123,12 @@ export function useRealmImport() {
     current(run, context.epoch)
     if (pushed) {
       // Checked against this realm's own node list before any bearer goes there.
-      const owner = await checkOwnerNode(pushed.owner_node_url, descriptor.payload.api_url, context.client.token ?? '')
+      const owner = await checkOwnerNode(
+        pushed.owner_node_url,
+        descriptor.payload.api_url,
+        context.client.token ?? '',
+        intent.payload.destination.node_id,
+      )
       current(run, context.epoch)
       const client = { baseUrl: owner, token: context.client.token }
       const source = { kind: 'upload' as const, upload_id: pushed.upload_id }

@@ -58,7 +58,7 @@ const form = {
   metadataPath: 'datasets/river',
 } as never
 const descriptor = { payload: { api_url: 'https://b.example/api/v1' } }
-const destination = { group_id: 'G', bucket: 'imports', prefix: 'giessen/river', metadata_path: 'datasets/river' }
+const destination = { group_id: 'G', bucket: 'imports', prefix: 'giessen/river', metadata_path: 'datasets/river', node_id: 'N2' }
 const grant = {
   payload: {
     source: Array.from({ length: 32 }, (_, index) => index),
@@ -81,6 +81,7 @@ function script(answers: Record<string, unknown>) {
 }
 
 beforeEach(() => {
+  vi.unstubAllGlobals()
   vi.stubGlobal('window', {})
   for (const mock of [...Object.values(api), ...Object.values(archive), checkOwnerNode, ask, close, navigate, openPopup, recheckRealm, secretMade]) {
     mock.mockReset()
@@ -127,7 +128,7 @@ describe('useRealmImport', () => {
     checkOwnerNode.mockResolvedValue('https://b2.example/api/v1')
     const flow = useRealmImport()
     await flow.start(form)
-    expect(checkOwnerNode).toHaveBeenCalledWith('https://b2.example/api/v1', 'https://b.example/api/v1', 'B-TOKEN')
+    expect(checkOwnerNode).toHaveBeenCalledWith('https://b2.example/api/v1', 'https://b.example/api/v1', 'B-TOKEN', 'N2')
     const [request, client] = archive.submitImport.mock.calls[0]
     expect(request.source).toEqual({ kind: 'upload', upload_id: 'U' })
     expect(request.idempotency_key).toBe(KEY)
@@ -143,6 +144,27 @@ describe('useRealmImport', () => {
     await flow.start(form)
     expect(flow.phase.value).toBe('failed')
     expect(flow.failure.value).toContain('not part of this realm')
+    expect(archive.submitImport).not.toHaveBeenCalled()
+  })
+
+  it('refuses a push that landed on another node with a bucket of the same name', async () => {
+    // The import chose the bucket on the second node; the source pushed through the first.
+    const actual = await vi.importActual<typeof import('@/lib/federation/transfer')>('@/lib/federation/transfer')
+    checkOwnerNode.mockImplementation(actual.checkOwnerNode)
+    const realm = {
+      nodes: [
+        { node_id: 'N1', configured: true, info: { urls: { api: 'https://b1.example/api/v1' } } },
+        { node_id: 'N2', configured: true, info: { urls: { api: 'https://b2.example/api/v1' } } },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(realm))))
+    vi.stubGlobal('window', { location: { origin: 'https://b.example' } })
+    script({ export: { grant, files: 1 }, push: { upload_id: 'U', owner_node_url: 'https://b1.example/api/v1' } })
+    api.createImport.mockRejectedValue(pullUnreachable)
+    const flow = useRealmImport()
+    await flow.start({ ...(form as object), apiBase: 'https://b2.example/api/v1' } as never)
+    expect(flow.phase.value).toBe('failed')
+    expect(flow.failure.value).toContain('another node')
     expect(archive.submitImport).not.toHaveBeenCalled()
   })
 

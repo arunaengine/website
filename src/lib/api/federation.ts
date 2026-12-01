@@ -52,6 +52,8 @@ export interface ImportDestination {
   bucket: string
   prefix: string
   metadata_path: string
+  /** The node that signed the intent and holds the bucket. */
+  node_id: string
 }
 
 export interface ImportIntent {
@@ -193,7 +195,7 @@ export function deleteLink(userId: string, login: string, client: ApiClientOptio
 }
 
 export function createImportIntent(
-  request: ImportDestination & { nonce: string; max_bytes?: number },
+  request: Omit<ImportDestination, 'node_id'> & { nonce: string; max_bytes?: number },
   client: ApiClientOptions = {},
 ) {
   return post<Signed<ImportIntent>>('/federation/import-intents', request, client)

@@ -63,6 +63,17 @@ describe('checkOwnerNode', () => {
     const calls = fetch.mock.calls as unknown as Array<[URL]>
     expect(calls.every(([url]) => String(url).startsWith('https://b.example/'))).toBe(true)
   })
+
+  it('refuses a push to another node than the one the intent names', async () => {
+    // Both nodes hold an ordinary bucket of the same name; the import chose the second one.
+    const realm = realmWith([{ api: 'https://b1.example/api/v1' }, { api: 'https://b2.example/api/v1' }])
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(realm))))
+    vi.stubGlobal('window', { location: { origin: 'https://b.example' } })
+    const error = await checkOwnerNode('https://b1.example/api/v1', 'https://b.example/api/v1', 'TOKEN', 'n1').catch((e) => e)
+    expect(error).toMatchObject({ name: 'OwnerNodeError', ambiguous: false, message: expect.stringContaining('another node') })
+    await expect(checkOwnerNode('https://b2.example/api/v1', 'https://b.example/api/v1', 'TOKEN', 'n1'))
+      .resolves.toBe('https://b2.example/api/v1')
+  })
 })
 
 describe('importKey', () => {
@@ -72,9 +83,9 @@ describe('importKey', () => {
     dataset_digest: 'aa'.repeat(32),
     selection_digest: 'bb'.repeat(32),
   } as never
-  const destination = { group_id: 'G', bucket: 'imports', prefix: 'giessen/river', metadata_path: 'datasets/river' }
+  const destination = { group_id: 'G', bucket: 'imports', prefix: 'giessen/river', metadata_path: 'datasets/river', node_id: 'n1' }
 
-  it('matches the key the Rust code makes', async () => {
+  it('matches the key the Rust code makes, which leaves the node out', async () => {
     expect(await importKey(grant, destination)).toBe(
       'federation-04a2c404ebc44733d4c5b288e20659a1a76f2d7c6ab914422cecef8132c83a09',
     )
@@ -83,5 +94,6 @@ describe('importKey', () => {
   it('changes with the destination', async () => {
     const moved = await importKey(grant, { ...destination, prefix: 'giessen' })
     expect(moved).not.toBe(await importKey(grant, destination))
+    expect(await importKey(grant, { ...destination, node_id: 'n2' })).toBe(await importKey(grant, destination))
   })
 })
