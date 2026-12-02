@@ -1022,10 +1022,42 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
   '@/lib/desktop': { isDesktop: () => true },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/compute/workflows/launchBridge': await import('@/components/compute/workflows/launchBridge'),
+  '@/composables/groupBuckets': { bucketNode: async (bucket: string) => (bucket === 'results' ? { node: 'node-2' } : `${bucket} is no bucket of this group that this person can read.`) },
+  '@/composables/useAssistantWorkflowLaunch': await import('@/composables/useAssistantWorkflowLaunch'),
 })
 
 const runButton = (root: HostNode) => nodes(root).find((node) => node.tag === 'button' && content(node).trim() === 'Run')!
 const offline = (root: HostNode) => nodes(root).some((node) => node.props['data-offline'] !== undefined)
+
+describe('the launch page with the assistant', () => {
+  it('reads the form and fills settings, results and secrets, never data inputs, and never starts a run', async () => {
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    const { useAssistantWorkflowLaunch } = await import('@/composables/useAssistantWorkflowLaunch')
+    const bridge = useAssistantWorkflowLaunch().bridge.value!
+    const summary = bridge.summary()
+    expect(summary.workflow).toMatchObject({ workflow_id: 'wf-1', name: 'Align', version: '2', group: 'Lab one' })
+    expect(summary.fields.find((field) => field.pointer === '/threads')).toMatchObject({ kind: 'integer', value: 4, data_input: false })
+    expect(summary.fields.find((field) => field.pointer === '/reads')).toMatchObject({ required: true, data_input: true })
+    expect(summary.issues).toContain('Reads is still needed.')
+
+    expect(await bridge.prepare({ values: { '/reads': 's3://x/y' } })).toBe('Reads is a data input: the person picks its files in the form.')
+    expect(await bridge.prepare({ values: { '/threads': 2.5 } })).toBe('Threads is a whole number.')
+    const offer = await bridge.prepare({ values: { '/threads': 8 }, output: { bucket: 'results', folder: 'align' }, secrets: [{ secret: 'TOKEN', scope: 'user', name: 'orcid-token' }] })
+    if (typeof offer === 'string') throw new Error(offer)
+    expect(offer.lines).toEqual(['Threads: 8', 'Results go to: results/align/', 'Secret TOKEN: the user secret orcid-token'])
+    expect(offer.apply()).toBeNull()
+    const after = bridge.summary()
+    expect(after.fields.find((field) => field.pointer === '/threads')!.value).toBe(8)
+    expect(after.output).toEqual({ bucket: 'results', folder: 'align/', node: 'node-2' })
+    expect(after.secrets).toEqual([{ secret: 'TOKEN', binding: { scope: 'user', name: 'orcid-token' } }])
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+    mounted.app.unmount()
+    expect(useAssistantWorkflowLaunch().bridge.value).toBeNull()
+  })
+})
 
 describe('the launch page in the desktop', () => {
   it('opens the enclosing section before scrolling to and focusing a required input', async () => {

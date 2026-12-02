@@ -27,6 +27,7 @@ import { useAssistantStudio } from './useAssistantStudio'
 import { useAssistantApplet } from './useAssistantApplet'
 import { useAssistantDesk } from './useAssistantDesk'
 import { useAssistantSql } from './useAssistantSql'
+import { useAssistantWorkflowLaunch } from './useAssistantWorkflowLaunch'
 import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
@@ -826,6 +827,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { bridge: applet } = useAssistantApplet()
   const { bridge: desk } = useAssistantDesk()
   const { bridge: sql } = useAssistantSql()
+  const { bridge: workflowLaunch } = useAssistantWorkflowLaunch()
   const { editorTools } = await import('@/lib/assistant/editorTools')
   const { runFormTools } = await import('@/lib/assistant/runFormTools')
   const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
@@ -839,6 +841,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { searchTools } = await import('@/lib/assistant/webSearch')
   const { notebookCreateTools } = await import('@/lib/assistant/notebookCreate')
   const { sqlTools } = await import('@/lib/assistant/sqlTools')
+  const { workflowLaunchTools } = await import('@/lib/assistant/workflowLaunchTools')
   const gate = approvalGate(turn)
   const local = mergeTools(
     await renderToolSet(turn),
@@ -851,6 +854,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     applet.value ? appletTools(applet.value, gate) : {},
     desk.value ? deskTools(desk.value, gate) : {},
     sql.value ? sqlTools(sql.value, gate) : {},
+    workflowLaunch.value ? workflowLaunchTools(workflowLaunch.value, gate) : {},
     notebookCreateTools(async () => (await import('./notebookHost')).notebookHost(), gate),
     askTools(askPerson(turn)),
     await searchTools(search),

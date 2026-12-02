@@ -21,6 +21,9 @@ import SampleSheetPreviewDialog from '@/components/compute/workflows/SampleSheet
 import SchemaForm from '@/components/compute/workflows/SchemaForm.vue'
 import WorkflowPlanPreview from '@/components/compute/workflows/WorkflowPlanPreview.vue'
 import SecretBindingPicker from '@/components/secrets/SecretBindingPicker.vue'
+import { launchBridge } from '@/components/compute/workflows/launchBridge'
+import { bucketNode } from '@/composables/groupBuckets'
+import { provideWorkflowLaunchBridge } from '@/composables/useAssistantWorkflowLaunch'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useAruna } from '@/composables/useAruna'
 import { useDeviceSync } from '@/composables/useDeviceSync'
@@ -55,7 +58,7 @@ const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => 
 const { runTarget } = launch
 const deskLeft = computed(() => (fromDesk ? [...fromDesk.left, ...launch.unmatched.value.map((item) => ({ name: fileName(item), reason: 'No input of this workflow takes it.' }))] : []))
 // The run belongs to the header group and is counted against it.
-const { myGroups } = useAruna()
+const { myGroups, sessionEpoch } = useAruna()
 const groupName = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value)?.name ?? activeGroupId.value)
 
 // The desktop says when the realm cannot be reached, so a realm run would not start.
@@ -167,6 +170,28 @@ function useSheet(written: PinnedInput, files: PinnedInput[]) {
   if (sheet.value) launch.bindSheet(sheet.value.pointer, written, files)
   sheet.value = null
 }
+// The assistant reads and fills this form while it is open; the person picks the data and presses Run.
+provideWorkflowLaunchBridge(launchBridge({
+  state: () => launch.loadState.value,
+  workflow: () => ({ workflow_id: workflowId.value, name: name.value, group: groupName.value ?? '' }),
+  version: () => launch.version.value,
+  versions: () => launch.versions.value.map((entry) => entry.version),
+  form: () => launch.form.value,
+  values: () => launch.values.value,
+  setField: launch.setField,
+  output: () => launch.output.value,
+  chooseOutput: launch.chooseOutput,
+  secrets: () => launch.secretRows.value,
+  setSecrets: (rows) => (launch.secretRows.value = rows),
+  issues: () => [
+    ...stillNeeded.value.map((title) => `${title} is still needed.`),
+    launch.outputProblem.value,
+    launch.secretsProblem.value,
+    launch.datasetProblem.value,
+  ].filter((entry): entry is string => Boolean(entry)),
+  bucketNode,
+  scope: () => `${sessionEpoch.value} ${workflowId.value} ${launch.version.value}`,
+}))
 const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || launch.missing.value.length > 0 || Boolean(launch.outputProblem.value) || Boolean(launch.secretsProblem.value) || (!runTarget.local.value && realmOffline.value))
 
 async function run() {
