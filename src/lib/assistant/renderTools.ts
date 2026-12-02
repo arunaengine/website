@@ -4,6 +4,7 @@
 import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai'
 import type { PreviewKind } from '@/composables/useObjectPreview'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
+import { ACTION_ROUTES, checkAction, type PortalAction } from './actions'
 import { cardNote } from './cardNote'
 import { cleanValue, failedWith, quoted } from './untrusted'
 import type { ContentPreview } from './contentPreview'
@@ -31,6 +32,7 @@ export const RENDER_TOOL_NAMES = [
   'show_timeline',
   'show_code',
   'show_diff',
+  'recommend_actions',
 ] as const
 
 /** One stored object to show, as a job output or a stat_object result names it. */
@@ -180,6 +182,7 @@ const MAX_ENTRIES = 500
 const MAX_EVENTS = 200
 const MAX_TEXT_CHARS = 20_000
 const MAX_DIFF_LINES = 300
+const MAX_ACTIONS = 8
 
 function schema<INPUT>(properties: Record<string, unknown>, required: string[]) {
   return jsonSchema<INPUT>({ type: 'object', properties, required } as JSONSchema7)
@@ -567,6 +570,38 @@ export function renderTools(host: RenderHost): ToolSet {
         }
         host.keep(toolCallId, view)
         return { shown: true, card: cardNote(view), changed: before !== after }
+      },
+    }),
+
+    recommend_actions: tool({
+      description:
+        'Shows one-click next steps as buttons that open a place of this portal with its fields filled in, such '
+        + 'as a notebook, the Workflow Studio, the run form, a new Dataset, a bucket, a Workbench tab or the Vault. '
+        + `Each action has a label, a route (one of ${Object.keys(ACTION_ROUTES).join(', ')}), the params the `
+        + 'route needs (notebook: bucketId and key; workflow-launch and workflow-detail: workflowId; workflow-run: '
+        + 'runId; applet: appletId; dataset: id; bucket: bucketId), an optional query (compute: tab desk, catalog '
+        + 'or monitor, kind; settings: tab keys for the Vault; bucket: prefix, object, tab) and an optional hint. '
+        + `Up to ${MAX_ACTIONS} actions; an action outside these routes is refused. Nothing runs until the person clicks.`,
+      inputSchema: schema<{ title: string; actions: unknown[] }>({
+        title: STRING,
+        actions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { label: STRING, route: STRING, params: { type: 'object' }, query: { type: 'object' }, hint: STRING },
+            required: ['label', 'route'],
+          },
+        },
+      }, ['title', 'actions']),
+      execute: (input, { toolCallId }) => {
+        const checked = (input.actions ?? []).map(checkAction)
+        const refusals = checked.filter((entry): entry is string => typeof entry === 'string')
+        if (refusals.length) return { error: `Nothing was shown. ${refusals.join(' ')}` }
+        const actions = (checked as PortalAction[]).slice(0, MAX_ACTIONS)
+        if (!actions.length) return { error: 'An action card needs at least one action.' }
+        const view: RenderView = { kind: 'actions', title: text(input.title) || 'Next steps', actions }
+        host.keep(toolCallId, view)
+        return { shown: true, card: cardNote(view), actions: actions.length, truncated: checked.length > MAX_ACTIONS }
       },
     }),
 

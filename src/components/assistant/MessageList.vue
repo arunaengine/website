@@ -2,6 +2,7 @@
 // The conversation: what was asked, what the model wrote, the tool calls it
 // made along the way, and the cards a render tool asked to show.
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import ActionsCard from '@/components/assistant/cards/ActionsCard.vue'
 import ArtifactCard from '@/components/assistant/cards/ArtifactCard.vue'
 import JobCard from '@/components/assistant/cards/JobCard.vue'
 import ChartCard from '@/components/assistant/cards/ChartCard.vue'
@@ -206,6 +207,7 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
               <TimelineCard v-else-if="call.view?.kind === 'timeline'" :view="call.view" />
               <CodeCard v-else-if="call.view?.kind === 'code'" :view="call.view" />
               <DiffCard v-else-if="call.view?.kind === 'diff'" :view="call.view" />
+              <ActionsCard v-else-if="call.view?.kind === 'actions'" :view="call.view" />
             </template>
             <ToolCallDrawer
               v-if="foldedCalls(message).length"

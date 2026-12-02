@@ -107,6 +107,8 @@ function facts(view: RenderView): string {
       return `comparison ${q(view.title)} of ${q(view.beforeLabel)} and ${q(view.afterLabel)}`
     case 'question':
       return `question ${q(view.title)}${view.answer ? ` answered ${q(view.answer)}` : ''}`
+    case 'actions':
+      return `actions ${q(view.title)}: ${list(view.actions.map((action) => action.label))}`
   }
 }
 

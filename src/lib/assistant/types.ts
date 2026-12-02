@@ -2,6 +2,7 @@
 import type { PreviewKind } from '@/composables/useObjectPreview'
 import type { MessageSource } from '@/lib/assistant/citations'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
+import type { PortalAction } from '@/lib/assistant/actions'
 
 export type { MessageSource }
 
@@ -146,6 +147,13 @@ export interface QuestionView {
   answer?: string
 }
 
+/** Next steps the assistant offers as buttons; each leads to a named portal route of the allow-list. */
+export interface ActionsView {
+  kind: 'actions'
+  title: string
+  actions: PortalAction[]
+}
+
 /** What a render tool asked the conversation to show; kept beside the call. */
 export type RenderView =
   | { kind: 'table'; title: string; columns: string[]; rows: unknown[][]; bucket?: string }
@@ -160,6 +168,7 @@ export type RenderView =
   | CodeView
   | DiffView
   | QuestionView
+  | ActionsView
 
 export interface ToolCallView {
   id: string

@@ -486,6 +486,41 @@ describe('show_code', () => {
   })
 })
 
+describe('recommend_actions', () => {
+  it('keeps checked portal actions on the call and names them for the model', async () => {
+    const { tools, kept } = harness()
+    const output = await runTool(tools.recommend_actions, {
+      title: 'Next steps',
+      actions: [
+        { label: 'Open the notebook', route: 'notebook', params: { bucketId: 'reads', key: 'qc.ipynb' } },
+        { label: 'Run RNA-seq', route: 'workflow-launch', params: { workflowId: 'wf1' }, query: { version: '2' } },
+      ],
+    }, 'call-9') as { shown: boolean; card: string }
+
+    expect(output.shown).toBe(true)
+    expect(output.card).toContain('"Open the notebook", "Run RNA-seq"')
+    expect(kept[0]).toEqual(['call-9', {
+      kind: 'actions',
+      title: 'Next steps',
+      actions: [
+        { label: 'Open the notebook', route: 'notebook', params: { bucketId: 'reads', key: 'qc.ipynb' } },
+        { label: 'Run RNA-seq', route: 'workflow-launch', params: { workflowId: 'wf1' }, query: { version: '2' } },
+      ],
+    }])
+  })
+
+  it('shows nothing when one action leaves the allow-list', async () => {
+    const { tools, kept } = harness()
+    const output = await runTool(tools.recommend_actions, {
+      title: 'Next steps',
+      actions: [{ label: 'Data', route: 'buckets' }, { label: 'Elsewhere', route: 'https://example.org/login' }],
+    }) as { error: string }
+
+    expect(output.error).toContain('https://example.org/login is not a portal place')
+    expect(kept).toEqual([])
+  })
+})
+
 describe('show_diff', () => {
   it('keeps both texts with a label for each side', async () => {
     const { tools, kept } = harness()

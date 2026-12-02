@@ -1371,6 +1371,7 @@ export const docsTopics: DocsTopic[] = [
             ['Dated steps in order: a run from submission to result, a version history, or a sync', '`show_timeline`', 'Show the timeline of my last run.'],
             ['A script, query or configuration, highlighted and read-only, with a copy button', '`show_code`', 'Show the script of that run.'],
             ['Two texts side by side, line by line, such as two versions of one file', '`show_diff`', 'Compare the two versions of config.yaml.'],
+            ['Buttons that open a place of the portal with its fields filled in, such as a notebook or the run form', '`recommend_actions`', 'What should I do next with these files?'],
             ['A bucket or folder listing as a tree, with every file a link', '`show_tree`', 'Draw the survey bucket as a tree.'],
             ['One stored file as a card: where it lives, its size, type, version and node', '`show_object`', 'Where does report.html live?'],
             ['The file itself: an image, or the text of a JSON, CSV, Markdown or plain text file; a download row for anything else. The bytes are read in your browser and never sent to the model', '`show_artifact`', 'Show the plot the run produced.'],
