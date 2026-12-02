@@ -21,7 +21,7 @@ import {
   type BrowserProvider,
 } from '@/lib/assistant/browserProviders'
 import { errorMessage } from '@/lib/utils'
-import { apiBaseUrl, authToken, sessionEpoch, userInfo } from './aruna/state'
+import { apiBaseUrl, authToken, sessionEpoch, sessionRestored, userInfo } from './aruna/state'
 import { assistantAvailable, assistantRemovedProvider } from './assistantState'
 import { useUserVault } from './useUserVault'
 
@@ -239,12 +239,12 @@ function resetNodeCache() {
 }
 
 function resetBrowserSession() {
-  browserStore.clear()
+  if (!sessionRestored()) browserStore.clear()
   resetNodeCache()
 }
 
-// Token or node changes clear direct credentials immediately. A user-info-only
-// change only invalidates node Codex summaries and in-flight loads.
+// Token or node changes clear direct credentials immediately, except the stored token restored
+// at startup. A user-info-only change only invalidates node Codex summaries and in-flight loads.
 watch(sessionEpoch, resetBrowserSession, { flush: 'sync' })
 watch(() => userInfo.value?.user.user_id ?? '', resetNodeCache)
 watch([vault.state, vault.providers], rebuild)

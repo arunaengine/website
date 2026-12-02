@@ -125,13 +125,13 @@ beforeEach(() => {
 })
 
 describe('AssistantView', () => {
-  it('fills the view with the chat column and hides the list by default', async () => {
+  it('fills the view with the chat column and shows the list by default on a wide screen', async () => {
     // The page owns the viewport height; only the message list may scroll.
     const { root } = await mountApp(AssistantView)
 
     expect(String(root.children[0].props.class)).toContain('100dvh')
     expect(String(element(root, (node) => node.tag === 'header').props.class)).toContain('sticky')
-    expect(has(root, 'data-history')).toBe(false)
+    expect(has(root, 'data-history')).toBe(true)
     expect(has(root, 'data-composer')).toBe(true)
     expect(has(root, 'data-empty')).toBe(false)
     expect(ensureProviders).toHaveBeenCalled()
@@ -198,6 +198,7 @@ describe('AssistantView', () => {
   })
 
   it('keeps the toggle in the header while collapsed', async () => {
+    stored.set('aruna.assistant.sidebar', 'closed')
     const { root } = await mountApp(AssistantView)
 
     expect(has(root, 'data-history')).toBe(false)
@@ -207,14 +208,17 @@ describe('AssistantView', () => {
 
   it('remembers the chat list toggle', async () => {
     const first = await mountApp(AssistantView)
-    await click(control(first.root, 'Toggle the chat list'))
     expect(has(first.root, 'data-history')).toBe(true)
+    await click(control(first.root, 'Toggle the chat list'))
+    expect(has(first.root, 'data-history')).toBe(false)
+    expect(stored.get('aruna.assistant.sidebar')).toBe('closed')
 
     const second = await mountApp(AssistantView)
-    expect(has(second.root, 'data-history')).toBe(true)
+    expect(has(second.root, 'data-history')).toBe(false)
 
     await click(control(second.root, 'Toggle the chat list'))
-    expect(stored.size).toBe(0)
+    expect(has(second.root, 'data-history')).toBe(true)
+    expect(stored.get('aruna.assistant.sidebar')).toBe('open')
   })
 
   it('renames the open chat from its title', async () => {

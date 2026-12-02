@@ -41,7 +41,8 @@ import {
 import type { X25519Pair } from '@/lib/vault/hpke'
 import { browserKeyStore } from '@/lib/vault/keyStore'
 import { closeKeyWorker } from '@/lib/vault/keyWorker'
-import { apiBaseUrl, authToken, realmInfo, sessionEpoch, userInfo } from './aruna/state'
+import { onWake } from '@/lib/poll'
+import { apiBaseUrl, authToken, realmInfo, sessionEpoch, sessionRestored, userInfo } from './aruna/state'
 
 export type VaultState = 'absent' | 'locked' | 'unlocked' | 'unsupported'
 /**
@@ -49,6 +50,11 @@ export type VaultState = 'absent' | 'locked' | 'unlocked' | 'unsupported'
  * not one of this vault's keys. `unavailable`: the check or the publish did not finish.
  */
 export type OwnKeyState = 'unknown' | 'matches' | 'mismatch' | 'unavailable'
+/** What one tab tells the other tabs of this browser about the vault of one account scope. */
+export type VaultEvent = 'created' | 'unlocked' | 'locked' | 'saved' | 'reset'
+
+const VAULT_CHANNEL = 'aruna.vault'
+const VAULT_EVENTS: readonly VaultEvent[] = ['created', 'unlocked', 'locked', 'saved', 'reset']
 
 const REPLACED = 'Your provider keys were changed in another browser. Unlock them again.'
 
@@ -544,6 +550,13 @@ export function reapplyChange(
 
 function lock() {
   const scope = scopeKey
+  dropKey()
+  forgetKey(scope)
+  announce(scope, 'locked')
+}
+
+/** Ends the unlocked state in this tab only; the remembered key is left to the caller. */
+function dropKey() {
   locks += 1
   closeKeyWorker()
   // Work started before the lock belongs to the unlocked vault: none of it may open it again.
@@ -555,7 +568,6 @@ function lock() {
   providers.value = []
   ownKey.value = 'unknown'
   state.value = payload ? 'locked' : 'absent'
-  forgetKey(scope)
 }
 
 function requireHolderLength(passphrase: string) {
@@ -606,6 +618,7 @@ async function create(passphrase: string, withRecovery: boolean): Promise<string
   }
   if (noticeState(scope) === 'pending') dismissRecreateNotice()
   await rememberKey(scope, created.masterKey)
+  announce(scope, 'created')
   await finishUnlock(run, false)
   return created.recoveryCode
 }
@@ -637,6 +650,7 @@ async function unlockWith(
   if (run !== generation) throw new Error(REPLACED)
   unlocked(upgraded ? { ...merged, payload: upgraded } : merged, key)
   await rememberKey(scope, key)
+  announce(scope, 'unlocked')
   await finishUnlock(run, merged.revisions.length > 1 || upgraded !== null)
 }
 
@@ -656,6 +670,7 @@ async function changePassphrase(secret: VaultSecret, newPassphrase: string): Pro
   requireHolderLength(newPassphrase)
   requirePayload()
   await saveWithRetry((current) => rewrapMaster(current, secret, newPassphrase))
+  announce(scopeKey, 'saved')
 }
 
 /** Retires the active keypair, adds a new one and publishes it. */
@@ -663,6 +678,7 @@ async function rotateKey(): Promise<void> {
   const { key } = requireUnlocked()
   const run = generation
   await saveWithRetry(async (current) => ({ ...current, keys: await rotateKeypair(key, current.keys) }))
+  announce(scopeKey, 'saved')
   if (run === generation) await checkOnce(run)
 }
 
@@ -709,6 +725,7 @@ async function reset(): Promise<void> {
   providers.value = []
   state.value = 'absent'
   forgetKey(scope)
+  announce(scope, 'reset')
   const work = vaultWork
   // A save made at the same time on another holder outlives the delete.
   // A read, create, unlock or save that began meanwhile owns the state; this answer is older.
@@ -735,6 +752,7 @@ async function saveProviders(next: BrowserProvider[]): Promise<void> {
       const merged = reapplyChange(await openProviders(current, key), base, next)
       return { ...current, data: await sealData(key, { providers: merged }) }
     })
+    announce(scopeKey, 'saved')
   } catch (cause) {
     if (cause instanceof VaultUnlockError) {
       // A lock or session change since the save began owns the vault; it stays as it is.
@@ -745,13 +763,68 @@ async function saveProviders(next: BrowserProvider[]): Promise<void> {
   }
 }
 
+/** Tells the other tabs of this browser; without BroadcastChannel a storage event carries it. */
+function announce(scope: string, event: VaultEvent) {
+  if (!scope) return
+  const message = { scope, event, from: TAB_ID, at: Date.now() }
+  if (channel) {
+    channel.postMessage(message)
+    return
+  }
+  try {
+    globalThis.localStorage?.setItem(VAULT_CHANNEL, JSON.stringify(message))
+  } catch {
+    // Without storage the other tabs see the change on their next read.
+  }
+}
+
+// Another tab changed the vault of this scope: a lock or reset there ends the key here too,
+// and every event reads the vault again, which opens it with a key the other tab remembered.
+function hear(message: unknown) {
+  if (!message || typeof message !== 'object') return
+  const { scope, event, from } = message as { scope?: unknown; event?: unknown; from?: unknown }
+  if (from === TAB_ID || typeof scope !== 'string' || !VAULT_EVENTS.includes(event as VaultEvent)) return
+  if (!scope || scope !== currentScope()) return
+  if (event === 'locked' || event === 'reset') {
+    dropKey()
+    if (event === 'reset') {
+      recovery.value = null
+      payload = null
+      state.value = 'absent'
+    }
+  }
+  if (requested) void load()
+}
+
+const TAB_ID = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+// Only a browser page listens; a test or worker without a window keeps to itself.
+const browserPage = typeof window !== 'undefined' && typeof window.addEventListener === 'function'
+const channel = browserPage && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(VAULT_CHANNEL) : null
+if (channel) channel.onmessage = (event: MessageEvent) => hear(event.data)
+else if (browserPage) {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== VAULT_CHANNEL || !event.newValue) return
+    try {
+      hear(JSON.parse(event.newValue))
+    } catch {
+      // A value another program wrote is not an event.
+    }
+  })
+}
+onWake(() => {
+  if (requested) void load()
+})
+
 // A token or node change forgets every remembered key, whether or not this
 // tab loaded the vault; a realm or user change only starts over with what the
-// node holds for the new scope.
+// node holds for the new scope. Restoring the stored token at startup keeps them.
 watch(sessionEpoch, () => {
+  const scope = scopeKey
   scopeKey = ''
   clearLocal()
+  if (sessionRestored()) return
   forgetKeys()
+  announce(scope, 'locked')
 }, { flush: 'sync' })
 watch(currentScope, (scope) => {
   if (scope === scopeKey) return

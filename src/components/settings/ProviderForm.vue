@@ -2,8 +2,7 @@
 // Add or edit one provider in two steps: pick the kind, then fill only what
 // that kind needs. A browser key stays in this browser session or goes to the
 // node sealed with the user's passphrase; saving tests the connection first.
-import { computed, reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -12,7 +11,9 @@ import Spinner from '@/components/ui/Spinner.vue'
 import ModelCombobox from '@/components/assistant/ModelCombobox.vue'
 import ChatGptLogin from './ChatGptLogin.vue'
 import ProviderIcon from './ProviderIcon.vue'
+import VaultGate from './VaultGate.vue'
 import { OPENAI_ROOT, PROVIDER_KINDS, providerChoice, providerKind, type ProviderChoice } from './providerKinds'
+import { useAruna } from '@/composables/useAruna'
 import { useAssistantProviders, type ProviderStorage } from '@/composables/useAssistantProviders'
 import { useUserVault } from '@/composables/useUserVault'
 import type { AssistantModel, AssistantProvider } from '@/lib/api'
@@ -30,14 +31,29 @@ const props = defineProps<{ provider?: AssistantProvider | null }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'cancel'): void }>()
 
 const { create, update, check, models: fetchModels, direct, storageOf } = useAssistantProviders()
-const { state: vaultState } = useUserVault()
+const { currentUser } = useAruna()
+const vault = useUserVault()
+const { state: vaultState, loaded: vaultLoaded, loading: vaultLoading, error: vaultError, recoveryCode } = vault
 const existing = props.provider ? direct(props.provider.provider_id) : null
 const existingCompatible = existing?.kind === 'openai_compatible' ? existing : null
-// Once keys exist on the node, a new key goes there too unless the user says otherwise.
+// While the keys on the node are unlocked, a new key goes there too unless the user says otherwise.
 const existingStorage = props.provider ? storageOf(props.provider.provider_id) : null
-const storage = ref<ProviderStorage>(
-  existingStorage ?? (vaultState.value === 'locked' || vaultState.value === 'unlocked' ? 'node' : 'session'),
-)
+const storage = ref<ProviderStorage>(existingStorage ?? (vaultState.value === 'unlocked' ? 'node' : 'session'))
+const storagePicked = ref(false)
+
+onMounted(() => void vault.load())
+watch(() => currentUser.value?.id ?? '', (id) => {
+  if (id) void vault.load()
+})
+// The first read of the vault may unlock it after the form opened; an untouched choice follows.
+watch(vaultState, (next) => {
+  if (next === 'unlocked' && !existingStorage && !storagePicked.value) storage.value = 'node'
+})
+
+function pickStorage(next: ProviderStorage) {
+  storagePicked.value = true
+  storage.value = next
+}
 const storageOptions = [
   {
     value: 'session',
@@ -51,12 +67,10 @@ const storageOptions = [
   },
 ] satisfies Array<{ value: ProviderStorage; label: string; help: string }>
 const storageChoice = computed(() => vaultState.value !== 'unsupported')
-// Keys go to the node only while they are unlocked there; the keys tab creates or unlocks them.
-const nodeReady = computed(() => vaultState.value === 'unlocked')
+// Keys go to the node only while they are unlocked there, and once a new recovery code was stored;
+// the passphrase step shows below the choice, so the typed key stays in the form.
+const nodeReady = computed(() => vaultState.value === 'unlocked' && !recoveryCode.value)
 const storageReady = computed(() => storage.value === 'session' || nodeReady.value)
-const nodeNote = computed(() => (vaultState.value === 'locked'
-  ? 'Your keys on this node are locked.'
-  : 'There is no passphrase for keys on this node yet.'))
 
 const editing = computed(() => Boolean(props.provider))
 const choice = ref<ProviderChoice | ''>(props.provider ? providerChoice(props.provider, existing) : '')
@@ -395,21 +409,23 @@ async function save() {
               name="provider-key-storage"
               :value="option.value"
               :checked="storage === option.value"
-              :disabled="option.value === 'node' && !nodeReady"
               class="mt-1 accent-primary"
-              @change="storage = option.value"
+              @change="pickStorage(option.value)"
             >
             <span class="min-w-0">
               <span class="block text-sm text-foreground">{{ option.label }}</span>
               <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.help }}</span>
-              <span v-if="option.value === 'node' && !nodeReady" class="mt-1 block text-xs text-muted-foreground">
-                {{ nodeNote }}
-                <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }" class="text-primary hover:underline">
-                  Open Settings, Vault
-                </RouterLink>
-              </span>
             </span>
           </label>
+          <!-- The node option comes last, so its passphrase step shows right beneath it. -->
+          <div v-if="storage === 'node' && !nodeReady" data-vault-step class="space-y-2 border-l-2 border-primary/40 py-1 pl-3">
+            <Spinner v-if="vaultLoading && !vaultLoaded" label="Reading your vault" show-label />
+            <div v-else-if="vaultError" class="flex flex-wrap items-center gap-2">
+              <Notice tone="error" class="min-w-0 flex-1">Your vault could not be read: {{ vaultError }}</Notice>
+              <Button variant="outline" size="sm" @click="vault.load()">Try again</Button>
+            </div>
+            <VaultGate v-else />
+          </div>
         </fieldset>
 
         <Notice v-if="failure" tone="error">{{ failure }}</Notice>

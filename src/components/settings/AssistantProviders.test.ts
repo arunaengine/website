@@ -7,6 +7,7 @@ import {
   compileClientComponent,
   content,
   element,
+  flush,
   moduleDefault,
   mountApp,
 } from '@/test/clientRender'
@@ -190,6 +191,27 @@ describe('AssistantProviders', () => {
 
     expect(move).toHaveBeenCalledWith('p-1', 'node')
     expect(() => element(root, (node) => node.props['data-gate'] !== undefined)).toThrow()
+  })
+
+  it('unlocks a locked vault in place so its providers show', async () => {
+    vaultState.value = 'locked'
+    const { root } = await mountApp(AssistantProviders)
+
+    expect(content(root)).toContain('Your vault is locked. Its providers stay hidden.')
+    expect(() => element(root, (node) => node.props['data-gate'] !== undefined)).toThrow()
+    await click(button(root, 'Unlock'))
+    expect(element(root, (node) => node.props['data-gate'] !== undefined)).toBeTruthy()
+
+    vaultState.value = 'unlocked'
+    await flush()
+    expect(content(root)).not.toContain('Your vault is locked.')
+    expect(() => element(root, (node) => node.props['data-gate'] !== undefined)).toThrow()
+  })
+
+  it('shows no unlock notice while the vault is open or absent', async () => {
+    vaultState.value = 'unlocked'
+    const { root } = await mountApp(AssistantProviders)
+    expect(content(root)).not.toContain('Your vault is locked.')
   })
 
   it('offers no node storage when the node cannot keep keys', async () => {

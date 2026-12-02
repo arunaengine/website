@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { validateBrowserProvider } from '@/lib/assistant/browserProviders'
 import { assistantChatScopeKey } from '@/lib/assistant/chatHistory'
 import * as Crypto from '@/lib/vault/crypto'
@@ -58,10 +58,13 @@ const cached = new Map<string, FakeHead[]>()
 let onSaveHeads: (() => void) | null = null
 const SCOPE = assistantChatScopeKey({ apiBaseUrl: 'https://node.test/api/v1', realmId: 'r-1', userId: 'u-1' })
 const stored = new Map<string, string>()
-vi.stubGlobal('localStorage', {
-  getItem: (name: string) => stored.get(name) ?? null,
-  setItem: (name: string, value: string) => stored.set(name, value),
-})
+function stubStorage() {
+  vi.stubGlobal('localStorage', {
+    getItem: (name: string) => stored.get(name) ?? null,
+    setItem: (name: string, value: string) => stored.set(name, value),
+  })
+}
+stubStorage()
 
 vi.mock('@/lib/api', () => ({
   ApiError: class extends Error {},
@@ -1177,5 +1180,151 @@ describe('useUserVault', () => {
     vault.lock()
 
     await expect(vault.saveProviders([work])).rejects.toThrow('Unlock your provider keys first.')
+  })
+})
+
+// Two tabs of one browser: each boot is its own module state, while the key store, the
+// storage and the channel are shared like IndexedDB, localStorage and BroadcastChannel.
+describe('useUserVault across tabs', () => {
+  const channels = new Set<FakeChannel>()
+  const listeners: Array<{ type: string; listener: (event: unknown) => void }> = []
+  class FakeChannel {
+    onmessage: ((event: { data: unknown }) => void) | null = null
+    constructor(readonly name: string) {
+      channels.add(this)
+    }
+    postMessage(data: unknown) {
+      for (const other of channels) {
+        if (other !== this && other.name === this.name) queueMicrotask(() => other.onmessage?.({ data: structuredClone(data) }))
+      }
+    }
+    close() {
+      channels.delete(this)
+    }
+  }
+
+  function stubWindow(channel: boolean) {
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, listener: (event: unknown) => void) => listeners.push({ type, listener }),
+      removeEventListener: () => {},
+    })
+    vi.stubGlobal('BroadcastChannel', channel ? FakeChannel : undefined)
+  }
+
+  function dispatch(type: string, event: unknown) {
+    for (const entry of [...listeners]) if (entry.type === type) entry.listener(event)
+  }
+
+  afterEach(() => {
+    channels.clear()
+    listeners.length = 0
+    vi.unstubAllGlobals()
+    stubStorage()
+  })
+
+  it('keeps the remembered key when the startup restores the stored token', async () => {
+    const first = await boot()
+    await first.vault.create('correct horse', false)
+    await first.vault.saveProviders([work])
+    expect(remembered.size).toBe(1)
+
+    // A reload: the token is restored into a fresh module state that had no session yet.
+    vi.resetModules()
+    const state = await import('@/composables/aruna/state')
+    state.apiBaseUrl.value = 'https://node.test/api/v1'
+    const { useUserVault } = await import('./useUserVault')
+    const vault = useUserVault()
+    state.restoredEpoch.value = state.sessionEpoch.value + 1
+    state.sessionEpoch.value += 1
+    state.authToken.value = 'token'
+    state.userInfo.value = { user: { user_id: 'u-1' }, realm: { realm_id: 'r-1' } } as never
+    await Promise.resolve()
+    expect(remembered.size).toBe(1)
+
+    await vault.load()
+    expect(vault.state.value).toBe('unlocked')
+    expect(vault.providers.value).toEqual([work])
+
+    // A sign-in after that is a switch and forgets the keys.
+    state.sessionEpoch.value += 1
+    await Promise.resolve()
+    expect(remembered.size).toBe(0)
+    expect(vault.state.value).toBe('absent')
+  })
+
+  it('opens the keys another tab created or unlocked, and locks them with it', async () => {
+    stubWindow(true)
+    const a = await boot()
+    const b = await boot()
+    expect(b.vault.state.value).toBe('absent')
+
+    await a.vault.create('correct horse', false)
+    await vi.waitFor(() => expect(b.vault.state.value).toBe('unlocked'))
+
+    a.vault.lock()
+    await vi.waitFor(() => expect(b.vault.state.value).toBe('locked'))
+    expect(b.vault.providers.value).toEqual([])
+    expect(remembered.size).toBe(0)
+
+    await a.vault.unlock('correct horse')
+    await vi.waitFor(() => expect(b.vault.state.value).toBe('unlocked'))
+  })
+
+  it('takes the providers another tab saved and ends the keys it reset', async () => {
+    stubWindow(true)
+    const a = await boot()
+    await a.vault.create('correct horse', false)
+    const b = await boot()
+    expect(b.vault.state.value).toBe('unlocked')
+
+    await a.vault.saveProviders([work])
+    await vi.waitFor(() => expect(b.vault.providers.value).toEqual([work]))
+
+    await a.vault.reset()
+    await vi.waitFor(() => expect(b.vault.state.value).toBe('absent'))
+    expect(b.vault.providers.value).toEqual([])
+  })
+
+  it('ignores the events of another account scope', async () => {
+    stubWindow(true)
+    const a = await boot()
+    await a.vault.create('correct horse', false)
+    const b = await boot({ user: 'u-1@home-b' })
+    const before = b.vault.state.value
+    const reads = readVault.mock.calls.length
+
+    a.vault.lock()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(readVault.mock.calls.length).toBe(reads)
+    expect(b.vault.state.value).toBe(before)
+  })
+
+  it('carries the events through storage without BroadcastChannel', async () => {
+    stubWindow(false)
+    const a = await boot()
+    const b = await boot()
+    await a.vault.create('correct horse', false)
+    await b.vault.load()
+    expect(b.vault.state.value).toBe('unlocked')
+
+    a.vault.lock()
+    const message = stored.get('aruna.vault')
+    expect(JSON.parse(message ?? '{}')).toEqual(expect.objectContaining({ scope: SCOPE, event: 'locked' }))
+    dispatch('storage', { key: 'aruna.vault', newValue: message })
+    await vi.waitFor(() => expect(b.vault.state.value).toBe('locked'))
+  })
+
+  it('reads the vault again when the page wakes', async () => {
+    stubWindow(true)
+    const { vault } = await boot()
+    const reads = readVault.mock.calls.length
+    await vault.create('correct horse', false)
+    node.heads = []
+    const after = readVault.mock.calls.length
+
+    dispatch('focus', {})
+    await vi.waitFor(() => expect(vault.state.value).toBe('absent'))
+    expect(readVault.mock.calls.length).toBeGreaterThan(Math.max(reads, after))
   })
 })

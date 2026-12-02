@@ -72,6 +72,13 @@ export const bootstrapped = ref(false)
 // Monotonic identity counter: bumped whenever the token or API base changes,
 // so in-flight work and module-singleton caches can tell sessions apart.
 export const sessionEpoch = ref(0)
+// The session that restored its stored token at startup. It keeps what this browser remembered
+// for it: the vault key, the session provider keys and the assistant choice.
+export const restoredEpoch = ref(-1)
+/** Whether the current session restored its stored token; a sign-in, sign-out or switch did not. */
+export function sessionRestored(): boolean {
+  return restoredEpoch.value === sessionEpoch.value
+}
 /** The signed-in session, or -1 signed out; a renewal that replaces the token keeps it. */
 export const signedInEpoch = computed(() => (authToken.value ? sessionEpoch.value : -1))
 // The session whose realm document was read with its token; only that one names the nodes.

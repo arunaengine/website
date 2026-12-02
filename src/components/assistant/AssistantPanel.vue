@@ -5,11 +5,12 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import AssistantChatTabs from '@/components/assistant/AssistantChatTabs.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import ChatComposer from '@/components/assistant/ChatComposer.vue'
 import MessageList from '@/components/assistant/MessageList.vue'
 import { useAssistantChat } from '@/composables/useAssistantChat'
-import { Maximize2, MessageSquare, Plus, X } from '@lucide/vue'
+import { Maximize2, MessageSquare, X } from '@lucide/vue'
 
 const router = useRouter()
 const {
@@ -20,7 +21,6 @@ const {
   pending,
   hidePanel,
   closePanel,
-  newChat,
   retry,
 } = useAssistantChat()
 
@@ -50,9 +50,6 @@ function openFullView() {
         <MessageSquare class="h-4 w-4 shrink-0 text-primary" />
         <span class="text-xs font-semibold text-foreground">Assistant</span>
         <span class="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label="Start a new chat" title="Start a new chat" @click="newChat">
-            <Plus class="size-3.5" />
-          </Button>
           <Button variant="ghost" size="icon-sm" aria-label="Open the full view" title="Open the full view" @click="openFullView">
             <Maximize2 class="size-3.5" />
           </Button>
@@ -62,6 +59,8 @@ function openFullView() {
         </span>
       </div>
     </header>
+
+    <AssistantChatTabs raised />
 
     <MessageList
       :messages="messages"

@@ -37,12 +37,14 @@ const MessageListStub = defineComponent({
   },
 })
 const Empty = defineComponent(() => () => null)
+const TabsStub = defineComponent({ props: { raised: Boolean }, setup: (props) => () => h('nav', { 'data-tabs': props.raised ? 'raised' : '' }) })
 
 const AssistantPanel = compileClientComponent(new URL('./AssistantPanel.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/assistant/AssistantChatTabs.vue': moduleDefault(TabsStub),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(Empty),
   '@/components/assistant/ChatComposer.vue': moduleDefault(Empty),
   '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
@@ -68,11 +70,10 @@ describe('the floating assistant panel', () => {
     app.unmount()
   })
 
-  it('starts a chat, closes, and moves to the full view', async () => {
+  it('shows the chat tabs above the chat, closes, and moves to the full view', async () => {
     const { root, app } = await mountApp(AssistantPanel)
     expect(content(root)).toContain('Hello')
-    await click(labelled(root, 'Start a new chat'))
-    expect(chat.newChat).toHaveBeenCalledOnce()
+    expect(element(root, (node) => node.props['data-tabs'] !== undefined).props['data-tabs']).toBe('raised')
     await click(labelled(root, 'Open the full view'))
     expect(chat.hidePanel).toHaveBeenCalledOnce()
     expect(push).toHaveBeenCalledWith({ name: 'assistant' })

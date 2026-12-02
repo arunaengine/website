@@ -263,11 +263,10 @@ const realmBucketsLine = computed(() => {
 // a signed-in Work cell counts them as the group card does. A guest sees the public record count.
 const myUsage = useMyGroupsUsage()
 const groupsUsage = myUsage.aggregate
-// The group cards keep the group figures fresh; the realm scope has none, and its Runs card reads them too.
-watch(myUsage.membershipKey, () => void myUsage.load(), { immediate: true })
-watch(cardsRevision, () => {
-  if (scope.value === 'realm') void myUsage.refresh()
-})
+// Opening the page, a wake, a live update, a refresh and the info poll read the group figures again,
+// so the Overview and the Groups cards show the same numbers; concurrent reads share one request.
+watch(myUsage.membershipKey, () => void myUsage.refresh(), { immediate: true })
+watch(cardsRevision, () => void myUsage.refresh())
 // A visitor sees the realm-wide totals: data in one byte total, objects and datasets.
 const guestRecords = computed(() => publicOverview.value?.live_datasets ?? null)
 const guestBytes = computed(() => publicOverview.value?.data_bytes ?? null)

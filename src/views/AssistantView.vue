@@ -53,7 +53,8 @@ const {
   retry,
 } = useAssistantChat()
 
-const sidebarOpen = ref(readStored(SIDEBAR_KEY) === 'open')
+// Open on wide screens unless the user closed it.
+const sidebarOpen = ref(readStored(SIDEBAR_KEY) !== 'closed')
 const drawerOpen = ref(false)
 // Below md the chat list is a drawer; the inline column only exists above it.
 const wide = ref(true)
@@ -110,7 +111,7 @@ function toggleSidebar() {
     return
   }
   sidebarOpen.value = !sidebarOpen.value
-  storeValue(SIDEBAR_KEY, sidebarOpen.value ? 'open' : '')
+  storeValue(SIDEBAR_KEY, sidebarOpen.value ? 'open' : 'closed')
 }
 
 function startChat() {

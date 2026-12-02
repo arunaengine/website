@@ -2,9 +2,11 @@
 // The Assistant on the Desk: the portal's one chat in a window a person moves and sizes like any other.
 // While it shows, the floating panel stays closed and the top bar's button brings this window into view;
 // leaving the Desk stops nothing, and a chat that is still working shows in the floating panel.
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { Plus, X } from '@lucide/vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { Maximize2, Plus, X } from '@lucide/vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import AssistantChatTabs from '@/components/assistant/AssistantChatTabs.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import ChatComposer from '@/components/assistant/ChatComposer.vue'
 import MessageList from '@/components/assistant/MessageList.vue'
@@ -15,7 +17,20 @@ import { useDeskWindow } from '../frame'
 import type { WindowKind } from '../types'
 
 const win = useDeskWindow()
-const { working, workingLabel, messages, pending, pendingQuestion, showPanel, hidePanel, newChat, retry } = useAssistantChat()
+const router = useRouter()
+const {
+  working,
+  workingLabel,
+  messages,
+  pending,
+  pendingQuestion,
+  historyReady,
+  showPanel,
+  hidePanel,
+  newChat,
+  selectChat,
+  retry,
+} = useAssistantChat()
 const { attached } = useAssistantDesk()
 const root = ref<HTMLElement | null>(null)
 
@@ -38,11 +53,21 @@ onBeforeUnmount(() => {
   if (!working.value && !pending.value && !pendingQuestion.value) hidePanel()
 })
 
-win.menu.value = [{ label: 'New chat', icon: Plus, run: () => newChat() }]
+// A window saved with a chat shows that chat once the history is read.
+const boundChat = computed(() => (typeof win.spec.value.settings.chatId === 'string' ? win.spec.value.settings.chatId : ''))
+watch([boundChat, historyReady], ([id, ready]) => {
+  if (id && ready) selectChat(id)
+}, { immediate: true })
+
+win.menu.value = [
+  { label: 'New chat', icon: Plus, run: () => newChat() },
+  { label: 'Open full view', icon: Maximize2, run: () => void router.push({ name: 'assistant' }) },
+]
 </script>
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col" data-assistant-window>
+    <AssistantChatTabs />
     <MessageList
       :messages="messages"
       :working="working"

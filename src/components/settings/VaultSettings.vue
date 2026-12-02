@@ -3,7 +3,7 @@
 // keys here, change the passphrase, lock them again, or reset and start over.
 import { Lock } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -14,6 +14,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
+import Spinner from '@/components/ui/Spinner.vue'
 import VaultCreateForm from './VaultCreateForm.vue'
 import VaultRealmNote from './VaultRealmNote.vue'
 import VaultRecoveryCode from './VaultRecoveryCode.vue'
@@ -22,7 +23,10 @@ import { useUserVault } from '@/composables/useUserVault'
 import { MIN_KEY_HOLDER_PASSPHRASE_LENGTH } from '@/lib/vault/crypto'
 import { errorMessage } from '@/lib/utils'
 
-const { state, error, lock, changePassphrase, reset } = useUserVault()
+const { state, loaded, loading, error, load, lock, changePassphrase, reset } = useUserVault()
+
+// The page reads the vault itself, so a reload shows its keys without visiting another page first.
+onMounted(() => void load())
 
 const changing = ref(false)
 const resetting = ref(false)
@@ -88,7 +92,8 @@ async function confirmReset() {
     <div class="surface overflow-hidden">
     <div class="px-5 py-4">
       <VaultRecoveryCode class="mb-4" />
-      <Notice v-if="error" tone="error">The provider keys on this node could not be read: {{ error }}</Notice>
+      <Spinner v-if="loading && !loaded" label="Reading your vault" show-label />
+      <Notice v-else-if="error" tone="error">The provider keys on this node could not be read: {{ error }}</Notice>
       <p v-else-if="state === 'unsupported'" class="text-xs text-muted-foreground">
         This node cannot keep provider keys. Keys stay in this browser session.
       </p>

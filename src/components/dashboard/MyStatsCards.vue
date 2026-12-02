@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The Storage and Objects cards of the Overview over every group the caller belongs to. They come
-// from the buckets themselves, so a distributed bucket counts once; a part that was not read makes
-// the figure a lower bound instead of a smaller number.
+// The Storage and Files cards of the Overview over every group the caller belongs to. They show the
+// group totals the Groups cards show; only an older node without distinct bucket or file counts
+// makes them read the buckets themselves, where a part not read makes a figure a lower bound.
 import { computed, watch } from 'vue'
 import { Database, Files, HardDrive, Link, Package, Server } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -24,27 +24,65 @@ const { myGroups } = useAruna()
 const databases = useDatabases()
 databases.ensure()
 
-// A dashboard refresh reads every bucket again; a membership change reads what is new.
-watch(membershipKey, () => {
-  void load()
-  void reach.load()
+// The group totals, once every group answered with its files and stored bytes.
+const totals = computed(() => {
+  const total = aggregate.value
+  if (total.pending || total.objects == null || total.usedBytes == null) return null
+  return {
+    objects: total.objects,
+    usedBytes: total.usedBytes,
+    referencedBytes: total.referencedBytes ?? 0,
+    referencedComplete: total.referencedComplete && total.referencedBytes != null,
+  }
+})
+// Without the distinct buckets or the files of every group, the buckets are listed and read.
+const needsBuckets = computed(() =>
+  !aggregate.value.pending && aggregate.value.groups > 0 && (!totals.value || !aggregate.value.bucketsDistinct))
+
+// A membership change reads what is new; a dashboard refresh reads the buckets again when needed.
+watch(membershipKey, () => void load(), { immediate: true })
+watch(needsBuckets, (needed) => {
+  if (needed) void reach.load()
 }, { immediate: true })
 watch(() => props.refreshRevision, (next, previous) => {
-  if (next > previous) void reach.load(true)
+  if (next > previous && needsBuckets.value) void reach.load(true)
 })
 
 const sum = computed(() => reach.total.value)
-const loaded = computed(() => reach.groups.value.length > 0)
+const loaded = computed(() => Boolean(totals.value) || reach.groups.value.length > 0)
 const failed = computed(() => reach.groups.value.filter((group) => group.error).map((group) => group.name))
 const missing = computed(() => reach.groups.value.filter((group) => group.missing && !group.error).map((group) => group.name))
 const atLeast = computed(() => reach.groups.value.some((group) => group.error || group.missing) || sum.value.partial || sum.value.unread > 0)
 const referencedLower = computed(() => atLeast.value || sum.value.referencedUnknown > 0)
 const lowerBound = (lower: boolean, text: string) => `${lower ? 'at least ' : ''}${text}`
 
+// The figures of both cards, from the group totals or else from the buckets read one by one.
+const figures = computed(() => {
+  const total = totals.value
+  if (total) {
+    const referencedLow = !total.referencedComplete
+    return {
+      total: lowerBound(referencedLow, formatBytes(total.usedBytes + total.referencedBytes)),
+      stored: formatBytes(total.usedBytes),
+      referenced: lowerBound(referencedLow, formatBytes(total.referencedBytes)),
+      files: formatCount(total.objects),
+    }
+  }
+  return {
+    total: lowerBound(referencedLower.value, formatBytes(sum.value.stored + sum.value.referenced)),
+    stored: lowerBound(atLeast.value, formatBytes(sum.value.stored)),
+    referenced: lowerBound(referencedLower.value, formatBytes(sum.value.referenced)),
+    files: lowerBound(atLeast.value, formatCount(sum.value.objects)),
+  }
+})
+
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
 
 // Why a figure is a lower bound or unknown, in short sentences under the cells.
 const notes = computed(() => {
+  if (totals.value) {
+    return totals.value.referencedComplete ? [] : ['An older node counts only its own referenced data.']
+  }
   const total = sum.value
   return [
     total.unread ? `The usage of ${total.unread} ${plural(total.unread, 'bucket', 'buckets')} could not be read, so it is not counted.` : '',
@@ -84,13 +122,13 @@ const databaseText = computed(() => {
     </template>
     <template v-else>
       <OverviewCell label="Storage" :icon="HardDrive" info="Stored data counts against quotas. Referenced data stays at its source.">
-        <template #value>{{ lowerBound(referencedLower, formatBytes(sum.stored + sum.referenced)) }}</template>
+        <template #value>{{ figures.total }}</template>
         <template #unit>total</template>
-        <span><Server /><b>{{ lowerBound(atLeast, formatBytes(sum.stored)) }}</b> stored</span>
-        <span><Link /><b>{{ lowerBound(referencedLower, formatBytes(sum.referenced)) }}</b> referenced</span>
+        <span><Server /><b>{{ figures.stored }}</b> stored</span>
+        <span><Link /><b>{{ figures.referenced }}</b> referenced</span>
       </OverviewCell>
       <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
-        <template #value>{{ lowerBound(atLeast, formatCount(sum.objects)) }}</template>
+        <template #value>{{ figures.files }}</template>
         <span v-if="buckets"><Package /><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
         <span v-if="databaseText"><Database /><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>
       </OverviewCell>

@@ -125,6 +125,31 @@ describe('shared my groups usage', () => {
     expect(Object.keys(aggregate.value)).not.toContain('storedBytes')
   })
 
+  it('sums the referenced bytes and says whether every group reported them for the realm', async () => {
+    aruna.myGroups.value = [
+      { id: 'ref-1', name: 'Alpha' },
+      { id: 'ref-2', name: 'Beta' },
+    ]
+    aruna.getGroupUsage.mockResolvedValue(usage())
+    const { aggregate, refresh } = useMyGroupsUsage()
+
+    await refresh()
+    expect(aggregate.value.referencedBytes).toBe(10)
+    expect(aggregate.value.referencedComplete).toBe(true)
+
+    // An older node reports only its own share, so the sum is a lower bound.
+    aruna.getGroupUsage.mockImplementation(async (groupId) => (groupId === 'ref-2' ? usage({ realm: undefined }) : usage()))
+    await refresh()
+    expect(aggregate.value.referencedBytes).toBe(10)
+    expect(aggregate.value.referencedComplete).toBe(false)
+  })
+
+  it('leaves the referenced bytes unknown while a group could not be read', () => {
+    const totals = aggregateGroupUsage([entry(), entry({ groupId: 'group-2', name: 'Ocean lab', status: 'error' })])
+    expect(totals.referencedBytes).toBeNull()
+    expect(totals.referencedComplete).toBe(false)
+  })
+
   it('counts what the quota charges, replicas included', async () => {
     aruna.myGroups.value = [{ id: 'charged-1', name: 'Charged' }]
     const quota = { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: true, used_bytes: 95 }

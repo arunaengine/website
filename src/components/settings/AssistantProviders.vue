@@ -47,6 +47,7 @@ const movingId = ref('')
 const removeError = ref<string | null>(null)
 const moveError = ref<string | null>(null)
 const testingId = ref('')
+const unlocking = ref(false)
 const results = ref<Record<string, { ok: boolean; message: string }>>({})
 
 const editingProvider = computed(() =>
@@ -62,6 +63,9 @@ watch(currentUser, (user) => {
   if (user) void load()
 }, { immediate: true })
 watch(sessionEpoch, closeAll, { flush: 'sync' })
+watch(vaultState, (next) => {
+  if (next !== 'locked') unlocking.value = false
+})
 watch(() => currentUser.value?.id ?? '', closeAll, { flush: 'sync' })
 
 function closeAll() {
@@ -188,6 +192,15 @@ async function confirmRemove() {
       <Notice v-if="error" tone="error" class="mx-5 mt-4">{{ error }}</Notice>
       <Notice v-if="removeError" tone="error" class="mx-5 mt-4">{{ removeError }}</Notice>
       <Notice v-if="moveError" tone="error" class="mx-5 mt-4">{{ moveError }}</Notice>
+      <div v-if="vaultState === 'locked'" class="mx-5 mt-4 space-y-3">
+        <Notice>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="min-w-0 flex-1">Your vault is locked. Its providers stay hidden.</span>
+            <Button v-if="!unlocking" variant="outline" size="sm" @click="unlocking = true">Unlock</Button>
+          </div>
+        </Notice>
+        <VaultGate v-if="unlocking" @done="unlocking = false" />
+      </div>
 
       <EmptyState
         v-if="!providers.length"

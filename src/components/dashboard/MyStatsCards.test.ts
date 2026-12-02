@@ -77,7 +77,7 @@ beforeEach(() => {
 })
 
 describe('personal statistics tiles', () => {
-  it('shows the storage total, stored, referenced and objects with each distributed bucket once', async () => {
+  it('shows the group totals, with each distributed bucket once from the listed buckets', async () => {
     aruna.myGroups.value = [
       { id: 'sum-1', name: 'Alpha' },
       { id: 'sum-2', name: 'Beta' },
@@ -93,9 +93,10 @@ describe('personal statistics tiles', () => {
 
     const text = await renderedText()
 
-    expect(text).toContain('Storage 9 KiB total 6 KiB stored 3 KiB referenced')
+    // The same figures as the Groups cards: 1000 B stored and 1 B referenced in each group.
+    expect(text).toContain('Storage 2 KiB total 2 KiB stored 2 B referenced')
     expect(await renderToString(createSSRApp(MyStatsCards))).toContain('aria-label="Stored data counts against quotas. Referenced data stays at its source."')
-    expect(text).toContain('Files 12 3 buckets')
+    expect(text).toContain('Files 10 3 buckets')
     expect(text).not.toContain('at least')
   })
 
@@ -109,13 +110,20 @@ describe('personal statistics tiles', () => {
 
     const text = await renderedText()
 
-    expect(text).toMatch(/Files 1 1 bucket$/)
+    expect(text).toMatch(/Files 5 1 bucket$/)
   })
 
-  it('shows a lower bound when a bucket could not be read', async () => {
-    aruna.myGroups.value = [{ id: 'lower-1', name: 'Alpha' }]
-    aruna.getGroupUsage.mockResolvedValue(usage())
-    aruna.searchBuckets.mockResolvedValue(listing([hit('a', 'n1', 'lower-1'), hit('b', 'n1', 'lower-1')]))
+  it('shows the buckets read one by one with a lower bound while a group total is missing', async () => {
+    aruna.myGroups.value = [
+      { id: 'lower-1', name: 'Alpha' },
+      { id: 'lower-2', name: 'Beta' },
+    ]
+    aruna.getGroupUsage.mockImplementation(async (groupId) => {
+      if (groupId === 'lower-2') throw new Error('node unreachable')
+      return usage()
+    })
+    aruna.searchBuckets.mockImplementation(async (_q: string, options: { groupId: string }) =>
+      listing(options.groupId === 'lower-1' ? [hit('a', 'n1', 'lower-1'), hit('b', 'n1', 'lower-1')] : []))
     aruna.getBucketUsage.mockImplementation(async (bucket: string) => {
       if (bucket === 'b') throw new Error('node unreachable')
       return bucketUsage(10, null, 1)
@@ -128,6 +136,33 @@ describe('personal statistics tiles', () => {
     expect(text).toContain('Storage at least 10 B total at least 10 B stored at least 0 B referenced')
     expect(text).toContain('could not be read, so it is not counted')
     expect(text).toContain('1 bucket does not report referenced data')
+  })
+
+  it('reads no bucket when every group counts its distinct buckets', async () => {
+    aruna.myGroups.value = [{ id: 'distinct-1', name: 'Alpha' }]
+    aruna.getGroupUsage.mockResolvedValue(usage({ realm: { buckets: 3, distinct_buckets: 2, objects: 7, logical_bytes: 2_048, referenced_bytes: 1_024 } }))
+    await loadMyGroupsUsage()
+
+    const text = await renderedText()
+
+    expect(text).toContain('Storage 3 KiB total 2 KiB stored 1 KiB referenced')
+    expect(text).toMatch(/Files 7 2 buckets$/)
+    expect(text).not.toContain('at least')
+    expect(aruna.searchBuckets).not.toHaveBeenCalled()
+  })
+
+  it('marks the referenced size a lower bound when an older node counts only its own share', async () => {
+    aruna.myGroups.value = [{ id: 'older-1', name: 'Alpha' }]
+    aruna.getGroupUsage.mockResolvedValue(usage({ objects: 4, realm: undefined }))
+    aruna.searchBuckets.mockResolvedValue(listing([hit('a', 'n1', 'older-1')]))
+    aruna.getBucketUsage.mockResolvedValue(bucketUsage(10, 0, 4))
+    await loadMyGroupsUsage()
+
+    const text = await renderedText()
+
+    expect(text).toContain('Storage at least 2 B total 1 B stored at least 1 B referenced')
+    expect(text).toContain('Files 4')
+    expect(text).toContain('An older node counts only its own referenced data.')
   })
 
   it('never reports physical storage, which has no group dimension', async () => {

@@ -124,6 +124,19 @@ describe('assistant model listing', () => {
 
 
 describe('removing a provider', () => {
+  it('keeps the session keys through the startup restore and drops them on a switch', async () => {
+    const state = await import('./aruna/state')
+    const providers = useAssistantProviders()
+    await providers.create({ ...openai, id: 'kept-provider' })
+
+    state.restoredEpoch.value = state.sessionEpoch.value + 1
+    state.sessionEpoch.value += 1
+    expect(providers.direct('kept-provider')).toEqual(expect.objectContaining({ apiKey: 'sk-openai' }))
+
+    state.sessionEpoch.value += 1
+    expect(providers.direct('kept-provider')).toBeNull()
+  })
+
   it('announces the provider before the list changes', async () => {
     const providers = useAssistantProviders()
     await providers.create({ ...openai, id: 'browser-gone', label: 'Gone' })

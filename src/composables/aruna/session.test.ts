@@ -72,6 +72,32 @@ describe('token restore', () => {
     expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === '/access/users/me')).toHaveLength(1)
   })
 
+  it('marks only the startup restore as a restored session', async () => {
+    serveRealm('REALM-A')
+    await refresh()
+    expect(state.authToken.value).toBe('TOKEN-A')
+    expect(state.sessionRestored()).toBe(true)
+
+    setAuthToken('TOKEN-B')
+    expect(state.sessionRestored()).toBe(false)
+    setAuthToken('')
+    expect(state.sessionRestored()).toBe(false)
+  })
+
+  it('counts a restore over a live token as a switch', () => {
+    setAuthToken('TOKEN-LIVE')
+    setAuthToken('TOKEN-OTHER', { restoring: true })
+    expect(state.sessionRestored()).toBe(false)
+  })
+
+  it('ends the restored session with an API base change', async () => {
+    serveRealm('REALM-A')
+    await refresh()
+    expect(state.sessionRestored()).toBe(true)
+    setApiBaseUrl(`${B}/api/v1`)
+    expect(state.sessionRestored()).toBe(false)
+  })
+
   it('restores nothing when the API base serves another realm now', async () => {
     serveRealm('REALM-NEW')
     await refresh()

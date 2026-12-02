@@ -130,6 +130,7 @@ const GroupQuotaCardsStub = defineComponent({
   setup: (props) => () => h('div', `group quota cards ${props.refreshRevision}`),
 })
 let pollInfo: () => unknown = () => undefined
+let wake: () => unknown = () => undefined
 const MyStatsCardsStub = defineComponent({
   props: { refreshRevision: Number },
   setup: (props) => () => h('div', `my stats cards ${props.refreshRevision}`),
@@ -268,7 +269,10 @@ beforeAll(async () => {
         pollInfo = run
         return () => {}
       },
-      onWake: () => () => {},
+      onWake: (run: () => unknown) => {
+        wake = run
+        return () => {}
+      },
     },
     '@/composables/useNotifications': { useNotifications: () => ({ dashboardRevision }) },
     '@/composables/useDashboardScope': { useDashboardScope: () => ({ scope, setScope }) },
@@ -807,9 +811,10 @@ describe('realm nodes in the overview', () => {
   })
 
   it('keeps the group figures fresh for the Runs card while no group card is shown', async () => {
+    refreshGroupsUsage.mockClear()
     const mounted = await mountApp(DashboardClient)
     await flush()
-    expect(loadGroupsUsage).toHaveBeenCalled()
+    expect(refreshGroupsUsage).toHaveBeenCalled()
     refreshGroupsUsage.mockClear()
     await pollInfo()
     await flush()
@@ -978,6 +983,31 @@ describe('dashboard refresh', () => {
     await flush()
     await flush()
     expect(reloadDatabases).toHaveBeenCalledTimes(2)
+    mounted.app.unmount()
+  })
+
+  it('reads the group figures of the Overview again on opening, waking, live updates and a refresh', async () => {
+    refreshGroupsUsage.mockClear()
+    const mounted = await mountApp(DashboardClient)
+    await flush()
+    expect(refreshGroupsUsage).toHaveBeenCalled()
+
+    refreshGroupsUsage.mockClear()
+    await wake()
+    await flush()
+    expect(refreshGroupsUsage).toHaveBeenCalledOnce()
+
+    refreshGroupsUsage.mockClear()
+    dashboardRevision.value++
+    await flush()
+    await flush()
+    expect(refreshGroupsUsage).toHaveBeenCalledOnce()
+
+    refreshGroupsUsage.mockClear()
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node) === 'Refresh'))
+    await flush()
+    await flush()
+    expect(refreshGroupsUsage).toHaveBeenCalledOnce()
     mounted.app.unmount()
   })
 

@@ -17,6 +17,9 @@ import { errorMessage } from '@/lib/utils'
 
 const state = ref<VaultState>('unlocked')
 const error = ref<string | null>(null)
+const loaded = ref(true)
+const loading = ref(false)
+const load = vi.fn(async () => {})
 const recoveryCode = ref<string | null>(null)
 const dismissRecovery = vi.fn(() => {
   recoveryCode.value = null
@@ -70,11 +73,12 @@ const VaultSettings = compileClientComponent(new URL('./VaultSettings.vue', impo
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
+  '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('span', props.label) })),
   './VaultRealmNote.vue': moduleDefault(NoteStub),
   './VaultUnlockForm.vue': moduleDefault(UnlockStub),
   './VaultCreateForm.vue': moduleDefault(CreateStub),
   './VaultRecoveryCode.vue': moduleDefault(VaultRecoveryCode),
-  '@/composables/useUserVault': { useUserVault: () => ({ state, error, lock, changePassphrase, reset }) },
+  '@/composables/useUserVault': { useUserVault: () => ({ state, loaded, loading, error, load, lock, changePassphrase, reset }) },
   '@/lib/vault/crypto': { MIN_KEY_HOLDER_PASSPHRASE_LENGTH: 12 },
   '@/lib/utils': { errorMessage },
 })
@@ -90,6 +94,9 @@ function dialog(root: Parameters<typeof content>[0]) {
 beforeEach(() => {
   state.value = 'unlocked'
   error.value = null
+  loaded.value = true
+  loading.value = false
+  load.mockClear()
   recoveryCode.value = null
   dismissRecovery.mockClear()
   lock.mockClear()
@@ -98,6 +105,24 @@ beforeEach(() => {
 })
 
 describe('VaultSettings', () => {
+  it('reads the vault on mount and shows only a spinner until the first answer', async () => {
+    state.value = 'absent'
+    loaded.value = false
+    loading.value = true
+    const { root } = await mountApp(VaultSettings)
+
+    expect(load).toHaveBeenCalledOnce()
+    expect(content(root)).toContain('Reading your vault')
+    expect(content(root)).not.toContain('Choose a passphrase to start.')
+
+    state.value = 'locked'
+    loaded.value = true
+    loading.value = false
+    await flush()
+    expect(content(root)).not.toContain('Reading your vault')
+    expect(content(root)).toContain('Locked')
+  })
+
   it('shows the recovery code of keys just set up until it was stored', async () => {
     state.value = 'absent'
     const { root } = await mountApp(VaultSettings)

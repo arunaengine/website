@@ -10,6 +10,7 @@ import {
   readStored,
   realmInfo,
   sessionEpoch,
+  sessionRestored,
   storeValue,
   userInfo,
 } from './aruna/state'
@@ -102,6 +103,9 @@ export const REMOTE_SAVE_DELAY_MS = 3_000
 const APPROVE_KEY = 'aruna.assistant.approve'
 const SEARCH_KEY = 'aruna.assistant.search'
 const EFFORT_KEY = 'aruna.assistant.effort'
+const TABS_KEY = 'aruna.assistant.tabs'
+/** Open chat tabs kept per account; the oldest one without news closes first. */
+export const MAX_OPEN_TABS = 12
 const SESSION_MARGIN_MS = 60_000
 // What the chat says when the node serves no MCP endpoint.
 const NO_MCP_NOTE = 'This node serves no MCP endpoint, so only the open editor can be used.'
@@ -195,6 +199,10 @@ const pendingQuestion = ref<string | null>(null)
 const chats = ref<AssistantChatRecord[]>([])
 const activeChatId = ref('')
 const historyReady = ref(false)
+/** The chats open as tabs, in tab order; closing a tab keeps the chat in the history. */
+const openTabIds = ref<string[]>([])
+// The account scope the open tabs are stored under; empty while signed out.
+let tabsScope = ''
 // Background updates that landed in a chat the user has not opened since.
 const unreadChats = ref<Record<string, number>>({})
 const providerId = ref(readStored(PROVIDER_KEY))
@@ -259,6 +267,8 @@ let activeTurn: TurnContext | null = null
 const runningTurn = ref<{ chatId: string; messageId: string } | null>(null)
 /** True while a turn writes into the chat on screen, the person's or a watcher's; not while it waits on a question. */
 const working = computed(() => runningTurn.value?.chatId === activeChatId.value && pendingQuestion.value === null)
+/** The chat a turn writes into now, shown or not; empty while none runs. */
+const streamingChatId = computed(() => runningTurn.value?.chatId ?? '')
 const workingLabel = computed(() => {
   const answer = messages.value.find((message) => message.id === runningTurn.value?.messageId)
   const call = answer?.calls.filter((entry) => entry.state === 'running').at(-1)
@@ -1223,7 +1233,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
   }
 }
 
-function resetAssistantSession() {
+// The stored token restored at startup keeps the provider and model the user picked before.
+function resetAssistantSession(keepChoice = false) {
   discardTurn(abortTurn())
   session = null
   sessionInFlight = null
@@ -1235,6 +1246,7 @@ function resetAssistantSession() {
   saveWatchState()
   resetConversation()
   draft.value = ''
+  if (keepChoice) return
   providerId.value = ''
   modelId.value = ''
   storeValue(PROVIDER_KEY, '')
@@ -1566,6 +1578,29 @@ async function pullConflict(chatId: string) {
   if (chatScopeKey === scopeKey) refreshChats()
 }
 
+function readTabs(scopeKey: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(readStored(`${TABS_KEY}:${scopeKey}`) || '[]')
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** Keeps the tabs of chats that still exist, the active one always among them, and stores them. */
+function setTabs(list: string[]) {
+  const known = new Set(chatState.chats.map((chat) => chat.id))
+  const active = activeChatId.value
+  const next = [...new Set([...list, active])].filter((id) => id && known.has(id))
+  while (next.length > MAX_OPEN_TABS) {
+    const index = next.findIndex((id) => id !== active && id !== runningTurn.value?.chatId && !unreadChats.value[id])
+    next.splice(index < 0 ? next.findIndex((id) => id !== active) : index, 1)
+  }
+  if (next.length === openTabIds.value.length && next.every((id, index) => id === openTabIds.value[index])) return
+  openTabIds.value = next
+  if (tabsScope) storeValue(`${TABS_KEY}:${tabsScope}`, next.length ? JSON.stringify(next) : '')
+}
+
 function syncChatScope() {
   const scope = currentChatScope()
   const nextKey = scope ? assistantChatScopeKey(scope) : ''
@@ -1581,14 +1616,20 @@ function syncChatScope() {
   historyReady.value = false
   stopRemoteSync()
   stopWatchers()
+  tabsScope = ''
   clearChatState()
+  openTabIds.value = []
   if (!scope) return
 
   const nextStore = createAssistantChatStore(scope)
   chatStore = nextStore
   chatScopeKey = nextStore.key
   historyReady.value = true
+  // Read before the active chat takes its tab, which would store over the saved list.
+  const savedTabs = readTabs(nextKey)
+  tabsScope = nextKey
   applyChatState(nextStore.load())
+  setTabs(savedTabs)
   startWatchers(scope)
   void syncChats(nextStore.key)
 }
@@ -1619,10 +1660,19 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 function syncEpoch() {
   if (assistantEpoch === sessionEpoch.value) return
   assistantEpoch = sessionEpoch.value
-  resetAssistantSession()
+  resetAssistantSession(sessionRestored())
 }
 
 watch(sessionEpoch, () => syncEpoch(), { flush: 'sync' })
+// The chat on screen always has a tab; one that starts streaming or gets news opens one.
+watch([activeChatId, chats], () => setTabs(openTabIds.value), { flush: 'sync' })
+watch(() => runningTurn.value?.chatId ?? '', (id) => {
+  if (id) setTabs([...openTabIds.value, id])
+}, { flush: 'sync' })
+watch(unreadChats, (next, previous) => {
+  const news = Object.keys(next).filter((id) => next[id] > (previous?.[id] ?? 0))
+  if (news.length) setTabs([...openTabIds.value, ...news])
+}, { flush: 'sync' })
 watch(
   [apiBaseUrl, authToken, () => userInfo.value?.user.user_id ?? '', () => userInfo.value?.realm.realm_id ?? '', realmInfo],
   () => syncChatScope(),
@@ -1842,6 +1892,22 @@ export function useAssistantChat() {
     if (latest) selectChat(latest.id)
   }
 
+  /** Closes a tab and shows its neighbour; the chat stays in the history. The last tab makes way for a new chat. */
+  function closeTab(id: string) {
+    syncEpoch()
+    const index = openTabIds.value.indexOf(id)
+    if (index < 0) return
+    const rest = openTabIds.value.filter((entry) => entry !== id)
+    if (activeChatId.value === id) {
+      const neighbour = rest[index] ?? rest[index - 1]
+      if (neighbour) selectChat(neighbour)
+      else newChat()
+      // A new chat may reuse the empty chat this tab showed; then the tab stays as the fresh one.
+      if (activeChatId.value === id) return
+    }
+    setTabs(rest)
+  }
+
   function deleteChat(id: string) {
     syncEpoch()
     if (!chatStore || !historyReady.value || !chatById(id)) return
@@ -1966,6 +2032,8 @@ export function useAssistantChat() {
     answerQuestion,
     chats,
     activeChatId,
+    openTabIds,
+    streamingChatId,
     historyReady,
     unreadChats,
     provider,
@@ -1997,6 +2065,7 @@ export function useAssistantChat() {
     newChat,
     selectChat,
     selectLatestChat,
+    closeTab,
     deleteChat,
     renameChat,
     send,

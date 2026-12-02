@@ -95,11 +95,29 @@ const MessageListStub = defineComponent({
   props: { messages: { type: Array as () => ChatMessage[], default: () => [] } },
   setup: (props) => () => h('ol', props.messages.map((message) => h('li', `${message.role}: ${message.text}|`))),
 })
+// The real tab bar, so the panel's New chat runs the shared chat state.
+const IconButtonStub = defineComponent({
+  inheritAttrs: false,
+  props: { label: { type: String, required: true } },
+  setup: (props, { attrs, slots }) => () => h('button', { ...attrs, 'aria-label': props.label }, slots.default?.()),
+})
+const AssistantChatTabs = compileClientComponent(new URL('../components/assistant/AssistantChatTabs.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': icons,
+  '@/components/ui/Badge.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
+  '@/components/ui/Popover.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/Spinner.vue': moduleDefault(PassthroughStub),
+  '@/components/assistant/AssistantHistory.vue': moduleDefault(PassthroughStub),
+  '@/composables/useAssistantChat': assistant,
+})
 const shared = {
   vue: VueRuntime,
   'vue-router': { RouterLink: PassthroughStub, useRouter: () => router },
   '@lucide/vue': icons,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/assistant/AssistantChatTabs.vue': moduleDefault(AssistantChatTabs),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/ChatComposer.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
@@ -193,7 +211,7 @@ describe('panel and full page', () => {
 
   it('keep a new chat when the old one was written to later', async () => {
     const panel = await panelOnOldChat()
-    await click(control(panel.root, 'Start a new chat'))
+    await click(control(panel.root, 'New chat'))
     const fresh = chat.activeChatId.value
     chat.draft.value = 'unsent text'
     // A watcher's answer or the node's clock can date an older chat later.
@@ -258,7 +276,7 @@ describe('a stopped answer', () => {
     const running = chat.send('a question', { route: '/' })
     await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'))
 
-    await click(control(panel.root, 'Start a new chat'))
+    await click(control(panel.root, 'New chat'))
     stream.open()
     await running
     chat.selectChat('c-old')
@@ -363,7 +381,7 @@ describe('choosing a chat', () => {
 describe('reopening the panel', () => {
   it('keeps the new chat it was closed on', async () => {
     const panel = await panelOnOldChat()
-    await click(control(panel.root, 'Start a new chat'))
+    await click(control(panel.root, 'New chat'))
     const fresh = chat.activeChatId.value
     await click(control(panel.root, 'Close the assistant'))
     for (const entry of chat.chats.value) if (entry.id !== fresh) entry.updatedAt = Date.now() + 60_000

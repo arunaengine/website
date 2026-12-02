@@ -1,6 +1,6 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   button,
   click,
@@ -9,7 +9,7 @@ import {
   element,
   flush,
   moduleDefault,
-  mountApp,
+  mountApp as mountHost,
   typeValue,
 } from '@/test/clientRender'
 import type { AssistantProvider } from '@/lib/api/assistant'
@@ -40,6 +40,12 @@ const models = vi.fn(async (_provider: Record<string, unknown>) => [{ id: 'm-1' 
 const direct = vi.fn((_id: string): BrowserProvider | null => null)
 const storageOf = vi.fn((_id: string): 'session' | 'node' | null => null)
 const vaultState = ref<'absent' | 'locked' | 'unlocked' | 'unsupported'>('absent')
+const vaultLoaded = ref(true)
+const vaultLoading = ref(false)
+const vaultError = ref<string | null>(null)
+const recoveryCode = ref<string | null>(null)
+const vaultLoad = vi.fn(async () => {})
+const currentUser = ref<{ id: string } | null>({ id: 'u-1' })
 
 const ButtonStub = defineComponent({
   inheritAttrs: false,
@@ -113,8 +119,31 @@ const ProviderForm = compileClientComponent(new URL('./ProviderForm.vue', import
   '@/composables/useAssistantProviders': {
     useAssistantProviders: () => ({ create, update, check, models, direct, storageOf }),
   },
-  '@/composables/useUserVault': { useUserVault: () => ({ state: vaultState }) },
+  '@/composables/useAruna': { useAruna: () => ({ currentUser }) },
+  '@/composables/useUserVault': {
+    useUserVault: () => ({
+      state: vaultState,
+      loaded: vaultLoaded,
+      loading: vaultLoading,
+      error: vaultError,
+      recoveryCode,
+      load: vaultLoad,
+    }),
+  },
   '@/lib/utils': { errorMessage },
+})
+
+const mounted: Array<{ unmount: () => void }> = []
+
+/** Mounts and unmounts after the test, so no earlier form answers a later account change. */
+async function mountApp(...args: Parameters<typeof mountHost>) {
+  const result = await mountHost(...args)
+  mounted.push(result.app)
+  return result
+}
+
+afterEach(() => {
+  for (const app of mounted.splice(0)) app.unmount()
 })
 
 function field(root: Parameters<typeof content>[0], placeholder: string) {
@@ -171,7 +200,26 @@ beforeEach(() => {
   direct.mockReturnValue(null)
   storageOf.mockReturnValue(null)
   vaultState.value = 'absent'
+  vaultLoaded.value = true
+  vaultLoading.value = false
+  vaultError.value = null
+  recoveryCode.value = null
+  vaultLoad.mockClear()
+  currentUser.value = { id: 'u-1' }
 })
+
+function radio(root: Parameters<typeof content>[0], value: 'session' | 'node') {
+  return element(root, (node) => node.tag === 'input' && node.props.type === 'radio' && node.props.value === value)
+}
+
+function hasGate(root: Parameters<typeof content>[0]): boolean {
+  try {
+    element(root, (node) => node.props['data-gate'] !== undefined)
+    return true
+  } catch {
+    return false
+  }
+}
 
 describe('ProviderForm', () => {
   it('tests the connection first and adds the provider when it answers', async () => {
@@ -201,30 +249,80 @@ describe('ProviderForm', () => {
     expect(() => element(root, (node) => node.props['data-gate'] !== undefined)).toThrow()
   })
 
-  it('points at the keys tab until the keys on the node are unlocked', async () => {
-    // The form embeds no passphrase step; the node choice waits for the keys tab.
+  it('reads the vault on mount and again once the account is known', async () => {
+    currentUser.value = null
+    await mountApp(ProviderForm)
+    expect(vaultLoad).toHaveBeenCalledOnce()
+
+    currentUser.value = { id: 'u-1' }
+    await flush()
+    expect(vaultLoad).toHaveBeenCalledTimes(2)
+  })
+
+  it('unlocks the keys on the node in place and keeps what was typed', async () => {
     vaultState.value = 'locked'
     const { root } = await addClaude()
-    const node = element(root, (n) => n.tag === 'input' && n.props.type === 'radio' && n.props.value === 'node')
 
-    expect(node.props.disabled).toBe(true)
-    expect(content(root)).toContain('Your keys on this node are locked.')
-    expect(element(root, (n) => n.tag === 'a').props['data-to']).toContain('"tab":"keys"')
-    expect(() => element(root, (n) => n.props['data-gate'] !== undefined)).toThrow()
+    expect(radio(root, 'session').props.checked).toBe(true)
+    expect(radio(root, 'node').props.disabled).toBeUndefined()
+    expect(hasGate(root)).toBe(false)
+
+    await pickStorage(root, 'node')
+    expect(radio(root, 'node').props.checked).toBe(true)
+    expect(hasGate(root)).toBe(true)
+    expect(button(root, 'Add provider').props.disabled).toBe(true)
 
     vaultState.value = 'unlocked'
     await flush()
-    expect(node.props.disabled).toBe(false)
-    await pickStorage(root, 'node')
+    expect(hasGate(root)).toBe(false)
+    expect(button(root, 'Add provider').props.disabled).toBe(false)
     await click(button(root, 'Add provider'))
+    expect(create.mock.calls[0][0]).toEqual(expect.objectContaining({ label: 'Work', apiKey: 'sk-1', model: 'claude-sonnet' }))
     expect(create.mock.calls[0][1]).toBe('node')
   })
 
-  it('names the missing passphrase for a node without keys', async () => {
+  it('creates the passphrase in place and waits until the recovery code was stored', async () => {
     const { root } = await addClaude()
+    expect(radio(root, 'session').props.checked).toBe(true)
 
-    expect(content(root)).toContain('There is no passphrase for keys on this node yet.')
-    expect(element(root, (n) => n.tag === 'input' && n.props.type === 'radio' && n.props.value === 'node').props.disabled).toBe(true)
+    await pickStorage(root, 'node')
+    expect(hasGate(root)).toBe(true)
+
+    vaultState.value = 'unlocked'
+    recoveryCode.value = 'ABCD-EFGH'
+    await flush()
+    expect(hasGate(root)).toBe(true)
+    expect(button(root, 'Add provider').props.disabled).toBe(true)
+
+    recoveryCode.value = null
+    await flush()
+    expect(hasGate(root)).toBe(false)
+    expect(button(root, 'Add provider').props.disabled).toBe(false)
+  })
+
+  it('moves an untouched choice to the node once the first read unlocks the vault', async () => {
+    vaultLoaded.value = false
+    vaultLoading.value = true
+    const { root } = await addClaude()
+    expect(radio(root, 'session').props.checked).toBe(true)
+
+    vaultState.value = 'unlocked'
+    vaultLoaded.value = true
+    vaultLoading.value = false
+    await flush()
+    expect(radio(root, 'node').props.checked).toBe(true)
+  })
+
+  it('shows a failed vault read with a retry under the node choice', async () => {
+    vaultError.value = 'holders unreachable'
+    const { root } = await addClaude()
+    await pickStorage(root, 'node')
+
+    expect(content(root)).toContain('Your vault could not be read: holders unreachable')
+    expect(hasGate(root)).toBe(false)
+    vaultLoad.mockClear()
+    await click(button(root, 'Try again'))
+    expect(vaultLoad).toHaveBeenCalledOnce()
   })
 
   it('offers no storage choice when the node cannot keep keys', async () => {

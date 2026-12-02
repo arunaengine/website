@@ -18,6 +18,8 @@ export interface GroupUsageEntry {
   quota?: GroupQuotaStatus | null
   usedBytes?: number
   referencedBytes?: number
+  /** `referencedBytes` covers the realm; an older node reports only its own share. */
+  referencedRealm?: boolean
   datasetCount?: number | null
   profileCount?: number | null
   processRunCount?: number | null
@@ -37,6 +39,9 @@ export interface MyGroupsAggregate {
   bucketsDistinct: boolean
   objects: number | null
   usedBytes: number | null
+  referencedBytes: number | null
+  /** Every group reported its realm-wide referenced bytes, so `referencedBytes` is no lower bound. */
+  referencedComplete: boolean
   worstState: QuotaState | null
   /** Names of the groups whose usage could not be read. */
   failed: string[]
@@ -98,6 +103,7 @@ async function fetchEntry(entry: GroupUsageEntry, seq: number): Promise<void> {
     if (seq !== loadSeq) return
     entry.usedBytes = quotaCountedBytes(usage)
     entry.referencedBytes = referencedBytes(usage)
+    entry.referencedRealm = usage.realm?.referenced_bytes != null
     entry.datasetCount = usage.dataset_count ?? null
     entry.profileCount = usage.profile_count ?? null
     entry.processRunCount = usage.process_run_count ?? null
@@ -185,6 +191,8 @@ export function aggregateGroupUsage(list: readonly GroupUsageEntry[]): MyGroupsA
     bucketsDistinct: ready.length > 0 && ready.every((entry) => entry.bucketsDistinct),
     objects: sum((entry) => entry.objects),
     usedBytes: sum((entry) => entry.usedBytes),
+    referencedBytes: sum((entry) => entry.referencedBytes),
+    referencedComplete: ready.length > 0 && !failed.length && ready.every((entry) => entry.referencedRealm),
     worstState: failed.length || !worst ? null : worst,
     failed,
     pending: list.some((entry) => entry.status === 'loading'),

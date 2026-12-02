@@ -23,6 +23,7 @@ import {
   realmInfo,
   refreshContext,
   refusedToken,
+  restoredEpoch,
   restoring,
   sessionEpoch,
   storeValue,
@@ -124,7 +125,7 @@ async function restoreToken(context: ReturnType<typeof refreshContext>, restored
     carried = null
     const stored = held || readStored(tokenKey(realm.realm_id, context.client.baseUrl))
     if (!stored) return
-    setAuthToken(stored)
+    setAuthToken(stored, { restoring: true })
     restored()
   } catch {
     // The realm is unknown, so the session stays signed out until a later refresh.
@@ -167,12 +168,15 @@ export function refresh(): Promise<void> {
   return promise
 }
 
-export function setAuthToken(token: string) {
+// `restoring` marks the stored token taken up at startup, before any session existed, so the
+// browser state remembered for it stays; every other change starts over.
+export function setAuthToken(token: string, options: { restoring?: boolean } = {}) {
   carried = null
   closeGate()
   const next = token.trim()
   if (next === authToken.value) return
   if (!next) forgetToken()
+  restoredEpoch.value = options.restoring && next && !authToken.value ? sessionEpoch.value + 1 : -1
   sessionEpoch.value++
   authToken.value = next
   const key = currentTokenKey()
