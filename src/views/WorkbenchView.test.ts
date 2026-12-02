@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 const tab = (name: string) => ({ default: defineComponent(() => () => h('section', { 'data-tab': name })) })
 const inProgress = ref<number | null>(null)
 const setActiveGroup = vi.fn()
+const useDeskBridge = vi.fn()
 let WorkbenchView: Component
 
 beforeAll(async () => {
@@ -17,6 +18,7 @@ beforeAll(async () => {
   vi.doMock('@/components/workbench/CatalogTab.vue', () => tab('catalog'))
   vi.doMock('@/components/workbench/MonitorTab.vue', () => tab('monitor'))
   vi.doMock('@/components/workbench/monitor', () => ({ useInProgress: () => inProgress }))
+  vi.doMock('@/components/workbench/bridge', () => ({ useDeskBridge }))
   vi.doMock('@/composables/useAruna', () => ({ useAruna: () => ({ myGroups: ref([{ id: 'plant', name: 'Plant genomics' }]) }) }))
   vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('plant'), setActiveGroup }))
   WorkbenchView = (await import('./WorkbenchView.vue')).default
@@ -58,6 +60,17 @@ describe('the Workbench page', () => {
       inProgress.value = value
       expect(await render('/app/workbench')).not.toContain('in progress')
     }
+  })
+
+  it('lends the assistant the Workbench on every tab, and an open run as its page', async () => {
+    useDeskBridge.mockClear()
+    await render('/app/workbench?tab=catalog')
+    const options = useDeskBridge.mock.calls[0]![0] as { tab: () => string; page: () => unknown }
+    expect(options.tab()).toBe('catalog')
+    expect(options.page()).toBeNull()
+    useDeskBridge.mockClear()
+    await render('/app/workbench?tab=monitor&run=job-7')
+    expect((useDeskBridge.mock.calls[0]![0] as { page: () => unknown }).page()).toEqual({ kind: 'run', title: '', details: { 'job id': 'job-7' } })
   })
 
   it('takes the group the address names, next to its tab', async () => {

@@ -12,13 +12,13 @@ import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import CatalogTab from '@/components/workbench/CatalogTab.vue'
 import DeskTab from '@/components/workbench/DeskTab.vue'
+import { useDeskBridge } from '@/components/workbench/bridge'
 import MonitorTab from '@/components/workbench/MonitorTab.vue'
 import { useInProgress } from '@/components/workbench/monitor'
 import Badge from '@/components/ui/Badge.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId, setActiveGroup } from '@/composables/useGroupSelection'
-import { providePageContext } from '@/composables/usePageContext'
 import { useRefresh } from '@/composables/useRefresh'
 import { useRouteTab } from '@/composables/useRouteTab'
 import type { PageContext } from '@/lib/assistant/prompt'
@@ -69,11 +69,14 @@ const { busy: refreshBusy, refresh: onRefresh } = useRefresh(async () => {
   revision.value++
 })
 
-// The open run or system job, so "this run" needs no lookup.
-providePageContext((): PageContext => {
-  if (typeof route.query.run === 'string') return { kind: 'run', title: '', details: { 'job id': route.query.run } }
-  if (typeof route.query.job === 'string') return { kind: 'system job', title: '', details: { 'job id': route.query.job } }
-  return { kind: 'workbench', title: '', details: { tab: tab.value } }
+// On every tab the assistant reads and drives the Workbench; an open run or system job is its page instead.
+useDeskBridge({
+  tab: () => tab.value,
+  page: (): PageContext | null => {
+    if (typeof route.query.run === 'string') return { kind: 'run', title: '', details: { 'job id': route.query.run } }
+    if (typeof route.query.job === 'string') return { kind: 'system job', title: '', details: { 'job id': route.query.job } }
+    return null
+  },
 })
 </script>
 

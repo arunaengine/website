@@ -1,7 +1,7 @@
 // The Desk's side of the assistant: what it reads of the open layout, what an element can be built from,
 // and how a proposal is measured. `applied` is the one function that changes the Desk for a proposal; the
 // person reads its difference from the Desk now, and a Desk that moved meanwhile is measured again.
-import { effectScope, ref, watch, type WatchStopHandle } from 'vue'
+import { computed, effectScope, ref, watch, type WatchStopHandle } from 'vue'
 import { until } from '@vueuse/core'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { useAruna } from '@/composables/useAruna'
@@ -10,19 +10,23 @@ import { listBuckets } from '@/composables/useBucketCount'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView } from '@/lib/assistant/deskTools'
-import { DESK_PAGE } from '@/lib/assistant/prompt'
+import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView, WorkbenchCatalog, WorkbenchMonitor, WorkbenchSummary } from '@/lib/assistant/deskTools'
+import { DESK_PAGE, type PageContext } from '@/lib/assistant/prompt'
 import type { PortalFeature } from '@/lib/features'
 import { formatBytes } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
 import { ELEMENTS, fitModel, readText, type ElementSettings } from './element'
 import { CHANGES, MAX_LENGTH, NUMBER_COMPARES, SUMMARIES, SUMMARY_WORDS, TEXT_COMPARES, UNITS, describe, printExpression, sourceText, type Fields } from './expression'
+import { useCatalog } from './catalog'
 import { arrange, firstFree } from './grid'
 import { KINDS } from './kinds'
 import { boxOf, useDeskLayouts } from './layouts'
+import { usePins } from './pins'
+import { IN_PROGRESS } from './progress'
 import { addLabel } from './ready'
+import { useDeskSelection } from './selection'
 import { SOURCES, knownFields, namingOf, placeOf, useSourceRows, type SourceRead } from './sources'
-import type { LayoutSpec, WindowKind, WindowSpec } from './types'
+import type { FileRef, LayoutSpec, WindowKind, WindowSpec } from './types'
 
 // ---- The places of a window and the difference of two Desks ----
 
@@ -167,6 +171,22 @@ export interface DeskPort {
   folder: (bucket: string, node: string | null, prefix: string, cursor: string | null) => Promise<{ folders: string[]; files: Array<{ key: string; size: number }>; next: string | null }>
   attached: () => { layout: string; window: string; name: string } | null
   newId: () => string
+  /** The Workbench tab on screen: desk, catalog or monitor. */
+  tab: () => string
+  /** The files and folders selected in a Files window of the Desk. */
+  selection: () => FileRef[]
+  layouts: () => LayoutSpec[]
+  /** The Catalog of the group, read once; throws when it cannot be read. */
+  catalog: () => Promise<CatalogRead>
+  /** The keys of the person's pinned Catalog items. */
+  pins: () => string[]
+}
+
+/** One settled read of the Catalog; `partial` when a part did not answer. */
+export interface CatalogRead {
+  items: Array<{ key: string; kind: string; name: string; about: string; startable: boolean }>
+  missing: string[]
+  partial: boolean
 }
 
 interface Applied {
@@ -179,6 +199,11 @@ const MOVED = 'The Desk changed while the person decided, and this proposal woul
 const MAX_TITLE = 80
 /** A text column with at most this many values lists them for the assistant. */
 const FEW_VALUES = 20
+/** Catalog items per page of read_workbench. */
+const CATALOG_PAGE = 50
+/** The Desk sources the Monitor shows, in its order. */
+const MONITORED = ['runs', 'sessions', 'workflows', 'applets']
+const ACTIVE = new Set(IN_PROGRESS)
 
 // The assistant's changes per session and layout, newest last, so undo_desk_change can take one back.
 const histories = new Map<string, Applied[]>()
@@ -437,7 +462,76 @@ export function deskBridge(port: DeskPort): DeskBridge {
     }
   }
 
-  return { summary, choices, source, files, propose }
+  async function catalog(kind: string | null, cursor: string | null): Promise<WorkbenchCatalog> {
+    let read: CatalogRead
+    try {
+      read = await port.catalog()
+    } catch {
+      return { state: 'not available', counts: {}, pinned: [], missing: [] }
+    }
+    const pins = new Set(port.pins())
+    const counts: Record<string, number> = {}
+    for (const item of read.items) counts[item.kind] = (counts[item.kind] ?? 0) + 1
+    const out: WorkbenchCatalog = {
+      state: read.partial ? 'partial' : 'ready',
+      counts,
+      pinned: read.items.filter((item) => pins.has(item.key)).map(({ key, kind: itemKind, name }) => ({ key, kind: itemKind, name })),
+      missing: read.missing,
+    }
+    if (!kind) return out
+    const all = read.items.filter((item) => item.kind === kind)
+    const start = /^\d+$/.test(cursor ?? '') ? Number(cursor) : 0
+    out.items = all.slice(start, start + CATALOG_PAGE).map((item) => ({ ...item, pinned: pins.has(item.key) }))
+    out.next_cursor = start + CATALOG_PAGE < all.length ? String(start + CATALOG_PAGE) : null
+    return out
+  }
+
+  async function monitor(): Promise<WorkbenchMonitor[]> {
+    const group = names().group
+    const shown = SOURCES.filter((entry) => MONITORED.includes(entry.name) && (entry.feature === null || port.shown(entry.feature)))
+    return Promise.all(shown.map(async (entry): Promise<WorkbenchMonitor> => {
+      const label = namingOf(entry.name, group).label
+      const answer = await port.read(entry.name, null).catch(() => null)
+      // Not read is said as such, never as no runs.
+      if (!answer || answer.state === 'unavailable' || answer.state === 'loading') {
+        return { source: entry.name, label, state: 'not available', rows: null, by_state: {}, in_progress: [], note: answer?.note ?? 'The source did not answer.' }
+      }
+      const byState: Record<string, number> = {}
+      for (const row of answer.rows) {
+        const state = String(row.state ?? 'Unknown')
+        byState[state] = (byState[state] ?? 0) + 1
+      }
+      const running = entry.name === 'runs' || entry.name === 'sessions'
+      return {
+        source: entry.name,
+        label,
+        state: answer.state === 'partial' ? 'partial' : 'ready',
+        rows: answer.rows.length,
+        by_state: byState,
+        in_progress: running ? answer.rows.filter((row) => ACTIVE.has(String(row.state))).map((row) => ({ name: String(row.name ?? ''), state: String(row.state), node: typeof row.node === 'string' ? row.node : null })) : [],
+        note: answer.note,
+      }
+    }))
+  }
+
+  async function workbench(kind: string | null, cursor: string | null): Promise<WorkbenchSummary> {
+    const start = bound()
+    const [read, live] = await Promise.all([catalog(kind, cursor), monitor()])
+    const moved = bound() !== start
+    const open = port.layout()?.id
+    return {
+      tab: port.tab(),
+      group: port.group()?.name ?? '',
+      selected: port.selection().map((file) => ({ bucket: file.bucket, key: file.key, node: file.nodeId })),
+      layouts: port.layouts().map((layout) => ({ layout_id: layout.id, name: layout.name, windows: layout.windows.length, open: layout.id === open })),
+      desk: summary(),
+      catalog: moved ? { state: 'not available', counts: {}, pinned: [], missing: [] } : read,
+      monitor: moved ? [] : live,
+      note: moved ? 'The group in the top bar changed while the Workbench was read. Read it again.' : null,
+    }
+  }
+
+  return { summary, choices, source, files, propose, workbench }
 }
 
 // ---- On the Desk ----
@@ -458,9 +552,36 @@ async function settledRead(from: string, groupId: string, node: string | null): 
   }
 }
 
-/** Called by the Desk: lends the assistant the open layout and tells it which page and element are open. */
-export function useDeskBridge() {
+/** One settled read of the group's Catalog, as the Catalog tab reads it; the hold ends with it. */
+async function settledCatalog(groupId: string): Promise<CatalogRead> {
+  const scope = effectScope(true)
+  const read = scope.run(() => {
+    const catalog = useCatalog(ref(groupId))
+    return { catalog, settled: computed(() => catalog.parts.value.every((part) => part.state !== 'loading')) }
+  })!
+  try {
+    await until(read.settled).toBe(true, { timeout: READ_WAIT })
+    const parts = read.catalog.parts.value
+    if (!read.settled.value) throw new Error('The Catalog did not answer in time.')
+    if (parts.length && parts.every((part) => part.state === 'failed')) throw new Error('The Catalog could not be read.')
+    return {
+      items: read.catalog.items.value.map((item) => ({ key: item.key, kind: item.kind, name: item.name, about: item.about, startable: item.launch !== null })),
+      missing: [...new Set(parts.flatMap((part) => part.missing))],
+      partial: parts.some((part) => part.state === 'partial' || part.state === 'failed'),
+    }
+  } finally {
+    scope.stop()
+  }
+}
+
+/**
+ * Called by the Workbench on every tab: lends the assistant the Desk, the Catalog and the Monitor and
+ * tells it which page and element are open. `page` names an open run or system job instead.
+ */
+export function useDeskBridge(options: { tab: () => string; page?: () => PageContext | null } = { tab: () => 'desk' }) {
   const desk = useDeskLayouts()
+  const selection = useDeskSelection()
+  const pins = usePins()
   const { sessionEpoch, userInfo, myGroups, searchBuckets } = useAruna()
   const features = usePortalFeatures()
   const { attached } = useAssistantDesk()
@@ -489,15 +610,25 @@ export function useDeskBridge() {
     },
     attached: () => attached.value,
     newId: () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    tab: options.tab,
+    selection: () => selection.files.value,
+    layouts: () => desk.layouts.value,
+    catalog: () => {
+      const id = group()?.id
+      return id ? settledCatalog(id) : Promise.reject(new Error('No group is chosen.'))
+    },
+    pins: () => pins.pins.value,
   }
   provideDeskBridge(deskBridge(port))
   providePageContext(() => {
+    const other = options.page?.()
+    if (other) return other
     const layout = desk.current.value
     const held = attached.value && attached.value.layout === layout?.id ? attached.value : null
     return {
       kind: DESK_PAGE,
-      title: 'Workbench Desk',
-      details: { group: group()?.name ?? 'none chosen', layout: layout?.name ?? 'not read yet', ...(held ? { 'attached element': `${held.name}, window ${held.window}` } : {}) },
+      title: 'Workbench',
+      details: { tab: options.tab(), group: group()?.name ?? 'none chosen', layout: layout?.name ?? 'not read yet', ...(held ? { 'attached element': `${held.name}, window ${held.window}` } : {}) },
     }
   })
   // An attached element that leaves the layout, or a layout left, ends the attachment.

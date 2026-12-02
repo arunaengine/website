@@ -210,11 +210,13 @@ const APPLET = [
   + 'of the node: the person saves with Save, and a group admin approves.',
 ]
 
-/** The page kind the Workbench's Desk registers; its rules join the prompt while it shows. */
+/** The page kind the Workbench registers on every tab; its rules join the prompt while it is open. */
 export const DESK_PAGE = 'workbench desk'
 
 const DESK = [
-  'The Desk of the Workbench is open. Build or change its elements only with the Desk tools: read_desk first and '
+  'The Workbench is open on its Desk, Catalog or Monitor tab. read_workbench reads every tab: the selected files, '
+  + 'the layouts, the Catalog and the Monitor.',
+  'Build or change the elements of the Desk only with the Desk tools: read_desk first and '
   + 'after each change, list_desk_choices for the kinds, sources, buckets and summaries, read_desk_source for '
   + 'the columns and values of one source, find_desk_files for the folders and TSV and CSV files of a bucket.',
   'When the page names an attached element, the request is about that window: change it with propose_desk_change.',

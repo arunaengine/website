@@ -10,7 +10,6 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { onWake } from '@/lib/poll'
 import AddDialog from './AddDialog.vue'
-import { useDeskBridge } from './bridge'
 import DeskGrid from './DeskGrid.vue'
 import LayoutMenu from './LayoutMenu.vue'
 import { useDeskLayouts } from './layouts'
@@ -19,8 +18,6 @@ import { clearHostSettings } from './windows/applet'
 const route = useRoute()
 const router = useRouter()
 const desk = useDeskLayouts()
-// While the Desk shows, the assistant reads it and proposes elements through it.
-useDeskBridge()
 const adding = ref(false)
 const fresh = ref<string | null>(null)
 let freshTimer: ReturnType<typeof setTimeout> | null = null

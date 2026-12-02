@@ -10,7 +10,7 @@ const FILE = `'${BUCKET}/processed/S1_counts.tsv'`
 
 /** A Desk in memory: one layout, the group's one bucket, a file with two columns, every feature on. */
 let sessions = 0
-function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean } = {}) {
+function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCatalog?: boolean } = {}) {
   // Each Desk is its own session, as the assistant's history is kept per session and layout.
   const state = { layout: { id: 'l1', name: 'Overview', windows } as LayoutSpec, scope: `s${++sessions}`, group: 'g1', remembered: [] as boolean[], reads: 0 }
   let ids = 0
@@ -18,6 +18,7 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean } = {}
     state.reads += 1
     if (options.unreadable && from.includes(BUCKET)) return { rows: [], fields: null, state: 'unavailable', missing: [], note: 'Access to the bucket was refused.' }
     if (from.includes(BUCKET)) return { rows: [{ gene_id: 'AT1G01010', count: 12 }, { gene_id: 'AT1G01020', count: 3 }], fields: { gene_id: 'text', count: 'number' }, state: 'ready', missing: [], note: '2 rows read from S1_counts.tsv.' }
+    if (from === 'sessions') return { rows: [], fields: null, state: 'unavailable', missing: [], note: 'The node did not answer.' }
     return { rows: [{ name: 'a', state: 'Failed' }, { name: 'b', state: 'Completed' }], fields: null, state: 'ready', missing: [], note: null }
   }
   const port: DeskPort = {
@@ -35,6 +36,21 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean } = {}
     folder: async () => ({ folders: ['processed/'], files: [{ key: 'samples.csv', size: 2048 }, { key: 'notes.txt', size: 10 }], next: null }),
     attached: () => null,
     newId: () => `new${++ids}`,
+    tab: () => 'monitor',
+    selection: () => [{ nodeId: 'node-2', bucket: BUCKET, key: 'processed/' }],
+    layouts: () => [state.layout, { id: 'l2', name: 'Runs', windows: [] }],
+    catalog: async () => {
+      if (options.noCatalog) throw new Error('down')
+      return {
+        items: [
+          { key: 'workflow:w1', kind: 'workflow', name: 'RNA-seq', about: 'Counts reads', startable: true },
+          ...Array.from({ length: 60 }, (_, index) => ({ key: `tool:t${index}@1`, kind: 'tool', name: `Tool ${index}`, about: '', startable: index % 2 === 0 })),
+        ],
+        missing: ['node-3'],
+        partial: true,
+      }
+    },
+    pins: () => ['workflow:w1', 'tool:t5@1'],
   }
   return { state, port, bridge: deskBridge(port) }
 }
@@ -58,8 +74,32 @@ const FAILED = "count() from runs\nwhere state = 'Failed'"
 describe('Desk tools', () => {
   it('offer reading, the choices and proposals, and nothing that saves elsewhere', () => {
     expect(Object.keys(deskTools(desk().bridge, gate().value)).sort()).toEqual([
-      'find_desk_files', 'list_desk_choices', 'propose_desk_change', 'propose_desk_element', 'propose_desk_removal', 'read_desk', 'read_desk_source', 'undo_desk_change',
+      'find_desk_files', 'list_desk_choices', 'propose_desk_change', 'propose_desk_element', 'propose_desk_removal', 'read_desk', 'read_desk_source', 'read_workbench', 'undo_desk_change',
     ])
+  })
+
+  it('reads the whole Workbench on any tab: selection, layouts, Catalog and Monitor', async () => {
+    const { bridge } = desk([number('w1', FAILED, 'Failed runs')])
+    const view = await call(bridge, gate().value, 'read_workbench', {})
+    expect(view).toMatchObject({ tab: 'monitor', group: 'Plant genomics', selected: [{ bucket: BUCKET, key: 'processed/', node: 'node-2' }], note: null })
+    expect(view.layouts).toEqual([{ layout_id: 'l1', name: 'Overview', windows: 1, open: true }, { layout_id: 'l2', name: 'Runs', windows: 0, open: false }])
+    expect(view.desk.windows[0].window_id).toBe('w1')
+    expect(view.catalog).toEqual({ state: 'partial', counts: { workflow: 1, tool: 60 }, pinned: [{ key: 'workflow:w1', kind: 'workflow', name: 'RNA-seq' }, { key: 'tool:t5@1', kind: 'tool', name: 'Tool 5' }], missing: ['node-3'] })
+    const runs = view.monitor.find((entry: { source: string }) => entry.source === 'runs')
+    expect(runs).toMatchObject({ state: 'ready', rows: 2, by_state: { Failed: 1, Completed: 1 }, in_progress: [] })
+    // A source that did not answer is not available, never none.
+    expect(view.monitor.find((entry: { source: string }) => entry.source === 'sessions')).toMatchObject({ state: 'not available', rows: null })
+  })
+
+  it('pages the Catalog items of one kind, and says when the Catalog cannot be read', async () => {
+    const first = await call(desk().bridge, gate().value, 'read_workbench', { kind: 'tool' })
+    expect(first.catalog.items).toHaveLength(50)
+    expect(first.catalog.items[5]).toEqual({ key: 'tool:t5@1', kind: 'tool', name: 'Tool 5', about: '', pinned: true, startable: false })
+    const next = await call(desk().bridge, gate().value, 'read_workbench', { kind: 'tool', cursor: first.catalog.next_cursor })
+    expect(next.catalog.items.map((item: { name: string }) => item.name)).toEqual(Array.from({ length: 10 }, (_, index) => `Tool ${50 + index}`))
+    expect(next.catalog.next_cursor).toBeNull()
+    const down = await call(desk([], { noCatalog: true }).bridge, gate().value, 'read_workbench', {})
+    expect(down.catalog).toEqual({ state: 'not available', counts: {}, pinned: [], missing: [] })
   })
 
   it('reads each element with its expression and the sentence its window shows', async () => {

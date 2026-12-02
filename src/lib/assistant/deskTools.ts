@@ -74,6 +74,44 @@ export interface DeskFiles {
   next_cursor: string | null
 }
 
+/** The Catalog as read_workbench answers it: counts per kind, the pins, and one kind's items a page at a time. */
+export interface WorkbenchCatalog {
+  /** partial: a node or bucket did not answer, so counts may be low. */
+  state: 'ready' | 'partial' | 'not available'
+  counts: Record<string, number>
+  pinned: Array<{ key: string; kind: string; name: string }>
+  missing: string[]
+  /** Set when a kind was asked for: its items from the cursor on. */
+  items?: Array<{ key: string; kind: string; name: string; about: string; pinned: boolean; startable: boolean }>
+  next_cursor?: string | null
+}
+
+/** One live source of the Monitor: its rows by state and those still in progress. */
+export interface WorkbenchMonitor {
+  source: string
+  label: string
+  state: 'ready' | 'partial' | 'not available'
+  /** Null while the source is not available; never read as none. */
+  rows: number | null
+  by_state: Record<string, number>
+  /** Runs and sessions that have not ended, by name, state and node. */
+  in_progress: Array<{ name: string; state: string; node: string | null }>
+  note: string | null
+}
+
+/** What read_workbench answers: the whole Workbench, whichever tab shows. */
+export interface WorkbenchSummary {
+  tab: string
+  group: string
+  /** The files and folders selected in a Files window of the Desk; a folder key ends with /. */
+  selected: Array<{ bucket: string; key: string; node: string | null }>
+  layouts: Array<{ layout_id: string; name: string; windows: number; open: boolean }>
+  desk: DeskView
+  catalog: WorkbenchCatalog
+  monitor: WorkbenchMonitor[]
+  note: string | null
+}
+
 /** A measured proposal waiting for the person's go; `apply` answers a reason when nothing was applied. */
 export interface DeskOffer {
   title: string
@@ -95,6 +133,8 @@ export interface DeskBridge {
   files: (bucket: string, folder: string, cursor: string | null) => Promise<DeskFiles | string>
   /** Measures a proposal; a string says why it cannot be offered. */
   propose: (request: DeskRequest) => Promise<DeskOffer | string>
+  /** Reads every tab of the Workbench; `kind` lists the Catalog items of one kind from `cursor` on. */
+  workbench: (kind: string | null, cursor: string | null) => Promise<WorkbenchSummary>
 }
 
 const STRING = { type: 'string' } as const
@@ -127,6 +167,17 @@ export function deskTools(bridge: DeskBridge, gate: ApprovalGate): ToolSet {
   }
 
   return {
+    read_workbench: tool({
+      description:
+        'Reads the whole Workbench, whichever tab shows: the open tab, the group, the files and folders the '
+        + 'person selected in a Files window, the layouts with the open one, the Desk, the Catalog (counts per '
+        + 'kind and the pinned items) and the Monitor (runs, sessions, workflows and applets by state, and what '
+        + 'is in progress). kind (workflow, tool, notebook, applet or template) lists the Catalog items of that '
+        + 'kind; give next_cursor back as cursor for the next page.',
+      inputSchema: schema<{ kind?: string; cursor?: string }>({ kind: { type: 'string', enum: ['workflow', 'tool', 'notebook', 'applet', 'template'] }, cursor: STRING }),
+      execute: (input) => bridge.workbench(input.kind ?? null, input.cursor || null),
+    }),
+
     read_desk: tool({
       description:
         'Reads the Desk on screen: its layout, and each window with its id, kind, title and place; for an '

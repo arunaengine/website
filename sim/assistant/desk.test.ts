@@ -27,9 +27,14 @@ function chat(options: { approve?: boolean } = {}) {
     folder: async (_bucket, _node, prefix) => ({ folders: [], files: prefix === 'processed/' ? [{ key: 'processed/S01_counts.tsv', size: 9000 }] : [], next: null }),
     attached: () => state.attached,
     newId: () => `w${++ids}`,
+    tab: () => 'desk',
+    selection: () => [],
+    layouts: () => [state.layout],
+    catalog: async () => ({ items: [], missing: [], partial: false }),
+    pins: () => [],
   }
   const asked: ApprovalRequest[] = []
-  const tools = deskTools(deskBridge(port), { enabled: () => false, ask: async (request) => (asked.push(request), options.approve ?? true) })
+  const tools = deskTools(deskBridge(port), { enabled: () => true, ask: async (request) => (asked.push(request), options.approve ?? true) })
   const names = [...Object.keys(tools), 'ask_question']
   const messages: any[] = []
   let open: string | null = null
