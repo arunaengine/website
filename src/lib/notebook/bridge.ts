@@ -3,6 +3,7 @@ import { quoted } from '@/lib/assistant/untrusted'
 import type { NotebookStore } from '@/composables/useNotebook'
 import type { NotebookSessionStore } from '@/composables/useNotebookSession'
 import type { NotebookBridge, NotebookSummary } from '@/lib/assistant/notebookTools'
+import { notebookMount } from './document'
 import { cellType, outputText, type NotebookCellType } from './nbformat'
 import { declaredKind, sessionProblems, sessionStartDraft } from './submit'
 import { SESSION_RUNTIMES, sessionRuntimeById } from './runtimes'
@@ -11,9 +12,19 @@ import { SESSION_RUNTIMES, sessionRuntimeById } from './runtimes'
 const OUTPUT_TEXT_CAP = 4_000
 const SOURCE_CAP = 20_000
 
+/** One page of a folder of a bucket on a node; null is the connected node. */
+export type ListFolder = (bucket: string, prefix: string, cursor: string | null, node: string | null) => Promise<{ folders: string[]; files: Array<{ key: string; size: number }>; next: string | null }>
+
+const listFolder: ListFolder = async (bucket, prefix, cursor, node) => {
+  const { listBucketObjects } = await import('@/composables/aruna/storage')
+  const page = await listBucketObjects(bucket, { prefix: prefix || undefined, delimiter: '/', cursor: cursor ?? undefined, limit: 200 }, node)
+  return { folders: page.prefixes, files: page.objects.map((item) => ({ key: item.key, size: item.size ?? 0 })), next: page.next_cursor ?? null }
+}
+
 export function createNotebookBridge(
   notebook: NotebookStore,
   session: NotebookSessionStore,
+  list: ListFolder = listFolder,
 ): NotebookBridge {
   function summary(): NotebookSummary {
     return {
@@ -66,7 +77,47 @@ export function createNotebookBridge(
     return kind === 'bash' && sessionRuntimeById(notebook.meta.value?.runtime ?? '')?.lang !== 'python' ? 'Bash cells need a Python kernel.' : null
   }
 
+  const busy = () => notebook.cells.value.some((cell) => ['queued', 'running'].includes(session.cellStates.value[cell.id]?.state ?? ''))
+
   return {
+    runAllCells: async () => {
+      if (!session.live.value) return 'The session is not running; start it first.'
+      if (busy()) return 'Wait for the running cells to finish first.'
+      const code = notebook.cells.value.filter((cell) => cell.cell_type === 'code')
+      if (!code.length) return 'The notebook has no code cell.'
+      // As Run all of the toolbar: sent in order, and the node keeps the queue.
+      const before = session.error.value
+      await session.runCells(code.map((cell) => ({ id: cell.id, source: cell.source })))
+      return session.error.value && session.error.value !== before ? session.error.value : null
+    },
+    clearOutputs: (cellId) => {
+      if (cellId !== undefined) {
+        const error = editable(cellId)
+        if (error) return error
+        notebook.clearOutputs(cellId)
+        return null
+      }
+      if (busy()) return 'Wait for the running cells to finish first.'
+      for (const cell of notebook.cells.value) if (cell.outputs.length || cell.execution_count !== null) notebook.clearOutputs(cell.id)
+      return null
+    },
+    listFiles: async (folder, cursor) => {
+      const meta = notebook.meta.value
+      if (!meta) return 'The notebook is still loading.'
+      const bucket = meta.workspace_bucket
+      const mount = notebookMount(meta)
+      const parts = (folder ?? mount.prefix).split('/').map((part) => part.trim()).filter(Boolean)
+      const prefix = parts.length ? `${parts.join('/')}/` : ''
+      const target = JSON.stringify([notebook.scope.value, notebook.generation.value])
+      try {
+        const page = await list(bucket, prefix, cursor, notebook.nodeId.value)
+        if (target !== JSON.stringify([notebook.scope.value, notebook.generation.value])) return 'Another notebook is open now. List its files again.'
+        const seen = (key: string) => (key.startsWith(mount.prefix) ? `${mount.path}/${key.slice(mount.prefix.length)}` : null)
+        return { bucket, folder: prefix, folders: page.folders, files: page.files.map((file) => ({ ...file, path: seen(file.key) })), next_cursor: page.next }
+      } catch {
+        return `The files of ${bucket} could not be listed. The node that holds it did not answer.`
+      }
+    },
     summary,
     scope: () => JSON.stringify([notebook.scope.value, notebook.generation.value, session.jobId.value]),
     addCell: (kind, source, after) => {

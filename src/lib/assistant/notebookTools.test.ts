@@ -23,6 +23,9 @@ function bridge(): NotebookBridge {
     editCell: vi.fn(() => null),
     runCell: vi.fn(async () => null),
     readOutputs: vi.fn(() => ({ cell_id: 'c1', outputs: [] })),
+    runAllCells: vi.fn(async () => null),
+    clearOutputs: vi.fn(() => null),
+    listFiles: vi.fn(async () => ({ bucket: 'lab-data', folder: 'data/', folders: ['data/raw/'], files: [{ key: 'data/counts.tsv', size: 12, path: '/work/data/counts.tsv' }], next_cursor: null })),
   }
 }
 
@@ -55,6 +58,8 @@ const WRITES: Array<[string, Record<string, unknown>]> = [
   ['start_notebook_kernel', {}],
   ['stop_notebook_kernel', {}],
   ['run_notebook_cell', { cell_id: 'c1' }],
+  ['run_all_cells', {}],
+  ['clear_notebook_outputs', {}],
 ]
 
 describe('notebookTools', () => {
@@ -128,6 +133,19 @@ describe('notebookTools', () => {
     await call(notebookTools(api, value), 'set_notebook_kernel', { dependencies: 'pandas>=2' })
     expect(asked).toEqual([{ name: 'set_notebook_kernel', always: false }])
     expect(api.setKernel).toHaveBeenCalledWith({ dependencies: 'pandas>=2' })
+  })
+
+  it('runs every cell and clears outputs through the gate, and lists workspace files without asking', async () => {
+    const api = bridge()
+    const { gate: value, asked } = gate(true, true)
+    const tools = notebookTools(api, value)
+    await call(tools, 'run_all_cells', {})
+    await call(tools, 'clear_notebook_outputs', { cell_id: 'c1' })
+    expect(api.runAllCells).toHaveBeenCalledOnce()
+    expect(api.clearOutputs).toHaveBeenCalledWith('c1')
+    expect(await call(tools, 'list_notebook_files', { folder: 'data', cursor: 'n1' })).toMatchObject({ files: [{ path: '/work/data/counts.tsv' }] })
+    expect(api.listFiles).toHaveBeenCalledWith('data', 'n1')
+    expect(asked.map((entry) => entry.name)).toEqual(['run_all_cells', 'clear_notebook_outputs'])
   })
 
   it('reads the notebook and the outputs of a cell without asking', async () => {

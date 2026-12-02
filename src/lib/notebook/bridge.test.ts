@@ -24,6 +24,12 @@ function doubles(options: { live?: boolean } = {}) {
     if (cell) cell.source = source
   })
   const runCell = vi.fn(async () => true)
+  const runCells = vi.fn(async () => {})
+  const clearOutputs = vi.fn((id: string) => {
+    const cell = cells.value.find((entry) => entry.id === id)
+    if (cell) cell.outputs = []
+  })
+  const list = vi.fn(async (_bucket: string, prefix: string) => ({ folders: [`${prefix}raw/`], files: [{ key: `${prefix}counts.tsv`, size: 12 }, { key: 'top.txt', size: 1 }], next: 'n2' }))
   const notebook = {
     scope: ref('scope-a'), generation: ref(1), patchMeta,
     name: computed(() => 'counts'),
@@ -36,6 +42,7 @@ function doubles(options: { live?: boolean } = {}) {
     addCell: vi.fn((kind, index, source) => { const cell = newCell(kind, source); cells.value.splice(index ?? cells.value.length, 0, cell); return cell }),
     selectCell: vi.fn(), removeCell: vi.fn(), moveCell: vi.fn(), setCellType: vi.fn(),
     save: vi.fn(async () => true), dirty: ref(false), saveError: ref(null), capture: vi.fn(async () => 'snapshot'),
+    clearOutputs, nodeId: ref('node-2'),
   } as unknown as NotebookStore
   const session = {
     state: ref(options.live ? { state: 'ready' } : null),
@@ -45,8 +52,9 @@ function doubles(options: { live?: boolean } = {}) {
     live: computed(() => Boolean(options.live)),
     error: ref(null),
     runCell,
+    runCells,
   } as unknown as NotebookSessionStore
-  return { bridge: createNotebookBridge(notebook, session), code, text, setSource, runCell, meta, patchMeta, notebook, session }
+  return { bridge: createNotebookBridge(notebook, session, list), code, text, setSource, runCell, runCells, clearOutputs, list, meta, patchMeta, notebook, session }
 }
 
 describe('createNotebookBridge', () => {
@@ -134,6 +142,38 @@ describe('createNotebookBridge', () => {
     expect(await live.bridge.runCell(live.code.id)).toBeNull()
     expect(live.runCell).toHaveBeenCalledWith(live.code.id, 'print(1)')
     expect(await live.bridge.runCell(live.text.id)).toContain('code cell')
+  })
+
+  it('runs every code cell in order only while the session is live', async () => {
+    expect(await doubles().bridge.runAllCells()).toBe('The session is not running; start it first.')
+    const { bridge, runCells, code } = doubles({ live: true })
+    expect(await bridge.runAllCells()).toBeNull()
+    expect(runCells).toHaveBeenCalledWith([{ id: code.id, source: 'print(1)' }])
+  })
+
+  it('clears the outputs of one cell or of all, never of a running cell', () => {
+    const { bridge, clearOutputs, code, session } = doubles({ live: true })
+    expect(bridge.clearOutputs()).toBeNull()
+    expect(clearOutputs).toHaveBeenCalledWith(code.id)
+    session.cellStates.value = { [code.id]: { cell_id: code.id, state: 'running' } }
+    expect(bridge.clearOutputs(code.id)).toBe('Wait for this cell to finish before editing it.')
+    expect(bridge.clearOutputs()).toBe('Wait for the running cells to finish first.')
+  })
+
+  it('lists the folder of the workspace bucket the kernel sees, on the node that holds it', async () => {
+    const { bridge, list, meta } = doubles()
+    meta.value = { ...meta.value, mount: { prefix: 'data/', path: '/work/data' } }
+    const page = await bridge.listFiles(null, null)
+    expect(list).toHaveBeenCalledWith('lab-data', 'data/', null, 'node-2')
+    expect(page).toEqual({
+      bucket: 'lab-data',
+      folder: 'data/',
+      folders: ['data/raw/'],
+      files: [{ key: 'data/counts.tsv', size: 12, path: '/work/data/counts.tsv' }, { key: 'top.txt', size: 1, path: null }],
+      next_cursor: 'n2',
+    })
+    await bridge.listFiles('results', 'n2')
+    expect(list).toHaveBeenLastCalledWith('lab-data', 'results/', 'n2', 'node-2')
   })
 
   it('reads the outputs of one cell', () => {

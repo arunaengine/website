@@ -30,6 +30,16 @@ export interface NotebookOutputSummary {
   outputs: { type: string; text: string }[]
 }
 
+/** One folder of the notebook's workspace bucket; `path` is where the kernel sees a file, when it does. */
+export interface NotebookFiles {
+  bucket: string
+  folder: string
+  folders: string[]
+  files: Array<{ key: string; size: number; path: string | null }>
+  /** Give it back as cursor for the next page of this folder; null at the end. */
+  next_cursor: string | null
+}
+
 export interface KernelPatch {
   runtime?: string
   dependencies?: string
@@ -54,6 +64,12 @@ export interface NotebookBridge {
   editCell: (cellId: string, source: string) => string | null
   runCell: (cellId: string) => Promise<string | null>
   readOutputs: (cellId: string) => NotebookOutputSummary | string
+  /** Sends every code cell to the running session, from the top. */
+  runAllCells: () => Promise<string | null>
+  /** Clears the outputs of one cell, or of every cell without an id. */
+  clearOutputs: (cellId?: string) => string | null
+  /** Lists one folder of the workspace bucket; the kernel's own folder without one. */
+  listFiles: (folder: string | null, cursor: string | null) => Promise<NotebookFiles | string>
 }
 
 function schema<INPUT>(properties: Record<string, unknown>, required: string[] = []) {
@@ -171,6 +187,30 @@ export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolS
       inputSchema: schema<{ cell_id: string }>({ cell_id: STRING }, ['cell_id']),
       execute: (input, { toolCallId }) =>
         write('run_notebook_cell', toolCallId, input, () => bridge.runCell(input.cell_id)),
+    }),
+
+    run_all_cells: tool({
+      description: 'Runs every code cell of the open notebook in the running session, from the top, in order. Outputs arrive on the notebook page.',
+      inputSchema: schema<Record<string, never>>({}),
+      execute: (input, { toolCallId }) => write('run_all_cells', toolCallId, input, () => bridge.runAllCells()),
+    }),
+
+    clear_notebook_outputs: tool({
+      description: 'Clears the stored outputs of one cell, or of every cell when cell_id is left out. The cells stay; running them again makes new outputs.',
+      inputSchema: schema<{ cell_id?: string }>({ cell_id: STRING }),
+      execute: (input, { toolCallId }) => write('clear_notebook_outputs', toolCallId, input, () => bridge.clearOutputs(input.cell_id)),
+    }),
+
+    list_notebook_files: tool({
+      description:
+        'Lists one folder of the notebook\'s workspace bucket: its folders and its files with their size and the '
+        + 'path the kernel reads them at. Without folder it lists the folder the kernel sees. Use it to find the '
+        + 'input and output files of the notebook; give next_cursor back as cursor for the next page.',
+      inputSchema: schema<{ folder?: string; cursor?: string }>({ folder: STRING, cursor: STRING }),
+      execute: async (input) => {
+        const found = await bridge.listFiles(input.folder ?? null, input.cursor || null)
+        return typeof found === 'string' ? { error: refused(found) } : found
+      },
     }),
 
     read_notebook_outputs: tool({
