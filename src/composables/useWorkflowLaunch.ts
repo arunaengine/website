@@ -27,6 +27,7 @@ import {
   type WorkflowRunPlan,
   type WorkflowRunRequest,
   type WorkflowRunSnapshot,
+  type WorkflowSecretBinding,
   type WorkflowSummary,
   type WorkflowVersion,
 } from '@/lib/api/workflows'
@@ -218,6 +219,13 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const dataset = ref<ResultsDataset>({ enabled: false, name: '', description: '', license: '', public: false })
   /** A node the user pinned the run to; empty lets the planner place by locality. */
   const pinnedNode = ref('')
+  /** Workflow secret names bound to stored secrets; a row without a name is left out. */
+  const secretRows = ref<Array<{ name: string; binding: WorkflowSecretBinding | null }>>([])
+  const secretsProblem = computed(() => {
+    const named = secretRows.value.filter((row) => row.name.trim())
+    if (named.some((row) => !row.binding)) return 'Choose a stored secret for every secret name.'
+    return new Set(named.map((row) => row.name.trim())).size === named.length ? null : 'Bind each secret name once.'
+  })
   /** FASTQ files of the handoff for a sample sheet field, until the user writes the sheet. */
   const sheetOffer = shallowRef<{ pointer: string; files: PinnedInput[] } | null>(null)
   /** Picks of the handoff that fit no input. */
@@ -692,6 +700,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       inputs,
       provenance: { crate: crate.value },
     }
+    const secrets = Object.fromEntries(secretRows.value.flatMap((row) => (row.name.trim() && row.binding ? [[row.name.trim(), row.binding]] : [])))
+    if (Object.keys(secrets).length) body.secrets = secrets
     if (!runTarget.local.value && pinnedNode.value) body.placement = { node_id: pinnedNode.value }
     if (output.value.bucket) {
       body.output = { bucket: output.value.bucket, prefix: folderOf(output.value.prefix) || undefined, node_id: output.value.nodeId }
@@ -809,8 +819,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       submitError.value = 'Remove the inputs that are no longer found first.'
       return null
     }
-    if (outputProblem.value || datasetProblem.value) {
-      submitError.value = outputProblem.value ?? datasetProblem.value
+    if (outputProblem.value || datasetProblem.value || secretsProblem.value) {
+      submitError.value = outputProblem.value ?? datasetProblem.value ?? secretsProblem.value
       return null
     }
     const local = runTarget.local.value
@@ -893,6 +903,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     datasetProblem,
     outputProblem,
     pinnedNode,
+    secretRows,
+    secretsProblem,
     request,
     missing,
     diagnostics,

@@ -6,6 +6,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import Input from '@/components/ui/Input.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
@@ -18,6 +20,7 @@ import OutputTargetCard from '@/components/compute/workflows/OutputTargetCard.vu
 import SampleSheetPreviewDialog from '@/components/compute/workflows/SampleSheetPreviewDialog.vue'
 import SchemaForm from '@/components/compute/workflows/SchemaForm.vue'
 import WorkflowPlanPreview from '@/components/compute/workflows/WorkflowPlanPreview.vue'
+import SecretBindingPicker from '@/components/secrets/SecretBindingPicker.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useAruna } from '@/composables/useAruna'
 import { useDeviceSync } from '@/composables/useDeviceSync'
@@ -33,7 +36,7 @@ import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { FileInput, FolderOutput, Info, MapPin, Play, SlidersHorizontal } from '@lucide/vue'
+import { FileInput, FolderOutput, Info, Key, MapPin, Play, Plus, SlidersHorizontal, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -164,7 +167,7 @@ function useSheet(written: PinnedInput, files: PinnedInput[]) {
   if (sheet.value) launch.bindSheet(sheet.value.pointer, written, files)
   sheet.value = null
 }
-const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || launch.missing.value.length > 0 || Boolean(launch.outputProblem.value) || (!runTarget.local.value && realmOffline.value))
+const blocked = computed(() => launch.loadState.value !== 'ready' || launch.submitting.value || launch.filling.value || launch.missing.value.length > 0 || Boolean(launch.outputProblem.value) || Boolean(launch.secretsProblem.value) || (!runTarget.local.value && realmOffline.value))
 
 async function run() {
   const started = await launch.submit()
@@ -307,6 +310,16 @@ async function run() {
               @update:crate="(on: boolean) => (launch.crate.value = on)"
               @update:dataset="(next) => (launch.dataset.value = next)"
             />
+          </section>
+          <section class="surface p-5" data-vault-secrets>
+            <SectionHeading title="Vault secrets" :icon="Key" info="Binds the secret names the workflow reads to secrets you stored. The run gets references, never values." />
+            <div v-for="(row, index) in launch.secretRows.value" :key="index" class="mb-3 flex flex-wrap items-start gap-2" data-secret-row>
+              <Input v-model="row.name" class="w-48 font-mono" autocomplete="off" placeholder="Name in the workflow" :aria-label="`Secret name ${index + 1}`" />
+              <SecretBindingPicker :model-value="row.binding" :group-id="activeGroupId" :label="`Stored secret ${index + 1}`" class="min-w-0 flex-1" @update:model-value="(value) => (row.binding = value)" />
+              <IconButton label="Remove secret" @click="launch.secretRows.value.splice(index, 1)"><Trash2 class="size-3.5" /></IconButton>
+            </div>
+            <Notice v-if="launch.secretsProblem.value" tone="warning" class="mb-3" data-secrets-problem>{{ launch.secretsProblem.value }}</Notice>
+            <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
           </section>
         </div>
 

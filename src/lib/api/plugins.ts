@@ -221,11 +221,6 @@ export interface GroupSecret {
   incomplete?: boolean
 }
 
-interface SecretPage {
-  secrets: GroupSecret[]
-  next_cursor?: string | null
-}
-
 const json = (body: unknown) => JSON.stringify(body)
 const installPath = (id: string) => `/plugin-installs/${encodeURIComponent(id)}`
 
@@ -327,6 +322,4 @@ export function getDelivery(id: string, client: ApiClientOptions): Promise<Deliv
 }
 
 /** The group's secrets by name and kind, for the secret slots of an install. */
-export function listGroupSecrets(groupId: string, client: ApiClientOptions): Promise<GroupSecret[]> {
-  return allPages((cursor) => apiRequest<SecretPage>(`/data/groups/${encodeURIComponent(groupId)}/secrets`, { query: { cursor } }, client), (page) => page.secrets, (page) => page.next_cursor)
-}
+export { listGroupSecrets } from './secrets'

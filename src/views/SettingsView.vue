@@ -464,7 +464,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       </TabsContent>
 
       <TabsContent value="keys" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
-        <VaultSettings />
+        <VaultSettings :revision="panelRevision" />
       </TabsContent>
 
       <TabsContent value="appearance" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">

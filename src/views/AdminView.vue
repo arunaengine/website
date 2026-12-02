@@ -26,6 +26,7 @@ import FeatureDefaults from '@/components/settings/FeatureDefaults.vue'
 import RealmAssistant from '@/components/settings/RealmAssistant.vue'
 import EffectivePolicies from '@/components/policies/EffectivePolicies.vue'
 import PluginRegistry from '@/components/plugins/PluginRegistry.vue'
+import SecretsPanel from '@/components/secrets/SecretsPanel.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -49,7 +50,7 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Cpu, Sparkles, Database, Files, Gauge, Globe, HardDrive, Layers, Link2, ListTodo, Boxes, MapPinned, Server, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, SlidersHorizontal, Users, UserCog, Workflow, Plug } from '@lucide/vue'
+import { ChevronDown, Cpu, Sparkles, Database, Files, Gauge, Globe, HardDrive, Layers, Link2, ListTodo, Boxes, MapPinned, Server, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, SlidersHorizontal, Users, UserCog, Workflow, Plug, Key } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -60,7 +61,12 @@ const { isAuthenticated, authPending } = useAuth()
 // show a handle instead of the raw {ulid}@{realm} identity.
 const { resolveUsers, cachedUser } = useUserDirectory()
 
-const { busy: refreshBusy, refresh: onRefresh } = useRefresh(refresh)
+// The header refresh reads the secret lists again too.
+const panelRevision = ref(0)
+const { busy: refreshBusy, refresh: onRefresh } = useRefresh(() => {
+  panelRevision.value++
+  return refresh()
+})
 
 // Record placement and data placement are tabs of this view (config-gated);
 // the legacy /app/admin/placement route redirects here with ?tab=placement.
@@ -77,6 +83,7 @@ const TAB_ICONS: Record<string, unknown> = {
   placement: Workflow,
   'data-placement': MapPinned,
   policies: ShieldAlert,
+  secrets: Key,
   federation: Globe,
   'portal-features': SlidersHorizontal,
   plugins: Plug,
@@ -310,6 +317,11 @@ async function save() {
       <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-8">
         <PoliciesSection scope="realm" :can-admin="isRealmAdmin" />
         <EffectivePolicies />
+      </TabsContent>
+
+      <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-8">
+        <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" description="Credentials the groups named in their use rules may use." />
+        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" description="Credentials kept on this node only." />
       </TabsContent>
 
       <TabsContent value="federation" class="w-full px-4 sm:px-6 mt-0 py-8"><FederationSettings /></TabsContent>

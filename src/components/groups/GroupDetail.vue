@@ -22,6 +22,7 @@ import GroupAuditTrail from '@/components/groups/GroupAuditTrail.vue'
 import PendingSet from '@/components/distributed/PendingSet.vue'
 import GroupFeatures from '@/components/settings/GroupFeatures.vue'
 import GroupPlugins from '@/components/plugins/GroupPlugins.vue'
+import SecretsPanel from '@/components/secrets/SecretsPanel.vue'
 import GroupApprovals from '@/components/approvals/GroupApprovals.vue'
 import { useApprovals } from '@/components/approvals/useApprovals'
 import PoliciesSection from '@/components/policies/PoliciesSection.vue'
@@ -43,7 +44,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, ClipboardCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
+import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, ClipboardCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -282,7 +283,7 @@ const featuresVisible = computed(() => isMember.value || isRealmAdmin.value)
 const approvals = useApprovals(() => ({ groupId: isMember.value ? props.groupId : '', groupAdmin: canAdminGroup.value }))
 
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
-const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins', 'approvals']
+const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins', 'approvals', 'secrets']
 const routeTab = useRouteTab(TAB_NAMES, 'stats')
 // The bare ?connector=<id> deep link is one-shot: picking any tab releases it so
 // the stats tab does not bounce back to sources.
@@ -299,6 +300,7 @@ const tab = computed({
     if (value === 'features' && !featuresVisible.value) return 'stats'
     if (value === 'plugins' && !isMember.value) return 'stats'
     if (value === 'approvals' && !isMember.value) return 'stats'
+    if (value === 'secrets' && !canAdminGroup.value) return 'stats'
     return value
   },
   set(next: string) {
@@ -631,6 +633,7 @@ async function leave() {
               <SlidersHorizontal class="h-3.5 w-3.5" /> Features
             </TabsTrigger>
             <TabsTrigger v-if="isMember" value="plugins" class="gap-1.5"><Plug class="h-3.5 w-3.5" /> Plugins</TabsTrigger>
+            <TabsTrigger v-if="canAdminGroup" value="secrets" class="gap-1.5"><Key class="h-3.5 w-3.5" /> Secrets</TabsTrigger>
           </TabsList>
         </div>
 
@@ -855,6 +858,10 @@ async function leave() {
 
         <TabsContent v-if="isMember" value="plugins" class="mt-0">
           <GroupPlugins v-if="tab === 'plugins'" :group-id="group.group_id" :group-name="group.display_name ?? group.group_id" :realm-id="group.realm_id" :is-admin="canAdminGroup" />
+        </TabsContent>
+
+        <TabsContent v-if="canAdminGroup" value="secrets" class="mt-0">
+          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" title="Group secrets" description="Credentials the plugins and workflows of this group use. Values are never shown again." />
         </TabsContent>
       </Tabs>
     </template>

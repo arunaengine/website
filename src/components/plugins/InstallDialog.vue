@@ -2,7 +2,7 @@
 // Installs a published plugin in a group, or resumes an install that stopped at a step. Check asks
 // the node what the plugin may do and writes nothing; Install then sends exactly that request once.
 import { computed, ref, watch } from 'vue'
-import { Lock, Settings2, ShieldCheck } from '@lucide/vue'
+import { Lock, Plus, Settings2, ShieldCheck } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import Input from '@/components/ui/Input.vue'
@@ -11,6 +11,7 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import RightsFields from './RightsFields.vue'
 import SummaryView from './SummaryView.vue'
+import SecretDialog from '@/components/secrets/SecretDialog.vue'
 import { pluginClient } from './usePlugins'
 import { ApiError } from '@/lib/api/client'
 import { installPlugin, listGroupSecrets, previewInstall, type GroupSecret, type InstallBody, type InstallSummary, type InstallView, type PluginView } from '@/lib/api/plugins'
@@ -52,6 +53,7 @@ const chosen = ref<Record<string, string>>({})
 const slots = ref<Record<string, string>>({})
 const secrets = ref<GroupSecret[] | null>(null)
 const secretsUnread = ref(false)
+const secretOpen = ref(false)
 const checked = ref<InstallSummary | null>(null)
 const problem = ref('')
 const bad = ref<string | null>(null)
@@ -135,7 +137,7 @@ const secretFields = computed(() => Object.entries(slots.value).map(([slot, kind
   let help = `${secretKind(kind)}.`
   if (secretsUnread.value) help = `The secrets of ${props.groupName} could not be read, so none is offered here. The node binds the secret named for this slot.`
   else if (secrets.value === null) help = 'Reading the secrets of the group.'
-  else if (!fitting.length) help = `${props.groupName} has no secret for this yet. It needs ${secretKind(kind).toLowerCase()}. Group admins add group secrets through the API; the portal has no page for them yet.`
+  else if (!fitting.length) help = `${props.groupName} has no secret for this yet. It needs ${secretKind(kind).toLowerCase()}. Create one with New group secret.`
   else if (!value) help = `${props.groupName} has no secret named ${named.slice(6)} yet. Pick another one only if it is meant for this.`
   return { slot, kind, fitting, value, help, missing: secrets.value !== null && !fitting.length }
 }))
@@ -284,6 +286,7 @@ function readAgain() {
           />
           <span class="block font-normal text-muted-foreground">{{ field.help }}</span>
         </label>
+        <Button v-if="!secretsUnread" type="button" variant="outline" size="sm" data-new-group-secret @click="secretOpen = true"><Plus class="size-3.5" /> New group secret</Button>
       </section>
 
       <Notice v-if="problem" tone="error" data-problem>{{ problem }}</Notice>
@@ -305,4 +308,5 @@ function readAgain() {
       </div>
     </template>
   </DetailDialog>
+  <SecretDialog v-model:open="secretOpen" scope="group" :group-id="groupId" @saved="readSecrets" />
 </template>

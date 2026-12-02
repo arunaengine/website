@@ -10,7 +10,7 @@ import * as GroupAdmin from '@/lib/groupAdmin'
 import * as Quota from '@/lib/quota'
 import * as Utils from '@/lib/utils'
 
-const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit']
+const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'secrets']
 const leaveGroup = vi.fn(async (_group: string) => undefined)
 const getGroupUsage = vi.fn(async (): Promise<Record<string, unknown>> => ({ quota: null }))
 const searchBuckets = vi.fn(async (..._args: unknown[]) => ({ hits: [] as object[], nodes_failed: 0, next_cursor: null as string | null }))
@@ -183,6 +183,10 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/groups/GroupAuditTrail.vue': moduleDefault(Empty),
   '@/components/settings/GroupFeatures.vue': moduleDefault(Empty),
   '@/components/plugins/GroupPlugins.vue': moduleDefault(Empty),
+  '@/components/secrets/SecretsPanel.vue': moduleDefault(defineComponent({
+    props: { scope: String, groupId: String, canWrite: Boolean },
+    setup: (p) => () => h('div', { 'data-secrets-panel': `${p.scope}:${p.groupId}:${p.canWrite}` }),
+  })),
   '@/components/approvals/GroupApprovals.vue': moduleDefault(ApprovalsStub),
   '@/components/approvals/useApprovals': {
     useApprovals: (scope: () => { groupId: string; groupAdmin: boolean }) => {
@@ -266,6 +270,17 @@ describe('Group detail tabs', () => {
     const { root } = await mount('/app/groups/g1?tab=audit')
     expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('stats')
     expect(nodes(root).some((node) => node.props['data-tab'] === 'audit')).toBe(false)
+  })
+
+  it('keeps the group secrets to group admins', async () => {
+    const admin = await mount('/app/groups/g1?tab=secrets')
+    expect(element(admin.root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('secrets')
+    expect(element(admin.root, (node) => node.props['data-secrets-panel'] !== undefined).props['data-secrets-panel']).toBe('group:g1:true')
+
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [MEMBER_ROLE] }
+    const { root } = await mount('/app/groups/g1?tab=secrets')
+    expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('stats')
+    expect(nodes(root).some((node) => node.props['data-tab'] === 'secrets' || node.props['data-secrets-panel'] !== undefined)).toBe(false)
   })
 
   it('names the role of a member who only reads', async () => {

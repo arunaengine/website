@@ -13,6 +13,7 @@ describe('realm administration tabs', () => {
       'placement',
       'data-placement',
       'policies',
+      'secrets',
       'federation',
       'portal-features',
     ])
@@ -26,12 +27,18 @@ describe('realm administration tabs', () => {
   it('offers the jobs tab after the assistant when system jobs are on', () => {
     const tabs = adminTabs({ placement: false, policies: false, jobs: true })
 
-    expect(tabs.map((tab) => tab.id)).toEqual(['realm', 'groups', 'compute', 'assistant', 'jobs', 'federation', 'portal-features'])
+    expect(tabs.map((tab) => tab.id)).toEqual(['realm', 'groups', 'compute', 'assistant', 'jobs', 'secrets', 'federation', 'portal-features'])
   })
 
   it('drops both placement tabs when the feature is off', () => {
     const tabs = adminTabs({ placement: false, policies: false })
 
-    expect(tabs.map((tab) => tab.id)).toEqual(['realm', 'groups', 'compute', 'assistant', 'federation', 'portal-features'])
+    expect(tabs.map((tab) => tab.id)).toEqual(['realm', 'groups', 'compute', 'assistant', 'secrets', 'federation', 'portal-features'])
+  })
+
+  it('always offers the realm and node secrets as one Secrets tab', () => {
+    const tabs = adminTabs({ placement: false, policies: false })
+
+    expect(tabs.find((tab) => tab.id === 'secrets')).toEqual({ id: 'secrets', label: 'Secrets' })
   })
 })

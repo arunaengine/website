@@ -1,4 +1,4 @@
-// The user vault: provider keys sealed in the browser so the node only ever
+// The user vault: provider keys and private secrets sealed in the browser so the node only ever
 // holds ciphertext. A passphrase derives a wrapping key (argon2id, PBKDF2-SHA256 before) that
 // wraps the random master key; the master key seals the data. An optional
 // recovery code wraps a second copy of the master key. The master key stays a
@@ -72,9 +72,23 @@ export interface VaultPayload {
   data: VaultSealed
 }
 
+/** A private secret kept only in the sealed vault data; the node never sees it in clear. */
+export interface VaultSecretEntry {
+  id: string
+  name: string
+  value: string
+  note?: string
+  updatedAt: string
+}
+
 export interface VaultData {
   providers: unknown[]
+  /** Absent in payloads saved before private secrets. */
+  secrets?: VaultSecretEntry[]
 }
+
+/** The largest payload the node keeps (MAX_VAULT_BYTES). */
+export const MAX_VAULT_PAYLOAD_BYTES = 64 * 1024
 
 export type VaultSecret = { passphrase: string } | { recoveryCode: string }
 
@@ -98,6 +112,14 @@ export class VaultFormatError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'VaultFormatError'
+  }
+}
+
+/** The payload would be larger than the node keeps. */
+export class VaultFullError extends Error {
+  constructor() {
+    super('The vault is full. Delete private secrets or shorten them first.')
+    this.name = 'VaultFullError'
   }
 }
 
@@ -369,6 +391,29 @@ export async function upgradePassphrase(
   return rewrap(payload, masterKey, passphrase, kdf, salt, nonce)
 }
 
+/** The size of a payload as it is sent: its JSON text in UTF-8. */
+export function payloadSize(payload: VaultPayload): number {
+  return new TextEncoder().encode(JSON.stringify(payload)).length
+}
+
+/** Fails before a save the node would refuse for its size. */
+export function checkPayloadSize(payload: VaultPayload): VaultPayload {
+  if (payloadSize(payload) > MAX_VAULT_PAYLOAD_BYTES) throw new VaultFullError()
+  return payload
+}
+
+function validSecret(entry: unknown): entry is VaultSecretEntry {
+  const value = entry as Partial<VaultSecretEntry> | null
+  return Boolean(value) && typeof value === 'object'
+    && [value!.id, value!.name, value!.value, value!.updatedAt].every((field) => typeof field === 'string')
+    && (value!.note === undefined || typeof value!.note === 'string')
+}
+
+/** The private secrets of opened vault data; an older payload has none. */
+export function vaultSecrets(data: VaultData): VaultSecretEntry[] {
+  return data.secrets ?? []
+}
+
 export async function sealData(masterKey: CryptoKey, data: VaultData): Promise<VaultSealed> {
   const nonce = randomBytes(NONCE_BYTES)
   const plain = new TextEncoder().encode(JSON.stringify(data))
@@ -450,6 +495,10 @@ export async function openData(masterKey: CryptoKey, payload: VaultPayload): Pro
   const data: unknown = JSON.parse(new TextDecoder().decode(plain))
   if (!data || typeof data !== 'object' || !Array.isArray((data as VaultData).providers)) {
     throw new VaultFormatError('The vault data is not readable.')
+  }
+  const secrets = (data as VaultData).secrets
+  if (secrets !== undefined && (!Array.isArray(secrets) || !secrets.every(validSecret))) {
+    throw new VaultFormatError('The private secrets in the vault are not readable.')
   }
   return data as VaultData
 }

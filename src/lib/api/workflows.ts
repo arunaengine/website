@@ -476,6 +476,15 @@ export interface WorkflowRunRequest {
   placement?: { node_id?: string; site?: string } | null
   output?: WorkflowRunOutput | null
   provenance?: { crate?: boolean } | null
+  /** Stored secrets bound to the workflow's secret names; only references, never values. */
+  secrets?: Record<string, WorkflowSecretBinding>
+}
+
+/** One stored secret for a workflow secret name; `field` picks one field of a multi-field secret. */
+export interface WorkflowSecretBinding {
+  scope: 'user' | 'group' | 'realm' | 'node'
+  name: string
+  field?: string
 }
 
 /** Where a run writes its results, and the dataset that describes them when asked for. */

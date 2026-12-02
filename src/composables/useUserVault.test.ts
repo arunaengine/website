@@ -1285,6 +1285,19 @@ describe('useUserVault across tabs', () => {
     expect(b.vault.providers.value).toEqual([])
   })
 
+  it('takes the private secrets another tab saved or deleted', async () => {
+    stubWindow(true)
+    const a = await boot()
+    await a.vault.create('correct horse', false)
+    const b = await boot()
+
+    await a.vault.upsertSecret({ name: 'Bank PIN', value: '1234' })
+    await vi.waitFor(() => expect(b.vault.secrets.value.map((entry) => entry.value)).toEqual(['1234']))
+
+    await a.vault.deleteSecret(a.vault.secrets.value[0]!.id)
+    await vi.waitFor(() => expect(b.vault.secrets.value).toEqual([]))
+  })
+
   it('ignores the events of another account scope', async () => {
     stubWindow(true)
     const a = await boot()
@@ -1326,5 +1339,121 @@ describe('useUserVault across tabs', () => {
     dispatch('focus', {})
     await vi.waitFor(() => expect(vault.state.value).toBe('absent'))
     expect(readVault.mock.calls.length).toBeGreaterThan(Math.max(reads, after))
+  })
+})
+
+describe('private vault secrets', () => {
+  async function nodeData(passphrase: string) {
+    expect(node.heads).toHaveLength(1)
+    const payload = Crypto.parseVaultPayload(node.heads[0].payload)
+    return Crypto.openData(await Crypto.unlockVault(payload, passphrase), payload)
+  }
+
+  it('seals them with the passphrase beside the providers and opens them on the next start', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    await vault.saveProviders([work])
+
+    await vault.upsertSecret({ name: 'Bank PIN', value: 'pin-4711', note: 'card' })
+
+    expect(vault.secrets.value).toEqual([expect.objectContaining({ name: 'Bank PIN', value: 'pin-4711', note: 'card' })])
+    expect(node.heads[0].payload).not.toContain('pin-4711')
+    const data = await nodeData('correct horse')
+    expect(data.providers).toEqual([work])
+    expect(data.secrets).toEqual(vault.secrets.value)
+
+    // A provider save keeps the private secrets, and a later start opens both.
+    await vault.saveProviders([work, local])
+    expect((await nodeData('correct horse')).secrets).toEqual(vault.secrets.value)
+    const restarted = await boot()
+    expect(restarted.vault.secrets.value).toEqual(vault.secrets.value)
+    expect(restarted.vault.providers.value).toEqual([work, local])
+  })
+
+  it('opens a vault saved before private secrets with none', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+
+    expect(vault.secrets.value).toEqual([])
+    expect((await nodeData('correct horse')).secrets).toBeUndefined()
+  })
+
+  it('edits one by id and deletes it', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    await vault.upsertSecret({ name: 'a', value: '1' })
+    await vault.upsertSecret({ name: 'b', value: '2' })
+    const [first, second] = vault.secrets.value
+
+    await vault.upsertSecret({ id: first!.id, name: 'a', value: '1b' })
+    expect(vault.secrets.value.map((entry) => [entry.id, entry.value])).toEqual([[first!.id, '1b'], [second!.id, '2']])
+
+    await vault.deleteSecret(first!.id)
+    expect(vault.secrets.value.map((entry) => entry.name)).toEqual(['b'])
+    expect((await nodeData('correct horse')).secrets?.map((entry) => entry.name)).toEqual(['b'])
+  })
+
+  it('merges the private secrets of two heads by id', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    await vault.upsertSecret({ name: 'shared', value: 'v1' })
+    const id = vault.secrets.value[0]!.id
+    const first = node.heads[0]
+    // Another browser edits the shared one and adds its own, so the holders keep two heads.
+    const other = await boot()
+    await other.vault.upsertSecret({ id, name: 'shared', value: 'v2' })
+    await other.vault.upsertSecret({ name: 'theirs', value: 't' })
+    node.heads = [first!, ...node.heads]
+
+    const restarted = await boot()
+
+    expect(restarted.vault.secrets.value.map((entry) => [entry.name, entry.value])).toEqual([['shared', 'v2'], ['theirs', 't']])
+    expect(node.heads).toHaveLength(1)
+    expect((await nodeData('correct horse')).secrets?.map((entry) => entry.value)).toEqual(['v2', 't'])
+  })
+
+  it('keeps the newer save of an entry whatever head it sits in', async () => {
+    const { mergeSecrets } = await import('./useUserVault')
+    const old = { id: 's1', name: 'a', value: 'old', updatedAt: '2026-12-01T10:00:00.000Z' }
+    const fresh = { ...old, value: 'new', updatedAt: '2026-12-01T11:00:00.000Z' }
+    const other = { id: 's2', name: 'b', value: 'b', updatedAt: '2026-12-01T09:00:00.000Z' }
+
+    expect(mergeSecrets([old], [fresh, other])).toEqual([fresh, other])
+    expect(mergeSecrets([fresh], [old])).toEqual([fresh])
+  })
+
+  it('refuses a save over 64 KiB before sending it', async () => {
+    const { vault } = await boot()
+    await vault.create('correct horse', false)
+    const saves = saveVault.mock.calls.length
+    expect(vault.maxPayloadBytes).toBe(64 * 1024)
+    const size = vault.payloadBytes.value
+    expect(size).toBeGreaterThan(0)
+
+    await expect(vault.upsertSecret({ name: 'big', value: 'x'.repeat(60 * 1024) })).rejects.toThrow('The vault is full.')
+
+    expect(saveVault.mock.calls.length).toBe(saves)
+    expect(vault.secrets.value).toEqual([])
+    expect(vault.payloadBytes.value).toBe(size)
+    await vault.upsertSecret({ name: 'small', value: 'x'.repeat(1024) })
+    expect(vault.payloadBytes.value).toBeGreaterThan(size + 1024)
+    expect(vault.payloadBytes.value).toBe(new TextEncoder().encode(node.heads[0]!.payload).length)
+  })
+
+  it('drops them from memory on lock and on a session change, and opens them again on unlock', async () => {
+    const { vault, state } = await boot()
+    await vault.create('correct horse', false)
+    await vault.upsertSecret({ name: 'a', value: '1' })
+
+    vault.lock()
+    expect(vault.secrets.value).toEqual([])
+    await expect(vault.upsertSecret({ name: 'b', value: '2' })).rejects.toThrow('Unlock your provider keys first.')
+
+    await vault.unlock('correct horse')
+    expect(vault.secrets.value.map((entry) => entry.value)).toEqual(['1'])
+
+    state.sessionEpoch.value += 1
+    expect(vault.secrets.value).toEqual([])
+    expect(vault.payloadBytes.value).toBe(0)
   })
 })

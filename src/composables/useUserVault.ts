@@ -20,23 +20,28 @@ import {
 import { validateBrowserProvider, type BrowserProvider } from '@/lib/assistant/browserProviders'
 import { assistantChatScopeKey } from '@/lib/assistant/chatHistory'
 import {
+  MAX_VAULT_PAYLOAD_BYTES,
   MIN_KEY_HOLDER_PASSPHRASE_LENGTH,
   VaultUnlockError,
   activeKeypair,
   changePassphrase as rewrapMaster,
+  checkPayloadSize,
   createVault,
   needsUpgrade,
   openData,
   openKeypair,
   parseVaultPayload,
   passphraseLongEnough,
+  payloadSize,
   rotateKeypair,
   sealData,
   unlockVault,
   unlockWithRecovery as unwrapWithRecovery,
   upgradePassphrase,
+  vaultSecrets,
   type VaultPayload,
   type VaultSecret,
+  type VaultSecretEntry,
 } from '@/lib/vault/crypto'
 import type { X25519Pair } from '@/lib/vault/hpke'
 import { browserKeyStore } from '@/lib/vault/keyStore'
@@ -66,7 +71,13 @@ interface Head {
 interface Merged {
   payload: VaultPayload
   providers: BrowserProvider[]
+  secrets: VaultSecretEntry[]
   revisions: string[]
+}
+
+interface Content {
+  providers: BrowserProvider[]
+  secrets: VaultSecretEntry[]
 }
 
 const state = ref<VaultState>('absent')
@@ -74,6 +85,12 @@ const loaded = ref(false)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const providers = ref<BrowserProvider[]>([])
+/** Private secrets of the unlocked vault; empty while it is locked. */
+const secrets = ref<VaultSecretEntry[]>([])
+/** The size of the held payload and its keypairs, none of which is secret. */
+const payloadBytes = ref(0)
+const keypairCount = ref(0)
+const activeKeyId = ref<string | null>(null)
 const ownKey = ref<OwnKeyState>('unknown')
 /** True while the vault comes from this browser's cache because no holder answered. */
 const fromCache = ref(false)
@@ -213,9 +230,29 @@ async function rememberedKey(scope: string): Promise<CryptoKey | null> {
   }
 }
 
-async function openProviders(current: VaultPayload, key: CryptoKey): Promise<BrowserProvider[]> {
+async function openContent(current: VaultPayload, key: CryptoKey): Promise<Content> {
   const data = await openData(key, current)
-  return data.providers.map((provider, index) => validateBrowserProvider(provider, `providers[${index}]`))
+  return {
+    providers: data.providers.map((provider, index) => validateBrowserProvider(provider, `providers[${index}]`)),
+    secrets: vaultSecrets(data),
+  }
+}
+
+/** Sizes the held payload again after it changed. */
+function measure() {
+  payloadBytes.value = payload ? payloadSize(payload) : 0
+  keypairCount.value = payload?.keys.length ?? 0
+  activeKeyId.value = payload ? activeKeypair(payload.keys)?.id ?? null : null
+}
+
+/** Both lists by id, the newer save of an entry winning; a delete in one head does not win. */
+export function mergeSecrets(left: VaultSecretEntry[], right: VaultSecretEntry[]): VaultSecretEntry[] {
+  const byId = new Map(left.map((entry) => [entry.id, entry]))
+  for (const entry of right) {
+    const known = byId.get(entry.id)
+    if (!known || entry.updatedAt > known.updatedAt) byId.set(entry.id, entry)
+  }
+  return [...byId.values()]
 }
 
 function clearLocal() {
@@ -229,6 +266,7 @@ function clearLocal() {
   predecessors = []
   masterKey = null
   providers.value = []
+  secrets.value = []
   ownKey.value = 'unknown'
   fromCache.value = false
   recreateNotice.value = false
@@ -237,6 +275,7 @@ function clearLocal() {
   loaded.value = false
   loading.value = false
   error.value = null
+  measure()
 }
 
 /** The id of a payload's recovery block: its salt and wrapped key, which a new block replaces. */
@@ -258,8 +297,10 @@ function unlocked(merged: Merged, key: CryptoKey) {
   predecessors = merged.revisions
   masterKey = key
   providers.value = merged.providers
+  secrets.value = merged.secrets
   state.value = 'unlocked'
   loaded.value = true
+  measure()
 }
 
 function parseHeads(list: UserVaultHead[]): Head[] {
@@ -275,25 +316,26 @@ function parseHeads(list: UserVaultHead[]): Head[] {
 async function mergeHeads(list: Head[], key: CryptoKey): Promise<Merged> {
   let base: Merged | null = null
   for (const head of list) {
-    let entries: BrowserProvider[]
+    let entries: Content
     try {
-      entries = await openProviders(head.payload, key)
+      entries = await openContent(head.payload, key)
     } catch (cause) {
       if (cause instanceof VaultUnlockError) continue
       throw cause
     }
     if (!base) {
-      base = { payload: head.payload, providers: entries, revisions: [head.revision] }
+      base = { payload: head.payload, providers: entries.providers, secrets: entries.secrets, revisions: [head.revision] }
       continue
     }
     const keys = base.payload.keys
     const added = head.payload.keys.filter((entry) => !keys.some((known) => known.id === entry.id))
     base.payload = { ...base.payload, keys: [...keys, ...added] }
-    base.providers = reapplyChange(entries, [], base.providers)
+    base.providers = reapplyChange(entries.providers, [], base.providers)
+    base.secrets = mergeSecrets(base.secrets, entries.secrets)
     base.revisions.push(head.revision)
   }
   if (!base) throw new VaultUnlockError('This key does not open the vault.')
-  if (base.revisions.length > 1) base.payload = { ...base.payload, data: await sealData(key, { providers: base.providers }) }
+  if (base.revisions.length > 1) base.payload = { ...base.payload, data: await sealData(key, { providers: base.providers, secrets: base.secrets }) }
   return base
 }
 
@@ -310,6 +352,7 @@ async function adoptHeads(list: UserVaultHead[], run: number, key = masterKey, c
   }
   payload = parsed[0]?.payload ?? null
   predecessors = parsed[0] ? [parsed[0].revision] : []
+  measure()
   return false
 }
 
@@ -327,7 +370,9 @@ async function settle(scope: string, list: UserVaultHead[], current = () => true
     payload = null
     masterKey = null
     providers.value = []
+    secrets.value = []
     state.value = 'absent'
+    measure()
     forgetKey(scope)
     return false
   }
@@ -347,6 +392,7 @@ async function settle(scope: string, list: UserVaultHead[], current = () => true
   if (run !== generation || !current()) throw new Error(REPLACED)
   masterKey = null
   providers.value = []
+  secrets.value = []
   state.value = 'locked'
   return false
 }
@@ -530,12 +576,12 @@ async function saveWithRetry(build: (current: VaultPayload) => Promise<VaultPayl
   }
 }
 
-/** The local edit, by provider id, on the list another browser may have changed since. */
-export function reapplyChange(
-  remote: BrowserProvider[],
-  base: BrowserProvider[],
-  next: BrowserProvider[],
-): BrowserProvider[] {
+/** The local edit, by entry id, on the list another browser may have changed since. */
+export function reapplyChange<T extends { id: string }>(
+  remote: T[],
+  base: T[],
+  next: T[],
+): T[] {
   const removed = new Set(base.filter((entry) => !next.some((candidate) => candidate.id === entry.id)).map((entry) => entry.id))
   const changed = next.filter((candidate) => {
     const before = base.find((entry) => entry.id === candidate.id)
@@ -566,6 +612,7 @@ function dropKey() {
   keyCheck = null
   masterKey = null
   providers.value = []
+  secrets.value = []
   ownKey.value = 'unknown'
   state.value = payload ? 'locked' : 'absent'
 }
@@ -723,7 +770,9 @@ async function reset(): Promise<void> {
   payload = null
   masterKey = null
   providers.value = []
+  secrets.value = []
   state.value = 'absent'
+  measure()
   forgetKey(scope)
   announce(scope, 'reset')
   const work = vaultWork
@@ -749,8 +798,9 @@ async function saveProviders(next: BrowserProvider[]): Promise<void> {
   const run = generation
   try {
     await saveWithRetry(async (current) => {
-      const merged = reapplyChange(await openProviders(current, key), base, next)
-      return { ...current, data: await sealData(key, { providers: merged }) }
+      const content = await openContent(current, key)
+      const merged = reapplyChange(content.providers, base, next)
+      return { ...current, data: await sealData(key, { providers: merged, secrets: content.secrets }) }
     })
     announce(scopeKey, 'saved')
   } catch (cause) {
@@ -761,6 +811,44 @@ async function saveProviders(next: BrowserProvider[]): Promise<void> {
     }
     throw cause
   }
+}
+
+/** Saves the private secrets; the payload is sized before it is sent. */
+async function saveSecrets(next: VaultSecretEntry[]): Promise<void> {
+  const { key } = requireUnlocked()
+  const base = secrets.value
+  const run = generation
+  try {
+    await saveWithRetry(async (current) => {
+      const content = await openContent(current, key)
+      const merged = reapplyChange(content.secrets, base, next)
+      return checkPayloadSize({ ...current, data: await sealData(key, { providers: content.providers, secrets: merged }) })
+    })
+    announce(scopeKey, 'saved')
+  } catch (cause) {
+    if (cause instanceof VaultUnlockError) {
+      if (run === generation) lock()
+      throw new Error(REPLACED)
+    }
+    throw cause
+  }
+}
+
+/** Adds a private secret, or replaces the one with the same id. */
+function upsertSecret(entry: { id?: string; name: string; value: string; note?: string }): Promise<void> {
+  const saved: VaultSecretEntry = {
+    id: entry.id ?? globalThis.crypto.randomUUID(),
+    name: entry.name,
+    value: entry.value,
+    ...(entry.note ? { note: entry.note } : {}),
+    updatedAt: new Date().toISOString(),
+  }
+  const known = secrets.value.some((candidate) => candidate.id === saved.id)
+  return saveSecrets(known ? secrets.value.map((candidate) => (candidate.id === saved.id ? saved : candidate)) : [...secrets.value, saved])
+}
+
+function deleteSecret(id: string): Promise<void> {
+  return saveSecrets(secrets.value.filter((entry) => entry.id !== id))
 }
 
 /** Tells the other tabs of this browser; without BroadcastChannel a storage event carries it. */
@@ -840,6 +928,11 @@ export function useUserVault() {
     loading,
     error,
     providers,
+    secrets,
+    payloadBytes,
+    maxPayloadBytes: MAX_VAULT_PAYLOAD_BYTES,
+    keypairCount,
+    activeKeyId,
     ownKey,
     fromCache,
     recreateNotice,
@@ -852,6 +945,8 @@ export function useUserVault() {
     changePassphrase,
     reset,
     saveProviders,
+    upsertSecret,
+    deleteSecret,
     rotateKey,
     checkKey,
     openUserKey,

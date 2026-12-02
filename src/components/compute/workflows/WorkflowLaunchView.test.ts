@@ -94,6 +94,36 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+describe('binding workflow secrets to stored secrets', () => {
+  it('sends only named rows with a stored secret, and refuses a name without one', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    expect(launch.request.value?.secrets).toBeUndefined()
+
+    launch.secretRows.value = [{ name: ' API_TOKEN ', binding: { scope: 'user', name: 'orcid-token' } }, { name: '', binding: null }]
+    expect(launch.request.value?.secrets).toEqual({ API_TOKEN: { scope: 'user', name: 'orcid-token' } })
+
+    launch.secretRows.value = [...launch.secretRows.value, { name: 'DB_PASSWORD', binding: null }]
+    expect(launch.secretsProblem.value).toBe('Choose a stored secret for every secret name.')
+    expect(await launch.submit()).toBeNull()
+    expect(launch.submitError.value).toBe('Choose a stored secret for every secret name.')
+    expect(Api.startWorkflowRun).not.toHaveBeenCalled()
+
+    launch.secretRows.value = [launch.secretRows.value[0]!, { name: 'API_TOKEN', binding: { scope: 'group', name: 'shared' } }]
+    expect(launch.secretsProblem.value).toBe('Bind each secret name once.')
+
+    launch.secretRows.value = [launch.secretRows.value[0]!, { name: 'DB_PASSWORD', binding: { scope: 'group', name: 'db', field: 'password' } }]
+    await launch.submit()
+    expect(vi.mocked(Api.startWorkflowRun).mock.calls[0][0].secrets).toEqual({
+      API_TOKEN: { scope: 'user', name: 'orcid-token' },
+      DB_PASSWORD: { scope: 'group', name: 'db', field: 'password' },
+    })
+    scope.stop()
+  })
+})
+
 describe('starting a workflow run', () => {
   it('plans and starts on the node that holds the first required input, never the connected node', async () => {
     vi.useFakeTimers()
@@ -951,6 +981,18 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   'vue-router': { useRoute: () => route, useRouter: () => router },
   '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/IconButton.vue': moduleDefault(Plain('button')),
+  '@/components/ui/Input.vue': moduleDefault(defineComponent({
+    inheritAttrs: false,
+    props: { modelValue: String },
+    emits: ['update:modelValue'],
+    setup: (props, { attrs, emit }) => () => h('input', { ...attrs, value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value) }),
+  })),
+  '@/components/secrets/SecretBindingPicker.vue': moduleDefault(defineComponent({
+    props: { modelValue: Object, groupId: String },
+    emits: ['update:modelValue'],
+    setup: (props, { emit }) => () => h('button', { 'data-picker': props.groupId, onClick: () => emit('update:modelValue', { scope: 'user', name: 'orcid-token' }) }, 'Pick secret'),
+  })),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Plain('div')),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/OptionToggle.vue': moduleDefault(Toggle),
@@ -1045,6 +1087,35 @@ describe('the launch page in the desktop', () => {
     await flush()
     expect(runTarget.local.value).toBe(true)
     expect(offline(mounted.root)).toBe(false)
+    expect(runButton(mounted.root).props.disabled).toBe(false)
+    mounted.app.unmount()
+  })
+})
+
+describe('the vault secrets of a launch', () => {
+  it('adds a secret row, holds Run while its name has no secret and lets it go once one is picked', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ ...SCHEMA, required: [] })
+    runTarget.target.value = 'local'
+    deviceIdentity.value = { nodeId: 'device-1', realm: 'realm' }
+    searchBuckets.mockResolvedValue({ hits: [{ bucket: 'desk', node_id: 'device-1', group_id: 'g1' }], next_cursor: null })
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root).props.disabled).toBe(false)
+
+    const add = nodes(mounted.root).find((node) => node.props['data-add-secret'] !== undefined)!
+    ;(add.props.onClick as () => void)()
+    await flush()
+    const name = nodes(mounted.root).find((node) => node.tag === 'input' && node.props['aria-label'] === 'Secret name 1')!
+    ;(name.props.onInput as (value: string) => void)('API_TOKEN')
+    await flush()
+    expect(nodes(mounted.root).some((node) => node.props['data-secrets-problem'] !== undefined)).toBe(true)
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+
+    const picker = nodes(mounted.root).find((node) => node.props['data-picker'] === 'g1')!
+    ;(picker.props.onClick as () => void)()
+    await flush()
+    expect(nodes(mounted.root).some((node) => node.props['data-secrets-problem'] !== undefined)).toBe(false)
     expect(runButton(mounted.root).props.disabled).toBe(false)
     mounted.app.unmount()
   })

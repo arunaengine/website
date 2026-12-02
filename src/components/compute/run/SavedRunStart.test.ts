@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as Sync from '@/lib/sync'
 import * as Tes from '@/lib/tes'
 import { outputFolder } from '@/composables/useCustomRun'
-import { compileClientComponent, content, mountApp, moduleDefault, nodes } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, mountApp, moduleDefault, nodes } from '@/test/clientRender'
 
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
@@ -12,6 +12,7 @@ const Empty = defineComponent(() => () => null)
 const databaseRows = ref<unknown[]>([])
 let extraInputs: unknown[] = []
 let askResults = false
+let envRows = ref<Array<{ key: string; value: string }>>([])
 const chooseResults = vi.fn()
 const SelectStub = defineComponent({
   emits: ['update:modelValue'],
@@ -39,7 +40,7 @@ function custom() {
     resultsChosen: ref(false),
     bucketOptions: ref(askResults ? [{ value: 'laptop', label: 'laptop' }] : []),
     bucketsLoaded: ref(true),
-    envRows: ref([]),
+    envRows,
     answerInput: () => {},
     chooseResults,
     editSaved: () => {},
@@ -56,16 +57,32 @@ const component = compileClientComponent(new URL('./SavedRunStart.vue', import.m
   '@/components/compute/workflows/BucketField.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/compute/run/ResultsHome.vue': moduleDefault(HomeStub),
   '@/components/compute/TesDataRefDialog.vue': moduleDefault(Empty),
+  '@/components/secrets/SecretFillMenu.vue': moduleDefault(defineComponent({
+    props: { target: String },
+    emits: ['fill'],
+    setup: (props, { emit }) => () => h('button', { 'data-fill': props.target, onClick: () => emit('fill', 'filled-value') }, 'Fill from My Secrets'),
+  })),
   '@/composables/useCustomRun': { injectCustomRun: custom, outputDestination: () => '', outputFolder },
   '@/lib/tes': Tes,
   '@/lib/sync': Sync,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, ensure: () => {} }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), displayName: (id: string) => `Node ${id}` }) },
-  '@/lib/savedRuns': { isSecretName: () => false },
+  '@/lib/savedRuns': { isSecretName: (key: string) => key.endsWith('_TOKEN') },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
 })
 
 describe('saved run start', () => {
+  it('fills a secret value from My Secrets on request and leaves other rows alone', async () => {
+    envRows = ref([{ key: 'API_TOKEN', value: '' }, { key: 'MODE', value: 'fast' }])
+    const { root } = await mountApp(component)
+    expect(nodes(root).filter((node) => node.props['data-fill'] !== undefined).map((node) => node.props['data-fill'])).toEqual(['API_TOKEN'])
+
+    await click(element(root, (node) => node.props['data-fill'] === 'API_TOKEN'))
+
+    expect(envRows.value).toEqual([{ key: 'API_TOKEN', value: 'filled-value' }, { key: 'MODE', value: 'fast' }])
+    envRows = ref([])
+  })
+
   it('names the tool by its image name and keeps the full reference for hover', async () => {
     const { root } = await mountApp(component)
     const subtitle = nodes(root).find((node) => node.tag === 'p' && content(node).includes('Saved on this computer'))!

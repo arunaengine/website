@@ -53,7 +53,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
   '@/components/ui/InfoHint.vue': moduleDefault(Empty),
-  '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
+  '@/components/ui/RefreshButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs }) => () => h('button', attrs, 'Refresh page') })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
@@ -70,6 +70,10 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/settings/RealmAssistant.vue': moduleDefault(Empty),
   '@/components/policies/EffectivePolicies.vue': moduleDefault(Empty),
   '@/components/plugins/PluginRegistry.vue': moduleDefault(Empty),
+  '@/components/secrets/SecretsPanel.vue': moduleDefault(defineComponent({
+    props: { scope: String, canWrite: Boolean, revision: Number, title: String },
+    setup: (props) => () => h('p', { 'data-secrets': props.scope }, `${props.title} ${props.canWrite ? 'writable' : 'read-only'} r${props.revision}`),
+  })),
   '@/components/ui/Tabs.vue': moduleDefault(TabsStub),
   '@/components/ui/TabsList.vue': moduleDefault(Passthrough),
   '@/components/ui/TabsTrigger.vue': moduleDefault(Passthrough),
@@ -210,6 +214,31 @@ describe('the quota policy', () => {
     await click(button(root, 'Save policy'))
     expect(content(root)).toContain('Another update of the realm configuration won the race; retry')
     expect(grace(root).props.value).toBe('130')
+    app.unmount()
+  })
+})
+
+describe('the realm secrets tab', () => {
+  it('lists the realm secrets and this node\'s secrets for a realm admin, and refreshes both', async () => {
+    tab.value = 'secrets'
+    const { root, app } = await mountApp(AdminView)
+    const realm = element(root, (node) => node.props['data-secrets'] === 'realm')
+    const node = element(root, (node) => node.props['data-secrets'] === 'node')
+    expect(content(realm)).toBe('Realm secrets writable r0')
+    expect(content(node)).toBe('This node\'s secrets writable r0')
+
+    await click(button(root, 'Refresh page'))
+    expect(content(realm)).toBe('Realm secrets writable r1')
+    expect(content(node)).toBe('This node\'s secrets writable r1')
+    app.unmount()
+  })
+
+  it('is closed to a user who is not a realm admin', async () => {
+    tab.value = 'secrets'
+    isRealmAdmin.value = false
+    const { root, app } = await mountApp(AdminView)
+    expect(nodes(root).some((node) => node.props['data-secrets'] !== undefined)).toBe(false)
+    expect(content(root)).toContain('Realm admin access required')
     app.unmount()
   })
 })

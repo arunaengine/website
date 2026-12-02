@@ -27,6 +27,11 @@ const SelectStub = defineComponent({
   props: { modelValue: String, options: Array, disabled: Boolean },
   setup: (props, { attrs }) => () => h('select', { 'aria-label': attrs['aria-label'], value: props.modelValue, options: props.options, disabled: props.disabled }),
 })
+const SecretDialogStub = defineComponent({
+  props: { open: Boolean, scope: String, groupId: String },
+  emits: ['saved', 'update:open'],
+  setup: (props, { emit }) => () => (props.open ? h('div', { 'data-secret-dialog': `${props.scope}:${props.groupId}` }, [h('button', { onClick: () => emit('saved', { name: 'api-key', kind: 'bearer' }) }, 'Save secret')]) : null),
+})
 const SummaryStub = defineComponent({ props: { summary: Object }, setup: (props) => () => h('p', `summary of ${(props.summary as InstallSummary).plugin}`) })
 
 const InstallDialog = compileClientComponent(new URL('./InstallDialog.vue', import.meta.url), {
@@ -40,6 +45,7 @@ const InstallDialog = compileClientComponent(new URL('./InstallDialog.vue', impo
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   './RightsFields.vue': moduleDefault(Empty),
   './SummaryView.vue': moduleDefault(SummaryStub),
+  '@/components/secrets/SecretDialog.vue': moduleDefault(SecretDialogStub),
   './usePlugins': { pluginClient: async () => ({ baseUrl: 'https://node.test', token: 'T' }) },
   '@/lib/api/client': { ApiError },
   '@/lib/api/plugins': { installPlugin, listGroupSecrets, previewInstall },
@@ -125,6 +131,23 @@ describe('installing a plugin', () => {
     expect(content(root)).toContain('Reef has no secret for this yet.')
     expect(select(root, 'Api key secret').props.disabled).toBe(true)
     expect(button(root, 'Install').props.disabled).toBe(true)
+    app.unmount()
+  })
+
+  it('creates a missing group secret in place and offers it at once', async () => {
+    previewInstall.mockResolvedValue(summary({ secrets: [{ slot: 'api_key', kind: 'bearer', secret: '', value: false }] }))
+    const { root, app } = await opened()
+    expect(content(root)).toContain('Create one with New group secret.')
+
+    await click(button(root, 'New group secret'))
+    expect(element(root, (node) => node.props['data-secret-dialog'] !== undefined).props['data-secret-dialog']).toBe('group:g1')
+
+    listGroupSecrets.mockResolvedValue([{ name: 'api-key', kind: 'bearer' }])
+    await click(button(root, 'Save secret'))
+    await flush()
+    expect(listGroupSecrets).toHaveBeenCalledTimes(2)
+    expect(select(root, 'Api key secret').props.disabled).toBe(false)
+    expect(select(root, 'Api key secret').props.options).toEqual([{ value: 'group:api-key', label: 'api-key' }])
     app.unmount()
   })
 

@@ -20,6 +20,7 @@ export function adminTabs(features: { placement: boolean; policies: boolean; job
         ]
       : []),
     ...(features.policies ? [{ id: 'policies', label: 'Policies' }] : []),
+    { id: 'secrets', label: 'Secrets' },
     { id: 'federation', label: 'Federation' },
     { id: 'portal-features', label: 'Features' },
     ...(features.plugins ? [{ id: 'plugins', label: 'Plugins' }] : []),

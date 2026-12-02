@@ -10,6 +10,7 @@ import {
   flush,
   moduleDefault,
   mountApp,
+  nodes,
   typeValue,
 } from '@/test/clientRender'
 import type { VaultState } from '@/composables/useUserVault'
@@ -27,6 +28,9 @@ const dismissRecovery = vi.fn(() => {
 const lock = vi.fn()
 const changePassphrase = vi.fn(async (_secret: unknown, _next: string) => {})
 const reset = vi.fn(async () => {})
+const providers = ref<unknown[]>([{ id: 'p1' }, { id: 'p2' }])
+const keypairCount = ref(3)
+const activeKeyId = ref<string | null>('key-7')
 
 const ButtonStub = defineComponent({
   inheritAttrs: false,
@@ -58,6 +62,10 @@ const VaultRecoveryCode = compileClientComponent(new URL('./VaultRecoveryCode.vu
   '@/composables/useUserVault': { useUserVault: () => ({ recoveryCode, dismissRecovery }) },
 })
 
+const PanelStub = defineComponent({
+  props: { scope: String, canWrite: Boolean, revision: Number, wipeKey: Number, readableDefault: Boolean, title: String },
+  setup: (props) => () => h('div', { 'data-panel': props.scope }, `${props.title} r${props.revision} w${props.wipeKey} ${props.readableDefault ? 'readable' : 'sealed'}`),
+})
 const NoteStub = defineComponent({ props: { action: String }, setup: (props) => () => h('p', `realm note ${props.action}`) })
 const VaultSettings = compileClientComponent(new URL('./VaultSettings.vue', import.meta.url), {
   vue: VueRuntime,
@@ -78,7 +86,11 @@ const VaultSettings = compileClientComponent(new URL('./VaultSettings.vue', impo
   './VaultUnlockForm.vue': moduleDefault(UnlockStub),
   './VaultCreateForm.vue': moduleDefault(CreateStub),
   './VaultRecoveryCode.vue': moduleDefault(VaultRecoveryCode),
-  '@/composables/useUserVault': { useUserVault: () => ({ state, loaded, loading, error, load, lock, changePassphrase, reset }) },
+  './VaultSecrets.vue': moduleDefault(defineComponent(() => () => h('div', { 'data-private': '' }))),
+  '@/components/secrets/SecretsPanel.vue': moduleDefault(PanelStub),
+  '@/composables/useUserVault': {
+    useUserVault: () => ({ state, loaded, loading, error, load, lock, changePassphrase, reset, providers, keypairCount, activeKeyId }),
+  },
   '@/lib/vault/crypto': { MIN_KEY_HOLDER_PASSPHRASE_LENGTH: 12 },
   '@/lib/utils': { errorMessage },
 })
@@ -151,7 +163,7 @@ describe('VaultSettings', () => {
     state.value = 'unsupported'
     const { root } = await mountApp(VaultSettings)
 
-    expect(content(root)).toContain('This node cannot keep provider keys.')
+    expect(content(root)).toContain('This node cannot keep a vault.')
   })
 
   it('asks for the passphrase while the keys are locked', async () => {
@@ -207,7 +219,7 @@ describe('VaultSettings', () => {
 
     expect(reset).not.toHaveBeenCalled()
     const text = content(dialog(root))
-    expect(text).toContain('Every provider key kept there is lost')
+    expect(text).toContain('Every provider key, key pair and private secret kept there')
     expect(text).toContain('recovery code stops working')
 
     await click(element(dialog(root), (node) => node.tag === 'button' && node.props.variant === 'destructive'))
@@ -222,5 +234,41 @@ describe('VaultSettings', () => {
     const { root } = await mountApp(VaultSettings)
 
     expect(content(root)).toContain('could not be read: The node is offline.')
+  })
+
+  it('shows My secrets beside the vault and reads both again on refresh', async () => {
+    const revision = ref(0)
+    const { root } = await mountApp(defineComponent(() => () => h(VaultSettings, { revision: revision.value })))
+    const panel = element(root, (node) => node.props['data-panel'] === 'user')
+    expect(content(panel)).toBe('My secrets r0 w0 readable')
+    expect(load).toHaveBeenCalledOnce()
+
+    revision.value = 1
+    await flush()
+    expect(content(panel)).toBe('My secrets r1 w0 readable')
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts a lock so My secrets hides shown values', async () => {
+    const { root } = await mountApp(VaultSettings)
+    const panel = element(root, (node) => node.props['data-panel'] === 'user')
+
+    state.value = 'locked'
+    await flush()
+    expect(content(panel)).toContain('w1')
+  })
+
+  it('names what the unlocked vault holds and opens its private secrets', async () => {
+    const { root } = await mountApp(VaultSettings)
+    const inventory = content(element(root, (node) => node.props['data-inventory'] !== undefined))
+
+    expect(inventory).toContain('Assistant provider keys2')
+    expect(inventory).toContain('Key pairs3')
+    expect(inventory).toContain('Active keykey-7')
+    expect(element(root, (node) => node.props['data-private'] !== undefined)).toBeDefined()
+
+    state.value = 'locked'
+    await flush()
+    expect(nodes(root).some((node) => node.props['data-private'] !== undefined || node.props['data-inventory'] !== undefined)).toBe(false)
   })
 })

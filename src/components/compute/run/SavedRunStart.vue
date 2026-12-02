@@ -9,6 +9,7 @@ import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import ResultsHome from '@/components/compute/run/ResultsHome.vue'
 import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
+import SecretFillMenu from '@/components/secrets/SecretFillMenu.vue'
 import { injectCustomRun, outputDestination, outputFolder } from '@/composables/useCustomRun'
 import { useDatabases } from '@/composables/useDatabases'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -138,6 +139,7 @@ function chooseHome(bucket: string, folder: string) {
             <span class="block truncate font-mono text-xs text-foreground">{{ row.key }}</span>
             <Input v-model="row.value" type="password" class="mt-1" :aria-label="`Value of ${row.key}`" placeholder="Not saved, enter it for this run" />
           </label>
+          <SecretFillMenu :target="row.key" class="self-end" @fill="(value: string) => (row.value = value)" />
         </div>
       </div>
     </section>
