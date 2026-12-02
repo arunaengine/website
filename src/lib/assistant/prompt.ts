@@ -175,8 +175,8 @@ const STUDIO = [
   'Build with the person: ask one short question at a time with ask_question, with up to five answers taken '
   + 'from what the tools answered, and free set when a typed answer fits. Go in this order and skip what the draft already '
   + 'has: what starts it, conditions, tool steps, steps after the tools, where results go, limits, the name last.',
-  'Turn each answer into one proposal with a set_workflow or add_workflow tool. The person approves each one; '
-  + 'then begin the reply with "Added:" or "Changed:" and the change in a few words, and ask the next question.',
+  'Turn each answer into one proposal with a set_workflow or add_workflow tool. While approvals are on the '
+  + 'person approves each one; then begin the reply with "Added:" or "Changed:" and the change in a few words, and ask the next question.',
   'To change an earlier part, read the draft, name what the part is now, and propose that part again; the '
   + 'other parts stay as they are. When the person wants none of a part, such as no conditions or nothing after '
   + 'the tools, propose its removal with remove_workflow_part.',
@@ -198,8 +198,8 @@ const APPLET = [
   'Build with the person: ask one short question at a time with ask_question, with up to five answers taken '
   + 'from what the tools answered, and free set when a typed answer fits. Go in the order of the form and skip '
   + 'what the draft already has: what it does and its data, what people see, who may open it, the name last.',
-  'Turn each answer into one proposal with a set_applet tool. The person sees the places of the form it '
-  + 'changes and approves; then begin the reply with "Applied:" and the change in a few words, and ask the '
+  'Turn each answer into one proposal with a set_applet tool. While approvals are on the person sees the '
+  + 'places of the form it changes and approves; then begin the reply with "Applied:" and the change in a few words, and ask the '
   + 'next question.',
   'To change an earlier part, read the draft, name what the part is now, ask its question again and propose '
   + 'that part; the other parts stay as they are unless the builder says otherwise.',
@@ -218,8 +218,8 @@ const DESK = [
   + 'after each change, list_desk_choices for the kinds, sources, buckets and summaries, read_desk_source for '
   + 'the columns and values of one source, find_desk_files for the folders and TSV and CSV files of a bucket.',
   'When the page names an attached element, the request is about that window: change it with propose_desk_change.',
-  'Turn a request into one proposal with propose_desk_element, propose_desk_change or propose_desk_removal. The '
-  + 'person reads what changes and approves; then begin the reply with "Added:", "Changed:" or "Removed:" and '
+  'Turn a request into one proposal with propose_desk_element, propose_desk_change or propose_desk_removal. While '
+  + 'approvals are on the person reads what changes and approves; then begin the reply with "Added:", "Changed:" or "Removed:" and '
   + 'the change in a few words. When the request leaves open what to show, ask one short question with '
   + 'ask_question, with up to five answers taken from what the tools answered.',
   'Name only sources, columns, values, buckets and files a tool answered; never invent one, and never write a '

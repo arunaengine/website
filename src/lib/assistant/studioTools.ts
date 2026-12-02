@@ -1,6 +1,6 @@
 // Tools that build the workflow open in the Studio, for "Build with the assistant". They are
 // offered only while the Studio is open. A change is checked by the Studio before it is offered,
-// shown to the person in plain words, and applied only after their go; nothing is ever saved here.
+// shown to the person in plain words while approvals are on, and applied; nothing is ever saved here.
 import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai'
 import { refused } from './untrusted'
 import { denied, type ApprovalGate } from './types'
@@ -91,16 +91,18 @@ const STRING = { type: 'string' } as const
 const NUMBER = { type: 'number' } as const
 const DAYS = { type: 'array', items: { type: 'string', enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] } } as const
 const ASK =
-  'The person sees the change in plain words and decides; a declined change is final, so ask what '
-  + 'should change instead.'
+  'While approvals are on, the person sees the change in plain words and decides; a declined change is '
+  + 'final, so ask what should change instead.'
 
-/** Builds the Studio tool set. Every change asks the person, whatever the approval setting says. */
+/** Builds the Studio tool set. A change asks the person while approvals are on; Undo takes it back. */
 export function studioTools(bridge: StudioBridge, gate: ApprovalGate): ToolSet {
   async function change(name: string, toolCallId: string, part: StudioPart, input: Record<string, unknown>) {
     const offer = await bridge.propose(part, input)
     if (typeof offer === 'string') return { error: refused(offer) }
-    const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: TITLES[part] }, true)
-    if (!approved) return denied()
+    if (gate.enabled()) {
+      const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: TITLES[part] }, false)
+      if (!approved) return denied()
+    }
     const stale = offer.apply()
     if (stale) return { error: refused(stale) }
     return { applied: offer.lines, draft: bridge.summary() }

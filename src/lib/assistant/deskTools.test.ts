@@ -39,10 +39,11 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean } = {}
   return { state, port, bridge: deskBridge(port) }
 }
 
-function gate(decide: (request: ApprovalRequest) => boolean | Promise<boolean> = () => true) {
+function gate(decide: (request: ApprovalRequest) => boolean | Promise<boolean> = () => true, enabled = true) {
   const asked: ApprovalRequest[] = []
-  const value: ApprovalGate = { enabled: () => false, ask: async (request) => (asked.push(request), decide(request)) }
-  return { value, asked }
+  const always: boolean[] = []
+  const value: ApprovalGate = { enabled: () => enabled, ask: async (request, flag) => (asked.push(request), always.push(flag), decide(request)) }
+  return { value, asked, always }
 }
 
 async function call(bridge: DeskBridge, approval: ApprovalGate, name: string, input: unknown) {
@@ -96,6 +97,18 @@ describe('Desk tools', () => {
     expect(result.applied).toEqual(approval.asked[0]!.changes)
     expect(state.layout.windows.at(-1)).toMatchObject({ kind: 'number', title: 'Canceled runs', x: 16, y: 0, settings: { expr: "count() from runs\nwhere state = 'Canceled'" } })
     expect(state.remembered).toEqual([true])
+  })
+
+  it('asks only while approvals are on, and never as a mandatory confirmation', async () => {
+    const { bridge, state } = desk([number('w1', FAILED, 'Failed runs')])
+    const on = gate()
+    await call(bridge, on.value, 'propose_desk_change', { window_id: 'w1', title: 'Problems' })
+    expect(on.always).toEqual([false])
+    const off = gate(() => false, false)
+    const result = await call(bridge, off.value, 'propose_desk_removal', { window_id: 'w1' })
+    expect(off.asked).toEqual([])
+    expect(result.applied).toContain('Window: removed, was Number')
+    expect(state.layout.windows).toEqual([])
   })
 
   it('never offers an expression it cannot read, and says where the mistake is', async () => {

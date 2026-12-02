@@ -13,7 +13,7 @@ function bridge(offer: AppletOffer | string = { lines: ['Who may open it: Member
   } satisfies AppletBridge
 }
 
-function gate(approve = true, enabled = false) {
+function gate(approve = true, enabled = true) {
   const asked: Array<{ request: ApprovalRequest; always: boolean }> = []
   const value: ApprovalGate = { enabled: () => enabled, ask: async (request, always) => (asked.push({ request, always }), approve) }
   return { value, asked }
@@ -39,11 +39,20 @@ describe('applet builder tools', () => {
     ])
   })
 
-  it('asks the person with the lines of the change, even with approvals off, and applies only after the go', async () => {
+  it('asks the person with the lines of the change while approvals are on, and applies only after the go', async () => {
     const offer = { lines: ['Who may open it: Members of Plant genomics, was Only me and approvers for now'], apply: vi.fn(() => null) }
-    const approvals = gate(true, false)
+    const approvals = gate(true, true)
     const result = await call(appletTools(bridge(offer), approvals.value), 'set_applet_access', { access: 'group_members' })
-    expect(approvals.asked[0]).toMatchObject({ always: true, request: { title: 'Who may open it', changes: offer.lines, name: 'set_applet_access' } })
+    expect(approvals.asked[0]).toMatchObject({ always: false, request: { title: 'Who may open it', changes: offer.lines, name: 'set_applet_access' } })
+    expect(offer.apply).toHaveBeenCalledOnce()
+    expect(result).toEqual({ applied: offer.lines, draft: DRAFT })
+  })
+
+  it('applies a measured change without asking while approvals are off', async () => {
+    const offer = { lines: ['Name: Yield'], apply: vi.fn(() => null) }
+    const approvals = gate(false, false)
+    const result = await call(appletTools(bridge(offer), approvals.value), 'set_applet_name', { name: 'Yield' })
+    expect(approvals.asked).toHaveLength(0)
     expect(offer.apply).toHaveBeenCalledOnce()
     expect(result).toEqual({ applied: offer.lines, draft: DRAFT })
   })

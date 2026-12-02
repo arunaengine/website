@@ -1,6 +1,6 @@
 // Tools that read the person's Desk on the Workbench and propose an element, a change of one or its
 // removal. They are offered only while the Desk shows. The Desk measures each proposal by the one
-// function that applies it; the person reads that difference and approves before anything changes.
+// function that applies it; while approvals are on, the person reads that difference and approves first.
 import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai'
 import { refused } from './untrusted'
 import { denied, type ApprovalGate } from './types'
@@ -99,8 +99,8 @@ export interface DeskBridge {
 
 const STRING = { type: 'string' } as const
 const ASK =
-  'The person sees what changes on the Desk and decides; a declined proposal is final, so ask what should '
-  + 'change instead.'
+  'While approvals are on, the person sees what changes on the Desk and decides; a declined proposal is '
+  + 'final, so ask what should change instead.'
 const GRAMMAR =
   'An expression is read by the Desk and never runs as code: count() from runs where state = \'Failed\'; or '
   + 'select name, state, ended from runs where state in (\'Failed\', \'Canceled\') order by ended desc limit 10. '
@@ -112,13 +112,15 @@ function schema<INPUT>(properties: Record<string, unknown>, required: string[] =
   return jsonSchema<INPUT>({ type: 'object', properties, required } as JSONSchema7)
 }
 
-/** Builds the Desk's tool set. Every proposal asks the person, whatever the approval setting says. */
+/** Builds the Desk's tool set. A proposal asks the person while approvals are on; the Desk's Undo takes it back. */
 export function deskTools(bridge: DeskBridge, gate: ApprovalGate): ToolSet {
   async function propose(name: string, toolCallId: string, request: DeskRequest, input: unknown) {
     const offer = await bridge.propose(request)
     if (typeof offer === 'string') return { error: refused(offer) }
-    const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: offer.title }, true)
-    if (!approved) return denied()
+    if (gate.enabled()) {
+      const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: offer.title }, false)
+      if (!approved) return denied()
+    }
     const why = offer.apply()
     if (why) return { error: refused(why) }
     return { applied: offer.lines, desk: bridge.summary() }

@@ -27,7 +27,7 @@ function bridge(offer: StudioOffer | string = { lines: ['Every day at 02:00 CET.
   } satisfies StudioBridge
 }
 
-function gate(approve = true, enabled = false) {
+function gate(approve = true, enabled = true) {
   const asked: Array<{ request: ApprovalRequest; always: boolean }> = []
   const value: ApprovalGate = { enabled: () => enabled, ask: async (request, always) => (asked.push({ request, always }), approve) }
   return { value, asked }
@@ -70,17 +70,28 @@ describe('studio tools', () => {
     expect(approvals.asked).toHaveLength(0)
   })
 
-  it('asks with the plain words of the change even while approvals are off, then applies it', async () => {
+  it('asks with the plain words of the change while approvals are on, then applies it', async () => {
     const apply = vi.fn(() => null)
     const api = bridge({ lines: ['Every day at 02:00 CET.'], apply })
-    const approvals = gate(true, false)
+    const approvals = gate(true, true)
 
     const result = await call(studioTools(api, approvals.value), 'set_workflow_trigger', SCHEDULE)
 
     expect(api.propose).toHaveBeenCalledWith('trigger', SCHEDULE)
-    expect(approvals.asked).toEqual([{ request: { id: 'call-1', name: 'set_workflow_trigger', input: SCHEDULE, changes: ['Every day at 02:00 CET.'], title: 'Trigger' }, always: true }])
+    expect(approvals.asked).toEqual([{ request: { id: 'call-1', name: 'set_workflow_trigger', input: SCHEDULE, changes: ['Every day at 02:00 CET.'], title: 'Trigger' }, always: false }])
     expect(apply).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ applied: ['Every day at 02:00 CET.'], draft: SUMMARY })
+  })
+
+  it('applies a checked change without asking while approvals are off', async () => {
+    const apply = vi.fn(() => null)
+    const approvals = gate(false, false)
+
+    const result = await call(studioTools(bridge({ lines: ['Removes the step notify.'], apply }), approvals.value), 'remove_workflow_part', { part: 'step', name: 'notify' })
+
+    expect(approvals.asked).toHaveLength(0)
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(result).toEqual({ applied: ['Removes the step notify.'], draft: SUMMARY })
   })
 
   it('changes nothing when the person declines', async () => {

@@ -1,6 +1,6 @@
 // Tools that build the new applet open in the applet builder, for "Build with the assistant". They are
 // offered only while the builder is open. A change is measured by the builder, shown to the person as
-// the places of the form it changes, and applied only after their go; nothing is ever saved here.
+// the places of the form it changes while approvals are on, and applied; nothing is ever saved here.
 import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai'
 import type { McpToolDescriptor } from './tools'
 import { isWriteTool } from './tools'
@@ -82,8 +82,8 @@ const STRING = { type: 'string' } as const
 const NUMBER = { type: 'number' } as const
 const STRINGS = { type: 'array', items: STRING } as const
 const ASK =
-  'The person sees the places of the form it changes and decides; a declined change is final, so ask '
-  + 'what should change instead.'
+  'While approvals are on, the person sees the places of the form it changes and decides; a declined '
+  + 'change is final, so ask what should change instead.'
 
 function schema<INPUT>(properties: Record<string, unknown>, required: string[] = []) {
   return jsonSchema<INPUT>({ type: 'object', properties, required } as JSONSchema7)
@@ -94,13 +94,15 @@ export function withoutAppletWrites(descriptors: McpToolDescriptor[]): McpToolDe
   return descriptors.filter((descriptor) => !(descriptor.name.startsWith('applet_') && isWriteTool(descriptor)))
 }
 
-/** Builds the applet builder's tool set. Every change asks the person, whatever the approval setting says. */
+/** Builds the applet builder's tool set. A change asks the person while approvals are on; Undo takes it back. */
 export function appletTools(bridge: AppletBridge, gate: ApprovalGate): ToolSet {
   async function change(name: string, toolCallId: string, part: AppletPart, input: Record<string, unknown>) {
     const offer = await bridge.propose(part, input)
     if (typeof offer === 'string') return { error: refused(offer) }
-    const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: TITLES[part] }, true)
-    if (!approved) return denied()
+    if (gate.enabled()) {
+      const approved = await gate.ask({ id: toolCallId, name, input, changes: offer.lines, title: TITLES[part] }, false)
+      if (!approved) return denied()
+    }
     const stale = offer.apply()
     if (stale) return { error: refused(stale) }
     return { applied: offer.lines, draft: bridge.summary() }
