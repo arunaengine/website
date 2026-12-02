@@ -330,6 +330,7 @@ const DatasetEditorView = compileClientComponent(url('views/DatasetEditorView.vu
   '@/lib/groupAdmin': GroupAdmin,
   '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ deviceClient: ref(null) }) },
   '@/composables/useAssistantEditor': { provideEditorBridge: () => {} },
+  '@/lib/assistant/editorTools': { fieldsOf: () => [] },
   '@/lib/desktop': { isDesktop: () => false },
   '@/lib/deviceApi': { previewDeviceDraft: vi.fn(), requireDevice: vi.fn() },
   '@/lib/api': { apiErrorMessage: Utils.errorMessage },

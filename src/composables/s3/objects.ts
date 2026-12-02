@@ -29,10 +29,11 @@ import {
 import { toHex } from '@/lib/federation/descriptor'
 import { drsDownloadHref, isDrsReference } from '@/lib/tes'
 import { useAruna } from '../useAruna'
+import { activeGroupId } from '../useGroupSelection'
 import { client } from './client'
 import { resolveObjectUrl } from './endpoints'
 import { BUCKET_LOCKED_HEADER, isS3AuthError, isS3NetworkError, PURGE_IN_PROGRESS_MESSAGE } from './errors'
-import { contextMismatch, hasActiveKey, type S3SessionReference } from './session'
+import { contextMismatch, hasActiveKey, referenceForNode, type S3SessionReference } from './session'
 
 export interface ObjectEntry {
   key: string
@@ -83,7 +84,7 @@ export interface DeletePrefixResult {
   errors: { key: string; message: string }[]
 }
 
-const { authToken, apiBaseUrl } = useAruna()
+const { authToken, apiBaseUrl, currentUser, myGroups } = useAruna()
 
 // Small generated artifacts (profile mode/schema/html): a single PutObject,
 // no multipart machinery.
@@ -1012,16 +1013,32 @@ export async function getObjectBlob(
 // the browser and subject to that host's CORS policy. Shared by the crate
 // importer and the SHACL attach block (via useArtifactFetch) and by
 // loadRoCrate when resolving externalized profile artifacts.
-export async function fetchUrlText(target: string): Promise<string> {
-  const object = hasActiveKey.value ? resolveObjectUrl(target) : null
-  // The session signs only for its own node; a file on another node is read as a visitor reads it.
-  if (object && !contextMismatch(object.nodeId)) return getObjectText(object.bucket, object.key, object.nodeId, object.versionId)
+export async function fetchUrlText(target: string, options: { groupId?: string } = {}): Promise<string> {
+  const object = resolveObjectUrl(target)
+  if (object && hasActiveKey.value && !contextMismatch(object.nodeId)) {
+    return getObjectText(object.bucket, object.key, object.nodeId, object.versionId)
+  }
+  // Otherwise a signed-in reader gets a temporary session of that node and the owning group
+  // (or the portal group); the active context stays as it is.
+  const reference = object ? await readerSession(object.nodeId, options.groupId) : null
+  if (object && reference) {
+    // A group session may not reach a public file of another group; the visitor read still can.
+    const text = await getObjectText(object.bucket, object.key, object.nodeId, object.versionId, reference).catch(() => null)
+    if (text !== null) return text
+  }
   if (isDrsReference(target) && !/^drs:\/\//i.test(target)) return fetchDrsText(target)
   // Published profile artifacts keep their URL across updates, so revalidate
   // instead of trusting the HTTP cache's heuristic freshness.
   const response = await fetch(target, { cache: 'no-cache' })
   if (!response.ok) throw new Error(`Fetch failed (${response.status} ${response.statusText}).`)
   return response.text()
+}
+
+async function readerSession(nodeId: string | null, groupId?: string): Promise<S3SessionReference | null> {
+  if (!authToken.value || !currentUser.value) return null
+  const candidate = groupId || activeGroupId.value || myGroups.value[0]?.id
+  if (!candidate) return null
+  return referenceForNode(nodeId, candidate).catch(() => null)
 }
 
 // Resolve a portal DRS id through the connected node's GA4GH download endpoint,

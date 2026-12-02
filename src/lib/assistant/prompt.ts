@@ -11,6 +11,9 @@ export interface DraftContext {
   entityCount: number
   partCount: number
   types: string[]
+  groupId?: string
+  path?: string
+  visibility?: 'public' | 'group'
 }
 
 /** The run form the run page has open, if any. */
@@ -69,8 +72,8 @@ export interface PromptContext {
   runForm?: RunFormContext | null
   /** Set while the profile builder is open, so the profile tools have theirs. */
   profileForm?: ProfileFormContext | null
-  /** Realm profiles as id and name, when the portal already has them. */
-  profiles?: Array<{ id: string; name: string }>
+  /** Realm profiles by slug and document id, when the portal already has them. */
+  profiles?: Array<{ id: string; document_id?: string; name: string; assignable?: boolean }>
   /** Realm totals the portal already holds, so counts need no tool call. */
   realm?: RealmContext | null
   /** Signed-in user and active scope; ids the tools would otherwise re-query. */
@@ -95,6 +98,10 @@ const DATASET_AUTHORING = [
   'A field the user declines stays absent; optional fields are never a reason to ask again.',
   'Show the planned crate with show_crate and validate it before anything is created.',
   'When the user names a profile, call apply_profile with that name or id first, then fill the rows it seeded.',
+  'A profile has a slug id and a 26-character document_id; the editor tools take either, and MCP get_profile takes '
+  + 'the document_id or profiles/<slug>. Only profiles marked assignable can be declared on the draft.',
+  'Call read_profile to see the rules of a profile before filling a draft; apply_profile answers once the rules '
+  + 'are loaded and the seeded rows exist, so read_entity right after it sees them.',
   'Call create_dataset only after the user confirms; in the dataset editor use the editor tools and let the user save.',
 ]
 
@@ -332,6 +339,13 @@ function profileFormLines(form: ProfileFormContext): string[] {
 }
 
 // Each value on its own line, cleaned and quoted; empty values are left out.
+// The profile's name, its document id and whether the draft or the active group may declare it.
+function profileText(profile: NonNullable<PromptContext['profiles']>[number]): string {
+  const assignable = profile.assignable === undefined ? '' : profile.assignable ? 'assignable' : 'not assignable'
+  return [profile.name, profile.document_id ? `document_id ${profile.document_id}` : '', assignable]
+    .filter(Boolean).join('; ')
+}
+
 function dataBlock(entries: DataEntry[]): string[] {
   const rows = entries.flatMap(([label, value]) => (value?.trim() ? [`${label}: ${quoted(value)}`] : []))
   return rows.length ? [DATA_NOTE, '<context-data>', ...rows, '</context-data>'] : []
@@ -367,6 +381,7 @@ export function systemPrompt(context: PromptContext): string {
     lines.push(...draftLines(context.draft))
     data.push(['draft name', context.draft.rootName], ['draft profile', context.draft.profileId])
     data.push(['draft entity types', context.draft.types.join(', ')])
+    data.push(['draft group id', context.draft.groupId], ['draft path', context.draft.path], ['draft visibility', context.draft.visibility])
   }
   if (context.runForm) {
     lines.push(...runFormLines(context.runForm))
@@ -376,7 +391,7 @@ export function systemPrompt(context: PromptContext): string {
     lines.push(...profileFormLines(context.profileForm))
     data.push(['profile form name', context.profileForm.name], ['profile form group', context.profileForm.group])
   }
-  for (const profile of context.profiles ?? []) data.push([`realm profile ${quoted(profile.id, 80)}`, profile.name])
+  for (const profile of context.profiles ?? []) data.push([`realm profile ${quoted(profile.id, 80)}`, profileText(profile)])
   if (context.realm) {
     const line = realmLine(context.realm)
     if (line) lines.push(line, REALM_NOTE)

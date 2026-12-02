@@ -77,6 +77,23 @@ describe('systemPrompt', () => {
     )
   })
 
+  it('names each realm profile by slug and document id with its assignability', () => {
+    const prompt = systemPrompt({
+      route: '/app/datasets/new',
+      draft: { profileId: '', entityCount: 1, partCount: 0, types: ['Dataset'], groupId: 'g-1', path: 'raw/a', visibility: 'group' },
+      profiles: [
+        { id: 'lab', document_id: '01HZXK8Q4M2N7P5R3S9T6V1W0Y', name: 'Lab', assignable: true },
+        { id: 'other', document_id: '01HZXK8Q4M2N7P5R3S9T6V1W0Z', name: 'Other', assignable: false },
+      ],
+    })
+
+    expect(prompt).toContain('realm profile "lab": "Lab; document_id 01HZXK8Q4M2N7P5R3S9T6V1W0Y; assignable"')
+    expect(prompt).toContain('realm profile "other": "Other; document_id 01HZXK8Q4M2N7P5R3S9T6V1W0Z; not assignable"')
+    expect(prompt).toContain('draft group id: "g-1"')
+    expect(prompt).toContain('MCP get_profile takes the document_id or profiles/<slug>')
+    expect(prompt).toContain('Call read_profile to see the rules of a profile before filling a draft')
+  })
+
   it('leaves the run form out when no run page is open', () => {
     expect(systemPrompt({ route: '/app/compute' })).not.toContain('A run form is open')
   })

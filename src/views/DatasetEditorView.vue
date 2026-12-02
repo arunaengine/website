@@ -31,6 +31,13 @@ import { grantPublicRead } from '@/composables/usePublicRead'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { provideEditorBridge } from '@/composables/useAssistantEditor'
+import {
+  fieldsOf,
+  type AppliedProfile,
+  type DatasetLocation,
+  type Failure,
+  type ProfileDetails,
+} from '@/lib/assistant/editorTools'
 import { isDesktop } from '@/lib/desktop'
 import { previewDeviceDraft, requireDevice } from '@/lib/deviceApi'
 import { ApiError, apiErrorMessage, type RestrictedFile } from '@/lib/api'
@@ -79,6 +86,7 @@ const {
   getMetadataItem,
   fetchRevisedCrate,
   loadProfileCrate,
+  refreshProfiles,
   replaceMetadataRoCrate,
   saving,
   apiBaseUrl,
@@ -132,6 +140,8 @@ function keepSettled(change: () => void, own = true) {
 }
 
 onMounted(() => void loadVocabIndex().then((index) => (vocab.value = index)))
+// A profile published elsewhere since the catalog loaded is offered right away.
+onMounted(() => void refreshProfiles())
 
 const rootName = computed(() => entityName(rootEntity(draft.value)))
 const title = computed(() => rootName.value || (mode.value === 'edit' ? 'Edit dataset' : 'New dataset'))
@@ -400,19 +410,113 @@ provideEditorBridge({
     entityCount: draft.value.entities.length,
     partCount: partIds(draft.value).size,
     types: [...new Set(draft.value.entities.flatMap((entity) => entity.types.map(typeLabel)))],
+    groupId: draft.value.groupId ?? '',
+    path: draft.value.path ?? '',
+    visibility: draft.value.visibility,
   }),
-  profiles: () => selectableProfiles.value.map((profile) => ({ id: profile.id, name: profile.name })),
-  rules: (entityId, types) => {
-    const entity = findEntity(draft.value, entityId) ?? { id: entityId, types: types ?? [], properties: {} }
-    const shape = profileShape(draft.value, entity, expectation.value)
-    return shape ? [...shape.required, ...shape.recommended, ...shape.optional] : []
-  },
-  applyProfile: pickProfile,
+  profiles: () => profiles.value.map((profile) => ({
+    id: profile.id,
+    document_id: profile.documentId ?? '',
+    name: profile.name,
+    assignable: isAssignableProfile(profile, draft.value.groupId),
+  })),
+  rules: entityRules,
+  applyProfile: applyForAssistant,
+  readProfile: readForAssistant,
+  setLocation: locateForAssistant,
+  advisory: () => ({ vocab: vocab.value, expectation: expectation.value }),
   validate: async () => {
     await preview.verify(crate.value)
     return preview.result.value
   },
 })
+
+function entityRules(entityId: string, types?: string[]) {
+  const entity = findEntity(draft.value, entityId) ?? { id: entityId, types: types ?? [], properties: {} }
+  const shape = profileShape(draft.value, entity, expectation.value)
+  return shape ? [...shape.required, ...shape.recommended, ...shape.optional] : []
+}
+
+// The assistant's pick answers once the rules are loaded and seeded, so its next
+// read already sees the rows the profile asks for.
+async function applyForAssistant(id: string): Promise<AppliedProfile> {
+  const before = new Set(Object.keys(rootEntity(draft.value)?.properties ?? {}))
+  pickProfile(id)
+  const profile = selectedProfile.value
+  if (!profile) return { profile_id: '', seeded_root_fields: [], rules: [] }
+  let error: string | undefined
+  if (profile.documentId && pendingSeed.value === profile.id) {
+    await loadProfileRules(profile.documentId)
+    if (profileId.value !== profile.id) {
+      return { profile_id: profileId.value, seeded_root_fields: [], rules: [], error: 'Another profile was declared while this one loaded.' }
+    }
+    error = profileRulesError.value ?? undefined
+    seedPending()
+  }
+  const root = rootEntity(draft.value)
+  return {
+    profile_id: profile.id,
+    ...(profile.documentId ? { document_id: profile.documentId } : {}),
+    name: profile.name,
+    seeded_root_fields: Object.keys(root?.properties ?? {}).filter((property) => !before.has(property)),
+    rules: root ? fieldsOf(root, entityRules(root.id)) : [],
+    ...(error ? { error } : {}),
+  }
+}
+
+async function readForAssistant(reference?: string): Promise<ProfileDetails | Failure> {
+  const wanted = reference?.trim() || profileId.value
+  const find = () => profiles.value.find((profile) => profile.id === wanted || profile.documentId === wanted)
+  const found = find()
+  if (!found) return { error: wanted ? 'No such profile in this realm.' : 'The draft declares no profile.' }
+  let error: string | undefined
+  if (found.documentId) {
+    const options = found.groupId ? { groupId: found.groupId } : {}
+    await loadProfileCrate(found.documentId, options).catch(() => {
+      error = 'The rules of this profile could not be loaded.'
+    })
+  }
+  const profile = find() ?? found
+  return {
+    id: profile.id,
+    document_id: profile.documentId ?? '',
+    name: profile.name,
+    description: profile.description,
+    conforms_to_iri: profileReferenceIri(profile) ?? '',
+    assignable: isAssignableProfile(profile, draft.value.groupId),
+    entity_rules: profile.entityRules,
+    dataset_property_rules: profile.propertyRules,
+    mode: profile.mode ?? null,
+    ...(error ? { error } : {}),
+  }
+}
+
+// The same change the Location dialog makes; a stored dataset keeps its group and path.
+async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocation | Failure> {
+  if (writing.value) return { error: 'The draft is being saved. Try again once the save is done.' }
+  const wantedGroup = input.group_id?.trim() ?? ''
+  const wantedPath = input.path?.trim() ?? ''
+  const moves = (wantedGroup && wantedGroup !== draft.value.groupId) || (wantedPath && wantedPath !== draft.value.path)
+  if (mode.value === 'edit' && moves) return { error: 'A stored dataset keeps its group and path; only its visibility can change.' }
+  if (wantedGroup && !groups.value.some((group) => group.id === wantedGroup)) {
+    return { error: `The group ${JSON.stringify(wantedGroup)} is not one of the groups you can use.` }
+  }
+  if (wantedGroup && wantedGroup !== draft.value.groupId) {
+    update({ ...draft.value, groupId: wantedGroup })
+    // The group switch resets the folder, so the path lands after it.
+    await nextTick()
+  }
+  if (wantedPath && mode.value === 'create') {
+    const parts = splitPath(wantedPath)
+    const name = slugify(parts.slug)
+    if (!name) return { error: 'The path needs a name after its last slash.' }
+    folder.value = parts.prefix
+    slug.value = name
+  }
+  if (input.visibility) update({ ...draft.value, visibility: input.visibility })
+  await nextTick()
+  return { group_id: draft.value.groupId ?? '', path: draft.value.path ?? '', visibility: draft.value.visibility }
+}
 
 // An entity created while a profile is picked starts with the rows its shape asks for.
 function update(next: CrateDraft) {
@@ -510,11 +614,15 @@ function pickProfile(id: string) {
 // A public profile keeps its shapes outside the catalog summary, so its rules
 // exist only after its own crate is fetched and lifted.
 let rulesGeneration = 0
-function loadProfileRules(id: string, force = false) {
+function loadProfileRules(id: string, force = false): Promise<void> {
   const generation = ++rulesGeneration
   profileRulesError.value = null
   profileRulesLoading.value = true
-  void (force ? loadProfileCrate(id, { force: true }) : loadProfileCrate(id))
+  // A group profile's artifacts are read with a session of its own group.
+  const groupId = profiles.value.find((profile) => profile.documentId === id)?.groupId
+  const options = { ...(force ? { force: true } : {}), ...(groupId ? { groupId } : {}) }
+  return (Object.keys(options).length ? loadProfileCrate(id, options) : loadProfileCrate(id))
+    .then(() => undefined)
     .catch(() => {
       if (generation === rulesGeneration) profileRulesError.value = 'The rules of this profile could not be loaded.'
     })
@@ -524,7 +632,7 @@ function loadProfileRules(id: string, force = false) {
 }
 function retryProfileRules() {
   const id = selectedProfile.value?.documentId
-  if (id) loadProfileRules(id, true)
+  if (id) void loadProfileRules(id, true)
 }
 watch(() => selectedProfile.value?.documentId, (id) => {
   if (!id) {
@@ -533,20 +641,21 @@ watch(() => selectedProfile.value?.documentId, (id) => {
     profileRulesError.value = null
     return
   }
-  loadProfileRules(id)
+  void loadProfileRules(id)
 }, { immediate: true })
 
 // Seeding runs at the pick, when a public profile still has no rules; the
 // first expectation that carries them seeds the form once more.
-watch(expectation, (rules) => {
+function seedPending() {
   const profile = selectedProfile.value
-  if (!profile || profile.id !== pendingSeed.value || !hasRules(rules)) return
+  if (!profile || profile.id !== pendingSeed.value || !hasRules(expectation.value)) return
   pendingSeed.value = ''
   const iri = profileReferenceIri(profile)
   keepSettled(() => {
     draft.value = applyProfile(draft.value, profile, iri, iri)
   })
-})
+}
+watch(expectation, seedPending)
 
 // A profile the newly chosen group may not use cannot stay declared.
 watch(() => draft.value.groupId, () => {

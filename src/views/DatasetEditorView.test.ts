@@ -23,6 +23,7 @@ import * as DataIdentity from '@/lib/crate/dataIdentity'
 import * as Api from '@/lib/api'
 import * as Emit from '@/lib/profiles/emit'
 import * as Assignable from '@/lib/profiles/assignable'
+import * as EditorTools from '@/lib/assistant/editorTools'
 import { PROCESS_RUN_CRATE_PROFILE } from '@/lib/profiles/builtinProfiles'
 import * as Utils from '@/lib/utils'
 import * as GroupAdmin from '@/lib/groupAdmin'
@@ -47,6 +48,8 @@ const replaceMetadataRoCrate = vi.fn()
 const getGroup = vi.fn()
 const grantPublicRead = vi.fn()
 const loadProfileCrate = vi.fn(async () => ({}))
+const refreshProfiles = vi.fn(async () => undefined)
+const provideEditorBridge = vi.fn()
 const routerPush = vi.fn(async (): Promise<unknown> => undefined)
 let leaveGuard: (() => Promise<boolean>) | null = null
 let updateGuard: (() => Promise<boolean>) | null = null
@@ -373,6 +376,7 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
       getMetadataItem,
       fetchRevisedCrate: async (id: string) => ({ rocrate: await fetchRoCrateRaw(id), revision: crateRevision }),
       loadProfileCrate,
+      refreshProfiles,
       replaceMetadataRoCrate,
       saving,
       apiBaseUrl,
@@ -420,7 +424,8 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
   '@/composables/usePublicRead': { grantPublicRead },
   '@/lib/groupAdmin': GroupAdmin,
   '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ deviceClient: ref(null) }) },
-  '@/composables/useAssistantEditor': { provideEditorBridge: vi.fn() },
+  '@/composables/useAssistantEditor': { provideEditorBridge },
+  '@/lib/assistant/editorTools': EditorTools,
   '@/lib/desktop': { isDesktop: () => false },
   '@/lib/deviceApi': { previewDeviceDraft: vi.fn(), requireDevice: vi.fn() },
   '@/lib/api': Api,
@@ -1757,6 +1762,112 @@ describe('DatasetEditorView', () => {
     expect(content(mounted.root)).toContain('Document none')
     expect(content(mounted.root)).not.toContain('Example dataset')
     mounted.app.unmount()
+  })
+
+  describe('assistant bridge', () => {
+    function lentBridge(): EditorTools.EditorBridge {
+      return provideEditorBridge.mock.lastCall![0] as EditorTools.EditorBridge
+    }
+
+    it('refreshes the profile list when it opens', async () => {
+      refreshProfiles.mockClear()
+      const mounted = await mountApp(DatasetEditorView)
+
+      expect(refreshProfiles).toHaveBeenCalledOnce()
+      mounted.app.unmount()
+    })
+
+    it('answers a profile pick once its rules are loaded and its rows are seeded', async () => {
+      const rules = deferred<void>()
+      loadProfileCrate.mockImplementation(async () => {
+        await rules.promise
+        // The lifted rules reach the view through the profile list, as the parse cache does.
+        profiles.value = [profileFixture('genomics', 'Genomics', ['identifier'])]
+        return {}
+      })
+      profiles.value = [profileFixture('genomics', 'Genomics')]
+      const mounted = await mountApp(DatasetEditorView)
+      const bridge = lentBridge()
+      let answered = false
+      const applied = bridge.applyProfile('genomics').then((result) => {
+        answered = true
+        return result
+      })
+      await flush()
+      expect(answered).toBe(false)
+
+      rules.resolve()
+      const result = await applied
+      const root = Editor.rootEntity(bridge.draft())
+
+      expect(result).toMatchObject({ profile_id: 'genomics', document_id: 'doc-genomics', name: 'Genomics' })
+      expect(result.seeded_root_fields).toContain('identifier')
+      expect(result.rules.map((field) => field.property)).toContain('identifier')
+      expect(Object.keys(root?.properties ?? {})).toContain('identifier')
+      mounted.app.unmount()
+    })
+
+    it('lists every profile with its document id and whether the draft group may declare it', async () => {
+      profiles.value = [
+        profileFixture('genomics', 'Genomics'),
+        { ...profileFixture('foreign', 'Foreign'), managed: false, groupId: 'group-9' },
+      ]
+      const mounted = await mountApp(DatasetEditorView)
+
+      expect(lentBridge().profiles()).toEqual([
+        { id: 'genomics', document_id: 'doc-genomics', name: 'Genomics', assignable: true },
+        { id: 'foreign', document_id: 'doc-foreign', name: 'Foreign', assignable: false },
+      ])
+      mounted.app.unmount()
+    })
+
+    it('reads a profile with its rules through the owning group', async () => {
+      profiles.value = [{ ...profileFixture('own', 'Own profile', ['identifier']), managed: false, groupId: 'group-1', description: 'Lab rules' }]
+      const mounted = await mountApp(DatasetEditorView)
+      loadProfileCrate.mockClear()
+
+      const details = await lentBridge().readProfile('doc-own')
+
+      expect(loadProfileCrate).toHaveBeenCalledWith('doc-own', { groupId: 'group-1' })
+      expect(details).toMatchObject({
+        id: 'own',
+        document_id: 'doc-own',
+        name: 'Own profile',
+        description: 'Lab rules',
+        conforms_to_iri: 'https://example.test/profiles/own',
+        assignable: true,
+        dataset_property_rules: [expect.objectContaining({ valueName: 'identifier' })],
+      })
+      expect(await lentBridge().readProfile()).toEqual({ error: 'The draft declares no profile.' })
+      mounted.app.unmount()
+    })
+
+    it('moves a new draft to another group, path and visibility', async () => {
+      groups.value = [{ id: 'group-1', name: 'Research group' }, { id: 'group-2', name: 'Second group' }]
+      const mounted = await mountApp(DatasetEditorView)
+      const bridge = lentBridge()
+
+      expect(await bridge.setLocation({ group_id: 'group-9' }))
+        .toEqual({ error: 'The group "group-9" is not one of the groups you can use.' })
+      expect(await bridge.setLocation({ group_id: 'group-2', path: 'raw/Run 7', visibility: 'public' }))
+        .toEqual({ group_id: 'group-2', path: 'raw/run-7', visibility: 'public' })
+      expect(bridge.summary()).toMatchObject({ groupId: 'group-2', path: 'raw/run-7', visibility: 'public' })
+      mounted.app.unmount()
+    })
+
+    it('keeps the group and path of a stored dataset', async () => {
+      route.name = 'dataset-edit'
+      route.params = { id: 'dataset-1' }
+      const mounted = await mountApp(DatasetEditorView)
+      await flush()
+      const bridge = lentBridge()
+
+      expect(await bridge.setLocation({ path: 'datasets/other' }))
+        .toEqual({ error: 'A stored dataset keeps its group and path; only its visibility can change.' })
+      expect(await bridge.setLocation({ visibility: 'public' }))
+        .toMatchObject({ group_id: 'group-1', path: 'datasets/existing', visibility: 'public' })
+      mounted.app.unmount()
+    })
   })
 })
 

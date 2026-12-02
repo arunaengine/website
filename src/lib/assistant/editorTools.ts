@@ -20,13 +20,55 @@ import {
   type CrateDraft,
   type DraftEntity,
   type DraftValue,
+  type ProfileExpectation,
 } from '@/lib/crate/editor'
+import { PROFILE_SCOPE_REASON } from '@/lib/profiles/assignable'
 import type { ProfileObligation, ProfilePropertyRule, ProfileValueKind } from '@/lib/profiles/types'
+import type { VocabIndex } from '@/lib/profiles/vocabulary'
 import type { DraftContext } from './prompt'
 import { fetchOrcidRecord } from '@/lib/lookup/orcid'
 import { fetchRorRecord } from '@/lib/lookup/ror'
 import { stableJson } from '@/lib/utils'
 import { denied, type ApprovalGate } from './types'
+
+/** A realm profile by its slug `id` and stored `document_id`; built-in ones have no document. */
+export interface ProfileChoice {
+  id: string
+  document_id: string
+  name: string
+  /** Whether a dataset of the draft's group may declare it. */
+  assignable: boolean
+}
+
+/** The declared profile once its rules are loaded and the rows it asks for are seeded. */
+export interface AppliedProfile {
+  profile_id: string
+  document_id?: string
+  name?: string
+  seeded_root_fields: string[]
+  rules: ProfileField[]
+  error?: string
+}
+
+/** One profile with its rules, as its stored crate describes them. */
+export interface ProfileDetails {
+  id: string
+  document_id: string
+  name: string
+  description: string
+  conforms_to_iri: string
+  assignable: boolean
+  entity_rules: unknown[]
+  dataset_property_rules: unknown[]
+  mode: unknown
+  error?: string
+}
+
+export interface DatasetLocation {
+  group_id?: string
+  path?: string
+  visibility?: 'public' | 'group'
+}
 
 /** What the editor view lends the assistant; nothing reaches into the view. */
 export interface EditorBridge {
@@ -34,14 +76,21 @@ export interface EditorBridge {
   update: (next: CrateDraft) => void
   /** What the system prompt says about the open draft. */
   summary: () => DraftContext
-  profiles: () => Array<{ id: string; name: string }>
+  profiles: () => ProfileChoice[]
   /** The profile rules on this entity; `types` describes one not created yet. */
   rules: (entityId: string, types?: string[]) => ProfilePropertyRule[]
-  applyProfile: (profileId: string) => void
+  /** Resolves once the profile's rules are loaded and its rows are seeded. */
+  applyProfile: (profileId: string) => Promise<AppliedProfile>
+  /** Reads a profile by `id` or `document_id`; the declared one when none is named. */
+  readProfile: (profileRef?: string) => Promise<ProfileDetails | Failure>
+  /** Moves the draft; a stored dataset keeps its group and path. */
+  setLocation: (location: DatasetLocation) => Promise<DatasetLocation | Failure>
+  /** What the editor's own live checks use beside the draft. */
+  advisory: () => { vocab: VocabIndex | null; expectation: ProfileExpectation | null }
   validate: () => Promise<unknown>
 }
 
-interface Failure {
+export interface Failure {
   error: string
 }
 
@@ -74,7 +123,7 @@ function entityJson(entity: DraftEntity): Record<string, unknown> {
 }
 
 /** What the editor's own row offers for a property: its rule and its options. */
-interface ProfileField {
+export interface ProfileField {
   property: string
   obligation?: ProfileObligation
   kind?: ProfileValueKind
@@ -93,7 +142,7 @@ function optionsOf(rule: ProfilePropertyRule): ProfileField['options'] {
 }
 
 /** The rules and the fixed choices behind the rows of one entity. */
-function fieldsOf(entity: DraftEntity, rules: ProfilePropertyRule[]): ProfileField[] {
+export function fieldsOf(entity: DraftEntity, rules: ProfilePropertyRule[]): ProfileField[] {
   const fields: ProfileField[] = rules.map((rule) => {
     const options = optionsOf(rule)
     return {
@@ -117,6 +166,26 @@ function sameText(left: string, right: string): boolean {
 
 function isFailure(value: unknown): value is Failure {
   return typeof value === 'object' && value !== null && 'error' in value
+}
+
+// MCP names a stored profile `profiles/<slug>`; the editor knows the slug alone.
+function profileKey(text: string): string {
+  return text.trim().replace(/^profiles\//i, '')
+}
+
+/** A profile by its slug, its document id or a unique name. */
+function matchProfile(profiles: ProfileChoice[], wanted: string): ProfileChoice | Failure {
+  const key = profileKey(wanted)
+  const exact = profiles.find((profile) => sameText(profile.id, key) || (profile.document_id && sameText(profile.document_id, key)))
+  if (exact) return exact
+  const named = profiles.filter((profile) => sameText(profile.name, wanted))
+  if (named.length === 1) return named[0]
+  if (named.length > 1) {
+    const ids = named.map((profile) => quoted(profile.id, 80)).join(', ')
+    return { error: `More than one profile is named ${quoted(wanted)}: ${ids}. Name the one you mean by its id.` }
+  }
+  const known = profiles.map((profile) => `${quoted(profile.id, 80)} (${quoted(profile.name, 80)})`).join(', ')
+  return { error: `No profile ${quoted(wanted)} in this realm.${known ? ` Available: ${known}.` : ''}` }
 }
 
 /**
@@ -313,7 +382,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
     }),
 
     crate_summary: tool({
-      description: 'Summarizes the open draft: name, profile, entity counts and the types present.',
+      description: 'Summarizes the open draft: name, profile, group, path, visibility, entity counts, the types present '
+        + 'and the profiles it may declare.',
       inputSchema: schema<Record<string, never>>({}),
       execute: () => {
         const draft = bridge.draft()
@@ -323,6 +393,9 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
           name: summary.rootName ?? '',
           description: rootEntity(draft)?.properties.description?.[0]?.value ?? '',
           profile_id: summary.profileId ?? '',
+          group_id: summary.groupId ?? '',
+          path: summary.path ?? '',
+          visibility: summary.visibility ?? 'group',
           entity_count: summary.entityCount,
           part_count: summary.partCount,
           types: summary.types,
@@ -353,7 +426,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
       description: 'Runs the node check the Save button runs, and returns its findings.',
       inputSchema: schema<Record<string, never>>({}),
       execute: async () => {
-        const advisory = liveIssues(bridge.draft()).map((issue) => ({
+        const { vocab, expectation } = bridge.advisory()
+        const advisory = liveIssues(bridge.draft(), vocab, expectation).map((issue) => ({
           severity: issue.severity,
           message: issue.message,
           entity_id: issue.entityId,
@@ -367,27 +441,47 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
     }),
 
     apply_profile: tool({
-      description: 'Declares a realm metadata profile on the draft and seeds the rows it requires. Takes the profile id or its name. An empty profile_id removes the declared profile again.',
+      description: 'Declares a realm metadata profile on the draft, loads its rules and seeds the rows it requires. '
+        + 'Takes the profile id, its document_id or its name. An empty profile_id removes the declared profile again.',
       inputSchema: schema<{ profile_id: string }>({ profile_id: STRING }, ['profile_id']),
-      execute: ({ profile_id: profileId }) => {
+      execute: async ({ profile_id: profileId }) => {
         const wanted = profileId.trim()
-        if (!wanted) {
-          bridge.applyProfile('')
-          return { profile_id: '' }
+        if (!wanted) return bridge.applyProfile('')
+        const match = matchProfile(bridge.profiles(), wanted)
+        if (isFailure(match)) return match
+        if (!match.assignable) {
+          return { error: `${quoted(match.name, 80)} cannot be declared on this draft: it is private to another group. ${PROFILE_SCOPE_REASON}` }
         }
-        const profiles = bridge.profiles()
-        const named = profiles.filter((profile) => sameText(profile.name, wanted))
-        const match = profiles.find((profile) => sameText(profile.id, wanted)) ?? (named.length === 1 ? named[0] : undefined)
-        if (!match && named.length > 1) {
-          const ids = named.map((profile) => quoted(profile.id, 80)).join(', ')
-          return { error: `More than one profile is named ${quoted(profileId)}: ${ids}. Name the one you mean by its id.` }
+        return bridge.applyProfile(match.id)
+      },
+    }),
+
+    read_profile: tool({
+      description: 'Reads a realm metadata profile with its entity and property rules. Takes the profile id, its '
+        + 'document_id or its name; without one it reads the profile the draft declares.',
+      inputSchema: schema<{ profile_id?: string }>({ profile_id: STRING }),
+      execute: async ({ profile_id: profileId }) => {
+        const wanted = profileId?.trim() || bridge.summary().profileId?.trim() || ''
+        if (!wanted) return { error: 'The draft declares no profile. Name the profile to read.' }
+        const match = matchProfile(bridge.profiles(), wanted)
+        if (isFailure(match)) return match
+        return bridge.readProfile(match.id)
+      },
+    }),
+
+    set_dataset_location: tool({
+      description: 'Sets where the draft is saved: the owning group_id, the path inside the group, and visibility '
+        + '"public" or "group". A stored dataset keeps its group and path; only its visibility changes.',
+      inputSchema: schema<DatasetLocation>({
+        group_id: STRING,
+        path: STRING,
+        visibility: { type: 'string', enum: ['public', 'group'] },
+      }),
+      execute: (input) => {
+        if (input.visibility && input.visibility !== 'public' && input.visibility !== 'group') {
+          return { error: 'Visibility is "public" or "group".' }
         }
-        if (!match) {
-          const known = profiles.map((profile) => `${quoted(profile.id, 80)} (${quoted(profile.name, 80)})`).join(', ')
-          return { error: `No profile ${quoted(profileId)} in this realm.${known ? ` Available: ${known}.` : ''}` }
-        }
-        bridge.applyProfile(match.id)
-        return { profile_id: match.id }
+        return bridge.setLocation(input)
       },
     }),
 

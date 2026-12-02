@@ -37,9 +37,9 @@ export function setCratePending(documentId: string, pending: boolean) {
 // browser fetch only for genuinely external hosts). Imported lazily because
 // useS3 imports useAruna at module load, so a static import here would form a
 // cycle; by call time both modules are fully initialized.
-export async function fetchProfileArtifact(url: string): Promise<string> {
+export async function fetchProfileArtifact(url: string, groupId?: string): Promise<string> {
   const { fetchUrlText } = await import('../useS3')
-  return fetchUrlText(url)
+  return fetchUrlText(url, groupId ? { groupId } : {})
 }
 
 // A 503 from the rocrate export means the graph projection is still
@@ -47,13 +47,16 @@ export async function fetchProfileArtifact(url: string): Promise<string> {
 // of surfacing an error, and give up with CrateNotReadyError after ~20s.
 // `force` skips the cache read and replaces any shared in-flight load, so a
 // caller that just invalidated the document always gets a fresh fetch.
-export async function loadRoCrate(documentId: string, options: { force?: boolean } = {}): Promise<unknown> {
+export async function loadRoCrate(
+  documentId: string,
+  options: { force?: boolean; groupId?: string } = {},
+): Promise<unknown> {
   if (!options.force) {
     if (fullCrates.value[documentId]) return fullCrates.value[documentId]
     const inFlight = crateLoads.get(documentId)
     if (inFlight) return inFlight
   }
-  const load = fetchAndCacheCrate(documentId)
+  const load = fetchAndCacheCrate(documentId, options.groupId)
   crateLoads.set(documentId, load)
   try {
     return await load
@@ -64,7 +67,7 @@ export async function loadRoCrate(documentId: string, options: { force?: boolean
 
 export async function loadProfileCrate(
   documentId: string,
-  options: { force?: boolean } = {},
+  options: { force?: boolean; groupId?: string } = {},
 ): Promise<ParsedProfileControls> {
   if (!options.force) {
     const cached = profileCrateParses.value[documentId]
@@ -90,7 +93,7 @@ export async function loadProfileCrate(
   }
 }
 
-export async function fetchAndCacheCrate(documentId: string): Promise<unknown> {
+export async function fetchAndCacheCrate(documentId: string, groupId?: string): Promise<unknown> {
   const generation = crateGenerations.get(documentId) ?? 0
   const context = refreshContext()
   try {
@@ -107,7 +110,7 @@ export async function fetchAndCacheCrate(documentId: string): Promise<unknown> {
         // embedding text; fetch that content once here so the synchronous
         // consumers (mapProfile, the dataset dialog) keep reading `text`.
         // Crates without external artifacts pass through untouched.
-        const resolved = await resolveProfileArtifacts(response.rocrate, fetchProfileArtifact)
+        const resolved = await resolveProfileArtifacts(response.rocrate, (url) => fetchProfileArtifact(url, groupId))
         assertCurrentSession(context.epoch)
         // Commit only when no invalidation happened while this load was in
         // flight; the caller still gets the value it asked for, but a graph

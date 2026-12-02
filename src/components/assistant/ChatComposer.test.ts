@@ -31,7 +31,7 @@ const page = { kind: 'dataset', title: 'Water quality', details: { 'document id'
 
 const aruna = {
   currentUser: ref<{ name: string; id?: string } | null>(null),
-  profiles: ref<Array<{ id: string; name: string }>>([]),
+  profiles: ref<Array<{ id: string; name: string; documentId?: string; groupId?: string; managed?: boolean; builtIn?: boolean }>>([]),
   myGroups: ref<unknown[]>([]),
   discoverableGroups: ref<unknown[]>([]),
   realmInfo: ref<{ nodes: Array<{ kind: string; present: boolean }> } | null>(null),
@@ -42,6 +42,9 @@ const central = ref<{ daily_limit?: number | null; used_today: number; resets_at
 const centralUnavailable = ref(false)
 const refreshCentral = vi.fn(async () => {})
 const realmAssistant: AssistantProvider = { ...openai, provider_id: 'central', label: 'Realm assistant' }
+
+const activeGroupId = ref('')
+const editorBridge = ref<{ summary: () => Record<string, unknown> } | null>(null)
 
 const vaultState = ref<'absent' | 'locked' | 'unlocked' | 'unsupported'>('absent')
 
@@ -114,14 +117,15 @@ const ChatComposer = compileClientComponent(new URL('./ChatComposer.vue', import
       VueRuntime.computed(() => (totals.value?.distinct_buckets == null ? null : { count: totals.value.distinct_buckets, exact: true })),
   },
   '@/composables/useRealm': { useRealm: () => ({ realmId: ref('r-1'), realmDisplayName: ref('NFDI realm') }) },
-  '@/composables/useGroupSelection': { activeGroupId: ref('') },
+  '@/composables/useGroupSelection': { activeGroupId },
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
   '@/composables/useAssistantProviders': { useAssistantProviders: () => ({ central, centralUnavailable, refreshCentral }) },
   '@/lib/api': { CENTRAL_PROVIDER_ID: 'central' },
   '@/components/nodes/node-display': await import('@/components/nodes/node-display'),
   '@/composables/useAssistantRunForm': { useAssistantRunForm: () => ({ bridge: { value: null } }) },
   '@/composables/useAssistantProfileForm': { useAssistantProfileForm: () => ({ bridge: { value: null } }) },
-  '@/composables/useAssistantEditor': { useAssistantEditor: () => ({ bridge: ref(null) }) },
+  '@/composables/useAssistantEditor': { useAssistantEditor: () => ({ bridge: editorBridge }) },
+  '@/lib/profiles/assignable': await import('@/lib/profiles/assignable'),
   '@/composables/usePageContext': { usePageContext: () => ({ currentPage: () => page }) },
 })
 
@@ -148,6 +152,8 @@ beforeEach(() => {
   refreshCentral.mockClear()
   aruna.currentUser.value = null
   aruna.profiles.value = []
+  activeGroupId.value = ''
+  editorBridge.value = null
   aruna.myGroups.value = []
   aruna.discoverableGroups.value = []
   aruna.realmInfo.value = null
@@ -249,6 +255,39 @@ describe('ChatComposer', () => {
     expect(send.mock.calls[0][0]).toBe('hi')
     expect(send.mock.calls[0][1].page).toBe(page)
     expect(chat.draft.value).toBe('')
+  })
+
+  it('names each profile by slug and document id, and whether the active group may declare it', async () => {
+    activeGroupId.value = 'g-1'
+    aruna.profiles.value = [
+      { id: 'lab', name: 'Lab', documentId: '01HZXK8Q4M2N7P5R3S9T6V1W0Y', groupId: 'g-1', managed: false },
+      { id: 'other', name: 'Other', documentId: '01HZXK8Q4M2N7P5R3S9T6V1W0Z', groupId: 'g-2', managed: false },
+      { id: 'process-run', name: 'Process Run Crate', managed: true, builtIn: true },
+    ]
+    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    await typeValue(control(root, 'Message'), 'hi')
+    await click(control(root, 'Send'))
+
+    expect(send.mock.calls[0][1].profiles).toEqual([
+      { id: 'lab', document_id: '01HZXK8Q4M2N7P5R3S9T6V1W0Y', name: 'Lab', assignable: true },
+      { id: 'other', document_id: '01HZXK8Q4M2N7P5R3S9T6V1W0Z', name: 'Other', assignable: false },
+      { id: 'process-run', name: 'Process Run Crate', assignable: true },
+    ])
+  })
+
+  it('judges profiles against the group of the open draft before the active group', async () => {
+    activeGroupId.value = 'g-1'
+    editorBridge.value = { summary: () => ({ entityCount: 1, partCount: 0, types: [], groupId: 'g-2' }) }
+    aruna.profiles.value = [
+      { id: 'lab', name: 'Lab', documentId: 'doc-lab', groupId: 'g-1', managed: false },
+      { id: 'other', name: 'Other', documentId: 'doc-other', groupId: 'g-2', managed: false },
+    ]
+    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    await typeValue(control(root, 'Message'), 'hi')
+    await click(control(root, 'Send'))
+
+    expect(send.mock.calls[0][1].profiles.map((profile: { assignable: boolean }) => profile.assignable)).toEqual([false, true])
+    expect(send.mock.calls[0][1].draft).toMatchObject({ groupId: 'g-2' })
   })
 
   it('keeps the shared draft while a turn is running', async () => {

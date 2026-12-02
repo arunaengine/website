@@ -26,6 +26,7 @@ import { usePageContext } from '@/composables/usePageContext'
 import { useUserVault } from '@/composables/useUserVault'
 import { useAssistantProviders } from '@/composables/useAssistantProviders'
 import { CENTRAL_PROVIDER_ID } from '@/lib/api'
+import { isAssignableProfile } from '@/lib/profiles/assignable'
 import { nodeOnline } from '@/components/nodes/node-display'
 import { Gauge, SendHorizontal, Settings2 } from '@lucide/vue'
 
@@ -187,13 +188,21 @@ function submit() {
   if (!canSend.value) return
   const text = draft.value
   draft.value = ''
+  const open = bridge.value?.summary() ?? null
+  // A profile is assignable for the open draft's group, else for the active group.
+  const scope = open?.groupId || activeGroupId.value
   void send(text, {
     route: route.fullPath,
     page: currentPage(),
-    draft: bridge.value?.summary() ?? null,
+    draft: open,
     runForm: runFormContext(),
     profileForm: profileFormContext(),
-    profiles: profiles.value.map((profile) => ({ id: profile.id, name: profile.name })),
+    profiles: profiles.value.map((profile) => ({
+      id: profile.id,
+      ...(profile.documentId ? { document_id: profile.documentId } : {}),
+      name: profile.name,
+      assignable: isAssignableProfile(profile, scope),
+    })),
     realm: realmSummary(),
     identity: identity(),
   })
