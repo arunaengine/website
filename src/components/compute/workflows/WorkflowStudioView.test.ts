@@ -230,6 +230,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: () => null }, want: async () => {} }) },
   '@/lib/api/automations': AutomationApi,
   '@/lib/automations/bindings': await import('@/lib/automations/bindings'),
+  '@/lib/workspaces': await import('@/lib/workspaces'),
   '@/lib/automations/flow': Flow,
   '@/lib/automations/plan': Plan,
   '@/lib/automations/refusals': Refusals,
@@ -258,6 +259,7 @@ const tool = (id: string, language: string, ports: { input?: 'file' | 'directory
 })
 
 const text = (root: HostNode) => content(root)
+const problems = (root: HostNode) => ((nodes(root).find((node) => Array.isArray(node.props.diagnostics))?.props.diagnostics ?? []) as Array<{ message: string }>).map((entry) => entry.message)
 const canvasNodes = () => (canvas.props?.nodes ?? []) as Array<{ id: string; data: { language?: string; editable: boolean } }>
 const has = (root: HostNode, label: string) => nodes(root).some((node) => node.tag === 'button' && content(node).trim().startsWith(label))
 
@@ -370,6 +372,30 @@ describe('workflow studio', () => {
     await flush()
     await click(button(dialog()!, 'Done'))
     expect(content(dialog()!)).toContain('Use a whole number.')
+  })
+
+  it('wires a new output from its settings and never saves one left unwired', async () => {
+    const { root } = await mountStudio()
+    palette.emit?.('add', tool('align', 'cwl'))
+    await flush()
+    await click(button(root, 'Add output'))
+    await flush()
+    expect(problems(root)).toContain('Output output is not wired to a step. Wire it or remove it before you save.')
+    expect(text(root)).toContain('Fix the errors in the list below to save.')
+
+    canvas.emit?.('configure', 'output:output')
+    await flush()
+    const dialog = () => nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')
+    const source = nodes(dialog()!).find((node) => node.props['aria-label'] === 'From step output')!
+    expect(source.props.options).toEqual([{ value: '', label: 'Not wired' }, { value: 'align/out', label: 'align / out' }])
+    ;(source.props['onUpdate:modelValue'] as (value: string) => void)('align/out')
+    await flush()
+    await click(button(dialog()!, 'Done'))
+    await flush()
+
+    expect(problems(root).some((message) => message.startsWith('Output output'))).toBe(false)
+    const edges = (canvas.props?.edges ?? []) as Array<{ source: string; target: string }>
+    expect(edges).toContainEqual(expect.objectContaining({ source: 'align', target: 'output:output' }))
   })
 
   it('says why Save version is off while there are changes to save', async () => {
@@ -905,6 +931,58 @@ describe('inputs of a step that runs a saved workflow', () => {
     expect(canvasNodes().map((node) => node.id)).toContain('input:input')
     expect(demoValues()).toEqual({ genome: 'GRCh38', multiqc_title: '{{trigger.input}}' })
     expect(planNow().triggers.map((trigger) => trigger.kind)).toEqual(['manual'])
+  })
+
+  it('blocks a save while a required input of the step is neither set nor asked', async () => {
+    const { root } = await withDemo()
+    const gap = 'demo: the required input input is not set. Set it in the step, or ask when started.'
+    expect(problems(root)).toContain(gap)
+    expect(text(root)).toContain('Fix the errors in the list below to save.')
+
+    await click(button(root, 'demo / input'))
+    await settle()
+    expect(problems(root)).not.toContain(gap)
+  })
+
+  it('draws a wire from a workflow input to the step that asks it', async () => {
+    const { root } = await withDemo()
+    await click(button(root, 'Add input'))
+    const dialog = () => nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')
+    const target = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Connect to step input')!
+    ;(target.props['onUpdate:modelValue'] as (value: string) => void)('/demo/input')
+    await flush()
+    await click(button(dialog()!, 'Done'))
+    await settle()
+
+    const edges = (canvas.props?.edges ?? []) as Array<{ source: string; target: string; targetHandle: string }>
+    expect(edges).toContainEqual(expect.objectContaining({ source: 'input:input', target: 'stage:demo', targetHandle: 'flow-in' }))
+  })
+
+  it('adds the workflow input and its wire as soon as a step input is asked when started', async () => {
+    const { root } = await withDemo()
+    await click(button(root, 'demo / input'))
+    await settle()
+
+    const edges = () => (canvas.props?.edges ?? []) as Array<{ id: string; source: string; target: string }>
+    expect(canvasNodes().map((node) => node.id)).toContain('input:input')
+    expect(edges()).toContainEqual(expect.objectContaining({ id: 'ask:input->demo', source: 'input:input', target: 'stage:demo' }))
+    expect(problems(root).some((message) => message.startsWith('demo:'))).toBe(false)
+
+    // One Undo takes back the asked value and the input it brought.
+    await click(button(root, 'Undo'))
+    await settle()
+    expect(demoValues()).toEqual({ genome: 'GRCh38' })
+    expect(canvasNodes().map((node) => node.id)).not.toContain('input:input')
+    expect(edges().some((edge) => edge.id.startsWith('ask:'))).toBe(false)
+  })
+
+  it('draws the wire at once when the step settings switch an input to Ask when started', async () => {
+    await withDemo()
+    forms.StageDialog!.emit('apply', { ...demo, values_json: JSON.stringify({ genome: 'GRCh38', input: '{{trigger.input}}' }) }, 'demo')
+    await settle()
+
+    const edges = (canvas.props?.edges ?? []) as Array<{ id: string; source: string; target: string }>
+    expect(edges).toContainEqual(expect.objectContaining({ id: 'ask:input->demo', source: 'input:input', target: 'stage:demo' }))
   })
 
   it('offers nothing for a step whose workflow inputs could not be read', async () => {

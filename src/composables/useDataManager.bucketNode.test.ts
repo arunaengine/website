@@ -151,6 +151,8 @@ describe('bucket address without a node', () => {
     for (let round = 0; round < 8; round++) await new Promise((resolve) => setTimeout(resolve, 0))
     expect(searchBuckets).toHaveBeenLastCalledWith('laptop', { limit: 50, groupId: 'g-a' })
 
+    // Here no node holds the bucket any more, so only the stale answer could move the address.
+    searchBuckets.mockImplementation(async () => ({ hits: [], nodes_queried: 2, nodes_failed: 0, failed_nodes: [] }) as never)
     await router.push({ name: 'bucket', params: { bucketId: 'laptop' }, query: { group: 'g-b' } })
     for (let round = 0; round < 8; round++) await new Promise((resolve) => setTimeout(resolve, 0))
     answerA!({ hits: [{ bucket: 'laptop', node_id: 'n-2', group_id: 'g-a' }], nodes_queried: 2, nodes_failed: 0, failed_nodes: [] })

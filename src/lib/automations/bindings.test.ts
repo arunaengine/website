@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askInput, bindingOf, bindingValue, eventKeys, inputsSchema, openInputs, readValues } from './bindings'
+import { askedInputs, askInput, bindingOf, bindingValue, eventKeys, inputsSchema, openInputs, readValues } from './bindings'
 import { buildForm } from '@/lib/workflows/schemaForm'
 
 describe('the bindings of a step input', () => {
@@ -64,5 +64,17 @@ describe('the open inputs of a run step', () => {
     expect(JSON.parse(askInput('{"genome":"GRCh38","input":""}', 'input', 'samples')!)).toEqual({ genome: 'GRCh38', input: '{{trigger.samples}}' })
     expect(JSON.parse(askInput('', 'input', 'sample sheet')!)).toEqual({ input: '{{trigger.sample_sheet}}' })
     expect(askInput('[1]', 'input', 'input')).toBeNull()
+  })
+})
+
+describe('the workflow inputs a run step asks', () => {
+  it('names each input whose key a run step asks when started', () => {
+    const run = (name: string, values: Record<string, unknown>) => ({ name, kind: 'run' as const, workflow_id: 'w', version: 1, values_json: JSON.stringify(values) })
+    const stages = [
+      run('align', { reads: '{{trigger.sample_sheet}}', genome: 'GRCh38', extra: '{{trigger.unknown}}' }),
+      run('call', { bam: '{{stages.align.output.bam}}' }),
+      { name: 'tell', kind: 'notify' as const, audience: 'group_members' as const, message: '{{trigger.sample_sheet}}' },
+    ]
+    expect(askedInputs(stages, ['sample sheet', 'other'])).toEqual([{ input: 'sample sheet', stage: 'align' }])
   })
 })

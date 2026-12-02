@@ -65,7 +65,7 @@ import {
 } from '@/lib/quickDependencies'
 import { bucketNameProblem, objectKeyProblem } from '@/lib/bucketName'
 import { nodesByBucket } from '@/composables/useBucketCount'
-import { isHiddenBucket } from '@/lib/workspaces'
+import { isHiddenBucket, pickDefaultBucket } from '@/lib/workspaces'
 import { quoteCommand, tokenizeCommand } from '@/lib/shellwords'
 import { errorMessage, gbToGib, gibToGb } from '@/lib/utils'
 import { isSecretName, type SavedRun } from '@/lib/savedRuns'
@@ -740,7 +740,19 @@ function createStore(deps: CustomRunDeps) {
     if (choice.groupId !== groupId.value) return
     bucketNodes.value = new Map(bucketNodes.value).set(choice.bucket, deps.isLocalNode(choice.nodeId) ? null : choice.nodeId)
   }
-  watch(groupId, () => void loadBuckets())
+  // A switch to another group keeps no bucket of the group before it: the results bucket is
+  // picked again, and each capture into an old bucket moves to it, or has no bucket when none fits.
+  watch(groupId, async (group, before) => {
+    const previous = new Set(buckets.value)
+    await loadBuckets()
+    if (!before || group !== groupId.value) return
+    const stale = (bucket: string) => Boolean(bucket) && !buckets.value.includes(bucket) && (bucketsLoaded.value || previous.has(bucket))
+    if (stale(stagingBucket.value.trim())) {
+      stagingBucket.value = ''
+      pickResultsBucket()
+    }
+    for (const row of outputRows.value) if (stale(row.bucket.trim())) row.bucket = stagingBucket.value.trim()
+  })
   // Results never default to a distributed bucket or a database, which hold shared reference data.
   const sharedBuckets = ref(new Set<string>())
   function pickResultsBucket() {
@@ -748,7 +760,7 @@ function createStore(deps: CustomRunDeps) {
     if (stagingBucket.value) return
     if (databases && databases.state.value !== 'ready' && databases.state.value !== 'failed') return
     const shared = new Set([...sharedBuckets.value, ...(databases?.rows.value.map((row) => row.bucket) ?? [])])
-    stagingBucket.value = buckets.value.find((name) => !shared.has(name)) ?? ''
+    stagingBucket.value = pickDefaultBucket(buckets.value.filter((name) => !shared.has(name)))
   }
   deps.databases?.ensure()
   watch(() => deps.databases?.state.value, pickResultsBucket)
@@ -1107,7 +1119,7 @@ function createStore(deps: CustomRunDeps) {
     // A path below /work/in the command reads must be an input; an asked input is named above.
     for (const check of missingInputs.value) {
       if (openInputs.value.some((path) => check.path.replace(/\/$/, '') === path.replace(/\/$/, '') || check.path.startsWith(`${path.replace(/\/$/, '')}/`))) continue
-      list.push({ section: 'section-data', field: 'run-tree', text: `Add an input for ${check.path}` })
+      list.push({ section: 'section-data', field: 'run-add-input', text: `Add an input for ${check.path}` })
     }
     for (const name of openSecrets.value) {
       list.push({ section: 'section-saved', field: 'saved-secrets', text: `Enter the value of ${name}` })

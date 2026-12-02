@@ -27,6 +27,7 @@ import {
   lockedLive,
   lockedState,
   objectBrowser,
+  ownerSearch,
   resetS3Access,
   s3Access,
 } from '@/test/dataManager'
@@ -335,6 +336,32 @@ describe('a table bucket in the object browser', () => {
     // A name filter that finds nothing keeps the list, so the search can be changed.
     const filtered = await render({ bucketKind: ref('table'), prefix: ref(''), nameFilter: ref('x'), folders: catalog, visibleFolders: catalog, objects: ref([]), visibleObjects: ref([]) })
     expect(card(filtered)).toBe(true)
+  })
+})
+
+describe('object browser owning group', () => {
+  it('links the group that owns the bucket, not the group of the session', async () => {
+    ownerSearch.mockResolvedValueOnce({
+      hits: [
+        { bucket: 'reef', node_id: 'n2', group_id: 'g-owner', group_name: 'Coral owners' },
+        { bucket: 'reef', node_id: 'n3', group_id: 'g-other', group_name: 'Elsewhere' },
+      ],
+      nodes_failed: 0,
+      failed_nodes: [],
+    })
+    const root = await render({ activeGroupId: ref('g1'), remoteNodeId: ref('n2') })
+    await flush()
+    const link = element(root, (node) => node.tag === 'a' && content(node) === 'Coral owners')
+    expect(link.props.to).toEqual({ name: 'group', params: { id: 'g-owner' } })
+    expect(content(root)).not.toContain('Reef lab')
+    expect(content(root)).not.toContain('Elsewhere')
+  })
+
+  it('names no group while the owner is not known', async () => {
+    ownerSearch.mockRejectedValueOnce(new Error('search failed'))
+    const root = await render({ activeGroupId: ref('g1'), remoteNodeId: ref('n2') })
+    await flush()
+    expect(nodes(root).some((node) => node.tag === 'a' && node.props.to && (node.props.to as { name?: string }).name === 'group')).toBe(false)
   })
 })
 

@@ -1,6 +1,6 @@
 // Where each input of a step gets its value, read from and written to the step's `values_json`: asked
 // when a person starts it, a fixed value, a key of the trigger event, or an output of an earlier step.
-import type { AutomationTrigger } from '@/lib/api/automations'
+import type { AutomationStage, AutomationTrigger } from '@/lib/api/automations'
 import type { ModelInput } from '@/lib/workflows/composedModel'
 import { buildForm, isOutputPathField, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import { EVENT_KEYS } from './starting'
@@ -79,6 +79,27 @@ export function openInputs(schema: Schema, valuesJson: string): FormField[] {
   const empty = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)
   const open = buildForm(schema).children.filter((field) => field.kind !== 'object' && !isOutputPathField(field) && (!field.hidden || field.required) && empty(values[field.name]))
   return [...open.filter((field) => field.required), ...open.filter((field) => !field.required)]
+}
+
+/** The trigger keys each run step's values name, once per step. */
+export function askedKeys(stages: readonly AutomationStage[]): Array<{ key: string; stage: string }> {
+  return stages.flatMap((stage) => {
+    if (stage.kind !== 'run') return []
+    const keys = Object.values(readValues(stage.values_json ?? '{}') ?? {}).flatMap((value) => {
+      const key = typeof value === 'string' ? /^\{\{trigger\.(\w+)\}\}$/.exec(value)?.[1] : undefined
+      return key ? [key] : []
+    })
+    return [...new Set(keys)].map((key) => ({ key, stage: stage.name }))
+  })
+}
+
+/** Which run steps ask a workflow input when started: the input's name as the trigger key of a value. */
+export function askedInputs(stages: readonly AutomationStage[], inputs: readonly string[]): Array<{ input: string; stage: string }> {
+  const keys = new Map(inputs.map((name) => [name.replace(/\W/g, '_'), name]))
+  return askedKeys(stages).flatMap(({ key, stage }) => {
+    const input = keys.get(key)
+    return input ? [{ input, stage }] : []
+  })
 }
 
 /** `values_json` with one input asked when started under a trigger key; the other values stay. */

@@ -13,6 +13,7 @@ import * as ObjectListing from '@/lib/objectListing'
 import * as FormatCount from '@/lib/formatCount'
 import * as Utils from '@/lib/utils'
 import * as Workspaces from '@/lib/workspaces'
+import { lookupBuckets } from '@/composables/useBucketCount'
 import { compileClientComponent, moduleDefault } from '@/test/clientRender'
 
 export const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
@@ -217,6 +218,9 @@ const BucketSearchStub = defineComponent({
   },
 })
 
+/** The realm's bucket search the browser asks for the open bucket's owning group. */
+export const ownerSearch = vi.fn(async (..._args: unknown[]): Promise<object> => ({ hits: [], nodes_failed: 0, failed_nodes: [] }))
+
 export function objectBrowser(): Component {
   compiled ??= compileClientComponent(
     new URL('../components/data/manager/ObjectBrowser.vue', import.meta.url),
@@ -275,7 +279,8 @@ export function objectBrowser(): Component {
       '@/components/mounts/RetainedNotice.vue': moduleDefault(Slotted('span')),
       '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
       '@/lib/desktop': { isDesktop: () => desktopMode.on, realmWebsite: () => desktopMode.website },
-      '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false) }) },
+      '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin: ref(false), myGroups: ref([{ id: 'g1', name: 'Reef lab' }]), searchBuckets: ownerSearch }) },
+      '@/composables/useBucketCount': { lookupBuckets },
       '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => groupWrites.on, writable: computed(() => (groupWrites.on ? [{ group_id: 'g-1' }] : [])) }) },
       '@/composables/useBrokenFiles': {
         useBrokenFiles: () => ({ reasonOf: (key: string) => brokenFiles.reasons[key] ?? null }),

@@ -2,7 +2,7 @@
 // The summary beside the form: what the run still needs or what it will do, the request
 // behind it, and Run; on narrow screens Run sits in a bar at the bottom. Run is always
 // enabled; with problems it jumps to the first one instead of starting anything.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import { injectCustomRun, outputFolder } from '@/composables/useCustomRun'
 import { atOrBelow } from '@/lib/tes'
@@ -52,6 +52,14 @@ const resultFolders = computed(() => [...new Set(outputRows.value.filter((row) =
 const unassigned = computed(() => unassignedPaths.value.filter((check) => check.kind !== 'missing-input').length)
 // A warning, not a problem: the run may start and simply store nothing.
 const noOutputs = computed(() => outputRows.value.length === 0)
+// A Run pressed while something is missing starts nothing; the footer says so until it is fixed.
+const refused = ref(false)
+watch(() => problems.value.length, (count) => { if (!count) refused.value = false })
+function press() {
+  refused.value = problems.value.length > 0
+  emit('run')
+}
+const refusal = computed(() => `Not started: ${problems.value.length} still needed.`)
 </script>
 
 <template>
@@ -86,10 +94,14 @@ const noOutputs = computed(() => outputRows.value.length === 0)
     </p>
     <div class="mt-4 flex flex-col gap-2">
       <p v-if="props.error" role="alert" class="break-words text-xs text-destructive">{{ props.error }}</p>
+      <p v-else-if="refused && problems.length" role="alert" class="text-xs text-destructive">
+        {{ refusal }}
+        <button type="button" class="underline" @click="emit('jump', problems[0]!.section, problems[0]!.field)">{{ problems[0]!.text }}</button>
+      </p>
       <label v-if="inputs.length" class="flex items-center gap-2 text-xs text-foreground">
         <input v-model="rememberInputs" type="checkbox" />Remember the inputs as default
       </label>
-      <Button data-tutorial="run-submit" class="max-lg:hidden" :disabled="props.running" @click="emit('run')">
+      <Button data-tutorial="run-submit" class="max-lg:hidden" :disabled="props.running" @click="press">
         <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
       </Button>
       <div class="grid grid-cols-2 gap-2">
@@ -106,8 +118,16 @@ const noOutputs = computed(() => outputRows.value.length === 0)
   <!-- Narrow screens: Run stays in reach above the mobile navigation. -->
   <div class="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-3 border-t border-border/80 bg-background/90 py-3 pl-4 pr-20 backdrop-blur-xl md:bottom-0 lg:hidden">
     <span v-if="props.error" role="alert" class="line-clamp-2 flex-1 text-xs text-destructive" :title="props.error">{{ props.error }}</span>
-    <span v-else class="flex-1 text-sm text-muted-foreground">{{ problems.length ? `${problems.length} still needed` : 'Ready to run' }}</span>
-    <Button class="min-w-28" :disabled="props.running" @click="emit('run')">
+    <button
+      v-else-if="problems.length"
+      type="button"
+      :class="['flex-1 text-left text-sm underline', refused ? 'text-destructive' : 'text-muted-foreground']"
+      @click="emit('jump', problems[0]!.section, problems[0]!.field)"
+    >
+      {{ refused ? refusal : `${problems.length} still needed` }}
+    </button>
+    <span v-else class="flex-1 text-sm text-muted-foreground">Ready to run</span>
+    <Button class="min-w-28" :disabled="props.running" @click="press">
       <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
     </Button>
   </div>

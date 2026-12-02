@@ -63,6 +63,13 @@ describe('run input editor', () => {
     mounted.app.unmount()
   })
 
+  it('gives its Add input button the id a missing input jumps to', async () => {
+    const mounted = await mount()
+
+    expect(button(mounted.root, 'Add input').props.id).toBe('run-add-input')
+    mounted.app.unmount()
+  })
+
   it('removes every file of a folded row at once and keeps the single file', async () => {
     const mounted = await mount()
 

@@ -127,12 +127,11 @@ function jumpTo(section: string, field: string) {
   const page = globalThis.document
   page?.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   void nextTick(() => {
+    // A field the open view does not show (the list view of the data has no tree) falls back
+    // to the first control of its section, so focus never stays on Run.
+    const controls = 'input, select, textarea, button, [tabindex]'
     const target = page?.getElementById(field)
-    if (!target) return
-    const focusable =
-      target.matches('input, select, textarea, button, [tabindex]')
-        ? target
-        : target.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]')
+    const focusable = target?.matches(controls) ? target : target?.querySelector<HTMLElement>(controls) ?? page?.getElementById(section)?.querySelector<HTMLElement>(controls)
     focusable?.focus()
   })
 }

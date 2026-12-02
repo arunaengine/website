@@ -749,7 +749,7 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                       class="text-muted-foreground hover:text-destructive"
                       :disabled-reason="deleteRefusal(entry.bucket, entry.nodeId)"
                       side="right"
-                      @click="requestDelete({ kind: 'bucket', bucket: entry.bucket, nodeId: entry.nodeId })"
+                      @click="requestDelete({ kind: 'bucket', bucket: entry.bucket, nodeId: entry.nodeId, groupId: selectedGroupId })"
                     >
                       <Trash2 class="h-3 w-3" />
                     </IconButton>

@@ -15,6 +15,15 @@ const views = ref([
   { id: 'n2', name: 'Marburg storage', off: ['vault'] as string[] | null },
 ])
 
+type Guard = (to: { name?: string; query: Record<string, string>; fullPath: string }) => boolean
+const guards: { leave?: Guard; update?: Guard } = {}
+const push = vi.fn()
+const ConfirmStub = defineComponent({
+  props: { open: Boolean, confirmLabel: String },
+  emits: ['confirm'],
+  setup: (props, { emit }) => () => (props.open ? h('button', { onClick: () => emit('confirm') }, props.confirmLabel) : null),
+})
+
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, { onClick: attrs.onClick, class: attrs.class }, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
@@ -46,10 +55,15 @@ beforeAll(async () => {
   const stub = (tag = 'div') => moduleDefault(Slotted(tag))
   FeatureDefaults = compileClientComponent(new URL('./FeatureDefaults.vue', import.meta.url), {
     vue: VueRuntime,
-    'vue-router': { RouterLink: Slotted('a') },
+    'vue-router': {
+      RouterLink: Slotted('a'),
+      onBeforeRouteLeave: (guard: Guard) => (guards.leave = guard),
+      onBeforeRouteUpdate: (guard: Guard) => (guards.update = guard),
+      useRouter: () => ({ push }),
+    },
     '@lucide/vue': new Proxy({}, { get: () => Empty }),
     '@/components/ui/Button.vue': stub('button'),
-    '@/components/ui/ConfirmDialog.vue': moduleDefault(Empty),
+    '@/components/ui/ConfirmDialog.vue': moduleDefault(ConfirmStub),
     '@/components/ui/Dialog.vue': moduleDefault(Empty),
     '@/components/ui/DialogContent.vue': stub(),
     '@/components/ui/DialogDescription.vue': stub(),
@@ -112,6 +126,23 @@ describe('realm feature switches', () => {
     expect(content(root)).toContain('Changes with Workflows')
     const held = element(root, (node) => node.tag === 'button' && content(node) === 'Automatic workflow starts on for the realm:true')
     expect(String(held.props.class)).toContain('opacity-50')
+  })
+
+  it('asks before leaving with unsaved changes and discards them on Discard and leave', async () => {
+    getFeaturePolicy.mockResolvedValue({ features: { runs: { mode: 'scoped', default: true, groups: {} } } })
+    push.mockReset()
+    const root = await mounted()
+    expect(guards.leave?.({ name: 'datasets', query: {}, fullPath: '/app/datasets' })).toBe(true)
+    await click(button(root, 'Runs on for the realm:true'))
+    expect(content(root)).toContain('Not saved')
+    // The group's Features tab shows the same draft, so going there keeps it without asking.
+    expect(guards.leave?.({ name: 'group', query: { tab: 'features' }, fullPath: '/app/groups/G1?tab=features' })).toBe(true)
+    expect(guards.update?.({ name: 'admin', query: { tab: 'realm' }, fullPath: '/app/admin' })).toBe(false)
+    await flush()
+    expect(content(root)).toContain('Discard and leave')
+    await click(button(root, 'Discard and leave'))
+    expect(push).toHaveBeenCalledWith('/app/admin')
+    expect(content(root)).not.toContain('Not saved')
   })
 
   it('names the group that differs and applies a feature to all groups again', async () => {

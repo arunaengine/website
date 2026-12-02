@@ -12,6 +12,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import { Bell, Check, Eye, ListChecks } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useNotifications } from '@/composables/useNotifications'
 import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -47,10 +48,12 @@ const { shown } = usePortalFeatures()
 
 const open = ref(false)
 
+const realmNodes = useRealmNodes()
 const ctx: NotificationDisplayContext = {
   groupName: (id) =>
     myGroups.value.find((g) => g.id === id)?.name ??
     discoverableGroups.value.find((g) => g.id === id)?.name,
+  nodeName: (id) => realmNodes.nodeById(id)?.label,
 }
 
 const rows = computed(() => items.value.map((n) => ({ n, display: describeNotification(n, ctx) })))

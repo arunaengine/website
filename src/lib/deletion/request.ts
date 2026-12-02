@@ -14,6 +14,8 @@ export interface DeleteRequest {
   bucket: string
   /** Node holding the bucket; null is the connected node. */
   nodeId: string | null
+  /** Group owning the bucket; the active group when left out. */
+  groupId?: string | null
   /** Object key, folder prefix with its trailing slash, or the version's key. */
   key?: string
   versionId?: string

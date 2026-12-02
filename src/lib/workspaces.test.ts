@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isFolderBucket, isHiddenBucket } from './workspaces'
+import { isFolderBucket, isHiddenBucket, pickDefaultBucket } from './workspaces'
 
 describe('isFolderBucket', () => {
   it('matches the internal folder bucket name', () => {
@@ -28,5 +28,16 @@ describe('isHiddenBucket', () => {
     expect(isHiddenBucket('ws-abc')).toBe(true)
     expect(isHiddenBucket('folder-01m5rs8b3hngjtjva82x7vv8ng')).toBe(true)
     expect(isHiddenBucket('test')).toBe(false)
+  })
+})
+
+describe('pickDefaultBucket', () => {
+  it('skips the internal applets and datasets buckets', () => {
+    expect(pickDefaultBucket(['applets-g1', 'datasets-g1', 'results'])).toBe('results')
+  })
+
+  it('falls back to an internal bucket only when nothing else exists', () => {
+    expect(pickDefaultBucket(['datasets-g1', 'applets-g1'])).toBe('datasets-g1')
+    expect(pickDefaultBucket([])).toBe('')
   })
 })

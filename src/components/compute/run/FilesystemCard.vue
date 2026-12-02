@@ -97,7 +97,7 @@ const checkLabel = computed(() => {
           What the run sees at run time. Use a folder's + menu to add things there.
           <DocsLink topic="compute-run" label="Docs" />
         </p>
-        <Button data-tutorial="run-add-input" variant="outline" size="sm" @click="openInputDialog()">
+        <Button id="run-add-input" data-tutorial="run-add-input" variant="outline" size="sm" @click="openInputDialog()">
           <ListPlus class="size-3.5" /> Add input
         </Button>
         <Button id="run-add-output" variant="outline" size="sm" @click="addOutputFile">

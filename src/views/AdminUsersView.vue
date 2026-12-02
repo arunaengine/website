@@ -342,13 +342,15 @@ const sharedGroups = computed(() => {
       <section aria-labelledby="realm-users-heading">
         <SectionHeading id="realm-users-heading" title="Users" :icon="Users" info="Every user registered in this realm.">
           <template #actions>
-            <label for="user-directory-search" class="sr-only">Search users by name or email</label>
+            <label for="user-directory-search" class="sr-only">Search users by name, user ID, email or attribute</label>
+            <span v-if="query.trim().length === 1" id="user-search-hint" role="status" class="whitespace-nowrap text-xs text-muted-foreground">Type at least 2 characters</span>
             <Input
               id="user-directory-search"
               v-model="query"
               type="datasets"
               class="h-8 w-full sm:w-72"
-              placeholder="Find by name or email"
+              placeholder="Find by name, ID, email or attribute"
+              :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
           </template>
         </SectionHeading>
@@ -365,7 +367,7 @@ const sharedGroups = computed(() => {
         <EmptyState
           v-else-if="!visibleRows.length && searching"
           title="No matching users"
-          :description="`No user name or email contains “${query.trim()}”.`"
+          :description="`No user name, user ID, email or attribute matches “${query.trim()}”.`"
         >
           <template #icon><UserSearch class="h-8 w-8" /></template>
         </EmptyState>

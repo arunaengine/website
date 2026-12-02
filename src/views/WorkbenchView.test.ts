@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 const tab = (name: string) => ({ default: defineComponent(() => () => h('section', { 'data-tab': name })) })
 const inProgress = ref<number | null>(null)
+const setActiveGroup = vi.fn()
 let WorkbenchView: Component
 
 beforeAll(async () => {
@@ -17,7 +18,7 @@ beforeAll(async () => {
   vi.doMock('@/components/workbench/MonitorTab.vue', () => tab('monitor'))
   vi.doMock('@/components/workbench/monitor', () => ({ useInProgress: () => inProgress }))
   vi.doMock('@/composables/useAruna', () => ({ useAruna: () => ({ myGroups: ref([{ id: 'plant', name: 'Plant genomics' }]) }) }))
-  vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('plant') }))
+  vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('plant'), setActiveGroup }))
   WorkbenchView = (await import('./WorkbenchView.vue')).default
 })
 
@@ -57,5 +58,14 @@ describe('the Workbench page', () => {
       inProgress.value = value
       expect(await render('/app/workbench')).not.toContain('in progress')
     }
+  })
+
+  it('takes the group the address names, next to its tab', async () => {
+    setActiveGroup.mockClear()
+    expect(shown(await render('/app/workbench?tab=monitor&group=plant'))).toEqual(['monitor'])
+    expect(setActiveGroup).toHaveBeenCalledWith('plant')
+    setActiveGroup.mockClear()
+    await render('/app/workbench?group=unknown')
+    expect(setActiveGroup).not.toHaveBeenCalled()
   })
 })

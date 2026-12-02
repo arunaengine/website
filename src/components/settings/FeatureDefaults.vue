@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Admin, Features: the realm feature policy (GET and PUT /system/realm/features). Each row says
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
-import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { ChevronRight, Ellipsis, Globe, Pencil, RefreshCw, Save, Server, SlidersHorizontal, Trash2, UserRound, Users } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -43,7 +43,36 @@ const discarding = ref(false)
 
 onMounted(() => {
   if (!draft.value) void policy.load()
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', warnUnload)
 })
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') window.removeEventListener('beforeunload', warnUnload)
+})
+
+// Leaving the tab or the page with unsaved changes asks first. A group's Features tab
+// shows the same draft, so going there keeps it without asking.
+const router = useRouter()
+const leaveTarget = ref<string | null>(null)
+function askBeforeLeaving(to: RouteLocationNormalized) {
+  if (props.readOnly || !changed.value.length) return true
+  if (to.name === 'admin' && to.query.tab === 'portal-features') return true
+  if (to.name === 'group' && to.query.tab === 'features') return true
+  leaveTarget.value = to.fullPath
+  return false
+}
+onBeforeRouteLeave(askBeforeLeaving)
+onBeforeRouteUpdate(askBeforeLeaving)
+function warnUnload(event: BeforeUnloadEvent) {
+  if (props.readOnly || !changed.value.length) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+function discardAndLeave() {
+  const target = leaveTarget.value
+  policy.discard()
+  leaveTarget.value = null
+  if (target) void router.push(target)
+}
 
 const LAYERS = [
   { icon: Globe, label: 'Realm' },
@@ -280,6 +309,15 @@ function confirmDiscard() {
       confirm-label="Discard"
       @update:open="(open: boolean) => (discarding = open)"
       @confirm="confirmDiscard"
+    />
+
+    <ConfirmDialog
+      :open="leaveTarget !== null"
+      title="Leave without saving"
+      description="The feature changes are not saved. Leaving discards them, also those made on a group's Features tab."
+      confirm-label="Discard and leave"
+      @update:open="(open: boolean) => !open && (leaveTarget = null)"
+      @confirm="discardAndLeave"
     />
   </section>
 </template>

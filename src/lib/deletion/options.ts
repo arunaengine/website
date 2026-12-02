@@ -28,6 +28,8 @@ export interface DeletionPermissions {
   canWrite: boolean
   /** From the deletion preflight; null until it has answered. */
   canPurge: boolean | null
+  /** Why the preflight could not be read; set only once it failed. */
+  purgeError?: string | null
 }
 
 export interface DeletionTarget {
@@ -96,6 +98,7 @@ function writeBlocked(target: DeletionTarget): string | null {
 function purgeBlocked(target: DeletionTarget): string | null {
   if (target.remote) return REMOTE_REASON
   if (!target.permissions.canWrite) return writeReason(target.kind)
+  if (target.permissions.canPurge === null && target.permissions.purgeError) return `Deleting permanently is not available now. ${target.permissions.purgeError}`
   if (target.permissions.canPurge === null) return PURGE_PENDING_REASON
   if (!target.permissions.canPurge) return PURGE_DENIED_REASON
   return null

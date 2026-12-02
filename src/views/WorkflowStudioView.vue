@@ -41,7 +41,7 @@ import ToolPalette from '@/components/compute/workflows/ToolPalette.vue'
 import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { useStartNames } from '@/components/compute/starts/names'
-import { flowGraph, flowHeights, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
+import { FLOW_IN, flowGraph, flowHeights, handleOut, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -57,8 +57,9 @@ import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
 import { flowIds, flowWires, stageId, toolEnds } from '@/lib/automations/flow'
-import { askInput, openInputs } from '@/lib/automations/bindings'
-import { NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan } from '@/lib/automations/plan'
+import { askedInputs, askedKeys, askInput, eventKeys, openInputs } from '@/lib/automations/bindings'
+import { pickDefaultBucket } from '@/lib/workspaces'
+import { NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan, type Problem } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
 import { STUDIO_PAGE } from '@/lib/assistant/prompt'
 import type { Access, Features } from '@/lib/automations/rights'
@@ -68,7 +69,7 @@ import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { formatDateTime } from '@/lib/utils'
 import { getWorkflowSchema, WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
-import { exposePort, inputId, isOutputNode, unwiredPorts, type End } from '@/lib/workflows/composedModel'
+import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPorts, type End } from '@/lib/workflows/composedModel'
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
@@ -209,7 +210,17 @@ const graph = computed(() => {
     warn: (stage) => (stage.kind === 'run' && choices.workflowState.value === 'ready' && !choices.workflows.value.some((entry) => entry.workflow_id === stage.workflow_id)
       ? 'The workflow this step runs is not in this group any more. Choose another workflow.' : null),
   })
-  return { nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges] }
+  // A workflow input a run step asks when started draws as a wire into that step.
+  const asked = askedInputs(studio.plan.value.stages, studio.model.value.inputs.map((input) => input.name)).map(({ input, stage }): CanvasEdge => ({
+    id: `ask:${input}->${stage}`,
+    source: inputId(input),
+    target: stageId(stage),
+    sourceHandle: handleOut(input),
+    targetHandle: FLOW_IN,
+    class: 'wf-edge is-start',
+    data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true },
+  }))
+  return { nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges, ...asked] }
 })
 const focus = ref<string | null>(null)
 
@@ -277,7 +288,7 @@ const prompts = computed(() => {
   const ownRun = { name: own.name, needs: [], when: own.when, kind: 'run' as const, workflow_id: '', version: 0, values_json: own.values_json }
   return startFields({ triggers: plan.value.triggers, stages: [...(studio.hasTools.value ? [ownRun] : []), ...plan.value.stages] })
 })
-const firstBucket = computed(() => choices.bucketNames.value[0] ?? '')
+const firstBucket = computed(() => pickDefaultBucket(choices.bucketNames.value))
 // A saved bucket past the first page is looked up by name, so its folder's path names its node.
 const planBuckets = computed(() => [...new Set([
   plan.value.own.output_bucket,
@@ -295,7 +306,13 @@ function change(edit: (next: Plan) => void, moved?: { from: string; to: string }
   const next = JSON.parse(JSON.stringify(plan.value)) as Plan
   edit(next)
   if (!next.own.output_bucket && firstBucket.value) next.own.output_bucket = firstBucket.value
-  studio.applyPlan(next, moved)
+  // A step input newly asked when started gets its workflow input at once, so its wire shows.
+  const before = new Set(askedKeys(plan.value.stages).map(({ key }) => key))
+  const events = eventKeys(next.triggers)
+  const named = new Set(studio.model.value.inputs.map((input) => input.name.replace(/\W/g, '_')))
+  const added = studio.editable.value ? [...new Set(askedKeys(next.stages).map(({ key }) => key))].filter((key) => !before.has(key) && !events.includes(key) && !named.has(key)) : []
+  if (added.length) studio.applyDraft(added.reduce((model, key) => addModelInput(model, key), studio.model.value), next, moved)
+  else studio.applyPlan(next, moved)
 }
 
 function configure(id: string) {
@@ -487,6 +504,14 @@ const stageInputs = computed(() => (outerEditable.value ? runStages.value : []).
   const schema = stageSchemas.value.get(schemaKey(stage))
   return schema ? openInputs(schema, stage.values_json ?? '{}').map((field) => ({ stage: stage.name, name: field.name })) : []
 }))
+// A required input that a run step neither sets nor asks when started fails each start, so it blocks a save.
+const stageGaps = computed<Problem[]>(() => (outerEditable.value ? runStages.value : []).flatMap((stage) => {
+  const schema = stageSchemas.value.get(schemaKey(stage))
+  const missing = schema ? openInputs(schema, stage.values_json ?? '{}').filter((field) => field.required && field.default === undefined) : []
+  return missing.length
+    ? [{ severity: 'error' as const, message: `${stage.name}: the required input${missing.length === 1 ? '' : 's'} ${missing.map((field) => field.name).join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set. Set ${missing.length === 1 ? 'it' : 'them'} in the step, or ask when started.` }]
+    : []
+}))
 /** Asks a step's input when started, under a trigger key; a Manual trigger is added when none exists. */
 function askStageInput(stage: string, input: string, key?: string) {
   const taken = [...prompts.value.map((prompt) => prompt.key), ...studio.model.value.inputs.map((entry) => entry.name)]
@@ -551,9 +576,9 @@ function jumpTo(entry: StudioDiagnostic) {
 
 const saveNote = ref<string | null>(null)
 const nameOpen = ref(false)
-const planChecks = computed(() => (showOuter.value ? planProblems(plan.value, studio.hasTools.value) : []))
+const planChecks = computed(() => (showOuter.value ? [...planProblems(plan.value, studio.hasTools.value), ...stageGaps.value] : []))
 const featureOff = computed(() => automationsFeature.value === 'off')
-const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error'))
+const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error') || studio.unwiredOutputs.value.length > 0)
 // Why Save version is off while there are changes to save; a failed save itself never turns it off.
 const saveBlock = computed(() => {
   if (!canWrite.value || removed.value || studio.saving.value || !studio.dirty.value) return null

@@ -51,7 +51,7 @@ async function onCompleted(result: DeletionResult) {
         class="ml-auto text-destructive hover:text-destructive"
         :disabled="Boolean(refusal)"
         :title="refusal ?? undefined"
-        @click="request = { kind: 'bucket', bucket, nodeId, option: 'delete-permanently' }"
+        @click="request = { kind: 'bucket', bucket, nodeId, groupId, option: 'delete-permanently' }"
       >
         Delete permanently…
       </Button>

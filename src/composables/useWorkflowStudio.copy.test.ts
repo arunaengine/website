@@ -185,3 +185,25 @@ describe('the place of a new card', () => {
     expect(Math.abs(first.x - second.x) >= NODE_WIDTH || Math.abs(first.y - second.y) >= 120).toBe(true)
   })
 })
+
+describe('an output without a step', () => {
+  beforeEach(() => {
+    for (const call of Object.values(api)) call.mockReset()
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+  })
+
+  it('is never dropped by a save: the save is refused and sends nothing', async () => {
+    const scope = effectScope()
+    const studio = scope.run(() => useWorkflowStudio({ workflowId: () => null, groupId: ref('plant'), node: () => null }))!
+    await flush()
+    studio.addOutput('report')
+    await flush()
+    expect(studio.diagnostics.value.map((entry) => entry.message)).toContain('Output report has no step to publish. Add a step and wire it, or remove the output.')
+
+    expect(await studio.save()).toBeNull()
+    expect(studio.saveError.value).toBe('Wire or remove report before you save.')
+    expect(api.createWorkflow).not.toHaveBeenCalled()
+    expect(api.createAutomation).not.toHaveBeenCalled()
+    scope.stop()
+  })
+})

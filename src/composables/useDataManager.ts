@@ -39,6 +39,7 @@ import { deletedOnPage, lastListedKey, shownDeleted, shownEntries, type ListingS
 import { assessQuota, quotaCountedBytes, type QuotaAssessment } from '@/lib/quota'
 import { isFolderBucket, isHiddenBucket, isWorkspaceBucket } from '@/lib/workspaces'
 import { forgetBucket, useAllBuckets } from './useAllBuckets'
+import { distinctHolders, lookupBuckets } from './useBucketCount'
 import type { BucketSearchHit, SourceConnectorSummary, SyncRelationship, UsageResponse } from '@/lib/api'
 import { referenceSourceLabel, referenceSourceName, type ReferenceSourceGroup } from '@/lib/references'
 import { bindSource, type BindSource } from '@/lib/bindSource'
@@ -841,6 +842,8 @@ export function useDataManager() {
         } else {
           listError.value = s3ErrorMessage(err)
           listAuthError.value = isS3AuthError(err)
+          // A session of a group that does not own the bucket is refused; the owner's group opens.
+          if (listAuthError.value) void findBucketOwner(targetBucket, requestId)
           if (isS3BucketMissingError(err)) {
             shortcuts.remove(targetBucket, targetNode)
             forgetBucket(targetBucket)
@@ -878,6 +881,7 @@ export function useDataManager() {
     const holder = hits.some((hit) => realmNodes.isLocalNode(hit.node_id)) ? null : hits[0]
     // Only a full search without another holder means the bucket is gone; else it stays unknown.
     if (!holder) {
+      if ((await findBucketOwner(name, listing)) || !current()) return
       if (complete) bucketMissing.value = true
       else listError.value = 'Not every node answered, so the node with this bucket is unknown. Try again.'
       return
@@ -887,6 +891,33 @@ export function useDataManager() {
       const query = { ...route.query, node: holder.node_id, ...(groupId ? {} : { group: holder.group_id }) }
       return router.replace({ name: 'bucket', params: { bucketId: name }, query })
     })
+  }
+
+  /**
+   * The address may carry a group that does not own the bucket. A bucket of another group the
+   * user is a member of opens in that group, on its node. Answers whether it moved there.
+   */
+  async function findBucketOwner(name: string, listing: number): Promise<boolean> {
+    const groupId = selectedGroupId.value
+    const node = routeString(route.query.node)
+    const epoch = sessionEpoch.value
+    const current = () =>
+      epoch === sessionEpoch.value && listing === listRequestId && name === bucket.value
+      && groupId === selectedGroupId.value && node === routeString(route.query.node)
+    const lookup = await lookupBuckets(searchBuckets, name).catch(() => null)
+    if (!lookup || !current()) return false
+    const member = new Set(myGroups.value.map((group) => group.id))
+    const owners = distinctHolders(lookup.hits, realmNodes.isLocalNode)
+      .filter((hit) => hit.group_id !== groupId && member.has(hit.group_id) && (!node || hit.node_id === node))
+    if (owners.length !== 1) return false
+    const owner = owners[0]!
+    await navigate(() => {
+      if (!current()) return
+      const { node: _node, ...rest } = route.query
+      const query = realmNodes.isLocalNode(owner.node_id) ? rest : { ...rest, node: owner.node_id }
+      return router.replace({ query: { ...query, group: owner.group_id } })
+    })
+    return true
   }
 
   function turnPage(moved: boolean) {

@@ -17,7 +17,7 @@ import { useInProgress } from '@/components/workbench/monitor'
 import Badge from '@/components/ui/Badge.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import { useAruna } from '@/composables/useAruna'
-import { activeGroupId } from '@/composables/useGroupSelection'
+import { activeGroupId, setActiveGroup } from '@/composables/useGroupSelection'
 import { providePageContext } from '@/composables/usePageContext'
 import { useRefresh } from '@/composables/useRefresh'
 import { useRouteTab } from '@/composables/useRouteTab'
@@ -45,6 +45,15 @@ watch(() => route.query.tab, (value) => {
   void router.replace({ query, hash: route.hash })
 }, { immediate: true })
 const { currentUser, myGroups } = useAruna()
+// A link may name the group, as `?group=` does elsewhere: it becomes the portal's group once the
+// memberships know it, and then leaves the address so a later switch in the top bar holds.
+watch([() => route.query.group, myGroups], ([group]) => {
+  if (typeof group !== 'string' || !group || !myGroups.value.some((entry) => entry.id === group)) return
+  setActiveGroup(group)
+  const query = { ...route.query }
+  delete query.group
+  void router.replace({ query, hash: route.hash })
+}, { immediate: true })
 // A small green count of what is in progress; nothing while that is none or not known.
 const inProgress = useInProgress(computed(() => activeGroupId.value ?? ''))
 

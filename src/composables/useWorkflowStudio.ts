@@ -318,6 +318,9 @@ export function useWorkflowStudio(options: StudioOptions) {
   const dirty = computed(() => toolsDirty.value || planDirty.value || Boolean(copiedFrom.value && !ownId() && !automation.value))
   /** Whether the workflow runs tools of its own: steps on the canvas, imported code, or a saved workflow. */
   const hasTools = computed(() => (editable.value ? model.value.steps.length > 0 : files.value.length > 0 || Boolean(ownId())))
+  // The node refuses an output without a source, and without steps the tools are not saved at all,
+  // so an unwired output blocks a save instead of being dropped.
+  const unwiredOutputs = computed(() => (editable.value ? model.value.outputs.filter((output) => !output.from) : []))
   /** The node's second object is needed once anything besides one plain Manual trigger is set. */
   const startsItself = computed(() => Boolean(automation.value) || needsAutomation(plan.value))
   // The node's EDAM formats are the one list the check knows; until it answers, formats stay unchecked.
@@ -398,10 +401,10 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   /** Puts new tools and a new outer level in place together, as one undo step. */
-  function applyDraft(nextModel: ComposedModel, nextPlan: Plan) {
+  function applyDraft(nextModel: ComposedModel, nextPlan: Plan, moved?: { from: string; to: string }) {
     const before = snapshot()
     plan.value = nextPlan
-    apply(nextModel)
+    apply(nextModel, moved)
     past.value = [...past.value.slice(0, -1), before]
   }
 
@@ -849,6 +852,10 @@ export function useWorkflowStudio(options: StudioOptions) {
    */
   async function save(message?: string): Promise<SaveResult> {
     if (saving.value) return null
+    if (unwiredOutputs.value.length) {
+      saveError.value = `Wire or remove ${unwiredOutputs.value.map((output) => output.name).join(', ')} before you save.`
+      return null
+    }
     const epoch = sessionEpoch.value
     const workflowId = ownId()
     saving.value = true
@@ -993,9 +1000,11 @@ export function useWorkflowStudio(options: StudioOptions) {
           found.push({ key: `node:${node.id}:${index}`, severity: finding.fit === 'does_not_fit' ? 'error' : 'warning', message: `${node.id}: ${finding.reason}`, node: node.id, source: 'check' })
         })
       }
-      // The node refuses an output without a source, so it is wired before a save.
-      for (const output of model.value.outputs) {
-        if (!output.from) found.push({ key: `output:${output.id}`, severity: 'error', message: `Output ${output.name} is not wired to a step. Wire it or remove it before you save.`, node: output.id, source: 'check' })
+      for (const output of unwiredOutputs.value) {
+        const message = model.value.steps.length
+          ? `Output ${output.name} is not wired to a step. Wire it or remove it before you save.`
+          : `Output ${output.name} has no step to publish. Add a step and wire it, or remove the output.`
+        found.push({ key: `output:${output.id}`, severity: 'error', message, node: output.id, source: 'check' })
       }
       for (const [edge, result] of check.value.edges) {
         result.findings.forEach((finding, index) => {
@@ -1033,6 +1042,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     copiedFrom,
     startsUnread,
     hasTools,
+    unwiredOutputs,
     startsItself,
     toolsDirty,
     planDirty,

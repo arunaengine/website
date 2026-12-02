@@ -31,6 +31,8 @@ import { nodeApiBase } from '@/composables/s3/endpoints'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { activeGroupId } from '@/composables/useGroupSelection'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { deletionOptions, type DeletionOption } from '@/lib/deletion/options'
@@ -73,6 +75,8 @@ const selection = useSelectionDelete()
 
 const preflight = ref<StorageDeletionPreflight | null>(null)
 const preflightBusy = ref(false)
+// Why the preflight could not be read; the permanent delete then says so instead of "Checking".
+const preflightError = ref<string | null>(null)
 // What a permanent delete removes in storage too; null when the node cannot say.
 const impact = ref<DeleteImpact | null>(null)
 const impactScope = ref<DeleteScope | null>(null)
@@ -177,13 +181,14 @@ const options = computed<DeletionOption[]>(() => {
     bytes: current.bytes,
     // A remote bucket always confirms a full purge; its node does not refuse new data.
     counts: remoteBucket.value ? null : counts.value,
-    permissions: { canWrite: canWrite.value, canPurge: canPurge.value },
+    permissions: { canWrite: canWrite.value, canPurge: canPurge.value, purgeError: isSelection.value ? null : preflightError.value },
     // The open session of the bucket's node names its API, which runs the purge there.
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
     nodeName: remoteBucket.value ? nodeName.value : undefined,
     selectionCount: ids.value.length,
   }).filter((option) => tableDeleteAllowed(current, option)).map((option) =>
-    current.kind === 'bucket' && liveNamespaces.value.length && !option.disabledReason
+    // The namespaces also explain a preflight that is still out or was refused.
+    current.kind === 'bucket' && liveNamespaces.value.length && (!option.disabledReason || (canWrite.value && canPurge.value === null && Boolean(apiClient())))
       ? { ...option, disabledReason: `The bucket still holds the table namespaces ${liveNamespaces.value.join(', ')}. Drop them under Tables first.` }
       : option)
 })
@@ -282,6 +287,7 @@ function reset() {
   impactError.value = null
   impactTables.value = false
   preflightBusy.value = false
+  preflightError.value = null
   remaining.value = null
   remainingBusy.value = false
   remainingMissing.value = false
@@ -317,7 +323,7 @@ async function loadPreflight() {
     preflight.value = response
   } catch (caught) {
     if (id !== requestId) return
-    error.value = storageDeletionErrorMessage(caught)
+    preflightError.value = storageDeletionErrorMessage(caught)
   } finally {
     if (id === requestId) preflightBusy.value = false
   }
@@ -439,13 +445,22 @@ watch(
 )
 
 // A table bucket with a namespace refuses a whole-bucket delete; the dialog asks first and says
-// so. An ordinary bucket has no catalog, so a failed read leaves the delete as it is.
+// so. An ordinary bucket has no catalog, so its namespaces are never asked for.
+const tableBuckets = useTableBuckets()
+const bucketGroup = (current: DeleteRequest) => current.groupId ?? activeGroupId.value
+const isTableBucket = computed(() => {
+  const current = request.value
+  return current?.kind === 'bucket' && tableBuckets.kindOf(current.bucket, bucketGroup(current), current.nodeId) === 'table'
+})
 watch(request, (current) => {
+  if (current?.kind === 'bucket') tableBuckets.ensureBucket(current.bucket, bucketGroup(current), current.nodeId)
+}, { immediate: true })
+watch([request, isTableBucket], ([current, table]) => {
   liveNamespaces.value = []
-  if (current?.kind !== 'bucket') return
+  if (current?.kind !== 'bucket' || !table) return
   const client = apiClient() ?? {}
   void listNamespaces(current.bucket, client).then((names) => {
-    if (request.value === current) liveNamespaces.value = names
+    if (request.value === current && isTableBucket.value) liveNamespaces.value = names
   }, () => {})
 }, { immediate: true })
 
@@ -522,7 +537,8 @@ async function runPurge(current: DeleteRequest): Promise<string[]> {
   if (remoteBucket.value && current.nodeId) {
     await removeBucket(current.nodeId, current.bucket, purge, impactState.value !== 'missing')
     if (id !== requestId) return []
-    await refreshRemaining(client)
+    // The bucket is gone, so a preflight would only answer 404.
+    remainingMissing.value = true
     return [current.bucket]
   }
   const target = scope.value
@@ -534,7 +550,9 @@ async function runPurge(current: DeleteRequest): Promise<string[]> {
       : { deleteStorageFiles: true, confirm: target.kind === 'bucket' ? target.bucket : undefined }
   const status = await purge.run(createStoragePurgeOperation(target, undefined, storage), client)
   if (id !== requestId) return []
-  await refreshRemaining(client)
+  // A finished delete leaves nothing to count; only a failed or canceled one is read again.
+  if (status?.state === 'succeeded') remainingMissing.value = true
+  else await refreshRemaining(client)
   if (status?.state === 'failed') throw new Error(status.error?.message ?? 'The deletion failed.')
   if (status?.state === 'cancelled') throw new Error('The deletion was canceled.')
   return current.key ? [current.key] : []

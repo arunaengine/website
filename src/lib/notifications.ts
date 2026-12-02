@@ -24,6 +24,8 @@ import { formatBytes, truncateMiddle } from '@/lib/utils'
 // already knows (never fetched per notification).
 export interface NotificationDisplayContext {
   groupName(groupId: string): string | undefined
+  /** The node's display name, when the realm names it. */
+  nodeName?(nodeId: string): string | undefined
 }
 
 export interface NotificationKindDescriptor {
@@ -37,6 +39,10 @@ export interface NotificationKindDescriptor {
 function groupLabel(n: ApiNotification, ctx: NotificationDisplayContext): string {
   if (!n.group_id) return 'a group'
   return ctx.groupName(n.group_id) ?? truncateMiddle(n.group_id)
+}
+
+function nodeLabel(nodeId: string, ctx: NotificationDisplayContext): string {
+  return ctx.nodeName?.(nodeId) ?? truncateMiddle(nodeId)
 }
 
 // Object keys prefixed with the S3 key's parent folder open the bucket at that prefix.
@@ -91,7 +97,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
   node_onboarded: {
     icon: HardDrive,
     title: () => 'A node joined the realm',
-    detail: (n) => (n.node_id ? truncateMiddle(n.node_id) : undefined),
+    detail: (n, ctx) => (n.node_id ? nodeLabel(n.node_id, ctx) : undefined),
     // StatusView reads route.query.node to focus a node.
     link: (n) => ({ name: 'status', query: n.node_id ? { node: n.node_id } : {} }),
   },
@@ -179,7 +185,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
   bucket_deleted: {
     icon: Trash2,
     title: (n) => (n.bucket ? `Bucket ${n.bucket} was deleted` : 'A bucket was deleted'),
-    detail: (n) => (n.node_id ? `On node ${truncateMiddle(n.node_id)}` : undefined),
+    detail: (n, ctx) => (n.node_id ? `On node ${nodeLabel(n.node_id, ctx)}` : undefined),
     link: () => null,
   },
   // A manager widened who may use a secret; a group or node id names its scope.
@@ -188,7 +194,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
     title: (n) => (n.secret ? `Wider use of the secret ${n.secret}` : 'Wider use of a secret'),
     detail: (n, ctx) => {
       if (n.group_id) return `Group ${groupLabel(n, ctx)}`
-      if (n.node_id) return `Node ${truncateMiddle(n.node_id)}`
+      if (n.node_id) return `Node ${nodeLabel(n.node_id, ctx)}`
       return 'Realm secret'
     },
     link: (n) => {

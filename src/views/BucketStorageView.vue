@@ -29,9 +29,11 @@ import LinkedDatasets from '@/components/data/LinkedDatasets.vue'
 import BucketMetadataSection from '@/components/storage/BucketMetadataSection.vue'
 import TransfersTab from '@/components/storage/TransfersTab.vue'
 import { useAruna } from '@/composables/useAruna'
+import { setActiveGroup } from '@/composables/useGroupSelection'
 import { distinctHolders, lookupBuckets } from '@/composables/useBucketCount'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -44,7 +46,7 @@ import { ChevronLeft } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
-const { currentUser, getGroup, getBucketUsage, isRealmAdmin, searchBuckets, sessionEpoch } = useAruna()
+const { currentUser, getGroup, getBucketUsage, isRealmAdmin, myGroups, searchBuckets, sessionEpoch } = useAruna()
 const { shown } = usePortalFeatures()
 const { activeContext } = useS3()
 const realmNodes = useRealmNodes()
@@ -76,8 +78,14 @@ watch([bucket, () => route.query.node, groupId, sessionEpoch, resolveAgain], asy
   if (node || !name) return
   resolving.value = true
   let lookup: Awaited<ReturnType<typeof lookupBuckets>>
+  // A link may carry a group that only reads the bucket; then the realm search names its owner.
+  let scoped = Boolean(scope)
   try {
     lookup = await lookupBuckets(searchBuckets, name, { groupId: scope || undefined })
+    if (scoped && !lookup.hits.length && run === resolveRun) {
+      lookup = await lookupBuckets(searchBuckets, name)
+      scoped = false
+    }
   } catch (cause) {
     if (run !== resolveRun) return
     resolveError.value = errorMessage(cause)
@@ -87,17 +95,20 @@ watch([bucket, () => route.query.node, groupId, sessionEpoch, resolveAgain], asy
   if (run !== resolveRun) return
   const holders = distinctHolders(lookup.hits, realmNodes.isLocalNode)
   const holder = holders.length === 1 && lookup.complete ? holders[0] : null
+  // The owner's group replaces the link's only when the user is a member of it.
+  const member = (id: string | undefined) => Boolean(id) && myGroups.value.some((entry) => entry.id === id)
+  const owner = scoped || !holder || (scope && !member(holder.group_id)) ? scope : holder.group_id
   if (!holder) choices.value = { holders, hits: lookup.hits, partial: !lookup.complete }
   else if (!realmNodes.isLocalNode(holder.node_id)) {
-    await router.replace({ query: { ...route.query, node: holder.node_id, group: scope || holder.group_id } })
-  } else if (!scope && holder.group_id) {
+    await router.replace({ query: { ...route.query, node: holder.node_id, group: owner } })
+  } else if (owner && owner !== scope) {
     // Without an S3 session the link is the only place the group of a local bucket comes from.
-    await router.replace({ query: { ...route.query, group: holder.group_id } })
+    await router.replace({ query: { ...route.query, group: owner } })
   }
   if (run === resolveRun) resolving.value = false
 }, { immediate: true })
 function choose(hit: BucketSearchHit) {
-  void router.replace({ query: { ...route.query, node: hit.node_id, group: groupId.value || hit.group_id } })
+  void router.replace({ query: { ...route.query, node: hit.node_id, group: hit.group_id || groupId.value } })
 }
 function choiceLabel(hit: BucketSearchHit): string {
   if (!hit.set_id) return realmNodes.displayName(hit.node_id)
@@ -106,6 +117,11 @@ function choiceLabel(hit: BucketSearchHit): string {
 }
 // Nothing is asked about the bucket until its node is known.
 const knownBucket = computed(() => (resolving.value || resolveError.value || choices.value ? '' : bucket.value))
+
+// Keep the portal switcher aligned with the storage page's resolved group when the viewer belongs to it.
+watch([knownBucket, groupId, myGroups], ([known, id]) => {
+  if (known && id && myGroups.value.some((entry) => entry.id === id)) setActiveGroup(id)
+}, { immediate: true })
 
 // The group decides the admin tabs; a failed read says so instead of hiding them unseen.
 const group = ref<GroupDetailResponse | null>(null)
@@ -126,8 +142,17 @@ async function loadGroup() {
 }
 watch(groupId, loadGroup, { immediate: true })
 
-// A bucket of this node that is stored on more nodes, as the node reports it.
-const distribution = useBucketDistribution(knownBucket, nodeId)
+// A bucket of this node that is stored on more nodes, as the node reports it. A table bucket
+// has no distribution, so its node is not asked; an unread kind waits, a failed read asks.
+const tableBuckets = useTableBuckets()
+watch([knownBucket, groupId, nodeId], ([name, scope, node]) => tableBuckets.ensureBucket(name, scope, node), { immediate: true })
+const notDistributed = computed<boolean | null>(() => {
+  if (!knownBucket.value || !groupId.value) return false
+  const kind = tableBuckets.kindOf(knownBucket.value, groupId.value, nodeId.value)
+  if (kind) return kind === 'table'
+  return tableBuckets.failure(groupId.value, nodeId.value, knownBucket.value) ? false : null
+})
+const distribution = useBucketDistribution(knownBucket, nodeId, notDistributed)
 const live = computed(() => distribution.view.value)
 const nodes = computed(() => live.value ?? undefined)
 const nodesTab = computed(() => Boolean(nodes.value && isMulti(nodes.value)))

@@ -502,6 +502,32 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('jumps from a missing input straight to the Add input button of the tree', async () => {
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new')
+    await typeValue(input(mounted.root, 'aria-label', 'Command line'), 'cat /work/in/reads.fq')
+    await click(button(mounted.root, 'Tree'))
+    await flush()
+    const addInput = element(mounted.root, (node) => node.tag === 'button' && node.props.id === 'run-add-input')
+    expect(content(addInput)).toContain('Add input')
+
+    // The page looks fields up by id; this document answers from the rendered tree.
+    const focused: HostNode[] = []
+    const byId = (id: string) => {
+      const node = nodes(mounted.root).find((candidate) => candidate.props.id === id)
+      return node ? { matches: () => node.tag === 'button', querySelector: () => null, scrollIntoView: () => {}, focus: () => focused.push(node) } : null
+    }
+    const page = globalThis as { document?: unknown }
+    page.document = { getElementById: byId }
+    try {
+      await click(button(mounted.root, 'Add an input for /work/in/reads.fq'))
+      await flush()
+      expect(focused).toEqual([addInput])
+    } finally {
+      delete page.document
+    }
+    mounted.app.unmount()
+  })
+
   it('reports a ready run and submits it to the task API', async () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
     await fillValidRun(mounted.root)

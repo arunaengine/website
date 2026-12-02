@@ -129,6 +129,9 @@ describe('deletion options', () => {
 
     expect(permanent({ remote: true })).toContain('node that holds this bucket')
     expect(permanent({ permissions: { canWrite: true, canPurge: null } })).toContain('Checking')
+    // A failed preflight says so instead of checking forever.
+    const failed = permanent({ permissions: { canWrite: true, canPurge: null, purgeError: 'The node did not answer.' } })
+    expect(failed).toBe('Deleting permanently is not available now. The node did not answer.')
     expect(permanent({ permissions: { canWrite: true, canPurge: false } })).toContain(
       'may not delete it permanently',
     )

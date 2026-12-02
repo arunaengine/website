@@ -20,3 +20,11 @@ export function isFolderBucket(name: string): boolean {
 export function isHiddenBucket(name: string): boolean {
   return isWorkspaceBucket(name) || isFolderBucket(name)
 }
+
+// Applet code and dataset descriptions live in applets-… and datasets-… buckets of the group.
+const INTERNAL_BUCKET_RE = /^(applets|datasets)-/
+
+/** The bucket results go to by default: the first one that is not internal, else the first one. */
+export function pickDefaultBucket(names: readonly string[]): string {
+  return names.find((name) => !INTERNAL_BUCKET_RE.test(name)) ?? names[0] ?? ''
+}

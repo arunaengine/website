@@ -65,6 +65,9 @@ const getDeleteImpact = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
 const backlinkPreflight = ref<BacklinkPreflightResponse | null>(null)
 const sessionEpoch = ref(1)
 const offline = ref(false)
+// Buckets the node names as table buckets; every other bucket is ordinary.
+const tableBucketNames = new Set(['lake'])
+const ensureBucket = vi.fn()
 
 function slotted(tag: string) {
   return defineComponent({
@@ -250,6 +253,13 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: offline }) },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({ displayName: (id: string) => `node ${id}` }),
+  },
+  '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/useTableBuckets': {
+    useTableBuckets: () => ({
+      ensureBucket,
+      kindOf: (bucket: string) => (tableBucketNames.has(bucket) ? 'table' : 'ordinary'),
+    }),
   },
   '@/composables/useStagingReferences': {
     useStagingReferences: () => ({ entries: ref([]), status: ref('loaded'), error: ref(null) }),
@@ -552,6 +562,27 @@ describe('delete dialog', () => {
     expect(purgeRun).toHaveBeenCalledTimes(1)
   })
 
+  it('asks the node nothing more after a permanent delete succeeded', async () => {
+    purgeRun.mockClear()
+    const { root } = await open({ kind: 'object', bucket: 'reef', nodeId: null, key: 'a.txt' })
+    await choose(root, 'delete-permanently')
+    await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'a.txt')
+    const asked = preflightResponse.mock.calls.length
+    await click(confirmButton(root))
+
+    expect(purgeRun).toHaveBeenCalledTimes(1)
+    expect(preflightResponse.mock.calls.length).toBe(asked)
+  })
+
+  it('says a failed permission check instead of checking forever', async () => {
+    preflightResponse.mockRejectedValueOnce('The bucket still holds a live namespace.')
+    const { root } = await open({ kind: 'object', bucket: 'reef', nodeId: null, key: 'a.txt' })
+    await choose(root, 'delete-permanently')
+
+    expect(content(root)).not.toContain('Checking whether you may delete this permanently')
+    expect(content(root)).toContain('Deleting permanently is not available now. The bucket still holds a live namespace.')
+  })
+
   it('purges a file of a bucket on another node through that node, once its session is open', async () => {
     purgeRun.mockClear()
     deleteApiBase.value = null
@@ -736,6 +767,16 @@ describe('delete dialog', () => {
     await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'lake')
     await click(confirmButton(root))
     expect(purgeRun).not.toHaveBeenCalled()
+  })
+
+  it('never asks an ordinary bucket for its table namespaces', async () => {
+    listNamespaces.mockClear()
+    ensureBucket.mockClear()
+    const { root } = await open({ kind: 'bucket', bucket: 'reef', nodeId: 'node-2', groupId: 'g2', option: 'delete-permanently' })
+    await flush()
+    expect(ensureBucket).toHaveBeenCalledWith('reef', 'g2', 'node-2')
+    expect(listNamespaces).not.toHaveBeenCalled()
+    expect(content(root)).not.toContain('table namespaces')
   })
 
   it('shows a delete the node says is paused, even while its state is running', async () => {
@@ -988,7 +1029,9 @@ describe('delete dialog for a bucket on another node', () => {
   it('checks and purges the bucket on its own node', async () => {
     removeBucket.mockClear()
     purgeRun.mockClear()
+    preflightResponse.mockClear()
     const { root, completed } = await open(request)
+    const asked = preflightResponse.mock.calls.length
 
     expect(preflightResponse).toHaveBeenLastCalledWith(
       { kind: 'bucket', bucket: 'reef' },
@@ -1001,6 +1044,8 @@ describe('delete dialog for a bucket on another node', () => {
 
     expect(removeBucket).toHaveBeenCalledWith('node-far', 'reef', expect.anything(), false)
     expect(purgeRun).not.toHaveBeenCalled()
+    // The bucket is gone, so its preflight is not asked again.
+    expect(preflightResponse).toHaveBeenCalledTimes(asked)
     expect(completed).toEqual([expect.objectContaining({ committed: ['reef'] })])
   })
 

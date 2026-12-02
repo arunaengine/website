@@ -1,13 +1,14 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as Tes from '@/lib/tes'
 import { outputFolder } from '@/composables/useCustomRun'
-import { compileClientComponent, content, mountApp, moduleDefault } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, mountApp, moduleDefault } from '@/test/clientRender'
 
 const Empty = defineComponent(() => () => null)
 const inputs = ref<unknown[]>([])
 const asked = ref<string[] | null>(null)
+const problems = ref<Array<{ section: string; field: string; text: string }>>([])
 
 const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.url), {
   vue: VueRuntime,
@@ -15,7 +16,7 @@ const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.
   '@/composables/useCustomRun': {
     outputFolder,
     injectCustomRun: () => ({
-      problems: ref([]),
+      problems,
       inputs,
       outputRows: ref([]),
       cpuCores: ref(2),
@@ -50,5 +51,26 @@ describe('run summary', () => {
     const { root } = await mountApp(component)
 
     expect(content(root)).toMatch(/Inputs\s*2/)
+  })
+})
+
+describe('a Run that is not ready', () => {
+  it('says it started nothing and leads to the first missing item', async () => {
+    inputs.value = []
+    asked.value = null
+    problems.value = [{ section: 'section-data', field: 'run-add-input', text: 'Add an input for /work/in/reads.fq' }]
+    const onRun = vi.fn()
+    const onJump = vi.fn()
+    const { root } = await mountApp(component, { props: { onRun, onJump } })
+    expect(content(root)).not.toContain('Not started')
+
+    await click(button(root, 'Run'))
+    expect(onRun).toHaveBeenCalled()
+    expect(content(root)).toContain('Not started: 1 still needed.')
+
+    onJump.mockClear()
+    await click(button(root, 'Not started: 1 still needed.'))
+    expect(onJump).toHaveBeenCalledWith('section-data', 'run-add-input')
+    problems.value = []
   })
 })

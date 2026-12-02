@@ -148,6 +148,6 @@ function removeGroup(group: InputGroup<Picked>) {
       still place it elsewhere.
     </p>
 
-    <Button data-tutorial="run-add-input" variant="outline" size="sm" :disabled="disabled" @click="emit('add')"><ListPlus class="size-3.5" /> Add input</Button>
+    <Button id="run-add-input" data-tutorial="run-add-input" variant="outline" size="sm" :disabled="disabled" @click="emit('add')"><ListPlus class="size-3.5" /> Add input</Button>
   </div>
 </template>

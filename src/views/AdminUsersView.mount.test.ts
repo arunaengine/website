@@ -134,6 +134,21 @@ describe('realm admins in the user directory', () => {
     mounted.app.unmount()
   })
 
+  it('asks for a second character instead of searching one', async () => {
+    const mounted = await mountApp(AdminUsersView)
+    listUsers.mockClear()
+    const field = element(mounted.root, (node) => node.tag === 'input' && typeof node.props['onUpdate:modelValue'] === 'function')
+    ;(field.props['onUpdate:modelValue'] as (value: string) => void)('c')
+    for (let tick = 0; tick < 5; tick++) await flush()
+    expect(listUsers).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Type at least 2 characters')
+
+    ;(field.props['onUpdate:modelValue'] as (value: string) => void)('ca')
+    for (let tick = 0; tick < 5; tick++) await flush()
+    expect(content(mounted.root)).not.toContain('Type at least 2 characters')
+    mounted.app.unmount()
+  })
+
   it('offers no admin controls to a directory reader without the realm admin role', async () => {
     admin.value = false
     const mounted = await mountApp(AdminUsersView)

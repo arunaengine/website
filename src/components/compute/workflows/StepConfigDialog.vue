@@ -100,6 +100,14 @@ const formatPicker = useRemotePicker<EdamFormat>({
 const searchFormats = useDebounceFn(() => formatPicker.search(formatSearch.value.trim()), 250)
 watch(formatSearch, () => void searchFormats())
 const outputDescription = ref('')
+// The step output this output publishes, as `<step>/<port>`; empty leaves it unwired.
+const outputFrom = ref('')
+// Every step output port: the tool card's ports, or for a step without a card the ports its wires use.
+const outputSources = computed(() => props.model.steps.flatMap((entry) => {
+  const ports = entry.card ? entry.card.outputs.map((port) => port.name) : [...new Set(props.model.edges.filter((edge) => edge.from.node === entry.id).map((edge) => edge.from.port))]
+  const kept = output.value?.from?.node === entry.id && !ports.includes(output.value.from.port) ? [output.value.from.port] : []
+  return [...ports, ...kept].map((port) => ({ value: `${entry.id}/${port}`, label: `${entry.id} / ${port}` }))
+}))
 const renameError = ref<string | null>(null)
 // A step input port to wire this input into on Done, as `<step>/<port>`; `/<step>/<input>` for a
 // step that runs a saved workflow, as a step id never starts with a slash.
@@ -136,7 +144,10 @@ watch(() => [props.open, props.nodeId], () => {
     formatSearch.value = ''
     void formatPicker.search('')
   }
-  if (output.value) outputDescription.value = output.value.description ?? ''
+  if (output.value) {
+    outputDescription.value = output.value.description ?? ''
+    outputFrom.value = output.value.from ? `${output.value.from.node}/${output.value.from.port}` : ''
+  }
 }, { immediate: true })
 
 // ── Parameters ───────────────────────────────────────────────────────────────
@@ -307,7 +318,9 @@ function applyInput(): ComposedModel | null {
 function applyOutput(): ComposedModel | null {
   if (!output.value) return null
   const description = outputDescription.value.trim() || undefined
-  return { ...props.model, outputs: props.model.outputs.map((entry) => (entry.id === output.value!.id ? { ...entry, description } : entry)) }
+  const at = outputFrom.value.indexOf('/')
+  const from = at > 0 ? { node: outputFrom.value.slice(0, at), port: outputFrom.value.slice(at + 1) } : null
+  return { ...props.model, outputs: props.model.outputs.map((entry) => (entry.id === output.value!.id ? { ...entry, description, from } : entry)) }
 }
 
 function done() {
@@ -544,10 +557,12 @@ const title = computed(() => {
     </div>
 
     <div v-else-if="output" class="space-y-3">
-      <p class="text-xs text-muted-foreground">
-        <template v-if="output.from">Publishes <span class="font-mono text-foreground">{{ output.from.node }}/{{ output.from.port }}</span>.</template>
-        <template v-else>Wire a step output into this output.</template>
-      </p>
+      <label v-if="outputSources.length" class="block space-y-1 text-xs font-medium text-foreground">
+        From step output
+        <Select :model-value="outputFrom" :options="[{ value: '', label: 'Not wired' }, ...outputSources]" aria-label="From step output" @update:model-value="(value: string) => (outputFrom = value)" />
+      </label>
+      <p v-else class="text-xs text-muted-foreground">Add a step first, then choose which of its outputs this output publishes.</p>
+      <p v-if="!outputFrom" class="text-xs text-destructive" data-field-problem>An output that is not wired cannot be saved.</p>
       <label class="block space-y-1 text-xs font-medium text-foreground">Description<Textarea v-model="outputDescription" /></label>
     </div>
 

@@ -536,6 +536,8 @@ const deleteDialogComponent = compileClientComponent(
     },
     '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
     '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id }) },
+    '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+    '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensureBucket: () => {}, kindOf: () => 'ordinary' }) },
     '@/composables/useStagingReferences': {
       useStagingReferences: () => ({ entries: ref([]), status: ref('loaded'), error: ref(null) }),
     },

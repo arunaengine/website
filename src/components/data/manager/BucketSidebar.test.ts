@@ -431,6 +431,7 @@ describe('Bucket sidebar deletion', () => {
       kind: 'bucket',
       bucket: 'reef-survey',
       nodeId: null,
+      groupId: 'g1',
     })
   })
 
@@ -441,7 +442,7 @@ describe('Bucket sidebar deletion', () => {
 
     expect(trash(root).props.disabled).toBeFalsy()
     await click(trash(root))
-    expect(requestDelete).toHaveBeenCalledWith({ kind: 'bucket', bucket: 'reef-survey', nodeId: 'node-far' })
+    expect(requestDelete).toHaveBeenCalledWith({ kind: 'bucket', bucket: 'reef-survey', nodeId: 'node-far', groupId: 'g1' })
   })
 
   it('refuses a session without write over the whole bucket', async () => {

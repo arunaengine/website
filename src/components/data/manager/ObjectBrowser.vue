@@ -31,6 +31,7 @@ import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
 import MountButton from '@/components/mounts/MountButton.vue'
 import RetainedNotice from '@/components/mounts/RetainedNotice.vue'
 import { useAruna } from '@/composables/useAruna'
+import { lookupBuckets } from '@/composables/useBucketCount'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { isDesktop, realmWebsite } from '@/lib/desktop'
@@ -117,7 +118,7 @@ const s3 = useS3()
 const desktop = isDesktop()
 // The desktop never hides toolbar labels; its toolbar wraps instead. A phone keeps only the icons.
 const toolbarLabel = desktop ? '' : '@max-[600px]:sr-only'
-const { isRealmAdmin } = useAruna()
+const { isRealmAdmin, myGroups, searchBuckets } = useAruna()
 const { getBucketPlacement } = usePlacementPolicies()
 const { shown } = usePortalFeatures()
 const placementPoliciesEnabled = featureEnabled('placementAdmin')
@@ -127,7 +128,6 @@ const {
   bucket,
   prefix,
   selectedGroupId,
-  selectedGroupName,
   s3Prefix,
   remoteNodeId,
   realmNodes,
@@ -228,6 +228,25 @@ const syncProblem = computed(() => {
 })
 const lastSync = computed(() =>
   syncsForKey('').map(({ relationship }) => relationship.status?.last_synced_at ?? '').filter(Boolean).sort().at(-1) ?? null)
+// The group that owns the open bucket, read from the realm's bucket search. The session group
+// may only read it, so it is never shown as the owner; an unknown owner shows nothing.
+const ownerGroup = ref<{ id: string; name: string } | null>(null)
+let ownerRun = 0
+watch([bucket, remoteNodeId, activeGroupId], async ([name, node]) => {
+  const run = ++ownerRun
+  ownerGroup.value = null
+  if (!name) return
+  const here = node ?? realmNodes.localNodeId.value
+  try {
+    const { hits } = await lookupBuckets(searchBuckets, name, { keep: (hit) => hit.node_id === here || (!node && realmNodes.isLocalNode(hit.node_id)) })
+    const owners = [...new Set(hits.map((hit) => hit.group_id))]
+    if (run !== ownerRun || owners.length !== 1) return
+    const hit = hits[0]!
+    ownerGroup.value = { id: hit.group_id, name: myGroups.value.find((group) => group.id === hit.group_id)?.name || hit.group_name || hit.group_id }
+  } catch {
+    if (run === ownerRun) ownerGroup.value = null
+  }
+}, { immediate: true })
 // A bucket whose every file is referenced from a source; its files stay there.
 const referencedBucket = computed(() => {
   const counted = usage.value
@@ -729,9 +748,9 @@ async function onDrop(event: DragEvent) {
           <RouterLink v-if="referencedLink" :to="referencedLink" class="text-primary hover:underline">{{ referencedSource }}</RouterLink>
           <template v-else>{{ referencedSource }}</template>
         </span>
-        <span v-if="activeGroupId" class="inline-flex items-center gap-1.5">
+        <span v-if="ownerGroup" class="inline-flex items-center gap-1.5">
           <Users class="h-3.5 w-3.5" aria-hidden="true" />
-          <RouterLink :to="{ name: 'group', params: { id: activeGroupId } }" class="text-primary hover:underline">{{ selectedGroupName || activeGroupId }}</RouterLink>
+          <RouterLink :to="{ name: 'group', params: { id: ownerGroup.id } }" class="text-primary hover:underline">{{ ownerGroup.name }}</RouterLink>
         </span>
         <StatusPill v-if="lockedOnNode" state="Locked on the node" tone="attention" :icon="Lock" />
         <span v-if="availableToYou" class="inline-flex items-center gap-1.5"><StatusMark label="Available to you" size="sm" />Available to you</span>

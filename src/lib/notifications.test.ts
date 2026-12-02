@@ -109,6 +109,15 @@ describe('bucket deleted notifications', () => {
     expect(display.detail).toBe('On node node-b')
     expect(display.link).toBeNull()
   })
+
+  it('names the node by its display name when the realm knows it', () => {
+    const notification: ApiNotification = {
+      id: 'notification-5', category: 'bucket.deleted', kind: 'bucket_deleted', class: 'direct',
+      created_at_ms: 1, read: false, bucket: 'reef', node_id: 'node-b', group_id: 'group-1',
+    }
+    const display = describeNotification(notification, { groupName: () => undefined, nodeName: (id) => (id === 'node-b' ? 'Marburg storage' : undefined) })
+    expect(display.detail).toBe('On node Marburg storage')
+  })
 })
 
 describe('secret use notifications', () => {

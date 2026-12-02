@@ -65,6 +65,7 @@ const modules = {
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Pagination.vue': moduleDefault(Pagination),
   '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([]), discoverableGroups: ref([]) }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodeById: () => null }) },
   '@/composables/useNotifications': {
     useNotifications: () => ({
       available: ref(true),

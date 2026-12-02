@@ -160,6 +160,71 @@ describe('run buckets', () => {
   })
 })
 
+describe('the results bucket after a group switch', () => {
+  const run = (byGroup: Record<string, string[]>) => {
+    const scope = effectScope()
+    const store = scope.run(() =>
+      createCustomRun({
+        runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), ensureSession: async () => {} } as never,
+        myGroups: ref([]) as never,
+        currentUser: ref({ id: 'user-1' }) as never,
+        searchBuckets: (async (_query: string, options: { groupId: string }) => ({
+          hits: (byGroup[options.groupId] ?? []).map((bucket) => ({ bucket, node_id: 'node-1', group_id: options.groupId })),
+          nodes_failed: 0,
+          next_cursor: null,
+        })) as never,
+        isTarget: () => true,
+        isLocalNode: () => true,
+        nodes: computed(() => []),
+        getTask: (async () => ({})) as never,
+        dataView: ref('tree') as never,
+        realmName: computed(() => 'Realm'),
+      }),
+    )!
+    return { store, scope }
+  }
+
+  it('picks the new group\'s default bucket and moves the captures into it', async () => {
+    const { store, scope } = run({ demo: ['demo-results'], 'retest-wf': ['wf-results', 'wf-other'] })
+    store.groupId.value = 'demo'
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe('demo-results'))
+    store.addOutputRow()
+    const edited = store.outputRows.value[0]!
+    expect(edited.bucket).toBe('demo-results')
+
+    store.groupId.value = 'retest-wf'
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe('wf-results'))
+    expect(store.outputRows.value[0]!.bucket).toBe('wf-results')
+    expect(store.outputRows.value[0]!.key).toBe(edited.key)
+    scope.stop()
+  })
+
+  it('leaves the captures without a bucket when the new group has none', async () => {
+    const { store, scope } = run({ demo: ['demo-results'], empty: [] })
+    store.groupId.value = 'demo'
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe('demo-results'))
+    store.addOutputRow()
+
+    store.groupId.value = 'empty'
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe(''))
+    expect(store.outputRows.value[0]!.bucket).toBe('')
+    expect(store.treeOutputs.value[0]!.destination).not.toContain('demo-results')
+    scope.stop()
+  })
+
+  it('keeps a bucket the new group also lists', async () => {
+    const { store, scope } = run({ demo: ['shared-results'], 'retest-wf': ['other', 'shared-results'] })
+    store.groupId.value = 'demo'
+    await vi.waitFor(() => expect(store.stagingBucket.value).toBe('shared-results'))
+    store.groupId.value = 'retest-wf'
+    await vi.waitFor(() => expect(store.bucketOptions.value.map((option) => option.value)).toContain('other'))
+    await nextTick()
+    expect(store.stagingBucket.value).toBe('shared-results')
+    scope.stop()
+  })
+})
+
 describe('the group of a new run', () => {
   it.each([['g2', 'g2'], ['g9', 'g1']])('starts on the header group %s only when the user is a member (gets %s)', async (chosen, expected) => {
     header.id.value = chosen

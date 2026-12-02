@@ -46,7 +46,10 @@ const getGroup = vi.fn((..._args: unknown[]) => Promise.resolve(group.value))
 const replace = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query
 })
+const setActiveGroup = vi.fn()
 const bucketUsage = vi.fn((..._args: unknown[]) => Promise.resolve(usage.value))
+// The bucket kind the node names; a table bucket has no distribution to ask for.
+const tableKind = ref<'table' | 'ordinary' | null>('ordinary')
 // Every bucket and node the page asked the distribution of.
 const distributionAsks: unknown[][] = []
 const usage = ref({ logical_bytes: 2048, objects: 52, versions: 60, delete_markers: 0, open_multipart_uploads: 0, complete: true })
@@ -101,9 +104,13 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/data/LinkedDatasets.vue': moduleDefault(Marker('datasets that link this bucket')),
   '@/components/distributed/GrantGuide.vue': moduleDefault(Marker('grant on every node')),
   '@/components/storage/BucketNodesTab.vue': moduleDefault(Marker('nodes of the bucket')),
+  '@/composables/useTableBuckets': {
+    useTableBuckets: () => ({ ensureBucket: () => undefined, kindOf: () => tableKind.value, failure: () => null }),
+  },
   '@/composables/useBucketDistribution': {
-    useBucketDistribution: (bucket: Ref<string>, node: Ref<string | null>) => {
-      watch([bucket, node], ([name, held]) => name && distributionAsks.push([name, held]), { immediate: true })
+    // Like the real one, a known single-node bucket or a kind still read asks the node nothing.
+    useBucketDistribution: (bucket: Ref<string>, node: Ref<string | null>, ordinary?: Ref<boolean | null>) => {
+      watch([bucket, node, () => ordinary?.value], ([name, held, known]) => name && known === false && distributionAsks.push([name, held]), { immediate: true })
       return { view: setView, state: setState, error: setError, reload: () => undefined }
     },
   },
@@ -125,10 +132,12 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
       getGroup,
       getBucketUsage: bucketUsage,
       isRealmAdmin,
+      myGroups: ref([{ id: 'g-1' }, { id: 'g-2' }, { id: 'g-owner' }]),
       searchBuckets,
       sessionEpoch,
     }),
   },
+  '@/composables/useGroupSelection': { setActiveGroup },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-local', displayName: () => 'Node B' }),
   },
@@ -281,6 +290,8 @@ describe('bucket storage page', () => {
   })
 
   it('offers no settings and no deletion when the search finds no bucket of the name', async () => {
+    // The group's search and the realm-wide search after it both find nothing.
+    searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, failed_nodes: [] })
     searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, failed_nodes: [] })
     const root = await render({ admin: true })
     await flush()
@@ -294,12 +305,55 @@ describe('bucket storage page', () => {
     const root = await render()
     await flush()
     searchBuckets.mockClear()
+    searchBuckets.mockResolvedValueOnce({ hits: [{ bucket: 'reef-survey', node_id: 'node-local', group_id: 'g-2' }], nodes_failed: 0, failed_nodes: [] })
     route.query = { group: 'g-2' }
     await flush()
     await flush()
 
+    expect(searchBuckets).toHaveBeenCalledTimes(1)
     expect(searchBuckets).toHaveBeenCalledWith('reef-survey', expect.objectContaining({ groupId: 'g-2' }))
-    expect(content(root)).toContain('No bucket with this name was found.')
+    expect(content(root)).not.toContain('No bucket with this name was found.')
+  })
+
+  it('finds the owner by a realm-wide search when the group of the link does not hold the bucket', async () => {
+    searchBuckets.mockClear()
+    replace.mockClear()
+    setActiveGroup.mockClear()
+    searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, failed_nodes: [] })
+    searchBuckets.mockResolvedValueOnce({ hits: [{ bucket: 'reef-survey', node_id: 'node-b', group_id: 'g-owner' }], nodes_failed: 0, failed_nodes: [] })
+    const root = await render({ query: { group: 'g-reader' } })
+    for (let index = 0; index < 3; index++) await flush()
+
+    expect(searchBuckets.mock.calls[0]).toEqual(['reef-survey', { limit: 50, groupId: 'g-reader', cursor: undefined, signal: undefined }])
+    expect(searchBuckets.mock.calls[1]).toEqual(['reef-survey', { limit: 50, groupId: undefined, cursor: undefined, signal: undefined }])
+    expect(replace).toHaveBeenCalledWith({ query: { group: 'g-owner', node: 'node-b' } })
+    expect(setActiveGroup).toHaveBeenLastCalledWith('g-owner')
+    expect(content(root)).not.toContain('No bucket with this name was found.')
+  })
+
+  it('keeps the group of the link when the user is not a member of the owner\'s group', async () => {
+    searchBuckets.mockClear()
+    replace.mockClear()
+    setActiveGroup.mockClear()
+    searchBuckets.mockResolvedValueOnce({ hits: [], nodes_failed: 0, failed_nodes: [] })
+    searchBuckets.mockResolvedValueOnce({ hits: [{ bucket: 'reef-survey', node_id: 'node-b', group_id: 'g-stranger' }], nodes_failed: 0, failed_nodes: [] })
+    await render({ query: { group: 'g-reader' } })
+    for (let index = 0; index < 3; index++) await flush()
+
+    expect(replace).toHaveBeenCalledWith({ query: { group: 'g-reader', node: 'node-b' } })
+    expect(setActiveGroup).not.toHaveBeenCalledWith('g-stranger')
+  })
+
+  it('asks no distribution for a table bucket', async () => {
+    tableKind.value = 'table'
+    distributionAsks.length = 0
+    try {
+      await render()
+      await flush()
+      expect(distributionAsks).toEqual([])
+    } finally {
+      tableKind.value = 'ordinary'
+    }
   })
 
   it('names the group of the one bucket on this node when neither the link nor a session does', async () => {
