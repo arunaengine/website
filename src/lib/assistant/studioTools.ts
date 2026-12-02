@@ -26,6 +26,10 @@ export interface StudioSummary {
   tools: DraftPart[]
   /** The name other steps use for the workflow's own tools; null while it has none. */
   tools_step: string | null
+  /** The workflow's inputs and outputs by name, and every wire as "step.port to step.port". */
+  workflow_inputs: string[]
+  workflow_outputs: string[]
+  wires: string[]
   results: { bucket: string; prefix: string } | null
   steps: DraftPart[]
   limits: string
@@ -53,13 +57,26 @@ export interface ToolChoice {
   outputs: string[]
 }
 
+/** What check_workflow_draft answers: the Studio's checks and what the person does next. */
+export interface StudioCheck {
+  saved_name: string
+  unsaved_changes: boolean
+  errors: string[]
+  warnings: string[]
+  /** True when Save version would be offered now: the person may write and no check fails. */
+  ready_to_save: boolean
+  /** Where its approval by a group admin stands, in words. */
+  approval: string
+  next_step: string
+}
+
 /** A checked change waiting for the person's go; `apply` answers a reason when the draft moved on. */
 export interface StudioOffer {
   lines: string[]
   apply: () => string | null
 }
 
-export type StudioPart = 'trigger' | 'condition' | 'tool' | 'step' | 'limits' | 'results' | 'name' | 'remove' | 'undo'
+export type StudioPart = 'trigger' | 'condition' | 'tool' | 'step' | 'limits' | 'results' | 'name' | 'remove' | 'undo' | 'wire' | 'secret'
 
 /** The small API the Studio lends the assistant while it is open. */
 export interface StudioBridge {
@@ -68,6 +85,7 @@ export interface StudioBridge {
   findTools: (text: string, cursor?: string) => Promise<{ tools: ToolChoice[]; next_cursor?: string }>
   /** Checks a change; a string says why it cannot be offered. */
   propose: (part: StudioPart, input: Record<string, unknown>) => Promise<StudioOffer | string>
+  check: () => StudioCheck
 }
 
 /** The card title of each change, in place of the tool's own name. */
@@ -81,6 +99,8 @@ const TITLES: Record<StudioPart, string> = {
   name: 'Name',
   remove: 'Remove a part',
   undo: 'Undo',
+  wire: 'Wire',
+  secret: 'Secret',
 }
 
 function schema<INPUT>(properties: Record<string, unknown>, required: string[] = []) {
@@ -291,6 +311,39 @@ export function studioTools(bridge: StudioBridge, gate: ApprovalGate): ToolSet {
         ['part'],
       ),
       execute: (input, { toolCallId }) => change('remove_workflow_part', toolCallId, 'remove', input),
+    }),
+
+    wire_workflow_ports: tool({
+      description:
+        'Proposes a wire from an output port of a tool step (from_step, from_port) or a workflow input '
+        + '(from_input) to an input port of another tool step (to_step, to_port) or a workflow output '
+        + '(to_output). The ports are those read_workflow_draft lists for each tool step; a wire into a port '
+        + `that has one takes its place, and a wire that closes a loop is refused. ${ASK}`,
+      inputSchema: schema<Record<string, string>>({ from_step: STRING, from_port: STRING, from_input: STRING, to_step: STRING, to_port: STRING, to_output: STRING }),
+      execute: (input, { toolCallId }) => change('wire_workflow_ports', toolCallId, 'wire', input),
+    }),
+
+    bind_workflow_secret: tool({
+      description:
+        'Proposes which stored secret a run step after the tools reads under a secret name: step (the run '
+        + 'step), secret (the name the workflow reads), scope (user, group, realm or node), name (the stored '
+        + 'secret) and field for one field of a secret with several; remove true unbinds it. Only the reference '
+        + 'is kept, never a value: list_user_secrets and list_group_secrets name the secrets. For one run of the '
+        + `workflow's own tools, bind secrets in its launch form instead. ${ASK}`,
+      inputSchema: schema<{ step: string; secret: string; scope?: string; name?: string; field?: string; remove?: boolean }>(
+        { step: STRING, secret: STRING, scope: { type: 'string', enum: ['user', 'group', 'realm', 'node'] }, name: STRING, field: STRING, remove: { type: 'boolean' } },
+        ['step', 'secret'],
+      ),
+      execute: (input, { toolCallId }) => change('bind_workflow_secret', toolCallId, 'secret', input),
+    }),
+
+    check_workflow_draft: tool({
+      description:
+        'Checks the workflow open in the Studio as Save would: its errors and warnings, whether it has unsaved '
+        + 'changes, whether the person can save it now, where its approval by a group admin stands, and the next '
+        + 'step. It changes nothing; the person saves, and a group admin approves.',
+      inputSchema: schema<Record<string, never>>({}),
+      execute: () => bridge.check(),
     }),
 
     undo_workflow_change: tool({

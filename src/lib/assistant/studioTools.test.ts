@@ -12,6 +12,9 @@ const SUMMARY: StudioSummary = {
   conditions: { mode: 'all', items: [] },
   tools: [],
   tools_step: null,
+  workflow_inputs: [],
+  workflow_outputs: [],
+  wires: [],
   results: null,
   steps: [],
   limits: 'Standard, the node\'s defaults',
@@ -24,6 +27,7 @@ function bridge(offer: StudioOffer | string = { lines: ['Every day at 02:00 CET.
     choices: vi.fn(),
     findTools: vi.fn(async () => ({ tools: [] })),
     propose: vi.fn(async () => offer),
+    check: vi.fn(() => ({ saved_name: '', unsaved_changes: true, errors: [], warnings: ['No trigger yet'], ready_to_save: true, approval: 'not saved yet', next_step: 'The person saves it with Save version.' })),
   } satisfies StudioBridge
 }
 
@@ -47,6 +51,8 @@ describe('studio tools', () => {
 
     expect(names).toEqual([
       'add_workflow_tool',
+      'bind_workflow_secret',
+      'check_workflow_draft',
       'find_workflow_tools',
       'list_workflow_choices',
       'read_workflow_draft',
@@ -58,6 +64,7 @@ describe('studio tools', () => {
       'set_workflow_step',
       'set_workflow_trigger',
       'undo_workflow_change',
+      'wire_workflow_ports',
     ])
     expect(names.join(' ')).not.toMatch(/save|start|approv|pause|delete|submit/)
   })
@@ -92,6 +99,15 @@ describe('studio tools', () => {
     expect(approvals.asked).toHaveLength(0)
     expect(apply).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ applied: ['Removes the step notify.'], draft: SUMMARY })
+  })
+
+  it('checks the draft without asking and without saving', async () => {
+    const api = bridge()
+    const approvals = gate()
+
+    expect(await call(studioTools(api, approvals.value), 'check_workflow_draft', {})).toMatchObject({ ready_to_save: true, next_step: 'The person saves it with Save version.' })
+    expect(approvals.asked).toHaveLength(0)
+    expect(api.propose).not.toHaveBeenCalled()
   })
 
   it('changes nothing when the person declines', async () => {
@@ -130,6 +146,8 @@ describe('studio tools', () => {
       set_workflow_name: 'name',
       remove_workflow_part: 'remove',
       undo_workflow_change: 'undo',
+      wire_workflow_ports: 'wire',
+      bind_workflow_secret: 'secret',
     }
 
     for (const [name, part] of Object.entries(parts)) {

@@ -185,7 +185,8 @@ const STUDIO = [
   'Never save, request approval, start, pause or delete a workflow here, and do not call automation_create, '
   + 'automation_update, automation_request_approval, automation_pause or start_workflow_run: the person saves '
   + 'with Save version, and a group admin approves.',
-  'Wiring ports by hand and secrets are done on the canvas: say so when asked.',
+  'Wire ports with wire_workflow_ports and bind stored secrets to run steps with bind_workflow_secret, by name '
+  + 'only and never a value. Before the person saves, check_workflow_draft says what still fails and who acts next.',
 ]
 
 /** The page kind the applet builder registers; its rules join the prompt while it is open. */

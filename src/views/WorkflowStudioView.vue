@@ -762,6 +762,12 @@ provideStudioBridge(studioBridge({
   tools: () => canEdit.value,
   applets: () => features.value.applets,
   problems: () => diagnostics.value.filter((entry) => entry.severity === 'error').map((entry) => entry.message),
+  warnings: () => diagnostics.value.filter((entry) => entry.severity === 'warning').map((entry) => entry.message),
+  approval: () => {
+    if (!stored.value) return studio.workflow.value ? 'saved without starts of its own' : 'not saved yet'
+    if (waitingFor(stored.value)) return 'waiting for approval'
+    return stored.value.lifecycle === 'draft' ? 'not approved' : 'approved'
+  },
 }))
 
 // A saved workflow that starts by itself runs by the rule of every page; tools alone open their launch page.
