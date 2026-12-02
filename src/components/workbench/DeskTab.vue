@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import { onPortalEvent } from '@/composables/usePortalEvents'
 import { onWake } from '@/lib/poll'
 import AddDialog from './AddDialog.vue'
 import DeskGrid from './DeskGrid.vue'
@@ -47,6 +48,11 @@ function added(id: string) {
   if (freshTimer) clearTimeout(freshTimer)
   freshTimer = setTimeout(() => (fresh.value = null), 1600)
 }
+
+// Another tab's saved change of the layouts shows here at once, unless this tab has unsaved changes.
+onPortalEvent('workbench', (_topics, _detail, peer) => {
+  if (peer) void desk.refresh()
+})
 
 // Back at the page, another tab's change to the layouts shows here, unless this tab has unsaved changes.
 const stopWake = onWake(() => {

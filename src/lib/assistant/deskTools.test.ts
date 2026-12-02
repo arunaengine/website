@@ -12,7 +12,7 @@ const FILE = `'${BUCKET}/processed/S1_counts.tsv'`
 let sessions = 0
 function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCatalog?: boolean } = {}) {
   // Each Desk is its own session, as the assistant's history is kept per session and layout.
-  const state = { layout: { id: 'l1', name: 'Overview', windows } as LayoutSpec, scope: `s${++sessions}`, group: 'g1', remembered: [] as boolean[], reads: 0, drafts: [] as Array<[string, string, unknown]> }
+  const state = { layout: { id: 'l1', name: 'Overview', windows } as LayoutSpec, scope: `s${++sessions}`, group: 'g1', remembered: [] as boolean[], reads: 0, drafts: [] as Array<[string, string, unknown]>, others: [] as LayoutSpec[] }
   let ids = 0
   const read = async (from: string): Promise<SourceRead> => {
     state.reads += 1
@@ -38,7 +38,7 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCat
     newId: () => `new${++ids}`,
     tab: () => 'monitor',
     selection: () => [{ nodeId: 'node-2', bucket: BUCKET, key: 'processed/' }],
-    layouts: () => [state.layout, { id: 'l2', name: 'Runs', windows: [] }],
+    layouts: () => state.others.map((layout) => (layout.id === state.layout.id ? state.layout : layout)),
     catalog: async () => {
       if (options.noCatalog) throw new Error('down')
       return {
@@ -54,7 +54,20 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCat
     pins: () => ['workflow:w1', 'tool:t5@1'],
     links: () => [{ nodeId: 'node-2', bucket: BUCKET, key: '' }],
     noteDraft: (window, text, place) => state.drafts.push([window, text, place]),
+    selectLayout: (id) => {
+      state.layout = state.others.find((layout) => layout.id === id) ?? state.layout
+    },
+    createLayout: (name) => {
+      if (state.others.some((layout) => layout.name === name)) return null
+      state.others.push({ id: `l${state.others.length + 1}`, name, windows: [] })
+      return `l${state.others.length}`
+    },
+    renameLayout: (id, name) => {
+      state.others = state.others.map((layout) => (layout.id === id ? { ...layout, name } : layout))
+    },
+    nameTaken: (name, except) => state.others.some((layout) => layout.id !== except && layout.name.toLowerCase() === name.toLowerCase()),
   }
+  state.others = [state.layout, { id: 'l2', name: 'Runs', windows: [] }]
   return { state, port, bridge: deskBridge(port) }
 }
 
@@ -77,7 +90,7 @@ const FAILED = "count() from runs\nwhere state = 'Failed'"
 describe('Desk tools', () => {
   it('offer reading, the choices and proposals, and nothing that saves elsewhere', () => {
     expect(Object.keys(deskTools(desk().bridge, gate().value)).sort()).toEqual([
-      'find_desk_files', 'list_desk_choices', 'propose_desk_change', 'propose_desk_element', 'propose_desk_removal', 'read_desk', 'read_desk_source', 'read_workbench', 'undo_desk_change',
+      'find_desk_files', 'list_desk_choices', 'manage_desk_layout', 'propose_desk_change', 'propose_desk_element', 'propose_desk_removal', 'read_desk', 'read_desk_source', 'read_workbench', 'undo_desk_change',
     ])
   })
 
@@ -203,6 +216,34 @@ describe('Desk tools', () => {
     expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'start' })).error).toContain('This layout has a Start window already.')
     expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'assistant' })).error).toContain('assistant is no kind of window the assistant adds')
     expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'create' })).applied).toContain('Window: Create')
+  })
+
+  it('lists, opens, makes and renames layouts, and never takes a name twice', async () => {
+    const { bridge, state } = desk()
+    const approval = gate()
+    expect((await call(bridge, approval.value, 'manage_desk_layout', { action: 'list' })).layouts.map((entry: { name: string }) => entry.name)).toEqual(['Overview', 'Runs'])
+    const opened = await call(bridge, approval.value, 'manage_desk_layout', { action: 'open', layout_id: 'l2' })
+    expect(opened.applied).toEqual(['Open layout: Runs, was Overview'])
+    expect(state.layout.id).toBe('l2')
+    expect((await call(bridge, approval.value, 'manage_desk_layout', { action: 'create', name: 'runs' })).error).toContain('A layout named runs exists already.')
+    await call(bridge, approval.value, 'manage_desk_layout', { action: 'create', name: 'Genes' })
+    await call(bridge, approval.value, 'manage_desk_layout', { action: 'rename', layout_id: 'l3', name: 'Top genes' })
+    expect(state.others.map((layout) => layout.name)).toEqual(['Overview', 'Runs', 'Top genes'])
+    expect(approval.asked.map((request) => request.name)).toEqual(['manage_desk_layout', 'manage_desk_layout', 'manage_desk_layout'])
+  })
+
+  it('moves and sizes a window by a preset or by grid steps, and tidies the layout', async () => {
+    const { bridge, state } = desk([number('w1', FAILED, null, 0, 0), number('w2', FAILED, null, 16, 0)])
+    const wide = await call(bridge, gate().value, 'manage_desk_layout', { action: 'place', window_id: 'w1', preset: 'wide' })
+    expect(wide.applied).toContain('Place: At the left edge, at the top, 48 steps wide and 6 high, was At the left edge, at the top, 16 steps wide and 6 high')
+    // The window in the way gives way.
+    expect(state.layout.windows.find((spec) => spec.id === 'w2')!.y).toBeGreaterThanOrEqual(6)
+    await call(bridge, gate().value, 'manage_desk_layout', { action: 'place', window_id: 'w1', row: 20, column: 1, width: 16 })
+    expect(state.layout.windows[0]).toMatchObject({ x: 0, y: 19, w: 16 })
+    await call(bridge, gate().value, 'manage_desk_layout', { action: 'tidy' })
+    expect(Math.min(...state.layout.windows.map((spec) => spec.y))).toBe(0)
+    expect(state.remembered.every(Boolean)).toBe(true)
+    expect((await call(bridge, gate().value, 'manage_desk_layout', { action: 'place', window_id: 'w1', width: 0 })).error).toContain('whole numbers from 1')
   })
 
   it('never offers an expression it cannot read, and says where the mistake is', async () => {

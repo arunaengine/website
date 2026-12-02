@@ -10,6 +10,7 @@ import { listBuckets } from '@/composables/useBucketCount'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { emitPortalEvent } from '@/composables/usePortalEvents'
 import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView, WindowOptions, WorkbenchCatalog, WorkbenchMonitor, WorkbenchSummary } from '@/lib/assistant/deskTools'
 import { DESK_PAGE, type PageContext } from '@/lib/assistant/prompt'
 import type { PortalFeature } from '@/lib/features'
@@ -18,7 +19,7 @@ import { isHiddenBucket } from '@/lib/workspaces'
 import { ELEMENTS, fitModel, readText, type ElementSettings } from './element'
 import { CHANGES, MAX_LENGTH, NUMBER_COMPARES, SUMMARIES, SUMMARY_WORDS, TEXT_COMPARES, UNITS, describe, printExpression, sourceText, type Fields } from './expression'
 import { useCatalog } from './catalog'
-import { arrange, firstFree } from './grid'
+import { arrange, firstFree, settle, tidy as tidyBoxes } from './grid'
 import { KINDS } from './kinds'
 import { boxOf, useDeskLayouts } from './layouts'
 import { useMyFiles } from './myfiles'
@@ -145,6 +146,10 @@ export type DeskChange =
   | { type: 'remove'; window: string }
   /** Puts a window back as it was: its title and settings in place, or the whole window where it is gone. */
   | { type: 'restore'; spec: WindowSpec }
+  /** Moves or sizes one window; the windows in its way give way as on a drop. */
+  | { type: 'place'; window: string; box: Partial<Record<'x' | 'y' | 'w' | 'h', number>> }
+  /** Tidies the layout once: windows slide up and then left. */
+  | { type: 'tidy' }
 
 const defined = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined))
 const overlaps = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
@@ -152,6 +157,21 @@ const overlaps = (a: { x: number; y: number; w: number; h: number }, b: { x: num
 
 /** The windows a proposal leaves, or why it cannot be made. A new window goes where Add to Desk puts it. */
 export function applied(windows: WindowSpec[], change: DeskChange, cols: number, id: string): WindowSpec[] | string {
+  const withBoxes = (boxes: Array<{ id: string; x: number; y: number; w: number; h: number }>) => windows.map((spec) => {
+    const box = boxes.find((entry) => entry.id === spec.id)
+    return box ? { ...spec, x: box.x, y: box.y, w: box.w, h: box.h } : spec
+  })
+  if (change.type === 'tidy') return withBoxes(tidyBoxes(windows.map(boxOf), cols))
+  if (change.type === 'place') {
+    const spec = windows.find((entry) => entry.id === change.window)
+    if (!spec) return `There is no window ${change.window} on this layout. Read the Desk again.`
+    const own = boxOf(spec)
+    const w = Math.min(cols, Math.max(own.minW, change.box.w ?? own.w))
+    const h = Math.max(own.minH, change.box.h ?? own.h)
+    const held = { ...own, w, h, x: Math.min(Math.max(0, cols - w), change.box.x ?? own.x), y: change.box.y ?? own.y }
+    const placed = settle(arrange(windows.map(boxOf), cols), held, cols)
+    return placed ? withBoxes(placed.list) : 'The windows in the way cannot make room there. Choose another place or size.'
+  }
   if (change.type === 'add') {
     const [w, h] = KINDS[change.kind].size
     const spot = firstFree(arrange(windows.map(boxOf), cols), w, h, cols)
@@ -178,7 +198,7 @@ export function applied(windows: WindowSpec[], change: DeskChange, cols: number,
 
 /** Whether the Desk's Undo takes the change back: it does for added and removed windows, not for settings. */
 export function remembered(windows: WindowSpec[], change: DeskChange): boolean {
-  if (change.type === 'add' || change.type === 'remove') return true
+  if (change.type === 'add' || change.type === 'remove' || change.type === 'place' || change.type === 'tidy') return true
   return change.type === 'restore' && !windows.some((spec) => spec.id === change.spec.id)
 }
 
@@ -213,6 +233,11 @@ export interface DeskPort {
   links: () => Array<{ nodeId: string; bucket: string; key: string }>
   /** Puts a text into a note window, where it waits for the person's save. */
   noteDraft: (window: string, text: string, place: { nodeId: string; bucket: string; key: string } | null) => void
+  selectLayout: (id: string) => void
+  /** Makes an empty layout and opens it; null when the name is taken. */
+  createLayout: (name: string) => string | null
+  renameLayout: (id: string, name: string) => void
+  nameTaken: (name: string, except?: string) => boolean
 }
 
 /** One settled read of the Catalog; `partial` when a part did not answer. */
@@ -495,7 +520,7 @@ export function deskBridge(port: DeskPort): DeskBridge {
   }
 
   /** The proposal in the Desk's terms, read and checked; a string says why it cannot be made. */
-  async function checked(request: DeskRequest, layout: LayoutSpec): Promise<{ change: DeskChange; title: string; entry: Applied | null; text?: string } | string> {
+  async function checked(request: Exclude<DeskRequest, { type: 'open' | 'create' | 'rename' }>, layout: LayoutSpec): Promise<{ change: DeskChange; title: string; entry: Applied | null; text?: string } | string> {
     if (request.type === 'undo') {
       const history = historyOf(layout.id)
       const last = history.at(-1)
@@ -509,6 +534,23 @@ export function deskBridge(port: DeskPort): DeskBridge {
       if (last.before && last.after && there) return { change: { type: 'restore', spec: last.before }, title, entry: last }
       history.pop()
       return 'That change is taken back already, on the Desk or by its Undo. Read the Desk again.'
+    }
+    if (request.type === 'tidy') return { change: { type: 'tidy' }, title: 'Tidy up the layout', entry: null }
+    if (request.type === 'place') {
+      const spec = layout.windows.find((entry) => entry.id === request.window_id)
+      if (!spec) return `There is no window ${request.window_id} on this layout. Read the Desk again.`
+      const [w, h, minW, minH] = KINDS[spec.kind]?.size ?? [spec.w, spec.h, 8, 4]
+      const presets: Record<string, { w: number; h: number }> = { small: { w: minW, h: minH }, standard: { w, h }, wide: { w: port.columns(), h }, tall: { w, h: h * 2 } }
+      if (request.preset !== undefined && !presets[request.preset]) return 'preset is small, standard, wide or tall.'
+      const box: Partial<Record<'x' | 'y' | 'w' | 'h', number>> = { ...(request.preset ? presets[request.preset] : {}) }
+      const given: Array<['x' | 'y' | 'w' | 'h', number | undefined, number]> = [['x', request.column, 1], ['y', request.row, 1], ['w', request.width, 0], ['h', request.height, 0]]
+      for (const [name, value, from] of given) {
+        if (value === undefined) continue
+        if (!Number.isInteger(value) || value < 1) return 'Rows, columns, widths and heights are whole numbers from 1.'
+        box[name] = value - from
+      }
+      if (!Object.keys(box).length) return 'Give a preset, a place (row, column) or a size (width, height).'
+      return { change: { type: 'place', window: spec.id, box }, title: `Move or size ${nameOf(spec)}`, entry: null }
     }
     if (request.type === 'add') {
       const kind = request.kind as WindowKind
@@ -553,7 +595,42 @@ export function deskBridge(port: DeskPort): DeskBridge {
     return { change, title: `Change ${nameOf(spec)}`, entry: null, ...(options.text !== undefined ? { text: options.text } : {}) }
   }
 
+  /** A change of the layouts themselves: open, make or rename one. */
+  function layoutOffer(request: Extract<DeskRequest, { type: 'open' | 'create' | 'rename' }>): DeskOffer | string {
+    const start = bound()
+    const open = port.layout()
+    if (!open) return 'The layouts are still being read. Try again in a moment.'
+    const offer = (title: string, lines: string[], act: () => string | null): DeskOffer => ({
+      title,
+      lines,
+      apply: () => (bound() !== start ? 'The session or the group changed while the person decided. Nothing was applied.' : act()),
+    })
+    const target = request.type === 'create' ? null : port.layouts().find((layout) => layout.id === request.layout_id)
+    if (request.type !== 'create' && !target) return `There is no layout ${request.layout_id}. Read the layouts again.`
+    if (request.type === 'open') {
+      if (target!.id === open.id) return 'This layout is open already.'
+      return offer(`Open the layout ${target!.name}`, [`Open layout: ${target!.name}, was ${open.name}`], () => {
+        if (!port.layouts().some((layout) => layout.id === target!.id)) return 'That layout is gone. Nothing was applied.'
+        port.selectLayout(target!.id)
+        return null
+      })
+    }
+    const name = cleanTitle(request.name)
+    if (!name) return 'Give the layout a name.'
+    if (port.nameTaken(name, target?.id)) return `A layout named ${name} exists already.`
+    if (request.type === 'create') {
+      return offer(`Make the layout ${name}`, [`New layout: ${name}, empty and opened`], () => (port.createLayout(name) ? null : `A layout named ${name} exists now. Nothing was applied.`))
+    }
+    if (target!.name === name) return 'This changes nothing: the layout has this name already.'
+    return offer(`Rename the layout ${target!.name}`, [`Layout name: ${name}, was ${target!.name}`], () => {
+      if (port.nameTaken(name, target!.id) || !port.layouts().some((layout) => layout.id === target!.id)) return 'The layouts changed while the person decided. Nothing was applied.'
+      port.renameLayout(target!.id, name)
+      return null
+    })
+  }
+
   async function propose(request: DeskRequest): Promise<DeskOffer | string> {
+    if (request.type === 'open' || request.type === 'create' || request.type === 'rename') return layoutOffer(request)
     const start = bound()
     const first = port.layout()
     if (!first) return 'The layouts are still being read. Try again in a moment.'
@@ -584,6 +661,11 @@ export function deskBridge(port: DeskPort): DeskBridge {
           if (typeof again === 'string') return `The Desk changed while the person decided. ${again}`
           if (again.lines.join('\n') !== offered.lines.join('\n')) return MOVED
           taken = again
+        }
+        // A move, a size or a tidy is a step of the Desk's own Undo only.
+        if (made.change.type === 'place' || made.change.type === 'tidy') {
+          port.replace(taken.next, taken.remember)
+          return null
         }
         const id = made.change.type === 'add' ? taken.next.at(-1)!.id : made.change.type === 'restore' ? made.change.spec.id : made.change.window
         port.replace(taken.next, taken.remember)
@@ -652,16 +734,20 @@ export function deskBridge(port: DeskPort): DeskBridge {
     }))
   }
 
+  function layouts(): WorkbenchSummary['layouts'] {
+    const open = port.layout()?.id
+    return port.layouts().map((layout) => ({ layout_id: layout.id, name: layout.name, windows: layout.windows.length, open: layout.id === open }))
+  }
+
   async function workbench(kind: string | null, cursor: string | null): Promise<WorkbenchSummary> {
     const start = bound()
     const [read, live] = await Promise.all([catalog(kind, cursor), monitor()])
     const moved = bound() !== start
-    const open = port.layout()?.id
     return {
       tab: port.tab(),
       group: port.group()?.name ?? '',
       selected: port.selection().map((file) => ({ bucket: file.bucket, key: file.key, node: file.nodeId })),
-      layouts: port.layouts().map((layout) => ({ layout_id: layout.id, name: layout.name, windows: layout.windows.length, open: layout.id === open })),
+      layouts: layouts(),
       desk: summary(),
       catalog: moved ? { state: 'not available', counts: {}, pinned: [], missing: [] } : read,
       monitor: moved ? [] : live,
@@ -669,7 +755,7 @@ export function deskBridge(port: DeskPort): DeskBridge {
     }
   }
 
-  return { summary, choices, source, files, propose, workbench }
+  return { summary, choices, source, files, propose, workbench, layouts }
 }
 
 // ---- On the Desk ----
@@ -721,6 +807,8 @@ export function useDeskBridge(options: { tab: () => string; page?: () => PageCon
   const selection = useDeskSelection()
   const pins = usePins()
   const myFiles = useMyFiles()
+  // Once the account holds an approved change, other tabs and lists of the Workbench read again.
+  const saved = () => void desk.save().then(() => emitPortalEvent('workbench'))
   const { sessionEpoch, userInfo, myGroups, searchBuckets, apiBaseUrl } = useAruna()
   const features = usePortalFeatures()
   const { attached } = useAssistantDesk()
@@ -733,7 +821,10 @@ export function useDeskBridge(options: { tab: () => string; page?: () => PageCon
     layout: () => desk.current.value,
     columns: () => desk.columns.value || 48,
     group,
-    replace: desk.replace,
+    replace: (windows, remember) => {
+      desk.replace(windows, remember)
+      saved()
+    },
     shown: features.shown,
     buckets: async () => {
       const id = group()?.id
@@ -762,6 +853,20 @@ export function useDeskBridge(options: { tab: () => string; page?: () => PageCon
       const userId = userInfo.value?.user.user_id
       if (userId) putNoteDraft(noteDraftKey(apiBaseUrl.value, userId, window), window, text, place)
     },
+    selectLayout: (id) => {
+      desk.select(id)
+      saved()
+    },
+    createLayout: (name) => {
+      const id = desk.create(name)
+      saved()
+      return id
+    },
+    renameLayout: (id, name) => {
+      desk.rename(id, name)
+      saved()
+    },
+    nameTaken: desk.nameTaken,
   }
   provideDeskBridge(deskBridge(port))
   providePageContext(() => {

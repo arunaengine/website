@@ -141,6 +141,11 @@ export type DeskRequest =
   | { type: 'change'; window_id: string; expression?: string; title?: string | null; options?: WindowOptions }
   | { type: 'remove'; window_id: string }
   | { type: 'undo' }
+  | { type: 'place'; window_id: string; preset?: string; row?: number; column?: number; width?: number; height?: number }
+  | { type: 'tidy' }
+  | { type: 'open'; layout_id: string }
+  | { type: 'create'; name: string }
+  | { type: 'rename'; layout_id: string; name: string }
 
 /** The small API the Desk lends the assistant while it shows. */
 export interface DeskBridge {
@@ -150,6 +155,7 @@ export interface DeskBridge {
   files: (bucket: string, folder: string, cursor: string | null) => Promise<DeskFiles | string>
   /** Measures a proposal; a string says why it cannot be offered. */
   propose: (request: DeskRequest) => Promise<DeskOffer | string>
+  layouts: () => WorkbenchSummary['layouts']
   /** Reads every tab of the Workbench; `kind` lists the Catalog items of one kind from `cursor` on. */
   workbench: (kind: string | null, cursor: string | null) => Promise<WorkbenchSummary>
 }
@@ -286,6 +292,41 @@ export function deskTools(bridge: DeskBridge, gate: ApprovalGate): ToolSet {
       description: `Proposes to remove one window of read_desk from the Desk. The person's Undo of the Desk brings it back. ${ASK}`,
       inputSchema: schema<{ window_id: string }>({ window_id: STRING }, ['window_id']),
       execute: (input, { toolCallId }) => propose('propose_desk_removal', toolCallId, { type: 'remove', window_id: input.window_id }, input),
+    }),
+
+    manage_desk_layout: tool({
+      description:
+        'Manages the layouts of the Desk. action list answers every layout; open opens one by layout_id; create '
+        + 'makes an empty layout with name and opens it; rename gives layout_id a new name; tidy slides the '
+        + 'windows of the open layout up and then left; place moves or sizes one window_id, by preset (small, '
+        + 'standard, wide or tall) or by row, column, width and height in grid steps from 1, and the windows in '
+        + `its way give way. The Desk's Undo takes back a tidy or a place. Layouts are never deleted here. ${ASK}`,
+      inputSchema: schema<{ action: string; layout_id?: string; name?: string; window_id?: string; preset?: string; row?: number; column?: number; width?: number; height?: number }>(
+        {
+          action: { type: 'string', enum: ['list', 'open', 'create', 'rename', 'tidy', 'place'] },
+          layout_id: STRING,
+          name: STRING,
+          window_id: STRING,
+          preset: { type: 'string', enum: ['small', 'standard', 'wide', 'tall'] },
+          row: { type: 'integer' },
+          column: { type: 'integer' },
+          width: { type: 'integer' },
+          height: { type: 'integer' },
+        },
+        ['action'],
+      ),
+      execute: async (input, { toolCallId }): Promise<Record<string, unknown>> => {
+        const { action, layout_id: layout = '', name = '', window_id: window = '' } = input
+        if (action === 'list') return { layouts: bridge.layouts() }
+        const request: DeskRequest | null = action === 'open' ? { type: 'open', layout_id: layout }
+          : action === 'create' ? { type: 'create', name }
+            : action === 'rename' ? { type: 'rename', layout_id: layout, name }
+              : action === 'tidy' ? { type: 'tidy' }
+                : action === 'place' ? { type: 'place', window_id: window, preset: input.preset, row: input.row, column: input.column, width: input.width, height: input.height }
+                  : null
+        if (!request) return { error: refused('action is list, open, create, rename, tidy or place.') }
+        return propose('manage_desk_layout', toolCallId, request, input)
+      },
     }),
 
     undo_desk_change: tool({
