@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PortalEvents from '@/composables/usePortalEvents'
 import * as Listing from '@/lib/automations/listing'
 import * as Refusals from '@/lib/automations/refusals'
 import * as States from '@/lib/automations/states'
@@ -99,6 +100,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: (id: string) => (id === 'A1' ? 'Leaf image upload' : null) }, want: vi.fn() }) },
   '@/composables/aruna/effectiveFeatures': { featureAnswer: () => ({ features: features.value }), loadFeatures: vi.fn() },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/usePortalEvents': PortalEvents,
   '@/composables/useWorkflowCatalog': {
     useWorkflowGroups: () => ({ groups: ref([{ group_id: 'g1', display_name: 'Plant genomics' }]), canWrite: () => true }),
   },

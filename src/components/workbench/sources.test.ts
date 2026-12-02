@@ -13,7 +13,7 @@ import { listAutomationRuns, listAutomations } from '@/lib/api/automations'
 import { listWorkflowRuns } from '@/lib/api/workflows'
 import { TES_GROUP_TAG, type TesState } from '@/lib/tes'
 import { checkModel, evaluate, parseExpression } from './expression'
-import { BucketUnanswered, createStore, findBucket, namingOf, placeOf, readOf, readSource, tableRows, type Answer, type ReadContext, type SourceKey } from './sources'
+import { BucketUnanswered, createStore, findBucket, namingOf, placeOf, readOf, readSource, tableRows, touchedBy, type Answer, type ReadContext, type SourceKey } from './sources'
 
 const NOW = Date.parse('2026-11-29T12:00:00Z')
 const GROUP = 'plant'
@@ -224,6 +224,34 @@ describe('the shared reads', () => {
     expect(store.size()).toBe(1)
     store.release(second)
     expect(store.size()).toBe(0)
+  })
+
+  it('reads again only the held sources a portal signal touches', () => {
+    const { calls, run } = deferred()
+    const store = createStore(run, () => 30, () => 1)
+    for (const from of ['runs', 'applets', 'datasets', 'plant-raw/reads/']) store.hold({ epoch: 1, groupId: 'plant', from, node: null }, false)
+    calls.length = 0
+
+    store.refreshWhere((key) => touchedBy(['runs'], key.from))
+    store.refreshWhere((key) => touchedBy(['objects', 'usage'], key.from))
+    expect(calls.map((call) => call.key.from)).toEqual(['runs', 'plant-raw/reads/'])
+
+    calls.length = 0
+    store.refreshWhere((key) => touchedBy(['workbench'], key.from))
+    expect(calls.map((call) => call.key.from)).toEqual(['runs', 'applets', 'datasets', 'plant-raw/reads/'])
+  })
+})
+
+describe('touchedBy', () => {
+  it('maps each signal to the sources that show what it changed', () => {
+    expect(touchedBy(['runs'], 'tool_runs')).toBe(true)
+    expect(touchedBy(['automations'], 'workflows')).toBe(true)
+    expect(touchedBy(['notebooks'], 'sessions')).toBe(true)
+    expect(touchedBy(['datasets'], 'datasets')).toBe(true)
+    expect(touchedBy(['buckets'], 'plant-results/deseq2/results.tsv')).toBe(true)
+    expect(touchedBy(['runs'], 'applets')).toBe(false)
+    expect(touchedBy(['datasets'], 'plant-raw/')).toBe(false)
+    expect(touchedBy(['secrets', 'vault'], 'runs')).toBe(false)
   })
 })
 

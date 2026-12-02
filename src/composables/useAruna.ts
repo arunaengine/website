@@ -25,6 +25,7 @@ import {
   replaceGroupConnector,
 } from './aruna/connectors'
 import { listGroupAudit } from './aruna/audit'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from './usePortalEvents'
 import {
   fetchRoCrateRaw,
   fetchRevisedCrate,
@@ -174,6 +175,11 @@ import {
   loadProfileValidationStatus,
   revalidateProfileValidationStatus,
 } from './aruna/validation'
+
+// The realm totals count files, buckets and Datasets, so a change to any of them reads them again.
+onPortalEvent(['usage', 'buckets'], () => {
+  if (bootstrapped.value && authToken.value) void loadInfo().catch(() => undefined)
+}, { delay: PORTAL_EVENT_DELAY_MS })
 
 export { readableIri } from '@/lib/identifiers'
 export { colorFor, initials } from './aruna/format'

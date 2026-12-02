@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref, shallowRef } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PortalEvents from '@/composables/usePortalEvents'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as Access from '@/lib/applets/access'
 import * as Outcome from '@/lib/applets/outcome'
@@ -64,6 +65,7 @@ const Panel = compileClientComponent(new URL('./AppletsPanel.vue', import.meta.u
   '@/components/compute/starts/names': { useStartNames: () => ({ names: {}, want: async () => undefined }) },
   '@/components/applets/versions/ReviewDialog.vue': moduleDefault(Empty),
   '@/composables/useGroupSelection': { activeGroupId: ref('01KGROUP00000000000000001') },
+  '@/composables/usePortalEvents': PortalEvents,
   '@/lib/approvals/rules': { DECIDES: { applet: () => ({ approve: false, reject: false }) }, endLine: () => null },
   '@/lib/applets/access': Access,
   '@/lib/applets/states': States,

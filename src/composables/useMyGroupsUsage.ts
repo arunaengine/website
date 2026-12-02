@@ -4,6 +4,7 @@
 // carried here and never summed.
 import { computed, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import { assessQuota, quotaCountedBytes, referencedBytes, type QuotaState } from '@/lib/quota'
 import { errorMessage } from '@/lib/utils'
 import type { GroupQuotaStatus, UsageResponse } from '@/lib/api'
@@ -200,6 +201,11 @@ export function aggregateGroupUsage(list: readonly GroupUsageEntry[]): MyGroupsA
 }
 
 const aggregate = computed(() => aggregateGroupUsage(entries.value))
+
+// Figures someone already looked at follow a change to files, buckets or Datasets at once.
+onPortalEvent(['usage', 'objects', 'buckets', 'datasets'], () => {
+  if (loadedKey !== null) void loadMyGroupsUsage(true)
+}, { delay: PORTAL_EVENT_DELAY_MS })
 
 export function useMyGroupsUsage() {
   return {

@@ -2,11 +2,12 @@
 // it and summed into stored bytes, referenced bytes and objects. A distributed bucket counts once.
 // A bucket whose usage cannot be read, or whose node reports no referenced bytes, stays unknown.
 // The state is shared, so every dashboard part reads one listing.
-import { computed, ref } from 'vue'
+import { computed, effectScope, ref } from 'vue'
 import { nodeInfo } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { listBuckets } from '@/composables/useBucketCount'
 import { mapLimit } from '@/composables/useMyGroupsUsage'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import type { BucketUsageResponse } from '@/lib/api'
 import { mergeSets } from '@/lib/distribution'
 import { errorMessage } from '@/lib/utils'
@@ -72,6 +73,7 @@ let runs = 0
 // A reload asked for while one runs waits for it, so frequent refreshes ask each bucket once.
 let again = false
 let account = ''
+let following = false
 
 // One budget of bucket usage reads for every group together, so many groups do not multiply it.
 const USAGE_READS = 4
@@ -137,6 +139,14 @@ export function useReachableUsage() {
         }
       }
     }
+  }
+
+  // Groups already read follow a change to files, buckets or Datasets, once for every caller.
+  if (!following) {
+    following = true
+    effectScope(true).run(() => onPortalEvent(['usage', 'objects', 'buckets', 'datasets'], () => {
+      if (account) void load(true)
+    }, { delay: PORTAL_EVENT_DELAY_MS }))
   }
 
   const total = computed(() => groups.value.reduce<UsageSum>(addSums, emptySum()))

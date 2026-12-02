@@ -199,3 +199,32 @@ describe('group usage across accounts', () => {
     expect(usageState.aggregate.value.processRuns).toBe(0)
   })
 })
+
+describe('group usage after a change elsewhere', () => {
+  it('reads the figures again once someone looked at them, and only then', async () => {
+    const { emitPortalEvent, PORTAL_EVENT_DELAY_MS } = await import('./usePortalEvents')
+    vi.useFakeTimers()
+    try {
+      aruna.sessionEpoch.value++
+      aruna.myGroups.value = [{ id: 'group-live', name: 'Live group' }]
+      aruna.getGroupUsage.mockResolvedValue(usage())
+
+      emitPortalEvent('objects')
+      await vi.advanceTimersByTimeAsync(PORTAL_EVENT_DELAY_MS)
+      expect(aruna.getGroupUsage).not.toHaveBeenCalled()
+
+      const shared = useMyGroupsUsage()
+      await shared.load()
+      expect(aruna.getGroupUsage).toHaveBeenCalledTimes(1)
+
+      aruna.getGroupUsage.mockResolvedValue(usage({ dataset_count: 9 }))
+      emitPortalEvent(['objects', 'usage'])
+      emitPortalEvent('datasets')
+      await vi.advanceTimersByTimeAsync(PORTAL_EVENT_DELAY_MS)
+      await vi.waitFor(() => expect(shared.entries.value[0]?.datasetCount).toBe(9))
+      expect(aruna.getGroupUsage).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -74,6 +74,8 @@ import {
   type ChatSync,
 } from '@/lib/assistant/chatSync'
 import { clearLiveJobs, setWatchedJobs } from '@/lib/assistant/jobLive'
+import { toolInvalidation, toolSucceeded } from '@/lib/assistant/invalidation'
+import { emitPortalEvent } from './usePortalEvents'
 import { refusedExtras, searchKind, type SearchKind } from '@/lib/assistant/webSearch'
 import { WATCH_LOCK_NAME, watchLeadership, type WatchLeadership } from '@/lib/assistant/watchLock'
 import { watchPoller } from '@/lib/assistant/watchPoll'
@@ -1017,6 +1019,14 @@ watch(notifications.dashboardRevision, () => {
   }, REVISION_DEBOUNCE_MS)
 })
 
+// A finished write tells the open lists of this tab and the other tabs to read again.
+function announceChange(name: string | undefined, output: unknown) {
+  const change = name && toolSucceeded(output) ? toolInvalidation(name) : null
+  if (!change) return
+  emitPortalEvent(change.topics, { tool: name })
+  if (change.bumpDashboard) notifications.bumpDashboard()
+}
+
 /** A watcher's update, appended to its chat so the assistant answers it there. */
 function resumeChat(chatId: string, text: string) {
   if (!chatById(chatId)) return
@@ -1147,6 +1157,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
         ...handlers,
       })
     }
+    // A result names only its call id; the name says what a finished write changed.
+    const callNames = new Map<string, string>()
     const handlers = {
       onText: (delta: string) => {
         if (!isCurrentTurn(turn)) return
@@ -1154,12 +1166,15 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
         if (message) message.text += delta
       },
       onToolCall: (call) => {
+        callNames.set(call.id, call.name)
         if (!isCurrentTurn(turn)) return
         const message = answer()
         if (!message) return
         message.calls = [...message.calls, { ...call, state: 'running' }]
       },
       onToolResult: ({ id, output }) => {
+        // The change happened even when the turn is no longer on screen.
+        announceChange(callNames.get(id), output)
         if (!isCurrentTurn(turn)) return
         const denied = answer()?.calls.find((call) => call.id === id)?.state === 'denied'
         if (denied) patchCall(chatId, assistantMessageId, id, { output })
@@ -1634,12 +1649,17 @@ function syncChatScope() {
   void syncChats(nextStore.key)
 }
 
-/** Takes chats another tab added or deleted; the chat on screen and a running one stay as held. */
+/** Takes chats another tab added or deleted; a running chat and one changed here stay as held. */
 function adoptStoredChats() {
   if (!chatStore || !historyReady.value) return
-  // Neither the chat on screen, a running one, nor one changed here and not stored yet is replaced.
-  const held = new Set([activeChatId.value, activeTurn?.chatId ?? '', ...changedChats, ...chatStore.unsavedChats()])
-  const chats = chatStore.load().chats.map((chat) => (held.has(chat.id) ? chatById(chat.id) ?? chat : chat))
+  const active = activeChatId.value
+  const local = new Set([activeTurn?.chatId ?? '', runningTurn.value?.chatId ?? '', ...changedChats, ...chatStore.unsavedChats()])
+  const stored = chatStore.load().chats
+  // The chat on screen takes the turns another tab appended, unless it streams or changed here.
+  const shown = stored.find((chat) => chat.id === active)
+  const follow = Boolean(shown) && !local.has(active) && (shown?.messages.length ?? 0) > messages.value.length
+  const held = follow ? local : new Set([...local, active])
+  const chats = stored.map((chat) => (held.has(chat.id) ? chatById(chat.id) ?? chat : chat))
   for (const id of held) {
     const chat = chatById(id)
     if (chat && !chats.some((entry) => entry.id === id)) chats.push(chat)
@@ -1648,6 +1668,11 @@ function adoptStoredChats() {
   // A chat another tab synced carries its node cursor, so a rename or delete here reaches the node.
   for (const chat of chats) if (chat.remote) restoreCursor(syncOf(chat.id), chatTurns(chat), chat.remote)
   chatState = { ...chatState, chats }
+  const current = follow ? activeChat() : null
+  if (current) {
+    messages.value = current.messages
+    history = current.history
+  }
   updateChatList()
 }
 

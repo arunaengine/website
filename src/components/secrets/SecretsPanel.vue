@@ -20,6 +20,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import SecretDialog from './SecretDialog.vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { emitPortalEvent, onPortalEvent } from '@/composables/usePortalEvents'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
 import { deleteSecret, listSecrets, readUserSecretValue, type SecretScope, type SecretView } from '@/lib/api/secrets'
 import { kindLabel, type SecretDialogMode } from '@/lib/secretRules'
@@ -75,6 +76,12 @@ async function load() {
 }
 
 watch(() => [props.scope, props.groupId, props.revision, sessionEpoch.value], () => void load(), { immediate: true })
+// A secret saved or deleted in another dialog, view or tab of this scope reads the list again.
+onPortalEvent('secrets', (_topics, detail) => {
+  const scope = detail?.scope
+  if (scope !== undefined && (scope !== props.scope || (scope === 'group' && detail?.groupId !== props.groupId))) return
+  void load()
+})
 
 const filtered = computed(() => {
   const needle = search.value.trim().toLowerCase()
@@ -162,7 +169,7 @@ async function confirmDelete() {
     await deleteSecret(props.scope, row.name, row.revision, await nodeClientReady(null, sessionEpoch.value), props.groupId)
     if (revealed.value?.name === row.name) hide()
     deleting.value = null
-    void load()
+    emitPortalEvent('secrets', { scope: props.scope, groupId: props.groupId })
   } catch (cause) {
     deleteError.value = cause instanceof ApiError && cause.status === 412 ? 'The secret changed since the list was read. Refresh and try again.' : apiErrorMessage(cause)
   } finally {

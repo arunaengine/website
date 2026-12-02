@@ -18,6 +18,7 @@ import Switch from '@/components/ui/Switch.vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
 import { createSecret, replaceSecret, rotateSecret, type SecretKind, type SecretScope, type SecretView } from '@/lib/api/secrets'
+import { emitPortalEvent } from '@/composables/usePortalEvents'
 import { KIND_FIELDS, KIND_SETTINGS, MAX_SECRET_DESCRIPTION, SECRET_KINDS, fieldNameProblem, fieldsProblem, nameProblem, ruleText, settingsProblem, type SecretDialogMode } from '@/lib/secretRules'
 
 const props = withDefaults(defineProps<{
@@ -169,6 +170,7 @@ async function save() {
       return
     }
     wipe()
+    emitPortalEvent('secrets', { scope: props.scope, groupId: props.groupId ?? '' })
     emit('saved', saved)
     emit('update:open', false)
   } catch (cause) {

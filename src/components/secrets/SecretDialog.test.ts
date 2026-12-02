@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PortalEvents from '@/composables/usePortalEvents'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
 import type { SecretView } from '@/lib/api/secrets'
@@ -50,6 +51,7 @@ const SecretDialog = compileClientComponent(new URL('./SecretDialog.vue', import
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/composables/aruna/state': { nodeClientReady: async () => CLIENT, sessionEpoch: ref(1) },
+  '@/composables/usePortalEvents': PortalEvents,
   '@/lib/api/client': { ApiError, apiErrorMessage },
   '@/lib/api/secrets': { createSecret, replaceSecret, rotateSecret },
   '@/lib/secretRules': Rules,
@@ -161,6 +163,19 @@ describe('the secret dialog', () => {
     await click(marked(root, 'data-save'))
 
     expect(rotateSecret).toHaveBeenCalledWith('user', 'lab-db', { fields: { username: 'u', password: 'p' } }, 'R7', CLIENT, '')
+  })
+
+  it('tells the secret lists of this tab and the other tabs once a secret is saved', async () => {
+    const heard: unknown[][] = []
+    const stop = PortalEvents.onPortalEvent('secrets', (topics, detail) => heard.push([topics, detail]))
+    const { root } = await open({ scope: 'group', groupId: 'g1' })
+
+    await type(byId(root, 'secret-name'), 'lab-db')
+    await type(byId(root, 'secret-value'), 'first')
+    await click(marked(root, 'data-save'))
+
+    expect(heard).toEqual([[['secrets'], { scope: 'group', groupId: 'g1' }]])
+    stop()
   })
 
   it('says when the secret changed since it was opened', async () => {

@@ -5,6 +5,9 @@ export type UploadItemState = 'queued' | 'uploading' | 'done' | 'error' | 'cance
 
 export const UPLOAD_FINISHING_MESSAGE = 'Finishing upload, this can take a while for large files'
 
+/** The origin a finished upload's signal names, so the tab's own listing skips it. */
+export const UPLOAD_ORIGIN = 'upload'
+
 export interface UploadQueueItem {
   id: number
   bucket: string

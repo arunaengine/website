@@ -2,7 +2,7 @@
 // session context, the object listing with its selection, the bucket sidebar
 // sources and the upload entry point. The view and its panels read this one
 // instance instead of passing the same values down as props.
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { contextKey, shouldOpenContext } from './s3/context'
 import { useAruna } from './useAruna'
@@ -20,6 +20,8 @@ import { useStagingReferences } from './useStagingReferences'
 import { useDeviceStatus } from './useDeviceStatus'
 import { useSyncedFolders } from './useSyncedFolders'
 import { useUploadQueue } from './useUploadQueue'
+import { UPLOAD_ORIGIN } from './uploadQueueState'
+import { emitPortalEvent, onPortalEvent, PORTAL_EVENT_DELAY_MS, type PortalEventTopic } from './usePortalEvents'
 import {
   useS3,
   s3ErrorMessage,
@@ -724,6 +726,7 @@ export function useDataManager() {
         entry.markerVersionId,
         remoteNodeId.value,
       )
+      announce(['objects', 'usage'], { bucket: bucket.value, nodeId: remoteNodeId.value })
       await Promise.all([loadObjects(), loadDeleted()])
     } catch (err) {
       deletedError.value = s3ErrorMessage(err)
@@ -985,6 +988,37 @@ export function useDataManager() {
     return bucketNodeChoice.value === null ? allBuckets.reload() : bucketList.refresh()
   }
 
+  // This view's own changes name it as their origin; it re-read its listing already.
+  const origin = `data-manager-${Math.random().toString(36).slice(2)}`
+  function announce(topics: PortalEventTopic[], target?: { bucket: string; nodeId: string | null }) {
+    emitPortalEvent(topics, { origin, ...target })
+  }
+
+  // Files or buckets changed elsewhere: by the assistant, another view or another tab.
+  let heard = new Set<PortalEventTopic>()
+  let heardTimer: ReturnType<typeof setTimeout> | null = null
+  onPortalEvent(['objects', 'buckets'], (topics, detail, peer) => {
+    if (detail?.origin === origin || (!peer && detail?.origin === UPLOAD_ORIGIN)) return
+    const named = typeof detail?.bucket === 'string' ? detail.bucket : null
+    const node = typeof detail?.nodeId === 'string' ? detail.nodeId : null
+    // A change to another bucket leaves the open one as it is.
+    const other = named !== null && (named !== bucket.value || (node !== null && remoteNodeId.value !== null && node !== remoteNodeId.value))
+    for (const topic of topics) if (topic === 'buckets' || !other) heard.add(topic)
+    if (!heard.size) return
+    if (heardTimer !== null) clearTimeout(heardTimer)
+    heardTimer = setTimeout(() => {
+      heardTimer = null
+      const changed = heard
+      heard = new Set()
+      if (!contextReady.value) return
+      if (changed.has('buckets')) void (bucketNodeChoice.value === null ? allBuckets.reload() : bucketList.refresh())
+      if (changed.has('objects') && bucket.value) void loadObjects()
+    }, PORTAL_EVENT_DELAY_MS)
+  })
+  onScopeDispose(() => {
+    if (heardTimer !== null) clearTimeout(heardTimer)
+  })
+
   const { busy: refreshBusy, refresh: onRefresh } = useRefresh(refreshAll)
   const refreshSpinning = computed(() => refreshBusy.value || bucketsRefreshing.value)
   const { busy: retryBusy, refresh: onRetryObjects } = useRefresh(() => loadObjects())
@@ -1179,6 +1213,7 @@ export function useDataManager() {
     const groupId = selectedGroupId.value
     try {
       await s3.createBucket(name)
+      announce(['buckets', 'usage'])
       newBucketName.value = ''
       await bucketList.refresh()
       if (remoteNodeId.value !== nodeId || selectedGroupId.value !== groupId) return
@@ -1522,6 +1557,10 @@ export function useDataManager() {
   // still changed the listing.
   async function onDeleteCompleted(result: DeletionResult) {
     const { request, option, committed } = result
+    if (committed.length) {
+      if (request.kind === 'bucket') announce(['buckets', 'usage'])
+      else announce(['objects', 'usage'], { bucket: request.bucket, nodeId: request.nodeId ?? null })
+    }
     if (request.kind === 'bucket') {
       if (!committed.length) return
       shortcuts.remove(request.bucket, request.nodeId)

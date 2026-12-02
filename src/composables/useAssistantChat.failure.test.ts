@@ -150,9 +150,10 @@ beforeEach(() => {
   apiBaseUrl.value = scope.apiBaseUrl
   authToken.value = 'token'
   userInfo.value = {
-    user: { user_id: scope.userId },
+    user: { user_id: scope.userId, name: 'Ada', attributes: {} },
     realm: { realm_id: scope.realmId, roles: [] },
     groups: [],
+    preferences: {},
   } as unknown as UserInfoResponse
   if (state.ready) state.ready.value = [provider('p-own', 'Own')]
   useAssistantChat().setApproveWrites(true)

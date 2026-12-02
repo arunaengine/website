@@ -13,6 +13,8 @@ import WorkflowsPanel from '@/components/compute/WorkflowsPanel.vue'
 import JobsPanel from '@/components/jobs/JobsPanel.vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { useNotifications } from '@/composables/useNotifications'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import type { Applet } from '@/lib/api/applets'
 import { appletState } from '@/lib/applets/states'
 import type { ListRow } from '@/lib/automations/listing'
@@ -42,6 +44,12 @@ import { clearProgress, reportProgress, useMonitorShown, type RunTally, type Ses
 import { useOffWords } from './switched'
 
 const props = defineProps<{ refreshRevision?: number }>()
+// Runs, sessions and system jobs also follow changes made elsewhere and the node's notification
+// stream; the applet and workflow lists follow their own signals.
+const live = ref(0)
+onPortalEvent(['runs', 'notebooks', 'workbench'], () => live.value++, { delay: PORTAL_EVENT_DELAY_MS })
+watch(useNotifications().dashboardRevision, () => live.value++)
+const runsRevision = computed(() => (props.refreshRevision ?? 0) + live.value)
 const route = useRoute()
 const shown = useMonitorShown()
 const { myGroups } = useAruna()
@@ -162,12 +170,12 @@ watch(settled, async (ready) => {
 
     <section v-if="shown.runs.value" id="monitor-runs" class="scroll-mt-20" aria-labelledby="monitor-runs-heading">
       <SectionHeading id="monitor-runs-heading" title="Runs" :icon="Workflow" :count="known(runs) ? formatCount(runs!.total) : undefined" class="!mb-3" />
-      <TasksPanel in-place :refresh-revision="props.refreshRevision" :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
+      <TasksPanel in-place :refresh-revision="runsRevision" :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
     </section>
 
     <section v-if="shown.notebooks.value" id="monitor-notebooks" class="scroll-mt-20" aria-labelledby="monitor-notebooks-heading">
       <SectionHeading id="monitor-notebooks-heading" title="Notebooks" :icon="NotebookPen" :count="known(sessions) ? formatCount(sessions!.total) : undefined" class="!mb-3" />
-      <SessionsCard :group-id="groupId" @tally="(value) => (sessions = value)" />
+      <SessionsCard :group-id="groupId" :refresh-revision="runsRevision" @tally="(value) => (sessions = value)" />
     </section>
 
     <section v-if="shown.applets.value" id="monitor-applets" class="scroll-mt-20" aria-labelledby="monitor-applets-heading">
@@ -182,7 +190,7 @@ watch(settled, async (ready) => {
 
     <section v-if="shown.jobs.value" id="monitor-jobs" class="scroll-mt-20" aria-labelledby="monitor-jobs-heading">
       <SectionHeading id="monitor-jobs-heading" title="System jobs" :icon="Settings" class="!mb-3" />
-      <JobsPanel in-place :refresh-revision="props.refreshRevision" :runs="false" />
+      <JobsPanel in-place :refresh-revision="runsRevision" :runs="false" />
     </section>
   </div>
 </template>

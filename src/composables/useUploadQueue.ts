@@ -7,7 +7,14 @@ import {
   type S3SessionReference,
   type UploadHandle,
 } from './useS3'
-import { lastUpload as lastCompleted, uploadQueueItems as items, type UploadItemState, type UploadQueueItem } from './uploadQueueState'
+import {
+  lastUpload as lastCompleted,
+  UPLOAD_ORIGIN,
+  uploadQueueItems as items,
+  type UploadItemState,
+  type UploadQueueItem,
+} from './uploadQueueState'
+import { emitPortalEvent } from './usePortalEvents'
 
 export { UPLOAD_FINISHING_MESSAGE, type UploadItemState, type UploadQueueItem } from './uploadQueueState'
 
@@ -168,6 +175,7 @@ async function run(item: UploadQueueItem): Promise<void> {
       item.finishing = undefined
       files.delete(item.id) // free the blob; done items are not retryable
       lastCompleted.value = { bucket: item.bucket, key: item.key, nodeId: item.nodeId, at: Date.now() }
+      emitPortalEvent(['objects', 'usage'], { origin: UPLOAD_ORIGIN, bucket: item.bucket, nodeId: item.nodeId ?? null })
     }
   } catch (err) {
     // A failed attempt keeps its parts on the node, so Retry sends only the missing ones.

@@ -25,6 +25,8 @@ import { runRejected, workflowState } from '@/lib/automations/states'
 import type { PortalFeature } from '@/lib/features'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { sharedPoll } from '@/lib/poll'
+import { useNotifications } from '@/composables/useNotifications'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS, type PortalEventTopic } from '@/composables/usePortalEvents'
 import { STATE_WORDS } from '@/lib/terms'
 import { runListed, TES_GROUP_TAG, TES_NODE_TAG, TES_STATE_META, type TesListTasksResponse, type TesState, type TesTask } from '@/lib/tes'
 import { runStateLabel } from '@/lib/workflows/runState'
@@ -623,6 +625,7 @@ export interface SourceKey {
 
 interface Entry {
   key: string
+  source: SourceKey
   read: ShallowRef<SourceRead>
   holders: number
   generation: number
@@ -656,7 +659,7 @@ export function createStore(run: (key: SourceKey, signal: AbortSignal) => Promis
     const id = name(key)
     let entry = entries.get(id)
     if (!entry) {
-      const made: Entry = { key: id, read: shallowRef(LOADING), holders: 0, generation: 0, controller: null, poll: null }
+      const made: Entry = { key: id, source: key, read: shallowRef(LOADING), holders: 0, generation: 0, controller: null, poll: null }
       entries.set(id, made)
       if (polled) {
         made.poll = sharedPoll(() => refresh(made, key), () => every(key.from) * 1000)
@@ -678,7 +681,30 @@ export function createStore(run: (key: SourceKey, signal: AbortSignal) => Promis
     entries.delete(entry.key)
   }
 
-  return { hold, release, refresh, size: () => entries.size }
+  /** Reads every held source that `touched` names again, as a portal signal asks. */
+  function refreshWhere(touched: (key: SourceKey) => boolean) {
+    for (const entry of [...entries.values()]) if (touched(entry.source)) void refresh(entry, entry.source)
+  }
+
+  return { hold, release, refresh, refreshWhere, size: () => entries.size }
+}
+
+// The named sources each portal signal touches; a folder or table follows file and bucket changes.
+const TOPIC_SOURCES: Partial<Record<PortalEventTopic, readonly string[]>> = {
+  runs: ['runs', 'workflow_runs', 'tool_runs'],
+  workflows: ['workflows', 'workflow_runs'],
+  automations: ['workflows', 'workflow_runs'],
+  applets: ['applets'],
+  notebooks: ['sessions'],
+  datasets: ['datasets'],
+}
+
+/** Whether a signal of `topics` changes what the source `from` shows. */
+export function touchedBy(topics: readonly PortalEventTopic[], from: string): boolean {
+  if (topics.includes('workbench')) return true
+  const place = placeOf(from)
+  if (place.type === 'folder' || place.type === 'file') return topics.includes('objects') || topics.includes('buckets')
+  return topics.some((topic) => TOPIC_SOURCES[topic]?.includes(from))
 }
 
 const store = createStore(
@@ -689,6 +715,11 @@ const store = createStore(
   },
   () => sessionEpoch.value,
 )
+
+// The Desk follows changes made elsewhere, and the run states the node's notification stream reports.
+const LIVE_TOPICS: PortalEventTopic[] = ['runs', 'workflows', 'automations', 'applets', 'notebooks', 'datasets', 'objects', 'buckets', 'workbench']
+onPortalEvent(LIVE_TOPICS, (topics) => store.refreshWhere((key) => touchedBy(topics, key.from)), { delay: PORTAL_EVENT_DELAY_MS })
+watch(useNotifications().dashboardRevision, () => store.refreshWhere((key) => touchedBy(['runs', 'notebooks', 'datasets'], key.from)))
 
 // The parts of a read context that come from the composables of the page.
 let contextFor: (key: SourceKey) => Omit<ReadContext, 'signal'> = () => {

@@ -18,6 +18,7 @@ import KindTile from '@/components/compute/KindTile.vue'
 import { useStartNames } from '@/components/compute/starts/names'
 import ReviewDialog from '@/components/applets/versions/ReviewDialog.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import type { Applet } from '@/lib/api/applets'
 import { DECIDES, endLine, type ReviewEnd } from '@/lib/approvals/rules'
 import { servedAt } from '@/lib/applets/access'
@@ -51,6 +52,8 @@ const canCreate = computed(() => Boolean(groupId.value) && hosting.hosts.value.s
 watch(() => (hosted.loaded.value ? { applets: hosted.items.value, missing: hosted.failed.value.map((node) => node.name) } : null), (value) => emit('listed', value), { immediate: true })
 const { names, want } = useStartNames()
 watch(() => props.refreshRevision, () => void hosted.reload())
+// An applet created, released or paused elsewhere, by the assistant or in another tab, shows at once.
+onPortalEvent(['applets', 'workbench'], () => void hosted.reload(), { delay: PORTAL_EVENT_DELAY_MS })
 watch(hosted.items, (items) => void want(items.map((item) => item.created_by), []))
 
 const text = ref('')

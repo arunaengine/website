@@ -1,8 +1,11 @@
 import { ApiError, apiRequest, type ListMetadataResponse, type MetadataDocumentListItem } from '@/lib/api'
 import type { MetadataDoc } from '@/data/types'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '../usePortalEvents'
 import { mapMetadataDoc } from './mapping'
 import {
   acceptedProfileItems,
+  authToken,
+  bootstrapped,
   metadataItems,
   profileItems,
   refreshContext,
@@ -115,6 +118,14 @@ export async function loadProfiles(context = refreshContext()) {
 export async function refreshProfiles() {
   await loadProfiles().catch(() => undefined)
 }
+
+// A Dataset or profile changed in another view, by the assistant or in another tab. A visitor
+// and a session still starting have no catalog of their own to read again.
+onPortalEvent(['datasets', 'profiles'], (topics) => {
+  if (!bootstrapped.value || !authToken.value) return
+  if (topics.includes('datasets')) void loadMetadata().catch(() => undefined)
+  else void refreshProfiles()
+}, { delay: PORTAL_EVENT_DELAY_MS })
 
 // One page of the visible catalog, optionally scoped to a group. Summaries are
 // opt-in: callers that only need paths must not pay for a per-document graph

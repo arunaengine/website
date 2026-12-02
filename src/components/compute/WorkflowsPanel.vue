@@ -30,6 +30,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useWorkflowDeleteCheck } from '@/composables/useWorkflowDeleteCheck'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import { useWorkflowGroups, type WorkflowScope } from '@/composables/useWorkflowCatalog'
 import type { Automation } from '@/lib/api/automations'
 import { languageLabel, WORKFLOW_LANGUAGES, type WorkflowSummary } from '@/lib/api/workflows'
@@ -64,11 +65,14 @@ const readable = useGroupCatalog(groupId, () => !grouped.value, true)
 const hosted = useHostedWorkflows(groupId)
 const { access, features } = useStartAccess()
 const { names } = useStartNames()
-watch(() => props.refreshRevision, () => {
+function reloadLists() {
   void whole.reload()
   void readable.reload()
   void hosted.reload()
-})
+}
+watch(() => props.refreshRevision, reloadLists)
+// A workflow or automation changed elsewhere, by the assistant or in another tab, shows at once.
+onPortalEvent(['workflows', 'automations', 'workbench'], reloadLists, { delay: PORTAL_EVENT_DELAY_MS })
 
 const canCreate = computed(() => groups.canWrite(groupId.value))
 // A run starts in the group of the top bar; a person who may only read there gets no Run.

@@ -1,12 +1,14 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PortalEvents from '@/composables/usePortalEvents'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { appletState } from '@/lib/applets/states'
 import { waitingFor } from '@/lib/automations/states'
 
 const route = { query: {} as Record<string, string>, hash: '' }
 const groupId = ref<string | null>('g1')
+const dashboardRevision = ref(0)
 const shown = {
   tes: ref(true), runs: ref(true), notebooks: ref(true), applets: ref(true), workflows: ref(true), jobs: ref(false),
 }
@@ -52,6 +54,8 @@ const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.met
   '@/components/jobs/JobsPanel.vue': moduleDefault(Section('jobs', 'none')),
   '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([{ id: 'g1', name: 'Reef lab' }]) }) },
   '@/composables/useGroupSelection': { activeGroupId: groupId },
+  '@/composables/usePortalEvents': PortalEvents,
+  '@/composables/useNotifications': { useNotifications: () => ({ dashboardRevision }) },
   '@/lib/applets/states': { appletState },
   '@/lib/automations/states': { waitingFor },
   '@/lib/formatCount': { formatCount: (value: number) => String(value) },
@@ -137,6 +141,36 @@ describe('the Monitor of a group', () => {
     expect(links).toContainEqual(['1 change waits for approval', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals' } }])
     expect(links).toContainEqual(['1 paused', { query: { state: 'paused' }, hash: '#monitor-workflows' }])
     mounted.app.unmount()
+  })
+
+  it('reads runs, sessions and system jobs again on a signal and on the notification stream', async () => {
+    shown.jobs.value = true
+    vi.useFakeTimers()
+    try {
+      const { root } = await mountApp(MonitorTab, { props: { refreshRevision: 2 } })
+      const revision = (name: string) => {
+        const section = element(root, (node) => node.props['data-section'] === name)
+        return section.props['refresh-revision'] ?? section.props.refreshRevision
+      }
+      expect(['runs', 'notebooks', 'jobs'].map(revision)).toEqual([2, 2, 2])
+
+      PortalEvents.emitPortalEvent('runs')
+      await vi.advanceTimersByTimeAsync(PortalEvents.PORTAL_EVENT_DELAY_MS)
+      await flush()
+      expect(['runs', 'notebooks', 'jobs'].map(revision)).toEqual([3, 3, 3])
+
+      dashboardRevision.value++
+      await flush()
+      expect(revision('runs')).toBe(4)
+
+      // The applet and workflow lists follow their own signals.
+      PortalEvents.emitPortalEvent('applets')
+      await vi.advanceTimersByTimeAsync(PortalEvents.PORTAL_EVENT_DELAY_MS)
+      await flush()
+      expect(revision('runs')).toBe(4)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('leaves out the cell and the section of a feature that is off', async () => {

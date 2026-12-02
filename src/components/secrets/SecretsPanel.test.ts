@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PortalEvents from '@/composables/usePortalEvents'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
 import type { SecretView } from '@/lib/api/secrets'
@@ -55,6 +56,7 @@ const SecretsPanel = compileClientComponent(new URL('./SecretsPanel.vue', import
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('i', props.label) })),
   './SecretDialog.vue': moduleDefault(DialogStub),
   '@/composables/aruna/state': { nodeClientReady: async () => CLIENT, sessionEpoch },
+  '@/composables/usePortalEvents': PortalEvents,
   '@/lib/api/client': { ApiError, apiErrorMessage },
   '@/lib/api/secrets': { deleteSecret, listSecrets, readUserSecretValue },
   '@/lib/secretRules': Rules,
@@ -242,5 +244,43 @@ describe('the secrets panel', () => {
     late([secret('key-11', { description: 'stale' })])
     await settle()
     expect(content(row(root, 'key-11'))).toContain('fresh')
+  })
+
+  it('reads the list again when a secret of its scope changes in another dialog, view or tab', async () => {
+    listSecrets.mockResolvedValue([secret('alpha')])
+    const mounted = await mountApp(SecretsPanel, { props: { scope: 'group', groupId: 'g-live', canWrite: true } })
+    await settle()
+    const reads = () => listSecrets.mock.calls.filter(([scope, , group]) => scope === 'group' && group === 'g-live').length
+    const before = reads()
+    listSecrets.mockResolvedValue([secret('alpha'), secret('beta')])
+
+    PortalEvents.emitPortalEvent('secrets', { scope: 'group', groupId: 'g-other' })
+    PortalEvents.emitPortalEvent('secrets', { scope: 'realm', groupId: '' })
+    await settle()
+    expect(reads()).toBe(before)
+
+    PortalEvents.emitPortalEvent('secrets', { scope: 'group', groupId: 'g-live' })
+    await settle()
+    expect(reads()).toBe(before + 1)
+    expect(row(mounted.root, 'beta')).toBeTruthy()
+    mounted.app.unmount()
+  })
+
+  it('tells the other secret lists after a delete', async () => {
+    listSecrets.mockResolvedValue([secret('alpha')])
+    deleteSecret.mockResolvedValue(undefined)
+    const heard: unknown[] = []
+    const stop = PortalEvents.onPortalEvent('secrets', (_topics, detail) => heard.push(detail))
+    const mounted = await mountApp(SecretsPanel, { props: { scope: 'user', canWrite: true } })
+    await settle()
+
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Delete'))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Confirm delete'))
+    await settle()
+
+    expect(deleteSecret).toHaveBeenCalledWith('user', 'alpha', 'R-alpha', CLIENT, '')
+    expect(heard).toEqual([{ scope: 'user', groupId: '' }])
+    stop()
+    mounted.app.unmount()
   })
 })

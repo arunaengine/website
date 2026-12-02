@@ -1,7 +1,7 @@
 // The Catalog: everything a person can start in the group of the top bar, in one item shape. It joins
 // what the Compute page lists in separate tabs: workflows, tools, notebooks, applets and run templates.
 // Each part keeps its own state, so a node that does not answer leaves its part not known, never empty.
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useAppletAccess } from '@/components/applets/access'
 import { useHostedApplets } from '@/components/applets/hosted'
@@ -12,6 +12,7 @@ import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { useNotebookFinder } from '@/composables/useNotebookFinder'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useSavedRuns } from '@/composables/useSavedRuns'
 import { useTes } from '@/composables/useTes'
@@ -24,6 +25,7 @@ import { appletNote, LIFECYCLE_WORDS } from '@/lib/applets/states'
 import { LIST_STATES, listRows } from '@/lib/automations/listing'
 import { runLead } from '@/lib/automations/starting'
 import { featureEnabled } from '@/lib/config'
+import { onWake } from '@/lib/poll'
 import { folderOf, type FoundNotebook } from '@/lib/notebook/finder'
 import { RUN_TEMPLATES, type RunTemplate } from '@/lib/runTemplates'
 import type { SavedRun } from '@/lib/savedRuns'
@@ -342,6 +344,19 @@ export function useCatalog(groupId: Ref<string | null>) {
     if (kinds.value.notebook) void finder.load()
     if (kinds.value.applet) void hostedApplets.reload()
   }
+
+  // A change made elsewhere, by the assistant or in another tab, shows without a manual refresh.
+  onPortalEvent(['workflows', 'automations', 'applets', 'notebooks', 'workbench'], (topics) => {
+    if (topics.includes('workbench')) return reload()
+    if (kinds.value.workflow && (topics.includes('workflows') || topics.includes('automations'))) {
+      void whole.reload()
+      void hosted.reload()
+    }
+    if (kinds.value.applet && topics.includes('applets')) void hostedApplets.reload()
+    if (kinds.value.notebook && topics.includes('notebooks')) void finder.load()
+  }, { delay: PORTAL_EVENT_DELAY_MS })
+  const unwake = onWake(reload)
+  if (getCurrentScope()) onScopeDispose(unwake)
 
   return { items, parts, kinds, groupName, reload }
 }

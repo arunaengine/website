@@ -11,6 +11,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
+import { emitPortalEvent } from '@/composables/usePortalEvents'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { selectionNoun } from '@/lib/deletion/request'
 import {
@@ -125,6 +126,8 @@ async function confirm() {
     emit('done', moved)
   } finally {
     busy.value = false
+    // Even a stopped transfer may have copied or moved files, also into another bucket.
+    emitPortalEvent(['objects', 'usage'])
   }
 }
 </script>

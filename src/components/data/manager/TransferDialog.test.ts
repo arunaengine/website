@@ -1,6 +1,7 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import * as PortalEvents from '@/composables/usePortalEvents'
 import * as DeletionRequest from '@/lib/deletion/request'
 import * as ObjectMove from '@/lib/objectMove'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault } from '@/test/clientRender'
@@ -38,6 +39,7 @@ const dialog = compileClientComponent(new URL('./TransferDialog.vue', import.met
   '@/components/ui/Input.vue': moduleDefault(Slotted('input')),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/composables/useS3': { useS3: () => s3, s3ErrorMessage: (err: Error) => err.message },
+  '@/composables/usePortalEvents': PortalEvents,
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled }) },
   '@/lib/deletion/request': DeletionRequest,
   '@/lib/objectMove': ObjectMove,
