@@ -53,6 +53,7 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/tables/CatalogDialog.vue': moduleDefault(Empty),
   '@/components/tables/SqlQueryDialog.vue': moduleDefault(Empty),
+  '@/components/assistant/AskAiButton.vue': moduleDefault(Empty),
   '@/components/tables/TableActionDialog.vue': moduleDefault(Empty),
   '@/components/tables/TableDetailsDialog.vue': moduleDefault(Empty),
   '@/components/tables/TableImportDialog.vue': moduleDefault(ImportDialog),

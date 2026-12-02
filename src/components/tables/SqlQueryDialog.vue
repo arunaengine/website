@@ -3,7 +3,7 @@
 // Each table name stands for an Iceberg table of a table bucket, one file, or every file below
 // a folder. The answer shows inline, downloads as a file, is stored as one file in a bucket, or
 // is written by a compute job.
-import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
+import { computed, effectScope, onBeforeUnmount, ref, toRef, watch, type EffectScope } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
@@ -25,6 +25,9 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import ResultGrid from '@/components/tables/ResultGrid.vue'
+import AskAiButton from '@/components/assistant/AskAiButton.vue'
+import { sqlBridge } from '@/components/tables/sqlBridge'
+import { provideSqlBridge } from '@/composables/useAssistantSql'
 import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { sessionEpoch } from '@/composables/aruna/state'
 import { saveBlob } from '@/composables/useKeyedRead'
@@ -166,6 +169,42 @@ watch(() => props.open, (open) => {
   outputPrefix.value = ''
 }, { immediate: true })
 
+// While the dialog is open, the assistant reads its form, changes it and runs a read-only preview.
+async function preview() {
+  if (!props.open) return 'The SQL query dialog is closed.'
+  const problem = !sql.value.trim() ? 'The statement is empty.' : namesProblem.value ?? (entries.value.every(located) ? null : 'Every table name needs its file or table.')
+  if (problem) return problem
+  if (query.running.value || confirming.value) return 'A statement runs already. Wait for its answer.'
+  mode.value = 'inline'
+  const [ticket, sent] = [lifetime, formKey.value]
+  sentKey.value = sent
+  await query.run({ sql: sql.value, tables: sources.value })
+  if (ticket !== lifetime || sent !== formKey.value) return 'The dialog or the statement changed while it ran.'
+  return query.rows.value ?? query.error.value ?? (query.canceled.value ? 'The run was canceled.' : 'The node sent no rows.')
+}
+const bridge = sqlBridge({
+  bucket: () => props.bucket,
+  node: () => props.nodeId,
+  tableBucket: () => Boolean(props.tableBucket),
+  tables: () => props.tables ?? [],
+  entries,
+  sql,
+  mode,
+  problems: () => [namesProblem.value, entries.value.every(located) ? null : 'Every table name needs its file or table.'].filter((entry): entry is string => Boolean(entry)),
+  last: () => (!current.value ? null : query.rows.value ?? (query.error.value ? { error: query.error.value } : null)),
+  run: preview,
+})
+let lent: EffectScope | null = null
+watch(() => props.open, (open) => {
+  lent?.stop()
+  lent = null
+  if (!open) return
+  lent = effectScope()
+  lent.run(() => provideSqlBridge(bridge))
+}, { immediate: true })
+onBeforeUnmount(() => lent?.stop())
+const askPrompt = computed(() => `Help me with a SQL query over ${props.bucket}: `)
+
 const elapsed = computed(() => (query.elapsedMs.value === null ? '' : `${(query.elapsedMs.value / 1000).toFixed(1)} s`))
 const storedItems = computed(() => {
   const stored = query.stored.value
@@ -183,7 +222,10 @@ const storedItems = computed(() => {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-5xl">
       <DialogHeader>
-        <DialogTitle>SQL query</DialogTitle>
+        <div class="flex items-center justify-between gap-2 pr-8">
+          <DialogTitle>SQL query</DialogTitle>
+          <AskAiButton :prompt="askPrompt" :subject="`SQL over ${bucket}`" label="Ask AI" />
+        </div>
         <DialogDescription>One read-only statement over <span class="font-mono">{{ bucket }}</span>, run by the node that holds it.</DialogDescription>
       </DialogHeader>
 

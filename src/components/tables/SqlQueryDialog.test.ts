@@ -68,6 +68,9 @@ const Dialog = compileClientComponent(new URL('./SqlQueryDialog.vue', import.met
   '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/components/ui/Textarea.vue': moduleDefault(InputStub),
+  '@/components/assistant/AskAiButton.vue': moduleDefault(defineComponent({ props: { prompt: String, subject: String }, setup: (props) => () => h('button', { 'data-ask': props.subject }, props.prompt) })),
+  '@/components/tables/sqlBridge': await import('@/components/tables/sqlBridge'),
+  '@/composables/useAssistantSql': await import('@/composables/useAssistantSql'),
   '@/components/tables/ResultGrid.vue': moduleDefault(defineComponent({ props: { rows: Array }, setup: (props) => () => h('table', `${props.rows?.length} result rows`) })),
   '@/composables/useSqlQuery': { useSqlQuery: () => query },
   '@/composables/useKeyedRead': { saveBlob },
@@ -90,6 +93,40 @@ async function mount(seed: SqlSources.SqlSeed) {
   const runButton = () => nodes(root).filter((node) => node.tag === 'button' && ['Run', 'Submit job'].includes(content(node).trim())).at(-1) as HostNode
   return { root, app, props, field, runButton }
 }
+
+const { useAssistantSql } = await import('@/composables/useAssistantSql')
+
+describe('SQL dialog with the assistant', () => {
+  beforeEach(() => {
+    query.run.mockReset()
+    query.rows.value = null
+  })
+
+  it('lends the assistant the open dialog: reads it, writes the statement and a table name, runs a preview', async () => {
+    const { root, props, field } = await mount({ alias: 't1', source: { key: 'runs/a.parquet' } })
+    const bridge = useAssistantSql().bridge.value!
+    expect(bridge.summary()).toMatchObject({ bucket: 'raw', node: 'node-2', sql: 'SELECT * FROM t1 LIMIT 100', sources: [{ alias: 't1', kind: 'key', location: 'runs/a.parquet', format: null }], last: null })
+    expect(nodes(root).some((node) => node.props['data-ask'] === 'SQL over raw')).toBe(true)
+
+    expect(bridge.setQuery('DROP TABLE t1')).toContain('Only a read-only statement')
+    expect(bridge.setQuery('SELECT count(*) AS n FROM t1')).toBeNull()
+    await flush()
+    expect(field('SQL statement').props.value).toBe('SELECT count(*) AS n FROM t1')
+    expect(bridge.addSource({ alias: 't2', kind: 'prefix', location: 'runs/2026/', format: 'csv' })).toBeNull()
+    expect(bridge.addSource({ alias: 't2', kind: 'key', location: 'x.csv' })).toContain('is used already')
+
+    query.run.mockImplementationOnce(async () => {
+      query.rows.value = { columns: [{ name: 'n', data_type: 'Int64', nullable: false }], rows: [{ n: 7 }], row_count: 1, truncated: false }
+    })
+    expect(await bridge.preview()).toEqual({ columns: [{ name: 'n', type: 'Int64' }], rows: [{ n: 7 }], row_count: 1, truncated: false })
+    expect(query.run.mock.calls[0][0]).toEqual({ sql: 'SELECT count(*) AS n FROM t1', tables: { t1: { key: 'runs/a.parquet' }, t2: { prefix: 'runs/2026/', format: 'csv' } } })
+    expect(bridge.summary().last).toEqual({ columns: [{ name: 'n', type: 'Int64' }], rows: 1, truncated: false })
+
+    props.open = false
+    await flush()
+    expect(useAssistantSql().bridge.value).toBeNull()
+  })
+})
 
 describe('SQL dialog', () => {
   beforeEach(() => {

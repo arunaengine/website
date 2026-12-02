@@ -26,6 +26,7 @@ import { useAssistantNotebook } from './useAssistantNotebook'
 import { useAssistantStudio } from './useAssistantStudio'
 import { useAssistantApplet } from './useAssistantApplet'
 import { useAssistantDesk } from './useAssistantDesk'
+import { useAssistantSql } from './useAssistantSql'
 import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
@@ -824,6 +825,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { bridge: studio } = useAssistantStudio()
   const { bridge: applet } = useAssistantApplet()
   const { bridge: desk } = useAssistantDesk()
+  const { bridge: sql } = useAssistantSql()
   const { editorTools } = await import('@/lib/assistant/editorTools')
   const { runFormTools } = await import('@/lib/assistant/runFormTools')
   const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
@@ -836,6 +838,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { mergeTools } = await import('@/lib/assistant/tools')
   const { searchTools } = await import('@/lib/assistant/webSearch')
   const { notebookCreateTools } = await import('@/lib/assistant/notebookCreate')
+  const { sqlTools } = await import('@/lib/assistant/sqlTools')
   const gate = approvalGate(turn)
   const local = mergeTools(
     await renderToolSet(turn),
@@ -847,6 +850,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     studio.value ? studioTools(studio.value, gate) : {},
     applet.value ? appletTools(applet.value, gate) : {},
     desk.value ? deskTools(desk.value, gate) : {},
+    sql.value ? sqlTools(sql.value, gate) : {},
     notebookCreateTools(async () => (await import('./notebookHost')).notebookHost(), gate),
     askTools(askPerson(turn)),
     await searchTools(search),

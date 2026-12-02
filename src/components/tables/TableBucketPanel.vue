@@ -18,6 +18,7 @@ import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CatalogDialog from '@/components/tables/CatalogDialog.vue'
 import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
+import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import TableActionDialog from '@/components/tables/TableActionDialog.vue'
 import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
 import TableImportDialog from '@/components/tables/TableImportDialog.vue'
@@ -199,6 +200,7 @@ async function confirmDrop() {
         <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
         <Button v-if="canImport" size="sm" @click="openImport('file')">Import</Button>
         <Button variant="outline" size="sm" @click="openQuery(null)">Query</Button>
+        <AskAiButton icon-only :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
         <Button variant="outline" size="sm" @click="catalogOpen = true">Connect</Button>
       </div>
     </div>
