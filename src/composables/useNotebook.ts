@@ -43,7 +43,7 @@ export interface NotebookSeed {
 }
 
 /** A read that found no object; a new notebook starts empty instead. */
-function missingObject(error: unknown): boolean {
+export function missingObject(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
   const shape = error as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } }
   const code = shape.Code ?? shape.name

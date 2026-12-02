@@ -835,6 +835,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { watchTools } = await import('@/lib/assistant/watchTools')
   const { mergeTools } = await import('@/lib/assistant/tools')
   const { searchTools } = await import('@/lib/assistant/webSearch')
+  const { notebookCreateTools } = await import('@/lib/assistant/notebookCreate')
   const gate = approvalGate(turn)
   const local = mergeTools(
     await renderToolSet(turn),
@@ -846,6 +847,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     studio.value ? studioTools(studio.value, gate) : {},
     applet.value ? appletTools(applet.value, gate) : {},
     desk.value ? deskTools(desk.value, gate) : {},
+    notebookCreateTools(async () => (await import('./notebookHost')).notebookHost(), gate),
     askTools(askPerson(turn)),
     await searchTools(search),
   )
