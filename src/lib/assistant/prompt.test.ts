@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STUDIO_PAGE, systemPrompt } from './prompt'
+import { DESK_PAGE, STUDIO_PAGE, systemPrompt } from './prompt'
 import { CARD_NOTE_PREFIX } from './cardNote'
 
 describe('systemPrompt', () => {
@@ -316,12 +316,34 @@ describe('systemPrompt', () => {
     expect(prompt).not.toContain('answer count questions from them directly')
   })
 
+  it('guides the choice between script, notebook, workflow, automation, applet, SQL and Desk', () => {
+    const prompt = systemPrompt({ route: '/app' })
+
+    for (const name of ['run_script', 'create_notebook', 'create_workflow', 'list_workflow_tools', 'automation_list', 'applet_list', 'list_tables', 'describe_table', 'query_sql', 'list_workflow_runs', 'list_sessions', 'list_notebooks', 'list_user_secrets', 'list_group_secrets', 'read_workflow_launch', 'read_sql_context']) {
+      expect(prompt).toContain(name)
+    }
+    expect(prompt).toContain('a number, chart, table, list, note, file or folder that stays in view is a window on the Desk')
+    expect(prompt).toContain('never ask for, show or write a secret value')
+    expect(prompt).toContain('offer one to three of them with recommend_actions')
+  })
+
+  it('adds the Workbench rules on every tab of the Workbench and nowhere else', () => {
+    const workbench = systemPrompt({ route: '/app/compute', page: { kind: DESK_PAGE, title: 'Workbench', details: { tab: 'monitor' } } })
+
+    expect(workbench).toContain('read_workbench reads every tab')
+    expect(workbench).toContain('manage_desk_layout')
+    expect(systemPrompt({ route: '/app' })).not.toContain('read_workbench')
+  })
+
   it('adds the rules of building a workflow only while the Studio is open', () => {
     const studio = systemPrompt({ route: '/app/compute/workflows/new', page: { kind: STUDIO_PAGE, title: 'New workflow', details: {} } })
     const elsewhere = systemPrompt({ route: '/app', page: { kind: 'compute page', title: '', details: {} } })
 
     expect(studio).toContain('ask one short question at a time')
     expect(studio).toContain('Never save, request approval, start, pause or delete a workflow here')
+    expect(studio).toContain('bind stored secrets to run steps with bind_workflow_secret')
+    expect(studio).toContain('check_workflow_draft')
     expect(elsewhere).not.toContain('read_workflow_draft')
+    expect(elsewhere).not.toContain('wire_workflow_ports')
   })
 })

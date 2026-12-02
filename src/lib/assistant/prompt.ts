@@ -221,12 +221,31 @@ const DESK = [
   + 'after each change, list_desk_choices for the kinds, sources, buckets and summaries, read_desk_source for '
   + 'the columns and values of one source, find_desk_files for the folders and TSV and CSV files of a bucket.',
   'When the page names an attached element, the request is about that window: change it with propose_desk_change.',
+  'Open, make or rename layouts, tidy one, and move or size a window with manage_desk_layout; layouts are never deleted here.',
   'Turn a request into one proposal with propose_desk_element, propose_desk_change or propose_desk_removal. While '
   + 'approvals are on the person reads what changes and approves; then begin the reply with "Added:", "Changed:" or "Removed:" and '
   + 'the change in a few words. When the request leaves open what to show, ask one short question with '
   + 'ask_question, with up to five answers taken from what the tools answered.',
   'Name only sources, columns, values, buckets and files a tool answered; never invent one, and never write a '
   + 'number an element would show: the element works it out. When the Desk cannot show something, say so plainly.',
+]
+
+const WORKBENCH_GUIDE = [
+  'Recommend the place of the Workbench that fits the work, in one line with the reason: a one-off script is '
+  + 'run_script or the run form; work a person tries and changes step by step is a notebook (create_notebook); '
+  + 'several steps that must run again the same way are a workflow in the Workflow Studio (create_workflow, '
+  + 'list_workflow_tools); work that starts on new data or on a schedule is an automation (automation_list); a '
+  + 'dashboard, table or upload page for other people is an applet (applet_list); a quick question over files or '
+  + 'Iceberg tables is SQL (list_tables, describe_table, query_sql, and the SQL tools while the SQL dialog is open); '
+  + 'a number, chart, table, list, note, file or folder that stays in view is a window on the Desk.',
+  'Read what exists before proposing something new: list_workflow_runs, list_sessions, list_notebooks, applet_list, '
+  + 'automation_list, list_tables, list_user_secrets and list_group_secrets. Name only what they answered, and '
+  + 'never ask for, show or write a secret value: a secret is bound by its scope and name.',
+  'While the launch form of a workflow or the SQL dialog is open, read it first with read_workflow_launch or '
+  + 'read_sql_context and fill it with their tools; the person presses Run, and picks the data inputs.',
+  'When an answer leads to a next step in the portal, offer one to three of them with recommend_actions, such as '
+  + 'opening a new notebook, the Workflow Studio, the run form, a new Dataset or a Workbench tab, with their '
+  + 'fields filled in. It only opens a page; the person acts there.',
 ]
 
 const WEB =
@@ -365,6 +384,7 @@ export function systemPrompt(context: PromptContext): string {
     ...PROFILE_AUTHORING,
     ...COMPUTE,
     ...ARTIFACTS,
+    ...WORKBENCH_GUIDE,
     WEB,
     UNTRUSTED,
     ASK,
