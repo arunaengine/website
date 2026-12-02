@@ -60,6 +60,19 @@ function readDraft(key: string | null): Draft | null {
   }
 }
 
+/** The key of a note window's text that waits in this browser for a save. */
+export const noteDraftKey = (apiBase: string, userId: string, windowId: string) => `aruna.workbench.note:${apiBase}:${userId}:${windowId}`
+
+// How often the assistant put a text into each note window, so an open window reads it again.
+const drafted = shallowRef(new Map<string, number>())
+export const draftedAt = (windowId: string) => drafted.value.get(windowId) ?? 0
+
+/** Puts a text into a note window as typed text that waits for the person's save. */
+export function putNoteDraft(key: string, windowId: string, text: string, place: NotePlace | null) {
+  writeDraft(key, { text, key: keyOf(place) })
+  drafted.value = new Map(drafted.value).set(windowId, draftedAt(windowId) + 1)
+}
+
 function writeDraft(key: string | null, draft: Draft | null) {
   if (!key) return
   try {

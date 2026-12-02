@@ -10,7 +10,7 @@ import { listBuckets } from '@/composables/useBucketCount'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView, WorkbenchCatalog, WorkbenchMonitor, WorkbenchSummary } from '@/lib/assistant/deskTools'
+import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView, WindowOptions, WorkbenchCatalog, WorkbenchMonitor, WorkbenchSummary } from '@/lib/assistant/deskTools'
 import { DESK_PAGE, type PageContext } from '@/lib/assistant/prompt'
 import type { PortalFeature } from '@/lib/features'
 import { formatBytes } from '@/lib/utils'
@@ -21,18 +21,20 @@ import { useCatalog } from './catalog'
 import { arrange, firstFree } from './grid'
 import { KINDS } from './kinds'
 import { boxOf, useDeskLayouts } from './layouts'
+import { useMyFiles } from './myfiles'
 import { usePins } from './pins'
 import { IN_PROGRESS } from './progress'
 import { addLabel } from './ready'
 import { useDeskSelection } from './selection'
 import { SOURCES, knownFields, namingOf, placeOf, useSourceRows, type SourceRead } from './sources'
 import type { FileRef, LayoutSpec, WindowKind, WindowSpec } from './types'
+import { noteDraftKey, putNoteDraft } from './windows/note'
 
 // ---- The places of a window and the difference of two Desks ----
 
 /** The places of a window a person reads on a card, in this order. */
-export type Place = 'Window' | 'Title' | 'It shows' | 'Source' | 'Expression' | 'Place'
-export const PLACES: readonly Place[] = ['Window', 'Title', 'It shows', 'Source', 'Expression', 'Place']
+export type Place = 'Window' | 'Title' | 'It shows' | 'Source' | 'Expression' | 'Settings' | 'Place'
+export const PLACES: readonly Place[] = ['Window', 'Title', 'It shows', 'Source', 'Expression', 'Settings', 'Place']
 
 /** One place of one window a proposal changes; `before` or `after` is absent where the window has none. */
 export interface DeskLine {
@@ -72,6 +74,31 @@ const placeWords = (spec: WindowSpec) => {
   return `${across}, ${down}, ${spec.w} steps wide and ${spec.h} high`.replace(/^./, (first) => first.toUpperCase())
 }
 
+const record = (value: unknown): Record<string, unknown> | null => (typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null)
+
+/** The file a File view or a saved Note keeps, or null. */
+export function storedFile(settings: Record<string, unknown>): { nodeId: string; bucket: string; key: string } | null {
+  const file = record(settings.file)
+  return file && typeof file.nodeId === 'string' && typeof file.bucket === 'string' && typeof file.key === 'string' ? { nodeId: file.nodeId, bucket: file.bucket, key: file.key } : null
+}
+
+// What a window of some kinds shows besides its expression: a chart's type, a list's options, a file.
+function settingsWords(spec: WindowSpec): string | null {
+  const settings = spec.settings
+  if (spec.kind === 'chart') return settings.type === 'points' ? 'Drawn as points' : 'Drawn as bars'
+  if (spec.kind === 'list') return `${settings.counts === true ? 'State counts shown' : 'No state counts'}, ${settings.steps === true ? 'steps of runs shown' : 'no steps of runs'}`
+  if (spec.kind === 'file') {
+    const file = storedFile(settings)
+    return file ? `File ${file.bucket}/${file.key}` : null
+  }
+  if (spec.kind === 'files') {
+    const at = record(settings.at)
+    return at && typeof at.b === 'string' ? `Opens ${at.b}/${typeof at.k === 'string' ? at.k : ''}` : null
+  }
+  if (spec.kind === 'applet') return typeof settings.applet === 'string' ? `Applet ${typeof settings.name === 'string' ? settings.name : settings.applet}` : null
+  return null
+}
+
 /** Every place a window fills, in words. A place it leaves open is absent. */
 export function placesOf(spec: WindowSpec, names: DeskNames): Partial<Record<Place, string>> {
   const out: Partial<Record<Place, string>> = { Window: KINDS[spec.kind]?.name ?? 'A window of a newer portal' }
@@ -82,6 +109,8 @@ export function placesOf(spec: WindowSpec, names: DeskNames): Partial<Record<Pla
     if (words.source) out.Source = words.source
     out.Expression = words.expression
   }
+  const settings = settingsWords(spec)
+  if (settings) out.Settings = settings
   out.Place = placeWords(spec)
   return out
 }
@@ -180,6 +209,10 @@ export interface DeskPort {
   catalog: () => Promise<CatalogRead>
   /** The keys of the person's pinned Catalog items. */
   pins: () => string[]
+  /** The buckets and folders of My files, which a Files window opens. */
+  links: () => Array<{ nodeId: string; bucket: string; key: string }>
+  /** Puts a text into a note window, where it waits for the person's save. */
+  noteDraft: (window: string, text: string, place: { nodeId: string; bucket: string; key: string } | null) => void
 }
 
 /** One settled read of the Catalog; `partial` when a part did not answer. */
@@ -204,6 +237,21 @@ const CATALOG_PAGE = 50
 /** The Desk sources the Monitor shows, in its order. */
 const MONITORED = ['runs', 'sessions', 'workflows', 'applets']
 const ACTIVE = new Set(IN_PROGRESS)
+/** The most characters of a text the assistant puts into a note. */
+const NOTE_LIMIT = 20_000
+/** The kinds of window the assistant adds; the Assistant window is the person's own. */
+const ADDABLE: WindowKind[] = ['number', 'table', 'chart', 'list', 'note', 'file', 'files', 'applet', 'start', 'create']
+/** The kinds each option of a window fits. */
+const OPTION_KINDS: Record<keyof WindowOptions, WindowKind[]> = {
+  chart_type: ['chart'],
+  counts: ['list'],
+  steps: ['list'],
+  text: ['note'],
+  bucket: ['file', 'files'],
+  key: ['file'],
+  folder: ['files'],
+  applet_id: ['applet'],
+}
 
 // The assistant's changes per session and layout, newest last, so undo_desk_change can take one back.
 const histories = new Map<string, Applied[]>()
@@ -378,8 +426,76 @@ export function deskBridge(port: DeskPort): DeskBridge {
     return { expr, node: node.node === null ? undefined : (kept ?? node.node) }
   }
 
+  /** The node that holds a bucket of the group, or why it cannot be named. */
+  async function bucketNode(bucket: string): Promise<{ node: string } | string> {
+    let buckets: Array<{ bucket: string; node: string | null }>
+    try {
+      buckets = await port.buckets()
+    } catch {
+      return 'The buckets of the group could not be listed. Try again later.'
+    }
+    const hit = buckets.find((entry) => entry.bucket === bucket)
+    if (!hit) return `${bucket} is no bucket of ${names().group} that this person can read. Use a bucket of list_desk_choices.`
+    return hit.node ? { node: hit.node } : `The node that holds ${bucket} is not known yet. Try again later.`
+  }
+
+  /** The settings the options give a window of `kind`, checked; or why they do not fit. */
+  async function kindSettings(kind: WindowKind, options: WindowOptions, current: WindowSpec | null): Promise<Record<string, unknown> | string> {
+    for (const [name, kinds] of Object.entries(OPTION_KINDS)) {
+      if (options[name as keyof WindowOptions] !== undefined && !kinds.includes(kind)) return `${name} fits only a ${kinds.map((entry) => KINDS[entry].name).join(' or ')} window.`
+    }
+    const out: Record<string, unknown> = {}
+    if (options.chart_type !== undefined) {
+      if (options.chart_type !== 'bars' && options.chart_type !== 'points') return 'chart_type is bars or points.'
+      out.type = options.chart_type
+    }
+    if (options.counts !== undefined) out.counts = options.counts === true
+    if (options.steps !== undefined) out.steps = options.steps === true
+    if (options.text !== undefined && options.text.length > NOTE_LIMIT) return `A note text has at most ${NOTE_LIMIT} characters.`
+    const group = port.group()?.id
+    if (kind === 'file' && (options.bucket !== undefined || options.key !== undefined || !current)) {
+      const was = current ? storedFile(current.settings) : null
+      const bucket = (options.bucket ?? was?.bucket ?? '').trim()
+      const key = (options.key ?? was?.key ?? '').trim().replace(/^\/+/, '')
+      if (!bucket || !key || key.endsWith('/')) return 'A file view takes the bucket and the key of one file.'
+      const node = await bucketNode(bucket)
+      if (typeof node === 'string') return node
+      out.file = { nodeId: node.node, bucket, key }
+      out.group = group
+    }
+    if (kind === 'files' && (options.bucket !== undefined || options.folder !== undefined)) {
+      const at = current ? record(current.settings.at) : null
+      const bucket = (options.bucket ?? (typeof at?.b === 'string' ? at.b : '')).trim()
+      if (!bucket) return 'Give the bucket of the folder to open.'
+      const parts = (options.folder ?? '').split('/').map((part) => part.trim()).filter(Boolean)
+      const folder = parts.length ? `${parts.join('/')}/` : ''
+      // The deepest link of My files the folder lies in; the window walks down from there.
+      const link = port.links()
+        .filter((entry) => entry.bucket === bucket && (entry.key === '' || (entry.key.endsWith('/') && folder.startsWith(entry.key))))
+        .sort((left, right) => right.key.length - left.key.length)[0]
+      if (!link) return `${bucket}/${folder} is not in My files of this person. A Files window opens only buckets and folders of My files.`
+      out.at = { n: link.nodeId, b: bucket, r: link.key, k: folder }
+    }
+    if (kind === 'applet' && (options.applet_id !== undefined || !current)) {
+      const id = (options.applet_id ?? '').trim().replace(/^applet:/, '')
+      if (!id) return 'An applet window takes the applet_id of an applet of the Catalog.'
+      let read: CatalogRead
+      try {
+        read = await port.catalog()
+      } catch {
+        return 'The Catalog could not be read. Try again later.'
+      }
+      const hit = read.items.find((item) => item.key === `applet:${id}`)
+      if (!hit) return `There is no applet ${id} in the Catalog of ${names().group}. Use an applet of read_workbench.`
+      out.applet = id
+      out.name = hit.name
+      out.group = group
+    }
+    return out
+  }
+
   /** The proposal in the Desk's terms, read and checked; a string says why it cannot be made. */
-  async function checked(request: DeskRequest, layout: LayoutSpec): Promise<{ change: DeskChange; title: string; entry: Applied | null } | string> {
+  async function checked(request: DeskRequest, layout: LayoutSpec): Promise<{ change: DeskChange; title: string; entry: Applied | null; text?: string } | string> {
     if (request.type === 'undo') {
       const history = historyOf(layout.id)
       const last = history.at(-1)
@@ -396,10 +512,22 @@ export function deskBridge(port: DeskPort): DeskBridge {
     }
     if (request.type === 'add') {
       const kind = request.kind as WindowKind
-      if (!ELEMENTS[kind]) return `${request.kind} is no element. The elements are ${Object.values(ELEMENTS).map((entry) => entry!.kind).join(', ')}.`
-      const settings = await element(kind, String(request.expression ?? ''), null)
-      if (typeof settings === 'string') return settings
-      return { change: { type: 'add', kind, title: cleanTitle(request.title), settings: defined({ ...KINDS[kind].defaults(), ...settings }) }, title: `${addLabel(KINDS[kind].name)} to the Desk`, entry: null }
+      if (!ADDABLE.includes(kind)) return `${request.kind} is no kind of window the assistant adds. The kinds are ${ADDABLE.join(', ')}.`
+      const options = request.options ?? {}
+      let settings: Record<string, unknown> = {}
+      if (ELEMENTS[kind]) {
+        if (request.expression === undefined) return `A ${KINDS[kind].name} needs an expression.`
+        const made = await element(kind, String(request.expression), null)
+        if (typeof made === 'string') return made
+        settings = made
+      } else {
+        if (request.expression !== undefined) return `A ${KINDS[kind].name} window has no expression.`
+        if (KINDS[kind].tool && layout.windows.some((spec) => spec.kind === kind)) return `This layout has a ${KINDS[kind].name} window already.`
+      }
+      const extra = await kindSettings(kind, options, null)
+      if (typeof extra === 'string') return extra
+      const change: DeskChange = { type: 'add', kind, title: cleanTitle(request.title), settings: defined({ ...KINDS[kind].defaults(), ...settings, ...extra }) }
+      return { change, title: `${addLabel(KINDS[kind].name)} to the Desk`, entry: null, ...(options.text !== undefined ? { text: options.text } : {}) }
     }
     const spec = layout.windows.find((entry) => entry.id === request.window_id)
     if (!spec) return `There is no window ${request.window_id} on this layout. Read the Desk again.`
@@ -414,9 +542,15 @@ export function deskBridge(port: DeskPort): DeskBridge {
       if (typeof settings === 'string') return settings
       change.settings = settings
     }
+    const options = request.options ?? {}
+    if (Object.keys(options).length) {
+      const extra = await kindSettings(spec.kind, options, spec)
+      if (typeof extra === 'string') return extra
+      if (Object.keys(extra).length) change.settings = { ...change.settings, ...extra }
+    }
     if (request.title !== undefined) change.title = cleanTitle(request.title)
-    if (change.settings === undefined && change.title === undefined) return 'Give a new expression, a new title or both.'
-    return { change, title: `Change ${nameOf(spec)}`, entry: null }
+    if (change.settings === undefined && change.title === undefined && options.text === undefined) return 'Give a new expression, a new title or options of its kind.'
+    return { change, title: `Change ${nameOf(spec)}`, entry: null, ...(options.text !== undefined ? { text: options.text } : {}) }
   }
 
   async function propose(request: DeskRequest): Promise<DeskOffer | string> {
@@ -433,11 +567,13 @@ export function deskBridge(port: DeskPort): DeskBridge {
     }
     const offered = measure(layout.windows)
     if (typeof offered === 'string') return offered
-    if (!offered.lines.length) return NOTHING
+    const text = made.text?.trim()
+    const textLines = text ? [`Note text: ${text.length > 160 ? `${text.slice(0, 160)}...` : text}`] : made.text !== undefined ? ['Note text: empty'] : []
+    if (!offered.lines.length && !textLines.length) return NOTHING
     const base = JSON.stringify(layout.windows)
     return {
       title: made.title,
-      lines: offered.lines,
+      lines: [...offered.lines, ...textLines],
       apply: () => {
         const now = port.layout()
         if (bound() !== start) return 'The session or the group changed while the person decided. Nothing was applied.'
@@ -451,6 +587,8 @@ export function deskBridge(port: DeskPort): DeskBridge {
         }
         const id = made.change.type === 'add' ? taken.next.at(-1)!.id : made.change.type === 'restore' ? made.change.spec.id : made.change.window
         port.replace(taken.next, taken.remember)
+        const spec = taken.next.find((entry) => entry.id === id)
+        if (made.text !== undefined && spec) port.noteDraft(id, made.text, storedFile(spec.settings))
         const history = historyOf(layout.id)
         if (made.entry) {
           if (history.at(-1) === made.entry) history.pop()
@@ -582,7 +720,8 @@ export function useDeskBridge(options: { tab: () => string; page?: () => PageCon
   const desk = useDeskLayouts()
   const selection = useDeskSelection()
   const pins = usePins()
-  const { sessionEpoch, userInfo, myGroups, searchBuckets } = useAruna()
+  const myFiles = useMyFiles()
+  const { sessionEpoch, userInfo, myGroups, searchBuckets, apiBaseUrl } = useAruna()
   const features = usePortalFeatures()
   const { attached } = useAssistantDesk()
   const group = () => {
@@ -618,6 +757,11 @@ export function useDeskBridge(options: { tab: () => string; page?: () => PageCon
       return id ? settledCatalog(id) : Promise.reject(new Error('No group is chosen.'))
     },
     pins: () => pins.pins.value,
+    links: () => myFiles.links.value,
+    noteDraft: (window, text, place) => {
+      const userId = userInfo.value?.user.user_id
+      if (userId) putNoteDraft(noteDraftKey(apiBaseUrl.value, userId, window), window, text, place)
+    },
   }
   provideDeskBridge(deskBridge(port))
   providePageContext(() => {

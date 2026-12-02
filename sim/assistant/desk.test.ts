@@ -32,6 +32,8 @@ function chat(options: { approve?: boolean } = {}) {
     layouts: () => [state.layout],
     catalog: async () => ({ items: [], missing: [], partial: false }),
     pins: () => [],
+    links: () => [],
+    noteDraft: () => {},
   }
   const asked: ApprovalRequest[] = []
   const tools = deskTools(deskBridge(port), { enabled: () => true, ask: async (request) => (asked.push(request), options.approve ?? true) })

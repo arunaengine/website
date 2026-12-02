@@ -12,7 +12,7 @@ const FILE = `'${BUCKET}/processed/S1_counts.tsv'`
 let sessions = 0
 function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCatalog?: boolean } = {}) {
   // Each Desk is its own session, as the assistant's history is kept per session and layout.
-  const state = { layout: { id: 'l1', name: 'Overview', windows } as LayoutSpec, scope: `s${++sessions}`, group: 'g1', remembered: [] as boolean[], reads: 0 }
+  const state = { layout: { id: 'l1', name: 'Overview', windows } as LayoutSpec, scope: `s${++sessions}`, group: 'g1', remembered: [] as boolean[], reads: 0, drafts: [] as Array<[string, string, unknown]> }
   let ids = 0
   const read = async (from: string): Promise<SourceRead> => {
     state.reads += 1
@@ -44,6 +44,7 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCat
       return {
         items: [
           { key: 'workflow:w1', kind: 'workflow', name: 'RNA-seq', about: 'Counts reads', startable: true },
+          { key: 'applet:a1', kind: 'applet', name: 'Yield', about: 'A chart', startable: true },
           ...Array.from({ length: 60 }, (_, index) => ({ key: `tool:t${index}@1`, kind: 'tool', name: `Tool ${index}`, about: '', startable: index % 2 === 0 })),
         ],
         missing: ['node-3'],
@@ -51,6 +52,8 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCat
       }
     },
     pins: () => ['workflow:w1', 'tool:t5@1'],
+    links: () => [{ nodeId: 'node-2', bucket: BUCKET, key: '' }],
+    noteDraft: (window, text, place) => state.drafts.push([window, text, place]),
   }
   return { state, port, bridge: deskBridge(port) }
 }
@@ -84,7 +87,7 @@ describe('Desk tools', () => {
     expect(view).toMatchObject({ tab: 'monitor', group: 'Plant genomics', selected: [{ bucket: BUCKET, key: 'processed/', node: 'node-2' }], note: null })
     expect(view.layouts).toEqual([{ layout_id: 'l1', name: 'Overview', windows: 1, open: true }, { layout_id: 'l2', name: 'Runs', windows: 0, open: false }])
     expect(view.desk.windows[0].window_id).toBe('w1')
-    expect(view.catalog).toEqual({ state: 'partial', counts: { workflow: 1, tool: 60 }, pinned: [{ key: 'workflow:w1', kind: 'workflow', name: 'RNA-seq' }, { key: 'tool:t5@1', kind: 'tool', name: 'Tool 5' }], missing: ['node-3'] })
+    expect(view.catalog).toEqual({ state: 'partial', counts: { workflow: 1, applet: 1, tool: 60 }, pinned: [{ key: 'workflow:w1', kind: 'workflow', name: 'RNA-seq' }, { key: 'tool:t5@1', kind: 'tool', name: 'Tool 5' }], missing: ['node-3'] })
     const runs = view.monitor.find((entry: { source: string }) => entry.source === 'runs')
     expect(runs).toMatchObject({ state: 'ready', rows: 2, by_state: { Failed: 1, Completed: 1 }, in_progress: [] })
     // A source that did not answer is not available, never none.
@@ -149,6 +152,57 @@ describe('Desk tools', () => {
     expect(off.asked).toEqual([])
     expect(result.applied).toContain('Window: removed, was Number')
     expect(state.layout.windows).toEqual([])
+  })
+
+  it('adds a chart drawn as points and a list with its counts and steps, and names those settings', async () => {
+    const { bridge, state } = desk()
+    const approval = gate()
+    await call(bridge, approval.value, 'propose_desk_element', { kind: 'chart', expression: 'select state, count() from runs group by state', chart_type: 'points' })
+    expect(approval.asked[0]!.changes).toContain('Settings: Drawn as points')
+    expect(state.layout.windows[0]).toMatchObject({ kind: 'chart', settings: { type: 'points' } })
+    await call(bridge, approval.value, 'propose_desk_element', { kind: 'list', expression: 'select * from runs', counts: true, steps: true })
+    expect(approval.asked[1]!.changes).toContain('Settings: State counts shown, steps of runs shown')
+    const change = await call(bridge, approval.value, 'propose_desk_change', { window_id: state.layout.windows[0]!.id, chart_type: 'bars' })
+    expect(change.applied).toEqual(['Settings: Drawn as bars, was Drawn as points'])
+    const misfit = await call(bridge, approval.value, 'propose_desk_change', { window_id: state.layout.windows[0]!.id, counts: true })
+    expect(misfit.error).toContain('counts fits only a List window.')
+  })
+
+  it('puts a note text into a new or saved note, where it waits for the person to save it', async () => {
+    const saved: WindowSpec = { id: 'n1', kind: 'note', title: null, x: 0, y: 0, w: 12, h: 10, settings: { file: { nodeId: 'node-2', bucket: BUCKET, key: 'notes/plan.md' }, group: 'g1' } }
+    const { bridge, state } = desk([saved])
+    const approval = gate()
+    const added = await call(bridge, approval.value, 'propose_desk_element', { kind: 'note', text: '# Plan\nCount the reads.' })
+    expect(added.applied).toContain('Note text: # Plan\nCount the reads.')
+    expect(state.drafts[0]).toEqual([state.layout.windows[1]!.id, '# Plan\nCount the reads.', null])
+    await call(bridge, approval.value, 'propose_desk_change', { window_id: 'n1', text: 'Done.' })
+    expect(state.drafts[1]).toEqual(['n1', 'Done.', { nodeId: 'node-2', bucket: BUCKET, key: 'notes/plan.md' }])
+    expect((await call(bridge, approval.value, 'propose_desk_element', { kind: 'note', expression: 'count() from runs' })).error).toContain('A Note window has no expression.')
+  })
+
+  it('opens a file, a folder of My files and an applet of the Catalog, and refuses what the person cannot reach', async () => {
+    const { bridge, state } = desk()
+    const approval = gate()
+    await call(bridge, approval.value, 'propose_desk_element', { kind: 'file', bucket: BUCKET, key: 'processed/S1_counts.tsv' })
+    expect(state.layout.windows[0]!.settings).toEqual({ file: { nodeId: 'node-2', bucket: BUCKET, key: 'processed/S1_counts.tsv' }, group: 'g1' })
+    await call(bridge, approval.value, 'propose_desk_element', { kind: 'files', bucket: BUCKET, folder: 'processed' })
+    expect(state.layout.windows[1]!.settings).toEqual({ at: { n: 'node-2', b: BUCKET, r: '', k: 'processed/' } })
+    await call(bridge, approval.value, 'propose_desk_element', { kind: 'applet', applet_id: 'a1' })
+    expect(state.layout.windows[2]!.settings).toEqual({ applet: 'a1', name: 'Yield', group: 'g1' })
+    expect(approval.asked[2]!.changes).toContain('Settings: Applet Yield')
+    expect((await call(bridge, approval.value, 'propose_desk_element', { kind: 'file', bucket: 'other', key: 'a.txt' })).error).toContain('other is no bucket of Plant genomics')
+    expect((await call(bridge, approval.value, 'propose_desk_change', { window_id: state.layout.windows[1]!.id, bucket: 'other' })).error).toContain('other/ is not in My files')
+    expect((await call(bridge, approval.value, 'propose_desk_element', { kind: 'applet', applet_id: 'zz' })).error).toContain('There is no applet zz')
+    expect(state.layout.windows).toHaveLength(3)
+  })
+
+  it('adds the Start and Create tools once per layout, and never the Assistant window', async () => {
+    const { bridge, state } = desk()
+    await call(bridge, gate().value, 'propose_desk_element', { kind: 'start' })
+    expect(state.layout.windows[0]!.kind).toBe('start')
+    expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'start' })).error).toContain('This layout has a Start window already.')
+    expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'assistant' })).error).toContain('assistant is no kind of window the assistant adds')
+    expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'create' })).applied).toContain('Window: Create')
   })
 
   it('never offers an expression it cannot read, and says where the mistake is', async () => {
@@ -273,7 +327,7 @@ function difference(before: WindowSpec[], after: WindowSpec[]): Array<[string, s
   return out
 }
 
-const GROUP_OF: Record<string, string> = { Window: 'Window', Title: 'Title', 'It shows': 'Shows', Source: 'Shows', Expression: 'Shows', Place: 'Place' }
+const GROUP_OF: Record<string, string> = { Window: 'Window', Title: 'Title', 'It shows': 'Shows', Source: 'Shows', Expression: 'Shows', Settings: 'Other settings', Place: 'Place' }
 
 describe('Desk proposals over seeded random Desks', () => {
   it('name every place a proposal changes, and only those, also when the person moves a window meanwhile', async () => {

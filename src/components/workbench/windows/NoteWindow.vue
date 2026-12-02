@@ -15,7 +15,7 @@ import { ownRolesWrite } from '@/lib/groupAdmin'
 import { truncateMiddle } from '@/lib/utils'
 import { useDeskWindow } from '../frame'
 import type { FileRef } from '../types'
-import { useNoteFile, writesBelow, type NoteIo, type NotePlace } from './note'
+import { draftedAt, noteDraftKey, useNoteFile, writesBelow, type NoteIo, type NotePlace } from './note'
 import NoteSave from './NoteSave.vue'
 
 const MarkdownPreview = defineAsyncComponent({ loader: () => import('@/components/preview/MarkdownPreview.vue'), onError: asyncChunkError })
@@ -34,7 +34,7 @@ const noteGroup = computed(() => stored.value.group ?? win.groupId.value)
 const elsewhere = computed(() => Boolean(place.value && stored.value.group && stored.value.group !== win.groupId.value))
 const userId = computed(() => userInfo.value?.user.user_id ?? null)
 const scope = computed(() => (userId.value && noteGroup.value && !elsewhere.value ? `${apiBaseUrl.value}|${userId.value}|${sessionEpoch.value}|${noteGroup.value}` : null))
-const draftKey = computed(() => (userId.value ? `aruna.workbench.note:${apiBaseUrl.value}:${userId.value}:${win.spec.value.id}` : null))
+const draftKey = computed(() => (userId.value ? noteDraftKey(apiBaseUrl.value, userId.value, win.spec.value.id) : null))
 
 const group = () => noteGroup.value ?? ''
 const io: NoteIo = {
@@ -56,6 +56,8 @@ const note = useNoteFile({
   placed: (at) => win.setSettings({ file: { nodeId: at.nodeId, bucket: at.bucket, key: at.key }, group: win.groupId.value }),
 })
 const { text, stage, failure, sending, outcome, restored, dirty } = note
+// A text the assistant put into this note shows at once; the person saves it.
+watch(() => draftedAt(win.spec.value.id), () => void note.load())
 
 const realmId = computed(() => userInfo.value?.realm.realm_id ?? '')
 const roles = computed(() => userInfo.value?.groups.find((entry) => entry.group_id === noteGroup.value)?.roles ?? [])

@@ -119,9 +119,26 @@ export interface DeskOffer {
   apply: () => string | null
 }
 
+/** What a window of a kind shows besides an expression; each option fits only its kinds. */
+export interface WindowOptions {
+  /** Chart: bars or points. */
+  chart_type?: string
+  /** List: the state counts above the rows, and the steps of runs in progress. */
+  counts?: boolean
+  steps?: boolean
+  /** Note: Markdown text that waits in the note for the person's save. */
+  text?: string
+  /** File view: the file; Files: the bucket and folder to open. */
+  bucket?: string
+  key?: string
+  folder?: string
+  /** Applet: the id of an applet of the Catalog. */
+  applet_id?: string
+}
+
 export type DeskRequest =
-  | { type: 'add'; kind: string; expression: string; title?: string | null }
-  | { type: 'change'; window_id: string; expression?: string; title?: string | null }
+  | { type: 'add'; kind: string; expression?: string; title?: string | null; options?: WindowOptions }
+  | { type: 'change'; window_id: string; expression?: string; title?: string | null; options?: WindowOptions }
   | { type: 'remove'; window_id: string }
   | { type: 'undo' }
 
@@ -147,6 +164,27 @@ const GRAMMAR =
   + 'A source is a name of list_desk_choices, or a folder or TSV or CSV file in single quotes from find_desk_files. '
   + 'Columns are those the source has; text goes in single quotes; conditions join with and; a size is a number '
   + 'and a unit such as 5 MiB. A Number shows one summary such as count(), sum(size) or max(ended).'
+
+const OPTIONS = {
+  chart_type: { type: 'string', enum: ['bars', 'points'] },
+  counts: { type: 'boolean' },
+  steps: { type: 'boolean' },
+  text: STRING,
+  bucket: STRING,
+  key: STRING,
+  folder: STRING,
+  applet_id: STRING,
+} as const
+const KIND_WORDS =
+  'Elements (number, table, chart, list) take an expression; chart_type sets a chart to bars or points, and '
+  + 'counts and steps turn on the state counts and the steps of runs in progress of a list. A note takes text '
+  + '(Markdown) that waits in the note until the person saves it to a file. A file view takes bucket and key; '
+  + 'a files window may take bucket and folder of a bucket in My files; an applet takes applet_id from the '
+  + 'Catalog of read_workbench. start and create add the quick-start and Create tools, once per layout.'
+const optionsOf = (input: WindowOptions): WindowOptions | undefined => {
+  const picked = Object.fromEntries(Object.keys(OPTIONS).filter((name) => input[name as keyof WindowOptions] !== undefined).map((name) => [name, input[name as keyof WindowOptions]]))
+  return Object.keys(picked).length ? picked as WindowOptions : undefined
+}
 
 function schema<INPUT>(properties: Record<string, unknown>, required: string[] = []) {
   return jsonSchema<INPUT>({ type: 'object', properties, required } as JSONSchema7)
@@ -222,25 +260,26 @@ export function deskTools(bridge: DeskBridge, gate: ApprovalGate): ToolSet {
 
     propose_desk_element: tool({
       description:
-        'Proposes a new element at the first free place of the Desk, as Add to Desk places it. kind is an element '
-        + `kind of list_desk_choices; expression says what it shows; title is optional. ${GRAMMAR} An expression `
-        + 'the Desk cannot read comes back with the place of the mistake, and nothing is proposed. ' + ASK,
-      inputSchema: schema<{ kind: string; expression: string; title?: string }>({ kind: STRING, expression: STRING, title: STRING }, ['kind', 'expression']),
+        'Proposes a new window at the first free place of the Desk, as Add to Desk places it. kind is number, '
+        + `table, chart, list, note, file, files, applet, start or create; title is optional. ${KIND_WORDS} `
+        + `${GRAMMAR} An expression the Desk cannot read comes back with the place of the mistake, and nothing `
+        + 'is proposed. ' + ASK,
+      inputSchema: schema<{ kind: string; expression?: string; title?: string } & WindowOptions>({ kind: STRING, expression: STRING, title: STRING, ...OPTIONS }, ['kind']),
       execute: (input, { toolCallId }) =>
-        propose('propose_desk_element', toolCallId, { type: 'add', kind: input.kind, expression: input.expression, title: input.title ?? null }, input),
+        propose('propose_desk_element', toolCallId, { type: 'add', kind: input.kind, expression: input.expression, title: input.title ?? null, options: optionsOf(input) }, input),
     }),
 
     propose_desk_change: tool({
       description:
         'Proposes a change of one window of read_desk: a new expression for an element, which keeps its kind, '
-        + 'and or a new title (null shows the kind\'s name or the sentence again). Only what is given changes; '
-        + `the window keeps its place. ${GRAMMAR} ${ASK}`,
-      inputSchema: schema<{ window_id: string; expression?: string; title?: string | null }>(
-        { window_id: STRING, expression: STRING, title: { type: ['string', 'null'] } },
+        + 'a new title (null shows the kind\'s name or the sentence again), or the options of its kind. Only what '
+        + `is given changes; the window keeps its place. ${KIND_WORDS} ${GRAMMAR} ${ASK}`,
+      inputSchema: schema<{ window_id: string; expression?: string; title?: string | null } & WindowOptions>(
+        { window_id: STRING, expression: STRING, title: { type: ['string', 'null'] }, ...OPTIONS },
         ['window_id'],
       ),
       execute: (input, { toolCallId }) =>
-        propose('propose_desk_change', toolCallId, { type: 'change', window_id: input.window_id, expression: input.expression, title: input.title }, input),
+        propose('propose_desk_change', toolCallId, { type: 'change', window_id: input.window_id, expression: input.expression, title: input.title, options: optionsOf(input) }, input),
     }),
 
     propose_desk_removal: tool({
