@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Creates a bucket on several nodes and shows one result per node. A pending bucket can retry its admissions.
+// Creates a bucket on several nodes and shows one result per node. A pending bucket can retry its
+// admissions, and one that no node admitted can be deleted again.
 import { ref, watch } from 'vue'
 import CreateResults from '@/components/distributed/CreateResults.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -16,7 +17,7 @@ import { createRequest, type Placement } from '@/lib/distribution'
 const props = defineProps<{ open: boolean; name: string; groupId: string; placement: Placement }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'created', outcome: AdmissionResponse): void }>()
 
-const { createDistributedBucket, retryDistributedAdmission, sessionEpoch } = useAruna()
+const { createDistributedBucket, deleteDistributedBucket, retryDistributedAdmission, sessionEpoch } = useAruna()
 const outcome = ref<AdmissionResponse | null>(null)
 const busy = ref(false)
 const failure = ref<string | null>(null)
@@ -52,6 +53,25 @@ function retry() {
   if (current) void run(() => retryDistributedAdmission(props.groupId, current.set_id))
 }
 
+// The record goes with every member bucket that was created; nothing was admitted to serve.
+async function remove() {
+  const current = outcome.value
+  if (!current || busy.value) return
+  const epoch = sessionEpoch.value
+  busy.value = true
+  failure.value = null
+  try {
+    await deleteDistributedBucket(props.groupId, current.set_id)
+    if (epoch !== sessionEpoch.value) return
+    outcome.value = null
+    emit('update:open', false)
+  } catch (cause) {
+    if (epoch === sessionEpoch.value) failure.value = apiErrorMessage(cause)
+  } finally {
+    busy.value = false
+  }
+}
+
 function done() {
   if (outcome.value) emit('created', outcome.value)
   emit('update:open', false)
@@ -69,7 +89,7 @@ function update(open: boolean) {
   <Dialog :open="open" @update:open="update">
     <DialogContent class="max-w-3xl">
       <DialogDescription class="sr-only">Which nodes created the bucket.</DialogDescription>
-      <CreateResults v-if="outcome" :name="name" :outcome="outcome" :busy="busy" :failure="failure" @retry="retry" @done="done" />
+      <CreateResults v-if="outcome" :name="name" :outcome="outcome" :busy="busy" :failure="failure" @retry="retry" @done="done" @delete="remove" />
       <template v-else>
         <DialogHeader><DialogTitle>Creating {{ name }}</DialogTitle></DialogHeader>
         <Notice v-if="failure" tone="error" title="The bucket was not created">{{ failure }}</Notice>

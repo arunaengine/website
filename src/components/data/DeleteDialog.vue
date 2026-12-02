@@ -67,7 +67,7 @@ const emit = defineEmits<{
 
 const s3 = useS3()
 const { writesDisabled } = useConnectivity()
-const { authToken, sessionEpoch } = useAruna()
+const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
 const realmNodes = useRealmNodes()
 const preflightState = useDeletionPreflight()
 const purge = usePurgeJob()
@@ -106,6 +106,13 @@ const ids = computed(() => (request.value ? selectionIds(request.value) : []))
 const isSelection = computed(() => request.value?.kind === 'selection')
 // A bucket on another node is deleted through that node's API, which decides.
 const remoteBucket = computed(() => request.value?.kind === 'bucket' && request.value.nodeId !== null)
+// A table bucket, or one this S3 session may not delete whole, goes through the node's purge job,
+// which also drops the empty bucket; the node's preflight decides who may run it.
+const restBucket = computed(() => {
+  const current = request.value
+  if (current?.kind !== 'bucket' || remoteBucket.value) return false
+  return isTableBucket.value || !s3.canDeletePrefix(current.bucket, '', current.nodeId)
+})
 
 const sourceBucket = computed(() => request.value?.bucket ?? '')
 const sourceEnabled = computed(() => Boolean(request.value) && request.value?.nodeId === null)
@@ -131,7 +138,10 @@ const canWrite = computed(() => {
   const current = request.value
   if (!current) return false
   if (current.kind === 'folder') return s3.canDeletePrefix(current.bucket, current.key ?? '', current.nodeId)
-  if (current.kind === 'bucket') return remoteBucket.value || s3.canDeletePrefix(current.bucket, '', current.nodeId)
+  if (current.kind === 'bucket') {
+    if (remoteBucket.value) return true
+    return restBucket.value ? apiClient() !== null : s3.canDeletePrefix(current.bucket, '', current.nodeId)
+  }
   if (current.kind === 'selection') {
     return (
       keys.value.every((key) => s3.canWrite(current.bucket, key, current.nodeId)) &&
@@ -167,9 +177,9 @@ const counts = computed(() =>
     : null,
 )
 
-// A table bucket's node takes only the delete of a release crate's exact version.
+// Inside a table bucket its node takes only the delete of a release crate's exact version.
 const tableDeleteAllowed = (current: DeleteRequest, option: DeletionOption | null) =>
-  !current.tableBucket || (option?.id === 'delete-version' && Boolean(current.versionId) && isReleaseCrate(current.key ?? ''))
+  current.kind === 'bucket' || !current.tableBucket || (option?.id === 'delete-version' && Boolean(current.versionId) && isReleaseCrate(current.key ?? ''))
 
 const options = computed<DeletionOption[]>(() => {
   const current = request.value
@@ -179,8 +189,8 @@ const options = computed<DeletionOption[]>(() => {
     headState: current.headState,
     isCurrent: current.isCurrent,
     bytes: current.bytes,
-    // A remote bucket always confirms a full purge; its node does not refuse new data.
-    counts: remoteBucket.value ? null : counts.value,
+    // A remote or REST bucket always confirms a full purge; its node does not refuse new data.
+    counts: remoteBucket.value || restBucket.value ? null : counts.value,
     permissions: { canWrite: canWrite.value, canPurge: canPurge.value, purgeError: isSelection.value ? null : preflightError.value },
     // The open session of the bucket's node names its API, which runs the purge there.
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
@@ -274,7 +284,9 @@ const versionConsequence = computed(() => {
 
 function apiClient() {
   const nodeId = request.value?.nodeId ?? null
-  const base = remoteBucket.value && nodeId ? nodeApiBase(nodeId) : preflightState.permanentDeleteApiBase(nodeId)
+  const base = remoteBucket.value && nodeId
+    ? nodeApiBase(nodeId)
+    : preflightState.permanentDeleteApiBase(nodeId) ?? (request.value?.kind === 'bucket' ? apiBaseUrl.value || null : null)
   return base ? { baseUrl: base, token: authToken.value || undefined } : null
 }
 
@@ -450,7 +462,8 @@ const tableBuckets = useTableBuckets()
 const bucketGroup = (current: DeleteRequest) => current.groupId ?? activeGroupId.value
 const isTableBucket = computed(() => {
   const current = request.value
-  return current?.kind === 'bucket' && tableBuckets.kindOf(current.bucket, bucketGroup(current), current.nodeId) === 'table'
+  if (current?.kind !== 'bucket') return false
+  return Boolean(current.tableBucket) || tableBuckets.kindOf(current.bucket, bucketGroup(current), current.nodeId) === 'table'
 })
 watch(request, (current) => {
   if (current?.kind === 'bucket') tableBuckets.ensureBucket(current.bucket, bucketGroup(current), current.nodeId)
@@ -555,6 +568,8 @@ async function runPurge(current: DeleteRequest): Promise<string[]> {
   else await refreshRemaining(client)
   if (status?.state === 'failed') throw new Error(status.error?.message ?? 'The deletion failed.')
   if (status?.state === 'cancelled') throw new Error('The deletion was canceled.')
+  // The purge of a whole bucket also drops the bucket itself.
+  if (current.kind === 'bucket') return status?.state === 'succeeded' ? [current.bucket] : []
   return current.key ? [current.key] : []
 }
 

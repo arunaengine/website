@@ -445,13 +445,14 @@ describe('Bucket sidebar deletion', () => {
     expect(requestDelete).toHaveBeenCalledWith({ kind: 'bucket', bucket: 'reef-survey', nodeId: 'node-far', groupId: 'g1' })
   })
 
-  it('refuses a session without write over the whole bucket', async () => {
+  it('leaves a local bucket the session may not delete whole to the node purge', async () => {
     canDelete = false
     const { root } = await mountApp(BucketSidebar, { props: { manager: withBucket() } })
     await pickNode()
 
-    expect(trash(root).props.disabled).toBe(true)
-    expect(trash(root).props.title).toContain('write on the whole bucket')
+    expect(trash(root).props.disabled).toBeFalsy()
+    await click(trash(root))
+    expect(requestDelete).toHaveBeenCalledWith({ kind: 'bucket', bucket: 'reef-survey', nodeId: null, groupId: 'g1' })
   })
 })
 

@@ -29,7 +29,7 @@ import LinkedDatasets from '@/components/data/LinkedDatasets.vue'
 import BucketMetadataSection from '@/components/storage/BucketMetadataSection.vue'
 import TransfersTab from '@/components/storage/TransfersTab.vue'
 import { useAruna } from '@/composables/useAruna'
-import { setActiveGroup } from '@/composables/useGroupSelection'
+import { activeGroupId, setActiveGroup } from '@/composables/useGroupSelection'
 import { distinctHolders, lookupBuckets } from '@/composables/useBucketCount'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useBucketDistribution } from '@/composables/useBucketDistribution'
@@ -123,6 +123,14 @@ watch([knownBucket, groupId, myGroups], ([known, id]) => {
   if (known && id && myGroups.value.some((entry) => entry.id === id)) setActiveGroup(id)
 }, { immediate: true })
 
+// A group picked in the top bar opens that group's bucket list. The sync above only moves the
+// switcher onto this page's group, so a switch to any other group is the person's own choice.
+watch(activeGroupId, (next, previous) => {
+  const own = groupId.value
+  if (!knownBucket.value || !own || !previous || !next || next === own) return
+  void router.push({ name: 'buckets', query: { group: next } })
+})
+
 // The group decides the admin tabs; a failed read says so instead of hiding them unseen.
 const group = ref<GroupDetailResponse | null>(null)
 const groupError = ref<string | null>(null)
@@ -153,6 +161,8 @@ const notDistributed = computed<boolean | null>(() => {
   return tableBuckets.failure(groupId.value, nodeId.value, knownBucket.value) ? false : null
 })
 const distribution = useBucketDistribution(knownBucket, nodeId, notDistributed)
+const tableBucket = computed(() => Boolean(knownBucket.value && groupId.value)
+  && tableBuckets.kindOf(knownBucket.value, groupId.value, nodeId.value) === 'table')
 const live = computed(() => distribution.view.value)
 const nodes = computed(() => live.value ?? undefined)
 const nodesTab = computed(() => Boolean(nodes.value && isMulti(nodes.value)))
@@ -306,7 +316,7 @@ const browserLink = computed(() => ({
         <details v-if="mayChange && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
           <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-destructive">Delete bucket</summary>
           <SetDeleteSection v-if="live" bare :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
-          <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" />
+          <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" :table-bucket="tableBucket" />
         </details>
       </TabsContent>
 

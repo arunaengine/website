@@ -26,6 +26,7 @@ import {
   type DeletedObjectEntry,
   type ObjectVersionEntry,
 } from '@/lib/objectVersions'
+import { toHex } from '@/lib/federation/descriptor'
 import { drsDownloadHref, isDrsReference } from '@/lib/tes'
 import { useAruna } from '../useAruna'
 import { client } from './client'
@@ -271,7 +272,9 @@ function recordCompletion(
       if (property !== 'send') return Reflect.get(target, property)
       return (command: unknown) => {
         if (command instanceof CompleteMultipartUploadCommand) completion = command.input
-        if (command instanceof UploadPartCommand) return sendPart(send, command, canceled)
+        if (command instanceof UploadPartCommand) {
+          return signPayload(command).then(() => sendPart(send, command, canceled))
+        }
         if (command instanceof CreateMultipartUploadCommand) {
           return send(command).then((created) => {
             uploadId = (created as { UploadId?: string }).UploadId ?? null
@@ -292,6 +295,24 @@ function recordCompletion(
       if (kept) await abortMultipart(recorded, { ...target, UploadId: kept })
     },
   }
+}
+
+// Before signing, the SDK hashes a part of 8 MiB or more in plain JavaScript on the main thread,
+// which freezes the page. WebCrypto hashes it off that thread, and the signer takes this digest.
+const PAYLOAD_HASH = 'arunaPayloadHash'
+async function signPayload(command: UploadPartCommand): Promise<void> {
+  const body = command.input.Body
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle || !ArrayBuffer.isView(body)) return
+  const hash = toHex(new Uint8Array(await subtle.digest('SHA-256', body as Uint8Array<ArrayBuffer>)))
+  command.middlewareStack.add(
+    (next) => (args) => {
+      const request = args.request as { headers?: Record<string, string> } | undefined
+      if (request?.headers) request.headers['x-amz-content-sha256'] = hash
+      return next(args)
+    },
+    { step: 'build', name: PAYLOAD_HASH, override: true },
+  )
 }
 
 function pause(ms: number): Promise<void> {

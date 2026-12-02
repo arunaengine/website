@@ -151,6 +151,28 @@ describe('bucket address with another group', () => {
     await flush()
   })
 
+  it('shows no missing-bucket error while the search for the owner is out', async () => {
+    const answer = searchBuckets.getMockImplementation()!
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    searchBuckets.mockImplementation(async (q: string, options?: unknown) => {
+      await held
+      return answer(q, options)
+    })
+    const { router, manager, app } = await open({ group: 'g-b' })
+
+    expect(manager.listError.value).toBeNull()
+    expect(manager.bucketMissing.value).toBe(false)
+    expect(manager.listLoading.value).toBe(true)
+    release()
+    for (let round = 0; round < 12; round++) await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.query).toEqual({ group: 'g-a', node: 'n-2' })
+    expect(manager.listError.value).toBeNull()
+    searchBuckets.mockImplementation(answer)
+    app.unmount()
+    await flush()
+  })
+
   it('keeps the address when the owning group is not one of the user\'s', async () => {
     const answer = searchBuckets.getMockImplementation()!
     searchBuckets.mockImplementation(async () => ({ hits: [{ bucket: 'laptop', node_id: 'n-2', group_id: 'g-other' }], nodes_queried: 2, nodes_failed: 0, failed_nodes: [] }))
@@ -158,6 +180,8 @@ describe('bucket address with another group', () => {
 
     expect(router.currentRoute.value.query).toEqual({ group: 'g-b' })
     expect(manager.bucketMissing.value).toBe(true)
+    expect(manager.listError.value).toBe('That bucket does not exist.')
+    expect(manager.listLoading.value).toBe(false)
     searchBuckets.mockImplementation(answer)
     app.unmount()
     await flush()

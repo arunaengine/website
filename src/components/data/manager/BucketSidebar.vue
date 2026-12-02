@@ -457,16 +457,6 @@ function linkedTo(nodeId: string | null, name: string): string | null | undefine
 
 // A hit names its own node and group; nothing falls back to the connected node.
 const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket, hit.node_id, hit.group_id) : null)
-
-// Bucket deletion lives on the row it destroys; the shared dialog does the rest.
-function deleteRefusal(name: string, nodeId: string | null): string | null {
-  // The serving node decides in the dialog's preflight.
-  if (nodeId) return null
-  if (!s3.canDeletePrefix(name, '', null)) {
-    return 'This session cannot delete this bucket: it needs write on the whole bucket.'
-  }
-  return null
-}
 </script>
 
 <template>
@@ -747,7 +737,6 @@ function deleteRefusal(name: string, nodeId: string | null): string | null {
                     <IconButton
                       label="Delete bucket…"
                       class="text-muted-foreground hover:text-destructive"
-                      :disabled-reason="deleteRefusal(entry.bucket, entry.nodeId)"
                       side="right"
                       @click="requestDelete({ kind: 'bucket', bucket: entry.bucket, nodeId: entry.nodeId, groupId: selectedGroupId })"
                     >

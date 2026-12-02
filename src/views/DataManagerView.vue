@@ -324,13 +324,20 @@ function onSyncChanged() {
 }
 
 const addDataOpen = ref(false)
-// A bucket of this node that is stored on more nodes shows its state above the files.
-// The realm bucket list names a bucket stored on one node; its node is then not asked.
-// While that list is read it may still name the bucket, so the node is asked only after it.
+// A bucket of this node stored on more nodes shows its state above the files. A bucket the realm
+// list names on one node is not asked about; the node waits while that list is read, and for a
+// bucket it does not name until the listing answered. A missing bucket is never asked about.
+const listedBucket = ref('')
+const bucketPlace = () => `${remoteNodeId.value ?? ''}|${bucket.value}`
+watch([manager.listedOnce, manager.listError], ([listed, failed]) => {
+  if (listed || failed) listedBucket.value = bucketPlace()
+})
 const knownOrdinary = computed(() => {
   const here = manager.allBuckets.hits.value.filter((hit) =>
     hit.bucket === bucket.value && (remoteNodeId.value ? hit.node_id === remoteNodeId.value : realmNodes.isLocalNode(hit.node_id)))
   if (here.some((hit) => !hit.set_id)) return true
+  if (manager.bucketMissing.value) return true
+  if (!here.length && listedBucket.value !== bucketPlace()) return null
   return !here.length && manager.allBuckets.loading.value ? null : false
 })
 const distribution = useBucketDistribution(bucket, remoteNodeId, knownOrdinary)

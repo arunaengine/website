@@ -19,6 +19,7 @@ import RepositoriesSection from '@/components/groups/RepositoriesSection.vue'
 import StorageSection from '@/components/groups/StorageSection.vue'
 import GroupLocationSection from '@/components/groups/GroupLocationSection.vue'
 import GroupAuditTrail from '@/components/groups/GroupAuditTrail.vue'
+import PendingSet from '@/components/distributed/PendingSet.vue'
 import GroupFeatures from '@/components/settings/GroupFeatures.vue'
 import GroupPlugins from '@/components/plugins/GroupPlugins.vue'
 import GroupApprovals from '@/components/approvals/GroupApprovals.vue'
@@ -668,6 +669,15 @@ async function leave() {
                           </template>
                         </span>
                       </span>
+                      <PendingSet
+                        v-if="row.hits[0]!.set_id"
+                        :group-id="groupId"
+                        :set-id="row.hits[0]!.set_id"
+                        :bucket="row.bucket"
+                        :node-id="row.hits[0]!.node_id"
+                        :admin="canAdminGroup"
+                        @deleted="loadBuckets"
+                      />
                       <RouterLink :to="bucketLink(row.hits[0]!)" :aria-label="`Open ${row.bucket}`"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" /></RouterLink>
                     </li>
                   </ul>

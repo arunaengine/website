@@ -67,6 +67,8 @@ const sessionEpoch = ref(1)
 const offline = ref(false)
 // Buckets the node names as table buckets; every other bucket is ordinary.
 const tableBucketNames = new Set(['lake'])
+// Whether the open S3 session may delete a whole bucket; a table bucket never needs it.
+let s3DeletesBucket = true
 const ensureBucket = vi.fn()
 
 function slotted(tag: string) {
@@ -248,7 +250,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   '@/composables/s3/endpoints': { nodeApiBase: (id: string) => `https://${id}.test/api/v1` },
   '@/composables/useAruna': {
     isUnsupportedEndpoint: (err: { status?: number }) => err?.status === 404,
-    useAruna: () => ({ authToken: ref('token'), sessionEpoch }),
+    useAruna: () => ({ apiBaseUrl: ref('https://node.test/api/v1'), authToken: ref('token'), sessionEpoch }),
   },
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: offline }) },
   '@/composables/useRealmNodes': {
@@ -268,7 +270,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
     s3ErrorMessage,
     useS3: () => ({
       canWrite: () => true,
-      canDeletePrefix: () => true,
+      canDeletePrefix: (_bucket: string, prefix: string) => prefix !== '' || s3DeletesBucket,
       listObjectVersions,
       deleteObject,
       deletePrefix,
@@ -767,6 +769,85 @@ describe('delete dialog', () => {
     await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'lake')
     await click(confirmButton(root))
     expect(purgeRun).not.toHaveBeenCalled()
+  })
+
+  it('purges a table bucket through its node once its namespaces are gone', async () => {
+    purgeRun.mockClear()
+    deleteBucket.mockClear()
+    listNamespaces.mockResolvedValueOnce([])
+    s3DeletesBucket = false
+    try {
+      const { root, completed } = await open({ kind: 'bucket', bucket: 'lake', nodeId: null, groupId: 'g1', tableBucket: true, option: 'delete-permanently' })
+      await flush()
+      expect(labels(root)).toEqual(['delete-permanently'])
+      expect(content(root)).not.toContain('This session cannot delete')
+      expect(content(root)).not.toContain('table namespaces')
+      await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'lake')
+      await click(confirmButton(root))
+      expect(purgeRun).toHaveBeenCalledWith(
+        expect.objectContaining({ scope: { kind: 'bucket', bucket: 'lake' } }),
+        expect.objectContaining({ baseUrl: 'https://api.test' }),
+      )
+      expect(deleteBucket).not.toHaveBeenCalled()
+      expect(completed).toEqual([expect.objectContaining({ committed: ['lake'] })])
+    } finally {
+      s3DeletesBucket = true
+    }
+  })
+
+  it('deletes an empty bucket through the node purge when the session may not delete it whole', async () => {
+    purgeRun.mockClear()
+    deleteBucket.mockClear()
+    preflightResponse.mockClear()
+    s3DeletesBucket = false
+    deleteApiBase.value = null
+    preflightResponse.mockResolvedValueOnce({
+      scope: { kind: 'bucket', bucket: 'reef' },
+      counts: { current_heads: 0, noncurrent_versions: 0, delete_markers: 0, open_multipart_uploads: 0, complete: true },
+      sync_relationships_apply_to_bucket_delete: false,
+      sync_relationships: [],
+      permissions: { read: true, purge: true },
+    })
+    try {
+      const { root, completed } = await open({ kind: 'bucket', bucket: 'reef', nodeId: null, groupId: 'g1' })
+      // The connected node answers, since no S3 session names its API.
+      expect(preflightResponse).toHaveBeenCalledWith(
+        { kind: 'bucket', bucket: 'reef' },
+        expect.objectContaining({ baseUrl: 'https://node.test/api/v1' }),
+      )
+      expect(labels(root)).toEqual(['delete-permanently'])
+      expect(content(root)).not.toContain('This session cannot delete')
+      await typeValue(element(root, (node) => node.props.id === 'deletion-typed-name'), 'reef')
+      await click(confirmButton(root))
+      expect(purgeRun).toHaveBeenCalledTimes(1)
+      expect(deleteBucket).not.toHaveBeenCalled()
+      expect(completed).toEqual([expect.objectContaining({ committed: ['reef'] })])
+    } finally {
+      s3DeletesBucket = true
+      deleteApiBase.value = 'https://api.test'
+    }
+  })
+
+  it('leaves a bucket the node refuses to purge undeletable', async () => {
+    purgeRun.mockClear()
+    s3DeletesBucket = false
+    preflightResponse.mockResolvedValueOnce({
+      scope: { kind: 'bucket', bucket: 'reef' },
+      counts: { current_heads: 1, noncurrent_versions: 0, delete_markers: 0, open_multipart_uploads: 0, complete: true },
+      sync_relationships_apply_to_bucket_delete: false,
+      sync_relationships: [],
+      permissions: { read: true, purge: false },
+    })
+    try {
+      const { root } = await open({ kind: 'bucket', bucket: 'reef', nodeId: null, option: 'delete-permanently' })
+      expect(content(root)).toContain('This session may inspect this scope but it may not delete it permanently.')
+      await typeValue(element(root, (node) => node.props.id === 'deletion-typed-name'), 'reef')
+      expect(confirmButton(root).props.disabled).toBe(true)
+      await click(confirmButton(root))
+      expect(purgeRun).not.toHaveBeenCalled()
+    } finally {
+      s3DeletesBucket = true
+    }
   })
 
   it('never asks an ordinary bucket for its table namespaces', async () => {

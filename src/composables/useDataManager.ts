@@ -817,6 +817,8 @@ export function useDataManager() {
     listAuthError.value = false
     listStale.value = false
     remoteBrowseBlocked.value = false
+    // The page moved to the bucket's node or owner group, whose listing takes over.
+    let moved = false
     try {
       const page = await s3.listObjects(targetBucket, targetPrefix, continuation, targetNode, { nameStart, maxKeys })
       if (requestId !== listRequestId) return
@@ -840,20 +842,32 @@ export function useDataManager() {
         if (targetNode && isS3NetworkError(err)) {
           remoteBrowseBlocked.value = true
         } else {
-          listError.value = s3ErrorMessage(err)
-          listAuthError.value = isS3AuthError(err)
-          // A session of a group that does not own the bucket is refused; the owner's group opens.
-          if (listAuthError.value) void findBucketOwner(targetBucket, requestId)
-          if (isS3BucketMissingError(err)) {
+          const missing = isS3BucketMissingError(err)
+          const auth = isS3AuthError(err)
+          if (missing) {
             shortcuts.remove(targetBucket, targetNode)
             forgetBucket(targetBucket)
-            if (!targetNode && !routeString(route.query.node)) void findBucketNode(targetBucket, requestId)
-            else bucketMissing.value = true
           }
+          // The realm search may name the bucket's node or its owner group. It answers first, so a
+          // wrong address shows no error and asks this node nothing more before the page moves.
+          if (missing && !targetNode && !routeString(route.query.node)) {
+            const found = await findBucketNode(targetBucket, requestId)
+            moved = found === 'moved'
+            if (moved || requestId !== listRequestId) return
+            listError.value = found === 'missing' ? s3ErrorMessage(err) : 'Not every node answered, so the node with this bucket is unknown. Try again.'
+            bucketMissing.value = found === 'missing'
+            return
+          }
+          // A session of a group that does not own the bucket is refused; the owner's group opens.
+          moved = auth && (await findBucketOwner(targetBucket, requestId))
+          if (moved || requestId !== listRequestId) return
+          listError.value = s3ErrorMessage(err)
+          listAuthError.value = auth
+          if (missing) bucketMissing.value = true
         }
       }
     } finally {
-      if (requestId === listRequestId) {
+      if (requestId === listRequestId && !moved) {
         listLoading.value = false
         listedOnce.value = true
       }
@@ -861,7 +875,8 @@ export function useDataManager() {
   }
 
   // An address without a node names a bucket this node lacks: the group's node holding it opens.
-  async function findBucketNode(name: string, listing: number) {
+  // Answers whether the page moved, the bucket is gone, or not every node answered.
+  async function findBucketNode(name: string, listing: number): Promise<'moved' | 'missing' | 'unknown'> {
     const groupId = selectedGroupId.value
     const epoch = sessionEpoch.value
     // Bound to the listing that missed the bucket: another bucket, group or session drops it.
@@ -873,7 +888,7 @@ export function useDataManager() {
     let cursor: string | undefined
     do {
       const found = await searchBuckets(name, { limit: 50, groupId: groupId || undefined, cursor }).catch(() => null)
-      if (!current()) return
+      if (!current()) return 'moved'
       hits.push(...(found?.hits ?? []).filter((hit) => hit.bucket === name && (!groupId || hit.group_id === groupId)))
       complete &&= Boolean(found) && !found!.nodes_failed
       cursor = found?.next_cursor && found.next_cursor !== cursor ? found.next_cursor : undefined
@@ -881,16 +896,15 @@ export function useDataManager() {
     const holder = hits.some((hit) => realmNodes.isLocalNode(hit.node_id)) ? null : hits[0]
     // Only a full search without another holder means the bucket is gone; else it stays unknown.
     if (!holder) {
-      if ((await findBucketOwner(name, listing)) || !current()) return
-      if (complete) bucketMissing.value = true
-      else listError.value = 'Not every node answered, so the node with this bucket is unknown. Try again.'
-      return
+      if ((await findBucketOwner(name, listing)) || !current()) return 'moved'
+      return complete ? 'missing' : 'unknown'
     }
-    void navigate(() => {
+    await navigate(() => {
       if (!current()) return
       const query = { ...route.query, node: holder.node_id, ...(groupId ? {} : { group: holder.group_id }) }
       return router.replace({ name: 'bucket', params: { bucketId: name }, query })
     })
+    return 'moved'
   }
 
   /**

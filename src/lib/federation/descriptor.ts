@@ -17,7 +17,16 @@ export interface RealmDescriptor {
   description: string
   api_url: string
   portal_url: string
+  /** Public contact email address of the realm operator. */
+  contact?: string | null
+  /** Login providers the realm shows to other realms. */
+  login_providers?: LoginProvider[]
   issued_at: number
+}
+
+export interface LoginProvider {
+  id: string
+  issuer: string
 }
 
 export type Signer = 'Realm' | { Delegated: { issuer_pubkey: string; delegation_signature: string } }
@@ -115,19 +124,39 @@ export function postcardString(value: string): number[] {
   return [...varint(bytes.length), ...bytes]
 }
 
-/** The bytes a descriptor signature covers: postcard of `(domain, descriptor)`. */
-export function descriptorSigningBytes(descriptor: RealmDescriptor): Uint8Array<ArrayBuffer> {
+function descriptorHead(descriptor: RealmDescriptor): number[] {
   const realm = realmIdBytes(descriptor.realm_id)
   if (!realm) throw new DescriptorError('invalid', 'The realm id is malformed.')
-  return Uint8Array.from([
+  return [
     ...postcardString(DESCRIPTOR_DOMAIN),
     ...realm,
     ...postcardString(descriptor.name),
     ...postcardString(descriptor.description),
     ...postcardString(descriptor.api_url),
     ...postcardString(descriptor.portal_url),
+  ]
+}
+
+/** The bytes a descriptor signature covers: postcard of `(domain, descriptor)`. */
+export function descriptorSigningBytes(descriptor: RealmDescriptor): Uint8Array<ArrayBuffer> {
+  const contact = descriptor.contact ?? null
+  const providers = descriptor.login_providers ?? []
+  return Uint8Array.from([
+    ...descriptorHead(descriptor),
+    ...(contact === null ? [0] : [1, ...postcardString(contact)]),
+    ...varint(providers.length),
+    ...providers.flatMap((provider) => [...postcardString(provider.id), ...postcardString(provider.issuer)]),
     ...varint(descriptor.issued_at),
   ])
+}
+
+/**
+ * The bytes of the older layout without contact and login providers, which nodes from before
+ * these facts signed; null when the descriptor carries either fact.
+ */
+export function legacySigningBytes(descriptor: RealmDescriptor): Uint8Array<ArrayBuffer> | null {
+  if ((descriptor.contact ?? null) !== null || (descriptor.login_providers?.length ?? 0) > 0) return null
+  return Uint8Array.from([...descriptorHead(descriptor), ...varint(descriptor.issued_at)])
 }
 
 async function verifyEd25519(key: Uint8Array<ArrayBuffer>, signature: Uint8Array<ArrayBuffer>, data: Uint8Array<ArrayBuffer>) {
@@ -152,10 +181,18 @@ export function validFederationUrl(value: string): boolean {
   return url.hostname === 'localhost' || /^127\./.test(url.hostname) || url.hostname === '[::1]'
 }
 
+function validFacts(payload: RealmDescriptor): boolean {
+  const { contact, login_providers: providers } = payload
+  if (contact != null && typeof contact !== 'string') return false
+  if (providers == null) return true
+  return Array.isArray(providers)
+    && providers.every((provider) => typeof provider?.id === 'string' && typeof provider?.issuer === 'string')
+}
+
 /** Checks the signature by the realm key or a key the realm delegated, and the public values. */
 export async function verifyDescriptor(signed: Signed<RealmDescriptor>): Promise<VerifiedRealm> {
   const payload = signed?.payload
-  if (!payload || typeof payload.name !== 'string' || !Number.isSafeInteger(payload.issued_at)) {
+  if (!payload || typeof payload.name !== 'string' || !Number.isSafeInteger(payload.issued_at) || !validFacts(payload)) {
     throw new DescriptorError('invalid', 'The realm details are malformed.')
   }
   const realmKey = realmIdBytes(payload.realm_id)
@@ -185,7 +222,10 @@ export async function verifyDescriptor(signed: Signed<RealmDescriptor>): Promise
     if (!valid || !issuer) throw new DescriptorError('invalid', 'The realm signature is not valid.')
     key = issuer
   }
-  if (!(await verifyEd25519(key, signature, descriptorSigningBytes(payload)))) {
+  const legacy = legacySigningBytes(payload)
+  const valid = (await verifyEd25519(key, signature, descriptorSigningBytes(payload)))
+    || (legacy !== null && (await verifyEd25519(key, signature, legacy)))
+  if (!valid) {
     throw new DescriptorError('invalid', 'The realm signature is not valid.')
   }
   return {

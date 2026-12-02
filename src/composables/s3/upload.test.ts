@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AbortMultipartUploadCommand,
@@ -209,6 +210,8 @@ describe('multipart upload completion', () => {
       settled = true
     })
 
+    // The parts are hashed off the faked clock, so the first completion is awaited first.
+    while (!of(CompleteMultipartUploadCommand).length) await new Promise((resolve) => setImmediate(resolve))
     const started = Date.now()
     for (let round = 0; round < 30 && !settled; round += 1) {
       await vi.advanceTimersByTimeAsync(10 * 60_000)
@@ -266,6 +269,24 @@ describe('multipart upload completion', () => {
     const parts = of(UploadPartCommand).map((command) => command.input.PartNumber)
     expect(parts.filter((part) => part === 1)).toHaveLength(1)
     expect(of(AbortMultipartUploadCommand)).toHaveLength(1)
+  })
+
+  it('gives the signer each part digest from WebCrypto instead of hashing it on the page', async () => {
+    multipart([() => Promise.resolve({ ETag: '"object"' })])
+    const bytes = new Uint8Array(UPLOAD_PART_SIZE + 1024).map((_, index) => index % 251)
+    const handle = uploadObject('bucket', 'key', new File([bytes], 'payload.bin'))
+    await expect(handle.promise).resolves.toBeUndefined()
+
+    const parts = of(UploadPartCommand)
+    expect(parts.map((command) => command.input.PartNumber).sort()).toEqual([1, 2])
+    for (const command of parts) {
+      const body = command.input.Body as Uint8Array
+      const expected = createHash('sha256').update(body).digest('hex')
+      const request = { headers: {} as Record<string, string> }
+      const handler = command.middlewareStack.resolve(async (args) => ({ output: args as never, response: {} }), {} as never)
+      await handler({ input: command.input, request } as never)
+      expect(request.headers['x-amz-content-sha256']).toBe(expected)
+    }
   })
 
   it('sends one PutObject for a file below the part size', async () => {

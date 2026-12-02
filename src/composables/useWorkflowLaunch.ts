@@ -783,6 +783,19 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   // One key per request text: sending the same request again never starts a second run.
   let sent: { text: string; key: string } | null = null
 
+  // A refusal says the run did not start, and a request that found no node never reached it. Only
+  // a timeout or a server error after the send leaves it open; the same key starts no second run.
+  function startFailure(cause: unknown, started: boolean): string {
+    const timedOut = cause instanceof DOMException && cause.name === 'TimeoutError'
+    if (started && (timedOut || (cause instanceof ApiError && cause.status >= 500))) {
+      return 'The run was sent, but its answer did not arrive. Starting it again with the same values does not start a second run.'
+    }
+    if (started && cause instanceof TypeError) {
+      return 'The node could not be reached. Check the connection and start the run again; the same values never start a second run.'
+    }
+    return failureText(cause)
+  }
+
   async function submit(): Promise<{ run: WorkflowRun; node: string | null; local: boolean } | null> {
     const body = request.value
     if (!body || submitting.value) return null
@@ -825,10 +838,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       return { run, node: run.node_id ?? node, local }
     } catch (cause) {
       if (epoch !== sessionEpoch.value) return null
-      // Only a refusal says the run did not start; anything else may have started it.
-      if (started && !(cause instanceof ApiError && cause.status < 500)) {
-        submitError.value = `The run was sent, but its answer did not arrive. Starting it again with the same values does not start a second run.`
-      } else submitError.value = failureText(cause)
+      submitError.value = startFailure(cause, started)
       return null
     } finally {
       submitting.value = false

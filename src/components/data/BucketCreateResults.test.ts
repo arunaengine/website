@@ -9,19 +9,21 @@ const aruna = vi.hoisted(() => ({
   sessionEpoch: { value: 1 },
   createDistributedBucket: vi.fn(),
   retryDistributedAdmission: vi.fn(),
+  deleteDistributedBucket: vi.fn(),
 }))
 
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const ResultsStub = defineComponent({
   props: { outcome: Object, failure: String },
-  emits: ['retry', 'done'],
+  emits: ['retry', 'done', 'delete'],
   setup: (props, { emit }) => () =>
     h('section', [
       h('p', `set ${(props.outcome as AdmissionResponse).set_id} active ${(props.outcome as AdmissionResponse).active}`),
       props.failure ? h('p', props.failure) : null,
       h('button', { onClick: () => emit('retry') }, 'retry'),
       h('button', { onClick: () => emit('done') }, 'done'),
+      h('button', { onClick: () => emit('delete') }, 'delete'),
     ]),
 })
 
@@ -93,5 +95,31 @@ describe('bucket create results', () => {
 
     expect(created).toHaveBeenCalledWith(answer(true))
     expect(closed.value).toBe(false)
+  })
+
+  it('deletes a pending bucket and closes without reporting it created', async () => {
+    aruna.createDistributedBucket.mockReset().mockResolvedValue(answer(false))
+    aruna.deleteDistributedBucket.mockReset().mockResolvedValue({ set_id: 's1', revision: 2 })
+    const created = vi.fn()
+    const closed = ref<boolean | null>(null)
+    const { root } = await open({ onCreated: created, 'onUpdate:open': (value: boolean) => (closed.value = value) })
+    await (button(root, 'delete').props.onClick as () => Promise<void>)()
+
+    expect(aruna.deleteDistributedBucket).toHaveBeenCalledWith('g1', 's1')
+    expect(created).not.toHaveBeenCalled()
+    expect(closed.value).toBe(false)
+  })
+
+  it('keeps the results open with the reason when the delete fails', async () => {
+    aruna.createDistributedBucket.mockReset().mockResolvedValue(answer(false))
+    aruna.deleteDistributedBucket.mockReset().mockRejectedValue(new ApiError(503, 'The publisher is not reachable'))
+    const closed = ref<boolean | null>(null)
+    const { root } = await open({ 'onUpdate:open': (value: boolean) => (closed.value = value) })
+    await (button(root, 'delete').props.onClick as () => Promise<void>)()
+    await Promise.resolve()
+
+    expect(closed.value).toBeNull()
+    expect(content(root)).toContain('set s1 active false')
+    expect(content(root)).toContain('The publisher is not reachable')
   })
 })

@@ -38,6 +38,8 @@ const s3 = {
   createFolder: vi.fn(),
 }
 let manager: Record<string, unknown> = {}
+// Whether the view lets the bucket's node be asked for its distribution: null waits.
+let distributionAsked: { value: boolean | null } = { value: null }
 
 const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', import.meta.url), {
   vue: VueRuntime,
@@ -49,7 +51,12 @@ const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', 
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
   '@/composables/useDataManager': { useDataManager: () => manager },
   '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensure: () => {}, kindOf: () => null }) },
-  '@/composables/useBucketDistribution': { useBucketDistribution: () => ({ view: ref(null), state: ref('unavailable') }) },
+  '@/composables/useBucketDistribution': {
+    useBucketDistribution: (_bucket: unknown, _node: unknown, ordinary: { value: boolean | null }) => {
+      distributionAsked = ordinary
+      return { view: ref(null), state: ref('unavailable') }
+    },
+  },
   '@/composables/usePageContext': { providePageContext: () => {} },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ canWrite: () => true }) },
   '@/composables/useS3': { useS3: () => s3, s3ErrorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)) },
@@ -251,5 +258,24 @@ describe('Data view new folder', () => {
     expect(dialogOpen(root)).toBe(true)
     expect(content(stubOf(root, 'Dialog'))).toContain('Access denied')
     expect(known<{ mock: { calls: unknown[] } }>('loadObjects').mock.calls).toHaveLength(0)
+  })
+})
+
+describe('Data view distribution read', () => {
+  it('asks the node about a bucket the realm list does not name only once its listing answered', async () => {
+    await open()
+    const listedOnce = known<{ value: boolean }>('listedOnce')
+    Object.assign(known<Record<string, unknown>>('allBuckets'), { hits: ref([]), loading: ref(false) })
+    listedOnce.value = false
+    await flush()
+    expect(distributionAsked.value).toBeNull()
+
+    listedOnce.value = true
+    await flush()
+    expect(distributionAsked.value).toBe(false)
+
+    known<{ value: boolean }>('bucketMissing').value = true
+    await flush()
+    expect(distributionAsked.value).toBe(true)
   })
 })

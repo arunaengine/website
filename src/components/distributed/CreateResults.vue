@@ -5,13 +5,15 @@ import Button from '@/components/ui/Button.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import type { AdmissionResponse } from '@/lib/api'
-import { RefreshCw } from '@lucide/vue'
+import { RefreshCw, Trash2 } from '@lucide/vue'
 import { computed } from 'vue'
 
 const props = defineProps<{ name: string; outcome: AdmissionResponse; busy: boolean; failure: string | null }>()
 // Active needs the coordinators and replicas only; other members may still be waiting.
 const allAdmitted = computed(() => props.outcome.members.every((member) => member.admitted))
-const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void }>()
+// A pending set no member admitted holds no data yet, so its record can go again.
+const unadmitted = computed(() => !props.outcome.active && !props.outcome.members.some((member) => member.admitted))
+const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'): void }>()
 </script>
 
 <template>
@@ -57,6 +59,9 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void }>()
       </table>
     </div>
     <div class="flex justify-end gap-2">
+      <Button v-if="unadmitted" size="sm" variant="outline" class="text-destructive hover:text-destructive" :disabled="busy" @click="emit('delete')">
+        <Trash2 class="size-3.5" /> Delete pending bucket
+      </Button>
       <Button v-if="!outcome.active || !allAdmitted" size="sm" variant="outline" :disabled="busy" @click="emit('retry')">
         <RefreshCw class="size-3.5" :class="busy ? 'animate-spin' : ''" /> Retry admission
       </Button>

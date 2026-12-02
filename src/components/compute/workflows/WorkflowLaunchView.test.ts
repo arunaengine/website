@@ -173,7 +173,7 @@ describe('starting a workflow run', () => {
     vi.mocked(Api.startWorkflowRun).mockRejectedValueOnce(new TypeError('network'))
 
     await expect(launch.submit()).resolves.toBeNull()
-    expect(launch.submitError.value).toContain('does not start a second run')
+    expect(launch.submitError.value).toContain('never start a second run')
     await launch.submit()
     launch.setField('/threads', 8)
     await launch.submit()
@@ -181,6 +181,26 @@ describe('starting a workflow run', () => {
     const keys = vi.mocked(Api.startWorkflowRun).mock.calls.map(([, key]) => key)
     expect(keys[0]).toBe(keys[1])
     expect(keys[2]).not.toBe(keys[0])
+    scope.stop()
+  })
+
+  it('says a run was sent only when the node may have taken it', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    const said = async (cause: unknown) => {
+      vi.mocked(Api.startWorkflowRun).mockRejectedValueOnce(cause)
+      await launch.submit()
+      return launch.submitError.value ?? ''
+    }
+
+    expect(await said(new TypeError('Failed to fetch'))).toBe('The node could not be reached. Check the connection and start the run again; the same values never start a second run.')
+    expect(await said(new DOMException('Request timed out.', 'TimeoutError'))).toContain('The run was sent, but its answer did not arrive.')
+    expect(await said(new ApiError(502, 'Bad gateway'))).toContain('The run was sent, but its answer did not arrive.')
+    const refused = await said(new ApiError(400, 'The input reads is missing.'))
+    expect(refused).toBe('The input reads is missing.')
+    expect(await said(new Error('The node API base is not set.'))).not.toContain('was sent')
     scope.stop()
   })
 

@@ -107,6 +107,12 @@ const ApprovalsStub = defineComponent({
   setup: (props) => () => h('div', { 'data-approvals': props.groupId }),
 })
 
+const PendingSetStub = defineComponent({
+  props: { setId: String, bucket: String, nodeId: String, admin: Boolean },
+  emits: ['deleted'],
+  setup: (props, { emit }) => () => h('span', { 'data-pending-set': props.setId, 'data-admin': String(props.admin), onClick: () => emit('deleted') }),
+})
+
 const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': RouterRuntime,
@@ -173,6 +179,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/TabsTrigger.vue': moduleDefault(TriggerStub),
   '@/components/ui/TabsContent.vue': moduleDefault(PanelStub),
   '@/components/groups/ConnectorsSection.vue': moduleDefault(Empty),
+  '@/components/distributed/PendingSet.vue': moduleDefault(PendingSetStub),
   '@/components/groups/GroupAuditTrail.vue': moduleDefault(Empty),
   '@/components/settings/GroupFeatures.vue': moduleDefault(Empty),
   '@/components/plugins/GroupPlugins.vue': moduleDefault(Empty),
@@ -319,6 +326,13 @@ describe('Group tab counts', () => {
     const opens = nodes(root).filter((node) => typeof node.props['aria-label'] === 'string' && node.props['aria-label'].startsWith('Open '))
 
     expect(opens.map((node) => node.props['aria-label'])).toEqual(['Open reef', 'Open reef', 'Open shared'])
+    // Only the distributed bucket asks whether it is still pending.
+    const pending = nodes(root).filter((node) => node.props['data-pending-set'])
+    expect(pending.map((node) => [node.props['data-pending-set'], node.props['data-admin']])).toEqual([['s1', 'true']])
+    searchBuckets.mockClear()
+    await click(pending[0]!)
+    await flush()
+    expect(searchBuckets).toHaveBeenCalledWith('', expect.objectContaining({ groupId: 'g1' }))
   })
 
   it('pages the buckets of the group by cursor and counts them only on one page', async () => {

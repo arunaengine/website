@@ -5,7 +5,7 @@ import * as Distribution from '@/lib/distribution'
 import * as GroupAdmin from '@/lib/groupAdmin'
 import * as Utils from '@/lib/utils'
 import type { GroupDetailResponse } from '@/lib/api'
-import { compileClientComponent, content, flush, mountApp, moduleDefault, nodes } from '@/test/clientRender'
+import { compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes } from '@/test/clientRender'
 
 const route = reactive<{ params: Record<string, string>; query: Record<string, string> }>({
   params: { bucketId: 'reef-survey' },
@@ -47,6 +47,9 @@ const replace = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query
 })
 const setActiveGroup = vi.fn()
+const push = vi.fn()
+// The group of the top-bar switcher.
+const activeGroupId = ref('')
 const bucketUsage = vi.fn((..._args: unknown[]) => Promise.resolve(usage.value))
 // The bucket kind the node names; a table bucket has no distribution to ask for.
 const tableKind = ref<'table' | 'ordinary' | null>('ordinary')
@@ -84,7 +87,7 @@ const Marker = (text: string) => defineComponent({ setup: () => () => h('section
 
 const view = compileClientComponent(new URL('./BucketStorageView.vue', import.meta.url), {
   vue: VueRuntime,
-  'vue-router': { RouterLink: Slotted('a'), useRoute: () => route, useRouter: () => ({ replace }) },
+  'vue-router': { RouterLink: Slotted('a'), useRoute: () => route, useRouter: () => ({ replace, push }) },
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),
@@ -115,7 +118,10 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
     },
   },
   '@/components/storage/BucketBackendTab.vue': moduleDefault(Marker('backend rules')),
-  '@/components/storage/BucketDeleteSection.vue': moduleDefault(Marker('bucket deletion')),
+  '@/components/storage/BucketDeleteSection.vue': moduleDefault(defineComponent({
+    props: { tableBucket: Boolean },
+    setup: (props) => () => h('section', { 'data-table-bucket': String(props.tableBucket) }, 'bucket deletion'),
+  })),
   '@/components/storage/BucketComplianceSection.vue': moduleDefault(Marker('compliance on this node')),
   '@/components/storage/BucketEncryptionTab.vue': moduleDefault(Marker('encryption state')),
   '@/components/storage/BucketPolicySection.vue': moduleDefault(Marker('where copies may be stored')),
@@ -137,7 +143,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
       sessionEpoch,
     }),
   },
-  '@/composables/useGroupSelection': { setActiveGroup },
+  '@/composables/useGroupSelection': { activeGroupId, setActiveGroup },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-local', displayName: () => 'Node B' }),
   },
@@ -342,6 +348,42 @@ describe('bucket storage page', () => {
 
     expect(replace).toHaveBeenCalledWith({ query: { group: 'g-reader', node: 'node-b' } })
     expect(setActiveGroup).not.toHaveBeenCalledWith('g-stranger')
+  })
+
+  it('opens the bucket list of a group picked in the top bar', async () => {
+    push.mockClear()
+    activeGroupId.value = 'g-1'
+    await render({ query: { group: 'g-1' } })
+    for (let index = 0; index < 3; index++) await flush()
+    expect(push).not.toHaveBeenCalled()
+
+    activeGroupId.value = 'g-2'
+    await flush()
+    expect(push).toHaveBeenCalledWith({ name: 'buckets', query: { group: 'g-2' } })
+  })
+
+  it('hands the table bucket kind to the bucket deletion', async () => {
+    tableKind.value = 'table'
+    try {
+      const root = await render({ admin: true, query: { group: 'g-1' } })
+      for (let index = 0; index < 3; index++) await flush()
+      expect(element(root, (node) => node.props['data-table-bucket'] !== undefined).props['data-table-bucket']).toBe('true')
+    } finally {
+      tableKind.value = 'ordinary'
+    }
+    const root = await render({ admin: true, query: { group: 'g-1' } })
+    for (let index = 0; index < 3; index++) await flush()
+    expect(element(root, (node) => node.props['data-table-bucket'] !== undefined).props['data-table-bucket']).toBe('false')
+  })
+
+  it('stays when the switcher only follows the group of the page', async () => {
+    push.mockClear()
+    activeGroupId.value = 'g-2'
+    await render({ query: { group: 'g-1' } })
+    for (let index = 0; index < 3; index++) await flush()
+    activeGroupId.value = 'g-1'
+    await flush()
+    expect(push).not.toHaveBeenCalled()
   })
 
   it('asks no distribution for a table bucket', async () => {

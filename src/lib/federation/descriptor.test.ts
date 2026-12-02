@@ -3,6 +3,7 @@ import { keyPair, sign, signedRealm } from '@/test/federation'
 import {
   DESCRIPTOR_DOMAIN,
   descriptorSigningBytes,
+  legacySigningBytes,
   loadRealm,
   realmIdText,
   toBase64Url,
@@ -30,8 +31,28 @@ describe('descriptor signing bytes', () => {
     expect(rest.slice(0, 32)).toEqual(payload.realm_id)
     expect(rest.slice(32, 34)).toEqual([1, 'R'.charCodeAt(0)])
     expect(rest[34]).toBe(0)
-    // 300 is the varint 0xac 0x02.
-    expect(rest.slice(-2)).toEqual([0xac, 0x02])
+    // An absent contact is the Option tag 0, no login providers the length 0, then 300 as 0xac 0x02.
+    expect(rest.slice(-4)).toEqual([0, 0, 0xac, 0x02])
+    expect(Array.from(legacySigningBytes(payload) ?? [])).toEqual([...bytes.slice(0, -4), 0xac, 0x02])
+  })
+
+  it('encode the contact and login providers before the issue time', () => {
+    const payload: RealmDescriptor = {
+      realm_id: Array.from({ length: 32 }, () => 7),
+      name: 'R',
+      description: '',
+      api_url: 'https://a/',
+      portal_url: 'https://p/',
+      contact: 'a@b',
+      login_providers: [{ id: 'kc', issuer: 'https://i/' }],
+      issued_at: 1,
+    }
+    const text = (value: string) => [value.length, ...new TextEncoder().encode(value)]
+    const expected = [1, ...text('a@b'), 1, ...text('kc'), ...text('https://i/'), 1]
+    expect(Array.from(descriptorSigningBytes(payload)).slice(-expected.length)).toEqual(expected)
+    expect(legacySigningBytes(payload)).toBeNull()
+    expect(legacySigningBytes({ ...payload, contact: null })).toBeNull()
+    expect(legacySigningBytes({ ...payload, login_providers: [] })).toBeNull()
   })
 })
 
@@ -81,6 +102,61 @@ describe('verifyDescriptor', () => {
     const { signed } = await signedRealm()
     const tampered = { ...signed, payload: { ...signed.payload, portal_url: 'https://evil.example/' } }
     await expect(verifyDescriptor(tampered)).rejects.toThrow('signature')
+  })
+
+  it('accepts a descriptor with contact and login providers', async () => {
+    const { signed } = await signedRealm({
+      contact: 'ops@giessen.example',
+      login_providers: [{ id: 'keycloak', issuer: 'https://login.giessen.example/realms/aruna' }],
+    })
+    await expect(verifyDescriptor(signed)).resolves.toMatchObject({ name: 'Giessen Data' })
+  })
+
+  it('accepts an explicit empty contact and provider list', async () => {
+    const { signed } = await signedRealm({ contact: null, login_providers: [] })
+    await expect(verifyDescriptor(signed)).resolves.toMatchObject({ name: 'Giessen Data' })
+  })
+
+  it('accepts the older layout without the newer facts', async () => {
+    const { signed, pair } = await signedRealm()
+    const legacy = legacySigningBytes(signed.payload)
+    if (!legacy) throw new Error('expected the older layout')
+    const older = { ...signed, signature: await sign(pair.privateKey, legacy) }
+    await expect(verifyDescriptor(older)).resolves.toMatchObject({ name: 'Giessen Data' })
+    await expect(verifyDescriptor({ ...older, payload: { ...older.payload, contact: null, login_providers: [] } }))
+      .resolves.toMatchObject({ name: 'Giessen Data' })
+  })
+
+  it('rejects the older layout once a newer fact is added', async () => {
+    const { signed, pair } = await signedRealm()
+    const legacy = legacySigningBytes(signed.payload)
+    if (!legacy) throw new Error('expected the older layout')
+    const older = { ...signed, signature: await sign(pair.privateKey, legacy) }
+    await expect(verifyDescriptor({ ...older, payload: { ...older.payload, contact: 'evil@example.org' } }))
+      .rejects.toThrow('signature')
+    const provider = { id: 'evil', issuer: 'https://evil.example/' }
+    await expect(verifyDescriptor({ ...older, payload: { ...older.payload, login_providers: [provider] } }))
+      .rejects.toThrow('signature')
+  })
+
+  it('rejects a changed contact or login provider', async () => {
+    const { signed } = await signedRealm({
+      contact: 'ops@giessen.example',
+      login_providers: [{ id: 'keycloak', issuer: 'https://login.giessen.example/' }],
+    })
+    await expect(verifyDescriptor({ ...signed, payload: { ...signed.payload, contact: 'evil@example.org' } }))
+      .rejects.toThrow('signature')
+    await expect(verifyDescriptor({ ...signed, payload: { ...signed.payload, contact: null } }))
+      .rejects.toThrow('signature')
+    const swapped = [{ id: 'keycloak', issuer: 'https://evil.example/' }]
+    await expect(verifyDescriptor({ ...signed, payload: { ...signed.payload, login_providers: swapped } }))
+      .rejects.toThrow('signature')
+  })
+
+  it('rejects malformed login providers', async () => {
+    const { signed } = await signedRealm()
+    const payload = { ...signed.payload, login_providers: 'keycloak' } as unknown as RealmDescriptor
+    await expect(verifyDescriptor({ ...signed, payload })).rejects.toThrow('malformed')
   })
 
   it('rejects plain HTTP outside loopback', async () => {
