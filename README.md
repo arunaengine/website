@@ -41,6 +41,20 @@ To bypass the development proxy and call an API URL directly, set the Vite API b
 VITE_ARUNA_API_BASE_URL=https://node.example.org/api/v1 npm run dev
 ```
 
+### Without a backend
+
+`npm run sim` runs the whole portal against a simulated realm. Nothing is proxied and no data leaves the machine:
+
+```bash
+npm run sim
+```
+
+- `http://127.0.0.1:5173/` is the web portal. Sign in with "Realm account" and choose an example person, such as a realm admin, a group admin or a read-only viewer.
+- `http://desktop.localhost:5173/` is the same portal inside a simulated Aruna Desktop, with its own node, linked folders, transfers and local runs. The host name keeps its sign-in apart from the web portal's.
+- `http://127.0.0.1:5173/__sim` is the tool page: reset the example data, change the realm's size, take a node offline, slow the answers down, or put the desktop into another state, from the first start to a needed update.
+
+The example data comes from a seed (`ARUNA_SIM_SEED`, 1 by default) and changes last until a reset or a restart. The simulation lives in `sim/` and is never part of a build. `node sim/walk.mjs` and the `sim/*/walk.mjs` scripts drive the portal against it in headless Chrome.
+
 ## Build
 
 Run type checking and create a production build:
