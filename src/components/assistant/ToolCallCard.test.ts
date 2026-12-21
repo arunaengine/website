@@ -21,7 +21,7 @@ const STUDIO: ToolCallView = {
   input: { trigger: { kind: 'schedule', at: '02:00' } },
   state: 'approval',
   title: 'Trigger',
-  changes: ['Every day at 02:00 CET.', 'In place of: Someone starts it with the Run button.'],
+  changes: ['Every day at 02:00 CET.', 'In place of: Someone presses Run.'],
 }
 
 describe('ToolCallCard', () => {

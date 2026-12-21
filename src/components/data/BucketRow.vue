@@ -91,9 +91,8 @@ const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 
 const realmNodes = useRealmNodes()
 
-// A long name keeps its last twelve characters in view, so a cut falls in the middle; a name up to
-// 24 characters is cut at its end only when the row is too narrow for it.
-const nameParts = computed(() => splitName(props.bucket))
+// Buckets of one group start alike, so a cut falls in the middle and the last ten characters stay.
+const nameParts = computed(() => splitName(props.bucket, 10, 16))
 
 // "A", "A and B", "A, B and C".
 const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? ''))

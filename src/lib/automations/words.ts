@@ -118,7 +118,7 @@ const minutes = (clock: string) => {
 export function triggerSummary(trigger: AutomationTrigger, at: Date, names: Names = {}): string {
   switch (trigger.kind) {
     case 'manual':
-      return `Someone starts it with the Run button${trigger.form_json ? ' and fills in a form' : ''}`
+      return `Someone presses Run${trigger.form_json ? ' and fills in a form' : ''}`
     case 'data_uploaded':
       return `A file is uploaded to ${trigger.bucket || 'a bucket not chosen yet'}/${trigger.prefix ?? ''}${trigger.pattern ? ` that matches ${trigger.pattern}` : ''}`
     case 'run_finished': {

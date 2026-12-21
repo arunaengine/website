@@ -8,7 +8,7 @@ const SUMMARY: StudioSummary = {
   name: '',
   starts_editable: true,
   tools_editable: true,
-  triggers: [{ index: 0, kind: 'manual', words: 'Someone starts it with the Run button' }],
+  triggers: [{ index: 0, kind: 'manual', words: 'Someone presses Run' }],
   conditions: { mode: 'all', items: [] },
   tools: [],
   tools_step: null,

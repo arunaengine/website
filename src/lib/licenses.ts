@@ -1,6 +1,6 @@
-// Human-readable labels for license IRIs: the in-crate license entity's name
-// wins, then a well-known Creative Commons / SPDX mapping, then the readable
-// IRI tail, so a license tile never shows a truncated bare URL.
+// Human-readable labels for license IRIs: a well-known Creative Commons / SPDX
+// label first, as the editor offers it, then the in-crate license entity's
+// name, then the readable IRI tail, so a license fits every list and tile.
 
 import { readableIri } from '@/lib/identifiers'
 
@@ -65,8 +65,8 @@ export function spdxId(value: string): string | null {
 // Display label chain for a license IRI; `entityName` is the in-crate license
 // entity's name when the crate describes one (an IRI echoed as name is noise).
 export function licenseLabelOf(iri: string, entityName?: string): string {
-  const name = entityName?.trim()
-  if (name && name !== iri.trim()) return name
   const known = licenseText(iri)
-  return known !== iri ? known : readableIri(iri)
+  if (known !== iri) return known
+  const name = entityName?.trim()
+  return name && name !== iri.trim() ? name : readableIri(iri)
 }

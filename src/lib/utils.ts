@@ -98,7 +98,7 @@ export function formatDuration(ms: number): string {
   if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`
   const h = Math.floor(m / 60)
   if (h < 24) return `${h}h ${String(m % 60).padStart(2, '0')}m`
-  return `${Math.floor(h / 24)}\u00a0d ${h % 24}\u00a0h`
+  return `${Math.floor(h / 24)}d ${h % 24}h`
 }
 
 /** A URL cut after each slash, question mark and ampersand, the places a long line may break. */

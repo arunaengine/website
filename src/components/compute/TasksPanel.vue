@@ -1051,7 +1051,7 @@ onUnmounted(() => {
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
                 <KindTile :icon="GitBranch" tone="aqua" label="Workflow start" />
               </td>
-              <td class="w-full max-w-0 pl-5">
+              <td class="w-full max-w-0 !py-2.5 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
                 <span class="mt-1 block truncate text-xs text-muted-foreground" :title="startText(run)">{{ startText(run) }}</span>
                 <span class="block truncate text-xs text-muted-foreground" :title="progressText(run)">{{ progressText(run) }}</span>

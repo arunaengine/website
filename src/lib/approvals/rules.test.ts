@@ -22,7 +22,7 @@ const install = (extra: Partial<InstallView>) => ({ id: 'i1', plugin: 'fastq-qc'
 
 describe('rows of what waits', () => {
   it('lists a first approval and a change, never a workflow without a request', () => {
-    expect(workflowRow(automation({ lifecycle: 'waiting_for_approval', pending }), true, NOW)).toMatchObject({ kind: 'workflow', what: 'First approval. Someone starts it with the Run button.', by: { person: 'u1' }, at: pending.requested_at })
+    expect(workflowRow(automation({ lifecycle: 'waiting_for_approval', pending }), true, NOW)).toMatchObject({ kind: 'workflow', what: 'First approval. Someone presses Run.', by: { person: 'u1' }, at: pending.requested_at })
     expect(workflowRow(automation({ pending, approved_by: 'u3' }), false, NOW)?.what).toBe('A change to the approved workflow. The approved one keeps running meanwhile.')
     expect(workflowRow(automation({}), true, NOW)).toBeNull()
     expect(workflowRow(automation({ lifecycle: 'removed', pending }), true, NOW)).toBeNull()

@@ -664,7 +664,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <button v-if="activeFilters.length" type="button" class="text-primary hover:underline" @click="clearFilters">Clear filters</button>
         </p>
         <p v-if="kindFailures.length" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
-          Table buckets are not told apart on {{ kindFailures.join(', ') }}: the node did not name them.
+          Table buckets look like other buckets here: {{ kindFailures.join(', ') }} did not name them.
         </p>
         <p v-if="all.failedNodes.value" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
           {{ all.failedNodes.value }} {{ all.failedNodes.value === 1 ? 'node' : 'nodes' }} did not answer.

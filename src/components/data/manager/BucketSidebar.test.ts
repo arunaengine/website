@@ -1151,7 +1151,7 @@ describe('Bucket sidebar sections', () => {
       await flush()
 
       expect(nodes(root).filter((node) => node.props['data-testid'] === 'table-icon').map((node) => content(node))).toEqual(['lake holds tables'])
-      expect(content(root)).not.toContain('Table buckets are not told apart')
+      expect(content(root)).not.toContain('Table buckets look like other buckets')
       // Earlier tests leave their lists mounted, so only this list's nodes are looked for.
       expect(tablesAsked).toEqual(expect.arrayContaining(['g1|node-2', 'g1|node-3']))
     } finally {
@@ -1168,7 +1168,7 @@ describe('Bucket sidebar sections', () => {
       const { root } = await mountApp(BucketSidebar, { props: { manager: manager() } })
       await flush()
 
-      expect(content(root)).toContain('Table buckets are not told apart on name-node-3: the node did not name them.')
+      expect(content(root)).toContain('Table buckets look like other buckets here: name-node-3 did not name them.')
       expect(nodes(root).some((node) => node.props['data-testid'] === 'table-icon')).toBe(false)
     } finally {
       tableFailures.clear()

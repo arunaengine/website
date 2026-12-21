@@ -115,8 +115,8 @@ export function sortRows<R>(rows: R[], sort: ListSort, entry: (row: R) => Sortab
 }
 
 /** A long name in two parts, so a cut keeps the end with the extension in view. */
-export function splitName(name: string, keep = 12): [string, string] {
-  return name.length > 24 ? [name.slice(0, -keep), name.slice(-keep)] : [name, '']
+export function splitName(name: string, keep = 12, longest = 24): [string, string] {
+  return name.length > longest ? [name.slice(0, -keep), name.slice(-keep)] : [name, '']
 }
 
 /** The listed rows of a page as "1 to 25", with "of N" once the last page names the total. */

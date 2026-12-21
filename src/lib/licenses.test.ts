@@ -26,10 +26,9 @@ describe('wellKnownLicense', () => {
 })
 
 describe('licenseLabelOf', () => {
-  it('prefers entity name', () => {
-    expect(licenseLabelOf('https://creativecommons.org/licenses/by/4.0/', 'Creative Commons Attribution 4.0 International')).toBe(
-      'Creative Commons Attribution 4.0 International',
-    )
+  it('prefers the short label of a well-known license, then the entity name', () => {
+    expect(licenseLabelOf('https://creativecommons.org/licenses/by/4.0/', 'Creative Commons Attribution 4.0 International')).toBe('CC BY 4.0')
+    expect(licenseLabelOf('https://lab.example.org/terms', 'Lab data terms')).toBe('Lab data terms')
   })
 
   it('skips echoed iri', () => {

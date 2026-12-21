@@ -269,7 +269,7 @@ const onDelete = () => exclusive(async () => {
         :title="unavailableReason"
         :aria-label="bell && labelClass === undefined ? title : undefined"
       >
-        <template v-if="bell"><Bell class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Notify me</span></template>
+        <template v-if="bell"><Bell class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Watch</span></template>
         <template v-else><Eye class="h-4 w-4" /> Watch</template>
       </Button>
     </span>
@@ -286,7 +286,7 @@ const onDelete = () => exclusive(async () => {
     >
       <BellRing v-if="watching" class="h-4 w-4 text-primary" />
       <Bell v-else class="h-4 w-4" />
-      <span v-if="labelClass !== undefined" :class="labelClass">Notify me</span>
+      <span v-if="labelClass !== undefined" :class="labelClass">{{ watching ? 'Watching' : 'Watch' }}</span>
     </Button>
     <template #content>
       <p class="text-sm font-semibold text-foreground">{{ title }}</p>
@@ -422,7 +422,7 @@ const onDelete = () => exclusive(async () => {
         </p>
 
         <Notice v-if="dialogError" tone="error">{{ dialogError }}</Notice>
-        <Notice tone="info">{{ WATCH_DELIVERY_NOTE }}</Notice>
+        <Notice tone="info">{{ WATCH_DELIVERY_NOTE }} Settings, Watched resources lists all of them.</Notice>
       </div>
 
       <DialogFooter>
