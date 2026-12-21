@@ -168,6 +168,10 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/lib/formatCount': { formatCount: String },
   '@/lib/tes': { TES_GROUP_TAG: 'aruna-engine.org/group' },
   '@/components/ui/Button.vue': moduleDefault(Passthrough),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Passthrough),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/QuotaBar.vue': moduleDefault(QuotaBarStub),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
@@ -426,7 +430,7 @@ describe('Group tab counts', () => {
 
 describe('Group delete control', () => {
   function deleteButton(root: Parameters<typeof nodes>[0]) {
-    return nodes(root).find((node) => content(node).trim() === 'Delete group' && node.props.variant === 'outline')
+    return nodes(root).find((node) => content(node).trim() === 'Delete group' && 'onClick' in node.props)
   }
   function deleteDialog(root: Parameters<typeof nodes>[0]) {
     return element(root, (node) => 'data-delete-dialog' in node.props)
@@ -488,7 +492,7 @@ describe('Group notifications', () => {
     inboxError.value = null
   })
 
-  it('shows the pending request box beside Leave group and links to Members', async () => {
+  it('shows the pending request box in the header and links to Members', async () => {
     const mounted = await mount('/app/groups/g1')
     const notices = () => nodes(mounted.root).filter((node) => node.props['aria-label'] === 'You have unanswered join requests')
     const overview = element(mounted.root, (node) => node.props['data-panel'] === 'stats')
@@ -503,9 +507,9 @@ describe('Group notifications', () => {
     const header = element(mounted.root, (node) => node.tag === 'header')
     const tabs = element(mounted.root, (node) => node.props['data-active'] !== undefined)
     const all = nodes(mounted.root)
-    const leave = element(header, (node) => content(node).trim() === 'Leave group' && node.props.variant === 'outline')
-    expect(notice.parent).toBe(leave.parent)
-    expect(notice.parent?.children.indexOf(notice)).toBe((leave.parent?.children.indexOf(leave) ?? 0) - 1)
+    const menu = element(header, (node) => node.props['aria-label'] === 'More group actions')
+    expect(nodes(header)).toContain(notice)
+    expect(all.indexOf(notice)).toBeLessThan(all.indexOf(menu))
     expect(all.indexOf(notice)).toBeGreaterThan(all.indexOf(element(header, (node) => node.tag === 'h1')))
     expect(all.indexOf(notice)).toBeLessThan(all.indexOf(tabs))
     expect(notice.props.variant).toBe('outline')
@@ -535,18 +539,19 @@ describe('Group notifications', () => {
     let refuse: (err: unknown) => void = () => {}
     leaveGroup.mockReturnValueOnce(new Promise<undefined>((_, reject) => (refuse = reject)))
     const mounted = await mount('/app/groups/g1')
-    const leave = () => element(mounted.root, (node) => content(node).trim().endsWith('Leave group') && node.props.variant === 'outline')
+    const menu = () => element(mounted.root, (node) => node.props['aria-label'] === 'More group actions')
+    const leave = () => element(mounted.root, (node) => content(node).trim() === 'Leave group' && 'onClick' in node.props)
     void (leave().props.onClick as () => Promise<void>)()
     await flush()
-    expect(leave().props['aria-busy']).toBe(true)
-    expect(leave().props.disabled).toBe(true)
-    expect(content(leave())).toContain('Leaving the group')
+    expect(menu().props['aria-busy']).toBe(true)
+    expect(menu().props.disabled).toBe(true)
+    expect(content(menu())).toContain('Leaving the group')
     await (leave().props.onClick as () => Promise<void>)()
     expect(leaveGroup).toHaveBeenCalledTimes(1)
     refuse(new Error('last admin'))
     await flush()
-    expect(leave().props['aria-busy']).toBe(false)
-    expect(leave().props.disabled).toBe(false)
+    expect(menu().props['aria-busy']).toBe(false)
+    expect(menu().props.disabled).toBe(false)
     expect(content(mounted.root)).toContain('last admin')
     mounted.app.unmount()
   })

@@ -12,6 +12,10 @@ import Badge from '@/components/ui/Badge.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ConnectorsSection from '@/components/groups/ConnectorsSection.vue'
@@ -44,7 +48,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, ClipboardCheck, Clock, Copy, Database, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
+import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, ClipboardCheck, Clock, Copy, Database, Ellipsis, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -124,16 +128,6 @@ const docsError = ref<string | null>(null)
 // Only the latest reload writes state: a group switch must not be overwritten
 // by the requests of the group left behind.
 let reloadSeq = 0
-// Approximate count served by newer nodes (estimated per group); shown with a
-// "~" so it never reads as exact. Without it a full page only proves "more
-// exist", so the badge degrades to "8+".
-const docsEstimate = ref<number | null>(null)
-const moreDocs = computed(() => (docs.value?.length ?? 0) > DOC_LIMIT)
-const docsCountLabel = computed(() => {
-  if (docsEstimate.value !== null) return `~${formatNumber(docsEstimate.value)}`
-  return moreDocs.value ? `${DOC_LIMIT}+` : String(docs.value?.length ?? 0)
-})
-
 const quotaStatus = computed(() => usage.value?.quota ?? null)
 // The counter the backend QuotaGate enforces against (logical plus charged replicas).
 const usedBytes = computed(() => (usage.value ? quotaCountedBytes(usage.value) : 0))
@@ -325,7 +319,7 @@ async function reload() {
     listGroupMembers(props.groupId),
     // One bounded page, never a walk; the panel only previews DOC_LIMIT rows
     // and links to Discover for the rest.
-    listGroupMetadata(props.groupId, { limit: DOC_LIMIT + 1 }),
+    listGroupMetadata(props.groupId, { limit: DOC_LIMIT + 1, summary: true }),
   ])
   if (seq !== reloadSeq) return
   if (detail.status === 'fulfilled') {
@@ -351,7 +345,6 @@ async function reload() {
   // Datasets fail on their own: a failure here must not blank the panel.
   if (metadata.status === 'fulfilled') {
     docs.value = metadata.value.documents
-    docsEstimate.value = metadata.value.total_estimate ?? null
   } else {
     docsError.value = errorMessage(metadata.reason)
   }
@@ -520,20 +513,26 @@ async function leave() {
             <Inbox class="h-3.5 w-3.5 shrink-0" />
             You have unanswered join requests
           </Button>
-          <Button v-if="isMember" variant="outline" size="sm" :disabled="saving || leaving" :aria-busy="leaving" @click="leave">
-            <Spinner v-if="leaving" label="Leaving the group" class="text-current" /><LogOut v-else class="h-3.5 w-3.5" /> Leave group
-          </Button>
-          <Button
-            v-if="canAdminGroup"
-            variant="outline"
-            size="sm"
-            :disabled="saving || writesDisabled"
-            :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-            @click="deleteOpen = true"
-          >
-            <Trash2 class="h-3.5 w-3.5" /> Delete group
-          </Button>
           <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" />
+          <DropdownMenu v-if="isMember || canAdminGroup">
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="icon-sm" aria-label="More group actions" title="More actions" :disabled="saving || leaving" :aria-busy="leaving">
+                <Spinner v-if="leaving" label="Leaving the group" class="text-current" /><Ellipsis v-else class="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-52">
+              <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="canAdminGroup"
+                class="text-destructive focus:text-destructive"
+                :disabled="writesDisabled"
+                :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
+                @click="deleteOpen = true"
+              >
+                <Trash2 class="h-3.5 w-3.5" /> Delete group
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </template>
       </template>
     </PageHeader>
@@ -639,11 +638,11 @@ async function leave() {
 
         <TabsContent value="stats" class="mt-0 space-y-8">
           <section v-if="canSeeAccess" aria-labelledby="group-statistics-heading">
-            <SectionHeading id="group-statistics-heading" title="Statistics" :icon="Gauge" info="Counts and sizes for this group. Jobs and tokens count what this node holds." />
+            <SectionHeading id="group-statistics-heading" title="Activity" :icon="Gauge" info="Jobs and tokens count what this node holds." />
             <div class="surface p-5">
               <ErrorPanel v-if="groupStatsError" :message="groupStatsError" @retry="loadStats" />
               <Skeleton v-else-if="!groupStats" class="h-24" />
-              <GroupStatsGrid v-else :stats="groupStats" />
+              <GroupStatsGrid v-else :stats="groupStats" activity />
             </div>
           </section>
           <div class="grid gap-6 lg:grid-cols-2">
@@ -655,8 +654,8 @@ async function leave() {
                   </Button>
                 </template>
               </SectionHeading>
-              <div class="surface relative min-h-48 flex-1 overflow-hidden">
-                <div class="overflow-y-auto lg:absolute lg:inset-0">
+              <div class="surface flex-1 overflow-hidden">
+                <div>
                   <p v-if="bucketsError" class="px-5 py-4 text-xs text-destructive">{{ bucketsError }}</p>
                   <p v-else-if="buckets === null" class="px-5 py-4 text-xs text-muted-foreground">Reading the group's buckets…</p>
                   <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
@@ -690,15 +689,15 @@ async function leave() {
             </section>
 
             <section class="flex flex-col" aria-labelledby="group-datasets-heading">
-              <SectionHeading id="group-datasets-heading" title="Datasets" :icon="FileJson2" :count="docs ? docsCountLabel : undefined">
+              <SectionHeading id="group-datasets-heading" title="Datasets" :icon="FileJson2">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'datasets', query: { group: group.group_id } }"><ArrowRight class="h-3.5 w-3.5" /> All datasets</RouterLink>
                   </Button>
                 </template>
               </SectionHeading>
-              <div class="surface relative min-h-48 flex-1 overflow-hidden">
-                <div class="overflow-y-auto lg:absolute lg:inset-0">
+              <div class="surface flex-1 overflow-hidden">
+                <div>
                   <p v-if="docsError" class="px-5 py-4 text-xs text-destructive">{{ docsError }}</p>
                   <p v-else-if="docs && !docs.length" class="px-5 py-4 text-xs text-muted-foreground">No datasets yet.</p>
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">

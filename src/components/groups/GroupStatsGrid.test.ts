@@ -45,6 +45,14 @@ describe('group statistics grid', () => {
     expect(content(element(root, (node) => node.props['data-label'] === 'Stored'))).toBe('60 B')
   })
 
+  it('leaves out what the group page shows in its cards', async () => {
+    const { root } = await mountApp(Grid, { props: { stats: STATS, activity: true } })
+    expect(content(root)).toContain('1')
+    for (const label of ['Members', 'Buckets', 'Files', 'Stored', 'Referenced']) {
+      expect(() => element(root, (node) => node.props['data-label'] === label)).toThrow()
+    }
+  })
+
   it('falls back to the stored bytes on a node without used_bytes', async () => {
     const quota = { quota_bytes: 100, ceiling_bytes: 110, warn_threshold_percent: 80, warning: false }
     const { root } = await mountApp(Grid, { props: { stats: { ...STATS, quota } } })

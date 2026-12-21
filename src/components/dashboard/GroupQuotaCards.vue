@@ -127,6 +127,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         </template>
       </div>
       <RouterLink
+        v-if="!members"
         :to="createGroup"
         class="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
       >
@@ -157,7 +158,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           </span>
           <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />
         </RouterLink>
-        <RouterLink :to="createGroup" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
+        <RouterLink v-if="!members" :to="createGroup" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
           <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
           New group
         </RouterLink>
@@ -200,7 +201,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               </template>
               <td class="pr-4 text-right text-muted-foreground"><ChevronRight class="ml-auto h-4 w-4" /></td>
             </tr>
-            <tr class="cursor-pointer" @click="router.push(createGroup)">
+            <tr v-if="!members" class="cursor-pointer" @click="router.push(createGroup)">
               <td colspan="7" class="px-5">
                 <RouterLink :to="createGroup" class="flex items-center gap-3 text-sm font-medium text-muted-foreground hover:text-foreground" @click.stop>
                   <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>

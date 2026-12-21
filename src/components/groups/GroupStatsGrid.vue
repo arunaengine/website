@@ -7,17 +7,20 @@ import type { GroupStatistics } from '@/lib/api'
 import { quotaCountedBytes } from '@/lib/quota'
 import { formatBytes, formatNumber } from '@/lib/utils'
 
-const props = defineProps<{ stats: GroupStatistics }>()
+/** `activity` leaves out what the cards of the group page already show. */
+const props = defineProps<{ stats: GroupStatistics; activity?: boolean }>()
 
 const items = computed<Detail[]>(() => {
   const stats = props.stats
   const list: Detail[] = [
-    { label: 'Members', value: formatNumber(stats.members) },
+    ...(props.activity ? [] : [{ label: 'Members', value: formatNumber(stats.members) }]),
     { label: 'Admins', value: formatNumber(stats.admins) },
-    { label: 'Buckets', value: formatNumber(stats.distinct_buckets ?? stats.buckets) },
-    { label: 'Files', value: formatNumber(stats.objects) },
-    { label: 'Stored', value: formatBytes(stats.logical_bytes) },
-    { label: 'Referenced', value: formatBytes(stats.referenced_bytes) },
+    ...(props.activity ? [] : [
+      { label: 'Buckets', value: formatNumber(stats.distinct_buckets ?? stats.buckets) },
+      { label: 'Files', value: formatNumber(stats.objects) },
+      { label: 'Stored', value: formatBytes(stats.logical_bytes) },
+      { label: 'Referenced', value: formatBytes(stats.referenced_bytes) },
+    ]),
     { label: 'Running jobs on this node', value: formatNumber(stats.running_jobs) },
     { label: 'Jobs finished in 24 hours', value: stats.recent_jobs === undefined ? 'Unknown' : formatNumber(stats.recent_jobs) },
   ]
@@ -31,7 +34,7 @@ const items = computed<Detail[]>(() => {
 <template>
   <div class="space-y-5">
     <DetailList :items="items" class="lg:grid-cols-4" />
-    <div v-if="stats.quota">
+    <div v-if="stats.quota && !activity">
       <p class="type-label mb-1">Quota</p>
       <QuotaBar
         :used="quotaCountedBytes(stats)"
