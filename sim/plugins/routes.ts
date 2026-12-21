@@ -141,11 +141,6 @@ export const pluginRoutes: Record<string, Handler> = {
     const found = world.delivery[entry.id]
     return { waiting: found?.waiting ?? 0, oldest_age_ms: found?.oldestMs != null ? Math.max(0, context.state.now() - found.oldestMs) : null, gaps: found?.gaps ?? [], note: null }
   }),
-  'GET /data/groups/{group_id}/secrets': (context) => {
-    const person = signedIn(context)
-    context.state.requireGroupAdmin(person, context.state.group(context.params.group_id!))
-    return json({ secrets: (pluginWorld(context.state).secrets[context.params.group_id!] ?? []).map((secret) => ({ ...secret, incomplete: false })) })
-  },
 }
 
 function pluginView(entry: PluginWorld['published'][number]) {
