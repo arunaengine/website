@@ -257,13 +257,12 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <Button v-if="watchesAvailable && shown('watches')" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'settings-watches' }"><Eye class="h-4 w-4" /> Watched resources</RouterLink>
         </Button>
-        <Button v-if="tab === 'profile'" size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile"><Save class="h-4 w-4" /> Save</Button>
       </template>
     </PageHeader>
 
     <Tabs v-model="tab">
       <div class="w-full px-4 sm:px-6 pt-6">
-        <TabsList aria-label="Settings sections" class="h-auto flex-wrap justify-start">
+        <TabsList aria-label="Settings sections" class="h-auto flex-wrap">
           <TabsTrigger
             v-for="entry in settingsTabs"
             :key="entry.id"

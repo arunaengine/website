@@ -56,7 +56,7 @@ const rootProps = computed(() => {
 })
 const triggerClasses = computed(() =>
   cn(
-    'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-field px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring',
+    'flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-field px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring',
     props.invalid === 'error' && 'border-destructive focus:border-destructive focus:ring-destructive',
     props.invalid === 'warning' && 'border-amber-500/70 focus:border-amber-500 focus:ring-amber-500',
     props.class,
@@ -71,7 +71,7 @@ const triggerClasses = computed(() =>
         <span v-if="props.label" class="shrink-0 text-muted-foreground">{{ props.label }}:</span>
         <span class="truncate"><SelectValue :placeholder="placeholder" /></span>
       </span>
-      <SelectIcon><ChevronDown class="h-4 w-4 opacity-60" /></SelectIcon>
+      <SelectIcon class="shrink-0"><ChevronDown class="h-4 w-4 opacity-60" /></SelectIcon>
     </SelectTrigger>
     <SelectPortal>
       <SelectContent
