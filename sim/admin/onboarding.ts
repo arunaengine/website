@@ -56,6 +56,7 @@ async function createSecret(context: Context): Promise<Response> {
   const entry: Enrollment = { id: context.state.nextId('enrollment'), mode, owner: mode === 'User' ? person.id : null, expiresAt: nowSeconds(context) + ttl, claimedBy: null }
   const seed = body.seed_url?.trim() ? body.seed_url : context.origin
   const secret = onboardingText(context.state, entry.id)
+  entry.secret = secret
   adminStore(context.state).enrollments.push(entry)
   context.state.changed()
   const enroll = mode === 'User' ? `aruna://enroll?${new URLSearchParams({ secret, seed: seed!, realm: context.state.world.realmId })}` : null

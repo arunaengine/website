@@ -45,6 +45,8 @@ export interface Enrollment {
   /** Unix seconds; the initial admin claim never expires. */
   expiresAt: number
   claimedBy: string | null
+  /** The one-time secret, kept so the simulated desktop can spend it. */
+  secret?: string
 }
 
 export interface AuditRow {

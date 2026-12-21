@@ -3,7 +3,7 @@ import type { ApiWatch } from '../src/lib/api'
 import { makeSecret, makeUlid } from './random'
 import { refuse } from './router'
 import { ObjectStore } from './storage'
-import { buildWorld, findBucket, findGroup, findPerson, type Bucket, type Group, type Person, type World, type WorldNode, type WorldSize } from './world'
+import { buildWorld, everyNode, findBucket, findGroup, findPerson, type Bucket, type Group, type Person, type World, type WorldNode, type WorldSize } from './world'
 
 export interface Scenario {
   size: WorldSize
@@ -116,6 +116,10 @@ export class SimState {
     return this.areas.get(name) as T
   }
 
+  hasArea(name: string): boolean {
+    return this.areas.has(name)
+  }
+
   /** Marks a change, so open streams send the new state. */
   changed() {
     this.revision++
@@ -138,7 +142,7 @@ export class SimState {
   }
 
   node(slug: string): WorldNode {
-    return this.world.nodes.find((entry) => entry.slug === slug) ?? refuse(404, 'Unknown node')
+    return everyNode(this.world).find((entry) => entry.slug === slug) ?? refuse(404, 'Unknown node')
   }
 
   /** A realm token for the person; a stateless example token, checked by its signature part. */
@@ -197,6 +201,17 @@ export class SimState {
 
   bucket(name: string): Bucket {
     return findBucket(this.world, name) ?? refuse(404, 'Not found')
+  }
+
+  /** A new empty bucket on the node; a taken or malformed name is refused. */
+  addBucket(name: string, groupId: string, nodeSlug: string): Bucket {
+    if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(name)) refuse(400, 'Invalid bucket name')
+    if (findBucket(this.world, name)) refuse(409, 'The bucket name is taken.')
+    const bucket: Bucket = { name, groupId, nodeSlug, createdAtMs: this.now(), fileCount: 0 }
+    this.world.buckets.push(bucket)
+    this.store.dropBucket(name)
+    this.changed()
+    return bucket
   }
 
   /** Group data needs membership, as the node's group permission paths grant it. */

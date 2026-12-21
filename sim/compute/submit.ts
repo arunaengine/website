@@ -68,7 +68,8 @@ export function tesSubmit(context: Context, person: Person, task: TesTask): { jo
 
 export function nativeSubmit(context: Context, person: Person, request: SubmitExecutionRequest): { job: SimJob; created: boolean } {
   const groupId = writableGroup(context, person, request.group_id?.trim())
-  if (request.target === 'local') refuse(400, 'target `local` is served by a user device only')
+  const local = request.target === 'local'
+  if (local && context.node.kind !== 'user') refuse(400, 'target `local` is served by a user device only')
   const tags = { ...(request.tags ?? {}) }
   const session = tags[SESSION_TAG] === 'notebook'
   if (session && !request.runtime) refuse(400, 'a session job needs a `runtime`')
@@ -97,7 +98,7 @@ export function nativeSubmit(context: Context, person: Person, request: SubmitEx
     inputs: request.inputs.map((input) => ({ name: input.dest_key, url: `s3://${input.bucket}/${input.key}`, path: input.container_path ?? `/inputs/${input.dest_key}` })),
     outputs: request.outputs.map((output) => ({ name: output.dest_key, url: `s3://${output.bucket ?? workspace.bucket}/${output.dest_key}`, path: output.container_path })),
   }
-  const job = admit(context, person, groupId, spec, request.idempotency_key, workspace)
+  const job = admit(context, person, groupId, spec, request.idempotency_key, workspace, local ? context.node.slug : EXECUTOR_SLUG)
   if (runtime) {
     const area = computeArea(context.state)
     job.runtime = request.runtime
@@ -116,7 +117,7 @@ function outputBucket(context: Context, url: string) {
   if (name && !context.state.world.buckets.some((bucket) => bucket.name === name)) refuse(400, `output bucket \`${name}\` does not exist`)
 }
 
-function admit(context: Context, person: Person, groupId: string, spec: JobSpec, key: string | undefined, workspace: SimJob['workspace'] = { mode: 'none' }): SimJob {
+function admit(context: Context, person: Person, groupId: string, spec: JobSpec, key: string | undefined, workspace: SimJob['workspace'] = { mode: 'none' }, executor = EXECUTOR_SLUG): SimJob {
   const { state } = context
   const area = computeArea(state)
   const id = state.nextId('job')
@@ -126,7 +127,7 @@ function admit(context: Context, person: Person, groupId: string, spec: JobSpec,
     userId: person.id,
     groupId,
     home: context.node.slug,
-    executor: EXECUTOR_SLUG,
+    executor,
     submittedMs: state.now(),
     plan: runPlan(context, id, spec),
     cancelMs: null,
@@ -134,12 +135,12 @@ function admit(context: Context, person: Person, groupId: string, spec: JobSpec,
     spec,
     workspace,
     progress: { unit: 'phases' },
-    transfer: transferOf(spec.inputs, state.world, EXECUTOR_SLUG, sizeIn(context)),
+    transfer: transferOf(spec.inputs, state.world, executor, sizeIn(context)),
     written: null,
   }
   if (key) job.idempotencyKey = key
   // A drained executor takes no new work; the run waits until the drain ends.
-  if (area.draining.has(EXECUTOR_SLUG)) job.plan.queueMs = Infinity
+  if (area.draining.has(executor)) job.plan.queueMs = Infinity
   area.jobs.unshift(job)
   state.changed()
   return job

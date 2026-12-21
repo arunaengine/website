@@ -3,7 +3,7 @@ import type { JobFamilyResponse, JobOutputResponse, JobState, JobStatusResponse 
 import type { TesInput, TesOutput, TesResources, TesState, TesTask } from '../../src/lib/tes'
 import { isoTime, nodeAddress } from '../context'
 import { hashParts, makeUlid } from '../random'
-import type { World } from '../world'
+import { everyNode, type World } from '../world'
 
 export type Fate = 'succeeded' | 'failed' | 'cancelled'
 
@@ -138,7 +138,7 @@ function placedNode(job: SimJob, phase: Phase): string | null {
 }
 
 function nodeId(world: World, slug: string): string {
-  return world.nodes.find((node) => node.slug === slug)?.id ?? slug
+  return everyNode(world).find((node) => node.slug === slug)?.id ?? slug
 }
 
 function logicalState(state: JobState): JobFamilyResponse['logical_state'] {
@@ -319,7 +319,9 @@ export function tesTask(job: SimJob, now: number, world: World, view: TesView): 
   const state = tesState(job, phase)
   if (view === 'MINIMAL') return { id: job.id, state, executors: [] } as TesTask
   const executor = placedNode(job, phase)
-  const tags: Record<string, string> = { ...job.spec.tags, 'aruna-engine.org/job-id': job.id, 'aruna-engine.org/node-id': nodeId(world, executor ?? job.home), 'aruna-engine.org/logical-state': logicalState(phase.state) }
+  const tags: Record<string, string> = { ...job.spec.tags, 'aruna-engine.org/job-id': job.id, 'aruna-engine.org/node-id': nodeId(world, executor ?? job.home) }
+  // A run a computer holds for itself belongs to no realm family, so it carries no logical state.
+  if (job.executor !== world.device?.slug) tags['aruna-engine.org/logical-state'] = logicalState(phase.state)
   if (job.groupId) tags['aruna-engine.org/group'] ??= job.groupId
   if (phase.state === 'awaiting_key') tags['aruna-engine.org/waiting-for'] = 'bucket_key'
   if (executor) {

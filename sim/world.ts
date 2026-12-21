@@ -28,13 +28,18 @@ export interface Group {
 
 export interface WorldNode {
   id: string
-  /** The path segment the node answers under, such as `n2`. */
+  /** The path segment the node answers under, such as `n2`; `d1` is the simulated desktop's own node. */
   slug: string
   name: string
-  kind: 'management' | 'server'
+  kind: 'management' | 'server' | 'user'
   compute: boolean
   place: string
   coordinates: { lat: number; lon: number }
+}
+
+/** The computer Aruna Desktop runs on: a node of one person, never a realm server. */
+export interface Device extends WorldNode {
+  owner: string
 }
 
 export interface Bucket {
@@ -53,6 +58,8 @@ export interface World {
   realmName: string
   epochMs: number
   nodes: WorldNode[]
+  /** The simulated desktop's node once it joined the realm. */
+  device: Device | null
   people: Person[]
   groups: Group[]
   buckets: Bucket[]
@@ -104,7 +111,7 @@ export function buildWorld(seed: number, size: WorldSize): World {
   people.push(person(seed, realmId, READER.index, READER.name, READER.role, false, true))
   const groups = size === 'empty' ? [] : buildGroups(seed, size, people)
   const buckets = groups.flatMap((group) => buildBuckets(seed, size, group, nodes))
-  return { seed, size, realmId, realmName: 'Example research realm', epochMs: WORLD_EPOCH_MS, nodes, people, groups, buckets }
+  return { seed, size, realmId, realmName: 'Example research realm', epochMs: WORLD_EPOCH_MS, nodes, device: null, people, groups, buckets }
 }
 
 function person(seed: number, realmId: string, index: number, name: string, role: string, realmAdmin: boolean, example: boolean): Person {
@@ -180,6 +187,11 @@ function buildBuckets(seed: number, size: WorldSize, group: Group, nodes: WorldN
 /** The members who may change the group's things; seeds pick authors and submitters from them. */
 export function writersOf(group: Group): string[] {
   return group.members.filter((id) => !group.viewers.includes(id))
+}
+
+/** The realm's servers and the joined desktop. */
+export function everyNode(world: World): WorldNode[] {
+  return world.device ? [...world.nodes, world.device] : world.nodes
 }
 
 export function findPerson(world: World, userId: string): Person | undefined {
