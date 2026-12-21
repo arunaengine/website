@@ -320,6 +320,7 @@ async function runPrunePass() {
               ? 'This node holds no rejected sync events for the filtered topic.'
               : 'This node has not rejected any replicated sync events.'
           "
+          class="border-0"
         >
           <template #icon><ShieldCheck class="h-8 w-8" /></template>
         </EmptyState>

@@ -331,7 +331,7 @@ function closeNode() {
         </span>
       </Notice>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="deviceNodes.length ? 'xl:grid-cols-4' : 'lg:grid-cols-3'">
         <OverviewCell label="Nodes" :icon="Server" tone="ok">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
@@ -345,7 +345,6 @@ function closeNode() {
         <OverviewCell label="Locations" :icon="MapPinned" tone="sky">
           <template #value>{{ formatNumber(mappedLocationCount) }}</template>
           <template #unit>{{ mappedLocationCount === 1 ? 'location' : 'locations' }}</template>
-          <span v-for="place in locationAggregates.filter((a) => a.mapped).slice(0, 3)" :key="place.location"><MapPinned />{{ place.location }}, <b>{{ place.nodeCount }}</b> {{ place.nodeCount === 1 ? 'node' : 'nodes' }}</span>
         </OverviewCell>
         <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" tone="aqua" info="Devices do not announce themselves; activity is what this node last heard from them.">
           <template #value>{{ formatNumber(deviceNodes.length) }}</template>

@@ -7,6 +7,10 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -47,7 +51,7 @@ import {
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { isDesktop } from '@/lib/desktop'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { FileCode, FileInput, GitBranch, Play } from '@lucide/vue'
+import { Ellipsis, FileCode, FileInput, GitBranch, Play, Trash2 } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when a file is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -220,10 +224,17 @@ async function confirmDelete() {
         <Button v-if="canWrite && workflow.language !== 'uwe'" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-import', query: { into: workflowId } }">Import a newer version</RouterLink>
         </Button>
-        <Button v-if="canWrite" variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="askDelete">Delete</Button>
         <Button v-if="version && mayRun" size="sm" as-child>
           <RouterLink :to="runRoute"><Play class="size-3.5" /> Run</RouterLink>
         </Button>
+        <DropdownMenu v-if="canWrite">
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="icon-sm" aria-label="More workflow actions" title="More actions"><Ellipsis class="size-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-52">
+            <DropdownMenuItem class="text-destructive focus:text-destructive" @click="askDelete"><Trash2 class="size-3.5" /> Delete workflow</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </template>
     </PageHeader>
 
@@ -252,7 +263,7 @@ async function confirmDelete() {
                 <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
               </template>
               <span v-else-if="!check" class="text-xs text-muted-foreground">Not checked</span>
-              <Badge v-else-if="check.ok" variant="success" size="sm">Checks</Badge>
+              <Badge v-else-if="check.ok" variant="success" size="sm">No problems</Badge>
               <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
             </dd>
             <dt class="text-muted-foreground">Updated</dt>

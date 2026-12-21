@@ -396,7 +396,7 @@ function jumpTo(entityId: string) {
             Another node saved at the same time.
             <button type="button" class="text-primary hover:underline" @click="tab = 'history'">{{ canWrite ? 'Review' : 'View' }} them in History</button>
           </Notice>
-          <DatasetAbout :state="state" @open="openInfo" @cite="showCite = true" />
+          <DatasetAbout :state="state" @open="openInfo" />
 
           <div class="hidden gap-6 has-[>:not(:empty)]:grid lg:grid-cols-2">
             <div :class="[cell, first]"><PeoplePlaces :state="state" part="people" @open="openInfo" /></div>

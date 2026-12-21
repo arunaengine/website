@@ -34,7 +34,6 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
       <div class="flex items-center gap-2">
         <Code2 class="h-4 w-4 text-primary" />
         <h2 class="font-display text-sm font-semibold text-aruna-navy">SPARQL workbench</h2>
-        <Badge variant="secondary" size="sm">real API</Badge>
       </div>
       <div class="flex items-center gap-3">
         <Select

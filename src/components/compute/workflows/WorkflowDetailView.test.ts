@@ -52,6 +52,10 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),
   '@/components/ui/Badge.vue': moduleDefault(Plain('b')),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Plain('div')),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Plain('button')),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Plain('div')),
   '@/components/ui/ConfirmDialog.vue': moduleDefault(Confirm),
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
@@ -150,7 +154,7 @@ describe('the check result of a workflow', () => {
     await click(button(mounted.root, 'Try again'))
     await settle()
     expect(content(mounted.root)).not.toContain('The check could not run')
-    expect(nodes(mounted.root).some((node) => node.tag === 'b' && content(node).trim() === 'Checks')).toBe(true)
+    expect(nodes(mounted.root).some((node) => node.tag === 'b' && content(node).trim() === 'No problems')).toBe(true)
     mounted.app.unmount()
   })
 
@@ -170,7 +174,7 @@ describe('deleting a workflow', () => {
     const mounted = await mountApp(view)
     await settle()
 
-    expect(nodes(mounted.root).some((node) => node.tag === 'button' && content(node).trim() === 'Delete')).toBe(false)
+    expect(nodes(mounted.root).some((node) => node.tag === 'button' && content(node).trim() === 'Delete workflow')).toBe(false)
     mounted.app.unmount()
   })
 
@@ -178,14 +182,14 @@ describe('deleting a workflow', () => {
     listAutomations.mockResolvedValueOnce({ items: [{ automation_id: 'a', workflow_id: 'wf-1', name: 'Count reads' }] })
     const mounted = await mountApp(view)
     await settle()
-    await click(button(mounted.root, 'Delete'))
+    await click(button(mounted.root, 'Delete workflow'))
     await settle()
     expect(content(mounted.root)).toContain('Used by these automations: Count reads.')
     mounted.app.unmount()
     listAutomations.mockRejectedValueOnce(new Error('offline'))
     const second = await mountApp(view)
     await settle()
-    await click(button(second.root, 'Delete'))
+    await click(button(second.root, 'Delete workflow'))
     await settle()
     expect(content(second.root)).toContain('Automations could not be checked.')
     second.app.unmount()
@@ -195,7 +199,7 @@ describe('deleting a workflow', () => {
     const mounted = await mountApp(view)
     await settle()
 
-    await click(button(mounted.root, 'Delete'))
+    await click(button(mounted.root, 'Delete workflow'))
     await settle()
     expect(deleteWorkflow).not.toHaveBeenCalled()
     await click(button(mounted.root, 'Confirm Delete'))
@@ -213,7 +217,7 @@ describe('deleting a workflow', () => {
     const mounted = await mountApp(view)
     await settle()
 
-    await click(button(mounted.root, 'Delete'))
+    await click(button(mounted.root, 'Delete workflow'))
     await settle()
     await click(button(mounted.root, 'Confirm Delete'))
     await settle()

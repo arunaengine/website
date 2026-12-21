@@ -17,7 +17,7 @@ import { isHttpUrl } from '@/lib/utils'
 import { ChevronDown, ChevronUp, Info } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
-const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'cite'): void }>()
+const emit = defineEmits<{ (e: 'open', id: string): void }>()
 const { current, currentCrate, presentation, licenseLabel, loadingCrate, crateNotReady, crateError, cratePending, detailId, fetchCrate } = props.state
 
 const facts = computed(() => aboutFacts(currentCrate.value))
@@ -104,11 +104,10 @@ watch(() => current.value?.description, () => {
           </dd>
         </template>
         <PersistentIdRow v-if="detailId" :document-id="detailId" />
-        <dt class="text-muted-foreground">Cite as</dt>
-        <dd class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <a v-if="facts.doi" :href="facts.doi" target="_blank" rel="noopener noreferrer" class="truncate text-primary hover:underline">{{ facts.doi }}</a>
-          <button type="button" class="text-xs font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground" @click="emit('cite')">Cite</button>
-        </dd>
+        <template v-if="facts.doi">
+          <dt class="text-muted-foreground">DOI</dt>
+          <dd class="min-w-0"><a :href="facts.doi" target="_blank" rel="noopener noreferrer" class="block truncate text-primary hover:underline">{{ facts.doi }}</a></dd>
+        </template>
       </dl>
 
       <EntityFieldList v-if="fields.length" :fields="fields" class="mt-2.5" @jump="(id: string) => emit('open', id)" />

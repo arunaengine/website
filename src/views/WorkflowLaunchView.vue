@@ -322,7 +322,7 @@ async function run() {
           </section>
           <section class="surface p-5">
             <SectionHeading title="Results" :icon="FolderOutput" />
-            <Notice v-if="launch.outputProblem.value" tone="error">{{ launch.outputProblem.value }}</Notice>
+            <Notice v-if="launch.outputProblem.value && !launch.missing.value.length" tone="warning" class="mb-4">{{ launch.outputProblem.value }}</Notice>
             <OutputTargetCard
               :target="launch.output.value"
               :crate="launch.crate.value"

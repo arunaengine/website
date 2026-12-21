@@ -76,22 +76,24 @@ function askAi() {
         </template>
       </template>
       <template #actions>
-        <Button v-if="currentUser && writable.length" size="sm" as-child>
-          <RouterLink :to="{ name: 'dataset-new' }"><Plus class="h-4 w-4" /> New dataset</RouterLink>
-        </Button>
-        <Button variant="outline" size="sm" as-child>
+        <RefreshButton :busy="browseBusy" @click="state.retryBrowse" />
+        <Button variant="outline" size="sm" class="max-sm:hidden" as-child>
           <RouterLink :to="{ name: 'presets' }"><UserRoundCog class="h-4 w-4" /> Presets</RouterLink>
         </Button>
         <!-- An import registers a NEW document, so it lives here rather than on a dataset. -->
-        <Button v-if="currentUser && jobsEnabled && writable.length" variant="outline" size="sm" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
+        <Button v-if="currentUser && jobsEnabled && writable.length" variant="outline" size="sm" class="max-sm:hidden" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
           <Import class="h-4 w-4" /> Import
         </Button>
-        <RefreshButton :busy="browseBusy" @click="state.retryBrowse" />
+        <Button v-if="currentUser && writable.length" size="sm" as-child>
+          <RouterLink :to="{ name: 'dataset-new' }"><Plus class="h-4 w-4" /> New dataset</RouterLink>
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="icon-sm" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-64">
+            <DropdownMenuItem class="sm:hidden" @click="router.push({ name: 'presets' })"><UserRoundCog class="h-3.5 w-3.5" /> Presets</DropdownMenuItem>
+            <DropdownMenuItem v-if="currentUser && jobsEnabled && writable.length" class="sm:hidden" @click="showImport = true"><Import class="h-3.5 w-3.5" /> Import</DropdownMenuItem>
             <DropdownMenuItem role="menuitemcheckbox" :aria-checked="expertMode" @click="expertMode = !expertMode">
               <Code2 class="h-3.5 w-3.5" /> SPARQL workbench
               <Check v-if="expertMode" class="ml-auto h-3.5 w-3.5" />

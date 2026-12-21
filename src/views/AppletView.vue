@@ -113,7 +113,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
   <div>
     <PageHeader
       :title="applet?.name ?? 'Applet'"
-      :crumbs="appletsLink ? [{ label: 'Applets', to: appletsLink }] : []"
+      :crumbs="[...(appletsLink ? [{ label: 'Applets', to: appletsLink }] : []), ...(applet ? [{ label: applet.name }] : [])]"
       :docs="{ topic: 'applets', section: 'What an applet is' }"
     >
       <template v-if="applet" #actions>

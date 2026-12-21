@@ -581,8 +581,9 @@ const secretRows = computed<SecretRow[]>(() =>
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
           <EmptyState
             v-else-if="!secretRows.length"
-            title="No outstanding onboarding secrets"
-            description="Mint one above to grow the realm."
+            compact
+            class="border-0 !p-0"
+            title="No outstanding onboarding secrets."
           />
           <SecretsTable
             v-else

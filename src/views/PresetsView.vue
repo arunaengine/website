@@ -16,21 +16,21 @@ const rows = Object.entries(VALUE_PRESETS).flatMap(([property, presets]) =>
     <div class="w-full space-y-4 px-4 py-8 sm:px-6">
       <p class="text-sm text-muted-foreground">Ready-made values the dataset editor offers. Datasets refer to them by their @id.</p>
       <div class="surface overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full table-fixed text-left text-sm">
           <thead class="border-b border-border text-xs text-muted-foreground">
             <tr>
-              <th class="px-4 py-2 font-medium">Name</th>
-              <th class="px-4 py-2 font-medium">Type</th>
-              <th class="px-4 py-2 font-medium">Scope</th>
+              <th class="w-1/5 px-4 py-2 font-medium max-sm:w-2/5">Name</th>
+              <th class="w-32 px-4 py-2 font-medium max-sm:hidden">Type</th>
+              <th class="w-32 px-4 py-2 font-medium max-sm:hidden">Scope</th>
               <th class="px-4 py-2 font-medium">@id</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.value" class="border-b border-border-subtle last:border-0">
               <td class="px-4 py-2.5 font-medium">{{ row.label }}</td>
-              <td class="px-4 py-2.5">{{ row.type }}</td>
-              <td class="px-4 py-2.5">Built in</td>
-              <td class="max-w-0 px-4 py-2.5"><a :href="row.value" target="_blank" rel="noopener noreferrer" class="block truncate text-primary hover:underline" :title="row.value">{{ row.value }}</a></td>
+              <td class="px-4 py-2.5 max-sm:hidden">{{ row.type }}</td>
+              <td class="px-4 py-2.5 max-sm:hidden">Built in</td>
+              <td class="px-4 py-2.5"><a :href="row.value" target="_blank" rel="noopener noreferrer" class="block truncate text-primary hover:underline" :title="row.value">{{ row.value }}</a></td>
             </tr>
           </tbody>
         </table>
