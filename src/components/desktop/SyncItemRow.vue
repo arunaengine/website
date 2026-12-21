@@ -92,7 +92,7 @@ function moved(transfer: DeviceTransfer): string {
 
         <p v-if="folder" class="mt-1 truncate text-xs text-muted-foreground" :title="folder.root">
           <span class="hash">{{ folder.root }}</span>
-          <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" /> {{ remotePath(folder.remote.bucket, folder.remote.prefix) }} on
+          <ArrowRight class="mx-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" /> {{ remotePath(folder.remote.bucket, folder.remote.prefix) }} on
           <NodeLabel :node-id="folder.remote.node_id" size="sm" />
         </p>
         <p v-else-if="document" class="hash mt-1 truncate">{{ subtitle }}</p>

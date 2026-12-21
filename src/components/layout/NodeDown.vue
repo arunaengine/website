@@ -31,6 +31,9 @@ const detail = computed(() =>
       : (status.value?.detail ?? status.value?.message),
 )
 
+// The shell words its reasons in lower case; here they stand as a sentence.
+const detailText = computed(() => detail.value && detail.value.charAt(0).toUpperCase() + detail.value.slice(1).replace(/([^.!?])$/, '$1.'))
+
 const details = computed(() => {
   const mismatch = realmMismatch.value
   if (!mismatch) return []
@@ -66,7 +69,7 @@ async function startNode(): Promise<void> {
       <div class="relative">
         <ServerOff class="h-5 w-5 text-destructive" aria-hidden="true" />
         <h1 class="mt-3 font-display text-lg font-semibold tracking-tight text-aruna-navy">{{ headline }}</h1>
-        <p v-if="detail" class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ detail }}</p>
+        <p v-if="detailText" class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ detailText }}</p>
         <template v-if="realmMismatch">
           <DetailList :items="details" class="mt-3">
             <template #url>

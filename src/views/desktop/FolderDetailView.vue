@@ -44,13 +44,14 @@ import {
 } from '@/lib/syncStates'
 import { stateVariant } from '@/lib/stateBadge'
 import { errorMessage, formatBytes, relativeTime } from '@/lib/utils'
-import { ArrowLeft, ExternalLink, FolderOpen, Pause, Play, RotateCw } from '@lucide/vue'
+import { FolderOpen, Pause, Play, RotateCw } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
 const { displayName, isLocalNode } = useRealmNodes()
 const {
   folders,
+  listState: foldersState,
   ensureLoaded,
   refreshFolder,
   entries: loadEntries,
@@ -184,9 +185,14 @@ const { busy: refreshBusy, refresh: onRefresh } = useRefresh(refresh)
 
 onMounted(async () => {
   await ensureLoaded()
-  await loadPage()
+  // Without the node the list stays loading; the watch below reads it once the node answers.
+  if (foldersState.value !== 'offline') await loadPage()
 })
 watch(filter, () => void loadPage())
+// The node answered only after the page opened, or it restarted: the files are read again.
+watch(foldersState, (state, before) => {
+  if (state === 'ready' && before !== 'ready') void loadPage()
+})
 // A sent file changes its row, so the rows follow the file in flight without a skeleton.
 watch(
   () => [...movingByPath.value.keys()].join('\n'),
@@ -305,9 +311,8 @@ const filesText = computed(() => {
 <template>
   <div>
     <PageHeader
-      eyebrow="This computer"
       :title="folder ? folderName(folder.root) : 'Folder'"
-      :description="folder?.root"
+      :crumbs="[{ label: folder ? folderName(folder.root) : 'Folder' }]"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #breadcrumbs>
@@ -317,9 +322,6 @@ const filesText = computed(() => {
         <Badge v-if="folder?.state === 'binding'" variant="sky" size="sm">linking</Badge>
       </template>
       <template #actions>
-        <Button variant="ghost" size="sm" as-child>
-          <RouterLink :to="{ name: 'device' }"><ArrowLeft class="h-3.5 w-3.5" /> This computer</RouterLink>
-        </Button>
         <Button v-if="folder" variant="outline" size="sm" @click="reveal(folder.root)">
           <FolderOpen class="h-3.5 w-3.5" /> Show on disk
         </Button>
@@ -364,11 +366,8 @@ const filesText = computed(() => {
         </div>
         <div class="surface px-4 py-3">
           <dt class="text-xs text-muted-foreground">In Aruna</dt>
-          <dd class="mt-0.5 truncate text-sm text-foreground">
-            <RouterLink v-if="bucketLink" :to="bucketLink" class="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-              {{ folder.remote.bucket }}<template v-if="folder.remote.prefix">/{{ folder.remote.prefix }}</template>
-              <ExternalLink class="h-3 w-3" />
-            </RouterLink>
+          <dd class="mt-0.5 break-words text-sm text-foreground">
+            <RouterLink v-if="bucketLink" :to="bucketLink" class="font-medium text-primary hover:underline">{{ folder.remote.bucket }}<template v-if="folder.remote.prefix">/{{ folder.remote.prefix }}</template></RouterLink>
             on {{ displayName(folder.remote.node_id) }}
           </dd>
         </div>

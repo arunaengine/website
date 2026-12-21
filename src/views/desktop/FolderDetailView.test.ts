@@ -142,6 +142,8 @@ const Notice = compileClientComponent(new URL('../../components/ui/Notice.vue', 
   '@/lib/utils': Utils,
 })
 
+const foldersState = ref('ready')
+
 const FolderDetailView = compileClientComponent(new URL('./FolderDetailView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': RouterRuntime,
@@ -167,6 +169,7 @@ const FolderDetailView = compileClientComponent(new URL('./FolderDetailView.vue'
   '@/composables/useSyncedFolders': {
     useSyncedFolders: () => ({
       folders: ref([folder, { ...folder, folder_id: 'f2', root: '/home/me/other' }]),
+      listState: foldersState,
       ensureLoaded: vi.fn(async () => undefined),
       refreshFolder,
       entries,
@@ -222,9 +225,22 @@ beforeEach(() => {
   unbind.mockClear()
   dialogOpens.length = 0
   stopDialog.open = false
+  foldersState.value = 'ready'
 })
 
 describe('folder entries', () => {
+  it('lists the files once the node answers after the page opened', async () => {
+    foldersState.value = 'offline'
+    const mounted = await mount()
+    expect(entries).not.toHaveBeenCalled()
+    expect(content(mounted.root)).not.toContain('not running')
+
+    foldersState.value = 'ready'
+    await flush()
+    expect(content(mounted.root)).toContain('notes/kept.md')
+    mounted.app.unmount()
+  })
+
   it('puts what waits for a decision above what is settled', async () => {
     const mounted = await mount()
     const paths = nodes(mounted.root)
