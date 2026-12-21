@@ -9,6 +9,7 @@ const assistantAvailable = ref(false)
 const assistantOpen = ref(false)
 const assistantPageOpen = ref(false)
 const assistantUnread = ref(0)
+const assistantWarning = ref('')
 const uploadQueueItems = ref<unknown[]>([])
 const assistantShown = ref(true)
 
@@ -17,7 +18,7 @@ const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 const AssistantLauncher = compileClientComponent(new URL('./AssistantLauncher.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': icons,
-  '@/composables/assistantState': { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread },
+  '@/composables/assistantState': { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread, assistantWarning },
   '@/composables/useAssistantChat': { useAssistantChat: () => ({ openPanel, closePanel }) },
   '@/composables/uploadQueueState': { uploadQueueItems },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key !== 'assistant' || assistantShown.value }) },
@@ -30,6 +31,7 @@ beforeEach(() => {
   assistantOpen.value = false
   assistantPageOpen.value = false
   assistantUnread.value = 0
+  assistantWarning.value = ''
   uploadQueueItems.value = []
   assistantShown.value = true
 })
@@ -43,6 +45,16 @@ describe('AssistantLauncher', () => {
     const mounted = await mountApp(AssistantLauncher)
     await flush()
     expect(() => launcher(mounted.root)).toThrow()
+    mounted.app.unmount()
+  })
+
+  it('shows with a mark and the reason while no provider can answer', async () => {
+    assistantWarning.value = 'No provider is ready.'
+    const mounted = await mountApp(AssistantLauncher)
+    await flush()
+    const shown = element(mounted.root, (node) => node.props['aria-label'] === 'Assistant. No provider is ready.')
+    expect(shown.props.title).toBe('No provider is ready.')
+    expect(element(shown, (node) => 'data-unread' in node.props)).toBeTruthy()
     mounted.app.unmount()
   })
 

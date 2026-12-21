@@ -282,7 +282,7 @@ const unnamed = computed(() => {
 
 // While a stored session restores, keep the copy neutral instead of flashing
 // the guest greeting and its sign-in hint.
-const pageTitle = computed(() => (currentUser.value || authPending.value ? 'Dashboard' : 'Aruna data portal'))
+const pageTitle = computed(() => (currentUser.value || authPending.value ? (desktop ? 'Home' : 'Dashboard') : 'Aruna data portal'))
 const pageDescription = computed(() =>
   currentUser.value || authPending.value
     ? desktop

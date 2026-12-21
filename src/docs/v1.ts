@@ -256,7 +256,7 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/data-browser.jpg',
           alt: 'Data view with the laptop bucket open on its my-genome folder',
-          caption: 'A bucket with its files; the toolbar reaches Notify me, Share and Settings.',
+          caption: 'A bucket with its files; the toolbar reaches Watch, Share and Settings.',
         },
       },
       {
@@ -1229,7 +1229,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app',
         anchor: 'top-assistant',
         title: 'The assistant button',
-        body: 'Once a provider shows Ready, an assistant button appears here in the top bar and Assistant joins the sidebar. Without a provider neither is shown.',
+        body: 'Once a provider shows Ready, this button opens the assistant on every page and Assistant joins the sidebar. Without a provider neither is shown.',
       },
     ],
     sections: [

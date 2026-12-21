@@ -98,6 +98,7 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
     assistantOpen: ref(false),
     assistantPageOpen: ref(false),
     assistantUnread: ref(0),
+    assistantWarning: ref(''),
   },
   '@/composables/useTour': { bindTourRouter: () => {}, tourActive: ref(false) },
   // No Desk shows in these tests, so the assistant has no window there and the floating panel is the chat.
@@ -139,6 +140,7 @@ beforeAll(async () => {
     assistantOpen: ref(false),
     assistantPageOpen: ref(false),
     assistantUnread: ref(0),
+    assistantWarning: ref(''),
   }))
   vi.doMock('@/composables/useTour', () => ({ bindTourRouter: () => {}, tourActive: ref(false) }))
   vi.doMock('@/lib/tutorial/session', () => ({ bindTutorialRouter: () => {}, tutorialActive: ref(false) }))

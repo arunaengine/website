@@ -12,6 +12,7 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  UserSearch,
   Workflow,
 } from '@lucide/vue'
 import { featureEnabled } from '@/lib/config'
@@ -59,7 +60,7 @@ function computeEnabled(): boolean {
 function adminItems(options: NavOptions): NavItem[] {
   return [
     ...(options.isRealmAdmin ? [{ to: '/app/admin', icon: ShieldCheck, label: 'Admin', exact: true }] : []),
-    ...(options.canInspectUsers ? [{ to: '/app/admin/users', icon: Users, label: 'Users' }] : []),
+    ...(options.canInspectUsers ? [{ to: '/app/admin/users', icon: UserSearch, label: 'Users' }] : []),
   ]
 }
 

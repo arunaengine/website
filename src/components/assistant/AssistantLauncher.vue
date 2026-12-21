@@ -1,20 +1,20 @@
 <script setup lang="ts">
-// Round bottom right button that opens the assistant panel. Hidden until a
-// provider is ready, while the panel or the assistant page shows the chat, and
+// Round bottom right button that opens the assistant panel, with a mark while no
+// provider can answer. Hidden until a provider is set up, while the panel or the assistant page shows the chat, and
 // while the assistant feature is off for the person's group or hidden by them.
 import { computed } from 'vue'
 import { Sparkles } from '@lucide/vue'
-import { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread } from '@/composables/assistantState'
+import { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread, assistantWarning } from '@/composables/assistantState'
 import { uploadQueueItems } from '@/composables/uploadQueueState'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 
 const { shown } = usePortalFeatures()
 
-const label = computed(() =>
-  assistantUnread.value
-    ? `Assistant, ${assistantUnread.value} background ${assistantUnread.value === 1 ? 'update' : 'updates'}`
-    : 'Assistant',
-)
+const label = computed(() => {
+  if (assistantWarning.value) return `Assistant. ${assistantWarning.value}`
+  if (!assistantUnread.value) return 'Assistant'
+  return `Assistant, ${assistantUnread.value} background ${assistantUnread.value === 1 ? 'update' : 'updates'}`
+})
 // The transfers panel owns the corner while uploads run: step left of it, hide on phones.
 const transfers = computed(() => uploadQueueItems.value.length > 0)
 
@@ -26,9 +26,10 @@ function open() {
 
 <template>
   <button
-    v-if="assistantAvailable && shown('assistant') && !assistantOpen && !assistantPageOpen"
+    v-if="(assistantAvailable || assistantWarning) && shown('assistant') && !assistantOpen && !assistantPageOpen"
     type="button"
-    title="Assistant"
+    :title="assistantWarning || 'Assistant'"
+    data-tour="top-assistant"
     :aria-label="label"
     data-assistant-layer
     class="pointer-events-auto fixed z-[var(--z-assistant)] inline-flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-ring"
@@ -37,7 +38,7 @@ function open() {
   >
     <Sparkles class="size-5" />
     <span
-      v-if="assistantUnread"
+      v-if="assistantUnread || assistantWarning"
       data-unread
       class="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-background"
     />

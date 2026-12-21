@@ -174,36 +174,11 @@ describe('portal chrome', () => {
 
     expect(anchors).toContain('top-create-dataset')
     expect(anchors).toContain('top-account')
-    expect(anchors).toContain('top-assistant')
+    // The floating button is the one way to the assistant beside its page.
+    expect(anchors).not.toContain('top-assistant')
     // The account button shows only the avatar on a narrow screen, so it carries its own name.
     const account = nodes(mounted.root).find((node) => node.props['data-tour'] === 'top-account')!
     expect(String(account.props['aria-label'])).toMatch(/^Settings and account of /)
-    mounted.app.unmount()
-  })
-
-  it('offers the assistant only once a provider is ready', async () => {
-    const without = await mountApp(TopBar)
-    expect(() => launcher(without.root)).toThrow()
-    without.app.unmount()
-
-    assistantAvailable.value = true
-    const mounted = await mountApp(TopBar)
-    await click(launcher(mounted.root))
-
-    expect(openAssistant).toHaveBeenCalledOnce()
-    mounted.app.unmount()
-  })
-
-  it('shows the assistant with a warning when no provider can answer', async () => {
-    assistantWarning.value = 'No provider is ready.'
-    const mounted = await mountApp(TopBar)
-    const launcher = element(mounted.root, (node) => String(node.props['aria-label'] ?? '').startsWith('Open the assistant'))
-    const dot = element(mounted.root, (node) => node.props['aria-label'] === 'No provider is ready.')
-
-    expect(launcher.props.title).toBe('No provider is ready.')
-    expect(dot).toBeTruthy()
-    await click(launcher)
-    expect(openAssistant).toHaveBeenCalledOnce()
     mounted.app.unmount()
   })
 

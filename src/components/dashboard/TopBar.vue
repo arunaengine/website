@@ -10,9 +10,8 @@ import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import ContextSwitcher from '@/components/layout/ContextSwitcher.vue'
 import NotificationBell from '@/components/dashboard/NotificationBell.vue'
-import StatusDot from '@/components/ui/StatusDot.vue'
 import SearchOverlay from '@/components/dashboard/SearchOverlay.vue'
-import { ChevronDown, CircleCheck, CircleX, FileJson2, FolderPlus, LoaderCircle, MessageSquare, Play, Plus, TriangleAlert, Upload, User, Users, LogIn, LogOut, Key, Moon, Sun, RefreshCw } from '@lucide/vue'
+import { ChevronDown, CircleCheck, CircleX, FileJson2, FolderPlus, LoaderCircle, Play, Plus, TriangleAlert, Upload, User, Users, LogIn, LogOut, Key, Moon, Sun, RefreshCw } from '@lucide/vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useRealm } from '@/composables/useRealm'
@@ -20,7 +19,6 @@ import { useTheme } from '@/composables/useTheme'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
-import { assistantAvailable, assistantUnread, assistantWarning } from '@/composables/assistantState'
 import { statusTone } from '@/components/nodes/node-display'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -30,8 +28,8 @@ import { featureEnabled } from '@/lib/config'
 // 'desktop' is the Aruna Desktop chrome: this computer's own node leads, before the group switcher.
 const props = withDefaults(defineProps<{ variant?: 'portal' | 'desktop' }>(), { variant: 'portal' })
 
-const { realm, role } = useRealm()
-const { currentUser, authError, loading } = useAruna()
+const { realm } = useRealm()
+const { currentUser, authError, isRealmAdmin, loading } = useAruna()
 const { hasSession, requestSignIn, signOut, stage, authPending } = useAuth()
 const { isDark, toggleTheme } = useTheme()
 const { label: nodeLabel, state: nodeState, start: watchNode, stop: unwatchNode } = useDeviceStatus()
@@ -70,10 +68,6 @@ const nodeMark = computed(() => {
 
 function ensureProviders() {
   void import('@/composables/useAssistantChat').then(({ useAssistantChat }) => useAssistantChat().ensureProviders())
-}
-
-function openAssistant() {
-  void import('@/composables/useAssistantChat').then(({ useAssistantChat }) => useAssistantChat().openPanel())
 }
 
 onMounted(() => {
@@ -116,32 +110,6 @@ async function handleSignOut() {
       <ContextSwitcher />
 
       <SearchOverlay />
-
-      <!-- Offered once a provider is configured; a warning dot says none can answer. -->
-      <Button
-        v-if="assistantAvailable || assistantWarning"
-        data-tour="top-assistant"
-        variant="ghost"
-        size="icon"
-        class="relative shrink-0"
-        :aria-label="assistantWarning
-          ? `Open the assistant. ${assistantWarning}`
-          : assistantUnread ? `Open the assistant, ${assistantUnread} background ${assistantUnread === 1 ? 'update' : 'updates'}` : 'Open the assistant'"
-        :title="assistantWarning || 'Assistant'"
-        @click="openAssistant"
-      >
-        <MessageSquare class="h-4 w-4" />
-        <StatusDot
-          v-if="assistantWarning"
-          tone="attention"
-          :label="assistantWarning"
-          class="absolute right-1.5 top-1.5 size-2 ring-2 ring-background"
-        />
-        <span
-          v-else-if="assistantUnread"
-          class="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
-        />
-      </Button>
 
       <DropdownMenu v-if="currentUser">
         <DropdownMenuTrigger as-child>
@@ -192,7 +160,7 @@ async function handleSignOut() {
             <div class="hidden min-w-0 max-w-40 flex-col text-left leading-none xl:flex">
               <div class="truncate text-[13px] font-medium leading-none text-foreground">{{ currentUser.name }}</div>
               <div class="mt-0.5 truncate text-xs leading-none text-muted-foreground">
-                {{ homeRealm ?? `${realm.shortName}, ${role.replace('realm-', '')}` }}
+                {{ homeRealm ?? (isRealmAdmin ? 'Realm admin' : 'Realm member') }}
               </div>
             </div>
             <ChevronDown class="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground xl:block" />
