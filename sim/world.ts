@@ -49,6 +49,8 @@ export interface Bucket {
   createdAtMs: number
   /** How many generated files the bucket holds before any write. */
   fileCount: number
+  /** A table bucket holds Iceberg tables and no files of its own. */
+  tables?: boolean
 }
 
 export interface World {
@@ -111,6 +113,8 @@ export function buildWorld(seed: number, size: WorldSize): World {
   people.push(person(seed, realmId, READER.index, READER.name, READER.role, false, true))
   const groups = size === 'empty' ? [] : buildGroups(seed, size, people)
   const buckets = groups.flatMap((group) => buildBuckets(seed, size, group, nodes))
+  // After the other buckets, so none of them moves to another node.
+  for (const group of groups.slice(0, 2)) buckets.push({ name: `${slugOf(group)}-tables`, groupId: group.id, nodeSlug: 'n1', createdAtMs: group.createdAtMs + 30 * DAY_MS, fileCount: 0, tables: true })
   return { seed, size, realmId, realmName: 'Example research realm', epochMs: WORLD_EPOCH_MS, nodes, device: null, people, groups, buckets }
 }
 
@@ -160,10 +164,14 @@ function buildGroups(seed: number, size: WorldSize, people: Person[]): Group[] {
   return groups
 }
 
+function slugOf(group: Group): string {
+  return group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+}
+
 function buildBuckets(seed: number, size: WorldSize, group: Group, nodes: WorldNode[]): Bucket[] {
   const random = createRandom(seed, 'buckets', group.id)
   const count = size === 'large' ? 10 + random.int(20) : 3 + random.int(4)
-  const slug = group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const slug = slugOf(group)
   const names = new Set<string>()
   const buckets: Bucket[] = []
   for (let index = 0; names.size < count && index < count * 4; index++) {

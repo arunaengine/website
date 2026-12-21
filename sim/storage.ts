@@ -191,6 +191,7 @@ export class ObjectStore {
 }
 
 function generate(seed: number, bucket: Bucket, createdBy: string, results: boolean): Map<string, ObjectVersion[]> {
+  if (bucket.tables) return new Map()
   const random = createRandom(seed, 'files', bucket.name)
   const objects = new Map<string, ObjectVersion[]>()
   const add = (key: string, size: number) => {
