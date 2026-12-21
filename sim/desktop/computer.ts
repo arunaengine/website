@@ -51,11 +51,12 @@ export function computer(state: SimState): Computer {
   return machine
 }
 
-/** Starts the computer over in the chosen scene. */
+/** Starts the computer over in the chosen scene, with its folders as they were seeded. */
 export function setScene(state: SimState, scene: Scene) {
   const machine = computer(state)
   forget(state, machine.owner)
   Object.assign(machine, makeComputer(state, scene, machine.turn + 1))
+  state.dropArea('desktop-folders')
   settle(state, machine)
   state.changed()
 }

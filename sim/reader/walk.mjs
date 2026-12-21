@@ -98,7 +98,7 @@ async function asReader(session) {
   })
   await act(session, label, 'reads a bucket with Mount as folder and Share bucket, without Upload, New folder and Settings', async () => {
     await open(session, `/app/buckets/${plant.name}?group=${plant.group}`)
-    return offers(session, [/^Mount as folder$/, /^Share bucket$/, /^Notify me$/], [/^Upload$/, /^New folder$/, /^Bucket settings$/, /^New bucket$/])
+    return offers(session, [/^Mount as folder$/, /^Share bucket$/, /^Watch$/], [/^Upload$/, /^New folder$/, /^Bucket settings$/, /^New bucket$/])
   })
   await act(session, label, 'gets a file menu without Rename, Move, Copy, Delete', async () => {
     await main(session).getByRole('button', { name: 'Actions for README.txt' }).click()

@@ -120,6 +120,10 @@ export class SimState {
     return this.areas.has(name)
   }
 
+  dropArea(name: string) {
+    this.areas.delete(name)
+  }
+
   /** Marks a change, so open streams send the new state. */
   changed() {
     this.revision++
