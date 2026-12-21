@@ -98,6 +98,7 @@ export default {
       backgroundImage: {
         'aruna-hero':
           'linear-gradient(140deg, #08216C 0%, #335DC6 55%, #24A9E6 100%)',
+        'aruna-gradient': 'linear-gradient(90deg, #335DC6 0%, #24A9E6 100%)',
       },
       keyframes: {
         'accordion-down': {
