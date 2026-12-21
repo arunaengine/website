@@ -21,6 +21,8 @@ import { handleS3 } from './areas/s3'
 import { handleMcp } from './assistant/mcp'
 import { searchRoutes } from './areas/search'
 import { shareRoutes } from './areas/shares'
+import { secretRoutes } from './secrets/routes'
+import { handleCatalog, tableRoutes } from './tables/routes'
 import { handleDesktop } from './desktop/bridge'
 import { computer, DEVICE_SLUG, nodeReady } from './desktop/computer'
 import { deviceRoutes } from './desktop/routes'
@@ -49,6 +51,7 @@ export interface Simulation {
 export const DROP_HEADER = 'x-sim-drop'
 
 const API_PATH = /^(?:\/__sim\/nodes\/([nd]\d+))?\/api\/v1(\/.*)$/
+const CATALOG_PATH = /^(?:\/__sim\/nodes\/([nd]\d+))?\/iceberg\/v1(\/.*)$/
 const S3_PATH = /^\/__sim\/nodes\/([nd]\d+)\/s3(\/.*)?$/
 const MCP_PATH = /^\/__sim\/nodes\/([nd]\d+)\/mcp$/
 
@@ -74,6 +77,8 @@ export function createSimulation(options: SimulationOptions): Simulation {
     ...pluginRoutes,
     ...appletRoutes,
     ...fileRoutes,
+    ...secretRoutes,
+    ...tableRoutes,
   })
 
   async function handle(request: Request): Promise<Response> {
@@ -86,10 +91,12 @@ export function createSimulation(options: SimulationOptions): Simulation {
     if (path.startsWith('/__sim/hosts/')) return standInHost(state, url)
     if (path === '/portal-config.json') return json({ apiBaseUrl: `${url.origin}/api/v1`, features: { workflows: true } })
     const api = API_PATH.exec(path)
-    const s3 = api ? null : S3_PATH.exec(path)
-    const mcp = api || s3 ? null : MCP_PATH.exec(path)
-    if (!api && !s3 && !mcp) return new Response('Not found', { status: 404 })
-    const slug = (api ? api[1] : (s3 ?? mcp)![1]) ?? 'n1'
+    const catalog = api ? null : CATALOG_PATH.exec(path)
+    const s3 = api || catalog ? null : S3_PATH.exec(path)
+    const mcp = api || catalog || s3 ? null : MCP_PATH.exec(path)
+    const found = api ?? catalog ?? s3 ?? mcp
+    if (!found) return new Response('Not found', { status: 404 })
+    const slug = found[1] ?? 'n1'
     // The desktop's node answers only while the simulated computer runs it.
     if (slug === DEVICE_SLUG && !nodeReady(state)) return new Response(null, { status: 503, headers: { [DROP_HEADER]: '1' } })
     if (state.hasArea('desktop')) computer(state)
@@ -101,6 +108,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     if (state.scenario.slowMs) await wait(state.scenario.slowMs)
     if (s3) return handleS3(state, node, request, s3[2] ?? '/')
     if (mcp) return handleMcp(state, node, request, handle)
+    if (catalog) return handleCatalog({ request, url, params: {}, node, state, apiBase: `${url.origin}${path}`, origin: url.origin }, catalog[2]!)
     if (state.scenario.rateLimitNext) {
       state.scenario.rateLimitNext = false
       return json({ error: 'Too many requests', code: 'rate_limited' }, 429, { 'Retry-After': '1' })

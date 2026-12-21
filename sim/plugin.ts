@@ -1,4 +1,4 @@
-// Dev-server adapter: hands /api, /__sim and /portal-config.json requests to the simulated realm.
+// Dev-server adapter: hands /api, /iceberg, /__sim and /portal-config.json requests to the simulated realm.
 // Only this file touches Node; the core is loaded through Vite so it keeps the portal's aliases.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin, ViteDevServer } from 'vite'
@@ -31,7 +31,7 @@ export function simulatedNode(): Plugin {
       })
       server.middlewares.use((request, response, next) => {
         const path = (request.url ?? '').split('?')[0] ?? ''
-        if (!path.startsWith('/api/') && !path.startsWith('/__sim') && path !== '/portal-config.json') return next()
+        if (!path.startsWith('/api/') && !path.startsWith('/iceberg/') && !path.startsWith('/__sim') && path !== '/portal-config.json') return next()
         if (!LOOPBACK.has(request.socket.remoteAddress ?? '')) {
           response.statusCode = 403
           return response.end('The simulated node answers loopback requests only.')
