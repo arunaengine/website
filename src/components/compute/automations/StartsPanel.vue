@@ -75,7 +75,7 @@ const runs = computed(() => [...(props.ownLine ? [props.ownLine] : []), ...props
           <dd>{{ scope.audiences.length ? scope.audiences.map((audience) => AUDIENCE_WORDS[audience]).join(', ') : 'Nobody' }}</dd>
         </div>
         <div>
-          <dt class="text-xs text-muted-foreground">Input from outside the group</dt>
+          <dt class="text-xs text-muted-foreground">Guest submissions</dt>
           <dd>{{ scope.allow_outside_input ? 'Taken' : 'Not taken' }}</dd>
         </div>
       </dl>

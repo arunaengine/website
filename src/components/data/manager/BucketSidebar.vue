@@ -616,7 +616,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 @toggle-pin="shortcuts.togglePin(row.bucket, row.nodeId)"
               >
                 <template #link>
-                  <IconButton v-if="hitSource(row.hit)" :label="`Link a local folder to ${row.bucket}…`" side="right" @click="emitSync(hitSource(row.hit))">
+                  <IconButton v-if="hitSource(row.hit)" :label="`Link a local folder to ${row.bucket}…`" side="right" class="size-6" @click="emitSync(hitSource(row.hit))">
                     <FolderSync class="h-3 w-3" />
                   </IconButton>
                 </template>
