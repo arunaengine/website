@@ -23,6 +23,7 @@ import { searchRoutes } from './areas/search'
 import { shareRoutes } from './areas/shares'
 import { secretRoutes } from './secrets/routes'
 import { handleCatalog, tableRoutes } from './tables/routes'
+import { apiDocument } from './apiDocument'
 import { handleDesktop } from './desktop/bridge'
 import { computer, DEVICE_SLUG, nodeReady } from './desktop/computer'
 import { deviceRoutes } from './desktop/routes'
@@ -89,6 +90,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
     if (path.startsWith('/__sim/applets/')) return standInPage(state, path, url.origin) ?? new Response('Not found', { status: 404 })
     if (path.startsWith('/__sim/hosts/')) return standInHost(state, url)
+    if (path === '/api-docs/openapi.json') return json(apiDocument(router.table(), url.origin))
     if (path === '/portal-config.json') return json({ apiBaseUrl: `${url.origin}/api/v1`, features: { workflows: true } })
     const api = API_PATH.exec(path)
     const catalog = api ? null : CATALOG_PATH.exec(path)

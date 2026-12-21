@@ -165,15 +165,17 @@ export function setViewer(group: Group, userId: string, viewer: boolean) {
   if (viewer) group.viewers.push(userId)
 }
 
-// The answering node's share of the group, as the node counts only what it holds.
+// The answering node's share of the group, with the realm-wide totals the nodes publish.
 function groupUsage(context: Context): Response {
   const { group } = memberGroup(context)
-  const buckets = context.state.world.buckets.filter((bucket) => bucket.groupId === group.id && bucket.nodeSlug === context.node.slug)
-  const counts = buckets.map((bucket) => context.state.store.liveCount(bucket))
-  const objects = counts.reduce((sum, entry) => sum + entry.objects, 0)
-  const bytes = counts.reduce((sum, entry) => sum + entry.bytes, 0)
+  const all = context.state.world.buckets.filter((bucket) => bucket.groupId === group.id)
+  const total = (held: typeof all) => {
+    const counts = held.map((bucket) => context.state.store.liveCount(bucket))
+    const bytes = counts.reduce((sum, entry) => sum + entry.bytes, 0)
+    return { buckets: held.length, objects: counts.reduce((sum, entry) => sum + entry.objects, 0), logical_bytes: bytes, referenced_bytes: 0 }
+  }
   const purposes = documentCounts(context.state, group.id)
-  const usage: UsageResponse = { buckets: buckets.length, objects, stored_bytes: bytes, logical_bytes: bytes, referenced_bytes: 0, dataset_count: purposes.datasets, profile_count: purposes.profiles, process_run_count: purposes.runs, quota: groupQuota(context.state, group.id, groupBytes(context.state, group)) }
+  const usage: UsageResponse = { ...total(all.filter((bucket) => bucket.nodeSlug === context.node.slug)), realm: { ...total(all), distinct_buckets: all.length }, dataset_count: purposes.datasets, profile_count: purposes.profiles, process_run_count: purposes.runs, quota: groupQuota(context.state, group.id, groupBytes(context.state, group)) }
   return json(usage)
 }
 

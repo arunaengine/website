@@ -275,7 +275,7 @@ function usage(context: Context): UsageResponse {
     stored_bytes: local.bytes,
     logical_bytes: local.bytes,
     referenced_bytes: 0,
-    realm: { buckets: state.world.buckets.length, objects: realm.objects, stored_bytes: realm.bytes, logical_bytes: realm.bytes, referenced_bytes: 0 },
+    realm: { buckets: state.world.buckets.length, distinct_buckets: state.world.buckets.length, objects: realm.objects, stored_bytes: realm.bytes, logical_bytes: realm.bytes, referenced_bytes: 0 },
     metadata_documents: documentCounts(state, null).documents,
   }
 }
