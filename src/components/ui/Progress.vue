@@ -8,12 +8,13 @@ const props = withDefaults(
     max?: number
     class?: string
     barClass?: string
+    /** From these shares on a meter warns; the progress of work names none. */
     warn?: number
     critical?: number
     indeterminate?: boolean
     label?: string
   }>(),
-  { value: 0, max: 100, warn: 75, critical: 90 },
+  { value: 0, max: 100, warn: Infinity, critical: Infinity },
 )
 
 const clamped = computed(() => Math.max(0, Math.min(props.max, props.value ?? 0)))
