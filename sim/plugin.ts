@@ -14,7 +14,15 @@ export function simulatedNode(): Plugin {
   return {
     name: 'aruna-simulated-node',
     apply: 'serve',
+    // The desktop shell's stand-in runs before the portal; on the web host it is an empty script.
+    transformIndexHtml: () => [{ tag: 'script', attrs: { src: '/__sim/desktop.js' }, injectTo: 'head-prepend' }],
     configureServer(server) {
+      const printUrls = server.printUrls.bind(server)
+      server.printUrls = () => {
+        printUrls()
+        const port = server.resolvedUrls?.local[0]?.match(/:(\d+)/)?.[1] ?? server.config.server.port
+        server.config.logger.info(`  ➜  Aruna Desktop: http://desktop.localhost:${port}/\n  ➜  Tool page: http://127.0.0.1:${port}/__sim`)
+      }
       let simulation: Promise<Simulation> | null = null
       const load = () => (simulation ??= startSimulation(server))
       // A change to the simulation's code starts it again with fresh example data.
@@ -43,7 +51,7 @@ export function simulatedNode(): Plugin {
 async function startSimulation(server: ViteDevServer): Promise<Simulation> {
   const module = (await server.ssrLoadModule('/sim/node.ts')) as { createSimulation(options: { seed: number }): Simulation }
   const seed = Number(process.env.ARUNA_SIM_SEED) || 1
-  server.config.logger.info(`Simulated node ready with seed ${seed}; the tool page is /__sim`)
+  server.config.logger.info(`Simulated realm ready with seed ${seed}`)
   return module.createSimulation({ seed })
 }
 

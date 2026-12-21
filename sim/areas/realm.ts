@@ -14,12 +14,13 @@ import type {
 import { nodeAddress, readJson, signedIn, type Context, type Handler } from '../context'
 import { runningOn } from '../compute/store'
 import { documentCounts } from '../datasets/store'
+import { nodeReady } from '../desktop/computer'
 import { listedKind, promoteNode } from './promotion'
 import { json, Refusal, refuse } from '../router'
 import type { SimState } from '../state'
-import type { WorldNode } from '../world'
+import { everyNode, type Device, type WorldNode } from '../world'
 
-const API_VERSION = '3.0.0-alpha.214'
+export const API_VERSION = '3.0.0-alpha.214'
 const FEATURE_KEYS: FeatureKey[] = ['runs', 'workflows', 'notebooks', 'applets', 'vault', 'assistant', 'plugins', 'connectors', 'shares', 'placement', 'profiles', 'repositories', 's3-keys', 'watches', 'federation', 'automations']
 
 export const realmRoutes: Record<string, Handler> = {
@@ -166,7 +167,7 @@ async function putCoordinator(context: Context): Promise<Response> {
 function nodeInfo(context: Context): InfoResponse {
   const { node, state, origin } = context
   const address = nodeAddress(origin, node.slug)
-  const peers = state.world.nodes.filter((entry) => entry.slug !== node.slug)
+  const peers = everyNode(state.world).filter((entry) => entry.slug !== node.slug)
   return {
     node: { status: 'running', realm_id: state.world.realmId, peer_id: node.id, capabilities: node.kind === 'management' ? 'management' : 'server' },
     api_version: API_VERSION,
@@ -205,9 +206,26 @@ function realmInfo(context: Context): RealmInfoResponse {
     accepted_realms: { mode: 'none' },
     oidc_providers: [{ id: 'example', issuer: `${origin}/__sim/idp`, audience: 'aruna-portal', discovery_url: `${origin}/__sim/idp/.well-known/openid-configuration` }],
     discovery: null,
-    nodes: world.nodes.map((node) => realmNode(state, node, origin)),
+    nodes: [...world.nodes.map((node) => realmNode(state, node, origin)), ...(world.device ? [deviceNode(state, world.device, origin)] : [])],
     interfaces: nodeInfo(context).services.interfaces,
     ...(viewerOf(context) ? { quota: settings(state).quota } : {}),
+  }
+}
+
+// A device has no presence, place or placement; the realm only knows when it last saw it.
+function deviceNode(state: SimState, node: Device, origin: string): RealmNodeInfo {
+  const now = state.now()
+  const seen = nodeReady(state)
+  return {
+    node_id: node.id, kind: 'user', owner: node.owner, configured: true, present: false,
+    connection_status: seen ? 'seen' : 'unknown',
+    last_seen_ms: seen ? now - 20_000 : now - 3 * 3_600_000,
+    display_name: node.name,
+    placement: null,
+    info: {
+      executors: node.compute ? [{ kind: 'docker', file_staging: true, direct_s3: true }] : [],
+      labels: {}, urls: nodeAddress(origin, node.slug), utilization: { storage_bytes_used: 0, heartbeat_at_ms: now - 20_000, jobs_running: runningOn(state, node.slug).length }, updated_at_ms: now - 20_000,
+    },
   }
 }
 

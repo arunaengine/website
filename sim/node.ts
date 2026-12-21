@@ -10,7 +10,6 @@ import { computeRoutes } from './areas/compute'
 import { settleRuns } from './compute/store'
 import { dataRoutes } from './areas/data'
 import { datasetRoutes } from './areas/datasets'
-import { deviceRoutes } from './areas/devices'
 import { fileRoutes } from './mounts/files'
 import { federationRoutes } from './areas/federation'
 import { groupRoutes } from './areas/groups'
@@ -22,12 +21,16 @@ import { handleS3 } from './areas/s3'
 import { handleMcp } from './assistant/mcp'
 import { searchRoutes } from './areas/search'
 import { shareRoutes } from './areas/shares'
+import { handleDesktop } from './desktop/bridge'
+import { computer, DEVICE_SLUG, nodeReady } from './desktop/computer'
+import { deviceRoutes } from './desktop/routes'
 import { vaultRoutes } from './areas/vault'
 import { workflowRoutes } from './areas/workflows'
 import type { Context, Handler } from './context'
 import { handleControl } from './control'
 import { errorResponse, json, Refusal, Router } from './router'
 import { SimState } from './state'
+import { everyNode } from './world'
 
 export interface SimulationOptions {
   seed: number
@@ -45,9 +48,9 @@ export interface Simulation {
 /** Marks an answer the adapter turns into a dropped connection, as an offline node gives. */
 export const DROP_HEADER = 'x-sim-drop'
 
-const API_PATH = /^(?:\/__sim\/nodes\/(n\d+))?\/api\/v1(\/.*)$/
-const S3_PATH = /^\/__sim\/nodes\/(n\d+)\/s3(\/.*)?$/
-const MCP_PATH = /^\/__sim\/nodes\/(n\d+)\/mcp$/
+const API_PATH = /^(?:\/__sim\/nodes\/([nd]\d+))?\/api\/v1(\/.*)$/
+const S3_PATH = /^\/__sim\/nodes\/([nd]\d+)\/s3(\/.*)?$/
+const MCP_PATH = /^\/__sim\/nodes\/([nd]\d+)\/mcp$/
 
 export function createSimulation(options: SimulationOptions): Simulation {
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
@@ -77,6 +80,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const url = new URL(request.url)
     const path = url.pathname
     if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
+    if (path.startsWith('/__sim/desktop')) return handleDesktop(state, request, url)
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
     if (path.startsWith('/__sim/applets/')) return standInPage(state, path, url.origin) ?? new Response('Not found', { status: 404 })
     if (path.startsWith('/__sim/hosts/')) return standInHost(state, url)
@@ -86,7 +90,10 @@ export function createSimulation(options: SimulationOptions): Simulation {
     const mcp = api || s3 ? null : MCP_PATH.exec(path)
     if (!api && !s3 && !mcp) return new Response('Not found', { status: 404 })
     const slug = (api ? api[1] : (s3 ?? mcp)![1]) ?? 'n1'
-    const node = state.world.nodes.find((entry) => entry.slug === slug)
+    // The desktop's node answers only while the simulated computer runs it.
+    if (slug === DEVICE_SLUG && !nodeReady(state)) return new Response(null, { status: 503, headers: { [DROP_HEADER]: '1' } })
+    if (state.hasArea('desktop')) computer(state)
+    const node = everyNode(state.world).find((entry) => entry.slug === slug)
     if (!node) return new Response('Not found', { status: 404 })
     // Runs that finished by now write their outputs before anything reads the store.
     settleRuns(state)
