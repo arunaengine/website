@@ -38,7 +38,8 @@ let answer: DeviceSyncStatus = statusOf()
 const read = vi.fn(async () => answer)
 const run = vi.fn(async () => true)
 const owner = { baseUrl: 'http://127.0.0.1:9000/api/v1', token: 'owner' }
-const client = shallowRef<typeof owner | null>(owner)
+// One per case, so the module copies of earlier cases follow a client that no longer changes.
+let client = shallowRef<typeof owner | null>(owner)
 
 vi.mock('@/lib/deviceApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/deviceApi')>()
@@ -57,7 +58,7 @@ async function load() {
 
 beforeEach(() => {
   answer = statusOf()
-  client.value = owner
+  client = shallowRef<typeof owner | null>(owner)
   read.mockClear()
   run.mockClear()
 })
@@ -175,6 +176,7 @@ describe('running a sync', () => {
     const asked = sync.runSync()
     await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
 
+    answer = statusOf({ pendingTotal: 0 })
     client.value = null
     client.value = { ...owner, token: 'next' }
     expect(sync.running.value).toBe(false)

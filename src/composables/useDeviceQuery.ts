@@ -21,15 +21,22 @@ export function useDeviceQuery<T>(read: (client: DeviceClient) => Promise<T>, em
   const error = shallowRef<string | null>(null)
 
   let inflight: { client: DeviceClient | null; done: Promise<void> } | null = null
+  // Set once a view asked, so a node that answers later or restarted is read without a new ask.
+  let asked = false
 
   // Another client is another node or session: its answer starts empty and old reads are dropped.
   watch(
     deviceClient,
-    () => {
+    (client) => {
       inflight = null
       data.value = empty
       state.value = 'idle'
       error.value = null
+      if (!client || !asked) return
+      // After the views saw the empty state, and only while none of them asked by itself.
+      queueMicrotask(() => {
+        if (deviceClient.value === client && state.value === 'idle') void run()
+      })
     },
     { flush: 'sync' },
   )
@@ -56,6 +63,7 @@ export function useDeviceQuery<T>(read: (client: DeviceClient) => Promise<T>, em
 
   /** One read at a time per client: a caller that asks again joins the one in flight. */
   function run(): Promise<void> {
+    asked = true
     const client = deviceClient.value
     if (inflight?.client === client) return inflight.done
     const current = {

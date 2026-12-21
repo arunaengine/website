@@ -6,7 +6,8 @@ import { mountApp } from '@/test/clientRender'
 let answer: DeviceTransfers = { uploads: [], downloads: [] }
 const read = vi.fn(async () => answer)
 const owner = { baseUrl: 'http://127.0.0.1:9000/api/v1', token: 'owner' }
-const client = shallowRef<typeof owner | null>(owner)
+// One per case, so the module copies of earlier cases follow a client that no longer changes.
+let client = shallowRef<typeof owner | null>(owner)
 
 vi.mock('@/lib/deviceApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/deviceApi')>()
@@ -31,7 +32,7 @@ async function load() {
 
 beforeEach(() => {
   answer = { uploads: [], downloads: [] }
-  client.value = owner
+  client = shallowRef<typeof owner | null>(owner)
   read.mockClear()
   vi.useFakeTimers()
   vi.stubGlobal('window', globalThis)
@@ -122,5 +123,18 @@ describe('device transfers', () => {
     const later = useDeviceTransfers({ poll: false })
     expect(later.state.value).toBe('idle')
     expect(later.all.value).toEqual([])
+  })
+
+  it('reads a node that answers only after a page asked', async () => {
+    client.value = null
+    answer = { uploads: [upload('queued')], downloads: [] }
+    const { useDeviceTransfers } = await load()
+    const transfers = useDeviceTransfers({ poll: false })
+    await transfers.load()
+    expect(transfers.state.value).toBe('offline')
+
+    client.value = owner
+    await vi.waitFor(() => expect(transfers.state.value).toBe('ready'))
+    expect(transfers.all.value).toHaveLength(1)
   })
 })
