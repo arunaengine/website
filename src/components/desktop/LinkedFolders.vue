@@ -58,6 +58,11 @@ const items = computed<SyncItem[]>(() => [
   ),
   ...status.value.documents.map((document): SyncItem => ({ kind: 'document', document })),
 ])
+// Folders and offline datasets are counted apart, as only one of them is a folder.
+const countText = computed(() => {
+  const count = (many: number, word: string) => (many ? [`${many} ${word}${many === 1 ? '' : 's'}`] : [])
+  return [...count(folders.value.length, 'folder'), ...count(status.value.documents.length, 'offline dataset')].join(', ')
+})
 // More than ten folders show a page at a time.
 const page = ref(1)
 const pageSize = ref(10)
@@ -80,7 +85,7 @@ function toggleFolder(folder: SyncedFolder): void {
   <section aria-labelledby="linked-folders-heading">
     <SectionHeading id="linked-folders-heading" title="Linked folders" :icon="FolderSync" info="Folders on this computer kept in step with a bucket.">
       <template #actions>
-        <span v-if="!surface" class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ items.length }}</b> {{ items.length === 1 ? 'folder' : 'folders' }}</span>
+        <span v-if="!surface" class="text-sm text-muted-foreground">{{ countText }}</span>
         <Button variant="outline" size="sm" @click="showBind = true">
           <FolderPlus class="h-3.5 w-3.5" /> Link a local folder
         </Button>
@@ -113,7 +118,7 @@ function toggleFolder(folder: SyncedFolder): void {
     </ul>
     <ListPager v-if="items.length > 10 && !waiting && !surface" v-model:page="page" v-model:page-size="pageSize" :total="items.length" class="border-t border-border/70" />
     <EmptyState
-      v-else
+      v-if="!waiting && !surface && !items.length"
       compact
       class="m-5"
       title="No folder is linked yet."

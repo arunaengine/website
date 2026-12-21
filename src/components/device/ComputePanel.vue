@@ -122,7 +122,7 @@ const chosenMissing = computed(() => {
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Local runs</h2>
       </div>
       <Badge v-if="compute?.enabled" variant="success">On</Badge>
-      <Badge v-else variant="secondary">Off</Badge>
+      <Badge v-else-if="compute" variant="secondary">Off</Badge>
     </header>
 
     <div class="space-y-5 px-5 py-4">
@@ -165,26 +165,26 @@ const chosenMissing = computed(() => {
             />
           </label>
           <label class="block">
-            <span class="text-xs font-medium text-foreground">Memory (GB)</span>
+            <span class="text-xs font-medium text-foreground">Memory (GiB)</span>
             <Input
               :model-value="numberInput(settings.maxRamBytes, GIB)"
               class="mt-1"
               type="number"
               min="1"
               placeholder="no limit"
-              aria-label="Maximum memory in gigabytes"
+              aria-label="Maximum memory in GiB"
               @update:model-value="patchNumber('maxRamBytes', String($event), GIB)"
             />
           </label>
           <label class="block">
-            <span class="text-xs font-medium text-foreground">Disk (GB)</span>
+            <span class="text-xs font-medium text-foreground">Disk (GiB)</span>
             <Input
               :model-value="numberInput(settings.maxDiskBytes, GIB)"
               class="mt-1"
               type="number"
               min="1"
               placeholder="no limit"
-              aria-label="Maximum disk in gigabytes"
+              aria-label="Maximum disk in GiB"
               @update:model-value="patchNumber('maxDiskBytes', String($event), GIB)"
             />
           </label>

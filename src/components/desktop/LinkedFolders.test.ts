@@ -267,8 +267,15 @@ describe('the linked folders card', () => {
     const mounted = await mount()
 
     expect(rows(mounted.root)).toHaveLength(2)
-    expect(content(mounted.root)).toContain('2 folders')
+    expect(content(mounted.root)).toContain('1 folder, 1 offline dataset')
     expect(content(mounted.root)).not.toContain('Realm unreachable')
+    mounted.app.unmount()
+  })
+
+  it('shows the empty card only without any folder', async () => {
+    folders.value = [folder()]
+    const mounted = await mount()
+    expect(content(mounted.root)).not.toContain('No folder is linked yet.')
     mounted.app.unmount()
   })
 
