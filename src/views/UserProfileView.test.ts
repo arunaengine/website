@@ -28,7 +28,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/groups/GroupMark.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
-  '@/components/assistant/AskAiButton.vue': moduleDefault(Empty),
+  '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useAruna': {
     useAruna: () => ({ currentUser: ref({ id: 'me@R' }), sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false) }),
     colorFor: () => '',

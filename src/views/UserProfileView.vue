@@ -10,7 +10,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import AskAiButton from '@/components/assistant/AskAiButton.vue'
+import { providePageContext } from '@/composables/usePageContext'
 import { useAruna, personColor, initials } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { shortUserId } from '@/lib/utils'
@@ -62,11 +62,8 @@ const sharedGroups = computed(() =>
     }))
     .filter((entry) => entry.roles.length > 0),
 )
-const askPrompt = computed(() =>
-  user.value
-    ? `Summarize the datasets and activity of "${user.value.name}" in this realm.`
-    : 'Summarize this user and their datasets in this realm.',
-)
+// What the round assistant button knows of this page.
+providePageContext(() => ({ kind: 'user profile', title: user.value?.name ?? userId.value, details: { id: userId.value } }))
 </script>
 
 <template>
@@ -96,7 +93,6 @@ const askPrompt = computed(() =>
         </span>
       </template>
       <template #actions>
-        <AskAiButton :prompt="askPrompt" :subject="`user ${userId}`" />
         <Button v-if="isSelf" size="sm" variant="outline" as-child>
           <RouterLink :to="{ name: 'settings', query: { tab: 'profile' } }"><Pencil class="h-4 w-4" /> Edit profile</RouterLink>
         </Button>
