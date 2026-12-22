@@ -13,7 +13,7 @@ import { crateTypeOf } from '@/lib/crateType'
 import { firstSentence } from '@/lib/datasetFacts'
 import type { MetadataDoc } from '@/data/types'
 
-const props = defineProps<{ doc: MetadataDoc; favourite?: boolean; busy?: boolean }>()
+const props = defineProps<{ doc: MetadataDoc; favourite?: boolean; busy?: boolean; /** The list has a column for sizes. */ size?: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-favourite', id: string): void }>()
 
 const { currentUser, myGroups } = useAruna()
@@ -35,7 +35,7 @@ const summary = computed(() => firstSentence(props.doc.description))
       </p>
       <p v-if="summary" class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>
     </div>
-    <DatasetFactGrid :doc="doc" :group="groupName" columns class="max-lg:col-start-2 max-lg:row-start-2" />
+    <DatasetFactGrid :doc="doc" :group="groupName" columns :size="size" class="max-lg:col-start-2 max-lg:row-start-2" />
     <div class="relative z-10 -my-1.5 flex h-8 items-center max-lg:col-start-3 max-lg:row-start-1 lg:self-center">
       <FavouriteStar v-if="currentUser" :favourite="Boolean(favourite)" :busy="busy" @toggle="emit('toggle-favourite', doc.ulid)" />
     </div>

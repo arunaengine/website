@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Browse path: one page at a time, navigated by page number. The realm is never
 // enumerated; favourites browse the user's own id list.
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -10,11 +11,11 @@ import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import DatasetCard from '@/components/datasets/DatasetCard.vue'
 import DatasetRow from '@/components/datasets/DatasetRow.vue'
-import DatasetTable from '@/components/datasets/DatasetTable.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
 import type { ViewMode } from '@/composables/useViewMode'
+import { sizeOf } from '@/lib/datasetFacts'
 import { Plus } from '@lucide/vue'
 
 // One list of every dataset, run records and profiles included; the type filter narrows it.
@@ -41,7 +42,8 @@ const { goToPage, retryBrowse, clearFilters, isFavourite, toggleFav } = props.st
 const router = useRouter()
 const { realm, currentUser, error, bootstrapped, refresh } = useAruna()
 const { writable } = useWorkflowGroups()
-
+// Sizes get a column once one dataset on the page states its own.
+const sized = computed(() => hits.value.some((doc) => sizeOf(doc)))
 </script>
 
 <template>
@@ -83,22 +85,15 @@ const { writable } = useWorkflowGroups()
       :class="browseStale ? 'opacity-40' : ''"
       :aria-busy="browseBusy"
     >
-      <DatasetTable
-        v-if="view === 'table'"
-        :docs="hits"
-        :can-favourite="Boolean(currentUser)"
-        :is-favourite="isFavourite"
-        :busy="favBusy"
-        @toggle-favourite="toggleFav"
-      />
-      <ul v-else-if="view === 'list'" class="surface grid divide-y divide-border-subtle overflow-hidden lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,10rem)_minmax(0,8rem)_minmax(0,9rem)_auto_auto]">
+      <ul v-if="view === 'list'" class="surface grid divide-y divide-border-subtle overflow-hidden" :class="sized ? 'lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,10rem)_minmax(0,8rem)_minmax(0,9rem)_auto_auto_auto]' : 'lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,10rem)_minmax(0,8rem)_minmax(0,9rem)_auto_auto]'">
         <li class="type-label col-span-full hidden h-9 grid-cols-subgrid items-center gap-x-4 px-5 lg:grid" aria-hidden="true">
-          <span class="col-span-2">Name</span><span>Group</span><span>License</span><span>By</span><span>Updated</span>
+          <span class="col-span-2">Name</span><span>Group</span><span>License</span><span>By</span><span v-if="sized" class="text-right">Size</span><span>Updated</span>
         </li>
         <DatasetRow
           v-for="doc in hits"
           :key="doc.ulid"
           :doc="doc"
+          :size="sized"
           :favourite="isFavourite(doc.ulid)"
           :busy="favBusy.has(doc.ulid)"
           @toggle-favourite="toggleFav"

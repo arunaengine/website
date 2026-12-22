@@ -23,7 +23,7 @@ import { useViewMode } from '@/composables/useViewMode'
 import { useSparqlWorkbench } from '@/composables/useSparqlWorkbench'
 import { useJobs } from '@/composables/useJobs'
 import { truncateMiddle } from '@/lib/utils'
-import { Check, Ellipsis, Import, LayoutGrid, List, Plus, SearchCode, Sparkles, Table2, UserRoundCog } from '@lucide/vue'
+import { Check, Ellipsis, Import, LayoutGrid, List, Plus, SearchCode, Sparkles, UserRoundCog } from '@lucide/vue'
 
 const { currentUser } = useAruna()
 const { jobsEnabled } = useJobs()
@@ -50,9 +50,10 @@ const {
   hits,
 } = state
 const view = useViewMode('datasets', 'list')
+// The list holds what the table showed, so a kept choice of the table opens the list.
+if (view.value === 'table') view.value = 'list'
 const VIEWS = [
   { value: 'cards', label: 'Cards', icon: LayoutGrid },
-  { value: 'table', label: 'Table', icon: Table2, class: 'max-sm:hidden' },
   { value: 'list', label: 'List', icon: List },
 ]
 const sparqlState = useSparqlWorkbench(documentScope)

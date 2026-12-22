@@ -60,17 +60,21 @@ export function makersOf(doc: MetadataDoc) {
   return bylineOf(doc.roCrate, crateTypeOf(doc).endsWith('-run') ? mainAction(doc.roCrate) : undefined)
 }
 
+/** The size a dataset states for itself; empty when it states none. */
+export function sizeOf(doc: MetadataDoc): string {
+  const stated = text(rootOf(doc.roCrate)?.contentSize).trim()
+  return stated && Number.isFinite(Number(stated)) ? formatBinary(Number(stated)) : ''
+}
+
 /** The same facts for every dataset type: license, makers, size and last change; unknown is empty. */
 export function datasetFacts(doc: MetadataDoc, names: Names): ListFact[] {
-  const sizeText = text(rootOf(doc.roCrate)?.contentSize).trim()
-  const size = Number(sizeText)
   // A run names the person who started it, never its group; an unresolved user stays empty.
   const people = makersOf(doc).map((person) => (person.userId ? names.person(person.userId) : person.name)).filter(Boolean)
   const group = crateTypeOf(doc).endsWith('-run') || !doc.realmId ? '' : publisherOf(doc.roCrate) || names.group(doc.realmId)
   return [
     { label: 'License', value: licenseOf(doc), title: doc.license },
     { label: 'By', value: people.join(', ') || group },
-    { label: 'Size', value: sizeText && Number.isFinite(size) ? formatBinary(size) : '' },
+    { label: 'Size', value: sizeOf(doc) },
     { label: 'Updated', value: doc.updatedAt ? formatDate(doc.updatedAt) : '', title: doc.updatedAt },
   ]
 }

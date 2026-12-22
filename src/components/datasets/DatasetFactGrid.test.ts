@@ -32,6 +32,17 @@ describe('dataset fact grid', () => {
 
     const other = await mountApp(DatasetFactGrid, { props: { doc: doc({}), columns: true, group: '' } })
     expect(content(other.root)).toContain('Group:Unknown')
+    expect(content(other.root)).not.toContain('Size')
     other.app.unmount()
+  })
+
+  it('fills the size column of a list and says where a dataset states no size', async () => {
+    const sized = await mountApp(DatasetFactGrid, { props: { doc: doc({ '@graph': [{ '@id': './', contentSize: '2048' }] }), columns: true, size: true } })
+    expect(content(sized.root)).toContain('Size:2\u00a0KiB')
+    sized.app.unmount()
+
+    const unknown = await mountApp(DatasetFactGrid, { props: { doc: doc({}), columns: true, size: true } })
+    expect(content(unknown.root)).toContain('Size:Not given')
+    unknown.app.unmount()
   })
 })
