@@ -79,10 +79,10 @@ export function formatClock(at: string | number | Date, utc = false): string {
   return `${String(date.hour).padStart(2, '0')}:${String(date.minute).padStart(2, '0')}`
 }
 
-// "29 Oct 2026, 13:38"; empty for an unreadable value.
+// "29 Oct 2026, 13:38" with no-break spaces, so the date stays whole; empty for an unreadable value.
 export function formatDateTime(at: string | number | Date, utc = false): string {
   const date = formatDate(at, utc)
-  return date && `${date}, ${formatClock(at, utc)}`
+  return date && `${date}, ${formatClock(at, utc)}`.replaceAll(' ', '\u00a0')
 }
 
 // Compact elapsed-time label ("42s", "3m 10s", "2h 05m", "28\u00a0d 0\u00a0h") for run durations.

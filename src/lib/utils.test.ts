@@ -3,14 +3,14 @@ import { formatBytes, formatDate, formatDateTime, formatDuration, formatResource
 
 describe('formatDateTime', () => {
   it('reads day, short month, year and a 24 hour clock without seconds', () => {
-    expect(formatDateTime(new Date(2026, 9, 29, 13, 38, 19))).toBe('29 Oct 2026, 13:38')
-    expect(formatDateTime(new Date(2026, 8, 3, 7, 5))).toBe('3 Sep 2026, 07:05')
+    expect(formatDateTime(new Date(2026, 9, 29, 13, 38, 19))).toBe('29\u00a0Oct\u00a02026,\u00a013:38')
+    expect(formatDateTime(new Date(2026, 8, 3, 7, 5))).toBe('3\u00a0Sep\u00a02026,\u00a007:05')
   })
 
   it('keeps a UTC date on its calendar day and leaves an unreadable value empty', () => {
     expect(formatDate('2026-10-29', true)).toBe('29 Oct 2026')
     expect(formatDate('2026-04-05', true)).toBe('5 Apr 2026')
-    expect(formatDateTime('2026-04-05T00:30:00Z', true)).toBe('5 Apr 2026, 00:30')
+    expect(formatDateTime('2026-04-05T00:30:00Z', true)).toBe('5\u00a0Apr\u00a02026,\u00a000:30')
     expect(formatDateTime('not a date')).toBe('')
   })
 })
