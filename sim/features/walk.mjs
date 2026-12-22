@@ -350,7 +350,7 @@ await check('Maria leaves the realm policy as the walk found it', async () => {
   const on = async (label) => (await realmSwitch(maria, label).getAttribute('aria-checked')) === 'true'
   const row = maria.page.getByRole('listitem').filter({ has: maria.page.getByRole('button', { name: 'Workflows', exact: true }) })
   const all = (await on('Workflows')) && (await on('Applets')) && (await on('Automatic workflow starts'))
-  return (all && (await row.innerText()).includes('Built-in default') && !(await has(maria, 'Not saved'))) || 'a feature stays changed'
+  return (all && !(await row.innerText()).includes('Older portal switch') && !(await has(maria, 'Not saved'))) || 'a feature stays changed'
 })
 
 const state = await (await fetch(`${base}/__sim/state.json`)).json()

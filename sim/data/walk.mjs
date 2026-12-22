@@ -174,7 +174,8 @@ async function importCrate(session, bucket, groupName) {
   const dialog = page.getByRole('dialog')
   await dialog.getByText('RO-Crate archive', { exact: true }).click()
   await dialog.locator('input[type=file]').setInputFiles({ name: 'walk-export.zip', mimeType: 'application/zip', buffer: session.archive })
-  await dialog.locator('button:visible', { hasText: 'Choose a group' }).click()
+  // It starts with the group of the top bar.
+  await dialog.getByRole('combobox').first().click()
   await page.getByRole('option', { name: groupName }).click()
   await choose(dialog, page, 'Target bucket', bucket.name)
   await dialog.locator('input[placeholder="optional/folder"]:visible').fill('imported/')

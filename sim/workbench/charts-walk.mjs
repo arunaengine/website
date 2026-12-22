@@ -369,11 +369,17 @@ try {
   await tom.page.getByRole('combobox', { name: 'Source' }).click()
   const sources = await tom.page.getByRole('option').allInnerTexts()
   await tom.page.keyboard.press('Escape')
+  // The buckets stand in a list of their own, which holds those of the person's group only.
+  await choose(tom.page, 'Source', 'Files in bucket')
+  await calm(tom)
+  await tom.page.getByRole('combobox', { name: 'Bucket' }).click()
+  sources.push(...(await tom.page.getByRole('option').allInnerTexts()))
+  await tom.page.keyboard.press('Escape')
   await choose(tom.page, 'Kind of chart', 'Points')
   await expression(tom.page, `select log2FoldChange, -log10(padj)\nfrom '${resultsBucket}/runs/deseq2/results.tsv'`)
   await calm(tom)
   const refused = (await tom.page.locator('[data-preview]').innerText()).replace(/\s+/g, ' ')
-  step('as Tom Becker in Soil microbiome nothing of Plant genomics is offered or read', tomHead.includes('Soil microbiome') && !sources.some((entry) => /plant/i.test(entry)) && sources.some((entry) => entry.includes('Soil microbiome')) && refused.includes(`There is no bucket ${resultsBucket} in this group.`) && !tomRows.includes(failedName), `${sources.length} sources, ${tomRows.length} rows; ${refused.slice(0, 100)}`)
+  step('as Tom Becker in Soil microbiome nothing of Plant genomics is offered or read', tomHead.includes('Soil microbiome') && !sources.some((entry) => /plant/i.test(entry)) && sources.some((entry) => entry.includes('soil-microbiome')) && refused.includes(`There is no bucket ${resultsBucket} in this group.`) && !tomRows.includes(failedName), `${sources.length} sources, ${tomRows.length} rows; ${refused.slice(0, 100)}`)
   step('no page error as Tom', tom.problems.length === 0, tom.problems.slice(0, 3).join(' | '))
 } finally {
   await browser.close()
