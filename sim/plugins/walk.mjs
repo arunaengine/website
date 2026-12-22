@@ -106,8 +106,10 @@ async function registry(session) {
     await idle()
     step(`publishing the same file ${round === 1 ? 'once' : 'again'} answers as done`, await notice(page, expected).isVisible())
   }
-  const latest = await page.locator('tr[data-plugin="orcid-sync"] td').nth(2).innerText()
-  step('the registry lists the new version as the latest', latest.trim() === '1.2.0', latest)
+  const table = page.locator('table').filter({ has: page.locator('tr[data-plugin="orcid-sync"]') })
+  const column = (await table.locator('thead th').allTextContents()).findIndex((head) => head.trim() === 'Latest version')
+  const latest = await table.locator('tr[data-plugin="orcid-sync"] td').nth(column).innerText()
+  step('the registry lists the new version as the latest', column >= 0 && latest.trim() === '1.2.0', latest)
   await page.getByRole('button', { name: 'Publish version' }).first().click()
   await dialog(page).locator('[data-plugin-file]').setInputFiles({ name: 'notes.wasm', mimeType: 'application/wasm', buffer: Buffer.from('not a plugin') })
   await dialog(page).getByRole('button', { name: /^Publish$/ }).click()
