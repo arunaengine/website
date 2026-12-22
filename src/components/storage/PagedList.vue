@@ -44,9 +44,9 @@ watch(() => props.busy, (busy) => busy || (going.value = null))
       <Input
         v-if="filterable"
         v-model="draft"
-        class="h-8 max-w-56 text-xs"
-        placeholder="Filter by name…"
-        aria-label="Filter by name"
+        class="h-8 w-full sm:w-72"
+        placeholder="Find a file"
+        aria-label="Find a file"
         @change="(going = null), emit('filter', draft.trim())"
       />
       <span v-else />

@@ -370,7 +370,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
     <div v-else class="w-full page-x grid gap-6 py-6" :class="visibleProfiles.length === 1 ? '' : 'lg:grid-cols-[360px_1fr]'">
       <aside v-if="visibleProfiles.length !== 1" aria-labelledby="profiles-list-heading">
         <SectionHeading id="profiles-list-heading" title="All profiles" :icon="ListChecks" :count="String(visibleProfiles.length)" info="Profiles are RO-Crate datasets stored under profiles/." />
-        <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8 text-xs" placeholder="Find a profile" aria-label="Find a profile" />
+        <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8" placeholder="Find a profile" aria-label="Find a profile" />
         <div class="surface overflow-hidden">
         <ul v-if="visibleProfiles.length" class="divide-y divide-border-subtle">
           <li v-for="profile in profileList.items.value" :key="profile.documentId ?? profile.id">

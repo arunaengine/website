@@ -541,7 +541,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           aria-autocomplete="list"
           :aria-controls="`${listId}-group ${listId}-other`"
           :aria-expanded="openers.length > 0"
-          class="h-8 min-w-0 text-xs"
+          class="h-8 min-w-0"
           :class="wide ? 'w-72 flex-none' : 'flex-1'"
           @keydown="onKeydown"
         />

@@ -189,9 +189,9 @@ defineExpose({ reload: load })
         </nav>
         <Input
           v-model="filter"
-          class="h-7 w-36 shrink-0 text-xs"
-          placeholder="Filter entries"
-          aria-label="Filter entries"
+          class="h-8 w-44 shrink-0"
+          placeholder="Find a file"
+          aria-label="Find a file"
         />
         <RefreshButton :busy="spinning" size="xs" label="Reload" class="shrink-0" @click="onReload" />
       </div>

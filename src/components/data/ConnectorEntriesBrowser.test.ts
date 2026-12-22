@@ -75,7 +75,7 @@ async function render(entries: ConnectorEntry[]) {
 }
 
 function filterInput(root: HostNode): HostNode {
-  return element(root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Filter entries')
+  return element(root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Find a file')
 }
 
 describe('connector entries browser', () => {

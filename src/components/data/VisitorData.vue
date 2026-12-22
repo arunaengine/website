@@ -99,7 +99,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
       <SectionHeading title="Public buckets" :icon="Package" :count="bucketsLoading ? undefined : `${formatCount(shown.length)}${failedNodes ? '+' : ''}`" />
       <div class="surface">
         <div class="px-3.5 pb-1 pt-3">
-          <Input v-model="filter" placeholder="Find a bucket" aria-label="Find a bucket" class="h-8 text-xs" />
+          <Input v-model="filter" placeholder="Find a bucket" aria-label="Find a bucket" class="h-8" />
         </div>
         <Spinner v-if="bucketsLoading && !buckets.length" show-label label="Loading buckets…" class="px-3 py-4" />
         <p v-else-if="bucketsError" class="px-3.5 py-3 text-xs text-destructive">{{ bucketsError }}</p>

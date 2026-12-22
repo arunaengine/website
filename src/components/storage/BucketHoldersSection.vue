@@ -171,7 +171,7 @@ function confirmRemoval() {
       <div v-if="canManage" class="space-y-1.5">
         <label class="text-xs font-medium text-foreground" for="holder-search">Grant a key holder</label>
         <div class="relative flex gap-2">
-          <Input id="holder-search" v-model="query" placeholder="Find user (2+ characters)" :disabled="granting" />
+          <Input id="holder-search" v-model="query" placeholder="Find a user" :disabled="granting" />
           <Button
             size="sm"
             :disabled="!chosen || busy !== null || frozen"

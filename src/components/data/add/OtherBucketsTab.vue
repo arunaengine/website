@@ -51,7 +51,7 @@ async function createOtherRelationships() {
         v-model="sourceSearch"
         mode="picker"
         :exclude-local-bucket="bucket"
-        placeholder="Find bucket across nodes"
+        placeholder="Find a bucket"
         @select="pickSearchHit"
       />
     </div>
