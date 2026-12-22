@@ -10,7 +10,7 @@ import { getNodeJobs, type NodeJob, type NodeJobsResponse } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { errorMessage, formatBytes, relativeTime } from '@/lib/utils'
 import { jobLabel } from './node-display'
-import { Activity, ChevronDown, ChevronUp, Download } from '@lucide/vue'
+import { Activity, ChevronDown, ChevronUp } from '@lucide/vue'
 
 const props = defineProps<{ nodeId: string; label: string }>()
 
@@ -95,7 +95,7 @@ function others(count: number): string {
       type="button"
       class="inline-flex items-center gap-1 self-start rounded-md text-xs text-sky-700 underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-aruna-aqua"
     >
-      <Download class="h-3 w-3" /> {{ label }}
+      {{ label }}
       <ChevronUp v-if="open" class="h-3 w-3" />
       <ChevronDown v-else class="h-3 w-3" />
     </button>

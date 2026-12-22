@@ -24,8 +24,8 @@ describe('promotion stage', () => {
 
   it('names the type and the doubt on a card', () => {
     expect(nodeType(compute, null)).toBe('Compute node')
-    expect(cardLead(storage, null)).toBeNull()
-    expect(cardLead(storage, 'lost')).toBe('Promotion answer lost')
+    expect(cardLead(storage, null)).toBe('Storage node')
+    expect(cardLead(storage, 'lost')).toBe('Storage node, promotion answer lost')
     expect(cardLead(compute, 'unanswered')).toBe('Compute node, promotion answer unknown')
     expect(cardLead({ kind: 'management', info: null }, 'waiting')).toBe('Promoted, not ready to restart')
   })

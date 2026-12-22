@@ -456,6 +456,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
   query: { group: hit.group_id, ...(isLocalNode(hit.node_id) ? {} : { node: hit.node_id }) },
 })
 const datasetTitle = (doc: MetadataDocumentListItem) => toMetadataDoc(doc).title || doc.document_path
+const datasetTitles = computed(() => Object.fromEntries((docs.value ?? []).map((doc) => [doc.document_id, datasetTitle(doc)])))
 /** Run records and profiles are listed with the datasets but counted apart, so they say what they are. */
 const kindWord = (doc: MetadataDocumentListItem) => {
   const type = crateTypeOf(toMetadataDoc(doc))
@@ -819,7 +820,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="canAdminGroup" value="audit" class="mt-0">
-          <GroupAuditTrail v-if="tab === 'audit'" :group-id="group.group_id" />
+          <GroupAuditTrail v-if="tab === 'audit'" :group-id="group.group_id" :titles="datasetTitles" />
         </TabsContent>
 
         <TabsContent v-if="isMember" value="approvals" class="mt-0">

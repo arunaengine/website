@@ -16,7 +16,11 @@ import type { AuditRecord } from '@/lib/api'
 import { errorMessage, formatDateTime, truncateMiddle } from '@/lib/utils'
 import { ChevronDown, Filter, ScrollText, X } from '@lucide/vue'
 
-const props = defineProps<{ groupId: string }>()
+const props = defineProps<{
+  groupId: string
+  /** Titles of datasets the page already knows, by id; another dataset shows its id. */
+  titles?: Record<string, string>
+}>()
 
 const PAGE_SIZE = 50
 const OPERATIONS: Record<string, string> = {
@@ -132,7 +136,7 @@ function userName(userId: string): string {
       {{ missingNodes === 1 ? '1 node' : `${missingNodes} nodes` }} did not answer, so records may be missing. Reload to ask again.
     </Notice>
     <Notice v-if="dataset" tone="info" class="mb-3">
-      Showing one dataset: <RouterLink :to="{ name: 'dataset', params: { id: dataset } }" class="font-mono hover:underline">{{ truncateMiddle(dataset) }}</RouterLink>
+      Showing one dataset: <RouterLink :to="{ name: 'dataset', params: { id: dataset } }" class="hover:underline" :class="titles?.[dataset] ? '' : 'font-mono'">{{ titles?.[dataset] ?? truncateMiddle(dataset) }}</RouterLink>
     </Notice>
 
     <ListShell
@@ -151,7 +155,7 @@ function userName(userId: string): string {
             </p>
             <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
               <span class="tabular-nums">{{ formatDateTime(record.occurred_at_ms) }}</span>
-              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="font-mono hover:underline">{{ truncateMiddle(record.document_id) }}</RouterLink>
+              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="hover:underline" :class="titles?.[record.document_id] ? 'text-foreground' : 'font-mono'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
               <NodeLabel :node-id="record.node_id" size="sm" />
             </p>
             <p v-if="record.details" class="truncate font-mono text-[11px] text-muted-foreground" :title="record.details">{{ record.details }}</p>

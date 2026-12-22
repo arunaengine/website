@@ -24,7 +24,7 @@ const items = computed<Detail[]>(() => {
     { label: 'Running jobs on this node', value: formatNumber(stats.running_jobs) },
     { label: 'Jobs finished in 24 hours', value: stats.recent_jobs === undefined ? 'Unknown' : formatNumber(stats.recent_jobs) },
   ]
-  if (stats.active_tokens !== undefined) {
+  if (stats.active_tokens) {
     list.push({ label: 'Active tokens on this node', value: formatNumber(stats.active_tokens) })
   }
   return list

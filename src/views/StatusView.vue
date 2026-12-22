@@ -331,7 +331,7 @@ function closeNode() {
         </span>
       </Notice>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="deviceNodes.length ? 'xl:grid-cols-4' : 'lg:grid-cols-3'">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="deviceNodes.length ? 'xl:grid-cols-4' : 'max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3'">
         <OverviewCell label="Nodes" :icon="Server" tone="ok">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>

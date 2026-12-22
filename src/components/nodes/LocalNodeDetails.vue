@@ -7,7 +7,7 @@ import InfoHint from '@/components/ui/InfoHint.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import { readableWarning, statusProblem, warningPeer } from './node-display'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { CircleCheck, Database, ExternalLink, HardDrive, Network, Tag, TriangleAlert, Users } from '@lucide/vue'
+import { ExternalLink, TriangleAlert } from '@lucide/vue'
 import { PORTAL_VERSION } from '@/lib/portalVersion'
 import { backendQuota } from '@/lib/storage'
 import { formatBytes } from '@/lib/utils'
@@ -79,10 +79,10 @@ const interfaces = computed(() => [
 ])
 
 
-const SERVICE = { network: { label: 'Network', icon: Network }, blob: { label: 'Blob storage', icon: HardDrive }, database: { label: 'Database', icon: Database } }
+const SERVICE = { network: 'Network', blob: 'Blob storage', database: 'Database' }
 const services = computed(() =>
   (['network', 'blob', 'database'] as const)
-    .map((name) => ({ name, ...SERVICE[name], status: props.info.services[name]?.status }))
+    .map((name) => ({ name, label: SERVICE[name], status: props.info.services[name]?.status }))
     .filter((service) => service.status),
 )
 
@@ -101,7 +101,7 @@ const { displayName, nodeById } = useRealmNodes()
 const warnings = computed(() =>
   props.info.warnings.filter((text) => nodeById(warningPeer(text))?.kind !== 'user').map((text) => readableWarning(text, displayName)),
 )
-const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5 [&_svg]:size-3.5'
+const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5'
 </script>
 
 <template>
@@ -117,12 +117,12 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
         <li
           v-for="iface in interfaces"
           :key="iface.label"
-          class="flex items-center gap-2 rounded-md border border-border/70 bg-background/60 px-2.5 py-1.5"
+          class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border/70 bg-background/60 px-2.5 py-1.5"
         >
           <span class="min-w-16 shrink-0 whitespace-nowrap text-xs font-medium text-foreground">{{ iface.label }}</span>
           <!-- One state word per interface, as for the services; a problem reads in red. -->
           <span :class="['shrink-0 text-xs', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']">{{ (iface.status || 'unknown').replace(/_/g, ' ') }}</span>
-          <span class="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted-foreground" :title="iface.url">
+          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full sm:text-right" :title="iface.url">
             {{ iface.url || '-' }}
           </span>
           <CopyButton v-if="iface.url" :value="iface.url" :label="'oai' in iface ? 'Copy OAI-PMH base URL' : `Copy the ${iface.label} address`" />
@@ -137,7 +137,7 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Services</h2>
       <p :class="['mt-1.5', META]">
         <span v-for="service in services" :key="service.name">
-          <component :is="service.icon" aria-hidden="true" />{{ service.label }}
+          {{ service.label }}
           <!-- One state word per service; a problem reads in red. -->
           <span :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'">{{ service.status!.replace(/_/g, ' ') }}</span>
         </span>
@@ -154,10 +154,10 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
         >
           <div :class="META">
             <span class="font-medium text-foreground">{{ backend.name }}</span>
-            <span><HardDrive aria-hidden="true" />{{ backend.backend === 's3' ? 'S3' : backend.backend.charAt(0).toUpperCase() + backend.backend.slice(1) }}</span>
-            <span v-if="backend.default"><CircleCheck aria-hidden="true" />Default</span>
-            <span v-if="backend.class"><Tag aria-hidden="true" />Class {{ backend.class }}</span>
-            <span v-if="backend.allow_tenants" title="Groups can send their uploads to this storage class"><Users aria-hidden="true" />Available to groups</span>
+            <span>{{ backend.backend === 's3' ? 'S3' : backend.backend.charAt(0).toUpperCase() + backend.backend.slice(1) }}</span>
+            <span v-if="backend.default">Default</span>
+            <span v-if="backend.class">Class {{ backend.class }}</span>
+            <span v-if="backend.allow_tenants" title="Groups can send their uploads to this storage class">Available to groups</span>
             <span class="flex-1" />
             <!-- A working backend says nothing; a backend with a problem says it in one word. -->
             <span

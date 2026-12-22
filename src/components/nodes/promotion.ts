@@ -80,11 +80,11 @@ export function nodeType(node: Pick<RealmNodeInfo, 'kind' | 'info'>, stage: Stag
   return serverRole(node) === 'compute' ? 'Compute node' : 'Storage node'
 }
 
-/** The start of a node card's facts: a type other than storage, then a promotion answer in doubt. */
+/** The start of a node card's facts: its type, then a promotion answer in doubt. */
 export function cardLead(node: Pick<RealmNodeInfo, 'kind' | 'info'>, stage: Stage | null): string | null {
   const type = nodeType(node, stage)
   const doubt = stage === 'lost' ? 'promotion answer lost' : stage === 'unanswered' ? 'promotion answer unknown' : null
-  const lead = [type === 'Storage node' ? null : type, doubt].filter(Boolean).join(', ')
+  const lead = [type, doubt].filter(Boolean).join(', ')
   return lead ? lead.charAt(0).toUpperCase() + lead.slice(1) : null
 }
 

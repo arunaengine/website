@@ -102,14 +102,14 @@ export function syncStatus(
   }
   if (run.state === 'succeeded' && run.failed > 0) {
     const failed = `${formatNumber(run.failed)} failed`
-    return { text: `! ${failed}`, tone: 'warn', title: `Last sync ${when}, ${found}, ${failed}. Click to see them. ${rule}` }
+    return { text: failed, tone: 'warn', title: `Last sync ${when}, ${found}, ${failed}. Click to see them. ${rule}` }
   }
   if (run.state === 'succeeded') {
-    return { text: `✓ ${when}`, tone: 'ok', title: `Last sync ${when}, ${found}. ${rule}` }
+    return { text: when, tone: 'ok', title: `Last sync ${when}, ${found}. ${rule}` }
   }
   const error = bucketError(run)
   const reason = error ? ` ${error}` : ''
-  return { text: `✕ ${when}`, tone: 'error', title: `Last sync ${when} did not finish.${reason} ${rule}` }
+  return { text: `Failed ${when}`, tone: 'error', title: `Last sync ${when} did not finish.${reason} ${rule}` }
 }
 
 /** The files a sync did not add, with their reasons: the node's list, then the run's others. */

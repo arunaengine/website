@@ -60,13 +60,13 @@ describe('sync status', () => {
 
   it('shows a short mark with the details on hover', () => {
     expect(syncStatus(run('succeeded'), '')).toEqual({
-      text: '✓ 3d ago',
+      text: '3d ago',
       tone: 'ok',
       title: 'Last sync 3d ago, found 6 new files. Sync runs only when started.',
     })
     expect(syncStatus(run('failed', { error: 'denied' }), '0 * * * *').title).toContain('denied')
     expect(syncStatus(null, '').text).toBe('Not synced')
-    expect(syncStatus(run('succeeded', { failed: 3 }), '')).toMatchObject({ text: '! 3 failed', tone: 'warn' })
+    expect(syncStatus(run('succeeded', { failed: 3 }), '')).toMatchObject({ text: '3 failed', tone: 'warn' })
   })
 })
 

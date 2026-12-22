@@ -14,7 +14,7 @@ import NewBucketsDialog from '@/components/groups/NewBucketsDialog.vue'
 import StorageBackendDialog from '@/components/groups/StorageBackendDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Play, HardDrive, Plus } from '@lucide/vue'
+import { HardDrive, Plus, RefreshCw } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import {
@@ -28,7 +28,7 @@ import {
   type GroupRoutingResponse,
   type StorageBucket,
 } from '@/lib/api'
-import { failedFiles, shownPattern, syncStatus } from '@/lib/bucketNaming'
+import { failedFiles, namingChoice, shownPattern, syncStatus } from '@/lib/bucketNaming'
 import { storeName } from '@/lib/linkedFolders'
 import { backendSchema } from '@/lib/storage'
 import { defaultBucket, runActive, splitPath, splitsBuckets } from '@/lib/storageRules'
@@ -449,7 +449,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
               </span>
               <span class="text-muted-foreground">⇆</span>
               <span class="truncate font-mono" :title="place(row.link)">{{ place(row.link) }}</span>
-              <span class="truncate font-mono max-sm:hidden">{{ shownPattern(row.link.write_pattern) }}</span>
+              <span class="truncate max-sm:hidden" :class="namingChoice(row.link.write_pattern) === 'plain' ? '' : 'font-mono'">{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
               <component
                 :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
                 class="truncate text-left"
@@ -472,7 +472,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
                   @click="sync(row.link)"
                 >
                   <Spinner v-if="syncing === row.link.import_id" label="Starting the sync" class="text-current" />
-                  <Play v-else class="size-3.5" />
+                  <RefreshCw v-else class="size-3.5" />
                 </IconButton>
                 <Button variant="ghost" size="sm" :class="EDIT" title="Settings and organize" @click="openEdit(row.link)">Edit</Button>
               </span>

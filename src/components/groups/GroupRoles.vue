@@ -120,6 +120,9 @@ function cellLevel(role: ApiRole, paths: string[]): string | null {
   return null
 }
 
+/** The level of a role that reaches the whole group; it holds for every narrower scope too. */
+const overall = (role: ApiRole) => role.permissions[`${pathPrefix.value}**`]?.toLowerCase() ?? null
+
 function levelVariant(level: string) {
   switch (level) {
     case 'write':
@@ -170,12 +173,11 @@ async function removeRole(role: ApiRole) {
           <tr v-for="role in shownRoles" :key="role.role_id" >
             <td class="px-5 py-2.5 font-medium text-foreground">
               {{ role.name }}
-              <Badge v-if="role.public" size="sm" variant="success" class="ml-1" title="Applies to everyone, including anonymous requests">
-                <Globe class="mr-0.5 h-3 w-3" aria-hidden="true" /> public
-              </Badge>
+              <span v-if="role.public" class="ml-1.5 text-xs font-normal text-muted-foreground" title="Applies to everyone, including anonymous requests">Public</span>
             </td>
             <td v-for="scope in scopes" :key="scope.label" :data-label="scope.label.charAt(0).toUpperCase() + scope.label.slice(1)" class="px-3 py-2.5 max-sm:px-5">
               <span v-if="cellLevel(role, scope.paths)" class="text-foreground">{{ cellLevel(role, scope.paths) }}</span>
+              <span v-else-if="overall(role)" class="text-muted-foreground" title="Through its access to everything">{{ overall(role) }}</span>
               <span v-else class="text-muted-foreground">-</span>
             </td>
             <td v-if="anyCustom" data-label="Custom" class="px-3 py-2.5 max-sm:px-5">

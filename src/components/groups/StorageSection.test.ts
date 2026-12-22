@@ -167,9 +167,9 @@ describe('StorageSection', () => {
     expect(content(rows[0])).toContain('genes')
     expect(content(rows[0])).toContain('aruna-spire-genes')
     expect(content(rows[0])).toContain('{id}_{name}')
-    expect(content(rows[0])).toContain('✓ 3d ago')
+    expect(content(rows[0])).toContain('3d ago')
     expect(content(rows[1])).toContain('lab-raw/runs')
-    expect(content(rows[1])).toContain('{name}')
+    expect(content(rows[1])).toContain('As uploaded')
     expect(content(rows[1])).toContain('Syncing…')
   })
 
@@ -201,7 +201,7 @@ describe('StorageSection', () => {
     listBackendImports.mockResolvedValue([{ ...LINKS[0], last_run: failed }])
     getLinkStatus.mockResolvedValue({ conflicts: [] })
     const { root } = await mount()
-    const status = element(root, (node) => node.tag === 'button' && content(node).trim() === '! 2 failed')
+    const status = element(root, (node) => node.tag === 'button' && content(node).trim() === '2 failed')
     await click(status)
     await flush()
     expect(getLinkStatus).toHaveBeenCalledWith('g1', 'i1', expect.anything())
@@ -214,7 +214,7 @@ describe('StorageSection', () => {
     const answers: ((value: unknown) => void)[] = []
     getLinkStatus.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
     const { root } = await mount()
-    const status = () => element(root, (node) => node.tag === 'button' && content(node).trim() === '! 1 failed')
+    const status = () => element(root, (node) => node.tag === 'button' && content(node).trim() === '1 failed')
     const open = () => void (status().props.onClick as () => void)()
     open()
     open()
@@ -242,7 +242,7 @@ describe('StorageSection', () => {
     const storage = byTestId(root, 'storage-s1')[0]
     const rows = byTestId(storage, 'bucket-row')
     expect(rows.map((row) => content(row).split('⇆')[0].split('→')[0].trim())).toEqual(['genes', 'samples', 'raw'])
-    expect(content(rows[0])).toContain('✓ 3d ago')
+    expect(content(rows[0])).toContain('3d ago')
     expect(content(rows[1])).toContain('aruna-spire-default (shared)')
     expect(content(rows[1])).toContain('chosen by Aruna')
     const aruna = byTestId(root, 'aruna-storage')[0]
