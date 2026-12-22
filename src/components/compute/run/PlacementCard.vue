@@ -114,14 +114,14 @@ function isCustom(rowId: number): boolean {
 </script>
 
 <template>
-  <RunSection id="section-placement" :icon="Server" title="Where it runs" :complete="complete" :untouched="!local && !pinnedNode.trim() && !constraintRows.length" :check-label="checkLabel">
+  <RunSection id="section-placement" :icon="Server" title="Placement" :complete="complete" :untouched="!local && !pinnedNode.trim() && !constraintRows.length" :check-label="checkLabel">
     <template #state>
       <template v-if="!complete">No node matches</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" :aria-expanded="editing" :aria-label="editing ? 'Done editing placement' : 'Edit placement'" @click="toggle">
         <template v-if="editing"><Check class="size-3.5" /> Done</template>
-        <template v-else><Pencil class="size-3.5" /> Edit placement</template>
+        <template v-else><Pencil class="size-3.5" /> Edit</template>
       </Button>
     </template>
 

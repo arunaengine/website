@@ -49,7 +49,6 @@ const {
   createBucket,
   creatingBucket,
   createBucketError,
-  stagedFileUrl,
   editorTab,
   dependencies,
   scriptPaths,
@@ -95,7 +94,7 @@ const checkLabel = computed(() => {
       <template v-else-if="unassigned">
         {{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} in the script not assigned.
       </template>
-      <template v-else>{{ language.file }}, saved to bucket on Run</template>
+      <template v-else-if="!reuseSelectedScript">Saved on run</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" @click="loadScriptOpen = true">
@@ -204,7 +203,6 @@ const checkLabel = computed(() => {
     <p v-if="reuseSelectedScript && !needsStagingLocation" class="mb-2 truncate font-mono text-xs text-muted-foreground" :title="scriptUrl">
       Reused directly: {{ scriptUrl }}
     </p>
-    <p v-else class="mb-2 truncate font-mono text-xs text-muted-foreground" :title="stagedFileUrl">{{ stagedFileUrl }}</p>
 
     <div class="overflow-hidden rounded-md border border-border">
       <div class="flex items-center gap-2 border-b border-border-subtle bg-muted px-2.5 py-1.5">

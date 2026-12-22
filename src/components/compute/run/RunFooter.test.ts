@@ -18,29 +18,22 @@ const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.
       problems,
       inputs,
       outputRows: ref([]),
-      cpuCores: ref(2),
-      ramGb: ref(2),
-      placementSummary: ref('Any node'),
       unassignedPaths: ref([]),
       rememberInputs: ref(false),
-      groupId: ref('g1'),
-      groupOptions: ref([{ value: 'g1', label: 'Plant genomics' }]),
     }),
   },
   '@/lib/utils': Utils,
-  '@/components/ui/FactTile.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, ' ', slots.default?.()]) })),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
 })
 
 describe('run summary', () => {
-  it('names the group, the node and the resources, and leaves the rest to the page', async () => {
+  it('names no node and no resources again, as their sections stand on the page', async () => {
     const { root } = await mountApp(component)
 
-    expect(content(root)).toMatch(/Group\s*Plant genomics/)
-    expect(content(root)).toMatch(/Node\s*Any node/)
-    expect(content(root)).toMatch(/Resources\s*2\s*CPU\s*2\s*GiB/)
-    expect(content(root)).not.toContain('Inputs')
+    expect(content(root)).toContain('Ready to run')
+    expect(content(root)).not.toContain('CPU')
+    expect(content(root)).not.toContain('Any node')
   })
 
   it('warns that only logs will be saved and leads to Add output', async () => {
@@ -67,7 +60,7 @@ describe('a Run that is not ready', () => {
     expect(content(root)).toContain('Not started: 1 still needed.')
 
     onJump.mockClear()
-    await click(button(root, 'Not started: 1 still needed.'))
+    await click(button(root, 'Next: Add an input for /work/in/reads.fq'))
     expect(onJump).toHaveBeenCalledWith('section-data', 'run-add-input')
     problems.value = []
   })

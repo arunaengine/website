@@ -18,7 +18,7 @@ import {
   isDirCapture,
   outputDestination,
 } from '@/composables/useCustomRun'
-import { FileText, Folder, FolderTree, ListPlus, Plus, X } from '@lucide/vue'
+import { FileInput, FileOutput, FileText, Folder, FolderTree, Plus, X } from '@lucide/vue'
 
 const {
   dataView,
@@ -89,19 +89,18 @@ const checkLabel = computed(() => {
     </template>
     <template #controls>
       <OptionToggle v-model="dataView" :options="DATA_VIEWS" aria-label="Container data view" />
+      <template v-if="dataView === 'tree'">
+        <Button id="run-add-input" data-tutorial="run-add-input" variant="outline" size="sm" @click="openInputDialog()">
+          <FileInput class="size-3.5" /> Add input
+        </Button>
+        <Button id="run-add-output" variant="outline" size="sm" @click="addOutputFile">
+          <FileOutput class="size-3.5" /> Add output
+        </Button>
+      </template>
     </template>
 
     <ResultsHome :disabled="noOutputs" class="mb-2" @choose="sendOutputsTo" />
     <section v-if="dataView === 'tree'" data-tutorial="run-filesystem" class="space-y-2.5">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="flex-1" />
-        <Button id="run-add-input" data-tutorial="run-add-input" variant="outline" size="sm" @click="openInputDialog()">
-          <ListPlus class="size-3.5" /> Add input
-        </Button>
-        <Button id="run-add-output" variant="outline" size="sm" @click="addOutputFile">
-          <Plus class="size-3.5" /> Add output
-        </Button>
-      </div>
       <div id="run-tree">
         <ContainerFsTree
           ref="tree"

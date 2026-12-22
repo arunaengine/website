@@ -658,14 +658,14 @@ export const docsTopics: DocsTopic[] = [
         title: 'Set up the run',
         icon: 'SquareTerminal',
         paragraphs: [
-          'Run, Tool, Script, Files in the run, Resources and Where it runs sit on one page. Each card carries a check at the right end of its header: a green tick when it is complete, an orange mark with what is missing while it is not.',
+          'Tool, Script, About, Run files, Resources and Placement sit on one page. A green tick beside a heading says its part is complete; the summary beside the form lists what is still missing.',
           'A run creates no bucket of its own. It reads each input from the bucket that holds it, at the version current when the run was accepted, and writes every output into the bucket and key the run names.',
         ],
         steps: [
-          'Name the run. It belongs to the [group](concept:realm-nodes-groups#groups-own-your-work) chosen in the top bar.',
-          'Choose a script runtime or a custom image, and edit the command line.',
+          'Choose a script or a container image, and edit the command line.',
           'Write the script; the paths it names are listed under the editor.',
-          'Add inputs and captures in the container filesystem; a folder\u2019s + menu adds them in place.',
+          'Name the run. It belongs to the [group](concept:realm-nodes-groups#groups-own-your-work) chosen in the top bar.',
+          'Add inputs and outputs under Run files; a folder\u2019s + menu adds them in place.',
           'stdout and stderr are always captured, whatever else the run keeps.',
         ],
         image: {

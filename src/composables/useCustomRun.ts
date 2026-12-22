@@ -1082,7 +1082,7 @@ function createStore(deps: CustomRunDeps) {
       list.push({ section: 'section-executor', field: 'run-image', text: 'Image' })
     }
     if (!commandValid.value) {
-      list.push({ section: 'section-executor', field: 'run-command', text: 'Command' })
+      list.push({ section: 'section-executor', field: 'run-command', text: 'Command line' })
     }
     if (hasScript.value && !script.value.trim()) {
       list.push({ section: 'section-script', field: 'run-script', text: 'The script is empty' })

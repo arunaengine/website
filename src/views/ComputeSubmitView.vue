@@ -406,9 +406,9 @@ async function run() {
           <Notice v-if="savedError" tone="error">{{ savedError }}</Notice>
           <SavedRunStart v-if="savedStart" />
           <template v-else>
-            <RunBasics />
             <ExecutorCard />
             <ScriptCard v-if="hasScript" />
+            <RunBasics />
             <FilesystemCard />
             <ResourcesCard ref="resourcesCard" />
           </template>

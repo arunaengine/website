@@ -67,7 +67,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
         @click="toggle"
       >
         <template v-if="editing"><Check class="size-3.5" /> Done</template>
-        <template v-else><Pencil class="size-3.5" /> Edit resources</template>
+        <template v-else><Pencil class="size-3.5" /> Edit</template>
       </Button>
     </template>
 

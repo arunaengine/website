@@ -1,14 +1,12 @@
 <script setup lang="ts">
-// The summary beside the form: what the run still needs or what it will do, the request
+// The summary beside the form: what the run still needs or where its results go, the request
 // behind it, and Run; on narrow screens Run sits in a bar at the bottom. Run is always
 // enabled; with problems it jumps to the first one instead of starting anything.
 import IconTile from '@/components/ui/IconTile.vue'
-import FactTile from '@/components/ui/FactTile.vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import { injectCustomRun, outputFolder } from '@/composables/useCustomRun'
-import { spaced } from '@/lib/utils'
-import { Braces, CircleDashed, Cpu, Server, Users, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
+import { ArrowRight, Braces, CircleDashed, FileOutput, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
 
 /** `error` is why the last Run did not start, shown next to Run. */
 const props = defineProps<{ running?: boolean; saved?: boolean; error?: string | null }>()
@@ -23,22 +21,10 @@ const {
   problems,
   inputs,
   outputRows,
-  cpuCores,
-  ramGb,
-  placementSummary,
-  groupId,
-  groupOptions,
   unassignedPaths,
   rememberInputs,
 } = injectCustomRun()
 
-const groupName = computed(() => groupOptions.value.find((option) => option.value === groupId.value)?.label)
-// What decides where the run goes; everything else stands on the page already.
-const summary = computed(() => [
-  ...(groupName.value ? [{ label: 'Group', value: groupName.value, icon: Users }] : []),
-  { label: 'Node', value: placementSummary.value, icon: Server },
-  { label: 'Resources', value: spaced([`${String(cpuCores.value).trim() || '?'}\u00a0CPU`, `${String(ramGb.value).trim() || '?'}\u00a0GiB`]), icon: Cpu },
-])
 const resultFolders = computed(() => [...new Set(outputRows.value.filter((row) => row.bucket.trim()).map(outputFolder))])
 // A missing input is a problem above; only paths nothing captures stay a warning.
 const unassigned = computed(() => unassignedPaths.value.filter((check) => check.kind !== 'missing-input').length)
@@ -61,8 +47,8 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
     </h2>
     <ul class="mt-3 space-y-2" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">
-        <button type="button" class="flex items-start gap-2 text-left text-sm text-foreground hover:underline" @click="emit('jump', problem.section, problem.field)">
-          <CircleDashed class="mt-0.5 h-4 w-4 shrink-0" :class="refused ? 'text-status-warn' : 'text-muted-foreground'" aria-hidden="true" />{{ problem.text }}
+        <button type="button" class="group/open flex w-full items-start gap-2 text-left text-sm text-foreground" @click="emit('jump', problem.section, problem.field)">
+          <CircleDashed class="mt-0.5 h-4 w-4 shrink-0" :class="refused ? 'text-status-warn' : 'text-muted-foreground'" aria-hidden="true" /><span class="flex-1 group-hover/open:underline">{{ problem.text }}</span><ArrowRight class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         </button>
       </li>
       <li v-if="!problems.length && unassigned" class="flex items-start gap-2 text-sm text-foreground">
@@ -73,13 +59,10 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
         <button type="button" class="shrink-0 text-primary hover:underline" @click="emit('jump', 'section-data', 'run-add-output')">Add output</button>
       </li>
     </ul>
-    <dl class="mt-4 grid gap-4 border-t border-border-subtle pt-4 max-lg:sm:grid-cols-3">
-      <FactTile v-for="row in summary" :key="row.label" :icon="row.icon" :label="row.label"><span class="break-words">{{ row.value }}</span></FactTile>
-    </dl>
-    <p v-if="resultFolders.length" class="mt-4 text-[13px] leading-[18px] text-muted-foreground">
-      Results go to <span class="break-all font-mono text-foreground">{{ resultFolders.join(', ') }}</span>
+    <p v-if="resultFolders.length" class="mt-2 flex items-start gap-2 text-sm text-foreground">
+      <FileOutput class="mt-0.5 h-4 w-4 shrink-0 text-tone-royal" aria-hidden="true" /><span class="min-w-0">Results go to <span class="break-all font-mono text-[13px]">{{ resultFolders.join(', ') }}</span></span>
     </p>
-    <div class="mt-4 flex flex-col gap-2">
+    <div class="mt-4 flex flex-col gap-2 border-t border-border-subtle pt-4">
       <p v-if="props.error" role="alert" class="break-words text-xs text-destructive">{{ props.error }}</p>
       <p v-else-if="refused && problems.length" role="alert" class="text-xs text-destructive">
         {{ refusal }}
@@ -102,16 +85,11 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
     </div>
   </aside>
 
-  <!-- Narrow screens: Run stays in reach above the mobile navigation. -->
-  <div class="fixed inset-x-0 bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-30 flex items-center gap-3 border-t border-border-subtle bg-background/90 py-3 pl-4 pr-20 backdrop-blur-xl md:bottom-0 lg:hidden">
+  <!-- Narrow screens: Run stays in reach above the mobile navigation, as in RunBar on the launch page. -->
+  <div class="fixed inset-x-0 bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-30 flex items-center gap-3 border-t border-border-subtle bg-background py-3 pl-4 pr-20 md:bottom-0 lg:hidden" data-run-bar>
     <span v-if="props.error" role="alert" class="line-clamp-2 flex-1 text-xs text-destructive" :title="props.error">{{ props.error }}</span>
-    <button
-      v-else-if="problems.length"
-      type="button"
-      :class="['flex-1 text-left text-sm underline', refused ? 'text-destructive' : 'text-muted-foreground']"
-      @click="emit('jump', problems[0]!.section, problems[0]!.field)"
-    >
-      {{ refused ? refusal : `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` }}
+    <button v-else-if="problems.length" type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-medium" :class="refused ? 'text-status-failed' : 'text-primary'" @click="emit('jump', problems[0]!.section, problems[0]!.field)">
+      <span class="truncate">Next: {{ problems[0]!.text }}</span><ArrowRight class="size-4 shrink-0" aria-hidden="true" />
     </button>
     <button v-else-if="noOutputs" type="button" class="flex flex-1 items-center gap-2 text-left text-[13px] leading-[18px] text-foreground" @click="emit('jump', 'section-data', 'run-add-output')">
       <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" />Only logs will be saved

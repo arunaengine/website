@@ -4,12 +4,13 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import OptionToggle from '@/components/ui/OptionToggle.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
-import { ChevronRight, FilePlus2, Plus, Wrench, X } from '@lucide/vue'
+import { ChevronRight, Container, FileCode, FilePlus2, Plus, Wrench, X } from '@lucide/vue'
 
 const {
   executorMode,
@@ -42,16 +43,18 @@ const {
 } = injectCustomRun()
 
 const MODES = [
-  { value: 'runtime', label: 'Script runtime' },
-  { value: 'custom', label: 'Custom image' },
-]
+  { value: 'runtime', title: 'Script', name: 'Script runtime', hint: 'Python, JavaScript or Bash', icon: FileCode },
+  { value: 'custom', title: 'Container image', name: 'Container image', hint: 'Your image and command', icon: Container },
+] as const
+// Paths that something covers say nothing new; only the open ones show, each with what would cover it.
+const openPaths = computed(() => commandPaths.value.filter((check) => check.fix))
 
 const complete = computed(() => imageValid.value && commandValid.value)
 const stateText = computed(() => {
   // The mode switch and the image field already say what a complete executor runs.
   if (complete.value) return ''
   if (!imageValid.value && !commandValid.value) return ''
-  return imageValid.value ? 'Command' : 'Image'
+  return imageValid.value ? 'Command line' : 'Image'
 })
 const checkLabel = computed(() => (complete.value ? 'Complete' : 'Needs an image and a command'))
 
@@ -89,14 +92,24 @@ function removeEnv(index: number) {
 <template>
   <RunSection id="section-executor" :icon="Wrench" title="Tool" :complete="complete" :untouched="!image.trim() && !commandLine.trim()" :check-label="checkLabel">
     <template #state>{{ stateText }}</template>
-    <template #controls>
-      <OptionToggle
-        :model-value="executorMode"
-        :options="MODES"
-        aria-label="Kind of tool"
-        @update:model-value="setMode"
-      />
-    </template>
+    <div class="mb-5 grid gap-3 sm:grid-cols-2" role="group" aria-label="Kind of tool">
+      <button
+        v-for="mode in MODES"
+        :key="mode.value"
+        type="button"
+        class="surface flex items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        :class="executorMode === mode.value ? 'surface-chosen' : 'hover:border-chosen-edge'"
+        :aria-pressed="executorMode === mode.value"
+        :aria-label="mode.name"
+        @click="executorMode !== mode.value && setMode(mode.value)"
+      >
+        <IconTile :icon="mode.icon" tone="indigo" size="sm" />
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold text-foreground">{{ mode.title }}</span>
+          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ mode.hint }}</span>
+        </span>
+      </button>
+    </div>
 
     <fieldset v-if="executorMode === 'runtime'" class="mb-3.5">
       <legend class="sr-only">Runtime</legend>
@@ -105,7 +118,7 @@ function removeEnv(index: number) {
           v-for="entry in runtimes"
           :key="entry.id"
           class="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3"
-          :class="runtimeId === entry.id ? 'surface surface-chosen' : 'border-border-subtle hover:border-primary/50'"
+          :class="runtimeId === entry.id ? 'surface surface-chosen' : 'border-border-subtle hover:border-chosen-edge'"
         >
           <input
             class="sr-only"
@@ -117,7 +130,7 @@ function removeEnv(index: number) {
           />
           <span
             class="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px]"
-            :class="runtimeId === entry.id ? 'border-primary' : 'border-muted-foreground/60'"
+            :class="runtimeId === entry.id ? 'border-primary' : 'border-[var(--control-edge)]'"
             aria-hidden="true"
           >
             <span v-if="runtimeId === entry.id" class="size-[7px] rounded-full bg-primary" />
@@ -148,14 +161,13 @@ function removeEnv(index: number) {
           @update:model-value="onImage"
           @blur="see('image')"
         />
-        <p id="run-image-message" class="mt-1 text-xs" :class="imageError ? 'text-destructive' : 'text-muted-foreground'">
-          <template v-if="imageError">Image required</template>
-        </p>
+        <p id="run-image-message" class="mt-1 text-xs text-destructive empty:hidden"><template v-if="imageError">Image required</template></p>
       </div>
 
       <div class="min-w-0">
         <label for="run-command" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <span>Command line <span class="font-normal text-muted-foreground">Required</span></span>
+          <InfoHint label="Quote arguments. No pipes." name="About the command line" />
           <AiMark v-if="hasAi('command')" />
         </label>
         <Input
@@ -171,15 +183,11 @@ function removeEnv(index: number) {
           @update:model-value="onCommand"
           @blur="see('command')"
         />
-        <p id="run-command-message" class="mt-1 text-xs" :class="commandError ? 'text-destructive' : 'text-muted-foreground'">
-          <template v-if="commandTokens.error">{{ commandTokens.error }}</template>
-          <template v-else-if="commandError">Command required</template>
-          <template v-else>Quote arguments. No pipes.</template>
-        </p>
+        <p id="run-command-message" class="mt-1 text-xs text-destructive empty:hidden"><template v-if="commandTokens.error">{{ commandTokens.error }}</template><template v-else-if="commandError">Command line required</template></p>
         <PathChips
           class="mt-1.5"
           label="Targets:"
-          :checks="commandPaths"
+          :checks="openPaths"
           :can-mount-script="hasScript"
           @capture="capturePath"
           @add-input="openInputDialog()"

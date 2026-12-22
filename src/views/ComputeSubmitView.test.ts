@@ -484,7 +484,7 @@ describe('run page', () => {
     const page = content(mounted.root)
 
     expect(page).toContain('New run')
-    for (const section of ['Run', 'Tool', 'Run files', 'Resources', 'Where it runs']) {
+    for (const section of ['Run', 'Tool', 'Run files', 'Resources', 'Placement']) {
       expect(page).toContain(section)
     }
     expect(page).not.toContain('Continue')
@@ -497,7 +497,7 @@ describe('run page', () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
 
     expect(content(mounted.root)).toContain('2 fields missing')
-    expect(content(mounted.root)).toMatch(/Image\s*Command\s*Only logs/)
+    expect(content(mounted.root)).toMatch(/Image\s*Command line\s*Only logs/)
     // A missing capture is a warning, not a problem that holds the run back.
     expect(content(mounted.root)).not.toContain('Capture at least one output')
     expect(content(mounted.root)).toContain('Only logs will be saved')
