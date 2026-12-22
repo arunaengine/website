@@ -277,7 +277,7 @@ function link(key: string) {
   transition: stroke 0.15s;
 }
 .crate-graph .vue-flow__edge.is-lit .vue-flow__edge-path {
-  stroke: hsl(var(--primary));
+  stroke: var(--mark-royal);
   stroke-width: 2;
 }
 .crate-graph .vue-flow__edge.is-dim {

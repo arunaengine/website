@@ -623,7 +623,7 @@ const legend = computed(() => {
               class="overflow-visible"
               aria-hidden="true"
             >
-              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-primary' : 'stroke-muted-foreground/45'">
+              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-mark-royal' : 'stroke-muted-foreground/45'">
                 <path :d="edge.line" />
                 <path :d="edge.head" :class="edge.me ? '' : 'stroke-muted-foreground/70'" />
               </g>
