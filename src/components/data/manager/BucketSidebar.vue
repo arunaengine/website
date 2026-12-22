@@ -39,7 +39,7 @@ import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
 import { moveBucket, orderCompare } from '@/lib/bucketOrder'
 import type { BucketShortcut } from '@/composables/useBucketShortcuts'
-import { Boxes, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X } from '@lucide/vue'
+import { ArrowUpDown, Boxes, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X } from '@lucide/vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 // `sheet`: the list inside the bucket picker of a narrow view, without its card and header.
@@ -222,6 +222,8 @@ const rowNodes = (row: AllRow) => (row.hit ? row.hit.nodes : [realNode(row.nodeI
 // order, so opening a bucket never moves a row. A row's node is named only when it is not this node, as the pins are keyed.
 const order = useBucketOrder(selectedGroupId)
 const { names: orderNames, canSave: canOrder, reset: resetOrder } = order
+// The handles show only while the person changes the order, so a row keeps just its pin.
+const arranging = ref(false)
 const ranked = <R extends { bucket: string }>(rows: R[]) => {
   const compare = orderCompare(orderNames.value)
   return [...rows].sort((a, b) => compare(a.bucket, b.bucket))
@@ -554,9 +556,10 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               <DropdownMenuSeparator />
               <DropdownMenuItem @click="clearFilters"><X class="h-3.5 w-3.5" /> Clear filters</DropdownMenuItem>
             </template>
-            <template v-if="canOrder && orderNames.length">
+            <template v-if="canOrder">
               <DropdownMenuSeparator />
-              <DropdownMenuItem @click="resetOrder"><RotateCcw class="h-3.5 w-3.5" /> Reset order</DropdownMenuItem>
+              <DropdownMenuItem v-if="!arranging" class="max-md:hidden" @click="arranging = true"><ArrowUpDown class="h-3.5 w-3.5" /> Change order</DropdownMenuItem>
+              <DropdownMenuItem v-if="orderNames.length" @click="resetOrder"><RotateCcw class="h-3.5 w-3.5" /> Reset order</DropdownMenuItem>
             </template>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -576,6 +579,10 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         <button type="button" class="ml-auto text-xs text-primary hover:underline" @click="clearFilters">Clear</button>
       </div>
       <p class="sr-only" aria-live="polite">{{ orderNote }}</p>
+      <div v-if="arranging && canOrder" class="flex items-center justify-between gap-2 px-3.5 pb-1 text-xs text-muted-foreground max-md:hidden">
+        Drag a bucket to its place
+        <Button variant="outline" size="sm" class="h-7" @click="arranging = false">Done</Button>
+      </div>
       <Spinner v-if="checkingUsage" show-label label="Checking which buckets read in place…" class="px-3.5 pt-2" />
       <ul v-if="databaseMode" :id="`${listId}-group`" role="listbox" :class="listClass">
         <DatabaseRows ref="databaseRows" :filter="bucketNameFilter" :active="bucket" :highlighted="activeIndex" @open="(name, nodeId) => openBucketOn(name, nodeId)" />
@@ -620,7 +627,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                     <FolderSync class="h-3 w-3" />
                   </IconButton>
                 </template>
-                <template v-if="canOrder" #handle>
+                <template v-if="canOrder && arranging" #handle>
                   <BucketOrderHandle
                     :bucket="row.bucket"
                     :row-key="row.key"
@@ -646,7 +653,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 @open="openRow(row)"
                 @toggle-pin="shortcuts.togglePin(row.bucket, row.nodeId)"
               >
-                <template v-if="canOrder" #handle>
+                <template v-if="canOrder && arranging" #handle>
                   <BucketOrderHandle
                     :bucket="row.bucket"
                     :row-key="row.key"
@@ -743,7 +750,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                       <Trash2 class="h-3 w-3" />
                     </IconButton>
                   </template>
-                  <template v-if="canOrder" #handle>
+                  <template v-if="canOrder && arranging" #handle>
                     <BucketOrderHandle
                       :bucket="entry.bucket"
                       :row-key="entryKey(entry)"

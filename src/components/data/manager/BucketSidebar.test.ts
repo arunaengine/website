@@ -1017,8 +1017,24 @@ describe('own bucket order', () => {
     app.unmount()
   })
 
+  // The handles show once the filter menu turned the order on.
+  const arrange = (root: Parameters<typeof content>[0]) =>
+    click(element(root, (node) => content(node).trim() === 'Change order' && 'onClick' in node.props))
+
+  it('shows the handles only while the order is being changed', async () => {
+    const { root, app } = await mounted(null)
+    const handles = () => nodes(root).filter((node) => String(node.props['aria-label'] ?? '').startsWith('Move ')).length
+    expect(handles()).toBe(0)
+    await arrange(root)
+    expect(handles()).toBe(4)
+    await click(element(root, (node) => content(node).trim() === 'Done' && 'onClick' in node.props))
+    expect(handles()).toBe(0)
+    app.unmount()
+  })
+
   it('moves a bucket with the arrow keys on its handle and saves the order', async () => {
     const { root, app } = await mounted(null)
+    await arrange(root)
     expect(order(root)).toEqual(['alpha', 'beta', 'delta', 'gamma'])
     const keydown = (name: string, key: string) =>
       (handle(root, name).props.onKeydown as (event: unknown) => void)({ key, preventDefault: () => {}, stopPropagation: () => {} })
@@ -1039,6 +1055,7 @@ describe('own bucket order', () => {
 
   it('moves a dragged bucket onto the row it is dropped on', async () => {
     const { root, app } = await mounted(null)
+    await arrange(root)
     ;(handle(root, 'alpha').props.onDragstart as (event: unknown) => void)(dragEvent())
     const over = dragEvent()
     ;(row(root, 'gamma').props.onDragover as (event: unknown) => void)(over)
@@ -1059,6 +1076,7 @@ describe('own bucket order', () => {
     account.updateUserProfile.mockReset()
     const { root, app } = await mountApp(BucketSidebar, { props: { manager: state } })
     await flush()
+    await arrange(root)
     ;(handle(root, 'alpha').props.onDragstart as (event: unknown) => void)(dragEvent())
     const over = dragEvent()
     ;(row(root, 'beta').props.onDragover as (event: unknown) => void)(over)
