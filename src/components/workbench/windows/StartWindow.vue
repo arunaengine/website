@@ -78,7 +78,7 @@ const listed = computed(() => (mode.value === 'search' ? searchItems(catalog.ite
 const offer = computed(() => (searching.value && mayImport.value ? importFor(text.value) : null))
 const line = computed(() => {
   if (mode.value === 'search') return `Results for "${text.value.trim()}"`
-  if (mode.value === 'pins') return suggested.value.length ? 'Suggestions' : 'Select files for suggestions'
+  if (mode.value === 'pins') return suggested.value.length ? '' : 'Select files for suggestions'
   if (mode.value === 'fits') return fitLine(chosen.value)
   return fitsLoading.value ? '' : 'No known matches for these files'
 })
@@ -239,11 +239,11 @@ onBeforeUnmount(() => {
           <Button v-if="mode !== 'search'" variant="outline" size="sm" as-child><RouterLink :to="{ name: 'workbench', query: { tab: 'catalog' } }"><Library class="size-3.5" /> Catalog</RouterLink></Button>
         </EmptyHint>
         <ul v-else-if="listed.length">
-          <li v-for="item in rows" :key="item.key" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
+          <li v-for="item in rows" :key="item.key" class="flex min-h-12 items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
             <KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item)" />
             <span class="min-w-0 flex-1">
               <button type="button" class="block max-w-full text-left text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline" data-start-name @click="openDetails(item)">{{ item.name }}</button>
-              <span class="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ item.from }}</span>
+              <span v-if="item.from !== catalog.groupName.value" class="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ item.from }}</span>
             </span>
             <span class="inline-flex shrink-0 items-center gap-1.5">
               <template v-if="item.launch">

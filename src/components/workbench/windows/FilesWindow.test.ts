@@ -78,8 +78,8 @@ describe('My files in the Desk', () => {
     await flush()
     expect(content(root)).toContain('reef-raw')
     expect(content(root)).toContain('Node n2')
-    expect(header.value.map((action) => action.label)).toEqual(['Link files'])
-    await click(expander(root, 'Link reef-raw'))
+    expect(header.value.map((action) => action.label)).toEqual(['Add files'])
+    await click(nodes(root).find((node) => node.props.label === 'Pin reef-raw to My files')!)
     expect(add).toHaveBeenCalledWith([{ nodeId: 'n2', groupId: 'g1', bucket: 'reef-raw', key: '' }], null)
     links.value = kept
     buckets.value = []

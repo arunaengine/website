@@ -60,7 +60,7 @@ const pictures = {
   'dataset-addfiles': async () => {
     await pictures['dataset-editor']()
     await settle()
-    await main.getByRole('button', { name: 'Link files' }).first().click()
+    await main.getByRole('button', { name: 'Add files' }).first().click()
     await settle()
     await dialog.getByRole('button', { name: /soil-microbiome-raw/ }).first().click()
     await settle()

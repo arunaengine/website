@@ -3,7 +3,7 @@
 // a centered dialog, Upload where the person may write, and the selection that the Start window reads.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeft, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, Folders, Link2, Package, Plus, RefreshCw } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, Folders, Pin, Package, Plus, RefreshCw } from '@lucide/vue'
 import PreviewPane from '@/components/preview/PreviewPane.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyHint from '@/components/ui/EmptyHint.vue'
@@ -305,7 +305,7 @@ function linkBucket(hit: (typeof offered.value)[number]) {
   failure.value = 'refused' in result ? result.refused : null
 }
 // The empty window with no bucket to offer has the button in its middle instead.
-watch([holds, () => offered.value.length, mayLink], ([some, count, may]) => (win.header.value = some || (count && may) ? [{ label: 'Link files', icon: Plus, run: () => (adding.value = true) }] : []), { immediate: true })
+watch([holds, () => offered.value.length, mayLink], ([some, count, may]) => (win.header.value = some || (count && may) ? [{ label: 'Add files', icon: Plus, run: () => (adding.value = true) }] : []), { immediate: true })
 win.menu.value = [
   { label: 'Make a collection', icon: FolderPlus, run: startNaming },
   {
@@ -366,24 +366,22 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <Notice v-if="failure" tone="error" class="mx-3 mt-2">{{ failure }}</Notice>
       <Notice v-if="said" tone="success" role="status" class="mx-3 mt-2" data-files-said>{{ said }}</Notice>
 
-      <div v-if="offered.length" data-files-offered>
-        <p class="px-4 pb-1.5 pt-3 text-xs text-muted-foreground">Buckets</p>
-        <ul>
+      <div v-if="offered.length" class="min-h-0 flex-1" data-scroll data-files-offered>
+        <ul class="pt-1">
           <li v-for="hit in offered" :key="`${hit.node_id}/${hit.bucket}`" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-files-offer="hit.bucket">
             <IconTile :icon="Package" size="sm" />
             <span class="min-w-0 flex-1">
               <RouterLink :to="{ name: 'bucket', params: { bucketId: hit.bucket }, query: { node: hit.node_id } }" class="text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline">{{ hit.bucket }}</RouterLink>
               <span class="block text-xs text-muted-foreground">{{ displayName(hit.node_id) }}</span>
             </span>
-            <Button v-if="mayLink" variant="outline" size="sm" :aria-label="`Link ${hit.bucket}`" @click="linkBucket(hit)"><Link2 class="size-3.5" aria-hidden="true" />Link</Button>
+            <IconButton v-if="mayLink" :label="`Pin ${hit.bucket} to My files`" class="text-muted-foreground" @click="linkBucket(hit)"><Pin class="size-4" /></IconButton>
           </li>
         </ul>
-        <div class="border-t border-border-subtle px-4 py-2 text-xs"><RouterLink :to="{ name: 'buckets' }" class="text-primary hover:underline">All buckets</RouterLink></div>
       </div>
       <div v-else-if="unlinked && buckets.loading.value" class="px-4 py-4"><Spinner label="Loading buckets" show-label /></div>
       <div v-else-if="unlinked" data-files-empty>
         <EmptyHint :icon="FolderPlus" :title="buckets.error.value ? 'Buckets unavailable' : 'No linked files'">
-          <Button v-if="mayLink" variant="outline" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Link files</Button>
+          <Button v-if="mayLink" variant="outline" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add files</Button>
           <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group above</p>
         </EmptyHint>
       </div>
@@ -458,6 +456,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
           </tbody>
         </table>
       </div>
+      <div v-if="offered.length" class="border-t border-border-subtle px-4 py-2 text-xs"><RouterLink :to="{ name: 'buckets' }" class="text-primary hover:underline">All buckets</RouterLink></div>
       <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" />
       <div v-if="inFolder && folder.listing.value?.cursor" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs text-muted-foreground">
         <Button variant="outline" size="sm" class="h-7" data-files-folder-more @click="folder.load(true)">Load more</Button>

@@ -110,7 +110,7 @@ const again = computed<RouteLocationRaw | null>(() => {
       <IconButton v-if="thing?.kind === 'task' && state === 'Completed' && !session" label="Open the run record" @click="emit('record', thing.id)"><FileJson2 class="size-4" /></IconButton>
     </span>
     <!-- The states of a list stand in one column, also where a row has nothing to do. -->
-    <span v-else-if="state === 'Completed' && thing" class="w-8 shrink-0 max-sm:hidden" aria-hidden="true" />
+    <span v-else-if="state === 'Completed' && thing" class="w-8 shrink-0" aria-hidden="true" />
     <WorkflowActions
       v-if="thing?.kind === 'workflow'"
       class="shrink-0"

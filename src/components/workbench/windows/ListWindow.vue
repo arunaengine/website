@@ -197,7 +197,7 @@ async function openRecord(id: string) {
   <div ref="root" class="flex h-full min-h-0 min-w-0 flex-col" data-list>
     <template v-if="result">
       <Notice v-if="partial" tone="warning" class="m-3 mb-0 shrink-0" data-partial>{{ partialLine }}</Notice>
-      <div v-if="chipsShown && counts && !chipsLeft" class="shrink-0 px-3 pt-2.5" data-chips>
+      <div v-if="chipsShown && counts && !chipsLeft" class="shrink-0 border-b border-border-subtle px-3 py-2.5" data-chips>
         <FilterChips :model-value="chipValue" :options="chipOptions" :aria-label="`Filter ${unit[1]} by state`" @update:model-value="pick" />
       </div>
       <p v-if="!rows.length" class="px-4 py-3 text-sm" data-empty>

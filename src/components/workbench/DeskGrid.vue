@@ -57,10 +57,18 @@ function setNatural(id: string, px: number | null) {
   else next.set(id, px)
   natural.value = next
 }
-const heights = computed(() => new Map(props.layout.windows.flatMap((spec): Array<[string, number]> => {
-  const px = natural.value.get(spec.id)
-  return px !== undefined && (phone.value || unsized(spec)) ? [[spec.id, Math.ceil((px + 2 * INSET) / STEP)]] : []
-})))
+// Windows that start in one row end on one line, as high as the one that needs the most.
+const heights = computed(() => {
+  const rows = new Map<number, number>()
+  const own = props.layout.windows.flatMap((spec) => {
+    const px = natural.value.get(spec.id)
+    if (px === undefined || !(phone.value || unsized(spec))) return []
+    const steps = Math.ceil((px + 2 * INSET) / STEP)
+    rows.set(spec.y, Math.max(rows.get(spec.y) ?? 0, steps))
+    return [{ id: spec.id, y: spec.y, steps }]
+  })
+  return new Map(own.map(({ id, y, steps }) => [id, phone.value ? steps : rows.get(y)!]))
+})
 const arranged = computed(() => {
   if (!cols.value) return []
   const boxes = props.layout.windows.map(boxOf)
