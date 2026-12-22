@@ -49,7 +49,7 @@ function measure() {
     guard: said.value.guard,
     sentence: height('sentence'),
     gap: 4,
-    padding: 8,
+    padding: 6,
   })
 }
 let observer: ResizeObserver | null = null
@@ -72,7 +72,7 @@ const line = computed(() => (!said.value || fit.value.line === null ? '' : said.
 </script>
 
 <template>
-  <div ref="root" class="relative grid grid-cols-[minmax(0,1fr)] gap-1 px-4 pb-1.5 pt-0.5" data-number>
+  <div ref="root" class="relative grid grid-cols-[minmax(0,1fr)] gap-1 px-4 pb-1 pt-0.5" data-number>
     <Spinner v-if="!said" label="Loading" show-label />
     <template v-else>
       <p :class="said.word ? 'font-display text-2xl font-semibold' : 'font-display text-3xl font-semibold tabular-nums'" :data-value="said.value === 'Not known' ? 'unknown' : said.word ? 'word' : ''">{{ said.value }}</p>
