@@ -180,9 +180,8 @@ function matchesQuery(entry: (typeof docsTopics)[number]): boolean {
   const text = [entry.title, entry.summary, ...entry.sections.map((section) => section.title)].join(' ').toLowerCase()
   return docsQuery.value.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
-// The usual ways in; the tour leads and takes a row of its own on a phone.
+// The usual ways in, below the tour.
 const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
-  { slug: 'portal-tour', title: 'Take the tour', icon: Compass },
   { slug: 'upload-data', title: 'Upload files', icon: Upload },
   { slug: 'first-dataset', title: 'Describe a dataset', icon: FileJson2 },
   { slug: 'compute-run', title: 'Run an analysis', icon: Workflow },
@@ -363,9 +362,14 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
           </EmptyState>
 
           <template v-else>
-            <!-- The ways in look like those of the dashboard; the tour leads. Three stand above two. -->
-            <ul class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-6">
-              <li v-for="(start, index) in STARTS" :key="start.slug" class="first:max-xl:col-span-2" :class="index < 3 ? 'xl:col-span-2' : 'xl:col-span-3'">
+            <!-- The same panel as on the dashboard, here with the guides. -->
+            <section class="surface surface-guide p-4 sm:p-5" aria-labelledby="docs-start">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <h2 id="docs-start" class="font-display text-xl font-semibold leading-7">Get started</h2>
+              <Button size="sm" as-child><RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }"><Compass class="size-3.5" /> Take the tour</RouterLink></Button>
+            </div>
+            <ul class="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+              <li v-for="start in STARTS" :key="start.slug">
                 <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link group/start flex h-full items-center gap-2.5 p-2.5 sm:gap-3 sm:p-4">
                   <IconTile :icon="start.icon" class="max-sm:size-8" />
                   <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ start.title }}</span>
@@ -373,6 +377,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                 </RouterLink>
               </li>
             </ul>
+            </section>
 
             <!-- The core idea, drawn: data + metadata become a dataset, datasets form a graph. -->
             <section class="mt-8" aria-label="Files and metadata">
