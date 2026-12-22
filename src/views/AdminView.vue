@@ -364,7 +364,7 @@ async function save() {
 
         <!-- One form with one Save: the policy, its overrides and the caps are stored together. -->
         <section id="policy" class="scroll-mt-24" aria-labelledby="admin-policy-heading">
-          <SectionHeading id="admin-policy-heading" title="Quota" :icon="Gauge" />
+          <SectionHeading id="admin-policy-heading" title="Limits" :icon="Gauge" />
           <div class="surface divide-y divide-border-subtle">
             <!-- What holds without an exception, beside what holds for every quota. -->
             <div class="grid lg:grid-cols-2 lg:divide-x lg:divide-border-subtle max-lg:divide-y max-lg:divide-border-subtle">

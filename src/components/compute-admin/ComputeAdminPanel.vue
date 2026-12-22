@@ -353,7 +353,9 @@ watch(
             </tbody>
           </table>
           <EmptyState v-else compact bare :icon="Server" title="No node reports yet" />
+        </div>
 
+        <div class="surface mt-4 divide-y divide-border-subtle">
           <label id="compute-drain" class="flex min-h-14 cursor-pointer items-center gap-3 px-5 py-3">
             <IconTile :icon="ServerCog" size="sm" />
             <span class="min-w-0 flex-1">
@@ -421,7 +423,7 @@ watch(
 
     <!-- One form with one Save: links, timing and quotas are stored together. -->
     <section v-else-if="draft">
-      <SectionHeading title="Compute settings" :icon="Cpu" :level="3" />
+      <SectionHeading title="Defaults and limits" :icon="Cpu" :level="3" />
       <div class="surface divide-y divide-border-subtle">
         <SettingsFold id="compute-links" class="scroll-mt-24" title="Bandwidth links" :icon="Network" :summary="linksSummary">
           <ul class="divide-y divide-border-subtle" aria-label="Bandwidth links">
