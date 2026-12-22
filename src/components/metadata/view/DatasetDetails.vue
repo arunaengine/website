@@ -39,7 +39,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
   <section aria-labelledby="details-heading">
     <SectionHeading id="details-heading" title="Record" :icon="List" />
     <div class="surface overflow-hidden">
-      <dl class="grid gap-x-4 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+      <dl class="grid grid-cols-2 gap-x-4 gap-y-5 p-5 lg:grid-cols-4">
         <FactTile v-if="groupId" :icon="Users" label="Group">
           <RouterLink v-if="group" :to="{ name: 'group', params: { id: groupId } }" class="text-primary hover:underline">{{ group.name }}</RouterLink>
           <span v-else :title="groupId">{{ truncateMiddle(groupId) }}</span>

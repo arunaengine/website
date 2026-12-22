@@ -121,7 +121,7 @@ const startedAt = computed(() => {
         </template>
       </SectionHeading>
       <div class="surface overflow-hidden">
-        <dl v-if="mainFacts.length" class="grid gap-x-4 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+        <dl v-if="mainFacts.length" class="grid grid-cols-2 gap-x-4 gap-y-5 p-5 lg:grid-cols-4">
           <FactTile v-for="item in mainFacts" :key="item.key" :icon="FACT_ICONS[item.key!]!" :label="item.label">
             <template v-if="item.key === 'tool'">
             <ExternalLink v-if="run.instrument?.identifier && isHttpUrl(run.instrument.identifier)" :href="run.instrument.identifier" :label="item.value" />

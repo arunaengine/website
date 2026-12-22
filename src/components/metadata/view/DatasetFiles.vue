@@ -364,10 +364,10 @@ function openPreview(row: DataEntity) {
       <table v-if="loadingCrate || dataEntities.length" class="w-full text-sm">
         <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr>
-            <th class="py-2 pr-3 text-left font-medium sm:w-[45%]" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
-            <th v-if="formatShown" class="w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
-            <th v-if="foldersShown" class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
-            <th class="px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
+            <th class="w-full py-2 pr-3 text-left font-medium" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
+            <th v-if="formatShown" class="min-w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
+            <th v-if="foldersShown" class="min-w-24 px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
+            <th class="min-w-32 px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
             <th class="w-px px-3 py-2"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
