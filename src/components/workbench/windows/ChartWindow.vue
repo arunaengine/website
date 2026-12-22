@@ -143,7 +143,7 @@ const pagedValues = computed(() => (valueRows.value.length > 10 ? valueRows.valu
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in pagedValues" :key="index" class="border-b border-border/60 last:border-0">
+          <tr v-for="(row, index) in pagedValues" :key="index" class="border-b border-border-subtle last:border-0">
             <td class="break-words px-3 py-1.5 first:pl-0">{{ row.x }}</td>
             <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{{ row.y }}</td>
             <td v-if="plot.legend.length" class="px-3 py-1.5 last:pr-0">{{ row.color }}</td>

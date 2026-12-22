@@ -92,7 +92,7 @@ const again = computed<RouteLocationRaw | null>(() => {
 </script>
 
 <template>
-  <li class="flex min-w-0 items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-0" data-list-row :data-thing="thing?.kind ?? 'row'" :data-state="state || undefined">
+  <li class="flex min-w-0 items-center gap-3 border-b border-border-subtle px-4 py-2.5 last:border-0" data-list-row :data-thing="thing?.kind ?? 'row'" :data-state="state || undefined">
     <KindTile v-if="tile" :icon="tile.icon" :tone="tile.tone" :label="tile.label" class="hidden shrink-0 sm:inline-flex" />
     <div class="min-w-0 flex-1">
       <RouterLink v-if="to" :to="to" class="break-words text-sm font-medium text-foreground hover:underline" :title="name" data-row-open>{{ shortName }}</RouterLink>

@@ -951,7 +951,7 @@ async function copyTo(destination: CopyDestination) {
 <template>
   <aside class="surface min-w-0 overflow-hidden">
     <!-- The header is as tall as a toolbar button, so it lines up with Run notebook at xl. -->
-    <header class="sticky top-0 z-[1] flex h-8 items-center gap-0.5 border-b border-border/60 bg-card pl-3 pr-1">
+    <header class="sticky top-0 z-[1] flex h-8 items-center gap-0.5 border-b border-border-subtle bg-card pl-3 pr-1">
       <h2 class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">Files</h2>
       <IconButton v-if="session.running.value" label="Add files" size="icon-sm" class="shrink-0" :disabled="Boolean(stageReason(addFolder)) || staging" :title="stageReason(addFolder) ?? `Add files from buckets into ${addFolder}/`" @click="openAdd(addFolder)"><Plus class="size-3.5" /></IconButton>
       <IconButton v-if="session.running.value" label="Refresh kernel files" size="icon-sm" class="shrink-0" @click="refreshTree()"><RefreshCw class="size-3.5" /></IconButton>
@@ -1077,7 +1077,7 @@ async function copyTo(destination: CopyDestination) {
         <p v-if="!rows.length" class="py-2 text-muted-foreground">The kernel folder is empty.</p>
       </div>
 
-      <section v-if="pending.length || (note && busy) || events.length" aria-label="Activity" class="space-y-1.5 border-t border-border/60 pt-2 text-xs">
+      <section v-if="pending.length || (note && busy) || events.length" aria-label="Activity" class="space-y-1.5 border-t border-border-subtle pt-2 text-xs">
         <div v-for="copy in pending" :key="copy.jobId" class="space-y-1 rounded border border-border/60 px-2 py-1.5">
           <p class="flex items-center gap-2">
             <Spinner />

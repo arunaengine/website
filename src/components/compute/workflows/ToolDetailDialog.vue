@@ -154,7 +154,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
       <section class="space-y-1.5">
         <h3 class="text-sm font-semibold text-foreground">Inputs</h3>
         <p v-if="!tool.inputs.length" class="text-xs text-muted-foreground">This tool reads no input.</p>
-        <ul v-else class="divide-y divide-border rounded-md border border-border text-xs">
+        <ul v-else class="divide-y divide-border-subtle rounded-md border border-border text-xs">
           <li v-for="port in tool.inputs" :key="port.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
             <span class="font-medium text-foreground">{{ port.title || port.name }}</span>
             <span class="text-muted-foreground">{{ kindText(port.kind) }}<template v-if="port.formats?.length">, {{ formats(port.formats) }}</template></span>
@@ -165,7 +165,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
       <section class="space-y-1.5">
         <h3 class="text-sm font-semibold text-foreground">Outputs</h3>
         <p v-if="!tool.outputs.length" class="text-xs text-muted-foreground">This tool states no output.</p>
-        <ul v-else class="divide-y divide-border rounded-md border border-border text-xs">
+        <ul v-else class="divide-y divide-border-subtle rounded-md border border-border text-xs">
           <li v-for="port in tool.outputs" :key="port.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
             <span class="font-medium text-foreground">{{ port.title || port.name }}</span>
             <span class="text-muted-foreground">{{ kindText(port.kind) }}<template v-if="outputTerms(port.format).length">, {{ formats(outputTerms(port.format)) }}</template></span>
@@ -178,7 +178,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
         <p v-if="nextState === 'loading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Asking the node</p>
         <p v-else-if="nextState === 'error'" class="text-xs text-destructive">The fitting tools could not be read ({{ nextError }}).</p>
         <p v-else-if="!next.length" class="text-xs text-muted-foreground">No tool of the catalog reads what this tool writes.</p>
-        <ul v-else class="divide-y divide-border rounded-md border border-border text-xs">
+        <ul v-else class="divide-y divide-border-subtle rounded-md border border-border text-xs">
           <li v-for="entry in next" :key="`${entry.tool.tool_id}@${entry.tool.version}`" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
             <button type="button" class="font-medium text-primary hover:underline" @click="emit('show', entry.tool)">{{ entry.tool.title }}</button>
             <span class="text-muted-foreground">reads {{ entry.from }} as {{ entry.port }}</span>

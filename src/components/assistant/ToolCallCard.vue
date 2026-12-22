@@ -51,7 +51,7 @@ const hasBody = computed(() =>
     <button
       type="button"
       class="flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
-      :class="open && hasBody ? 'border-b border-border/60' : ''"
+      :class="open && hasBody ? 'border-b border-border-subtle' : ''"
       :aria-expanded="open"
       :disabled="!hasBody"
       @click="open = !open"

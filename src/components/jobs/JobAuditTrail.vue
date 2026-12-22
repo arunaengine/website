@@ -216,7 +216,7 @@ watch(
                 <th scope="col" class="px-3 py-2 font-medium">Details</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border">
+            <tbody class="divide-y divide-border-subtle">
               <tr v-for="record in sortedRecords" :key="record.digest">
                 <td class="whitespace-nowrap px-3 py-2 text-muted-foreground" :title="auditTimeTitle(record.at_ms)">
                   {{ formatAuditTime(record.at_ms) }}
@@ -255,7 +255,7 @@ watch(
               These records were refused because a different digest already occupied the same stable key.
             </p>
           </div>
-          <ul class="divide-y divide-border" aria-label="Audit record conflicts">
+          <ul class="divide-y divide-border-subtle" aria-label="Audit record conflicts">
             <li v-for="conflict in conflicts" :key="conflict.digest" class="grid gap-1 py-2 text-xs sm:grid-cols-[6rem_1fr]">
               <Badge variant="outline" size="sm" class="w-fit">{{ conflict.kind }}</Badge>
               <div class="space-y-0.5 text-muted-foreground">

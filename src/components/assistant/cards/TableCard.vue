@@ -84,7 +84,7 @@ const csv = computed(() => Papa.unparse([props.columns, ...props.rows.map((row) 
 
 <template>
   <div class="surface-inline overflow-hidden text-xs">
-    <div class="flex items-center gap-2 border-b border-border/60 px-2.5 py-1.5">
+    <div class="flex items-center gap-2 border-b border-border-subtle px-2.5 py-1.5">
       <Table2 class="h-3.5 w-3.5 shrink-0 text-primary" />
       <span class="min-w-0 flex-1 truncate font-medium text-foreground">{{ title }}</span>
       <BucketLink
@@ -110,7 +110,7 @@ const csv = computed(() => Papa.unparse([props.columns, ...props.rows.map((row) 
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, rowIndex) in body" :key="rowIndex" class="border-t border-border/60">
+          <tr v-for="(row, rowIndex) in body" :key="rowIndex" class="border-t border-border-subtle">
             <td
               v-for="(item, index) in row"
               :key="index"

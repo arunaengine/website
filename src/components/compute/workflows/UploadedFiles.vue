@@ -60,7 +60,7 @@ function choose(change: Partial<PickedFiles>) {
           <Button variant="outline" size="sm" @click="fileInput?.click()">Choose other files</Button>
         </div>
       </div>
-      <ul class="divide-y divide-border rounded-md border border-border text-xs">
+      <ul class="divide-y divide-border-subtle rounded-md border border-border text-xs">
         <li v-for="file in pager.shown.value" :key="file.path" class="flex gap-3 px-3 py-1.5">
           <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
           <span class="shrink-0 whitespace-nowrap text-muted-foreground">{{ formatBytes(file.size) }}</span>

@@ -167,11 +167,11 @@ function addItem(field: FormField) {
       {{ group.title }} <span class="text-xs font-normal text-muted-foreground">{{ group.count }} {{ group.count === 1 ? 'setting' : 'settings' }}</span>
       <span v-if="group.description" class="block text-xs font-normal text-muted-foreground">{{ group.description }}</span>
     </summary>
-    <div :class="group.title ? 'space-y-4 border-t border-border px-3 py-3' : 'space-y-4'">
+    <div :class="group.title ? 'space-y-4 border-t border-border-subtle px-3 py-3' : 'space-y-4'">
     <div v-for="row in group.rows" :key="`${row.type}:${row.field.pointer}`" :style="{ marginLeft: `${row.depth * 16}px` }" :data-pointer="row.type === 'heading' ? undefined : row.field.pointer">
-      <h3 v-if="row.type === 'heading'" class="border-b border-border pb-1 pt-2 text-sm font-semibold text-foreground">Optional inputs</h3>
+      <h3 v-if="row.type === 'heading'" class="border-b border-border-subtle pb-1 pt-2 text-sm font-semibold text-foreground">Optional inputs</h3>
       <template v-else-if="row.type === 'group'">
-        <h3 class="border-b border-border pb-1 text-sm font-semibold text-foreground">{{ row.field.title }}</h3>
+        <h3 class="border-b border-border-subtle pb-1 text-sm font-semibold text-foreground">{{ row.field.title }}</h3>
         <p v-if="row.field.description" class="mt-1 text-xs text-muted-foreground">{{ row.field.description }}</p>
       </template>
 

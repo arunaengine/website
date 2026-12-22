@@ -18,7 +18,7 @@ const { task } = injectCustomRun()
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="flex h-[92dvh] max-h-[92dvh] max-w-[960px] flex-col gap-0 overflow-hidden p-0">
-      <div class="shrink-0 border-b border-border px-6 py-4">
+      <div class="shrink-0 border-b border-border-subtle px-6 py-4">
         <DialogTitle class="font-display text-base font-semibold text-aruna-navy">Request</DialogTitle>
         <DialogDescription class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="outline" size="sm" class="font-mono">{{ endpoint }}</Badge>

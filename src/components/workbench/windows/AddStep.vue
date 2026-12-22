@@ -72,7 +72,7 @@ watch(() => [props.kind, props.groupId], () => {
       <span class="text-xs font-medium text-muted-foreground">Live applets of this group</span>
       <p v-if="!hosted.loaded.value" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Listing applets" /> Listing applets…</p>
       <template v-else>
-        <ul class="divide-y divide-border rounded-md border border-border text-sm">
+        <ul class="divide-y divide-border-subtle rounded-md border border-border text-sm">
           <li v-for="entry in paged" :key="entry.applet_id">
             <label class="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/40" :data-pick-applet="entry.name">
               <input type="radio" name="applet" :checked="settings?.applet === entry.applet_id" :aria-label="entry.name" @change="pickApplet(entry.applet_id)" />

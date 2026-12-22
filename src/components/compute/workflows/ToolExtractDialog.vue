@@ -229,7 +229,7 @@ const pager = usePagedList(tools)
         </ul>
         <p v-if="!tools.length" class="text-xs text-muted-foreground">No steps were found.</p>
         <div v-else class="surface overflow-hidden">
-          <ul class="divide-y divide-border" aria-label="Extracted tools">
+          <ul class="divide-y divide-border-subtle" aria-label="Extracted tools">
             <li v-for="tool in pager.shown.value" :key="`${tool.tool_id}@${tool.version}`" class="flex items-center gap-2 px-3 py-2">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-medium text-foreground">{{ tool.title }}</p>
@@ -239,7 +239,7 @@ const pager = usePagedList(tools)
               <Button v-if="canAdd" variant="outline" size="sm" class="h-7 px-2 text-xs" @click="emit('add', tool)">Add to canvas</Button>
             </li>
           </ul>
-          <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="border-t border-border" />
+          <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="border-t border-border-subtle" />
         </div>
         <Notice v-if="saveError" tone="error">{{ saveError }}</Notice>
         <Notice v-if="saved" tone="success">The tools are in the group's catalog.</Notice>

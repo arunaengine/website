@@ -55,7 +55,7 @@ const listing = computed(() => picker.state.value === 'idle' || (picker.state.va
     <Input v-model="text" type="search" class="h-8 text-xs" placeholder="Find a bucket" aria-label="Find a bucket" />
     <p v-if="listing" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Listing buckets" /> Listing buckets…</p>
     <template v-else>
-      <ul class="divide-y divide-border rounded-md border border-border text-xs" :aria-busy="picker.state.value === 'loading'">
+      <ul class="divide-y divide-border-subtle rounded-md border border-border text-xs" :aria-busy="picker.state.value === 'loading'">
         <li v-for="hit in shown" :key="`${hit.node_id}/${hit.group_id}/${hit.bucket}`">
           <button type="button" class="flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-muted/40" @click="emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id })">
             <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ hit.bucket }}</span>

@@ -370,7 +370,7 @@ const title = computed(() => {
         <TabsContent value="parameters" class="mt-4 space-y-3">
           <div v-if="stepPorts.length" class="space-y-1.5 text-xs" data-open-ports>
             <p class="font-medium text-foreground">Inputs without a wire</p>
-            <ul class="divide-y divide-border rounded-md border border-border">
+            <ul class="divide-y divide-border-subtle rounded-md border border-border">
               <li v-for="port in stepPorts" :key="port.name" class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
                 <span class="min-w-0"><span class="font-mono text-foreground">{{ port.name }}</span> <span class="text-muted-foreground">{{ portType(port) }}</span></span>
                 <Button variant="outline" size="sm" @click="exposeStep(port.name)">Expose as workflow input</Button>
@@ -538,7 +538,7 @@ const title = computed(() => {
         <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" />
         <p v-if="formatPicker.state.value === 'failed'" class="font-normal text-destructive">The node's formats could not be searched.</p>
         <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>
-        <ul v-if="formatPicker.items.value.length" class="divide-y divide-border rounded-md border border-border" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
+        <ul v-if="formatPicker.items.value.length" class="divide-y divide-border-subtle rounded-md border border-border" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
           <li v-for="row in formatPicker.items.value" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
             <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-[11px] text-muted-foreground">{{ row.id }}</span></span>
             <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>

@@ -92,7 +92,7 @@ function apply() {
     </div>
     <fieldset :disabled="!editable" class="space-y-4">
       <p class="text-xs text-muted-foreground">An empty field takes the node's default.</p>
-      <section v-for="group in LIMIT_GROUPS" :key="group.key" class="space-y-2 border-t border-border pt-3">
+      <section v-for="group in LIMIT_GROUPS" :key="group.key" class="space-y-2 border-t border-border-subtle pt-3">
         <h3 class="flex items-center gap-2 text-sm font-semibold text-foreground"><component :is="ICONS[group.key]" class="size-4" aria-hidden="true" />{{ group.title }}</h3>
         <p class="text-xs text-muted-foreground">{{ group.help }}</p>
         <div class="grid gap-3 sm:grid-cols-3">

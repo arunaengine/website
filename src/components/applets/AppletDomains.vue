@@ -117,7 +117,7 @@ async function confirmRemove() {
           </Button>
           <Button v-if="writes" variant="ghost" size="sm" :aria-label="`Remove ${domain.host}`" @click="removeError = null; removing = domain.host"><Trash2 class="h-3.5 w-3.5" /> Remove</Button>
         </div>
-        <div class="space-y-3 border-t border-border px-5 py-4">
+        <div class="space-y-3 border-t border-border-subtle px-5 py-4">
           <dl v-if="domain.state !== 'active'" class="grid gap-3 sm:grid-cols-3">
             <div v-for="entry in records(domain)" :key="entry.label" class="min-w-0">
               <dt class="type-label">{{ entry.label }}</dt>

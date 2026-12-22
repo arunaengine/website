@@ -52,7 +52,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
         </button>
       </li>
     </ul>
-    <div v-if="data.showMode" class="flex items-center gap-2 border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+    <div v-if="data.showMode" class="flex items-center gap-2 border-t border-border-subtle px-3 py-1.5 text-[11px] text-muted-foreground">
       Goes ahead when
       <OptionToggle
         class="nodrag"

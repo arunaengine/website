@@ -209,7 +209,7 @@ onMounted(() => void list.load())
         </thead>
         <tbody>
           <!-- The whole row opens the details with the pointer; the button in the first cell is for the keyboard. -->
-          <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer border-t border-border hover:bg-muted/40" data-job-row @click="openJob(job)">
+          <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer border-t border-border-subtle hover:bg-muted/40" data-job-row @click="openJob(job)">
             <td class="px-5 py-2.5">
               <button
                 type="button"

@@ -140,7 +140,7 @@ const pageSteps = computed(() => steps.value.length > 10 ? steps.value.slice((pa
         <ListPager v-if="steps.length > 10" :page="page" :page-size="pageSize" :total="steps.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
       </div>
       <p class="text-xs text-muted-foreground">Placement and transfer sizes are estimated before the run starts, not measured.</p>
-      <div v-if="plan.rejected?.length" class="border-t border-border pt-2">
+      <div v-if="plan.rejected?.length" class="border-t border-border-subtle pt-2">
         <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-medium text-foreground" :aria-expanded="rejectedOpen" @click="rejectedOpen = !rejectedOpen">
           <ChevronDown class="size-4 shrink-0 transition-transform" :class="rejectedOpen ? '' : '-rotate-90'" />
           Nodes that could not take it ({{ formatCount(plan.rejected.length) }})

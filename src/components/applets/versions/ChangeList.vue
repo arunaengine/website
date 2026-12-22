@@ -11,7 +11,7 @@ defineProps<{ sections: ChangeSection[]; warnings?: ReviewWarning[]; note?: stri
 <template>
   <div class="space-y-3">
     <Notice v-for="warning in warnings ?? []" :key="warning.kind" :tone="warning.kind === 'shared_domains' ? 'error' : 'warning'" :title="warning.title">{{ warning.text }}</Notice>
-    <dl class="divide-y divide-border border-y border-border" data-version-changes>
+    <dl class="divide-y divide-border-subtle border-y border-border" data-version-changes>
       <div v-for="section in sections" :key="section.title" class="grid gap-2 py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <dt class="text-xs font-medium text-foreground">{{ section.title }}</dt>
         <dd class="space-y-1">

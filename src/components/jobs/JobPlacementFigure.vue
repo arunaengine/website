@@ -137,7 +137,7 @@ function candidateVerdict(verdictName: string, rank?: number): string {
   <div class="space-y-2">
     <!-- bg-card keeps the bar and the tables readable wherever this sits. -->
     <div class="overflow-hidden rounded-md border border-border bg-card">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-muted/50 px-3 py-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border-subtle bg-muted/50 px-3 py-2">
         <Badge :variant="variant">{{ label }}</Badge>
         <p class="text-xs text-foreground">{{ summary }}</p>
       </div>
@@ -207,7 +207,7 @@ function candidateVerdict(verdictName: string, rank?: number): string {
                   <th scope="col" class="px-3 py-2 font-medium">Transfer</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-border">
+              <tbody class="divide-y divide-border-subtle">
                 <tr v-for="(input, i) in movementRows" :key="`${input.destination_key}:${i}`">
                   <td class="break-all px-3 py-2 font-mono text-foreground">{{ input.destination_key }}</td>
                   <td class="whitespace-nowrap px-3 py-2 text-right text-muted-foreground">{{ formatBytes(input.bytes) }}</td>
@@ -248,7 +248,7 @@ function candidateVerdict(verdictName: string, rank?: number): string {
                   <th scope="col" class="px-3 py-2 font-medium">Why</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-border">
+              <tbody class="divide-y divide-border-subtle">
                 <tr v-for="(candidate, i) in candidateRows" :key="`${candidate.node_id}:${i}`">
                   <td class="px-3 py-2">
                     <div class="flex flex-wrap items-center gap-1">

@@ -137,7 +137,7 @@ function add() {
       @keydown.enter="find"
     />
     <p v-if="failure" class="text-xs text-destructive">{{ failure }}</p>
-    <ul class="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border text-xs">
+    <ul class="max-h-72 divide-y divide-border-subtle overflow-y-auto rounded-md border border-border text-xs">
       <li v-for="path in prefixes" :key="path" class="flex items-center gap-2 px-3 py-1.5">
         <input type="checkbox" :checked="chosenFolders.has(path)" :aria-label="`Select folder ${tail(path)}`" @change="toggleFolder(path)" />
         <Folder class="h-3.5 w-3.5 shrink-0 text-primary" />

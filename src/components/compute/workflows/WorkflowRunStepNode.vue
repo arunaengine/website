@@ -50,7 +50,7 @@ const heading = computed(() => (props.data.index !== null ? `${props.data.title}
         <NodeLabel v-if="data.nodeId" :node-id="data.nodeId" size="sm" />
       </span>
     </button>
-    <div v-if="data.folded" class="border-t border-border px-3 py-1.5">
+    <div v-if="data.folded" class="border-t border-border-subtle px-3 py-1.5">
       <p class="text-[11px] tabular-nums text-muted-foreground">
         <template v-if="data.total !== null">{{ formatCount(data.total) }}&nbsp;tasks</template>
         <template v-else>Tasks not known yet</template>

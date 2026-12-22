@@ -104,7 +104,7 @@ function remove(index: number) {
       <p class="text-xs text-muted-foreground">A glob of files; the node lists them when the run starts.</p>
     </template>
     <template v-else>
-      <ul v-if="list.length" class="divide-y divide-border rounded-md border border-border text-xs">
+      <ul v-if="list.length" class="divide-y divide-border-subtle rounded-md border border-border text-xs">
         <li v-for="(pin, index) in list" :key="`${pin.bucket}/${pin.key}/${pin.version_id}`" class="flex items-start gap-2 px-3 py-1.5">
           <div class="min-w-0 flex-1 space-y-0.5">
             <MiddleText :text="`s3://${pin.bucket}/${pin.key}`" :tail="nameTail(pin.key)" class="font-mono text-foreground" />

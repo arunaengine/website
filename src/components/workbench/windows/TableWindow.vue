@@ -116,7 +116,7 @@ const partialLine = computed(() => (view.missing.value.length ? `${missingLines(
           </tr>
         </thead>
         <tbody ref="body">
-          <tr v-for="(row, at) in rows" :key="at" class="border-b border-border/60 last:border-0">
+          <tr v-for="(row, at) in rows" :key="at" class="border-b border-border-subtle last:border-0">
             <td
               v-for="(cell, index) in row"
               :key="index"

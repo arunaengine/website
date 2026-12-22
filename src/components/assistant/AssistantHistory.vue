@@ -59,7 +59,7 @@ function when(updatedAt: number): string {
     />
 
     <Input v-if="historyReady && chats.length > 20" v-model="list.query.value" type="search" class="mx-3 mb-2 h-7 w-auto shrink-0 text-xs" placeholder="Find a chat" aria-label="Find a chat" />
-    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 divide-y divide-border-subtle overflow-y-auto">
       <li
         v-for="chat in list.items.value"
         :key="chat.id"

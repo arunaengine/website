@@ -117,7 +117,7 @@ const takesOutside = computed(() => props.kind === 'run_finished' || props.kind 
       <div v-if="draft.kind === 'manual'" class="space-y-1 text-xs" data-prompts>
         <template v-if="prompts?.length">
           <p class="font-medium text-foreground">Asked when started</p>
-          <ul class="divide-y divide-border rounded-md border border-border">
+          <ul class="divide-y divide-border-subtle rounded-md border border-border">
             <li v-for="field in prompts" :key="field.key" class="flex flex-wrap gap-x-2 px-3 py-1.5">
               <span class="font-mono text-foreground">{{ field.key }}</span>
               <span class="text-muted-foreground">for {{ field.input }} of the step {{ field.stage }}</span>

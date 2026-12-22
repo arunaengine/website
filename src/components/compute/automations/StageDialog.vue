@@ -244,7 +244,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
         </div>
       </section>
 
-      <section class="space-y-2 border-t border-border pt-3">
+      <section class="space-y-2 border-t border-border-subtle pt-3">
         <h3 class="text-xs font-semibold text-foreground">When it runs</h3>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="space-y-1 text-xs font-medium text-foreground">Runs when<Select :model-value="draft.when" :options="WHEN" aria-label="Runs when" @update:model-value="(value: string) => patch({ when: value })" /></label>
@@ -264,7 +264,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
         </div>
       </section>
 
-      <section v-if="kind === 'run' || kind === 'own'" class="space-y-2 border-t border-border pt-3">
+      <section v-if="kind === 'run' || kind === 'own'" class="space-y-2 border-t border-border-subtle pt-3">
         <h3 class="text-xs font-semibold text-foreground">Step inputs</h3>
         <StageInputs
           :values-json="text('values_json') || '{}'"

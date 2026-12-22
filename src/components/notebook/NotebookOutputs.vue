@@ -19,7 +19,7 @@ function svgUrl(text: string): string {
 </script>
 
 <template>
-  <div v-if="rendered.length" class="space-y-2 border-t border-border bg-muted/20 px-3 py-2">
+  <div v-if="rendered.length" class="space-y-2 border-t border-border-subtle bg-muted/20 px-3 py-2">
     <div v-for="(output, index) in rendered" :key="index">
       <pre
         v-if="output.kind === 'stream'"

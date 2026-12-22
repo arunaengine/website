@@ -164,7 +164,7 @@ const confirmText = computed(() => {
           </tbody>
         </table>
       </div>
-      <div v-if="ordered.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="ordered.length" /></div>
+      <div v-if="ordered.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="ordered.length" /></div>
     </div>
     <p class="mt-3 text-xs text-muted-foreground">{{ KEPT_TEXT }}</p>
     <p v-if="previewWhy" class="mt-1 text-xs text-muted-foreground" data-versions-no-preview>{{ previewWhy }}</p>

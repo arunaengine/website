@@ -62,7 +62,7 @@ async function chosen(event: Event) {
         <DialogDescription>Saved only on this computer. Export them as a file to use them elsewhere.</DialogDescription>
       </DialogHeader>
       <Input v-if="saved.runs.value.length > 10" v-model="list.query.value" type="search" class="h-8 text-xs" placeholder="Find a run template" aria-label="Find a run template" />
-      <ul v-if="saved.runs.value.length" class="divide-y divide-border rounded-md border border-border">
+      <ul v-if="saved.runs.value.length" class="divide-y divide-border-subtle rounded-md border border-border">
         <li v-if="!list.total.value" class="px-3 py-2 text-sm text-muted-foreground">No run template matches.</li>
         <li v-for="run in list.items.value" :key="run.id" class="flex items-center gap-3 px-3 py-2 text-sm">
           <span class="min-w-0 flex-1">

@@ -1146,7 +1146,7 @@ async function confirmDelete() {
                       <th scope="col" class="px-3 py-2"><span class="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-border">
+                  <tbody class="divide-y divide-border-subtle">
                     <tr v-for="(row, i) in outputsShown" :key="row.url + i">
                       <td class="max-w-0 px-3 py-2">
                         <p class="break-all font-mono text-foreground">{{ objectName(row.link.kind === 's3' ? row.link.objectKey : row.path) }}</p>

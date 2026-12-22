@@ -15,7 +15,7 @@ const open = computed(() => pendingQuestion.value === props.callId && !props.vie
 
 <template>
   <div class="surface-inline text-xs" data-question>
-    <div class="flex items-center gap-2 border-b border-border/60 px-2.5 py-1.5">
+    <div class="flex items-center gap-2 border-b border-border-subtle px-2.5 py-1.5">
       <MessageCircleQuestion class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
       <span class="min-w-0 flex-1 break-words font-medium text-foreground">{{ view.title }}</span>
     </div>

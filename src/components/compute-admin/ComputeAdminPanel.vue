@@ -295,7 +295,7 @@ watch(
                         <th class="w-12 px-3 py-2"><span class="sr-only">Actions</span></th>
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-border">
+                    <tbody class="divide-y divide-border-subtle">
                       <tr v-for="(link, index) in draft.links" :key="index">
                         <td class="px-3 py-2">
                           <Input v-model="link.from" list="compute-locations" :aria-label="`From location for link ${index + 1}`" />
@@ -370,7 +370,7 @@ watch(
                   <ComputeQuotaFields v-model="draft.default_group_quota" class="mt-3" />
                 </div>
 
-                <div class="border-t border-border pt-5">
+                <div class="border-t border-border-subtle pt-5">
                   <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h4 class="text-xs font-semibold text-foreground">Per-group overrides</h4>
@@ -430,7 +430,7 @@ watch(
               <template v-else-if="snapshots">
                 <div v-if="snapshots.nodes.length" class="overflow-x-auto rounded-md border border-border">
                   <table class="w-full min-w-[880px] text-left text-xs">
-                    <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                    <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                       <tr>
                         <th class="px-3 py-2 font-medium">Node</th>
                         <th class="px-3 py-2 font-medium">Reserved runs</th>
@@ -441,7 +441,7 @@ watch(
                         <th class="px-3 py-2 font-medium">State</th>
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-border">
+                    <tbody class="divide-y divide-border-subtle">
                       <tr v-for="node in snapshots.nodes" :key="node.node_id">
                         <td class="px-3 py-2">
                           <div class="font-mono" :title="node.node_id">{{ truncateMiddle(node.node_id) }}</div>

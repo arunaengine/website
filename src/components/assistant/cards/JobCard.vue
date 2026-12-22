@@ -81,7 +81,7 @@ watch(() => props.view.jobId, readJob)
 
 <template>
   <div class="surface-inline overflow-hidden text-xs">
-    <div class="flex items-center gap-2 border-b border-border/60 px-2.5 py-1.5">
+    <div class="flex items-center gap-2 border-b border-border-subtle px-2.5 py-1.5">
       <Cpu class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
       <RouterLink
         :to="target"

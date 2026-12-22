@@ -14,7 +14,7 @@ const changes = computed(() => changeSections(props.diff, props.automation, new 
   <div class="space-y-3">
     <Notice v-if="changes.warnings.length" tone="warning" title="Look at this first." :lines="changes.warnings" />
     <p class="text-xs text-muted-foreground">{{ changes.intro }}</p>
-    <dl v-if="changes.sections.length" class="divide-y divide-border border-y border-border">
+    <dl v-if="changes.sections.length" class="divide-y divide-border-subtle border-y border-border">
       <div v-for="section in changes.sections" :key="section.title" class="grid gap-2 py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <dt class="text-xs font-medium text-foreground">{{ section.title }}</dt>
         <dd class="space-y-1">

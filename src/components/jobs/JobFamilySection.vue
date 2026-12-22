@@ -72,7 +72,7 @@ function outputUrl(output: JobOutputResponse): string {
               <th scope="col" class="px-3 py-2 font-medium">Owner endpoint</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-border">
+          <tbody class="divide-y divide-border-subtle">
             <tr v-for="output in family.outputs" :key="`${output.execution_id}:${output.version_id}`">
               <td class="px-3 py-2 font-mono text-foreground">{{ output.bucket }}</td>
               <td class="max-w-64 break-all px-3 py-2 font-mono text-foreground">

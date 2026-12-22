@@ -367,7 +367,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
           </thead>
           <tbody>
             <template v-for="entry in pageRows" :key="entry.id">
-            <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border/60 last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
+            <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border-subtle last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
               <td class="py-1.5 pl-4 align-top"><input type="checkbox" class="mt-1" :checked="picked.has(row.id)" :aria-label="`Select ${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></td>
               <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-teal-600 dark:text-teal-400' : 'text-primary'" aria-hidden="true" /></td>
               <td class="min-w-0 py-1.5 pr-3 align-top">
@@ -405,7 +405,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
                 </template>
               </td>
             </tr>
-            <tr v-if="entry.type === 'note'" class="border-b border-border/60 last:border-0" :data-files-branch="entry.state">
+            <tr v-if="entry.type === 'note'" class="border-b border-border-subtle last:border-0" :data-files-branch="entry.state">
               <td class="py-1.5 pl-4" />
               <td />
               <td :colspan="!inFolder && !narrow ? 3 : 2" class="py-1.5 pr-3 text-xs" :class="entry.state === 'failed' ? 'text-destructive' : 'text-muted-foreground'">

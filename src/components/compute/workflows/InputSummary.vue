@@ -76,7 +76,7 @@ const shown = (value: unknown) => (typeof value === 'string' ? value : JSON.stri
             <span v-if="field.default !== undefined" class="text-muted-foreground">Default: <span class="font-mono">{{ shown(field.default) }}</span></span>
           </li>
         </ul>
-        <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="border-t border-border" />
+        <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="border-t border-border-subtle" />
       </details>
     </template>
   </div>

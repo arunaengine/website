@@ -118,7 +118,7 @@ async function confirmRemove() {
         <p class="min-w-0 flex-1 text-sm text-foreground">When the applet was made, its form was set to start {{ wishedFlow.name }}.</p>
         <Button variant="outline" size="sm" :disabled="record.acting.value === 'links'" @click="linkWished(wishedFlow)"><Link2 class="h-3.5 w-3.5" /> Link {{ wishedFlow.name }}</Button>
       </div>
-      <ul v-if="linked.length" class="divide-y divide-border">
+      <ul v-if="linked.length" class="divide-y divide-border-subtle">
         <li v-for="entry in linked" :key="entry.id" class="flex flex-wrap items-center gap-3 py-2" data-applet-link>
           <div class="min-w-0 flex-1">
             <template v-if="entry.automation">

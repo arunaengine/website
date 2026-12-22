@@ -34,7 +34,7 @@ const state = (index: number) => {
 </script>
 
 <template>
-  <ol class="divide-y divide-border" data-builder-parts>
+  <ol class="divide-y divide-border-subtle" data-builder-parts>
     <li v-for="(part, index) in PARTS" :key="part.key" class="py-4 first:pt-0 last:pb-0" :aria-current="state(index) === 'open' ? 'step' : undefined" :data-builder-part="part.key">
       <div class="flex items-center gap-3">
         <span

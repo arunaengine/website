@@ -226,7 +226,7 @@ const checkLabel = computed(() => {
     <p v-else class="mb-2 truncate font-mono text-xs text-muted-foreground" :title="stagedFileUrl">{{ stagedFileUrl }}</p>
 
     <div class="overflow-hidden rounded-md border border-border">
-      <div class="flex items-center gap-2 border-b border-border bg-muted px-2.5 py-1.5">
+      <div class="flex items-center gap-2 border-b border-border-subtle bg-muted px-2.5 py-1.5">
         <OptionToggle v-model="editorTab" :options="tabs" aria-label="Script editor tabs" />
         <span class="flex-1" />
         <span v-if="dependencies.length" class="text-xs text-muted-foreground">

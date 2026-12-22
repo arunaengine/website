@@ -20,7 +20,7 @@ const frame = computed(() => [
 
 <template>
   <div class="surface w-[260px] text-left" :class="frame" :data-step="data.id">
-    <div class="relative border-b border-border px-3 py-2">
+    <div class="relative border-b border-border-subtle px-3 py-2">
       <template v-if="data.flow">
         <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
         <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
@@ -46,7 +46,7 @@ const frame = computed(() => [
         <PortPills :port="port" />
       </li>
     </ul>
-    <ul v-if="data.outputs.length" class="border-t border-border py-1" aria-label="Outputs">
+    <ul v-if="data.outputs.length" class="border-t border-border-subtle py-1" aria-label="Outputs">
       <li v-for="port in data.outputs" :key="port.name" class="relative flex items-center gap-1.5 py-0.5 pl-2 pr-3 text-[11px]">
         <PortPills :port="port" />
         <span class="min-w-0 flex-1 truncate text-right font-mono text-foreground" :title="port.name">{{ port.name }}</span>

@@ -258,7 +258,7 @@ function isCustom(rowId: number): boolean {
       </div>
 
       <div class="surface-inline overflow-hidden">
-        <div class="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2 text-xs">
+        <div class="flex items-center gap-2 border-b border-border-subtle bg-muted/40 px-3 py-2 text-xs">
           <b aria-live="polite" :class="matchCount ? '' : 'text-destructive'">
             {{ matchCount ? `${eligible.length} of ${nodeMatches.total} nodes match` : 'No node matches' }}
           </b>
@@ -268,14 +268,14 @@ function isCustom(rowId: number): boolean {
           </Button>
         </div>
         <template v-if="listOpen">
-          <div class="border-b border-border px-2.5 py-1.5">
+          <div class="border-b border-border-subtle px-2.5 py-1.5">
             <Input v-model="filter" class="h-8 text-xs" placeholder="Filter matching nodes" aria-label="Filter matching nodes" />
           </div>
           <ul class="max-h-52 overflow-auto">
             <li
               v-for="node in filtered"
               :key="node.nodeId"
-              class="grid grid-cols-[1.2fr_1fr_2fr] items-center gap-2.5 border-b border-border/70 px-3 py-1.5 text-xs last:border-b-0"
+              class="grid grid-cols-[1.2fr_1fr_2fr] items-center gap-2.5 border-b border-border-subtle px-3 py-1.5 text-xs last:border-b-0"
             >
               <span class="truncate font-medium">{{ node.label }}</span>
               <span class="truncate text-xs text-muted-foreground">{{ node.executorKinds.join(', ') }}</span>
@@ -287,7 +287,7 @@ function isCustom(rowId: number): boolean {
               Loosen a constraint or pick another node.
             </li>
           </ul>
-          <div v-if="!showAll && matching > 5" class="flex items-center gap-2 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+          <div v-if="!showAll && matching > 5" class="flex items-center gap-2 border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">
             <span>and {{ matching - 5 }} more</span>
             <Button variant="link" size="sm" class="h-auto p-0 text-xs" @click="showAll = true">Show all</Button>
           </div>

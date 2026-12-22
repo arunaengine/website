@@ -79,7 +79,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
       <Button variant="outline" size="sm" @click="source.read(true)">Try again</Button>
     </Notice>
     <div v-else-if="state.read" class="surface overflow-hidden">
-      <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
         <span class="text-xs text-muted-foreground">Main at <span class="font-mono" :title="state.read.commit" data-applet-source-head>{{ truncateMiddle(state.read.commit, 7, 4) }}</span></span>
         <span class="flex-1" />
         <Button v-if="editable" variant="outline" size="sm" data-applet-source-new @click="adding = true"><Plus class="h-3.5 w-3.5" /> New file</Button>
@@ -93,7 +93,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
         <span class="flex-1">Main could not be read again: {{ state.error }} What shows is the last answer.</span>
       </Notice>
       <div class="grid md:grid-cols-[minmax(12rem,16rem)_1fr]">
-        <nav class="border-b border-border p-2 md:border-b-0 md:border-r" aria-label="Files">
+        <nav class="border-b border-border-subtle p-2 md:border-b-0 md:border-r" aria-label="Files">
           <p v-if="!paths.length" class="px-2 py-1.5 text-xs text-muted-foreground">Main holds no files.</p>
           <button
             v-for="path in paths"
@@ -110,7 +110,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
         </nav>
         <div class="min-w-0">
           <template v-if="open">
-            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2">
               <span class="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{{ open.path }}</span>
               <Button v-if="writable" variant="outline" size="sm" data-applet-file-delete @click="remove(open.path)"><Trash2 class="h-3.5 w-3.5" /> Delete file</Button>
               <Button v-if="open.path in state.edits" variant="outline" size="sm" data-applet-file-undo @click="undo(open.path)"><Undo2 class="h-3.5 w-3.5" /> Undo my edits</Button>
@@ -127,7 +127,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
           <p v-else class="p-4 text-xs text-muted-foreground">No file is open.</p>
         </div>
       </div>
-      <p class="border-t border-border px-4 py-2.5 text-xs text-muted-foreground" data-applet-source-note>{{ foot }}</p>
+      <p class="border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground" data-applet-source-note>{{ foot }}</p>
     </div>
 
     <NewFile v-model:open="adding" :taken="(path: string) => fileText(state, path).exists || path in state.edits" @add="add" />

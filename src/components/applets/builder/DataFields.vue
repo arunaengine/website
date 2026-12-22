@@ -99,10 +99,10 @@ const sample = computed(() => builder.table.value)
       <p v-if="builder.readState.value === 'reading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Reading {{ file?.key }}</p>
       <Notice v-else-if="builder.readState.value === 'failed'" tone="error">{{ builder.readError.value }}</Notice>
       <div v-if="sample && file" class="surface-inline overflow-x-auto text-xs" data-builder-sample>
-        <p class="border-b border-border/60 px-2.5 py-1.5 text-muted-foreground">{{ file.key }}: {{ sample.columns.length }} columns, {{ sample.rows.length.toLocaleString('en-US') }} rows<template v-if="sample.skipped">, {{ sample.skipped.toLocaleString('en-US') }} left out because their fields do not match the header</template>. The first {{ Math.min(5, sample.rows.length) }} rows:</p>
+        <p class="border-b border-border-subtle px-2.5 py-1.5 text-muted-foreground">{{ file.key }}: {{ sample.columns.length }} columns, {{ sample.rows.length.toLocaleString('en-US') }} rows<template v-if="sample.skipped">, {{ sample.skipped.toLocaleString('en-US') }} left out because their fields do not match the header</template>. The first {{ Math.min(5, sample.rows.length) }} rows:</p>
         <table class="w-full text-left">
           <thead class="bg-muted/60 text-muted-foreground"><tr><th v-for="column in sample.columns" :key="column.name" class="px-2.5 py-1.5 font-semibold">{{ column.name }}</th></tr></thead>
-          <tbody><tr v-for="(row, index) in sample.rows.slice(0, 5)" :key="index" class="border-t border-border/60"><td v-for="(cell, cellIndex) in row" :key="cellIndex" class="whitespace-nowrap px-2.5 py-1.5 tabular-nums">{{ cell }}</td></tr></tbody>
+          <tbody><tr v-for="(row, index) in sample.rows.slice(0, 5)" :key="index" class="border-t border-border-subtle"><td v-for="(cell, cellIndex) in row" :key="cellIndex" class="whitespace-nowrap px-2.5 py-1.5 tabular-nums">{{ cell }}</td></tr></tbody>
         </table>
       </div>
     </template>

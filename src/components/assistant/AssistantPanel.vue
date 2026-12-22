@@ -45,7 +45,7 @@ function openFullView() {
     role="dialog"
     aria-label="Aruna assistant"
   >
-    <header class="shrink-0 border-b border-border bg-muted/40 px-3 py-2">
+    <header class="shrink-0 border-b border-border-subtle bg-muted/40 px-3 py-2">
       <div class="flex items-center gap-2">
         <MessageSquare class="h-4 w-4 shrink-0 text-primary" />
         <span class="text-xs font-semibold text-foreground">Assistant</span>
@@ -71,7 +71,7 @@ function openFullView() {
           @retry="retry"
     />
 
-    <div class="border-t border-border px-3 py-2">
+    <div class="border-t border-border-subtle px-3 py-2">
       <ChatComposer raised />
     </div>
 

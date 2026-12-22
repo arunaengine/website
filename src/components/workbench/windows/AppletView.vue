@@ -58,7 +58,7 @@ const line = computed(() => {
 <template>
   <Spinner v-if="read === 'reading' && shown.kind === 'card' && shown.reason === 'unknown'" label="Loading the applet" show-label />
   <div v-else-if="shown.kind === 'frame'" class="flex h-full min-h-0 flex-col" data-applet-frame>
-    <div class="flex min-w-0 shrink-0 items-center gap-2 border-b border-border px-4 py-1.5 text-xs text-muted-foreground" data-applet-bar>
+    <div class="flex min-w-0 shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-1.5 text-xs text-muted-foreground" data-applet-bar>
       <StatusPill state="Live" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
       <span class="min-w-0 truncate font-mono" :title="applet.host" data-applet-host>{{ truncateMiddle(applet.host, 16, 18) }}</span>
       <span class="grow" />

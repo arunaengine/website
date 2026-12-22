@@ -85,7 +85,7 @@ async function saveAdd() {
       </template>
     </SectionHeading>
     <div class="surface px-5 py-1">
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-border-subtle">
         <li class="flex items-center gap-4 py-3">
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium text-foreground">Other sites may show it in a frame</div>

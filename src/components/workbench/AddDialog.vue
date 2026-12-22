@@ -217,7 +217,7 @@ watch(() => desk.currentId.value, () => {
           <h3 class="mb-1 flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
             <component :is="section.icon" class="size-3.5" aria-hidden="true" />{{ section.title }}
           </h3>
-          <ul class="divide-y divide-border/60">
+          <ul class="divide-y divide-border-subtle">
             <li v-for="entry in section.entries" :key="entry.key" class="flex items-center gap-3 px-1 py-2" :data-add="entry.key">
               <IconTile :icon="entry.icon" size="sm" />
               <div class="min-w-0 flex-1">

@@ -47,9 +47,9 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
         <template v-else-if="checked">Checked on the node</template>
       </span>
     </div>
-    <div v-if="open" class="border-t border-border">
+    <div v-if="open" class="border-t border-border-subtle">
       <p v-if="!diagnostics.length" class="px-3 py-2 text-xs text-muted-foreground">No problems found.</p>
-      <ul v-else class="max-h-48 divide-y divide-border overflow-y-auto">
+      <ul v-else class="max-h-48 divide-y divide-border-subtle overflow-y-auto">
         <li v-for="entry in pager.shown.value" :key="entry.key">
           <component
             :is="jumpable(entry) ? 'button' : 'div'"
@@ -67,7 +67,7 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
           </component>
         </li>
       </ul>
-      <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="border-t border-border" />
+      <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="border-t border-border-subtle" />
     </div>
   </section>
 </template>

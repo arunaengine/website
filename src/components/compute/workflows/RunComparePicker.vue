@@ -101,7 +101,7 @@ function choose(other: WorkflowRun) {
       <div v-if="loading && !runs.length" class="flex justify-center py-8"><Spinner label="Loading runs" /></div>
       <ErrorPanel v-else-if="error && !runs.length" :message="error" @retry="load" />
       <EmptyState v-else-if="!runs.length && cursors.length === 1" title="No other run of this workflow" />
-      <ul v-else class="divide-y divide-border rounded-md border border-border" aria-label="Runs">
+      <ul v-else class="divide-y divide-border-subtle rounded-md border border-border" aria-label="Runs">
         <li v-for="entry in runs" :key="entry.run_id">
           <button type="button" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left hover:bg-foreground/[0.04]" :data-run="entry.run_id" @click="choose(entry)">
             <span class="flex min-w-0 flex-1 gap-1 text-xs"><span class="shrink-0 text-muted-foreground">Run ID</span><span class="font-mono text-foreground" :title="entry.run_id">{{ truncateMiddle(entry.run_id) }}</span></span>

@@ -176,7 +176,7 @@ const summary = computed(() => {
               <th scope="col" class="px-3 py-2 font-medium">Detail</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-border">
+          <tbody class="divide-y divide-border-subtle">
             <tr v-for="(row, index) in rows" :key="`${row.entry_key}:${index}`">
               <td class="max-w-72 break-all px-3 py-2 font-mono text-foreground">{{ row.entry_key }}</td>
               <td class="px-3 py-2">

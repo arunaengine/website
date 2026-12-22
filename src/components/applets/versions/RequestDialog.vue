@@ -167,7 +167,7 @@ function useNames() {
           <p class="text-xs text-muted-foreground">{{ ACCESS_WORDS[form.access].visitors }}<template v-if="wished && form.access === wished"> Proposed as chosen when the applet was made.</template></p>
         </section>
 
-        <section class="space-y-3 border-t border-border pt-4">
+        <section class="space-y-3 border-t border-border-subtle pt-4">
           <h3 class="text-sm font-semibold text-foreground">What it may use</h3>
           <fieldset v-if="form.reads.length" class="space-y-1.5">
             <legend class="text-xs font-medium text-muted-foreground">Reads</legend>
@@ -198,7 +198,7 @@ function useNames() {
           </label>
         </section>
 
-        <section class="space-y-3 border-t border-border pt-4">
+        <section class="space-y-3 border-t border-border-subtle pt-4">
           <h3 class="text-sm font-semibold text-foreground">How much a visitor may do</h3>
           <p class="text-xs text-muted-foreground">A limit counts uploads, forms and runs together.</p>
           <div class="grid gap-4 sm:grid-cols-2">
@@ -219,7 +219,7 @@ function useNames() {
           </div>
         </section>
 
-        <section v-if="hosting?.embedding" class="space-y-3 border-t border-border pt-4">
+        <section v-if="hosting?.embedding" class="space-y-3 border-t border-border-subtle pt-4">
           <label class="block">
             <span class="text-xs font-medium text-muted-foreground">Other sites that may frame it</span>
             <Textarea v-model="form.sites" rows="2" class="mt-1" placeholder="https://lab.example.org" spellcheck="false" :invalid="error?.field === 'sites' ? 'error' : undefined" data-request-sites />

@@ -116,7 +116,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
   </aside>
 
   <!-- Narrow screens: Run stays in reach above the mobile navigation. -->
-  <div class="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-3 border-t border-border/80 bg-background/90 py-3 pl-4 pr-20 backdrop-blur-xl md:bottom-0 lg:hidden">
+  <div class="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-3 border-t border-border-subtle bg-background/90 py-3 pl-4 pr-20 backdrop-blur-xl md:bottom-0 lg:hidden">
     <span v-if="props.error" role="alert" class="line-clamp-2 flex-1 text-xs text-destructive" :title="props.error">{{ props.error }}</span>
     <button
       v-else-if="problems.length"

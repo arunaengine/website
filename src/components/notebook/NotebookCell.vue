@@ -135,7 +135,7 @@ function run() {
     @click="notebook.selectCell(cell.id)"
     @keydown.shift.enter.prevent.stop="run"
   >
-    <div class="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-2.5 py-1.5">
+    <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-muted/40 px-2.5 py-1.5">
       <IconButton v-if="!readOnly" label="Drag to reorder cell" draggable="true" class="cursor-grab active:cursor-grabbing" @dragstart.stop="emit('drag-cell', $event)">
         <GripVertical class="size-3.5" />
       </IconButton>
@@ -201,7 +201,7 @@ function run() {
         class="block w-full resize-none bg-field p-3 font-mono text-[12px] leading-relaxed text-foreground outline-none"
         @input="notebook.setSource(cell.id, ($event.target as HTMLTextAreaElement).value)"
       />
-      <button v-if="editing" type="button" aria-label="Resize Markdown cell" title="Drag to resize; use arrow keys for small adjustments" class="flex h-5 w-full touch-none cursor-ns-resize items-center justify-center border-t border-border bg-muted/30 text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-ring" @pointerdown.prevent="startResize" @pointermove="resizeEditor" @pointerup="resizeOrigin = null" @lostpointercapture="resizeOrigin = null" @keydown.up.prevent="resizeKey(-24)" @keydown.down.prevent="resizeKey(24)">
+      <button v-if="editing" type="button" aria-label="Resize Markdown cell" title="Drag to resize; use arrow keys for small adjustments" class="flex h-5 w-full touch-none cursor-ns-resize items-center justify-center border-t border-border-subtle bg-muted/30 text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-ring" @pointerdown.prevent="startResize" @pointermove="resizeEditor" @pointerup="resizeOrigin = null" @lostpointercapture="resizeOrigin = null" @keydown.up.prevent="resizeKey(-24)" @keydown.down.prevent="resizeKey(24)">
         <span class="h-1 w-10 rounded-full bg-current opacity-50" />
       </button>
       <div v-if="!editing" data-markdown-preview :tabindex="markdownLocked ? -1 : 0" class="px-3 py-2 text-sm outline-none" :class="markdownLocked ? 'cursor-default' : 'cursor-text'" @focus="startEditing" @click="startEditing">

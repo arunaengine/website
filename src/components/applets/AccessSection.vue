@@ -86,7 +86,7 @@ async function confirmOff() {
   <section data-applet-access>
     <SectionHeading title="Who may open it" :icon="Users" info="A change of who may open it goes live with a request for approval." />
     <div class="surface px-5 py-1">
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-border-subtle">
         <li class="flex flex-wrap items-center gap-4 py-3">
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium text-foreground" data-applet-access-now>{{ words?.label ?? 'Not known' }}</div>

@@ -128,7 +128,7 @@ function wholeBucket() {
           <div v-if="buckets.loading.value && !buckets.hits.value.length" class="py-4"><Spinner label="Loading buckets" show-label /></div>
           <p v-else-if="buckets.error.value" class="text-xs text-destructive">{{ buckets.error.value }}</p>
           <p v-else-if="!buckets.hits.value.length" class="text-sm text-muted-foreground">{{ query ? 'No bucket matches.' : 'No bucket you may read is in this group.' }}</p>
-          <ul v-else class="divide-y divide-border rounded-md border border-border">
+          <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
             <li v-for="hit in shown" :key="`${hit.node_id}/${hit.bucket}`">
               <button
                 type="button"

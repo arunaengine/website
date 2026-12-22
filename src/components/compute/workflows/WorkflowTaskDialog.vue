@@ -275,7 +275,7 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
         </dl>
         <div v-for="side in (['inputs', 'outputs'] as const)" :key="side">
           <h3 class="mb-1 text-sm font-semibold text-foreground">{{ side === 'inputs' ? 'Inputs' : 'Outputs' }}</h3>
-          <ul v-if="shown?.[side]?.length" class="divide-y divide-border rounded-md border border-border text-xs">
+          <ul v-if="shown?.[side]?.length" class="divide-y divide-border-subtle rounded-md border border-border text-xs">
             <li v-for="file in filesOf(side)" :key="`${file.name}:${file.key ?? ''}`" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
               <span class="min-w-0 flex-1 truncate font-mono" :title="fileLabel(file)">{{ fileLabel(file) }}</span>
               <span class="shrink-0 tabular-nums text-muted-foreground">{{ bytesText(file.size) }}</span>

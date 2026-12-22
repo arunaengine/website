@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
       <p v-if="line && !tight" class="px-4 pt-2 text-xs text-muted-foreground" data-start-line>{{ line }}</p>
 
       <div ref="list" class="min-w-0 flex-1">
-        <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border/60 px-4 py-2 hover:bg-muted/50" data-start-import>
+        <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 hover:bg-muted/50" data-start-import>
           <KindTile :icon="Upload" tone="aqua" label="Import" />
           <span class="min-w-0">
             <span class="block text-sm font-medium text-foreground">{{ offer.label }}</span>
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
         <div v-if="!listed.length && (loading || (mode === 'unfit' && fitsLoading))" class="px-4 py-3"><Spinner label="Reading the Catalog" show-label /></div>
         <p v-else-if="!listed.length && !offer" class="px-4 py-3 text-sm text-muted-foreground" data-start-empty>{{ empty }}</p>
         <ul v-else-if="listed.length">
-          <li v-for="item in rows" :key="item.key" class="flex items-center gap-3 border-b border-border/60 px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
+          <li v-for="item in rows" :key="item.key" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
             <KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item)" />
             <span class="min-w-0 flex-1">
               <button type="button" class="block max-w-full text-left text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline" data-start-name @click="openDetails(item)">{{ item.name }}</button>

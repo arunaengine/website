@@ -76,7 +76,7 @@ win.menu.value = [
       @decide="(approved) => pending?.decide(approved)"
       @retry="retry"
     />
-    <div class="shrink-0 space-y-2 border-t border-border px-3 py-2">
+    <div class="shrink-0 space-y-2 border-t border-border-subtle px-3 py-2">
       <p v-if="attached" class="flex min-w-0 items-center gap-2 rounded-md bg-muted/60 py-1 pl-2.5 pr-1 text-xs" data-attached>
         <span class="shrink-0 font-medium text-foreground">{{ KINDS[attached.kind as WindowKind]?.name ?? 'Window' }}</span>
         <span class="min-w-0 flex-1 truncate text-muted-foreground">{{ attached.name }}</span>

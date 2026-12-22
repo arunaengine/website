@@ -34,7 +34,7 @@ watch(activeChatId, () => {
 </script>
 
 <template>
-  <div class="flex min-w-0 shrink-0 items-center gap-1 border-b border-border px-2 py-1" data-chat-tabs>
+  <div class="flex min-w-0 shrink-0 items-center gap-1 border-b border-border-subtle px-2 py-1" data-chat-tabs>
     <div role="tablist" aria-label="Open chats" class="scrollbar-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
       <div
         v-for="tab in tabs"

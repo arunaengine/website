@@ -27,7 +27,7 @@ const shown = computed(() => found.value.slice((page.value - 1) * pageSize.value
       <p v-if="missing?.length" class="text-xs text-muted-foreground">No answer from {{ missing.join(', ') }}. Workflows held there are not listed.</p>
       <Input v-model="text" placeholder="Search workflows" aria-label="Search workflows" @update:model-value="page = 1" />
       <p v-if="!found.length" class="text-xs text-muted-foreground">{{ workflows.length ? 'No workflow matches.' : 'This group has no workflow yet.' }}</p>
-      <ul class="divide-y divide-border rounded-md border border-border">
+      <ul class="divide-y divide-border-subtle rounded-md border border-border">
         <li v-for="entry in shown" :key="entry.id" class="flex items-center justify-between gap-3 px-3 py-2">
           <span class="min-w-0 truncate text-sm" :title="entry.name">{{ entry.name }}</span>
           <Button variant="outline" size="sm" :aria-label="`Copy ${entry.name}`" @click="emit('choose', entry); emit('update:open', false)">Copy</Button>

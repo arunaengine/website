@@ -175,7 +175,7 @@ async function confirmCancel() {
           :owner-node-url="job.owner_node_url"
         />
 
-        <section v-if="!terminal" class="border-t border-border pt-4">
+        <section v-if="!terminal" class="border-t border-border-subtle pt-4">
           <div class="flex items-center gap-2">
             <template v-if="canCancel && !confirmingCancel">
               <Button
