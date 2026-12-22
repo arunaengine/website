@@ -198,7 +198,7 @@ const emptyGroupsMessage = computed(() =>
         <section data-tour="groups-yours" aria-labelledby="your-groups-heading">
           <SectionHeading id="your-groups-heading" title="Your groups" :icon="Users" info="A bucket on several nodes counts once.">
             <template v-if="myGroups.length" #actions>
-              <ViewToggle v-model="groupView" />
+              <ViewToggle v-model="groupView" class="max-sm:hidden" />
             </template>
           </SectionHeading>
           <GroupQuotaCards v-if="myGroups.length" :refresh-revision="cardsRevision" :view="groupView" members />
@@ -263,8 +263,7 @@ const emptyGroupsMessage = computed(() =>
                 <RouterLink :to="{ name: 'group', params: { id: group.id } }" class="flex min-w-0 flex-1 items-center gap-3 hover:underline">
                   <IconTile :icon="Users" tone="muted" size="sm" />
                   <span class="min-w-0">
-                    <span class="block truncate text-sm font-medium text-foreground">{{ group.name }}</span>
-                    <span class="block truncate font-mono text-xs text-muted-foreground">{{ group.id }}</span>
+                    <span class="block truncate text-sm font-medium text-foreground" :title="group.id">{{ group.name }}</span>
                   </span>
                 </RouterLink>
                 <JoinRequestButton v-if="joinRequestsEnabled" :group-id="group.id" :group-name="group.name" />

@@ -244,7 +244,7 @@ describe('group purpose counts', () => {
     await flush()
     const text = content(mounted.root)
 
-    expect(text).toContain('Group Storage Files Buckets Datasets Run records Open')
+    expect(text).toContain('Storage Files Buckets Datasets Run records Open')
     expect(text).toMatch(/Research group (v-if )*2 1 4 5/)
     // Phones read the counts in one line.
     expect(text).toContain('1 bucket, 4 datasets, 5 run records')

@@ -479,9 +479,9 @@ const generalItems = computed<Detail[]>(() => [
             <RouterLink :to="syncsLink" class="ml-auto text-primary hover:underline">Manage syncs</RouterLink>
           </div>
           <ul class="mt-2 divide-y divide-border-subtle rounded-md border border-border/60">
-            <li v-for="row in syncRows" :key="row.key" class="flex min-w-0 items-center gap-2 px-3 py-2">
+            <li v-for="row in syncRows" :key="row.key" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
               <span class="shrink-0 text-muted-foreground">{{ row.direction }}</span>
-              <span class="min-w-0 truncate font-mono" :title="row.location">{{ row.location }}</span>
+              <span class="min-w-0 truncate font-mono max-sm:basis-full" :title="row.location">{{ row.location }}</span>
               <span class="shrink-0 text-muted-foreground">on {{ row.node }}</span>
               <Badge :variant="stateVariant(row.state)" size="sm" class="ml-auto shrink-0">{{ row.state }}</Badge>
             </li>

@@ -159,7 +159,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
       <template v-else-if="run && pill">
         <Notice v-if="said" :tone="said.ok ? 'success' : 'error'" role="status" data-start-said>{{ said.text }}</Notice>
 
-        <section class="surface px-5 py-4" aria-label="Summary">
+        <section class="surface px-5 py-4 text-sm" aria-label="Summary">
           <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5 [&_dd]:min-w-0">
             <div>
               <dt>State</dt>

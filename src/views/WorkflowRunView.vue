@@ -308,7 +308,7 @@ async function publish() {
         <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
-        <section class="surface px-5 py-4" aria-label="Summary">
+        <section class="surface px-5 py-4 text-sm" aria-label="Summary">
           <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5 [&_dd]:min-w-0">
             <div>
               <dt>State</dt>

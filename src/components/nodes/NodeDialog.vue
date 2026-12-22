@@ -41,7 +41,7 @@ import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { isActiveTesState } from '@/lib/tes'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
-import { Boxes, ChevronRight, Clock, Cpu, Database, Download, HardDrive, Info, Laptop, MapPin, Package, Server, WifiOff, Workflow } from '@lucide/vue'
+import { Boxes, ChevronRight, Clock, Cpu, Database, HardDrive, Info, Package, WifiOff, Workflow } from '@lucide/vue'
 
 // `stale`: the realm's last answer failed, so what the list says about now is unknown.
 const props = defineProps<{ nodeId: string; stale?: boolean }>()
@@ -286,9 +286,9 @@ const bucketLink = (hit: BucketSearchHit) => ({
           </template>
         </DialogTitle>
         <DialogDescription v-if="node" class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span class="inline-flex items-center gap-1.5"><component :is="node.kind === 'user' ? Laptop : Server" class="size-4" />{{ type }}</span>
-          <span v-if="place" class="inline-flex items-center gap-1.5"><MapPin class="size-4" />{{ place }}</span>
-          <span v-if="nodeActivity(node)" class="inline-flex items-center gap-1 text-xs text-sky-700 dark:text-aruna-aqua"><Download class="h-3 w-3" />{{ nodeActivity(node) }}</span>
+          <span>{{ type }}</span>
+          <span v-if="place">{{ place }}</span>
+          <span v-if="nodeActivity(node)" class="text-sky-700 dark:text-aruna-aqua">{{ nodeActivity(node) }}</span>
         </DialogDescription>
       </div>
     </template>

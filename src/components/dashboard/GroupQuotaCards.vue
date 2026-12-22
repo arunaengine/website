@@ -153,6 +153,8 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           <thead>
             <tr>
               <th class="px-5">Group</th>
+              <th v-if="members" class="px-4">Role</th>
+              <th v-if="members" class="num px-4">Members</th>
               <th class="px-4">Storage</th>
               <th class="num px-4">Files</th>
               <th class="num px-4">Buckets</th>
@@ -173,6 +175,8 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
                   </Badge>
                 </span>
               </td>
+              <td v-if="members" class="px-4 text-[13px]">{{ (memberships.get(entry.groupId)?.tags ?? []).join(', ') }}</td>
+              <td v-if="members" class="num px-4">{{ memberships.get(entry.groupId)?.memberCount ?? 'Unknown' }}</td>
               <td v-if="entry.status === 'loading'" colspan="5" class="px-4"><Skeleton class="h-6" /></td>
               <td v-else-if="entry.status === 'error'" colspan="5" class="px-4">
                 <span class="text-destructive">{{ entry.error }}</span>
