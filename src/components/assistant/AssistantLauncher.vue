@@ -45,7 +45,7 @@ function open() {
     data-tour="top-assistant"
     :aria-label="label"
     data-assistant-layer
-    class="pointer-events-auto fixed z-40 inline-flex size-10 items-center justify-center rounded-full bg-aruna-royal text-white shadow-lg ring-2 ring-background transition-[background-color,transform] duration-200 motion-reduce:transition-none hover:bg-[#2b4fa8] dark:hover:bg-[#476dcc] focus-visible:outline-none focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open])_&]:hidden"
+    class="pointer-events-auto fixed z-40 inline-flex size-10 items-center md:size-9 justify-center rounded-full bg-aruna-royal text-white shadow-lg ring-2 ring-background transition-[background-color,transform] duration-200 motion-reduce:transition-none hover:bg-[#2b4fa8] dark:hover:bg-[#476dcc] focus-visible:outline-none focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open])_&]:hidden"
     :class="[transfers ? 'bottom-6 right-[22.5rem] max-md:hidden' : 'bottom-20 right-1.5 md:bottom-5', away ? 'max-md:translate-y-40' : '']"
     @click="open"
   >
