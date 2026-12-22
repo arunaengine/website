@@ -380,7 +380,7 @@ const hereName = computed(() => (localNodeId.value ? here.value : 'Not reported'
 // Columns on a wide screen; on a phone both ends of a link stand below each other, each with its name.
 const GRID =
   'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-2'
-const ROW = 'border-b border-border-subtle py-2 last:border-b-0 sm:min-h-[45px] sm:py-1.5'
+const ROW = 'border-b border-border-subtle py-2 last:border-b-0 sm:min-h-[45px] sm:py-2.5'
 const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-5 py-2.5'
 const END = 'mb-0.5 block type-label sm:hidden'
 </script>
