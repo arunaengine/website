@@ -69,7 +69,7 @@ describe('ZIP download dialog', () => {
     const text = content((await open()).root)
 
     expect(text).toContain('Download as ZIP')
-    expect(text).toContain('lab-data/runs/ on giessen-2.')
+    expect(text).toContain('lab-data/runs/Node: giessen-2')
     expect(text).toContain('Selected: 2 files, 1 folder;')
     expect(text).toContain('File name: selection.zip;')
     expect(text).toContain('Versions: The current version of each file;')

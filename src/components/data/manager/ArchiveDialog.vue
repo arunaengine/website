@@ -122,7 +122,7 @@ async function confirm() {
     <DialogContent>
       <DialogHeader>
         <DialogTitle :icon="FileArchive">Download as ZIP</DialogTitle>
-        <DialogDescription><span class="break-all font-mono text-xs">{{ bucket }}/{{ prefix }}</span> on {{ nodeName }}.</DialogDescription>
+        <DialogDescription><span class="break-all font-mono text-xs">{{ bucket }}/{{ prefix }}</span><span class="ml-3 inline-block">Node: {{ nodeName }}</span></DialogDescription>
       </DialogHeader>
       <DetailList :items="details" />
       <div class="overflow-hidden rounded-md border border-border">

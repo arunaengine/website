@@ -707,7 +707,7 @@ onUnmounted(() => {
       <DialogHeader>
         <DialogTitle :icon="Trash2" :danger="danger">{{ title }}</DialogTitle>
         <DialogDescription v-if="request">
-          <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span> <span class="whitespace-nowrap">on {{ nodeName }}</span>
+          <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span><span class="ml-3 inline-block">Node: {{ nodeName }}</span>
         </DialogDescription>
       </DialogHeader>
 
@@ -746,8 +746,7 @@ onUnmounted(() => {
             />
             <span class="min-w-0">
               <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
-              <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ option.description }}</span>
-              <span v-if="option.id === 'delete'" class="block text-[13px] leading-[18px] text-muted-foreground">{{ quotaNote }}</span>
+              <span class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] text-muted-foreground"><span>{{ option.description }}</span><span v-if="option.id === 'delete'">{{ quotaNote }}</span></span>
               <span v-if="option.disabledReason" class="mt-0.5 block text-destructive">{{ option.disabledReason }}</span>
             </span>
           </label>

@@ -132,7 +132,7 @@ function rowEditable(row: BuilderRow): boolean {
   <DetailDialog :open="props.open" :fit="!basket.rows.value.length" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle :icon="Upload">Add data</DialogTitle>
-      <DialogDescription class="mt-0.5">Into <span class="break-all font-mono text-xs">{{ bucket }}/{{ prefix }}</span> <span class="whitespace-nowrap">on {{ displayName(nodeId || localNodeId) }}</span></DialogDescription>
+      <DialogDescription class="mt-0.5"><span class="break-all font-mono text-xs">{{ bucket }}/{{ prefix }}</span><span class="ml-3 inline-block">Node: {{ displayName(nodeId || localNodeId) }}</span></DialogDescription>
     </template>
 
     <div class="flex min-h-full flex-col gap-5">

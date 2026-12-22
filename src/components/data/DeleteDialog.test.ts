@@ -1145,7 +1145,7 @@ describe('delete dialog for a bucket on another node', () => {
     const { root } = await open(request)
 
     expect(labels(root)).toEqual(['delete-permanently'])
-    expect(content(root)).toContain('reef on node node-far')
+    expect(content(root)).toContain('reefNode: node node-far')
   })
 
   it('drops a running delete when the session changes', async () => {

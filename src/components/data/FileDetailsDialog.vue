@@ -379,7 +379,7 @@ const generalItems = computed<Detail[]>(() => [
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
       <p class="mt-0.5 font-mono text-xs text-muted-foreground">
-        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span> <span class="font-sans text-[13px] whitespace-nowrap">on {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
+        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span><span class="ml-3 inline-block font-sans text-sm">Node: {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
       </p>
       </div>
       </div>

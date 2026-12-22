@@ -1,7 +1,7 @@
 // The single source for what a delete can do to one target. Every destructive
 // control in the Data views asks this function, so an outcome the backend
 // cannot deliver is never offered and a disabled one always carries its reason.
-import { formatBinary } from '@/lib/utils'
+import { formatBinary, spaced } from '@/lib/utils'
 
 export type DeletionKind =
   | 'object'
@@ -132,11 +132,10 @@ function restoreOption(target: DeletionTarget): DeletionOption {
 // on a version or marker row it names the row it came from.
 function versionOption(target: DeletionTarget): DeletionOption {
   const picks = target.kind === 'object'
-  const bytes = target.bytes === undefined ? '' : `Frees ${formatBinary(target.bytes)}. `
   return {
     id: 'delete-version',
     label: picks ? 'Delete one version' : 'Delete this version',
-    description: picks ? 'Cannot be undone' : `${bytes}Cannot be undone.`,
+    description: spaced([!picks && target.bytes !== undefined && `Frees ${formatBinary(target.bytes)}`, 'Cannot be undone']),
     tier: 'confirm',
     call: { operation: 'delete-version' },
     irreversible: true,
@@ -163,7 +162,7 @@ function permanentOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete-permanently',
     label: one ? 'Delete all versions' : 'Delete permanently',
-    description: `${one ? '' : 'All versions. '}Cannot be undone. Stops open uploads.`,
+    description: spaced([!one && 'All versions', 'Cannot be undone', 'Stops open uploads']),
     tier: 'typed-name',
     call: { operation: 'purge' },
     irreversible: true,
