@@ -309,7 +309,7 @@ try {
     const footer = await dialog(page).getByRole('button').allInnerTexts()
     step('the review says so and offers Close alone', footer.filter((label) => /Approve|Reject|Cancel/.test(label)).length === 0 && footer.some((label) => label.trim() === 'Close'), JSON.stringify(footer))
     await dialog(page).getByRole('button', { name: 'Close' }).first().click()
-    await page.locator('[data-approvals-said]', { hasText: 'Sample sheet check no longer waits.' }).waitFor()
+    await page.locator('[data-approvals-said]', { hasText: 'Sample sheet check was decided or withdrawn.' }).waitFor()
     await jonas.settle()
     step('the version decided meanwhile leaves the list with its line', (await approvalRow(page, 'Sample sheet check').count()) === 0)
   })
