@@ -79,6 +79,7 @@ beforeAll(async () => {
     '@/components/ui/DropdownMenuItem.vue': stub('button'),
     '@/components/ui/DropdownMenuTrigger.vue': stub(),
     '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
+    '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) })),
     '@/components/settings/FeatureList.vue': moduleDefault(compileClientComponent(new URL('./FeatureList.vue', import.meta.url), { vue: VueRuntime, '@/lib/features': Features })),
     '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
     '@/components/ui/Spinner.vue': moduleDefault(Empty),
