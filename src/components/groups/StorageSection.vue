@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The group's storage: per storage a table of its buckets and where new buckets go, then Aruna storage.
 import Button from '@/components/ui/Button.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -13,7 +14,7 @@ import NewBucketsDialog from '@/components/groups/NewBucketsDialog.vue'
 import StorageBackendDialog from '@/components/groups/StorageBackendDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Play } from '@lucide/vue'
+import { Play, HardDrive, Plus } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import {
@@ -373,37 +374,27 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
 </script>
 
 <template>
-  <div class="px-5 py-4">
-    <div class="flex items-center gap-2">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Storage</h2>
-      <span class="flex-1" />
-      <Button
-        v-if="canAdmin && !hidden"
-        variant="outline"
-        size="sm"
-        :disabled="writesDisabled"
-        :title="offline"
-        @click="openStorage(null)"
-      >
-        + Add storage
-      </Button>
-    </div>
-    <p class="mt-1 text-xs text-muted-foreground">Where the files of this group's buckets are kept.</p>
+  <section>
+    <SectionHeading title="Storage" :icon="HardDrive" info="Where the files of this group's buckets are kept.">
+      <template v-if="canAdmin && !hidden" #actions>
+        <Button variant="outline" size="sm" :disabled="writesDisabled" :title="offline" @click="openStorage(null)"><Plus class="size-3.5" /> Add storage</Button>
+      </template>
+    </SectionHeading>
 
-    <div v-if="hidden" class="mt-3 text-xs text-muted-foreground">Storage is only visible to group admins.</div>
-    <Skeleton v-else-if="loading && !backends" class="mt-3 h-24" />
-    <ErrorPanel v-else-if="loadError" class="mt-3" :message="loadError" @retry="load" />
+    <div v-if="hidden" class="text-xs text-muted-foreground">Storage is only visible to group admins.</div>
+    <Skeleton v-else-if="loading && !backends" class="h-24" />
+    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
     <template v-else-if="backends">
       <section
         v-for="backend in backends"
         :key="backend.backend_id"
-        class="mt-3 rounded-lg border border-border"
+        class="surface mb-3 overflow-hidden"
         :data-testid="`storage-${backend.backend_id}`"
       >
-        <div class="flex items-center gap-2 px-3 py-2.5">
+        <div class="flex items-center gap-2 px-4 py-2.5">
           <div class="min-w-0">
-            <span class="text-sm font-semibold text-foreground">{{ backend.name }}</span>
-            <Badge size="sm" variant="secondary" class="ml-1.5">{{ kindLabel(backend) }}</Badge>
+            <span class="text-sm font-medium text-foreground">{{ backend.name }}</span>
+            <span class="ml-2 text-xs text-muted-foreground">{{ kindLabel(backend) }}</span>
             <Badge v-if="backend.disabled" size="sm" variant="warn" class="ml-1">removed</Badge>
             <p class="mt-0.5 truncate text-xs text-muted-foreground">{{ backend.public_config.endpoint ?? storeName(backend) }}</p>
           </div>
@@ -421,15 +412,15 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
           </Button>
         </div>
 
-        <div class="rounded-b-lg border-t border-border bg-muted/30 px-3 pb-2.5 pt-1.5 text-xs">
+        <div class="border-t border-border-subtle px-4 pb-2.5 pt-1.5 text-xs">
           <div
             v-if="rowsOf(backend.backend_id).length || defaultId === backend.backend_id"
-            :class="[GRID, 'border-b border-border py-1 text-xs text-muted-foreground']"
+            :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground']"
           >
             <span>Aruna bucket</span><span /><span>S3 bucket</span><span>New uploads named</span><span>Synced</span><span />
           </div>
           <template v-for="row in rowsOf(backend.backend_id)" :key="row.kind === 'link' ? row.link.import_id : row.entry.bucket">
-            <div v-if="row.kind === 'bucket'" :class="[GRID, 'border-b border-border py-1.5']" data-testid="bucket-row">
+            <div v-if="row.kind === 'bucket'" :class="[GRID, 'border-b border-border-subtle py-1.5']" data-testid="bucket-row">
               <span class="flex min-w-0 items-center gap-2">
                 <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-primary hover:underline">
                   {{ row.entry.bucket }}
@@ -443,7 +434,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
             </div>
             <div
               v-else
-              :class="[GRID, 'border-b border-border py-1.5']"
+              :class="[GRID, 'border-b border-border-subtle py-1.5']"
               data-testid="bucket-row"
             >
               <span class="flex min-w-0 items-center gap-2">
@@ -499,7 +490,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
           </template>
           <div
             v-if="defaultId === backend.backend_id"
-            :class="[GRID, 'border-b border-dashed border-border py-1.5']"
+            :class="[GRID, 'border-b border-border-subtle py-1.5']"
             data-testid="new-buckets-row"
           >
             <span class="truncate text-muted-foreground">new buckets</span>
@@ -515,33 +506,33 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
           </div>
           <Button
             v-if="canAdmin && !backend.disabled"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            class="mt-2"
+            class="-ml-3 mt-1 text-muted-foreground"
             :disabled="writesDisabled"
             :title="offline"
             @click="openLink(backend)"
           >
-            {{ backend.kind === 'fs' ? '+ Link a folder' : '+ Link an S3 bucket' }}
+            <Plus class="size-3.5" /> {{ backend.kind === 'fs' ? 'Link a folder' : 'Link an S3 bucket' }}
           </Button>
         </div>
       </section>
 
-      <section class="mt-3 rounded-lg border border-border" data-testid="aruna-storage">
-        <div class="flex items-center gap-2 px-3 py-2.5">
+      <section class="surface mb-3 overflow-hidden" data-testid="aruna-storage">
+        <div class="flex items-center gap-2 px-4 py-2.5">
           <div class="min-w-0">
-            <span class="text-sm font-semibold text-foreground">Aruna storage</span>
-            <Badge size="sm" variant="secondary" class="ml-1.5">built in</Badge>
+            <span class="text-sm font-medium text-foreground">Aruna storage</span>
+            <span class="ml-2 text-xs text-muted-foreground">built in</span>
             <p class="mt-0.5 text-xs text-muted-foreground">
               {{ defaultId ? 'Managed by Aruna on this node.' : 'Gets new buckets.' }}
             </p>
           </div>
         </div>
-        <div v-if="!defaultId || rowsOf(null).length" class="rounded-b-lg border-t border-border bg-muted/30 px-3 pb-2.5 pt-1.5 text-xs">
+        <div v-if="!defaultId || rowsOf(null).length" class="border-t border-border-subtle px-4 pb-2.5 pt-1.5 text-xs">
           <div
             v-for="row in rowsOf(null)"
             :key="row.kind === 'bucket' ? row.entry.bucket : row.link.import_id"
-            :class="[GRID, 'border-b border-border py-1.5']"
+            :class="[GRID, 'border-b border-border-subtle py-1.5']"
             data-testid="bucket-row"
           >
             <template v-if="row.kind === 'bucket'">
@@ -607,5 +598,5 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
       :place="place(editing)"
       @saved="reread"
     />
-  </div>
+  </section>
 </template>

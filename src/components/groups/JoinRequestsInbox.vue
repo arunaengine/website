@@ -154,7 +154,7 @@ async function confirm(req: JoinRequest) {
           </div>
         </div>
 
-        <div v-if="expandedId === req.request_id" class="border-t border-border bg-muted/20 px-3 py-3">
+        <div v-if="expandedId === req.request_id" class="border-t border-border-subtle bg-muted/20 px-3 py-3">
           <template v-if="mode === 'approve'">
             <div class="text-xs font-medium text-foreground">Assign roles</div>
             <div class="mt-2 flex flex-wrap gap-1.5">

@@ -41,7 +41,8 @@ const all = computed(() => props.approvals.rows.value)
 const known = computed(() => KINDS.every((kind) => ['ready', 'off', 'refused'].includes(parts.value[kind.key].state)))
 const loading = computed(() => KINDS.some((kind) => parts.value[kind.key].state === 'loading') && !all.value.length)
 const unknown = computed(() => KINDS.filter((kind) => parts.value[kind.key].state === 'unknown'))
-const who = computed(() => whoLine(props.groupName, [...KINDS], props.groupAdmin || mayDecide(access(props.groupId)), appletRights.access(props.groupId).write === true))
+const decides = computed(() => props.groupAdmin || mayDecide(access(props.groupId)))
+const who = computed(() => whoLine(props.groupName, [...KINDS], decides.value, appletRights.access(props.groupId).write === true))
 const notes = computed(() => KINDS.flatMap((kind) => {
   const part = parts.value[kind.key]
   if (part.state === 'refused') return [`${kind.label} show only to a group admin.`]
@@ -142,14 +143,14 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
   <section class="space-y-4" aria-labelledby="approvals-heading">
     <Notice v-if="said" :tone="said.tone" aria-live="polite" data-approvals-said>{{ said.text }}</Notice>
     <div>
-      <SectionHeading id="approvals-heading" title="Waiting for approval" :icon="ClipboardCheck" :info="who || undefined" class="!mb-0" />
-      <!-- A kind that is off or unknown stays in plain sight. -->
-      <p v-if="notes.length" class="mt-1 text-[13px] text-muted-foreground" data-approvals-who>{{ notes.join(' ') }}</p>
+      <SectionHeading id="approvals-heading" title="Waiting for approval" :icon="ClipboardCheck" :info="decides ? who : undefined" class="!mb-0" />
+      <!-- A person who does not decide reads here who does; a kind that is off or unknown is always named. -->
+      <p v-if="!decides || notes.length" class="mt-1 text-[13px] text-muted-foreground" data-approvals-who>{{ [...(decides ? [] : [who]), ...notes].join(' ') }}</p>
     </div>
 
     <SectionSkeleton v-if="loading" :lines="4" />
     <div v-else-if="all.length" class="surface overflow-hidden">
-      <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
         <Input v-model="text" type="search" placeholder="Find a request" aria-label="Find a request" class="h-8 w-full max-w-xs text-xs" />
         <FilterChips v-model="chip" :options="chips" aria-label="Filter by kind" data-approval-chips />
       </div>
@@ -200,7 +201,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           </tbody>
         </table>
       </div>
-      <div v-if="hits.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
+      <div v-if="hits.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
     </div>
     <EmptyState v-else-if="known && emptyText" title="Nothing waits for approval" :description="emptyText">
       <template #icon><ClipboardCheck class="size-6" /></template>

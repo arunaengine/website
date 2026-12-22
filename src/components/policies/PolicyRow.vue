@@ -77,7 +77,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
 </script>
 
 <template>
-  <div class="surface-muted p-3">
+  <div class="surface p-3">
     <div class="flex items-start gap-2">
       <Button
         variant="ghost"
@@ -122,7 +122,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
       </Button>
     </div>
 
-    <div v-if="open" class="mt-3 space-y-3 border-t border-border pt-3">
+    <div v-if="open" class="mt-3 space-y-3 border-t border-border-subtle pt-3">
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="block">
           <span class="mb-1 block text-xs font-medium text-muted-foreground">Name</span>

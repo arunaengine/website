@@ -151,7 +151,7 @@ function onDeleted() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in rows" :key="group.group_id" class="border-t border-border hover:bg-muted/40">
+          <tr v-for="group in rows" :key="group.group_id" class="border-t border-border-subtle hover:bg-muted/40">
             <td class="px-4 py-2.5 text-sm font-medium text-foreground">
               <button type="button" class="text-left hover:underline" @click="open(group)">{{ group.display_name }}</button>
             </td>

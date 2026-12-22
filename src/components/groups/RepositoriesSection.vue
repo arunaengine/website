@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // Repository connectors of one group: Invenio or Zenodo and OAI-PMH endpoints.
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import RepositoryDialog from '@/components/groups/RepositoryDialog.vue'
 import { ref, watch } from 'vue'
-import { KeyRound, Library, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { Library, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { errorMessage, relativeTime } from '@/lib/utils'
@@ -104,10 +104,14 @@ async function confirmDelete(connector: RepositoryConnector) {
 </script>
 
 <template>
-  <div v-if="!unsupported" class="border-t border-border px-5 py-3">
-    <h3 class="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
-      <Library class="h-4 w-4 text-primary" /> Repositories
-    </h3>
+  <section v-if="!unsupported">
+    <SectionHeading title="Repositories" :icon="Library" info="Places such as Zenodo to import published records from and to publish datasets to.">
+      <template v-if="canWrite && connectors?.length && !hidden" #actions>
+        <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
+          <Plus class="h-3.5 w-3.5" /> Add repository
+        </Button>
+      </template>
+    </SectionHeading>
     <p v-if="hidden" class="text-xs text-muted-foreground">
       Repositories are only visible with read access to the group's metadata.
     </p>
@@ -130,22 +134,15 @@ async function confirmDelete(connector: RepositoryConnector) {
       </Button>
     </EmptyState>
     <template v-else-if="connectors">
-      <ul class="space-y-1">
+      <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
           v-for="connector in connectors"
           :key="connector.connector_id"
-          class="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/50"
+          class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 hover:bg-muted/40"
         >
           <span class="text-sm font-medium text-foreground">{{ connector.name }}</span>
-          <Badge size="sm" variant="secondary">{{ connector.kind === 'invenio' ? 'Invenio' : 'OAI-PMH' }}</Badge>
-          <Badge
-            v-if="connector.has_secret_config"
-            size="sm"
-            variant="outline"
-            title="A stored read token; write-only, never displayed"
-          >
-            <KeyRound class="mr-0.5 h-3 w-3" /> read token
-          </Badge>
+          <span class="text-xs text-muted-foreground">{{ connector.kind === 'invenio' ? 'Invenio' : 'OAI-PMH' }}</span>
+          <span v-if="connector.has_secret_config" class="text-xs text-muted-foreground" title="A stored read token; write-only, never displayed">with a read token</span>
           <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
             {{ connector.endpoint }}<template v-if="connector.community"> · {{ connector.community }}</template>
           </span>
@@ -190,19 +187,8 @@ async function confirmDelete(connector: RepositoryConnector) {
         </li>
       </ul>
       <p v-if="deleteError" class="mt-2 text-xs text-destructive">{{ deleteError }}</p>
-      <Button
-        v-if="canWrite"
-        variant="outline"
-        size="sm"
-        class="mt-3"
-        :disabled="writesDisabled"
-        :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-        @click="openCreate"
-      >
-        <Plus class="h-3.5 w-3.5" /> Add repository
-      </Button>
     </template>
 
     <RepositoryDialog v-model:open="dialogOpen" :group-id="props.groupId" :connector="editing" @saved="load" />
-  </div>
+  </section>
 </template>

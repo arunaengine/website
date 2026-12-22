@@ -94,7 +94,7 @@ function statusLabel(token: GroupToken): string {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`" class="border-t border-border">
+        <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`" class="border-t border-border-subtle">
           <td class="px-5 py-2.5 text-sm text-foreground">{{ owner(token) }}</td>
           <td class="px-5 py-2.5 text-xs">{{ KIND_LABELS[token.kind] }}</td>
           <td class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.created_at) }}</td>
@@ -112,7 +112,7 @@ function statusLabel(token: GroupToken): string {
         </tr>
       </tbody>
     </table>
-    <div v-if="tokens && (pages.hasPrevious.value || pages.hasNext.value)" class="flex items-center justify-end gap-2 border-t border-border px-5 py-2 text-xs text-muted-foreground">
+    <div v-if="tokens && (pages.hasPrevious.value || pages.hasNext.value)" class="flex items-center justify-end gap-2 border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground">
       <span>Page {{ pages.page.value }}</span>
       <Button variant="outline" size="sm" :disabled="!pages.hasPrevious.value" @click="pages.previousPage()">Previous</Button>
       <Button variant="outline" size="sm" :disabled="!pages.hasNext.value" @click="pages.nextPage()">Next</Button>

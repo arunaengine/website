@@ -5,7 +5,7 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { computed, ref } from 'vue'
-import { FlaskConical, ShieldCheck, ShieldX } from '@lucide/vue'
+import { ShieldCheck, ShieldX } from '@lucide/vue'
 import { usePolicies } from '@/composables/usePolicies'
 import { errorMessage } from '@/lib/utils'
 import {
@@ -127,16 +127,11 @@ async function run() {
 </script>
 
 <template>
-  <section class="surface-muted space-y-3 p-4">
-    <div>
-      <h4 class="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-        <FlaskConical class="h-4 w-4" /> Test console
-      </h4>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Evaluates a sample request without touching live traffic. Nothing is recorded and no real
-        request is affected.
-      </p>
-    </div>
+  <!-- A tool for admins who write rules, folded until it is wanted. -->
+  <details class="surface px-4 py-3">
+    <summary class="cursor-pointer text-sm font-medium text-foreground">Test a request</summary>
+    <div class="mt-3 space-y-3">
+    <p class="text-sm text-muted-foreground">Evaluates a sample request. Nothing is recorded and no real request is affected.</p>
 
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="block">
@@ -268,5 +263,6 @@ async function run() {
         </ul>
       </div>
     </div>
-  </section>
+    </div>
+  </details>
 </template>

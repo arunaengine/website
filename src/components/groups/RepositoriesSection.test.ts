@@ -19,6 +19,7 @@ const ButtonStub = defineComponent({
 const Section = compileClientComponent(new URL('./RepositoriesSection.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/EmptyState.vue': moduleDefault(Slot),

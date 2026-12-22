@@ -141,7 +141,7 @@ function userName(userId: string): string {
       :empty-title="dataset ? 'This dataset has no audit records.' : 'This group has no audit records yet.'"
       @retry="load()"
     >
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-border-subtle">
         <li v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="flex items-start gap-3 px-5 py-3">
           <div class="min-w-0 flex-1 space-y-0.5">
             <p class="text-sm">

@@ -778,7 +778,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="isMember" value="sources" class="mt-0">
-          <div class="surface overflow-hidden">
+          <div class="space-y-8">
             <ConnectorsSection
               v-if="shown('connectors') || !sourcesVisible || connectorLinked"
               :group-id="group.group_id"
@@ -794,14 +794,14 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="policiesTabVisible" value="policies" class="mt-0">
-          <div class="surface space-y-8 p-5">
+          <div class="space-y-8">
             <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" />
             <EffectivePolicies :group-id="group.group_id" />
           </div>
         </TabsContent>
 
         <TabsContent v-if="canAdminStorage" value="storage" class="mt-0">
-          <div class="surface overflow-hidden">
+          <div class="space-y-8">
             <StorageSection
               :group-id="group.group_id"
               :group-name="group.display_name"
@@ -811,7 +811,7 @@ async function leave() {
               @count="backendCount = $event"
               @backends="(groupBackends = $event), storageTick++"
             />
-            <GroupLocationSection :group="group" can-admin :reload="storageTick" class="border-t border-border" @changed="group = $event" />
+            <GroupLocationSection :group="group" can-admin :reload="storageTick" class="surface" @changed="group = $event" />
           </div>
         </TabsContent>
 

@@ -11,7 +11,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import RoleBuilder from './RoleBuilder.vue'
 import { describeTarget, pathProblem } from './permission-paths'
 import { computed, ref } from 'vue'
-import { Globe, Info, Lock, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { Globe, Info, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
@@ -159,15 +159,15 @@ async function removeRole(role: ApiRole) {
           <tr>
             <th class="px-5 py-2 text-left font-semibold">Role</th>
             <th v-for="scope in scopes" :key="scope.label" class="px-3 py-2 text-left font-semibold" :title="scope.paths.join('\n')">
-              {{ scope.label }}
+              {{ scope.label.charAt(0).toUpperCase() + scope.label.slice(1) }}
             </th>
             <th v-if="anyCustom" class="px-3 py-2 text-left font-semibold">Custom</th>
             <th class="px-3 py-2 text-right font-semibold tabular-nums">Assigned</th>
-            <th v-if="canManage" class="px-5 py-2 text-right font-semibold">Actions</th>
+            <th v-if="canManage"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="role in shownRoles" :key="role.role_id" class="border-t border-border">
+          <tr v-for="role in shownRoles" :key="role.role_id" >
             <td class="px-5 py-2.5 font-medium text-foreground">
               {{ role.name }}
               <Badge v-if="role.public" size="sm" variant="success" class="ml-1" title="Applies to everyone, including anonymous requests">
@@ -175,9 +175,7 @@ async function removeRole(role: ApiRole) {
               </Badge>
             </td>
             <td v-for="scope in scopes" :key="scope.label" class="px-3 py-2.5">
-              <Badge v-if="cellLevel(role, scope.paths)" size="sm" :variant="levelVariant(cellLevel(role, scope.paths)!)">
-                {{ cellLevel(role, scope.paths) }}
-              </Badge>
+              <span v-if="cellLevel(role, scope.paths)" class="text-foreground">{{ cellLevel(role, scope.paths) }}</span>
               <span v-else class="text-muted-foreground">-</span>
             </td>
             <td v-if="anyCustom" class="px-3 py-2.5">
@@ -188,7 +186,7 @@ async function removeRole(role: ApiRole) {
                 :aria-label="`Show the custom rules of ${role.name}`"
                 @click="rulesOf = role"
               >
-                <Badge size="sm" :variant="levelVariant(customSummary(role).level)">{{ customSummary(role).level }}</Badge>
+                <span class="text-foreground">{{ customSummary(role).level }}</span>
                 <span class="text-xs text-muted-foreground">{{ customSummary(role).count }} {{ customSummary(role).count === 1 ? 'rule' : 'rules' }}</span>
                 <Info class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               </button>
@@ -199,7 +197,7 @@ async function removeRole(role: ApiRole) {
             </td>
             <td v-if="canManage" class="px-5 py-2.5 text-right">
               <span v-if="role.name === 'admin'" class="inline-flex items-center gap-1 text-xs text-muted-foreground" title="The admin role cannot be changed or deleted.">
-                <Lock class="h-3 w-3" /> protected
+                protected
               </span>
               <template v-else>
                 <Button
@@ -231,9 +229,9 @@ async function removeRole(role: ApiRole) {
         </tbody>
       </table>
     </div>
-    <ListPager v-if="sortedRoles.length > 10" v-model:page="rolePage" v-model:page-size="roleSize" :total="sortedRoles.length" class="border-t border-border" />
+    <ListPager v-if="sortedRoles.length > 10" v-model:page="rolePage" v-model:page-size="roleSize" :total="sortedRoles.length" class="border-t border-border-subtle" />
 
-    <div v-if="roleError" class="border-t border-border px-5 py-2 text-xs text-destructive">{{ roleError }}</div>
+    <div v-if="roleError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ roleError }}</div>
 
     <Dialog :open="rulesOf !== null" @update:open="(value: boolean) => { if (!value) rulesOf = null }">
       <DialogContent v-if="rulesOf" class="max-w-lg">
@@ -241,7 +239,7 @@ async function removeRole(role: ApiRole) {
           <DialogTitle>Custom rules of "{{ rulesOf.name }}"</DialogTitle>
           <DialogDescription>Access rules on parts of this group, beside the broad scopes in the table.</DialogDescription>
         </DialogHeader>
-        <ul class="divide-y divide-border/60 rounded-md border border-border/60 text-xs">
+        <ul class="divide-y divide-border-subtle rounded-md border border-border/60 text-xs">
           <li v-for="rule in customRules(rulesOf)" :key="rule.path" class="flex items-start gap-2 px-3 py-2">
             <Badge size="sm" :variant="levelVariant(rule.level)" class="mt-0.5 shrink-0">{{ rule.level }}</Badge>
             <span class="min-w-0">
@@ -253,7 +251,7 @@ async function removeRole(role: ApiRole) {
       </DialogContent>
     </Dialog>
 
-    <div v-if="canManage" class="border-t border-border">
+    <div v-if="canManage" class="border-t border-border-subtle">
       <div v-if="!editor" class="flex flex-wrap items-center gap-2 px-5 py-4">
         <Button variant="outline" size="sm" @click="editor = { role: null }">
           <Plus class="h-3.5 w-3.5" /> New role

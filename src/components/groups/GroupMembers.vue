@@ -295,8 +295,8 @@ async function removeMember(member: GroupMember, roleId?: string) {
       </tbody>
     </table>
 
-    <div v-if="memberError" class="border-t border-border px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
-    <div v-if="revokeResult" class="border-t border-border px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>
+    <div v-if="memberError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
+    <div v-if="revokeResult" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>
 
     <ConfirmDialog
       :open="revokeTarget !== null"
@@ -309,7 +309,7 @@ async function removeMember(member: GroupMember, roleId?: string) {
       @confirm="confirmRevoke"
     />
 
-    <div v-if="canManage" class="border-t border-border px-5 py-4">
+    <div v-if="canManage" class="border-t border-border-subtle px-5 py-4">
       <div class="text-xs font-medium text-foreground">Add member</div>
       <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_180px_auto]">
         <div class="relative">
@@ -328,7 +328,7 @@ async function removeMember(member: GroupMember, roleId?: string) {
               <span class="truncate text-foreground">{{ hit.name }}</span>
               <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ shortUserId(hit.user_id) }}</span>
             </button>
-            <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border px-2 py-1">
+            <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border-subtle px-2 py-1">
               <Button v-if="people.hasPrevious.value" variant="ghost" size="sm" @click="people.previousPage()">Previous</Button>
               <Button v-if="people.hasNext.value" variant="ghost" size="sm" @click="people.nextPage()">Next</Button>
             </div>

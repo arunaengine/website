@@ -20,6 +20,7 @@ const Section = compileClientComponent(new URL('./ConnectorsSection.vue', import
   vue: VueRuntime,
   'vue-router': { useRoute: () => ({ query: {} }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/EmptyState.vue': moduleDefault(Slot),

@@ -163,7 +163,7 @@ async function submit() {
 
 <template>
   <div>
-    <div class="flex items-start justify-between gap-2 border-b border-border bg-muted/10 px-5 py-4">
+    <div class="flex items-start justify-between gap-2 border-b border-border-subtle bg-muted/10 px-5 py-4">
       <div class="min-w-0 flex-1">
         <div class="text-sm font-semibold text-foreground">
           {{ role ? `Edit role "${role.name}"` : isPublic ? 'New public role' : 'New role' }}
@@ -314,7 +314,7 @@ async function submit() {
             Saving replaces the role with an updated copy; assigned members keep it.
           </p>
 
-          <div class="mt-4 flex items-center gap-2 border-t border-border/70 pt-3">
+          <div class="mt-4 flex items-center gap-2 border-t border-border-subtle pt-3">
             <Button :disabled="!canSave" @click="submit">{{ role ? 'Save changes' : 'Create role' }}</Button>
             <Button variant="ghost" :disabled="saving" @click="emit('cancel')">Cancel</Button>
           </div>

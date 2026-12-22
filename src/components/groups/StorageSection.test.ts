@@ -68,6 +68,7 @@ const StorageSection = compileClientComponent(new URL('./StorageSection.vue', im
   vue: VueRuntime,
   'vue-router': { RouterLink: Slot },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
@@ -685,8 +686,8 @@ describe('StorageSection', () => {
 
   it('opens the dialogs for new buckets, linking and the connection', async () => {
     const { root } = await mount()
-    await click(buttonIn(root, '+ Link an S3 bucket'))
-    await click(buttonIn(root, '+ Add storage'))
+    await click(buttonIn(root, 'Link an S3 bucket'))
+    await click(buttonIn(root, 'Add storage'))
     expect(byTestId(root, 'link-dialog')).toHaveLength(1)
     expect(byTestId(root, 'storage-dialog')).toHaveLength(1)
     await click(element(byTestId(root, 'new-buckets-row')[0], (node) => node.tag === 'button'))
@@ -696,12 +697,12 @@ describe('StorageSection', () => {
   it('hands the link dialog the bucket rule of the storage that gets new buckets', async () => {
     getGroupRouting.mockResolvedValue({ group_id: 'g1', default_target: { backend_id: 's1' }, bucket_template: 'aruna-spire-{bucket}', warnings: [] })
     const { root } = await mount()
-    await click(buttonIn(root, '+ Link an S3 bucket'))
+    await click(buttonIn(root, 'Link an S3 bucket'))
     expect(byTestId(root, 'link-dialog')[0].props['data-rule']).toBe('aruna-spire-{bucket}')
 
     getGroupRouting.mockResolvedValue({ group_id: 'g1', default_target: { backend_id: 'other' }, bucket_template: 'aruna-spire-{bucket}', warnings: [] })
     const elsewhere = await mount()
-    await click(buttonIn(elsewhere.root, '+ Link an S3 bucket'))
+    await click(buttonIn(elsewhere.root, 'Link an S3 bucket'))
     expect(byTestId(elsewhere.root, 'link-dialog')[0].props['data-rule']).toBeNull()
   })
 })

@@ -203,7 +203,7 @@ watch(
       </div>
 
       <section v-if="customMode === 'meta'" class="mt-2 rounded-lg border border-border bg-background">
-        <div class="flex items-center justify-between border-b border-border/70 px-3 py-2">
+        <div class="flex items-center justify-between border-b border-border-subtle px-3 py-2">
           <h2 class="font-display text-sm font-semibold text-aruna-navy">Datasets</h2>
           <RefreshButton :busy="spinning" size="xs" label="Reload" @click="onReload" />
         </div>
@@ -241,7 +241,7 @@ watch(
       </section>
 
       <section v-else class="mt-2 rounded-lg border border-border bg-background">
-        <div class="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
+        <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
           <h2 class="font-display text-sm font-semibold text-aruna-navy">Files</h2>
           <div class="flex min-w-0 items-center gap-1.5">
             <span class="shrink-0 text-xs text-muted-foreground">Node</span>

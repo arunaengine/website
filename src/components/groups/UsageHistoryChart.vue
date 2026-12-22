@@ -172,7 +172,7 @@ const tooltipLeft = computed(() => (hoverPoint.value ? Math.min(85, Math.max(15,
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in series" :key="d.t" class="border-t border-border">
+            <tr v-for="d in series" :key="d.t" class="border-t border-border-subtle">
               <td class="px-2 py-1 text-muted-foreground">{{ formatDateTime(d.t) }}</td>
               <td class="px-2 py-1 text-right tabular-nums text-foreground/80">{{ formatBytes(d.v) }}</td>
               <td class="px-2 py-1 text-muted-foreground">{{ pointState(d.point) }}</td>

@@ -233,7 +233,7 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
       </p>
 
       <div v-if="canAdmin" class="flex flex-wrap items-center gap-2">
-        <Button :disabled="!canSave" @click="save">
+        <Button v-if="dirty || saving" size="sm" :disabled="!canSave" @click="save">
           <Save class="h-4 w-4" /> {{ saving ? 'Saving…' : 'Save policies' }}
         </Button>
         <Button v-if="dirty" variant="ghost" size="sm" @click="revert">Discard changes</Button>

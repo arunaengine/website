@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -13,7 +14,7 @@ import ConnectorDialog from '@/components/groups/ConnectorDialog.vue'
 import ConnectorEntriesBrowser from '@/components/data/ConnectorEntriesBrowser.vue'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { FolderSearch, KeyRound, Pencil, PlugZap, Plus, Trash2 } from '@lucide/vue'
+import { Cable, FolderSearch, Pencil, PlugZap, Plus, Trash2 } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { errorMessage, relativeTime } from '@/lib/utils'
@@ -167,7 +168,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="px-5 py-3">
+  <section>
+    <SectionHeading title="Data sources" :icon="Cable" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
+      <template v-if="canWrite && connectors?.length && !hidden" #actions>
+        <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
+          <Plus class="h-3.5 w-3.5" /> Add data source
+        </Button>
+      </template>
+    </SectionHeading>
     <div v-if="hidden" class="text-xs text-muted-foreground">
       Data sources are only visible with read access to the group's data.
     </div>
@@ -189,24 +197,17 @@ onBeforeUnmount(() => {
       </Button>
     </EmptyState>
     <template v-else-if="connectors">
-      <ul class="space-y-1">
+      <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
           v-for="connector in connectors"
           :id="`connector-${connector.connector_id}`"
           :key="connector.connector_id"
-          class="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 transition-shadow hover:bg-muted/50"
+          class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 transition-shadow hover:bg-muted/40"
           :class="highlightedId === connector.connector_id ? 'bg-primary/5 ring-2 ring-primary/50' : ''"
         >
           <span class="text-sm font-medium text-foreground">{{ connector.name }}</span>
-          <Badge size="sm" variant="secondary">{{ connector.kind }}</Badge>
-          <Badge size="sm"
-            v-if="connector.has_secret_config"
-            variant="outline"
-           
-            title="Stored credentials; write-only, never displayed"
-          >
-            <KeyRound class="mr-0.5 h-3 w-3" /> credentials
-          </Badge>
+          <span class="text-xs text-muted-foreground">{{ connector.kind }}</span>
+          <span v-if="connector.has_secret_config" class="text-xs text-muted-foreground" title="Stored credentials; write-only, never displayed">with credentials</span>
           <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{{ endpointOf(connector) }}</span>
           <span class="shrink-0 text-xs text-muted-foreground">{{ relativeTime(connector.updated_at) }}</span>
           <template v-if="checkResults[connector.connector_id]">
@@ -287,17 +288,6 @@ onBeforeUnmount(() => {
         </li>
       </ul>
       <p v-if="deleteError" class="mt-2 text-xs text-destructive">{{ deleteError }}</p>
-      <Button
-        v-if="canWrite"
-        variant="outline"
-        size="sm"
-        class="mt-3"
-        :disabled="writesDisabled"
-        :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-        @click="openCreate"
-      >
-        <Plus class="h-3.5 w-3.5" /> Add data source
-      </Button>
     </template>
 
     <ConnectorDialog
@@ -325,5 +315,5 @@ onBeforeUnmount(() => {
         />
       </DialogContent>
     </Dialog>
-  </div>
+  </section>
 </template>
