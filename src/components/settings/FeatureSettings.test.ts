@@ -71,8 +71,7 @@ beforeAll(async () => {
   const composable = await import('@/composables/usePortalFeatures')
   FeatureSettings = compileClientComponent(new URL('./FeatureSettings.vue', import.meta.url), {
     vue: VueRuntime,
-    '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
-    '@/lib/iconTone': { iconTone: () => undefined },
+    '@/components/settings/FeatureList.vue': moduleDefault(compileClientComponent(new URL('./FeatureList.vue', import.meta.url), { vue: VueRuntime, '@/lib/features': Features })),
     '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
     '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),

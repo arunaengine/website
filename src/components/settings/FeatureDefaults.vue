@@ -3,7 +3,7 @@
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
-import { Ellipsis, Pencil, RefreshCw, Save, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -15,12 +15,11 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
-import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
+import FeatureList from '@/components/settings/FeatureList.vue'
 import FeatureConsequences from '@/components/settings/FeatureConsequences.vue'
 import FeatureEditDialog from '@/components/settings/FeatureEditDialog.vue'
 import FeaturePolicySave from '@/components/settings/FeaturePolicySave.vue'
@@ -169,66 +168,57 @@ function confirmDiscard() {
         :level="3"
         :info="`The realm sets the default. A group setting wins over it, a node can turn a feature off for itself, and a person can only hide what is on.${readOnly ? ' Only realm admins change this page.' : ''}`"
       >
-        <template v-if="!readOnly" #actions>
-          <Button v-if="draft" size="sm" variant="outline" @click="discarding = true"><Trash2 class="size-3.5" /> Discard</Button>
-          <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
-        </template>
       </SectionHeading>
       <div class="surface">
-        <div class="grid gap-x-8 gap-y-5 p-5 lg:grid-cols-2">
-          <div v-for="group in FEATURE_GROUPS" :key="group.label">
-            <h4 class="text-xs font-semibold text-muted-foreground">{{ group.label }}</h4>
-            <ul class="mt-1 divide-y divide-border-subtle">
-              <!-- On a narrow screen the controls move below the text instead of past the right edge. -->
-              <li v-for="info in group.features" :key="info.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
-                <component :is="info.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <div class="min-w-0 flex-1 basis-48">
-                  <span class="flex items-center gap-1.5"><button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="details = info">{{ info.label }}</button><InfoHint v-if="info.description" :label="info.description" :name="`About ${info.label}`" /></span>
-                  <div v-if="info.needs" class="text-xs text-muted-foreground">Needs {{ parentLabel(info) }}</div>
-                  <div v-if="note(info)" :id="`feature-note-${info.key}`" class="mt-0.5 text-xs text-foreground">{{ note(info) }}</div>
-                  <button v-if="!readOnly && holder(info)" type="button" class="text-xs text-primary hover:underline" @click="editing = holder(info)!">
-                    Edit {{ nodeFeature(holder(info)!)?.label }}
-                  </button>
-                  <div v-if="changed.includes(info.node)" class="text-xs font-medium text-primary">Not saved</div>
-                  <div v-else-if="moved(info)" class="text-xs font-medium text-primary">Changes with {{ parentLabel(info) }}</div>
-                </div>
-                <div class="ml-auto flex shrink-0 items-center gap-4">
-                <template v-if="readOnly">
-                  <span class="whitespace-nowrap text-xs text-muted-foreground">{{ describeSetting(settingOf(current, info.node), info.node) }}</span>
-                </template>
-                <template v-else>
-                  <span v-if="sourceWord(info)" class="whitespace-nowrap text-xs text-muted-foreground">{{ sourceWord(info) }}</span>
-                  <Switch
-                    :checked="switchOn(current, info.node, legacyCompute)"
-                    :class="held(info) ? 'opacity-50' : ''"
-                    :aria-label="`${info.label} on for the realm`"
-                    :aria-describedby="note(info) ? `feature-note-${info.key}` : undefined"
-                    @update:checked="(on: boolean) => policy.setSwitch(info.node, on)"
-                  />
-                  <IconButton :label="`Groups and nodes of ${info.label}`" @click="editing = info.node"><Pencil class="size-4" /></IconButton>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
-                      <Button variant="ghost" size="icon-sm" :aria-label="`More for ${info.label}`"><Ellipsis class="size-4" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" class="w-56 p-1.5">
-                      <DropdownMenuItem class="cursor-pointer" @click="details = info">Details</DropdownMenuItem>
-                      <DropdownMenuItem v-if="changed.includes(info.node)" class="cursor-pointer" @click="policy.undo(info.node)">Undo this change</DropdownMenuItem>
-                      <DropdownMenuItem v-if="hasGroupSettings(info)" class="cursor-pointer" @click="policy.clearGroupOverrides(info.node)">Apply to all groups</DropdownMenuItem>
-                      <DropdownMenuItem v-if="olderNote(info)" class="cursor-pointer" @click="takeOver(info)">Take over the older switch</DropdownMenuItem>
-                      <DropdownMenuItem v-if="activeGroupId" as-child class="cursor-pointer">
-                        <RouterLink :to="{ name: 'group', params: { id: activeGroupId }, query: { tab: 'features' } }">As your group sees it</RouterLink>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </template>
-                </div>
-              </li>
-            </ul>
+        <FeatureList opens @open="(info) => (details = info)">
+          <template #state="{ info }">
+            <span v-if="note(info)" :id="`feature-note-${info.key}`" class="text-status-warn">{{ note(info) }}</span>
+            <button v-if="!readOnly && holder(info)" type="button" class="text-primary hover:underline" @click="editing = holder(info)!">
+              Edit {{ nodeFeature(holder(info)!)?.label }}
+            </button>
+            <span v-if="changed.includes(info.node)" class="font-medium text-primary">Not saved</span>
+            <span v-else-if="moved(info)" class="font-medium text-primary">Changes with {{ parentLabel(info) }}</span>
+          </template>
+          <template #control="{ info }">
+            <span v-if="readOnly" class="whitespace-nowrap text-[13px] text-muted-foreground">{{ describeSetting(settingOf(current, info.node), info.node) }}</span>
+            <template v-else>
+              <span v-if="sourceWord(info)" class="text-[13px] text-muted-foreground max-sm:sr-only">{{ sourceWord(info) }}</span>
+              <Switch
+                :checked="switchOn(current, info.node, legacyCompute)"
+                :class="held(info) ? 'opacity-50' : ''"
+                :aria-label="`${info.label} on for the realm`"
+                :aria-describedby="note(info) ? `feature-note-${info.key}` : undefined"
+                @update:checked="(on: boolean) => policy.setSwitch(info.node, on)"
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="icon-sm" :aria-label="`More for ${info.label}`"><Ellipsis class="size-4" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-56 p-1.5">
+                  <DropdownMenuItem class="cursor-pointer" @click="editing = info.node">Groups and nodes</DropdownMenuItem>
+                  <DropdownMenuItem class="cursor-pointer" @click="details = info">Details</DropdownMenuItem>
+                  <DropdownMenuItem v-if="changed.includes(info.node)" class="cursor-pointer" @click="policy.undo(info.node)">Undo this change</DropdownMenuItem>
+                  <DropdownMenuItem v-if="hasGroupSettings(info)" class="cursor-pointer" @click="policy.clearGroupOverrides(info.node)">Apply to all groups</DropdownMenuItem>
+                  <DropdownMenuItem v-if="olderNote(info)" class="cursor-pointer" @click="takeOver(info)">Take over the older switch</DropdownMenuItem>
+                  <DropdownMenuItem v-if="activeGroupId" as-child class="cursor-pointer">
+                    <RouterLink :to="{ name: 'group', params: { id: activeGroupId }, query: { tab: 'features' } }">As your group sees it</RouterLink>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </template>
+          </template>
+        </FeatureList>
+        <div v-if="!readOnly" class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
+          <div class="min-w-0 flex-1 basis-64 space-y-2">
+            <template v-if="draft">
+              <p class="text-sm font-medium text-foreground">{{ changed.length }} change{{ changed.length === 1 ? '' : 's' }} not saved</p>
+              <FeatureConsequences :before="stored" :after="current" :nodes="views" :legacy-compute="legacyCompute" :group-name="policy.groupName" after-lines />
+            </template>
           </div>
-        </div>
-        <div v-if="draft && !readOnly" class="space-y-2 border-t border-border-subtle px-5 py-3">
-          <p class="text-sm font-medium text-foreground">{{ changed.length }} change{{ changed.length === 1 ? '' : 's' }} not saved</p>
-          <FeatureConsequences :before="stored" :after="current" :nodes="views" :legacy-compute="legacyCompute" :group-name="policy.groupName" after-lines />
+          <div class="flex items-center gap-2">
+            <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
+            <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
+          </div>
         </div>
       </div>
     </section>

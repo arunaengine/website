@@ -75,8 +75,13 @@ beforeAll(async () => {
     '@/components/ui/DialogDescription.vue': stub(),
     '@/components/ui/DialogHeader.vue': stub(),
     '@/components/ui/DialogTitle.vue': stub(),
-    '@/components/ui/IconButton.vue': moduleDefault(Empty),
+    '@/components/ui/DropdownMenu.vue': stub(),
+    '@/components/ui/DropdownMenuContent.vue': stub(),
+    '@/components/ui/DropdownMenuItem.vue': stub('button'),
+    '@/components/ui/DropdownMenuTrigger.vue': stub(),
+    '@/components/ui/OptionToggle.vue': moduleDefault(Empty),
     '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
+    '@/components/settings/FeatureList.vue': moduleDefault(compileClientComponent(new URL('./FeatureList.vue', import.meta.url), { vue: VueRuntime, '@/lib/features': Features })),
     '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
     '@/components/ui/Select.vue': moduleDefault(SelectStub),
     '@/components/ui/Spinner.vue': moduleDefault(Empty),
@@ -156,7 +161,9 @@ describe('the features of a group for a realm admin', () => {
     expect(button(root, 'Save').props.disabled).toBe(true)
     expect(setting(root, 'Vault').props.value).toBe('off')
     expect(setting(root, 'Shared links').props.value).toBe('realm')
-    expect((setting(root, 'Shared links').props.options as Array<{ label: string }>)[0]!.label).toBe('Inherit (on)')
+    expect((setting(root, 'Shared links').props.options as Array<{ label: string }>).map((option) => option.label)).toEqual(['Inherit', 'On', 'Off'])
+    expect(content(row(root, 'Applets'))).toContain('Off in the realm')
+    expect(content(row(root, 'Shared links'))).not.toContain('Off in the realm')
     expect(content(row(root, 'Federation'))).toContain('Off for all groups')
     expect(content(row(root, 'Shared links'))).toContain('Off on Marburg storage')
   })

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 // Settings, Appearance, Features: a person hides parts of the portal they do not use. Hiding only
 // hides what is on for their group; a feature that is off there has no switch and says why.
-import { iconTone } from '@/lib/iconTone'
-import IconTile from '@/components/ui/IconTile.vue'
-import { computed, ref, type Component } from 'vue'
-import { Info, RefreshCw, SlidersHorizontal, TriangleAlert } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { Info, RefreshCw, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -15,7 +13,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Switch from '@/components/ui/Switch.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
+import FeatureList from '@/components/settings/FeatureList.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useFeatureNodes } from '@/composables/useFeatureNodes'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -77,40 +75,28 @@ const sameEverywhere = computed(() => {
 
 <template>
   <section aria-labelledby="features-heading">
-    <SectionHeading id="features-heading" title="Features" :icon="SlidersHorizontal" :level="3" info="Hiding a feature affects only your view. Running work continues." />
+    <SectionHeading id="features-heading" title="Features" :icon="SlidersHorizontal" :level="3" :info="`Hiding a feature affects only your view${groupName ? ` of ${groupName}` : ''}. Running work continues.`" />
     <Notice v-if="unknownNodes.length" tone="warning" class="mb-3" :title="`${unknownNodes.join(', ')}: not known right now.`">
       <p>The node cannot read the realm settings or did not answer. What it has on is not known.</p>
       <Button v-if="nodes.silent.value.length" size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>
     </Notice>
-    <p v-if="groupName" class="mb-3 text-xs text-muted-foreground">Your view of {{ groupName }}</p>
-    <div class="surface">
-      <div class="space-y-6 p-5">
-        <div v-for="group in groups" :key="group.label">
-          <h4 class="text-sm font-semibold text-foreground">{{ group.label }}</h4>
-          <ul class="mt-1 divide-y divide-border-subtle">
-            <li v-for="info in group.features" :key="info.key" class="flex items-center gap-3 py-3">
-              <IconTile :icon="info.icon as Component" :tone="iconTone(info.icon as Component)" size="sm" />
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ info.label }}<InfoHint v-if="info.description" :label="info.description" :name="`About ${info.label}`" /></div>
-                </div>
-              <span v-if="differ(info)" class="inline-flex shrink-0 items-center gap-1.5 text-xs text-status-warn max-sm:sr-only"><TriangleAlert class="size-3.5" aria-hidden="true" />{{ differ(info) }}</span>
-              <template v-if="offHere(info)">
-                <span class="text-xs text-muted-foreground">{{ offWords(info) }}</span>
-                <IconButton :label="`Why ${info.label} ${featureVerb(info)} off`" @click="why = info"><Info class="size-4" /></IconButton>
-              </template>
-              <template v-else>
-                <Button v-if="hidden(info.key)" variant="link" size="sm" class="h-auto px-0 text-xs" :disabled="!userInfo" @click="setHidden(info.key, false)">
-                  {{ source(info) === 'Realm default' ? 'Use realm default' : 'Use group setting' }}
-                </Button>
-                <!-- Most follow the realm; only a setting of the group is worth a word. -->
-                <span v-else-if="source(info) !== 'Realm default'" class="text-xs text-muted-foreground">{{ source(info) }}</span>
-                <Switch :checked="!hidden(info.key)" :disabled="!userInfo" :aria-label="info.label" @update:checked="(shown: boolean) => setHidden(info.key, !shown)" />
-              </template>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
+    <FeatureList class="surface" :groups="groups">
+      <template #state="{ info }">
+        <span v-if="offHere(info)" class="text-muted-foreground">{{ offWords(info) }}</span>
+        <span v-if="differ(info)" class="text-status-warn">{{ differ(info) }}</span>
+        <template v-if="!offHere(info)">
+          <Button v-if="hidden(info.key)" variant="link" size="sm" class="h-auto px-0 text-[13px] leading-[18px]" :disabled="!userInfo" @click="setHidden(info.key, false)">
+            {{ source(info) === 'Realm default' ? 'Use realm default' : 'Use group setting' }}
+          </Button>
+          <!-- Most follow the realm; only a setting of the group is worth a word. -->
+          <span v-else-if="source(info) !== 'Realm default'" class="text-muted-foreground">{{ source(info) }}</span>
+        </template>
+      </template>
+      <template #control="{ info }">
+        <IconButton v-if="offHere(info)" :label="`Why ${info.label} ${featureVerb(info)} off`" @click="why = info"><Info class="size-4" /></IconButton>
+        <Switch v-else :checked="!hidden(info.key)" :disabled="!userInfo" :aria-label="info.label" @update:checked="(shown: boolean) => setHidden(info.key, !shown)" />
+      </template>
+    </FeatureList>
 
     <Dialog :open="Boolean(why)" @update:open="(open: boolean) => !open && (why = null)">
       <DialogContent v-if="why" :class="sameEverywhere || olderOff(why) ? 'max-w-md' : 'max-w-2xl'">
