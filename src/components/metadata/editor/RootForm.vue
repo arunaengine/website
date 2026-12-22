@@ -102,7 +102,7 @@ function addKeyword() {
   <div>
     <div class="divide-y divide-border-subtle" :class="ROW_LIST">
       <div :class="ROW_GRID" data-field="name" data-tutorial="dataset-name">
-        <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground">{{ requiredBy('name') }}</span></label>
+        <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground" :class="requiredBy('name') === 'Required' ? '' : 'basis-full'">{{ requiredBy('name') }}</span></label>
         <div :class="ROW_VALUE">
           <Input
             id="root-name"
@@ -118,7 +118,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="description" data-tutorial="dataset-description">
-        <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground">{{ requiredBy('description') }}</span></label>
+        <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground" :class="requiredBy('description') === 'Required' ? '' : 'basis-full'">{{ requiredBy('description') }}</span></label>
         <div :class="ROW_VALUE">
           <Textarea
             id="root-description"
@@ -151,7 +151,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="datePublished">
-        <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground">{{ requiredBy('datePublished') }}</span></label>
+        <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground" :class="requiredBy('datePublished') === 'Required' ? '' : 'basis-full'">{{ requiredBy('datePublished') }}</span></label>
         <div :class="ROW_VALUE">
           <DateField
             id="root-date"

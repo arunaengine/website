@@ -282,7 +282,7 @@ function onClick() {
         <span v-if="!table && parts?.referenced" class="block text-xs">{{ parts.stored ? `${parts.referenced} referenced` : 'Referenced' }}</span>
       </span>
     </template>
-    <div v-if="$slots.link || $slots.actions || $slots.handle || $slots.menu || pinnable" class="relative flex shrink-0 items-center gap-0.5" :class="columns ? 'justify-end' : '-my-1.5'">
+    <div v-if="$slots.link || $slots.actions || $slots.handle || $slots.menu || pinnable" class="relative flex shrink-0 items-center gap-0.5" :class="columns ? 'justify-end' : listed ? '-my-1.5' : ''">
       <slot v-if="!linkedTo" name="link" />
       <slot name="actions" />
       <button
@@ -301,7 +301,7 @@ function onClick() {
       <slot name="menu" />
     </div>
     <!-- A field keeps its label and its value together and goes to the next line as a whole. -->
-    <p v-if="!columns && (parts || placeName)" class="flex min-w-0 flex-wrap gap-x-3 [grid-column:2/-1] text-xs tabular-nums text-muted-foreground" :title="placeTitle ?? undefined"><span v-for="field in line" :key="String(field)">{{ field }}</span></p>
+    <p v-if="!columns && (parts || placeName)" class="flex min-w-0 flex-wrap [grid-column:2/-1] text-xs tabular-nums text-muted-foreground" :class="listed ? 'gap-x-3' : 'gap-x-2'" :title="placeTitle ?? undefined"><span v-for="field in line" :key="String(field)">{{ field }}</span></p>
     <span v-if="!columns && share > 0 && !table" class="mt-1.5 max-w-32 [grid-column:2/-1]" aria-hidden="true"><span class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${share * 100}%` }" /></span>
   </div>
 </template>

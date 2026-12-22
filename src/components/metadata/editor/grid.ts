@@ -12,7 +12,7 @@ export const ROW_LIST = '@container'
 
 export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] items-start gap-2 px-5 py-2.5 @min-[36rem]:grid-cols-[11rem_minmax(0,1fr)]'
 
-export const ROW_LABEL = 'flex min-w-0 items-center gap-1 pt-2 text-sm font-medium text-foreground'
+export const ROW_LABEL = 'flex min-w-0 flex-wrap items-center gap-x-1 pt-2 text-sm font-medium text-foreground'
 
 export const ROW_VALUE = 'flex min-w-0 flex-col gap-2 @container'
 

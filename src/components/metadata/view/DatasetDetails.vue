@@ -47,7 +47,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
   <section aria-labelledby="details-heading">
     <SectionHeading id="details-heading" title="Record" :icon="List" />
     <div class="surface overflow-hidden">
-      <dl v-if="dates.length" class="grid grid-cols-2 gap-x-4 gap-y-5 p-5 sm:grid-cols-3">
+      <dl v-if="dates.length" class="grid grid-cols-2 gap-x-4 gap-y-5 p-5 max-sm:[&>:only-child]:col-span-2 sm:grid-cols-3">
         <FactTile v-for="fact in dates" :key="fact.label" :icon="fact.icon" :label="fact.label"><span class="tabular-nums">{{ fact.value }}</span></FactTile>
       </dl>
       <div v-if="graph" class="flex items-center gap-3 border-t border-border-subtle px-5 py-3.5">
