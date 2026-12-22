@@ -1,5 +1,5 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, type HostNode } from '@/test/clientRender'
 import { ApiError } from '@/lib/api'
@@ -33,29 +33,33 @@ const SwitchStub = defineComponent({
   setup: (props, { attrs, emit }) => () => h('button', { role: 'switch', 'aria-label': attrs['aria-label'], checked: props.checked, disabled: props.disabled, onClick: () => emit('update:checked', !props.checked) }),
 })
 
+const AmountField = compileClientComponent(new URL('./AmountField.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@/components/ui/Input.vue': moduleDefault(field('input')),
+  '@/components/ui/Select.vue': moduleDefault(field('select')),
+  '@/lib/utils': Utils,
+})
 const ComputeAdminPanel = compileClientComponent(new URL('./ComputeAdminPanel.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
-  '@/components/ui/SectionHeading.vue': moduleDefault(titled('h3')),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: ['title', 'count'], setup: (props, { slots }) => () => h('h3', [props.title, props.count, slots.actions?.()]) })),
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(titled('div')),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
+  '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, props: ['label'], setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }) })),
   '@/components/ui/EmptyState.vue': moduleDefault(titled('div')),
   '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
   '@/components/ui/Input.vue': moduleDefault(field('input')),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: ['nodeId'], setup: (props) => () => h('span', props.nodeId) })),
   '@/components/ui/SearchableSelect.vue': moduleDefault(field('select')),
-  '@/components/ui/Select.vue': moduleDefault(field('select')),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
-  '@/components/ui/StatCard.vue': moduleDefault(Empty),
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
+  '@/components/compute-admin/AmountField.vue': moduleDefault(AmountField),
   '@/components/compute-admin/ComputeQuotaFields.vue': moduleDefault(Empty),
   '@/composables/useAruna': {
     useAruna: () => ({ bootstrapped, currentUser: ref({ id: 'u1' }), discoverableGroups: ref([]), isRealmAdmin, myGroups: ref([{ id: 'g1', name: 'Reef' }]), realmInfo: ref({ nodes: [] }) }),
   },
   '@/composables/useComputeAdmin': { useComputeAdmin: () => api },
-  '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: ref(false), refresh: run }) },
   '@/lib/computeAdmin': ComputeAdmin,
   '@/lib/placement': { knownLocations: () => ['eu-de', 'eu-fr'] },
   '@/lib/utils': Utils,
@@ -113,14 +117,14 @@ describe('the compute administration', () => {
     await type(labelled(root, 'To location for link 2'), 'eu-fr')
     await type(labelled(root, 'Bandwidth for link 2'), '50')
     expect(content(root)).toContain('The directed link eu-de to eu-fr appears twice.')
-    expect(button(root, 'Save whole configuration').props.disabled).toBe(true)
+    expect(button(root, 'Save').props.disabled).toBe(true)
     app.unmount()
   })
 
   it('saves the whole configuration, not a patch', async () => {
     const { root, app } = await mountApp(ComputeAdminPanel)
     await type(labelled(root, 'Bandwidth for link 1'), '200')
-    await click(button(root, 'Save whole configuration'))
+    await click(button(root, 'Save'))
     expect(api.putComputeConfig).toHaveBeenCalledWith(expect.objectContaining({
       links: [{ from: 'eu-de', to: 'eu-fr', bandwidth_bytes_per_sec: 200 * 1024 ** 2 }],
       pessimistic_bandwidth_bytes_per_sec: 10 * 1024 ** 2,
@@ -129,6 +133,34 @@ describe('the compute administration', () => {
       group_quotas: [],
     }))
     expect(content(root)).toContain('Compute settings saved')
+    app.unmount()
+  })
+
+  it('shows rates and times in readable units and sends the stored values back', async () => {
+    const stored = { ...structuredClone(CONFIG), links: [{ from: 'eu-de', to: 'eu-fr', bandwidth_bytes_per_sec: 125_000_000 }], availability_stale_after_ms: 300_000, catch_up_after_ms: 90_000 }
+    api.getComputeConfig.mockResolvedValue(stored)
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    expect([labelled(root, 'Bandwidth for link 1').props.value, labelled(root, 'Bandwidth for link 1 unit').props.value]).toEqual(['119.2', 'MiB'])
+    expect([labelled(root, 'Availability stale after').props.value, labelled(root, 'Availability stale after unit').props.value]).toEqual(['5', 'min'])
+    await type(labelled(root, 'Session idle timeout'), '45')
+    await click(button(root, 'Save'))
+    // A setting this page does not know goes back as it came.
+    expect(api.putComputeConfig).toHaveBeenCalledWith({ ...stored, session_idle_after_ms: 2_700_000 })
+    app.unmount()
+  })
+
+  it('reads everything again on a refresh, but keeps unsaved edits', async () => {
+    const page = reactive({ revision: 0 })
+    const { root, app } = await mountApp(defineComponent(() => () => h(ComputeAdminPanel, page)))
+    page.revision++
+    await flush()
+    expect(api.getComputeConfig).toHaveBeenCalledTimes(2)
+    await type(labelled(root, 'Bandwidth for link 1'), '200')
+    page.revision++
+    await flush()
+    expect(api.getComputeConfig).toHaveBeenCalledTimes(2)
+    expect(api.getComputeSnapshots).toHaveBeenCalledTimes(3)
+    expect(labelled(root, 'Bandwidth for link 1').props.value).toBe('200')
     app.unmount()
   })
 
@@ -141,7 +173,7 @@ describe('the compute administration', () => {
     api.getComputeConfig.mockRejectedValueOnce(new ApiError(500, 'storage broke'))
     const broken = await mountApp(ComputeAdminPanel)
     expect(content(broken.root)).toContain('storage broke')
-    expect(() => button(broken.root, 'Save whole configuration')).toThrow()
+    expect(() => button(broken.root, 'Save')).toThrow()
     broken.app.unmount()
   })
 
