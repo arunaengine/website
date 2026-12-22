@@ -200,9 +200,9 @@ async function findUses() {
   }
 }
 
-// CARD is the most a card takes; a card is as high as its content and stands in the middle of its
-// row, where the lines meet it. A half row lets a card sit between two sources. With a dataset frame drawn, a row leaves 30 px
-// more above each card for the frame's header.
+// CARD is the most a card takes: it is as high as its content, in the middle of its row, where the
+// lines meet it. A half row lets a card sit between two sources. With a dataset frame drawn, a row
+// leaves 30 px more above each card for the frame's header.
 const GAP = 48
 const CARD = 144
 
