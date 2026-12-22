@@ -48,7 +48,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Boxes, Cable, ChartArea, ChevronDown, ClipboardCheck, Copy, Database, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Boxes, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Database, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -654,11 +654,11 @@ async function leave() {
                   <p v-else-if="buckets === null" class="px-5 py-4 text-xs text-muted-foreground">Reading the group's buckets…</p>
                   <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
                   <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
-                    <li v-for="row in bucketRows" :key="row.key" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
+                    <li v-for="row in bucketRows" :key="row.key" class="relative flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                       <IconTile :icon="Package" size="sm" />
                       <span class="min-w-0 flex-1">
-                        <RouterLink :to="bucketLink(row.hits[0]!)" class="block truncate text-sm font-medium text-foreground hover:underline">{{ row.bucket }}</RouterLink>
-                        <span class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+                        <RouterLink :to="bucketLink(row.hits[0]!)" class="block truncate text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline">{{ row.bucket }}</RouterLink>
+                        <span class="relative z-10 flex w-fit flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
                           <template v-for="(hit, index) in row.hits" :key="hit.node_id">
                             <RouterLink :to="{ name: 'node', params: { nodeId: hit.node_id } }" class="hover:text-foreground hover:underline">{{ nodeLabel(hit.node_id) }}</RouterLink><span v-if="index < row.hits.length - 1">,</span>
                           </template>
@@ -666,6 +666,7 @@ async function leave() {
                       </span>
                       <PendingSet
                         v-if="row.hits[0]!.set_id"
+                        class="relative z-10"
                         :group-id="groupId"
                         :set-id="row.hits[0]!.set_id"
                         :bucket="row.bucket"
@@ -673,6 +674,7 @@ async function leave() {
                         :admin="canAdminGroup"
                         @deleted="loadBuckets"
                       />
+                      <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </li>
                   </ul>
                   <Pagination v-if="buckets !== null" class="px-5 py-2" :page="bucketPages.page.value" :has-next="bucketPages.hasNext.value" @update:page="turnBuckets" />
@@ -701,6 +703,7 @@ async function leave() {
                           <span class="line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
                           <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', `updated ${relativeTime(doc.updated_at)}`].filter(Boolean).join(', ') }}</span>
                         </span>
+                        <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>
                     </li>
                   </ul>

@@ -167,7 +167,7 @@ describe('StorageSection', () => {
     expect(content(rows[0])).toContain('genes')
     expect(content(rows[0])).toContain('aruna-spire-genes')
     expect(content(rows[0])).toContain('{id}_{name}')
-    expect(content(rows[0])).toContain('3d ago')
+    expect(content(rows[0])).toContain('3\u00a0days ago')
     expect(content(rows[1])).toContain('lab-raw/runs')
     expect(content(rows[1])).toContain('As uploaded')
     expect(content(rows[1])).toContain('Syncing…')
@@ -242,7 +242,7 @@ describe('StorageSection', () => {
     const storage = byTestId(root, 'storage-s1')[0]
     const rows = byTestId(storage, 'bucket-row')
     expect(rows.map((row) => content(row).split('⇆')[0].split('→')[0].trim())).toEqual(['genes', 'samples', 'raw'])
-    expect(content(rows[0])).toContain('3d ago')
+    expect(content(rows[0])).toContain('3\u00a0days ago')
     expect(content(rows[1])).toContain('aruna-spire-default (shared)')
     expect(content(rows[1])).toContain('chosen by Aruna')
     const aruna = byTestId(root, 'aruna-storage')[0]

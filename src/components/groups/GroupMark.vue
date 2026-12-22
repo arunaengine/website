@@ -2,7 +2,7 @@
 // A group's initials in a tinted square. The tone follows the group's id, so a group keeps its color
 // on every page.
 import { computed } from 'vue'
-import { groupTone, type GroupTone } from '@/lib/groupTone'
+import { groupInitials, groupTone, type GroupTone } from '@/lib/groupTone'
 
 const props = withDefaults(defineProps<{ id: string; name: string; size?: 'sm' | 'lg' | 'xl' }>(), { size: 'lg' })
 
@@ -19,10 +19,7 @@ const SIZES = {
 }
 
 const tone = computed(() => TONES[groupTone(props.id)])
-const initials = computed(() => {
-  const words = props.name.split(/[\s_-]+/).filter(Boolean)
-  return (words.length > 1 ? words[0][0] + words[1][0] : props.name.slice(0, 2)).toUpperCase()
-})
+const initials = computed(() => groupInitials(props.name))
 </script>
 
 <template>

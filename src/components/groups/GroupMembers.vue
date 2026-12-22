@@ -191,6 +191,8 @@ async function makeAdmin(member: GroupMember) {
   }
 }
 
+const changing = (member: GroupMember) => [undefined, ...member.roles.map((role) => role.role_id)].some((roleId) => removing.value === removalKey(member.user_id, roleId))
+
 async function removeMember(member: GroupMember, roleId?: string) {
   if (removing.value) return
   memberError.value = null
@@ -279,33 +281,20 @@ watch(() => props.members.length, (count) => {
           </td>
           <td class="px-5 py-2.5">
             <div class="flex flex-wrap gap-1.5">
-              <AccessBadge v-for="role in member.roles" :key="role.role_id" :access="role.name">
-                <button
-                  v-if="canManage"
-                  type="button"
-                  class="-mr-1 rounded-sm p-0.5 opacity-60 transition-opacity hover:opacity-100"
-                  :title="`Revoke ${role.name}`"
-                  :aria-label="`Revoke ${role.name}`"
-                  :disabled="saving || removing !== null"
-                  :aria-busy="removing === removalKey(member.user_id, role.role_id)"
-                  @click="removeMember(member, role.role_id)"
-                >
-                  <Spinner v-if="removing === removalKey(member.user_id, role.role_id)" label="Revoking the role" />
-                  <X v-else class="h-3 w-3" />
-                </button>
-              </AccessBadge>
+              <AccessBadge v-for="role in member.roles" :key="role.role_id" :access="role.name" />
             </div>
           </td>
           <td v-if="canManage" class="w-12 py-2.5 pr-3 text-right">
-            <Spinner v-if="granting === member.user_id || removing === removalKey(member.user_id)" label="Changing the member" class="mr-2" />
+            <Spinner v-if="granting === member.user_id || changing(member)" label="Changing the member" class="mr-2" />
             <DropdownMenu v-else-if="!saving && granting === null && removing === null">
               <DropdownMenuTrigger as-child>
                 <Button variant="outline" size="icon-sm" :aria-label="`Actions for ${displayName(member)}`" :title="`Actions for ${displayName(member)}`"><Ellipsis class="h-4 w-4" /></Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" class="w-48">
+              <DropdownMenuContent align="end" class="w-56">
                 <DropdownMenuItem v-if="adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
+                <DropdownMenuItem v-for="role in member.roles" :key="role.role_id" :aria-label="`Revoke ${role.name}`" @click="removeMember(member, role.role_id)"><X class="h-3.5 w-3.5" /> Take away role {{ role.name }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="!revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
-                <DropdownMenuItem class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove</DropdownMenuItem>
+                <DropdownMenuItem class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove from the group</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </td>

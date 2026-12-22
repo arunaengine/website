@@ -55,6 +55,9 @@ function when(value: string | null): string {
   return value ? formatDateTime(value) : 'Unknown'
 }
 
+// The end of the ID, which is no secret, tells two tokens of one owner apart.
+const ending = (token: GroupToken) => (token.id.length > 8 ? `…${token.id.slice(-6)}` : token.id)
+
 async function confirmRevoke() {
   const token = target.value
   if (!token || busy.value) return
@@ -98,7 +101,7 @@ function statusLabel(token: GroupToken): string {
       <tbody>
         <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`" class="border-t border-border-subtle">
           <td class="px-5 py-2.5 text-sm text-foreground">{{ owner(token) }}</td>
-          <td data-label="Kind" class="px-5 py-2.5 text-xs">{{ KIND_LABELS[token.kind] }}</td>
+          <td data-label="Kind" class="px-5 py-2.5 text-xs">{{ KIND_LABELS[token.kind] }}<span class="block font-mono text-muted-foreground" :title="`ID ${token.id}`">{{ ending(token) }}</span></td>
           <td data-label="Created" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.created_at) }}</td>
           <td data-label="Last used" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.last_used_at) }}</td>
           <td data-label="Expires" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.expires_at) }}</td>
@@ -120,7 +123,7 @@ function statusLabel(token: GroupToken): string {
     <ConfirmDialog
       :open="target !== null"
       title="Revoke this token"
-      :description="target ? `${KIND_LABELS[target.kind]} of ${owner(target)}. It stops working at once.` : undefined"
+      :description="target ? `${KIND_LABELS[target.kind]} ${ending(target)} of ${owner(target)}. It stops working at once.` : undefined"
       confirm-label="Revoke"
       :busy="busy"
       :error="revokeError"

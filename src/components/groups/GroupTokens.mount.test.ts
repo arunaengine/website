@@ -78,7 +78,7 @@ describe('group tokens', () => {
     await flush()
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Revoke')))
     expect(revokeGroupToken).not.toHaveBeenCalled()
-    expect(content(element(mounted.root, (node) => node.props['data-confirm'] !== undefined))).toContain('S3 key of Ada')
+    expect(content(element(mounted.root, (node) => node.props['data-confirm'] !== undefined))).toContain('S3 key KEY1 of Ada')
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node) === 'Confirm'))
     expect(revokeGroupToken).toHaveBeenCalledWith('g1', 's3_credential', 'KEY1', {})
     expect(listGroupTokens).toHaveBeenCalledTimes(2)

@@ -2,7 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
 import * as Utils from '@/lib/utils'
 import { searchUsers } from '@/composables/aruna/users'
 
@@ -132,14 +132,13 @@ describe('group member picker', () => {
       props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true },
     })
     const removeButton = () => element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Remove'))
-    const revoke = () => element(mounted.root, (node) => node.tag === 'button' && node.props['aria-label'] === 'Revoke user')
+    const revoke = () => nodes(mounted.root).find((node) => node.tag === 'button' && node.props['aria-label'] === 'Revoke user')
+    expect(revoke()).toBeDefined()
     void (removeButton().props.onClick as () => Promise<void>)()
     await flush()
     // The row shows the wait in place of its menu, so nothing else can be sent for it.
     expect(content(mounted.root)).toContain('Changing the member')
-    expect(revoke().props['aria-busy']).toBe(false)
-    expect(revoke().props.disabled).toBe(true)
-    await click(revoke())
+    expect(revoke()).toBeUndefined()
     expect(removeGroupMember).toHaveBeenCalledTimes(1)
     refuse(new Error('last admin'))
     await flush()

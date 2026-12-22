@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CircleCheck, KeyRound, LoaderCircle } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 // Counts and sizes of one group; never names buckets, objects or datasets.
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
@@ -10,6 +12,14 @@ import { formatBytes, formatNumber } from '@/lib/utils'
 /** `activity` leaves out what the cards of the group page already show. */
 const props = defineProps<{ stats: GroupStatistics; activity?: boolean }>()
 
+const activityItems = computed(() => {
+  const stats = props.stats
+  return [
+    { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: LoaderCircle, tone: 'royal' as const },
+    { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: CircleCheck, tone: 'ok' as const },
+    ...(stats.active_tokens ? [{ label: 'Active tokens', value: formatNumber(stats.active_tokens), icon: KeyRound, tone: 'warn' as const }] : []),
+  ]
+})
 const items = computed<Detail[]>(() => {
   const stats = props.stats
   const list: Detail[] = [
@@ -21,19 +31,24 @@ const items = computed<Detail[]>(() => {
       { label: 'Stored', value: formatBytes(stats.logical_bytes) },
       { label: 'Referenced', value: formatBytes(stats.referenced_bytes) },
     ]),
-    { label: 'Running jobs on this node', value: formatNumber(stats.running_jobs) },
-    { label: 'Jobs finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs) },
+    ...(props.activity ? [] : activityItems.value),
   ]
-  if (stats.active_tokens) {
-    list.push({ label: 'Active tokens on this node', value: formatNumber(stats.active_tokens) })
-  }
   return list
 })
 </script>
 
 <template>
   <div class="space-y-5">
-    <DetailList :items="items" :class="activity ? 'sm:grid-cols-3' : 'lg:grid-cols-4'" />
+    <ul v-if="activity" class="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+      <li v-for="item in activityItems" :key="item.label" class="flex items-center gap-3">
+        <IconTile :icon="item.icon" :tone="item.tone" size="sm" />
+        <span class="min-w-0">
+          <span class="block text-xs font-medium text-muted-foreground">{{ item.label }}</span>
+          <span class="block text-sm font-medium tabular-nums text-foreground">{{ item.value }}</span>
+        </span>
+      </li>
+    </ul>
+    <DetailList v-else :items="items" class="lg:grid-cols-4" />
     <div v-if="stats.quota && !activity">
       <p class="type-label mb-1">Quota</p>
       <QuotaBar

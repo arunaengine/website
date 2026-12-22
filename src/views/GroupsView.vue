@@ -265,6 +265,7 @@ const emptyGroupsMessage = computed(() =>
                   <GroupMark :id="group.id" :name="group.name" size="sm" />
                   <span class="min-w-0">
                     <span class="block truncate text-sm font-medium text-foreground" :title="group.id">{{ group.name }}</span>
+                    <span class="block text-xs text-muted-foreground">Its admins decide who joins</span>
                   </span>
                 </RouterLink>
                 <JoinRequestButton v-if="joinRequestsEnabled" :group-id="group.id" :group-name="group.name" />
