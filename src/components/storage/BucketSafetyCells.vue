@@ -40,11 +40,11 @@ const encryptionView = computed(() => {
 
 <template>
   <OverviewCell v-if="groupId" label="Access" :icon="Users" :to="tabRoute('access')">
-    <template #value><Skeleton v-if="!accessView" class="h-6 w-20" /><span v-else class="text-lg">{{ accessView.value }}</span></template>
+    <template #value><Skeleton v-if="!accessView" class="h-6 w-20" /><span v-else class="block text-lg leading-6">{{ accessView.value }}</span></template>
     <span v-if="accessView">{{ accessView.note }}</span>
   </OverviewCell>
   <OverviewCell label="Encryption" :icon="encryptionView?.value === 'Not encrypted' ? LockOpen : Lock" :to="tabRoute('encryption')">
-    <template #value><Skeleton v-if="!encryptionView" class="h-6 w-28" /><span v-else class="text-lg">{{ encryptionView.value }}</span></template>
+    <template #value><Skeleton v-if="!encryptionView" class="h-6 w-28" /><span v-else class="block text-lg leading-6">{{ encryptionView.value }}</span></template>
     <span v-if="encryptionView">{{ encryptionView.note }}</span>
   </OverviewCell>
 </template>

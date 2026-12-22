@@ -59,7 +59,7 @@ import { collectDropFiles } from '@/lib/upload/dropEntries'
 import { stateVariant } from '@/lib/stateBadge'
 import { fileRows, pageRange, sortRows, splitName, type ListSort, type RowAction, type SelectionAction, type SortKey } from '@/lib/objectListing'
 import type { TransferMode, TransferSource } from '@/lib/objectMove'
-import { copyToClipboard, formatBytes, relativeTime } from '@/lib/utils'
+import { copyToClipboard, formatBytes, relativeTime, spaced } from '@/lib/utils'
 import { formatCount } from '@/lib/formatCount'
 import { isWorkspaceBucket } from '@/lib/workspaces'
 import { parseArunaArn } from '@/lib/sync'
@@ -627,7 +627,7 @@ function shortName(name: string): string {
   return folder.length >= 8 && name.length >= folder.length + 8 && name.startsWith(folder) && '_.-'.includes(name[folder.length]) ? `…${name.slice(folder.length)}` : name
 }
 const fileFacts = (object: ObjectEntry) =>
-  [object.size !== undefined ? formatBytes(object.size) : '', object.lastModified ? relativeTime(object.lastModified.toISOString()) : ''].filter(Boolean).join(', ')
+  spaced([object.size !== undefined && formatBytes(object.size), object.lastModified && relativeTime(object.lastModified.toISOString())])
 
 // "1 to 25 of 40"; a filter names what it narrowed instead.
 // The catalog folder of a table bucket is neither shown nor counted.
@@ -747,7 +747,7 @@ async function onDrop(event: DragEvent) {
           <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
         </span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" class="!-mb-1" title="Files" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
+      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -859,7 +859,7 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
-      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="!-mb-1 pt-2" title="Files" :count="usage && !onlyTables ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
+      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="usage && !onlyTables ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
       <div
         v-if="!tablesOnly"
         data-tour="bucket-dropzone"
@@ -1065,8 +1065,9 @@ async function onDrop(event: DragEvent) {
                   </Tooltip>
                 </span>
               </td>
-              <td class="@max-[600px]:hidden"></td>
-              <td class="@max-[600px]:hidden"></td>
+              <!-- A folder has no size or date of its own. -->
+              <td class="px-3 py-2 text-right text-muted-foreground/60 @max-[600px]:hidden"><span aria-hidden="true">-</span></td>
+              <td class="px-3 py-2 text-muted-foreground/60 @max-[600px]:hidden"><span aria-hidden="true">-</span></td>
               <td class="hidden @min-[1280px]:table-cell"></td>
               <td class="px-2 @max-[600px]:block">
                 <div class="flex items-center justify-end gap-1">
