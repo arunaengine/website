@@ -245,8 +245,8 @@ watch(
     </div>
 
     <div v-else class="w-full px-4 sm:px-6 py-6">
-      <div class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <nav class="flex flex-col gap-1 text-sm lg:sticky lg:top-20 lg:self-start">
+      <div class="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <nav class="flex flex-wrap gap-1 text-sm lg:sticky lg:flex-col lg:top-20 lg:self-start">
           <a href="#compute-links" class="rounded-md bg-primary/5 px-3 py-2 font-medium text-primary">Bandwidth links</a>
           <a href="#compute-quotas" class="rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">Group quotas</a>
           <a href="#compute-snapshots" class="rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">Snapshots</a>
@@ -282,7 +282,7 @@ watch(
               <div class="surface">
               <div class="space-y-5 p-5">
                 <div v-if="draft.links.length" class="-mx-5 -mt-5 overflow-x-auto border-b border-border-subtle">
-                  <table class="w-full min-w-[680px] text-left text-xs">
+                  <table class="data-table-stack w-full text-left text-xs sm:min-w-[680px]">
                     <caption class="sr-only">Bandwidth links</caption>
                     <thead class="border-b border-border-subtle text-muted-foreground">
                       <tr>
@@ -295,14 +295,14 @@ watch(
                     </thead>
                     <tbody class="divide-y divide-border-subtle">
                       <tr v-for="(link, index) in draft.links" :key="index">
-                        <td class="px-3 py-2">
+                        <td data-label="From location" class="px-3 py-2">
                           <Input v-model="link.from" list="compute-locations" :aria-label="`From location for link ${index + 1}`" />
                         </td>
-                        <td class="px-1 py-2 text-muted-foreground"><ArrowRight class="h-4 w-4" /></td>
-                        <td class="px-3 py-2">
+                        <td class="px-1 py-2 text-muted-foreground max-sm:hidden!"><ArrowRight class="h-4 w-4" /></td>
+                        <td data-label="To location" class="px-3 py-2">
                           <Input v-model="link.to" list="compute-locations" :aria-label="`To location for link ${index + 1}`" />
                         </td>
-                        <td class="px-3 py-2">
+                        <td data-label="Bandwidth" class="px-3 py-2 max-sm:col-span-full">
                           <div class="flex gap-2">
                             <Input v-model="link.bandwidth.value" type="number" min="0" class="min-w-28" :aria-label="`Bandwidth for link ${index + 1}`" />
                             <Select v-model="link.bandwidth.unit" :options="bandwidthUnitOptions" class="w-28 shrink-0" :aria-label="`Bandwidth unit for link ${index + 1}`" />
@@ -427,7 +427,7 @@ watch(
               <ErrorPanel v-if="snapshotError" :message="snapshotError" @retry="loadSnapshots" />
               <template v-else-if="snapshots">
                 <div v-if="snapshots.nodes.length" class="overflow-x-auto rounded-md border border-border">
-                  <table class="w-full min-w-[880px] text-left text-xs">
+                  <table class="data-table-stack w-full text-left text-xs sm:min-w-[880px]">
                     <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                       <tr>
                         <th class="px-3 py-2 font-medium">Node</th>
@@ -448,15 +448,15 @@ watch(
                           </div>
                           <div class="text-xs text-muted-foreground">membership {{ node.membership_generation }}, publisher {{ node.publisher_generation }}</div>
                         </td>
-                        <td class="px-3 py-2 font-mono">{{ formatNumber(node.reserved.count) }}</td>
-                        <td class="px-3 py-2 font-mono">{{ formatNumber(node.reserved.cpu_cores) }}</td>
-                        <td class="px-3 py-2 font-mono">{{ formatBytes(node.reserved.ram_bytes) }}</td>
-                        <td class="px-3 py-2 font-mono">{{ formatBytes(node.reserved.disk_bytes) }}</td>
-                        <td class="px-3 py-2">
+                        <td data-label="Reserved runs" class="px-3 py-2 font-mono">{{ formatNumber(node.reserved.count) }}</td>
+                        <td data-label="Reserved CPU" class="px-3 py-2 font-mono">{{ formatNumber(node.reserved.cpu_cores) }}</td>
+                        <td data-label="Reserved RAM" class="px-3 py-2 font-mono">{{ formatBytes(node.reserved.ram_bytes) }}</td>
+                        <td data-label="Reserved disk" class="px-3 py-2 font-mono">{{ formatBytes(node.reserved.disk_bytes) }}</td>
+                        <td data-label="Demand view" class="px-3 py-2">
                           <div>{{ formatNumber(node.demand_groups) }} groups observed</div>
                           <Badge v-if="node.demand_truncated" variant="warn" class="mt-1">demand truncated</Badge>
                         </td>
-                        <td class="px-3 py-2">
+                        <td data-label="State" class="px-3 py-2">
                           <div class="flex flex-wrap gap-1">
                             <Badge v-if="node.compute_draining" variant="warn">compute draining</Badge>
                             <Badge v-else variant="success">accepting compute</Badge>

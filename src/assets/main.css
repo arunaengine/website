@@ -365,17 +365,22 @@
 }
 
 @layer utilities {
-  /* Below 640 px each row of a .data-table-stack becomes a stack of values, each named by its
-     cell's data-label, so the table never scrolls sideways. */
+  /* Below 640 px each row of a .data-table-stack becomes a small card: the first cell names it and
+     the others stand in two columns under their data-label, so nothing scrolls sideways. */
   @media (width < 40rem) {
-    table.data-table-stack, .data-table-stack > tbody, .data-table-stack > tbody > tr, .data-table-stack > tbody > tr > td {
+    table.data-table-stack, .data-table-stack > tbody, .data-table-stack > tbody > tr > td {
       display: block;
       width: 100%;
       min-width: 0;
     }
     .data-table-stack > thead { display: none; }
-    .data-table-stack > tbody > tr { padding-block: 0.5rem; }
+    .data-table-stack > tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 0.5rem; }
+    .data-table-stack > tbody > tr + tr { border-top: 1px solid hsl(var(--border-subtle)); }
     .data-table-stack > tbody > tr > td { height: auto; padding-block: 0.25rem; border-bottom: 0; overflow-wrap: anywhere; }
+    .data-table-stack > tbody > tr > td:first-child { grid-column: 1 / -1; }
+    .data-table-stack > tbody > tr > td:not([data-label], :first-child) { grid-column: 2; align-self: end; }
+    .data-table-stack > tbody > tr > td[data-label] { text-align: left !important; white-space: normal !important; }
+    .data-table-stack > tbody > tr > td:empty { display: none; }
     .data-table-stack > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; @apply type-label font-sans; }
   }
   /* Subtle brand gradient: hero, splash and page-header accents only */

@@ -36,7 +36,7 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'):
     <Notice v-if="failure" tone="error">{{ failure }}</Notice>
 
     <div v-if="outcome.members.length" class="overflow-x-auto rounded-md border border-border">
-      <table class="w-full min-w-[32rem] text-left text-xs">
+      <table class="data-table-stack w-full text-left text-xs sm:min-w-[32rem]">
         <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
           <tr>
             <th class="px-3 py-2 font-medium">Node</th>
@@ -47,10 +47,10 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'):
         <tbody class="divide-y divide-border-subtle">
           <tr v-for="member in outcome.members" :key="member.member_id">
             <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.node_id" /></td>
-            <td class="px-3 py-2">
+            <td data-label="Result" class="px-3 py-2">
               <Badge :variant="member.admitted ? 'success' : 'destructive'" size="sm">{{ member.admitted ? 'Admitted' : 'Failed' }}</Badge>
             </td>
-            <td class="px-3 py-2 text-muted-foreground">
+            <td data-label="Detail" class="px-3 py-2 text-muted-foreground">
               <template v-if="member.admitted">Bucket created and admitted.</template>
               <template v-else>{{ member.error ?? 'Not admitted yet.' }}</template>
             </td>

@@ -154,7 +154,7 @@ async function removeRole(role: ApiRole) {
 <template>
   <div>
     <div class="overflow-x-auto">
-      <table class="data-table">
+      <table class="data-table data-table-stack">
         <thead>
           <tr>
             <th class="px-5 py-2 text-left font-semibold">Role</th>
@@ -174,11 +174,11 @@ async function removeRole(role: ApiRole) {
                 <Globe class="mr-0.5 h-3 w-3" aria-hidden="true" /> public
               </Badge>
             </td>
-            <td v-for="scope in scopes" :key="scope.label" class="px-3 py-2.5">
+            <td v-for="scope in scopes" :key="scope.label" :data-label="scope.label.charAt(0).toUpperCase() + scope.label.slice(1)" class="px-3 py-2.5 max-sm:px-5">
               <span v-if="cellLevel(role, scope.paths)" class="text-foreground">{{ cellLevel(role, scope.paths) }}</span>
               <span v-else class="text-muted-foreground">-</span>
             </td>
-            <td v-if="anyCustom" class="px-3 py-2.5">
+            <td v-if="anyCustom" data-label="Custom" class="px-3 py-2.5 max-sm:px-5">
               <button
                 v-if="customRules(role).length"
                 type="button"
@@ -192,7 +192,7 @@ async function removeRole(role: ApiRole) {
               </button>
               <span v-else class="text-muted-foreground">-</span>
             </td>
-            <td class="px-3 py-2.5 text-right text-xs tabular-nums text-muted-foreground">
+            <td data-label="Assigned" class="px-3 py-2.5 max-sm:px-5 text-right text-xs tabular-nums text-muted-foreground">
               {{ role.public ? 'everyone' : role.assigned_users ? role.assigned_users.length : '-' }}
             </td>
             <td v-if="canManage" class="px-5 py-2.5 text-right">

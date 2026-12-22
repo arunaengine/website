@@ -23,7 +23,7 @@ function roles(member: DistributedMember) {
 
 <template>
   <div class="overflow-x-auto rounded-md border border-border">
-    <table class="w-full min-w-[52rem] text-left text-xs">
+    <table class="data-table-stack w-full text-left text-xs sm:min-w-[52rem]">
       <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
         <tr>
           <th class="px-3 py-2 font-medium">Node</th>
@@ -39,19 +39,19 @@ function roles(member: DistributedMember) {
       <tbody class="divide-y divide-border-subtle">
         <tr v-for="(member, index) in bucket.members" :key="member.memberId ?? `${member.nodeId}#${index}`" data-member-row>
           <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.nodeId" /></td>
-          <td class="px-3 py-2">{{ locationOf(member.nodeId) }}</td>
-          <td class="px-3 py-2">
+          <td data-label="Location" class="px-3 py-2">{{ locationOf(member.nodeId) }}</td>
+          <td data-label="State" class="px-3 py-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <Badge :variant="toneVariant(MEMBER_TONE[member.state])" size="sm">{{ member.state }}</Badge>
               <Badge v-if="member.admitted === false" variant="warn" size="sm">not admitted</Badge>
               <Badge v-if="member.unreachable || member.unreachableSince" variant="warn" size="sm" :title="member.unreachableSince ? `Since ${stamp(member.unreachableSince)}` : undefined">unreachable</Badge>
             </div>
           </td>
-          <td class="px-3 py-2">{{ member.strategy }}</td>
-          <td class="px-3 py-2">{{ member.coverage }}</td>
-          <td class="px-3 py-2">{{ roles(member).writes }} {{ roles(member).writes === 1 ? 'range' : 'ranges' }}</td>
-          <td class="px-3 py-2">{{ roles(member).copies }} {{ roles(member).copies === 1 ? 'range' : 'ranges' }}</td>
-          <td class="px-3 py-2">{{ member.lag ?? 'Not reported' }}</td>
+          <td data-label="Data strategy" class="px-3 py-2">{{ member.strategy }}</td>
+          <td data-label="Metadata" class="px-3 py-2">{{ member.coverage }}</td>
+          <td data-label="Writes" class="px-3 py-2">{{ roles(member).writes }} {{ roles(member).writes === 1 ? 'range' : 'ranges' }}</td>
+          <td data-label="Copies" class="px-3 py-2">{{ roles(member).copies }} {{ roles(member).copies === 1 ? 'range' : 'ranges' }}</td>
+          <td data-label="Replication lag" class="px-3 py-2">{{ member.lag ?? 'Not reported' }}</td>
         </tr>
       </tbody>
     </table>

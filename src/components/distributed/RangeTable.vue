@@ -26,7 +26,7 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
 <template>
   <div class="space-y-2">
     <div class="overflow-x-auto rounded-md border border-border">
-      <table class="w-full min-w-[40rem] text-left text-xs">
+      <table class="data-table-stack w-full text-left text-xs sm:min-w-[40rem]">
         <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
           <tr>
             <th class="px-3 py-2 font-medium">Range</th>
@@ -45,24 +45,24 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
         <tbody class="divide-y divide-border-subtle">
           <tr v-for="range in rows" :key="range.id" :class="isDegraded(range) ? 'bg-amber-500/5' : ''" data-range-row>
             <td class="max-w-[10rem] truncate px-3 py-2 font-mono" :title="range.id">{{ range.id }}</td>
-            <td class="px-3 py-2 font-mono">{{ range.lower || '(start)' }} to {{ range.upper || '(end)' }}</td>
-            <td class="px-3 py-2">
+            <td data-label="Bounds" class="px-3 py-2 font-mono">{{ range.lower || '(start)' }} to {{ range.upper || '(end)' }}</td>
+            <td data-label="Coordinator" class="px-3 py-2">
               <NodeLabel :node-id="range.coordinator" />
               <Badge v-if="isDegraded(range)" variant="warn" size="sm" class="ml-1">unreachable</Badge>
             </td>
-            <td v-if="split" class="max-w-[8rem] truncate px-3 py-2 font-mono" :title="range.lineage">{{ parentBounds(range.lineage) }}</td>
-            <td class="px-3 py-2">{{ range.epoch }}</td>
-            <td class="px-3 py-2">
+            <td data-label="Split from" v-if="split" class="max-w-[8rem] truncate px-3 py-2 font-mono" :title="range.lineage">{{ parentBounds(range.lineage) }}</td>
+            <td data-label="Epoch" class="px-3 py-2">{{ range.epoch }}</td>
+            <td data-label="Replicas" class="px-3 py-2">
               <template v-if="range.replicas.length">
                 <NodeLabel v-for="(replica, index) in range.replicas" :key="replica" :node-id="replica" :class="index ? 'ml-2' : ''" />
               </template>
               <template v-else>none</template>
             </td>
             <template v-if="counted">
-              <td class="px-3 py-2 text-right tabular-nums">{{ range.objects === undefined ? 'Unknown' : formatNumber(range.objects) }}</td>
-              <td class="px-3 py-2 text-right tabular-nums">{{ range.bytes === undefined ? 'Unknown' : formatBytes(range.bytes) }}</td>
+              <td data-label="Objects" class="px-3 py-2 text-right tabular-nums">{{ range.objects === undefined ? 'Unknown' : formatNumber(range.objects) }}</td>
+              <td data-label="Size" class="px-3 py-2 text-right tabular-nums">{{ range.bytes === undefined ? 'Unknown' : formatBytes(range.bytes) }}</td>
             </template>
-            <td v-if="refreshed" class="px-3 py-2">{{ range.refreshed ? stamp(range.refreshed) : 'Unknown' }}</td>
+            <td data-label="Last refresh" v-if="refreshed" class="px-3 py-2">{{ range.refreshed ? stamp(range.refreshed) : 'Unknown' }}</td>
           </tr>
         </tbody>
       </table>

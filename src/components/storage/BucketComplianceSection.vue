@@ -192,7 +192,7 @@ async function applyToExisting() {
             </div>
             <Notice v-if="bulkProgress.message" tone="warning">{{ bulkProgress.message }}</Notice>
             <div v-if="bulkProgress.blocked.length" class="overflow-x-auto rounded-md border border-border">
-              <table class="w-full min-w-[480px] text-left text-xs">
+              <table class="data-table-stack w-full text-left text-xs sm:min-w-[480px]">
                 <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                   <tr>
                     <th class="px-3 py-2 font-medium">Refused file</th>
@@ -202,7 +202,7 @@ async function applyToExisting() {
                 <tbody class="divide-y divide-border-subtle">
                   <tr v-for="gap in bulkProgress.blocked" :key="`${gap.key}:${gap.reason}`">
                     <td class="px-3 py-2 font-mono">{{ gap.key }}</td>
-                    <td class="px-3 py-2">{{ gap.reason }}</td>
+                    <td data-label="Reason" class="px-3 py-2">{{ gap.reason }}</td>
                   </tr>
                 </tbody>
               </table>

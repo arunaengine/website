@@ -27,7 +27,7 @@ function toggle(node: RealmNodeDisplay, on: boolean) {
 
 <template>
   <div class="overflow-x-auto rounded-md border border-border">
-    <table class="w-full min-w-[36rem] text-left text-xs">
+    <table class="data-table-stack w-full text-left text-xs sm:min-w-[36rem]">
       <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
         <tr>
           <th class="w-10 px-3 py-2"><span class="sr-only">Member</span></th>
@@ -48,12 +48,12 @@ function toggle(node: RealmNodeDisplay, on: boolean) {
               @change="toggle(node, ($event.target as HTMLInputElement).checked)"
             />
           </td>
-          <td class="px-3 py-2 font-medium"><NodeLabel :node-id="node.nodeId" /></td>
-          <td class="px-3 py-2">{{ node.location ?? 'Not set' }}</td>
-          <td class="px-3 py-2">
+          <td data-label="Node" class="px-3 py-2 font-medium"><NodeLabel :node-id="node.nodeId" /></td>
+          <td data-label="Location" class="px-3 py-2">{{ node.location ?? 'Not set' }}</td>
+          <td data-label="State" class="px-3 py-2">
             <Badge :variant="node.reachable ? 'success' : 'warn'" size="sm">{{ node.reachable ? 'reachable' : 'not reachable' }}</Badge>
           </td>
-          <td class="px-3 py-2">{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</td>
+          <td data-label="Used space" class="px-3 py-2">{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</td>
         </tr>
       </tbody>
     </table>

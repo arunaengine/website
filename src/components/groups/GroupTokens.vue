@@ -81,7 +81,7 @@ function statusLabel(token: GroupToken): string {
   <div>
     <div v-if="loadError" class="p-4"><Notice tone="error">{{ loadError }}</Notice></div>
     <div v-else-if="tokens === null" class="flex justify-center p-6"><Spinner label="Loading tokens" /></div>
-    <table v-else class="data-table">
+    <table v-else class="data-table data-table-stack">
       <thead>
         <tr>
           <th scope="col" class="px-5 py-2 text-left font-semibold">Owner</th>
@@ -96,11 +96,11 @@ function statusLabel(token: GroupToken): string {
       <tbody>
         <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`" class="border-t border-border-subtle">
           <td class="px-5 py-2.5 text-sm text-foreground">{{ owner(token) }}</td>
-          <td class="px-5 py-2.5 text-xs">{{ KIND_LABELS[token.kind] }}</td>
-          <td class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.created_at) }}</td>
-          <td class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.last_used_at) }}</td>
-          <td class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.expires_at) }}</td>
-          <td class="px-5 py-2.5"><Badge :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></td>
+          <td data-label="Kind" class="px-5 py-2.5 text-xs">{{ KIND_LABELS[token.kind] }}</td>
+          <td data-label="Created" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.created_at) }}</td>
+          <td data-label="Last used" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.last_used_at) }}</td>
+          <td data-label="Expires" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.expires_at) }}</td>
+          <td data-label="Status" class="px-5 py-2.5"><Badge :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></td>
           <td class="px-5 py-2.5 text-right">
             <Button v-if="token.status === 'active'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">
               <KeyRound class="h-3.5 w-3.5" /> Revoke

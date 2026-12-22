@@ -198,7 +198,7 @@ function candidateVerdict(verdictName: string, rank?: number): string {
 
         <div v-if="movementsOpen && inputs.length" class="space-y-1.5">
           <div class="overflow-x-auto rounded-md border border-border">
-            <table class="w-full min-w-[34rem] text-left text-xs">
+            <table class="data-table-stack w-full text-left text-xs sm:min-w-[34rem]">
               <thead class="bg-muted/50 text-muted-foreground">
                 <tr>
                   <th scope="col" class="px-3 py-2 font-medium">Input</th>
@@ -210,13 +210,13 @@ function candidateVerdict(verdictName: string, rank?: number): string {
               <tbody class="divide-y divide-border-subtle">
                 <tr v-for="(input, i) in movementRows" :key="`${input.destination_key}:${i}`">
                   <td class="break-all px-3 py-2 font-mono text-foreground">{{ input.destination_key }}</td>
-                  <td class="whitespace-nowrap px-3 py-2 text-right text-muted-foreground">{{ formatBytes(input.bytes) }}</td>
-                  <td class="px-3 py-2">
+                  <td data-label="Size" class="whitespace-nowrap px-3 py-2 text-right text-muted-foreground">{{ formatBytes(input.bytes) }}</td>
+                  <td data-label="Stored on" class="px-3 py-2">
                     <NodeLabel v-if="input.source_node_id" :node-id="input.source_node_id" size="sm" />
                     <NodeLabel v-else-if="placement.target_node_id" :node-id="placement.target_node_id" size="sm" />
                     <span v-else class="text-muted-foreground">the node that ran the work</span>
                   </td>
-                  <td
+                  <td data-label="Transfer"
                     class="whitespace-nowrap px-3 py-2"
                     :class="input.source_node_id ? 'text-sky-600 dark:text-aruna-aqua' : 'text-emerald-600 dark:text-emerald-400'"
                   >
@@ -240,7 +240,7 @@ function candidateVerdict(verdictName: string, rank?: number): string {
 
         <div v-if="candidatesOpen && candidates.length" class="space-y-1.5">
           <div class="overflow-x-auto rounded-md border border-border">
-            <table class="w-full min-w-[34rem] text-left text-xs">
+            <table class="data-table-stack w-full text-left text-xs sm:min-w-[34rem]">
               <thead class="bg-muted/50 text-muted-foreground">
                 <tr>
                   <th scope="col" class="px-3 py-2 font-medium">Candidate</th>
@@ -256,10 +256,10 @@ function candidateVerdict(verdictName: string, rank?: number): string {
                       <span v-if="candidate.executor_kind" class="text-muted-foreground">{{ candidate.executor_kind }}</span>
                     </div>
                   </td>
-                  <td class="whitespace-nowrap px-3 py-2 text-foreground">
+                  <td data-label="Verdict" class="whitespace-nowrap px-3 py-2 text-foreground">
                     {{ candidateVerdict(candidate.verdict, candidate.rank) }}
                   </td>
-                  <td class="px-3 py-2 text-muted-foreground">{{ candidate.reason || 'no reason recorded' }}</td>
+                  <td data-label="Why" class="px-3 py-2 text-muted-foreground">{{ candidate.reason || 'no reason recorded' }}</td>
                 </tr>
               </tbody>
             </table>

@@ -137,7 +137,7 @@ async function releaseCopy() {
         </div>
 
         <div v-if="diagnostics.violations.length" class="overflow-x-auto rounded-md border border-border">
-          <table class="w-full min-w-[720px] text-left text-xs">
+          <table class="data-table-stack w-full text-left text-xs sm:min-w-[720px]">
             <caption class="caption-top px-3 py-2 text-left text-xs text-muted-foreground">
               Copies this node holds back, with the exact version each belongs to.
             </caption>
@@ -155,8 +155,8 @@ async function releaseCopy() {
                   <div class="font-medium">{{ violation.bucket }}</div>
                   <div class="font-mono text-xs text-muted-foreground">{{ violation.key }}</div>
                 </td>
-                <td class="px-3 py-2 font-mono" :title="violation.version_id">{{ truncateMiddle(violation.version_id) }}</td>
-                <td class="px-3 py-2">
+                <td data-label="Version" class="px-3 py-2 font-mono" :title="violation.version_id">{{ truncateMiddle(violation.version_id) }}</td>
+                <td data-label="Why" class="px-3 py-2">
                   <Badge :variant="violation.state === 'quarantined' ? 'destructive' : 'warn'" size="sm">
                     {{ violation.state === 'quarantined' ? 'no longer fits its rules' : 'owner left the realm' }}
                   </Badge>

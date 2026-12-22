@@ -168,7 +168,7 @@ const summary = computed(() => {
       </div>
 
       <div v-if="rows.length" class="overflow-x-auto rounded-md border border-border">
-        <table class="w-full min-w-[32rem] text-left text-xs">
+        <table class="data-table-stack w-full text-left text-xs sm:min-w-[32rem]">
           <thead class="bg-muted/50 text-muted-foreground">
             <tr>
               <th scope="col" class="px-3 py-2 font-medium">Entry</th>
@@ -179,10 +179,10 @@ const summary = computed(() => {
           <tbody class="divide-y divide-border-subtle">
             <tr v-for="(row, index) in rows" :key="`${row.entry_key}:${index}`">
               <td class="max-w-72 break-all px-3 py-2 font-mono text-foreground">{{ row.entry_key }}</td>
-              <td class="px-3 py-2">
+              <td data-label="Outcome" class="px-3 py-2">
                 <Badge :variant="codeVariant(row.code)" size="sm">{{ codeLabel(row.code) }}</Badge>
               </td>
-              <td class="max-w-96 break-words px-3 py-2 text-muted-foreground">{{ row.message || 'n/a' }}</td>
+              <td data-label="Detail" class="max-w-96 break-words px-3 py-2 text-muted-foreground">{{ row.message || 'n/a' }}</td>
             </tr>
           </tbody>
         </table>

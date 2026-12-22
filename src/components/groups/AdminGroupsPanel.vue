@@ -131,7 +131,7 @@ function onDeleted() {
     <ErrorPanel v-if="loadError" :message="loadError" @retry="load" />
     <Skeleton v-else-if="groups === null" class="h-40" />
     <div v-else class="surface overflow-x-auto">
-      <table class="data-table">
+      <table class="data-table data-table-stack">
         <thead>
           <tr>
             <th
@@ -155,17 +155,17 @@ function onDeleted() {
             <td class="px-4 py-2.5 text-sm font-medium text-foreground">
               <button type="button" class="text-left hover:underline" @click="open(group)">{{ group.display_name }}</button>
             </td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.members) }}</td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.admins) }}</td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.logical_bytes) }}</td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.referenced_bytes) }}</td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.objects) }}</td>
-            <td class="min-w-32 px-4 py-2.5 text-xs">
+            <td data-label="Members" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.members) }}</td>
+            <td data-label="Admins" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.admins) }}</td>
+            <td data-label="Buckets" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
+            <td data-label="Stored" class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.logical_bytes) }}</td>
+            <td data-label="Referenced" class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.referenced_bytes) }}</td>
+            <td data-label="Files" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.objects) }}</td>
+            <td data-label="Quota use" class="px-4 py-2.5 text-xs sm:min-w-32">
               <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaCountedBytes(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
-              <span v-else class="block text-right text-muted-foreground">{{ quotaLabel(group) }}</span>
+              <span v-else class="block text-muted-foreground sm:text-right">{{ quotaLabel(group) }}</span>
             </td>
-            <td class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.running_jobs) }} running</td>
+            <td data-label="Jobs" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.running_jobs) }} running</td>
           </tr>
           <tr v-if="!rows.length">
             <td :colspan="COLUMNS.length" class="px-4 py-6 text-center text-xs text-muted-foreground">No groups.</td>

@@ -18,7 +18,7 @@ function change(nodeId: string, patch: Partial<{ strategy: DataStrategy }>) {
 
 <template>
   <div class="overflow-x-auto rounded-md border border-border">
-    <table class="w-full min-w-[28rem] text-left text-xs">
+    <table class="data-table-stack w-full text-left text-xs sm:min-w-[28rem]">
       <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
         <tr>
           <th class="px-3 py-2 font-medium">Node</th>
@@ -29,8 +29,8 @@ function change(nodeId: string, patch: Partial<{ strategy: DataStrategy }>) {
       <tbody class="divide-y divide-border-subtle">
         <tr v-for="(member, index) in modelValue" :key="member.nodeId">
           <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.nodeId" /></td>
-          <td class="px-3 py-2">{{ roleLabel(preset, index, member) }}</td>
-          <td class="px-3 py-2">
+          <td data-label="Role" class="px-3 py-2">{{ roleLabel(preset, index, member) }}</td>
+          <td data-label="Data strategy" class="px-3 py-2">
             <Select
               :model-value="member.strategy"
               :options="strategyOptions"

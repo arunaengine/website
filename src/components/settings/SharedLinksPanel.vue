@@ -117,7 +117,7 @@ function openLog(row: Row) {
           {{ silentNodes === 1 ? '1 node did not answer, so its links are' : `${silentNodes} nodes did not answer, so their links are` }} missing here.
         </Notice>
         <div class="min-w-0 overflow-x-auto">
-          <table class="data-table min-w-max">
+          <table class="data-table data-table-stack sm:min-w-max">
             <thead>
               <tr>
                 <th class="px-5 py-2 text-left font-semibold">Item</th>
@@ -140,14 +140,14 @@ function openLog(row: Row) {
                   </button>
                   <span class="block text-muted-foreground">{{ KIND_LABELS[row.share.target.kind] }}<template v-if="row.share.label">, {{ row.share.label }}</template></span>
                 </td>
-                <td class="px-5 py-2.5 text-foreground">{{ MODE_LABELS[row.share.mode] }}</td>
-                <td class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ row.share.expires_at ? formatDateTime(row.share.expires_at) : 'No expiry' }}</td>
-                <td class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ formatDateTime(row.share.created_at) }}</td>
-                <td class="px-5 py-2.5 text-muted-foreground">{{ row.share.password ? 'Yes' : 'No' }}</td>
-                <td class="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{{ row.share.downloads.toLocaleString('en-US') }}</td>
-                <td class="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{{ row.share.uploads.toLocaleString('en-US') }}</td>
-                <td class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ row.share.last_access_at ? formatDateTime(row.share.last_access_at) : 'Never' }}</td>
-                <td class="px-5 py-2.5 text-muted-foreground">{{ STATUS_LABELS[row.share.status] }}</td>
+                <td data-label="Access" class="px-5 py-2.5 text-foreground">{{ MODE_LABELS[row.share.mode] }}</td>
+                <td data-label="Expires" class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ row.share.expires_at ? formatDateTime(row.share.expires_at) : 'No expiry' }}</td>
+                <td data-label="Created" class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ formatDateTime(row.share.created_at) }}</td>
+                <td data-label="Password" class="px-5 py-2.5 text-muted-foreground">{{ row.share.password ? 'Yes' : 'No' }}</td>
+                <td data-label="Downloads" class="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{{ row.share.downloads.toLocaleString('en-US') }}</td>
+                <td data-label="Uploads" class="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{{ row.share.uploads.toLocaleString('en-US') }}</td>
+                <td data-label="Last used" class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ row.share.last_access_at ? formatDateTime(row.share.last_access_at) : 'Never' }}</td>
+                <td data-label="Status" class="px-5 py-2.5 text-muted-foreground">{{ STATUS_LABELS[row.share.status] }}</td>
                 <td class="whitespace-nowrap px-5 py-2.5 text-right">
                   <Button v-if="row.share.status === 'active'" variant="outline" size="icon-sm" :disabled="busy === row.share.id" aria-label="Copy link" title="Copy link" @click="copy(row)">
                     <Copy class="h-3.5 w-3.5" />

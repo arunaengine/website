@@ -64,7 +64,7 @@ function isoOf(ms: number | null | undefined): string | undefined {
     </Notice>
 
     <div v-if="executions.length" class="overflow-x-auto rounded-md border border-border">
-      <table class="w-full min-w-[40rem] text-left text-xs">
+      <table class="data-table-stack w-full text-left text-xs sm:min-w-[40rem]">
         <thead class="bg-muted/50 text-muted-foreground">
           <tr>
             <th scope="col" class="px-3 py-2 font-medium">Node</th>
@@ -80,15 +80,15 @@ function isoOf(ms: number | null | undefined): string | undefined {
             <td class="px-3 py-2">
               <NodeLabel :node-id="execution.executor_node_id" size="sm" />
             </td>
-            <td class="px-3 py-2"><JobStateBadge :state="execution.state as JobState" /></td>
-            <td class="whitespace-nowrap px-3 py-2 text-muted-foreground" :title="isoOf(execution.started_at_ms)">
+            <td data-label="State" class="px-3 py-2"><JobStateBadge :state="execution.state as JobState" /></td>
+            <td data-label="Started" class="whitespace-nowrap px-3 py-2 text-muted-foreground" :title="isoOf(execution.started_at_ms)">
               {{ timeOf(execution.started_at_ms) }}
             </td>
-            <td class="whitespace-nowrap px-3 py-2 text-muted-foreground" :title="isoOf(execution.observed_at_ms)">
+            <td data-label="Last update" class="whitespace-nowrap px-3 py-2 text-muted-foreground" :title="isoOf(execution.observed_at_ms)">
               {{ timeOf(execution.observed_at_ms) }}
             </td>
-            <td class="px-3 py-2 text-foreground">{{ roleOf(execution) }}</td>
-            <td class="px-3 py-2">
+            <td data-label="Role" class="px-3 py-2 text-foreground">{{ roleOf(execution) }}</td>
+            <td data-label="Execution id" class="px-3 py-2">
               <div class="flex items-center gap-1">
                 <span class="font-mono text-muted-foreground" :title="execution.execution_id">
                   {{ truncateMiddle(execution.execution_id) }}

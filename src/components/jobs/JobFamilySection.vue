@@ -60,7 +60,7 @@ function outputUrl(output: JobOutputResponse): string {
         </p>
       </div>
       <div v-if="family.outputs.length" class="overflow-x-auto rounded-md border border-border">
-        <table class="w-full min-w-[52rem] text-left text-xs">
+        <table class="data-table-stack w-full text-left text-xs sm:min-w-[52rem]">
           <thead class="bg-muted/50 text-muted-foreground">
             <tr>
               <th scope="col" class="px-3 py-2 font-medium">Bucket</th>
@@ -75,24 +75,24 @@ function outputUrl(output: JobOutputResponse): string {
           <tbody class="divide-y divide-border-subtle">
             <tr v-for="output in family.outputs" :key="`${output.execution_id}:${output.version_id}`">
               <td class="px-3 py-2 font-mono text-foreground">{{ output.bucket }}</td>
-              <td class="max-w-64 break-all px-3 py-2 font-mono text-foreground">
+              <td data-label="Key" class="max-w-64 break-all px-3 py-2 font-mono text-foreground">
                 {{ output.key }}
                 <span v-if="output.container_path" class="block text-muted-foreground">
                   from {{ output.container_path }}
                 </span>
               </td>
-              <td class="px-3 py-2 font-mono text-muted-foreground" :title="output.version_id">
+              <td data-label="Version ID" class="px-3 py-2 font-mono text-muted-foreground" :title="output.version_id">
                 {{ truncateMiddle(output.version_id) }}
               </td>
-              <td class="px-3 py-2 font-mono text-muted-foreground" :title="output.execution_id">
+              <td data-label="Execution ID" class="px-3 py-2 font-mono text-muted-foreground" :title="output.execution_id">
                 {{ truncateMiddle(output.execution_id) }}
               </td>
-              <td class="whitespace-nowrap px-3 py-2 text-right text-foreground">{{ formatBytes(output.size) }}</td>
-              <td class="px-3 py-2 font-mono text-muted-foreground">
+              <td data-label="Size" class="whitespace-nowrap px-3 py-2 text-right text-foreground">{{ formatBytes(output.size) }}</td>
+              <td data-label="Digest" class="px-3 py-2 font-mono text-muted-foreground">
                 <span v-if="output.digest" :title="output.digest">{{ truncateMiddle(output.digest) }}</span>
                 <span v-else>not recorded</span>
               </td>
-              <td class="px-3 py-2">
+              <td data-label="Owner endpoint" class="px-3 py-2">
                 <div class="flex items-center gap-1">
                   <span v-if="output.endpoint_url" class="break-all font-mono text-muted-foreground">
                     {{ output.endpoint_url }}

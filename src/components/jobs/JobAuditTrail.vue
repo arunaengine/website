@@ -208,7 +208,7 @@ watch(
 
       <template v-else>
         <div v-if="sortedRecords.length" class="overflow-x-auto rounded-md border border-border">
-          <table class="w-full min-w-[48rem] text-left text-xs">
+          <table class="data-table-stack w-full text-left text-xs sm:min-w-[48rem]">
             <thead class="bg-muted/50 text-muted-foreground">
               <tr>
                 <th scope="col" class="w-44 px-3 py-2 font-medium">Event time</th>
@@ -221,7 +221,7 @@ watch(
                 <td class="whitespace-nowrap px-3 py-2 text-muted-foreground" :title="auditTimeTitle(record.at_ms)">
                   {{ formatAuditTime(record.at_ms) }}
                 </td>
-                <td class="px-3 py-2">
+                <td data-label="Kind" class="px-3 py-2">
                   <Badge variant="secondary" size="sm">{{ KIND_LABEL[record.kind] ?? record.kind }}</Badge>
                   <Badge
                     v-if="record.conflicting_family"
@@ -230,7 +230,7 @@ watch(
                     class="mt-1 block w-fit text-muted-foreground"
                   >conflicting family</Badge>
                 </td>
-                <td class="px-3 py-2">
+                <td data-label="Details" class="px-3 py-2">
                   <div class="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
                     <span v-for="detail in recordDetails(record)" :key="detail">{{ detail }}</span>
                   </div>

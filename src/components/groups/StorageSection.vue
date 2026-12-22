@@ -368,8 +368,9 @@ function onLinked(runError?: string) {
 }
 
 const offline = computed(() => (writesDisabled.value ? OFFLINE_WRITE_HINT : undefined))
+// Columns on a wide screen; on a phone the bucket name stands above where it is stored.
 const GRID =
-  'grid grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_4.5rem_6rem] items-center gap-2'
+  'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_4.5rem_6rem] items-center gap-2'
 const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
 </script>
 
@@ -415,13 +416,13 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
         <div class="border-t border-border-subtle px-4 pb-2.5 pt-1.5 text-xs">
           <div
             v-if="rowsOf(backend.backend_id).length || defaultId === backend.backend_id"
-            :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground']"
+            :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']"
           >
             <span>Aruna bucket</span><span /><span>S3 bucket</span><span>New uploads named</span><span>Synced</span><span />
           </div>
           <template v-for="row in rowsOf(backend.backend_id)" :key="row.kind === 'link' ? row.link.import_id : row.entry.bucket">
             <div v-if="row.kind === 'bucket'" :class="[GRID, 'border-b border-border-subtle py-1.5']" data-testid="bucket-row">
-              <span class="flex min-w-0 items-center gap-2">
+              <span class="flex min-w-0 items-center gap-2 max-sm:basis-full">
                 <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-primary hover:underline">
                   {{ row.entry.bucket }}
                 </RouterLink>
@@ -429,7 +430,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
               </span>
               <span class="text-muted-foreground">→</span>
               <span class="truncate font-mono" :title="bucketPlace(row.entry)">{{ bucketPlace(row.entry) }}</span>
-              <span class="truncate text-muted-foreground">chosen by Aruna</span>
+              <span class="truncate text-muted-foreground max-sm:hidden">chosen by Aruna</span>
               <span /><span />
             </div>
             <div
@@ -437,7 +438,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
               :class="[GRID, 'border-b border-border-subtle py-1.5']"
               data-testid="bucket-row"
             >
-              <span class="flex min-w-0 items-center gap-2">
+              <span class="flex min-w-0 items-center gap-2 max-sm:basis-full">
                 <RouterLink
                   :to="{ name: 'bucket', params: { bucketId: row.link.bucket } }"
                   class="truncate font-mono text-primary hover:underline"
@@ -448,7 +449,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
               </span>
               <span class="text-muted-foreground">⇆</span>
               <span class="truncate font-mono" :title="place(row.link)">{{ place(row.link) }}</span>
-              <span class="truncate font-mono">{{ shownPattern(row.link.write_pattern) }}</span>
+              <span class="truncate font-mono max-sm:hidden">{{ shownPattern(row.link.write_pattern) }}</span>
               <component
                 :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
                 class="truncate text-left"
@@ -463,7 +464,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
               >
                 {{ syncStatus(row.link.last_run, row.link.schedule).text }}
               </component>
-              <span v-if="canAdmin" class="flex justify-end gap-0.5">
+              <span v-if="canAdmin" class="flex justify-end gap-0.5 max-sm:ml-auto">
                 <IconButton
                   label="Sync now"
                   :disabled="writesDisabled || syncing !== null || runActive(row.link.last_run)"
@@ -476,7 +477,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
                 <Button variant="ghost" size="sm" :class="EDIT" title="Settings and organize" @click="openEdit(row.link)">Edit</Button>
               </span>
               <span v-else />
-              <div v-if="problems?.id === row.link.import_id" class="col-span-full py-1" data-testid="sync-problems">
+              <div v-if="problems?.id === row.link.import_id" class="col-span-full py-1 max-sm:basis-full" data-testid="sync-problems">
                 <p v-if="!problems.files" class="text-muted-foreground">Loading…</p>
                 <p v-else-if="!problems.files.length" class="text-muted-foreground">The node lists no files for this sync.</p>
                 <ul v-else class="space-y-0.5 text-xs">
@@ -493,12 +494,12 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
             :class="[GRID, 'border-b border-border-subtle py-1.5']"
             data-testid="new-buckets-row"
           >
-            <span class="truncate text-muted-foreground">new buckets</span>
+            <span class="truncate text-muted-foreground max-sm:basis-full">new buckets</span>
             <span class="text-muted-foreground">→</span>
             <span class="truncate font-mono">{{ newBucketsRow(backend).where }}</span>
-            <span class="truncate text-muted-foreground">{{ newBucketsRow(backend).names }}</span>
+            <span class="truncate text-muted-foreground max-sm:hidden">{{ newBucketsRow(backend).names }}</span>
             <span />
-            <span class="flex justify-end">
+            <span class="flex justify-end max-sm:ml-auto">
               <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
                 Edit
               </Button>
@@ -536,7 +537,7 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
             data-testid="bucket-row"
           >
             <template v-if="row.kind === 'bucket'">
-              <span class="flex min-w-0 items-center gap-2">
+              <span class="flex min-w-0 items-center gap-2 max-sm:basis-full">
                 <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-primary hover:underline">
                   {{ row.entry.bucket }}
                 </RouterLink>
@@ -544,17 +545,17 @@ const EDIT = 'h-7 px-2 text-aruna-navy dark:text-foreground'
               </span>
               <span class="text-muted-foreground">→</span>
               <span class="truncate font-mono">on this node</span>
-              <span class="truncate text-muted-foreground">chosen by Aruna</span>
+              <span class="truncate text-muted-foreground max-sm:hidden">chosen by Aruna</span>
               <span /><span />
             </template>
           </div>
           <div v-if="!defaultId" :class="[GRID, 'py-1.5']" data-testid="new-buckets-row">
-            <span class="truncate text-muted-foreground">new buckets</span>
+            <span class="truncate text-muted-foreground max-sm:basis-full">new buckets</span>
             <span class="text-muted-foreground">→</span>
             <span class="truncate font-mono">on this node</span>
-            <span class="truncate text-muted-foreground">chosen by Aruna</span>
+            <span class="truncate text-muted-foreground max-sm:hidden">chosen by Aruna</span>
             <span />
-            <span class="flex justify-end">
+            <span class="flex justify-end max-sm:ml-auto">
               <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
                 Edit
               </Button>
