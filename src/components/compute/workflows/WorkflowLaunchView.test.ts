@@ -506,7 +506,7 @@ describe('the values and pinned inputs of a start agree', () => {
     const sent = first.launch.request.value!
     first.scope.stop()
 
-    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ node_id: 'node-2', values: sent.values, inputs: sent.inputs }))
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ node_id: 'node-2', values: sent.values, inputs: sent.inputs, output: { bucket: 'results', prefix: 'drought/', node_id: 'node-2' } }))
     vi.mocked(Storage.listBucketObjects).mockResolvedValue({ objects: [{ key: 'reads/sample.fastq.gz' }, { key: 'refs/sample.fastq.gz' }], prefixes: ['one/', 'two/'] } as never)
     const again = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-2' }) })
     await settle()
@@ -650,8 +650,9 @@ describe('Run again fills the launch page from the run', () => {
     vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ inputs: {}, values: { reads: 'aruna://reads/sample%231/' } }))
     const { launch, scope } = mountLaunch(null, { again: ref({ runId: 'R0', node: 'node-4' }) })
     await settle()
-    expect(launch.routeNode.value).toBe('node-4')
-    launch.pinnedNode.value = 'node-5'
+    // Its results are on node-5, so it runs there again and reads the folder from node-4.
+    expect(launch.routeNode.value).toBe('node-5')
+    expect(launch.outputProblem.value).toBeNull()
     expect(launch.request.value?.values.reads).toBe('aruna://node-4@reads/sample%231/')
     expect(launch.request.value?.inputs).toEqual({})
     scope.stop()

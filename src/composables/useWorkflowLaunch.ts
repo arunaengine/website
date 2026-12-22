@@ -305,7 +305,13 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (run && !picked.runGone) {
         applyRun(run, true)
         const origin = run.node_id ?? again?.node ?? null
-        if (run.output?.bucket) chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: run.output.node_id ?? origin })
+        if (run.output?.bucket) {
+          const home = run.output.node_id ?? origin
+          chooseOutput({ bucket: run.output.bucket, prefix: run.output.prefix ?? '', nodeId: home })
+          // A run that read its files from another node runs again where its results are, not where the files are.
+          const holder = primaryInput.value ? primaryInput.value.source_node_id ?? nodeInfo?.value?.node.peer_id : null
+          if (home && holder && holder !== home) pinnedNode.value = home
+        }
         void checkPresence(Object.values(bindings.value).flat(), id)
       }
       loadState.value = 'ready'
