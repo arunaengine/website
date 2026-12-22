@@ -21,6 +21,7 @@ const forgetBucket = vi.fn()
 const removeShortcut = vi.fn()
 
 const Section = compileClientComponent(new URL('./BucketDeleteSection.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.default?.(), slots.action?.()]) })),
   vue: VueRuntime,
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),

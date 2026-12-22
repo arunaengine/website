@@ -14,6 +14,7 @@ const publicRole = ref<{ role_id: string; name: string; permissions: Record<stri
 const revokePublic = vi.fn().mockResolvedValue(undefined)
 
 const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to }, slots.default?.()) }) },
   '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
@@ -28,7 +29,7 @@ const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.
   '@/composables/usePublicAccess': {
     usePublicAccess: () => ({
       role: publicRole,
-      detail: ref({ group_id: 'g-1' }),
+      detail: ref({ group_id: 'g-1', roles: [{ assigned_users: ['u1', 'u2'] }, { assigned_users: ['u2'] }] }),
       groupName: ref('Reef survey'),
       loading: ref(false),
       error: ref(null),
@@ -52,8 +53,9 @@ describe('bucket public access', () => {
     publicRole.value = null
     const root = await mountTab()
 
-    expect(content(root)).toContain('Reef survey')
-    expect(content(root)).toContain('No public access')
+    // Two people, one of them with two roles.
+    expect(content(root)).toContain('Reef surveyBy role2 members')
+    expect(content(root)).toContain('EveryoneNo access')
   })
 
   it('lists the bucket rules and removes one', async () => {

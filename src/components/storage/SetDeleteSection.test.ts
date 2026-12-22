@@ -10,6 +10,7 @@ const Slotted = (tag: string) =>
 const DialogStub = defineComponent({ emits: ['changed'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('changed') }, 'Confirm') })
 
 const section = compileClientComponent(new URL('./SetDeleteSection.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.default?.(), slots.action?.()]) })),
   vue: VueRuntime,
   '@/components/distributed/DeletionNotice.vue': moduleDefault(Slotted('aside')),
   '@/components/distributed/SetDeleteDialog.vue': moduleDefault(DialogStub),

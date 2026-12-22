@@ -4,12 +4,13 @@
 // Observed only: it counts objects that CARRY the rules, which is not proof that every copy of
 // them sits somewhere the rules allow.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import Button from '@/components/ui/Button.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
+import Progress from '@/components/ui/Progress.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -145,26 +146,22 @@ async function applyToExisting() {
 
 <template>
   <div class="space-y-4 px-5 py-4" data-check="coverage">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <IconTile :icon="ClipboardCheck" size="sm" />
-      <div class="min-w-0 flex-1 basis-56">
-        <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          Files with rules <InfoHint name="About files with rules" label="Counts files with rules, not where their copies are. Applying rules copies no files." />
-        </p>
-        <p v-if="count" class="flex flex-wrap items-center gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
-          <span><b class="font-medium text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</b> files</span>
-          <span v-for="part in parts" :key="part.label"><b class="font-medium text-foreground">{{ formatNumber(part.value) }}</b> {{ part.label.toLowerCase() }}</span>
-          <span v-if="count.status !== 'finished'" class="inline-flex items-center gap-1.5"><Spinner label="Counting" /> Counting (partial)</span>
-        </p>
-        <Skeleton v-else-if="loading" class="mt-1 h-3.5 w-56" />
-      </div>
-      <div v-if="count" class="flex flex-wrap items-center gap-2">
+    <SettingRow label="Files with rules" :icon="ClipboardCheck" class="!p-0">
+      <template #hint><InfoHint name="About files with rules" label="Counts files with rules, not where their copies are. Applying rules copies no files." /></template>
+      <template v-if="count">
+        <span class="tabular-nums text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</span>
+        <Progress v-if="count.observed" :value="covered ?? 0" :max="count.observed" label="Files with rules" class="w-24" />
+        <span v-for="part in parts" :key="part.label"><b class="font-medium text-foreground">{{ formatNumber(part.value) }}</b> {{ part.label.toLowerCase() }}</span>
+        <span v-if="count.status !== 'finished'" class="inline-flex items-center gap-1.5"><Spinner label="Counting" /> Counting (partial)</span>
+      </template>
+      <Skeleton v-else-if="loading" class="h-3.5 w-56" />
+      <template v-if="count" #action>
         <Button v-if="count.status === 'finished'" variant="outline" size="sm" :disabled="loading" :title="count.finished_at_ms ? `Counted ${formatDateTime(count.finished_at_ms)}` : undefined" @click="load(true)">Recount</Button>
         <Button v-if="props.canApply" variant="outline" size="sm" :disabled="bulkBusy" @click="applyToExisting">
           {{ bulkBusy ? 'Applying…' : bulkProgress ? 'Apply again' : 'Apply rules' }}
         </Button>
-      </div>
-    </div>
+      </template>
+    </SettingRow>
     <RefusalNote v-if="refusal" :message="refusal" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="() => load()" />
     <template v-else-if="count">

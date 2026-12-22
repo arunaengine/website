@@ -46,6 +46,7 @@ const putBucketPlacement = vi.fn()
 const listPoliciesForGroup = vi.fn()
 
 const section = compileClientComponent(new URL('./BucketPolicySection.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [h('p', props.title), slots.default?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
@@ -146,7 +147,7 @@ describe('bucket policy section', () => {
     getBucketPlacement.mockResolvedValue({ bucket: 'reef-survey', generation: 1, policies: [] })
     listPoliciesForGroup.mockResolvedValue([])
 
-    expect(content(await render())).toContain('No default policies')
+    expect(content(await render())).toContain('Default policies None')
   })
 
   it('reads the default of every node of a distributed bucket and saves it on each with its own generation', async () => {

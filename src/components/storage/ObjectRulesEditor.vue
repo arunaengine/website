@@ -25,7 +25,7 @@ import {
   policyRefKey,
 } from '@/lib/placementPolicies'
 import type { PolicyRefBody, PolicyResponse } from '@/lib/placementPolicies'
-import { ShieldCheck, Trash2 } from '@lucide/vue'
+import { MapPinCheck, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{
   bucket: string
@@ -231,7 +231,7 @@ async function save() {
       :title="blocked ?? 'Edit rules for this file'"
       @click="start"
     >
-      <ShieldCheck class="size-3.5" /> Edit rules for this file…
+      <MapPinCheck class="size-3.5" /> Edit rules for this file…
     </Button>
     <RefusalNote v-if="blocked" :message="blocked" tone="warning" class="mt-2" />
     <RouterLink
@@ -243,7 +243,7 @@ async function save() {
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
       <DialogContent class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle :icon="ShieldCheck">Rules for this file</DialogTitle>
+          <DialogTitle :icon="MapPinCheck">Rules for this file</DialogTitle>
           <DialogDescription>
             Saving creates a new version of this file that carries exactly these rules; older
             versions keep theirs.

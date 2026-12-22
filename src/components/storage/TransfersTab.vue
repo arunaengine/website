@@ -6,18 +6,14 @@ import AddDataDialog from '@/components/data/AddDataDialog.vue'
 import SyncBucketDialog from '@/components/data/SyncBucketDialog.vue'
 import StagingJobRows from '@/components/storage/StagingJobRows.vue'
 import SyncsTab from '@/components/storage/SyncsTab.vue'
-import Button from '@/components/ui/Button.vue'
-import DropdownMenu from '@/components/ui/DropdownMenu.vue'
-import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
-import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
-import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import TransferAdd from '@/components/storage/TransferAdd.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { featureEnabled } from '@/lib/config'
-import { ArrowLeftRight, ChevronDown, CloudDownload, Plus } from '@lucide/vue'
+import { ArrowLeftRight } from '@lucide/vue'
 
 // `ownerNodes`: the nodes that run the bucket's staging jobs, null for this node; null while unknown.
 // `focusSync` names a sync a link points at, such as one from a notification.
@@ -33,6 +29,7 @@ const props = defineProps<{
 
 const stagingEnabled = featureEnabled('stagingJobs')
 const { shown } = usePortalFeatures()
+const mayStage = computed(() => stagingEnabled && shown('connectors'))
 
 const kind = ref('all')
 const KINDS = [
@@ -80,31 +77,7 @@ const stagingOpen = ref(false)
           :options="KINDS"
           aria-label="Which transfers to show"
         />
-        <DropdownMenu v-if="!readsOnly">
-          <DropdownMenuTrigger as-child>
-            <Button variant="outline" size="sm">
-              <Plus class="size-3.5" /> Add <ChevronDown class="size-3.5 opacity-70" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="w-72">
-            <DropdownMenuItem class="items-start" @click="syncOpen = true">
-              <ArrowLeftRight class="mt-0.5 h-3.5 w-3.5" />
-              <span>
-                <span class="block">Sync between nodes</span>
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="stagingEnabled && shown('connectors')"
-              class="items-start"
-              @click="stagingOpen = true"
-            >
-              <CloudDownload class="mt-0.5 h-3.5 w-3.5" />
-              <span>
-                <span class="block">Stage from connector</span>
-              </span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <TransferAdd v-if="!readsOnly && !(kind === 'all' && allEmpty)" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
         <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
       </template>
     </SectionHeading>
@@ -114,7 +87,9 @@ const stagingOpen = ref(false)
       compact
       :icon="ArrowLeftRight"
       title="No transfers"
-    />
+    >
+      <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
+    </EmptyState>
 
     <SyncsTab
       v-if="shows('syncs')"

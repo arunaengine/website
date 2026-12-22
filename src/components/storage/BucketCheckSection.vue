@@ -2,6 +2,7 @@
 // One row of the bucket's checks: looks for files whose stored copy is gone and lets a group admin remove their records.
 import { FileSearch, Trash2 } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
@@ -10,7 +11,6 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import Progress from '@/components/ui/Progress.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { isUnsupportedEndpoint } from '@/composables/useAruna'
@@ -148,23 +148,17 @@ function cleanUp() {
 
 <template>
   <div v-if="supported" class="space-y-3 px-5 py-4" data-testid="check-files" data-check="files">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <IconTile :icon="FileSearch" :tone="broken > 0 && !running ? 'failed' : undefined" size="sm" />
-      <div class="min-w-0 flex-1 basis-56">
-        <p class="text-sm font-medium text-foreground">Missing copies</p>
-        <p class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
-          <span v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</span>
-          <template v-else>
-            <span v-if="progress">Checked {{ formatNumber(progress.checked) }} files</span>
-            <span v-else-if="!error">Not checked</span>
-            <span v-if="failed > 0">Could not check {{ formatNumber(failed) }} files. Check again later.</span>
-            <span v-if="broken > 0" class="font-medium text-destructive">{{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} missing</span>
-            <span v-else-if="progress && failed === 0">None missing</span>
-          </template>
-          <span v-if="note" class="text-foreground">{{ note }}</span>
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
+    <SettingRow label="Missing copies" :icon="FileSearch" :tone="broken > 0 && !running ? 'failed' : undefined" class="!p-0 tabular-nums">
+      <span v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</span>
+      <template v-else>
+        <span v-if="progress">Checked {{ formatNumber(progress.checked) }} files</span>
+        <span v-else-if="!error">Not checked</span>
+        <span v-if="failed > 0">Could not check {{ formatNumber(failed) }} files. Check again later.</span>
+        <span v-if="broken > 0" class="font-medium text-destructive">{{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} missing</span>
+        <span v-else-if="progress && failed === 0">None missing</span>
+      </template>
+      <span v-if="note" class="text-foreground">{{ note }}</span>
+      <template #action>
         <Button
           v-if="broken > 0 && !running"
           variant="outline"
@@ -186,8 +180,8 @@ function cleanUp() {
         >
           <Spinner v-if="busy === 'check'" label="Starting the check" class="text-current" /> Check files
         </Button>
-      </div>
-    </div>
+      </template>
+    </SettingRow>
     <Progress v-if="running" indeterminate :warn="101" :critical="101" label="Checking files" bar-class="bg-primary" class="h-1" />
     <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
 

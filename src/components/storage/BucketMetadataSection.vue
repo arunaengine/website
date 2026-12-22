@@ -2,13 +2,12 @@
 // What describes a bucket comes from its dataset: title, description, version, license and
 // identifiers, edited in the dataset editor. The bucket keeps "Show as database" and its
 // identifier rules, saved together. Group admins of the bucket may change them.
-import EmptyState from '@/components/ui/EmptyState.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import IdentifierLinksEditor from '@/components/settings/IdentifierLinksEditor.vue'
 import BucketDatasetForm from '@/components/storage/BucketDatasetForm.vue'
 import BucketReleases from '@/components/storage/BucketReleases.vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -20,7 +19,7 @@ import { useDatabases } from '@/composables/useDatabases'
 import { apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer, type DatasetDescription, type IdentifierParser } from '@/lib/api'
 import { identifierUrl, pageText } from '@/lib/databases'
 import { licenseText, licenseUrl, spdxId } from '@/lib/licenses'
-import { FileJson2, FilePlus2, Link2, Pencil, Plus } from '@lucide/vue'
+import { FileJson2, FilePlus2, Link2, Pencil, Plus, Save } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; canAdmin: boolean }>()
 
@@ -144,11 +143,11 @@ function linked(answer: BucketMetadataAnswer) {
 <template>
   <section>
     <SectionHeading title="Dataset and links" :icon="FileJson2" />
-    <div class="surface space-y-4 p-5">
-    <Spinner v-if="state === 'loading'" show-label label="Loading description" />
-    <Notice v-else-if="state === 'failed'" tone="error">The description could not be read: {{ failure }}</Notice>
+    <div class="surface divide-y divide-border-subtle">
+    <Spinner v-if="state === 'loading'" show-label label="Loading description" class="m-5" />
+    <Notice v-else-if="state === 'failed'" tone="error" class="m-5">The description could not be read: {{ failure }}</Notice>
     <template v-else>
-      <div v-if="datasetId" class="space-y-3">
+      <div v-if="datasetId" class="space-y-3 p-5">
         <template v-if="described">
           <div>
             <p class="text-base font-medium text-foreground [overflow-wrap:anywhere]">{{ described.title || 'Untitled dataset' }}</p>
@@ -183,14 +182,16 @@ function linked(answer: BucketMetadataAnswer) {
         </div>
       </div>
       <template v-else>
-        <EmptyState compact bare class="!p-0" :icon="FileJson2" title="No linked dataset">
-          <div v-if="canAdmin && !choosing" class="flex flex-wrap gap-2">
+        <SettingRow label="Linked dataset" :icon="FileJson2">
+          None
+          <template v-if="canAdmin && !choosing" #action>
             <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Create dataset</Button>
             <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link dataset</Button>
-          </div>
-        </EmptyState>
+          </template>
+        </SettingRow>
         <BucketDatasetForm
           v-if="canAdmin && choosing"
+          class="m-5"
           :mode="choosing"
           :bucket="bucket"
           :node-id="nodeId"
@@ -199,18 +200,16 @@ function linked(answer: BucketMetadataAnswer) {
           @close="choosing = null"
         />
       </template>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-subtle pt-4">
-        <IconTile :icon="Link2" size="sm" />
-        <p class="min-w-0 flex-1 text-sm">
-          <span class="block font-medium text-foreground">Identifier links</span>
-          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None' }}</span>
-        </p>
-        <Button v-if="canAdmin && !editingRules" variant="outline" size="sm" @click="editingRules = true">
-          <component :is="ruleCount ? Pencil : Plus" class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add rule' }}
-        </Button>
-      </div>
+      <SettingRow label="Identifier links" :icon="Link2">
+        {{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None' }}
+        <template v-if="canAdmin && !editingRules" #action>
+          <Button variant="outline" size="sm" @click="editingRules = true">
+            <component :is="ruleCount ? Pencil : Plus" class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add rule' }}
+          </Button>
+        </template>
+      </SettingRow>
       <!-- A bucket without a dataset has nothing to show as a database; one marked before can still be taken back. -->
-      <label v-if="canAdmin && state === 'ready' && (datasetId || current.database)" class="flex items-center gap-4 border-t border-border-subtle pt-4 text-sm">
+      <label v-if="canAdmin && state === 'ready' && (datasetId || current.database)" class="flex items-center gap-4 px-5 py-4 text-sm">
         <span class="min-w-0 flex-1">
           <span class="block font-medium text-foreground">Show as database</span>
           <span class="block text-[13px] leading-[18px] text-muted-foreground">Also shows its releases</span>
@@ -219,19 +218,20 @@ function linked(answer: BucketMetadataAnswer) {
       </label>
       <IdentifierLinksEditor
         v-if="canAdmin && editingRules"
+        class="m-5"
         :parser="ruleParser"
         :busy="busy"
         @save="keepRules"
         @close="editingRules = false"
       />
-      <div v-if="canAdmin && (busy || changed || savedNow || draftParser !== undefined)" class="flex items-center justify-end gap-2">
+      <div v-if="canAdmin && (busy || changed || savedNow || draftParser !== undefined)" class="flex items-center justify-end gap-2 px-5 py-3">
         <Spinner v-if="busy" />
         <span v-else-if="savedNow && !changed" role="status" class="text-xs text-muted-foreground">Saved.</span>
         <Button variant="ghost" size="sm" :disabled="busy || !changed" @click="discard">Discard</Button>
-        <Button size="sm" :disabled="busy || !changed" @click="save">Save</Button>
+        <Button size="sm" :disabled="busy || !changed" @click="save"><Save class="size-3.5" /> Save</Button>
       </div>
     </template>
-    <Notice v-if="failure && state !== 'failed'" tone="error">{{ failure }}</Notice>
+    <Notice v-if="failure && state !== 'failed'" tone="error" class="m-5">{{ failure }}</Notice>
     </div>
   </section>
   <BucketReleases

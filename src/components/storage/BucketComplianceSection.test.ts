@@ -16,6 +16,8 @@ const Labelled = defineComponent({
 })
 
 const Section = compileClientComponent(new URL('./BucketComplianceSection.vue', import.meta.url), {
+  '@/components/ui/Progress.vue': moduleDefault({ render: () => null }),
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
   vue: VueRuntime,

@@ -9,7 +9,6 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
@@ -20,6 +19,7 @@ import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import PlacementRuleEditor from '@/components/storage/PlacementRuleEditor.vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRefresh } from '@/composables/useRefresh'
@@ -31,7 +31,7 @@ import {
   policyRefProblems,
 } from '@/lib/placementPolicies'
 import type { BucketPlacementResponse, PolicyRefBody, PolicyResponse } from '@/lib/placementPolicies'
-import { Plus, ShieldCheck, Trash2 } from '@lucide/vue'
+import { MapPinCheck, Plus, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{
   bucket: string
@@ -221,7 +221,7 @@ function onPublished(policy: PolicyResponse) {
 
 <template>
   <section>
-    <SectionHeading title="Allowed copy locations" :icon="ShieldCheck" info="Policies restrict where copies may go. Saving replaces all policies for future writes.">
+    <SectionHeading title="Allowed copy locations" :icon="MapPinCheck" info="Policies restrict where copies may go. Saving replaces all policies for future writes.">
       <template #actions>
         <RefreshButton :busy="spinning" :disabled="saving" sr-label="Reload the attached policies" @click="onReload" />
         <Button v-if="canPublish" variant="outline" size="sm" @click="editorOpen = true"><Plus class="size-3.5" /> New policy</Button>
@@ -246,7 +246,7 @@ function onPublished(policy: PolicyResponse) {
 
         <ul v-if="draft.length" class="divide-y divide-border-subtle border-b border-border-subtle">
           <li v-for="(policy, index) in draft" :key="index" class="flex items-center gap-3 px-5 py-3">
-            <IconTile :icon="ShieldCheck" size="sm" />
+            <IconTile :icon="MapPinCheck" size="sm" />
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-foreground">{{ policyName(policy) || 'Unnamed reference' }}</p>
               <p class="text-[13px] leading-[18px] text-muted-foreground">{{ ownerBadge(policy) ?? 'Owner not reported by this node' }}</p>
@@ -254,17 +254,19 @@ function onPublished(policy: PolicyResponse) {
             <Button variant="ghost" size="icon-sm" :aria-label="`Remove policy ${index + 1}`" @click="detach(index)"><Trash2 class="size-3.5" /></Button>
           </li>
         </ul>
-        <EmptyState v-else compact bare :icon="ShieldCheck" title="No default policies">
-          <Select
-            v-if="attachable.length"
-            :model-value="attachChoice"
-            :options="attachable"
-            class="w-64"
-            placeholder="Attach a policy"
-            aria-label="Attach a placement policy"
-            @update:model-value="attach"
-          />
-        </EmptyState>
+        <SettingRow v-else label="Default policies" :icon="MapPinCheck">
+          None
+          <template v-if="attachable.length" #action>
+            <Select
+              :model-value="attachChoice"
+              :options="attachable"
+              class="w-52"
+              placeholder="Attach a policy"
+              aria-label="Attach a placement policy"
+              @update:model-value="attach"
+            />
+          </template>
+        </SettingRow>
 
         <div class="space-y-3 px-5 py-4 empty:hidden">
           <Select
@@ -314,7 +316,7 @@ function onPublished(policy: PolicyResponse) {
     <Dialog :open="editorOpen" @update:open="(value: boolean) => (editorOpen = value)">
       <DialogContent class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle :icon="ShieldCheck">New placement policy</DialogTitle>
+          <DialogTitle :icon="MapPinCheck">New placement policy</DialogTitle>
           <DialogDescription>
             Published for {{ ownerLabel }} and attached to this bucket once it is saved.
           </DialogDescription>

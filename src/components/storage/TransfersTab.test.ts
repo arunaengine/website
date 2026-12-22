@@ -15,7 +15,7 @@ const EmptyList = defineComponent({
     return () => h('section')
   },
 })
-const TitleStub = defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })
+const TitleStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('p', [props.title, slots.default?.()]) })
 
 const tab = compileClientComponent(new URL('./TransfersTab.vue', import.meta.url), {
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
@@ -24,6 +24,7 @@ const tab = compileClientComponent(new URL('./TransfersTab.vue', import.meta.url
   '@/components/data/AddDataDialog.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('div', { 'data-add-node': props.nodeId }) })),
   '@/components/data/SyncBucketDialog.vue': moduleDefault(Slotted('div')),
   '@/components/storage/StagingJobRows.vue': moduleDefault(EmptyList),
+  '@/components/storage/TransferAdd.vue': moduleDefault(defineComponent({ props: { staging: Boolean }, setup: (props) => () => h('button', props.staging ? 'Add transfer, stage from connector' : 'Add transfer') })),
   '@/components/storage/SyncsTab.vue': moduleDefault(EmptyList),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Slotted('div')),
@@ -55,6 +56,8 @@ describe('transfers tab', () => {
   it('keeps linked storage out of the transfers and shows no filter for an empty list', async () => {
     const { root } = await mountApp(defineComponent({ setup: () => () => h(tab, { bucket: 'reef', nodeId: null, groupId: 'g-1' }) }))
     expect(content(root)).not.toContain('Linked folders')
+    // One way to add, in the empty row.
+    expect(content(root).split('Add transfer')).toHaveLength(2)
     expect(content(root)).not.toContain('Link a storage folder')
     // With nothing to filter the choices stay away.
     expect(() => element(root, (node) => node.props['aria-label'] === 'Which transfers to show')).toThrow()
@@ -76,7 +79,7 @@ describe('transfers tab', () => {
 
   it('offers connector staging for a bucket on another node and stages it there', async () => {
     const { root } = await mountApp(defineComponent({ setup: () => () => h(tab, { bucket: 'reef', nodeId: 'n-2', ownerNodes: ['n-2'], groupId: 'g-1' }) }))
-    expect(content(root)).toContain('Stage from connector')
+    expect(content(root)).toContain('stage from connector')
     expect(element(root, (node) => node.props['data-add-node'] !== undefined).props['data-add-node']).toBe('n-2')
   })
 })

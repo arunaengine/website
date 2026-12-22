@@ -39,6 +39,7 @@ const SwitchStub = defineComponent({
 })
 
 const component = compileClientComponent(new URL('./BucketMetadataSection.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   vue: VueRuntime,
   '@/components/ui/EmptyState.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()) }) },
@@ -107,7 +108,7 @@ describe('bucket description from its dataset', () => {
     await flush()
     const toggle = () => element(root, (node) => node.tag === 'input' && node.props.type === 'checkbox')
 
-    expect(content(root)).toContain('No linked dataset')
+    expect(content(root)).toContain('Linked dataset None')
     expect(() => toggle()).toThrow()
     expect(content(root)).toContain('Link dataset')
     await click(button(root, 'Create dataset'))
@@ -161,7 +162,7 @@ describe('bucket description from its dataset', () => {
     await flush()
     earlier(linkedAnswer)
     await flush()
-    expect(content(root)).toContain('No linked dataset')
+    expect(content(root)).toContain('Linked dataset None')
     expect(content(root)).not.toContain('Annotation database')
   })
 })

@@ -4,22 +4,24 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PublicAccessDialog from '@/components/data/PublicAccessDialog.vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import Button from '@/components/ui/Button.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { usePublicAccess } from '@/composables/usePublicAccess'
 import { rulesInBucket, targetLabel, type PublicRule, type PublicTarget } from '@/lib/publicAccess'
-import { errorMessage } from '@/lib/utils'
-import { Globe } from '@lucide/vue'
+import { errorMessage, formatNumber } from '@/lib/utils'
+import { Globe, Lock, Users } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; groupId: string | null; nodeId: string | null }>()
 
 const access = usePublicAccess(computed(() => props.groupId))
 const publicRules = computed(() => rulesInBucket(access.role.value, access.root(props.nodeId), props.bucket))
 const { page, pageSize, shown, total, paged } = usePagedList(publicRules)
+// Everyone with a role of the group; a node that hides the members gives none.
+const people = computed(() => new Set((access.detail.value?.roles ?? []).flatMap((role) => role.assigned_users ?? [])).size)
 const bucketPublic = computed(() => publicRules.value.some((entry) => entry.target.kind === 'bucket'))
 const bucketTarget = computed<PublicTarget>(() => ({ kind: 'bucket', bucket: props.bucket, key: '' }))
 const publicOpen = ref(false)
@@ -42,30 +44,25 @@ async function removeRule(entry: PublicRule) {
 <template>
   <section aria-label="Access">
     <div class="surface divide-y divide-border-subtle">
-      <div v-if="groupId" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-        <GroupMark :id="groupId" :name="access.groupName.value || 'Group'" size="sm" />
-        <div class="min-w-0 flex-1">
-          <p class="break-words text-sm font-medium text-foreground">{{ access.groupName.value || 'Group' }}</p>
-          <p class="text-[13px] leading-[18px] text-muted-foreground">By role</p>
-        </div>
-        <Button variant="outline" size="sm" as-child>
-          <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'members' } }">Members</RouterLink>
-        </Button>
-      </div>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-        <IconTile :icon="Globe" :tone="publicRules.length ? 'warn' : undefined" size="sm" />
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-medium text-foreground">Everyone</p>
-          <Skeleton v-if="access.loading.value && !access.detail.value" class="mt-1 h-3.5 w-32" />
-          <p v-else-if="access.error.value" class="text-[13px] leading-[18px] text-muted-foreground">
-            The group's roles could not be loaded: {{ access.error.value }}
-          </p>
-          <p v-else class="text-[13px] leading-[18px]" :class="publicRules.length ? 'text-status-warn' : 'text-muted-foreground'">
-            {{ publicRules.length ? `${publicRules.length} public ${publicRules.length === 1 ? 'rule' : 'rules'}, readable without signing in` : 'No public access' }}
-          </p>
-        </div>
-        <Button v-if="access.canManage.value" variant="outline" size="sm" @click="publicOpen = true">{{ bucketPublic ? 'Manage public access' : 'Make bucket public' }}</Button>
-      </div>
+      <SettingRow v-if="groupId" :label="access.groupName.value || 'Group'">
+        <template #icon><GroupMark :id="groupId" :name="access.groupName.value || 'Group'" size="sm" /></template>
+        <span class="text-foreground">By role</span>
+        <span v-if="people">{{ formatNumber(people) }} {{ people === 1 ? 'member' : 'members' }}</span>
+        <template #action>
+          <Button variant="outline" size="sm" as-child>
+            <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'members' } }"><Users class="size-3.5" /> Members</RouterLink>
+          </Button>
+        </template>
+      </SettingRow>
+      <SettingRow label="Everyone" :icon="publicRules.length ? Globe : Lock" :tone="publicRules.length ? 'warn' : undefined">
+        <Skeleton v-if="access.loading.value && !access.detail.value" class="h-3.5 w-32" />
+        <template v-else-if="access.error.value">The group's roles could not be loaded: {{ access.error.value }}</template>
+        <span v-else-if="publicRules.length" class="text-status-warn">{{ publicRules.length }} public {{ publicRules.length === 1 ? 'rule' : 'rules' }}, readable without signing in</span>
+        <span v-else class="text-foreground">No access</span>
+        <template v-if="access.canManage.value" #action>
+          <Button variant="outline" size="sm" @click="publicOpen = true"><Globe class="size-3.5" /> {{ bucketPublic ? 'Manage public access' : 'Make bucket public' }}</Button>
+        </template>
+      </SettingRow>
       <ul v-if="publicRules.length" class="divide-y divide-border-subtle">
         <li v-for="entry in shown" :key="entry.rule" class="flex items-center gap-3 py-3 pl-16 pr-5">
           <span class="min-w-0 flex-1 break-all text-sm">Everyone can read {{ targetLabel(entry.target) }}</span>
