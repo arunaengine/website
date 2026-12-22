@@ -217,24 +217,13 @@ const gridStyle = computed(() => ({
   ...(frames.value.length ? { padding: '0 12px' } : {}),
 }))
 const byId = computed(() => new Map(layout.value.cards.map((card) => [card.id, card])))
-// The steps every source passes on its way to the start: from the start back to the first branching.
-const shared = computed(() => {
-  const route = new Set<string>()
-  let sources = layout.value.cards.filter((card) => !card.into)
-  while (sources.length === 1 && !route.has(sources[0]!.id)) {
-    const [card] = sources
-    route.add(card!.id)
-    sources = layout.value.cards.filter((each) => each.into === card!.id)
-  }
-  return route
-})
 const centre = (card: ChainCard) => card.row * pitch.value + cardTop.value + CARD / 2
 function edgesFrom(column: number) {
   return layout.value.cards.flatMap((card) => {
     const target = card.column === column && card.into ? byId.value.get(card.into) : undefined
     if (!target) return []
     const [y1, y2] = [centre(card), centre(target)]
-    return [{ id: card.id, line: `M0 ${y1}C${GAP / 2} ${y1} ${GAP / 2} ${y2} ${GAP - 2} ${y2}`, head: `M${GAP - 7} ${y2 - 4}L${GAP - 2} ${y2}L${GAP - 7} ${y2 + 4}`, shared: shared.value.has(card.id) }]
+    return [{ id: card.id, line: `M0 ${y1}C${GAP / 2} ${y1} ${GAP / 2} ${y2} ${GAP - 6} ${y2}`, head: `M${GAP - 8} ${y2 - 4}L${GAP - 1} ${y2}L${GAP - 8} ${y2 + 4}Z` }]
   })
 }
 
@@ -616,9 +605,9 @@ const legend = computed(() => {
               class="overflow-visible"
               aria-hidden="true"
             >
-              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" :class="edge.shared ? 'stroke-mark-royal' : 'stroke-mark-idle'">
+              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="stroke-graph-line">
                 <path :d="edge.line" />
-                <path :d="edge.head" />
+                <path :d="edge.head" class="fill-graph-line" />
               </g>
             </svg>
             <CardView

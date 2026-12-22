@@ -175,7 +175,7 @@ function link(key: string) {
         @edge-mouse-leave="hovered = ''"
         @connect="(connection: Connection) => (pending = connection)"
       >
-        <Background :gap="18" />
+        <Background :gap="18" :size="1.8" />
         <MiniMap v-if="shown.nodes.length > MINIMAP_LIMIT" pannable zoomable />
         <template #node-crate="{ data }">
           <div
@@ -269,11 +269,11 @@ function link(key: string) {
 @import '@vue-flow/minimap/dist/style.css';
 
 .crate-graph .vue-flow__background circle {
-  fill: hsl(var(--muted-foreground) / 0.35);
+  fill: var(--graph-dot);
 }
 .crate-graph .vue-flow__edge-path {
-  stroke: hsl(var(--muted-foreground) / 0.45);
-  stroke-width: 1.5;
+  stroke: var(--graph-line);
+  stroke-width: 1.75;
   transition: stroke 0.15s;
 }
 .crate-graph .vue-flow__edge.is-lit .vue-flow__edge-path {

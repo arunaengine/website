@@ -151,12 +151,12 @@ const label = computed(() =>
     <p v-if="!nodes.length" class="absolute inset-0 grid place-items-center text-sm text-muted-foreground">This realm has no nodes yet.</p>
     <svg v-else :viewBox="`0 0 ${box.w} ${box.h}`" class="absolute inset-0 h-full w-full" role="img" :aria-label="label">
       <g fill="none" stroke-width="1.75" stroke-linecap="round">
-        <path v-for="line in computerSpot?.lines ?? []" :key="`device-${line.id}`" :d="line.path" stroke="var(--mark-idle)" />
+        <path v-for="line in computerSpot?.lines ?? []" :key="`device-${line.id}`" :d="line.path" stroke="var(--graph-line)" />
         <path
           v-for="edge in edges"
           :key="edge.id"
           :d="edge.path"
-          :stroke="edge.state === 'broken' ? 'var(--mark-failed)' : lit(edge.id) ? 'var(--mark-royal)' : 'var(--mark-idle)'"
+          :stroke="edge.state === 'broken' ? 'var(--mark-failed)' : lit(edge.id) ? 'var(--mark-royal)' : 'var(--graph-line)'"
           :stroke-dasharray="edge.state === 'connected' ? undefined : '4 5'"
         />
       </g>

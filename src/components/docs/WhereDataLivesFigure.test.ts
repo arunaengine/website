@@ -15,7 +15,7 @@ describe('where data lives figure', () => {
     expect(html).toContain('fill="currentColor"')
     expect(html).toContain('text-foreground')
     expect(html).toContain('text-muted-foreground')
-    expect(html).toContain('stroke-mark-idle')
+    expect(html).toContain('stroke-graph-line')
     expect(html).toContain('Placement policy')
     expect(html).toContain('Bucket B on another node')
   })

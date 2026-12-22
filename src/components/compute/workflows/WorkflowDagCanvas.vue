@@ -201,7 +201,7 @@ function relayout() {
 <template>
   <div class="workflow-canvas surface flex flex-col overflow-hidden" :class="[mode === 'run' ? 'is-read' : 'h-full', narrow ? 'is-narrow' : '']" :style="{ minHeight: grown ?? `${GROWN.least}px` }">
     <div ref="pane" class="relative min-h-0 flex-1">
-      <div class="absolute inset-0 bg-background">
+      <div class="absolute inset-0 bg-graph">
         <VueFlow
           :nodes="drawnNodes"
           :edges="drawnEdges"
@@ -219,7 +219,7 @@ function relayout() {
           @node-click="clicked"
           @edge-click="(event: EdgeMouseEvent) => emit('inspect', event.edge as unknown as CanvasEdge)"
         >
-          <Background :gap="18" />
+          <Background :gap="18" :size="1.8" />
           <MiniMap v-if="nodes.length > MINIMAP_LIMIT" pannable zoomable />
           <template #edge-wire="edge">
             <BaseEdge :id="edge.id" :path="pathOf(edge)" :marker-end="edge.markerEnd" :label="edge.label" :label-x="middleOf(edge).x" :label-y="middleOf(edge).y" :label-bg-padding="[6, 3]" :label-bg-border-radius="4" />
@@ -280,7 +280,7 @@ function relayout() {
 @import '@vue-flow/minimap/dist/style.css';
 
 .workflow-canvas .vue-flow__background circle {
-  fill: hsl(var(--muted-foreground) / 0.45);
+  fill: var(--graph-dot);
 }
 .workflow-canvas .vue-flow__node {
   padding: 0;
@@ -300,7 +300,7 @@ function relayout() {
 .workflow-canvas .legend-start,
 .workflow-canvas .legend-after,
 .workflow-canvas .legend-scatter {
-  stroke: var(--mark-idle);
+  stroke: var(--graph-line);
   stroke-width: 1.75;
 }
 .workflow-canvas .vue-flow__edge.is-scatter .vue-flow__edge-path,
