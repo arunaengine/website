@@ -94,6 +94,8 @@ function realmAdmin(userId: string): boolean | null {
   return userId === currentUser.value?.id ? true : null
 }
 
+/** Whom the question asks about: realm admin rights reach every group and node, so a click alone gives none. */
+const askAdmin = ref<{ user: ApiUser; admin: boolean } | null>(null)
 async function setAdmin(userId: string, admin: boolean) {
   if (adminBusy.value) return
   const { epoch, client } = refreshContext()
@@ -109,6 +111,13 @@ async function setAdmin(userId: string, admin: boolean) {
   } finally {
     adminBusy.value = null
   }
+}
+
+async function confirmAdmin() {
+  const asked = askAdmin.value
+  if (!asked) return
+  await setAdmin(asked.user.user_id, asked.admin)
+  if (!adminError.value) askAdmin.value = null
 }
 
 // Rows from GET /access/users are complete in both modes, the directory and a search.
@@ -241,7 +250,8 @@ watch(
 )
 
 function attributeKeys(user: ApiUser): string[] {
-  return Object.keys(user.attributes).sort()
+  // The portal keeps its own settings and the visibility choices here; they say nothing about the person.
+  return Object.keys(user.attributes).filter((key) => !key.startsWith('ui.') && !key.startsWith('profile.visibility.')).sort()
 }
 
 // ── Detail dialog (centered modal; side sheets are banned in this app) ───────
@@ -331,7 +341,7 @@ const sharedGroups = computed(() => {
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{
             isAuthenticated
-              ? 'Your account does not hold the user-directory permission (READ on /{realm}/admin/u) needed to inspect realm users.'
+              ? 'Only realm admins may see the users of this realm.'
               : 'Sign in with a realm admin account to inspect realm users.'
           }}
         </p>
@@ -347,9 +357,9 @@ const sharedGroups = computed(() => {
             <Input
               id="user-directory-search"
               v-model="query"
-              type="datasets"
+              type="search"
               class="h-8 w-full sm:w-72"
-              placeholder="Find by name, ID, email or attribute"
+              placeholder="Name, ID, email or attribute"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
           </template>
@@ -412,13 +422,13 @@ const sharedGroups = computed(() => {
                       aria-label="Remove realm admin"
                       :disabled="adminBusy !== null"
                       :aria-busy="adminBusy === row.user.user_id"
-                      @click="setAdmin(row.user.user_id, false)"
+                      @click="askAdmin = { user: row.user, admin: false }"
                     >
                       <Spinner v-if="adminBusy === row.user.user_id" label="Removing realm admin" />
                       <X v-else class="h-3 w-3" />
                     </button>
                   </span>
-                  <span v-else class="text-muted-foreground">{{ realmAdmin(row.user.user_id) === false ? 'none' : '-' }}</span>
+                  <span v-else class="text-muted-foreground">{{ realmAdmin(row.user.user_id) === false ? 'None' : 'Unknown' }}</span>
                 </td>
                 <td class="px-5 py-3 tabular-nums text-muted-foreground max-lg:hidden">
                   {{ row.user.subject_ids.length }}
@@ -435,7 +445,7 @@ const sharedGroups = computed(() => {
                     class="text-muted-foreground max-sm:px-2"
                     :disabled="adminBusy !== null"
                     :aria-busy="adminBusy === row.user.user_id"
-                    @click="setAdmin(row.user.user_id, true)"
+                    @click="askAdmin = { user: row.user, admin: true }"
                   >
                     <Spinner v-if="adminBusy === row.user.user_id" label="Granting admin" class="text-current" />
                     <ShieldCheck v-else class="h-3.5 w-3.5" /> <span class="max-sm:sr-only">Make admin</span>
@@ -449,7 +459,7 @@ const sharedGroups = computed(() => {
           </table>
         </div>
 
-        <div v-if="adminError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ adminError }}</div>
+        <div v-if="adminError && !askAdmin" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ adminError }}</div>
 
         <footer
           v-if="!activeError && (searching ? searchPage > 0 || searchNext : pageIndex > 0 || nextCursor)"
@@ -585,6 +595,16 @@ const sharedGroups = computed(() => {
       </DialogContent>
     </Dialog>
 
+    <ConfirmDialog
+      :open="askAdmin !== null"
+      :title="askAdmin?.admin ? 'Make this person a realm admin?' : 'Remove realm admin?'"
+      :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} may then manage every group, node and setting of this realm.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
+      :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
+      :busy="adminBusy !== null"
+      :error="adminError"
+      @update:open="(open: boolean) => { if (!open) { askAdmin = null; adminError = null } }"
+      @confirm="confirmAdmin"
+    />
     <ConfirmDialog
       :open="banOpen && detail !== null"
       title="Ban this user"

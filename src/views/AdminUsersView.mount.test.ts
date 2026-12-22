@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes, type HostNode } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes, type HostNode } from '@/test/clientRender'
 import type { ApiUser } from '@/lib/api'
 import { ApiError } from '@/lib/api/client'
 import * as Utils from '@/lib/utils'
@@ -89,12 +89,16 @@ describe('realm admins in the user directory', () => {
     expect(content(row('Ada'))).not.toContain('Make admin')
     setRealmAdmin.mockResolvedValueOnce(['me@r', 'u1@r'])
     await click(grant('Bob'))
+    // Rights over the whole realm are never given by one click.
+    expect(setRealmAdmin).not.toHaveBeenCalled()
+    await click(button(mounted.root, 'Confirm Make realm admin'))
     expect(setRealmAdmin).toHaveBeenCalledWith('u1@r', true, { token: 't' })
     expect(content(row('Bob'))).toContain('Realm admin')
     setRealmAdmin.mockResolvedValueOnce(['me@r'])
     await click(element(row('Bob'), (node) => node.props['aria-label'] === 'Remove realm admin'))
+    await click(button(mounted.root, 'Confirm Remove realm admin'))
     expect(setRealmAdmin).toHaveBeenLastCalledWith('u1@r', false, { token: 't' })
-    expect(content(row('Bob'))).toContain('none')
+    expect(content(row('Bob'))).toContain('None')
     expect(grant('Bob').props.disabled).toBe(false)
     expect(loadAuthenticated).not.toHaveBeenCalled()
     expect(mounted.errors).toEqual([])
@@ -106,10 +110,11 @@ describe('realm admins in the user directory', () => {
     const remove = () => element(mounted.root, (node) => node.props['aria-label'] === 'Remove realm admin')
     setRealmAdmin.mockRejectedValueOnce(new Error('The last realm admin cannot be removed'))
     await click(remove())
+    await click(button(mounted.root, 'Confirm Remove realm admin'))
     expect(content(mounted.root)).toContain('The last realm admin cannot be removed')
     expect(remove().props.disabled).toBe(false)
     setRealmAdmin.mockResolvedValueOnce(['u1@r'])
-    await click(remove())
+    await click(button(mounted.root, 'Confirm Remove realm admin'))
     expect(content(mounted.root)).not.toContain('The last realm admin cannot be removed')
     expect(loadAuthenticated).toHaveBeenCalledTimes(1)
     mounted.app.unmount()
@@ -204,6 +209,7 @@ describe('account actions in the user details', () => {
     const mounted = await mountApp(AdminUsersView)
     setRealmAdmin.mockResolvedValueOnce(['me@r', 'u1@r'])
     await click(element(rowOf(mounted.root, 'Bob'), (node) => node.tag === 'button' && content(node).includes('Make admin')))
+    await click(button(mounted.root, 'Confirm Make realm admin'))
     await click(element(rowOf(mounted.root, 'Bob'), (node) => node.tag === 'button' && content(node).includes('Inspect')))
     await flush()
     expect(content(mounted.root)).toContain('bob@example.test')
