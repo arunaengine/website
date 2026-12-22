@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Input from '@/components/ui/Input.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { isLocationPin, locationPins, setLocationPins } from '@/lib/placement'
 import type { RealmPlacementStrategy } from '@/lib/api'
+import { Check } from '@lucide/vue'
 
 // Presentational only: no API calls, no flag checks. Emits a fresh config on
 // every change and never mutates the prop, so the parent owns dirty tracking.
@@ -65,7 +68,7 @@ const chipLocations = computed(() =>
 )
 const knownSet = computed(() => new Set(props.knownLocations))
 function badgeClass(location: string): string {
-  return knownSet.value.has(location) ? 'gap-1' : 'gap-1 opacity-70 ring-1 ring-inset ring-status-warn/60'
+  return knownSet.value.has(location) ? 'gap-1' : 'gap-1 border-status-warn/60 opacity-70'
 }
 
 const pinned = computed(() => new Set(locationPins(props.modelValue.affinity)))
@@ -85,19 +88,22 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
 </script>
 
 <template>
-  <div class="space-y-5">
-    <div class="grid gap-3 sm:grid-cols-2">
+  <div class="divide-y divide-border-subtle">
+    <div class="grid gap-4 px-5 py-4 sm:grid-cols-2">
       <div>
-        <label class="text-xs font-medium text-foreground">Name</label>
+        <label class="flex h-4 items-center text-xs font-medium text-foreground">Name</label>
         <Input
           :model-value="modelValue.name"
           class="mt-1"
           :disabled="disabled"
+          aria-label="Name"
           @update:model-value="update({ name: String($event) })"
         />
       </div>
       <div>
-        <label class="text-xs font-medium text-foreground">Shard count</label>
+        <span class="flex h-4 items-center gap-1.5 text-xs font-medium text-foreground">
+          Shard count <InfoHint :label="shardCountLocked ? 'Frozen for the run family.' : 'A power of two, at most 4096.'" name="About the shard count" />
+        </span>
         <Input
           v-model="shardCount"
           type="number"
@@ -105,44 +111,44 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
           max="4096"
           step="1"
           class="mt-1"
+          aria-label="Shard count"
           :disabled="disabled || shardCountLocked"
           :title="shardCountLocked ? 'The run family shard count is frozen.' : undefined"
         />
-        <p class="mt-1 text-xs text-muted-foreground">
-          {{ shardCountLocked ? 'Frozen for the run family.' : 'Power of two, at most 4096.' }}
-        </p>
       </div>
     </div>
 
-    <div>
-      <label class="inline-flex items-center gap-2 text-xs font-medium text-foreground">
-        <Switch :checked="storeOnAll" :disabled="disabled" @update:checked="setStoreOnAll" />
-        Store on all eligible nodes
-      </label>
-      <div v-if="!storeOnAll" class="mt-2 flex items-center gap-2">
-        <Input v-model="replicaCount" type="number" min="1" step="1" class="w-28" :disabled="disabled" />
-        <span class="text-xs text-muted-foreground">copies per record</span>
-      </div>
-    </div>
-
-    <div>
-      <label class="inline-flex items-center gap-2 text-xs font-medium text-foreground">
-        <Switch
-          :checked="modelValue.distinct_locations"
-          :disabled="disabled"
-          @update:checked="update({ distinct_locations: $event })"
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
+      <span class="text-sm font-medium text-foreground">Copies per record</span>
+      <span class="flex flex-wrap items-center gap-2">
+        <Input v-if="!storeOnAll" v-model="replicaCount" type="number" min="1" step="1" class="h-8 w-20" aria-label="Copies per record" :disabled="disabled" />
+        <OptionToggle
+          :model-value="storeOnAll ? 'all' : 'count'"
+          :options="[{ value: 'count', label: 'Fixed number' }, { value: 'all', label: 'All eligible nodes' }]"
+          aria-label="Copies per record"
+          @update:model-value="(value: string) => { if (!disabled) setStoreOnAll(value === 'all') }"
         />
-        Spread replicas across distinct locations
-      </label>
-      <p v-if="spreadNote" class="mt-1 text-xs text-muted-foreground">
-        The realm currently reports only {{ knownLocations.length }}
-        {{ knownLocations.length === 1 ? 'distinct location' : 'distinct locations' }}.
-      </p>
+      </span>
     </div>
 
-    <div>
-      <div class="text-xs font-medium text-foreground">Location pins</div>
-      <div v-if="chipLocations.length" class="mt-1.5 flex flex-wrap gap-1.5">
+    <label class="flex items-center justify-between gap-x-6 px-5 py-3">
+      <span class="min-w-0">
+        <span class="block text-sm font-medium text-foreground">Spread over different locations</span>
+        <span v-if="spreadNote" class="block text-[13px] leading-[18px] text-status-warn">
+          The realm reports only {{ knownLocations.length }} {{ knownLocations.length === 1 ? 'location' : 'locations' }}
+        </span>
+      </span>
+      <Switch
+        :checked="modelValue.distinct_locations"
+        :disabled="disabled"
+        aria-label="Spread over different locations"
+        @update:checked="update({ distinct_locations: $event })"
+      />
+    </label>
+
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
+      <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">Pinned locations <InfoHint label="Records stay in the pinned locations. Without a pin every location counts." name="About pinned locations" /></span>
+      <span v-if="chipLocations.length" class="flex flex-wrap gap-1.5">
         <button
           v-for="location in chipLocations"
           :key="location"
@@ -150,25 +156,20 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
           :disabled="disabled"
           :aria-pressed="pinned.has(location)"
           :title="knownSet.has(location) ? undefined : 'Location not currently reported by the realm'"
-          class="disabled:cursor-not-allowed disabled:opacity-60"
+          class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
           @click="togglePin(location)"
         >
           <Badge :variant="pinned.has(location) ? 'default' : 'outline'" :class="badgeClass(location)">
-            {{ location }}
+            <Check v-if="pinned.has(location)" class="size-3" aria-hidden="true" />{{ location }}
           </Badge>
         </button>
-      </div>
-      <p v-else class="mt-1.5 text-xs text-muted-foreground">
-        No locations available for pinning
-      </p>
-      <p class="mt-1 text-xs text-muted-foreground">
-        Selected locations only
-      </p>
+      </span>
+      <span v-else class="text-[13px] text-muted-foreground">No locations reported</span>
     </div>
 
-    <div v-if="preservedRules.length">
-      <div class="text-xs font-medium text-foreground">Other affinity rules</div>
-      <div class="mt-1.5 flex flex-wrap gap-1.5">
+    <div v-if="preservedRules.length" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
+      <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">Other affinity rules <InfoHint label="Kept as they are on save. The API edits them." name="About other affinity rules" /></span>
+      <span class="flex flex-wrap gap-1.5">
         <span
           v-for="(rule, i) in preservedRules"
           :key="i"
@@ -176,8 +177,7 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
         >
           {{ ruleLabel(rule) }}
         </span>
-      </div>
-      <p class="mt-1 text-xs text-muted-foreground">Preserved as-is on save; edit via the API.</p>
+      </span>
     </div>
   </div>
 </template>

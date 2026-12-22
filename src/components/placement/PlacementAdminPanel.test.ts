@@ -7,8 +7,6 @@ import { createRenderer, defineComponent, h, nextTick, ref, type App, type Compo
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NO_MANAGEMENT_NODE_MESSAGE, apiErrorMessage, type RealmPlacementStrategy } from '@/lib/api'
 import { placementMutationErrorMessage } from '@/composables/usePlacement'
-import { useRefresh } from '@/composables/useRefresh'
-import { refreshButton } from '@/test/clientRender'
 import * as Placement from '@/lib/placement'
 import type { RealmPlacementConfigResponse } from '@/lib/placement'
 
@@ -82,6 +80,11 @@ const ErrorPanelStub = defineComponent({
   props: { message: String },
   setup: (props) => () => h('div', props.message),
 })
+const ConfirmDialogStub = defineComponent({
+  props: { open: Boolean, confirmLabel: String },
+  emits: ['confirm', 'update:open'],
+  setup: (props, { emit }) => () => (props.open ? h('button', { onClick: () => emit('confirm') }, `Confirm ${props.confirmLabel}`) : null),
+})
 const RouterLinkStub = defineComponent((_, { slots }) => () => h('a', slots.default?.()))
 const icons = new Proxy({}, { get: () => PassThroughStub })
 const moduleDefault = (component: Component) => ({ __esModule: true, default: component })
@@ -116,7 +119,9 @@ function compileClientComponent(url: URL, modules: Record<string, unknown>): Com
 const StrategyEditor = compileClientComponent(new URL('./StrategyEditor.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
+  '@/components/ui/InfoHint.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('i', props.label) })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/OptionToggle.vue': moduleDefault(PassThroughStub),
   '@/components/ui/Switch.vue': moduleDefault(PassThroughStub),
   '@/lib/placement': Placement,
   '@lucide/vue': icons,
@@ -132,7 +137,12 @@ const PlacementAdminPanel = compileClientComponent(
     '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
     '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (p, { slots }) => () => h('div', [p.title, slots.actions?.()]) })),
-    '@/components/ui/RefreshButton.vue': moduleDefault(refreshButton()),
+    '@/components/ui/ConfirmDialog.vue': moduleDefault(ConfirmDialogStub),
+    '@/components/ui/DropdownMenu.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/DropdownMenuContent.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/DropdownMenuItem.vue': moduleDefault(ButtonStub),
+    '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(PassThroughStub),
+    '@/components/ui/IconTile.vue': moduleDefault(defineComponent(() => () => null)),
     '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
     '@/components/ui/ErrorPanel.vue': moduleDefault(ErrorPanelStub),
     '@/components/ui/Input.vue': moduleDefault(InputStub),
@@ -152,7 +162,6 @@ const PlacementAdminPanel = compileClientComponent(
       }),
     },
     '@/lib/api': { ApiError, apiErrorMessage },
-    '@/composables/useRefresh': { useRefresh },
     '@/composables/usePlacement': {
       isPlacementUnsupported: () => false,
       placementMutationErrorMessage,
@@ -239,9 +248,18 @@ function button(root: HostNode, label: string): HostNode {
   return match
 }
 
+async function press(node: HostNode) {
+  await (node.props.onClick as () => unknown)()
+  for (let i = 0; i < 4; i += 1) {
+    await Promise.resolve()
+    await nextTick()
+  }
+}
+
 async function mountPanel(defaultStrategyId: string) {
   response = placementConfig(defaultStrategyId)
   busy.value = false
+  mutateRealmPlacement.mockReset()
   const root = hostNode('root')
   const app: App<HostNode> = renderer.createApp(PlacementAdminPanel)
   const errors: unknown[] = []
@@ -261,7 +279,7 @@ describe('record placement on a node that is not a management node', () => {
     const mounted = await mountPanel(familyId)
 
     expect(content(mounted.root)).toContain('Record placement rules')
-    expect(button(mounted.root, 'Remove rule')).toBeDefined()
+    expect(button(mounted.root, 'Save')).toBeDefined()
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })
@@ -290,15 +308,29 @@ describe('record placement run family controls', () => {
     mounted.app.unmount()
   })
 
-  it('disables removal for the run family rule and allows it for another', async () => {
+  it('offers no removal for the run family rule and asks before another one goes', async () => {
     const family = await mountPanel(familyId)
-    expect(button(family.root, 'Remove rule').props.disabled).toBe(true)
+    expect(() => button(family.root, 'Remove rule')).toThrow()
     family.app.unmount()
 
     const other = await mountPanel(otherId)
-    expect(button(other.root, 'Remove rule').props.disabled).toBe(false)
+    mutateRealmPlacement.mockResolvedValueOnce(placementConfig(familyId))
+    await press(button(other.root, 'Remove rule'))
+    expect(mutateRealmPlacement).not.toHaveBeenCalled()
+    await press(button(other.root, 'Confirm Remove rule'))
+    expect(mutateRealmPlacement).toHaveBeenCalledWith({ mutation: 'remove_strategy', strategy_id: otherId })
+    expect(content(other.root)).toContain('Record placement rule removed.')
     expect(other.errors).toEqual([])
     other.app.unmount()
+  })
+
+  it('leaves a new rule without saving it', async () => {
+    const mounted = await mountPanel(familyId)
+    await press(button(mounted.root, 'New rule'))
+    await press(button(mounted.root, 'Cancel'))
+    expect(button(mounted.root, 'Reset').props.disabled).toBe(true)
+    expect(mutateRealmPlacement).not.toHaveBeenCalled()
+    mounted.app.unmount()
   })
 
   it('locks the shard count while the run family rule is edited', async () => {
