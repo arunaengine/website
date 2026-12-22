@@ -141,7 +141,7 @@ function changeType(choice: { uri: string; label: string }) {
         via {{ reference.valueName }} on {{ reference.entityLabel }}
       </span>
       <span class="flex-1"></span>
-      <Button v-if="expanded" type="button" variant="ghost" size="sm" class="text-muted-foreground" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+      <Button v-if="expanded" type="button" variant="ghost" size="sm" class="text-muted-foreground max-sm:px-0" :aria-expanded="showDetails" @click="showDetails = !showDetails">
         <Settings2 class="size-3.5 max-sm:hidden" /> Details
       </Button>
       <Button
