@@ -162,6 +162,7 @@ const KIND_ICONS: Record<string, Component> = {
   storage_purge: Trash2,
   plugin_work: Plug,
 }
+const ending = (id: string) => (id.length > 8 ? `…${id.slice(-6)}` : id)
 const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined ? NotebookPen : (KIND_ICONS[job.kind] ?? ListTodo))
 </script>
 
@@ -238,7 +239,8 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
                 <IconTile :icon="kindIcon(job)" size="sm" />
                 <span class="min-w-0 flex-1">
                   <span class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <span class="font-medium text-foreground sm:whitespace-nowrap">{{ jobLabel(job) }}</span>
+                    <!-- The end of the ID tells two jobs of one kind apart, as it does for tokens. -->
+                    <span class="flex items-baseline gap-x-2 sm:whitespace-nowrap"><span class="font-medium text-foreground">{{ jobLabel(job) }}</span><span class="font-mono text-xs text-muted-foreground" :title="`ID ${job.job_id}`">{{ ending(job.job_id) }}</span></span>
                     <!-- A phone has no column for the state and the progress, so they stand in the row. -->
                     <span class="flex items-center gap-1.5 sm:hidden"><JobStateBadge :state="job.state" /><Badge v-if="job.cancel_requested && !job.finished_at" state variant="warn" size="sm">Canceling</Badge></span>
                   </span>
