@@ -247,7 +247,7 @@ watch(
 
     <div v-else class="w-full px-4 sm:px-6 py-6">
         <div class="min-w-0 space-y-6">
-          <div class="-mb-2 flex justify-end">
+          <div class="flex justify-end">
             <RefreshButton :busy="reloadSpinning" label="Reload" @click="onReloadAll" />
           </div>
 

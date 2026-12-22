@@ -169,7 +169,7 @@ describe('node dialog', () => {
     expect(content(element(mounted.root, (node) => 'data-description' in node.props))).toContain('Giessen')
     expect(nodes(mounted.root).some((node) => node.props['data-mark'] === 'Online')).toBe(true)
     expect(text).toContain('Storage nodeGiessenImporting, 1 job')
-    expect(card('On disk')).toBe('On disk 2 KiB 1 bucket')
+    expect(card('On disk')).toBe('On disk 2 KiB 1 bucket you may read')
     expect(card('CPU')).toBe('CPU 34%')
     // Only the runs that ran on this node count, among the recent ones.
     expect(card('Runs')).toBe('Runs 2 recent 2/2 completed')

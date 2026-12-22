@@ -309,7 +309,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
         <div class="grid gap-3 sm:gap-4" :class="recentRuns.state.value === 'off' ? 'md:grid-cols-2' : 'md:grid-cols-3'">
           <OverviewCell label="On disk" :icon="HardDrive">
             <template #value>{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</template>
-            <span v-if="buckets !== null"><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }}</span>
+            <span v-if="buckets !== null"><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }} you may read</span>
           </OverviewCell>
           <OverviewCell label="CPU" :icon="Cpu" tone="sky" info="The 1-minute load of the node's CPU cores.">
             <template #value>{{ cpu !== null ? `${cpu}%` : 'Unknown' }}</template>

@@ -410,7 +410,7 @@ const sharedGroups = computed(() => {
               >
                 <td class="px-5 py-3">
                   <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline">{{ row.user.name || 'Unnamed user' }}</RouterLink>
-                  <div class="font-mono text-xs text-muted-foreground">{{ truncateMiddle(row.user.user_id, 10, 6) }}</div>
+                  <div class="whitespace-nowrap font-mono text-xs text-muted-foreground" :title="row.user.user_id">{{ truncateMiddle(row.user.user_id, 6, 6) }}</div>
                 </td>
                 <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3">
                   <span v-if="realmAdmin(row.user.user_id)" class="inline-flex items-center gap-0.5">

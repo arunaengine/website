@@ -48,7 +48,7 @@ watch(repositoryAvailable, (available) => {
         <DialogTitle class="flex items-center gap-2"><Import class="h-4 w-4 text-primary" /> Import a dataset</DialogTitle>
         <DialogDescription>Choose where the dataset comes from.</DialogDescription>
       </DialogHeader>
-      <div role="radiogroup" aria-label="Source" class="grid gap-3 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Source" class="grid gap-3 sm:grid-cols-3">
         <button
           v-for="entry in sources"
           :key="entry.value"

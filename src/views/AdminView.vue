@@ -24,7 +24,6 @@ import PoliciesSection from '@/components/policies/PoliciesSection.vue'
 import FederationSettings from '@/components/federation/FederationSettings.vue'
 import FeatureDefaults from '@/components/settings/FeatureDefaults.vue'
 import RealmAssistant from '@/components/settings/RealmAssistant.vue'
-import EffectivePolicies from '@/components/policies/EffectivePolicies.vue'
 import PluginRegistry from '@/components/plugins/PluginRegistry.vue'
 import SecretsPanel from '@/components/secrets/SecretsPanel.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -300,7 +299,6 @@ async function save() {
 
       <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <PoliciesSection scope="realm" :can-admin="isRealmAdmin" />
-        <EffectivePolicies />
       </TabsContent>
 
       <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">

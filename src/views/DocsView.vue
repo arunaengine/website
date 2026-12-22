@@ -219,7 +219,7 @@ function glossaryLink(anchor: string) {
         <Button v-if="topic" size="sm" variant="outline" as-child>
           <RouterLink :to="{ name: 'docs' }"><ChevronLeft class="h-4 w-4" /> All topics</RouterLink>
         </Button>
-        <Button size="sm" variant="outline" as-child>
+        <Button v-if="topic" size="sm" variant="outline" as-child>
           <RouterLink :to="{ name: 'api-reference' }"><Braces class="h-4 w-4" /> API reference</RouterLink>
         </Button>
       </template>
@@ -285,7 +285,7 @@ function glossaryLink(anchor: string) {
               :to="{ name: 'api-reference' }"
               class="mt-1 flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              REST API
+              API reference
             </RouterLink>
           </div>
         </nav>

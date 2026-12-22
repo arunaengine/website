@@ -118,7 +118,6 @@ describe('versioned in-portal Docs', () => {
       expect(html).toContain('API reference')
       expect(html).not.toContain('This is the portal documentation.')
     }
-    expect(await renderTopic('')).toContain('REST API')
   })
 
   it('anchors every section', async () => {

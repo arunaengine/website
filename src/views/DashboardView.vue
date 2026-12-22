@@ -287,7 +287,7 @@ const pageDescription = computed(() =>
     ? desktop
       ? 'Your realm and this computer at a glance.'
       : ''
-    : 'You are browsing public data as a guest. Sign in to create datasets and manage your groups.',
+    : 'You are browsing public data as a guest.',
 )
 </script>
 

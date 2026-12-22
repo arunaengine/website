@@ -201,7 +201,7 @@ defineExpose({ reload: load })
           {{ error }} <button type="button" class="underline" @click="onReload">Retry</button>
         </p>
         <Notice v-if="gatewayError" tone="warning" class="rounded-none border-x-0 border-t-0">
-          The node reached the source, but listing failed: {{ gatewayError }}. Retry the browser or enter a path manually.
+          The files could not be listed: {{ gatewayError }}. Try again, or type the path.
         </Notice>
         <div class="max-h-[260px] overflow-y-auto">
           <Spinner v-if="loading && !entries.length" show-label label="Listing…" class="px-3 py-3" />

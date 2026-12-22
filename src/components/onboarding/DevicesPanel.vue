@@ -5,7 +5,6 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import StatusMark from '@/components/ui/StatusMark.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
@@ -171,7 +170,7 @@ function remove(id: string) {
                 </span>
               </td>
               <td class="py-2.5 pr-4">
-                <span v-if="row.status === 'online'" class="inline-flex items-center gap-1.5"><StatusMark label="Online" size="sm" />Online</span>
+                <span v-if="row.status === 'online'" class="text-status-ok">Online</span>
                 <span v-else class="text-muted-foreground">{{ row.status.charAt(0).toUpperCase() + row.status.slice(1) }}</span>
               </td>
               <td class="py-2.5 pr-4 text-muted-foreground">{{ row.lastSeen || '-' }}</td>
