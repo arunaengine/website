@@ -1,63 +1,65 @@
 <script setup lang="ts">
-// The builder's four parts as numbered steps. By hand the open part shows its fields, a part that is
-// done says what was chosen in one line, a later part waits. With the assistant every part reads as
-// its line, and Change opens it by hand.
+// The builder's four parts. By hand one part shows at a time with Back and Continue below it. With
+// the assistant every part is a row: its choices in one line, and Change opens it by hand.
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import Select from '@/components/ui/Select.vue'
+import KindSelectStep, { type KindOption } from '@/components/onboarding/KindSelectStep.vue'
 import { PARTS, accessWords } from '@/lib/applets/steps'
 import type { AppletAccess } from '@/lib/api/applets'
-import { Pencil } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Globe, Lock, Pencil, Save, Users } from '@lucide/vue'
 import DataFields from './DataFields.vue'
 import LookFields from './LookFields.vue'
 import NameFields from './NameFields.vue'
 import { useBuilderPage } from './page'
 
-const props = defineProps<{ taken?: boolean; locked?: boolean }>()
+const props = defineProps<{ taken?: boolean; locked?: boolean; savable?: boolean; saving?: boolean }>()
+const emit = defineEmits<{ save: [] }>()
 const { builder, done, words, groupName, change } = useBuilderPage()
 const draft = builder.draft
-const guided = computed(() => draft.way === 'guided')
-const accessOptions = computed(() => Object.entries(accessWords(groupName.value)).map(([value, label]) => ({ value, label })))
+const rows = computed(() => draft.way === 'guided' || Boolean(props.locked))
+const part = computed(() => PARTS[draft.open] ?? PARTS[0]!)
+const last = computed(() => draft.open === PARTS.length - 1)
+const access = computed<Array<KindOption & { value: AppletAccess }>>(() => {
+  const words = accessWords(groupName.value)
+  return [
+    { value: 'private', title: 'Private', description: words.private, icon: Lock },
+    { value: 'group_members', title: 'Group', description: words.group_members, icon: Users },
+    { value: 'public', title: 'Public', description: words.public, icon: Globe },
+  ]
+})
 
 function open(index: number) {
   draft.way = 'hand'
   draft.open = index
   draft.reach = Math.max(draft.reach, index)
 }
-function next(index: number) {
-  open(Math.min(PARTS.length - 1, index + 1))
-}
-const state = (index: number) => {
-  if (!guided.value && !props.locked && index === draft.open) return 'open'
-  return (index <= draft.reach || guided.value || props.locked) && done(index) ? 'done' : 'later'
-}
 </script>
 
 <template>
-  <ol class="divide-y divide-border-subtle" data-builder-parts>
-    <li v-for="(part, index) in PARTS" :key="part.key" class="py-4 first:pt-0 last:pb-0" :aria-current="state(index) === 'open' ? 'step' : undefined" :data-builder-part="part.key">
-      <div class="flex items-center gap-3">
-        <span
-          class="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
-          :class="state(index) === 'done' ? 'border-primary bg-aruna-royal text-white' : state(index) === 'open' ? 'border-primary text-primary' : 'border-border text-muted-foreground'"
-          aria-hidden="true"
-        >{{ index + 1 }}</span>
-        <h3 class="min-w-0 flex-1 text-sm font-semibold" :class="state(index) === 'later' ? 'text-muted-foreground' : 'text-foreground'">{{ part.head }}</h3>
-        <Button v-if="state(index) === 'done' && !locked" variant="outline" size="sm" :aria-label="`Change ${part.head.toLowerCase()}`" @click="open(index)"><Pencil class="size-3.5" /> Change</Button>
+  <ol v-if="rows" class="divide-y divide-border-subtle px-5" data-builder-parts>
+    <li v-for="(entry, index) in PARTS" :key="entry.key" class="flex min-h-[72px] items-center gap-3 py-3.5" :data-builder-part="entry.key">
+      <div class="min-w-0 flex-1">
+        <h3 class="text-sm font-medium" :class="done(index) ? 'text-foreground' : 'text-muted-foreground'">{{ entry.head }}</h3>
+        <p v-if="done(index)" class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground" data-builder-line>{{ words(index) }}</p>
       </div>
-      <div class="mt-2 pl-9">
-        <template v-if="state(index) === 'open'">
-          <DataFields v-if="index === 0" />
-          <LookFields v-else-if="index === 1" />
-          <div v-else-if="index === 2" class="space-y-2">
-            <label class="block max-w-sm space-y-1 text-xs font-medium text-foreground">Who may open it<Select :model-value="draft.spec.access" :options="accessOptions" aria-label="Who may open it" data-builder-access @update:model-value="(value: string) => change('access', { access: value as AppletAccess })" /></label>
-            <p class="text-xs text-muted-foreground">It takes effect with the first approval. Until then only you and approvers can open it.</p>
-          </div>
-          <NameFields v-else :taken="props.taken" />
-          <Button v-if="index < PARTS.length - 1" variant="outline" size="sm" class="mt-4" :disabled="!done(index)" data-builder-continue @click="next(index)">Continue</Button>
-        </template>
-        <p v-else-if="state(index) === 'done'" class="text-sm text-foreground" data-builder-line>{{ words(index) }}</p>
-      </div>
+      <Button v-if="done(index) && !locked" variant="outline" size="sm" :aria-label="`Change ${entry.head.toLowerCase()}`" @click="open(index)"><Pencil class="size-3.5" /> Change</Button>
     </li>
   </ol>
+
+  <div v-else class="flex h-full flex-col" data-builder-parts>
+    <section class="flex-1 p-5" :aria-label="part.head" :data-builder-part="part.key">
+      <DataFields v-if="draft.open === 0" />
+      <LookFields v-else-if="draft.open === 1" />
+      <div v-else-if="draft.open === 2" class="space-y-4">
+        <KindSelectStep :options="access" :model-value="draft.spec.access" aria-label="Who may open it" data-builder-access @update:model-value="(value) => change('access', { access: value as AppletAccess })" />
+        <p class="text-[13px] leading-[18px] text-muted-foreground">Takes effect with the first approval. Until then only you and approvers can open it.</p>
+      </div>
+      <NameFields v-else :taken="props.taken" />
+    </section>
+    <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
+      <Button v-if="draft.open > 0" variant="outline" data-builder-back @click="open(draft.open - 1)"><ArrowLeft class="size-4" /> Back</Button>
+      <Button v-if="!last" class="ml-auto" :disabled="!done(draft.open)" data-builder-continue @click="open(draft.open + 1)">Continue <ArrowRight class="size-4" /></Button>
+      <Button v-else-if="savable" class="ml-auto" :disabled="saving" data-builder-save @click="emit('save')"><Save class="size-4" /> Save</Button>
+    </div>
+  </div>
 </template>

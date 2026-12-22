@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
-import { reactive, ref } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
-import { compileClientComponent, content, element, mountApp, nodes } from '@/test/clientRender'
+import { compileClientComponent, content, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Page from '@/lib/applets/page'
 import * as HtmlDocument from '@/lib/htmlDocument'
 import * as Steps from '@/lib/applets/steps'
@@ -18,16 +18,18 @@ const Preview = compileClientComponent(new URL('./BuilderPreview.vue', import.me
   '@/lib/applets/page': Page,
   '@/lib/htmlDocument': HtmlDocument,
   '@/lib/applets/steps': Steps,
-  './page': { useBuilderPage: () => ({ builder: { draft, table: ref(TABLE) }, done: () => ready.value }) },
+  './AppletSketch.vue': moduleDefault(defineComponent({ props: { kind: String }, setup: (props) => () => h('i', { 'data-sketch': props.kind }) })),
+  './page': { useBuilderPage: () => ({ builder: { draft, table: ref(TABLE) }, done: () => ready.value, host: ref({ domain: 'apps.example.org' }) }) },
 })
 
 describe('applet builder preview', () => {
-  it('waits for the data and the look before it shows a frame', async () => {
+  it('draws the chosen kind until the data and the look are there', async () => {
     ready.value = false
+    draft.spec = { ...newSpec(), kind: 'table' }
     const { root } = await mountApp(Preview)
 
     expect(nodes(root).some((node) => node.tag === 'iframe')).toBe(false)
-    expect(content(root)).toContain('Choose data and display settings')
+    expect(nodes(root).some((node) => node.props['data-sketch'] === 'table')).toBe(true)
   })
 
   it('shows the page in a frame that runs no script and sends no referrer', async () => {
@@ -42,5 +44,7 @@ describe('applet builder preview', () => {
     expect(sandbox).not.toContain('allow-scripts')
     expect(frame.props.referrerpolicy).toBe('no-referrer')
     expect(String(frame.props.srcdoc)).toContain('Depths')
+    expect(nodes(root).some((node) => node.props['data-sketch'] !== undefined)).toBe(false)
+    expect(content(root)).toContain('applet.apps.example.org')
   })
 })

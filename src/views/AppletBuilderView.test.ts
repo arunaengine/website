@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { madeWords, STEP_WORDS, type Made } from '@/lib/applets/making'
 import { newSpec } from '@/lib/applets/spec'
+import { PARTS } from '@/lib/applets/steps'
 import { sampleApplet } from '@/lib/applets/testing'
 
 const Empty = defineComponent(() => () => null)
@@ -44,12 +45,12 @@ const View = compileClientComponent(new URL('./AppletBuilderView.vue', import.me
   '@/components/ui/EmptyState.vue': moduleDefault(Titled),
   '@/components/ui/Notice.vue': moduleDefault(Titled),
   '@/components/ui/OptionToggle.vue': moduleDefault(Empty),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(defineComponent(() => () => h('i', { 'data-skeleton': '' }))),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/applets/access': { useAppletAccess: () => ({ access: () => ({ read: true, write: writes.value, admin: false }) }) },
   '@/components/applets/builder/BuilderParts.vue': moduleDefault(Empty),
   '@/components/applets/builder/BuilderPreview.vue': moduleDefault(Empty),
+  '@/components/onboarding/WizardSteps.vue': moduleDefault(Empty),
   '@/components/applets/builder/bridge': { appletBridge: () => ({}) },
   '@/components/applets/builder/choices': { useBuilderChoices: () => choices },
   '@/components/applets/builder/page': { provideBuilderPage: () => page, SAVE_MESSAGE: 'Made in the applet builder' },
@@ -66,7 +67,7 @@ const View = compileClientComponent(new URL('./AppletBuilderView.vue', import.me
   '@/lib/api/applets': {},
   '@/lib/applets/making': { makeApplet, madeWords, STEP_WORDS },
   '@/lib/applets/page': { APPLET_ROOT: 'applet', appletFiles: () => ({ 'index.html': '<main></main>' }), encodedFiles: (files: Record<string, string>) => files },
-  '@/lib/applets/steps': { datasetName: (name: string) => `${name} applet files`, NEW_DATASET: 'new' },
+  '@/lib/applets/steps': { datasetName: (name: string) => `${name} applet files`, NEW_DATASET: 'new', PARTS },
   '@/lib/assistant/prompt': { APPLET_PAGE: 'applet' },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/workbench/switched': { useSectionLink: () => null },

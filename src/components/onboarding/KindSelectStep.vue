@@ -13,6 +13,7 @@ export interface KindOption {
   title: string
   description: string
   icon?: Component
+  tone?: TileTone
   badgeLabel?: string
   // Amber trust note rendered under the card.
   warning?: string
@@ -88,7 +89,7 @@ function tabindexFor(index: number): number {
         >
           <span v-if="option.value === modelValue" class="h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
-        <IconTile v-if="option.icon" :icon="option.icon" />
+        <IconTile v-if="option.icon" :icon="option.icon" :tone="option.tone" />
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
             <span class="type-card-title">{{ option.title }}</span>

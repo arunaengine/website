@@ -9,12 +9,12 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import BuilderParts from '@/components/applets/builder/BuilderParts.vue'
 import BuilderPreview from '@/components/applets/builder/BuilderPreview.vue'
+import WizardSteps from '@/components/onboarding/WizardSteps.vue'
 import { appletBridge } from '@/components/applets/builder/bridge'
 import { useBuilderChoices } from '@/components/applets/builder/choices'
 import { provideBuilderPage, SAVE_MESSAGE } from '@/components/applets/builder/page'
@@ -32,9 +32,9 @@ import type { CreateMetadataRequest } from '@/lib/api'
 import { commitSource, createApplet, getApplet, getSource, listApplets, releaseVersion } from '@/lib/api/applets'
 import { makeApplet, madeWords, STEP_WORDS, type MakeCalls, type MakeFailure } from '@/lib/applets/making'
 import { APPLET_ROOT, appletFiles, encodedFiles } from '@/lib/applets/page'
-import { datasetName, NEW_DATASET } from '@/lib/applets/steps'
+import { datasetName, NEW_DATASET, PARTS } from '@/lib/applets/steps'
 import { APPLET_PAGE } from '@/lib/assistant/prompt'
-import { AppWindow, Eye, Pencil, Save, Sparkles } from '@lucide/vue'
+import { AppWindow, Pencil, Save, Sparkles } from '@lucide/vue'
 import { useSectionLink } from '@/components/workbench/switched'
 
 const router = useRouter()
@@ -85,8 +85,19 @@ watch(() => draft.slug, () => {
 })
 const ready = computed(() => page.done(0) && page.done(1))
 const locked = computed(() => Boolean(draft.made.applet))
+const steps = PARTS.map((part) => part.head)
+// By hand the steps follow the open part; with the assistant they follow what is done so far.
+const current = computed(() => {
+  if (locked.value) return PARTS.length
+  if (draft.way === 'hand') return draft.open
+  const open = PARTS.findIndex((_, index) => !page.done(index))
+  return open < 0 ? PARTS.length : open
+})
 // No Dataset can be made or changed by this person, so Save would have nowhere to put the files.
 const nowhere = computed(() => choices.datasetState.value === 'ready' && !choices.mayCreateDataset.value && !choices.writable.value.length)
+const savable = computed(() => gate.value === 'open' && ready.value && !locked.value && !page.size.value && !nowhere.value)
+// The last part has Save below its fields, so the header offers it only before that.
+const lastPart = computed(() => draft.way === 'hand' && draft.open === PARTS.length - 1)
 // A person who may not create a Dataset starts without that choice.
 watch(() => [userInfo.value, choices.mayCreateDataset.value] as const, ([info, may]) => {
   if (info && !may && draft.dataset === NEW_DATASET && !draft.made.dataset) draft.dataset = null
@@ -183,9 +194,9 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
 
 <template>
   <div>
-    <PageHeader title="New applet" :crumbs="[...(appletsLink ? [{ label: 'Applets', to: appletsLink }] : []), { label: 'New applet' }]" :docs="{ topic: 'applets', section: 'Make an applet' }">
-      <template v-if="gate === 'open' && ready && !locked && !page.size.value && !nowhere" #actions>
-        <Button size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
+    <PageHeader title="New applet" :icon="AppWindow" tone="indigo" :crumbs="[...(appletsLink ? [{ label: 'Applets', to: appletsLink }] : []), { label: 'New applet' }]" :docs="{ topic: 'applets', section: 'Make an applet' }">
+      <template v-if="savable && !lastPart" #actions>
+        <Button variant="outline" size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
       </template>
     </PageHeader>
 
@@ -225,18 +236,13 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
           </p>
         </div>
 
-        <div class="grid gap-6 xl:grid-cols-2">
-          <section>
-            <SectionHeading :title="draft.way === 'guided' || locked ? 'The applet so far' : 'Applet details'" :icon="draft.way === 'guided' || locked ? AppWindow : Pencil" />
-            <div class="surface p-5">
-              <BuilderParts :taken="failure?.taken" :locked="locked" />
-            </div>
-          </section>
-          <section>
-            <SectionHeading title="Preview" :icon="Eye" />
-            <div class="surface p-5"><BuilderPreview /></div>
-          </section>
-        </div>
+        <section class="surface overflow-hidden" aria-label="Applet">
+          <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="current" /></div>
+          <div class="grid lg:grid-cols-2">
+            <BuilderParts :taken="failure?.taken" :locked="locked" :savable="savable" :saving="making" @save="save" />
+            <BuilderPreview class="min-h-60 border-t border-border-subtle bg-muted/40 bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] bg-[size:18px_18px] lg:min-h-[480px] lg:border-l lg:border-t-0" />
+          </div>
+        </section>
       </template>
     </div>
   </div>

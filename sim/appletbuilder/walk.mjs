@@ -160,7 +160,7 @@ async function landed(session) {
 
 async function chartByHand(session, file = /metadata\/samples\.csv/) {
   const { page } = session
-  await choose(page, 'Action', 'Shows a file as a chart')
+  await page.getByRole('radio', { name: 'Chart' }).click()
   await choose(page, 'Bucket', 'plant-genomics-raw')
   await choose(page, 'File', file)
   await page.locator('[data-builder-sample]').waitFor()
@@ -210,7 +210,7 @@ try {
   // ── An upload form, by hand, on the second node that hosts applets ──────
   await attempt('a group admin builds an upload form by hand', async () => {
     await openBuilder(jonas)
-    await choose(page, 'Action', 'Takes uploads')
+    await page.getByRole('radio', { name: 'Upload form' }).click()
     await choose(page, 'Uploads go to', 'plant-genomics-raw')
     await page.locator('[data-builder-continue]').click()
     await page.getByRole('checkbox', { name: 'Notes' }).check()
@@ -219,7 +219,7 @@ try {
     step('the preview shows the form with its fields and two files', (await frame.locator('input[type=file]').count()) === 2 && (await frame.locator('input[data-label="Notes"]').count()) === 1)
     step('the form preview frame is as tall as the form', await previewFits(page))
     await page.locator('[data-builder-continue]').click()
-    await choose(page, 'Access after approval', /^Members of/)
+    await page.getByRole('radio', { name: /^Group/ }).click()
     await page.locator('[data-builder-continue]').click()
     await shot(jonas, '4-form')
     await nameAndSave(jonas, 'Submit plates', { node: 'Marburg storage' })
@@ -231,7 +231,7 @@ try {
   // ── A table kept in a Dataset that exists, chosen on purpose ─────────────
   await attempt('a group admin keeps the files in a Dataset that exists', async () => {
     await openBuilder(jonas)
-    await choose(page, 'Action', 'Shows a file as a table people can search')
+    await page.getByRole('radio', { name: 'Table' }).click()
     await choose(page, 'Bucket', 'plant-genomics-raw')
     await choose(page, 'File', /metadata\/samples\.csv/)
     await page.locator('[data-builder-sample]').waitFor()
@@ -267,7 +267,7 @@ try {
     const before = (await api(token, `/applets?group_id=${plant}`)).body.items.length
     const datasets = Object.keys(await histories(token)).length
     await openBuilder(jonas)
-    await choose(page, 'Action', 'Shows a file as a table people can search')
+    await page.getByRole('radio', { name: 'Table' }).click()
     await choose(page, 'Bucket', 'plant-genomics-raw')
     await choose(page, 'File', /metadata\/samples\.csv/)
     await page.locator('[data-builder-sample]').waitFor()
@@ -311,7 +311,7 @@ try {
   // ── The node stops answering while the applet is made ──────────────────
   await attempt('a node that stops answering while the applet is made', async () => {
     await openBuilder(jonas)
-    await choose(page, 'Action', 'Takes uploads')
+    await page.getByRole('radio', { name: 'Upload form' }).click()
     await choose(page, 'Uploads go to', 'plant-genomics-raw')
     for (let index = 0; index < 3; index++) await page.locator('[data-builder-continue]').click()
     let held = 0
@@ -467,7 +467,7 @@ try {
   sessions.push(writer)
   await attempt('a member who may not create a Dataset', async () => {
     await openBuilder(writer)
-    await choose(writer.page, 'Action', 'Takes uploads')
+    await writer.page.getByRole('radio', { name: 'Upload form' }).click()
     await choose(writer.page, 'Uploads go to', 'plant-genomics-raw')
     for (let index = 0; index < 3; index++) await writer.page.locator('[data-builder-continue]').click()
     const words = await text(writer.page.locator('[data-builder-source]'))

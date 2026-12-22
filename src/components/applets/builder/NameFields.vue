@@ -44,7 +44,7 @@ const slugProblem = computed(() => (props.taken ? 'This address is taken. Choose
           <Input class="max-w-xs" :model-value="draft.slug" :invalid="slugProblem ? 'error' : undefined" placeholder="leaf-area" spellcheck="false" aria-label="Address" data-builder-slug @update:model-value="(value: string | number) => setSlug(String(value))" />
           <span v-if="host" class="shrink-0 font-mono font-normal text-muted-foreground">.{{ host.domain }}</span>
         </span>
-        <span class="block font-normal" :class="slugProblem ? 'text-destructive' : 'text-muted-foreground'" :role="slugProblem ? 'alert' : undefined">{{ slugProblem ?? 'Lower case letters, digits and hyphens.' }}</span>
+        <span v-if="slugProblem" class="block font-normal text-destructive" role="alert">{{ slugProblem }}</span>
       </label>
       <fieldset class="space-y-2 sm:col-span-2" data-builder-source>
         <legend class="text-xs font-medium text-foreground">Source kept in</legend>

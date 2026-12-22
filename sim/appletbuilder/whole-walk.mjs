@@ -71,7 +71,7 @@ try {
   await page.locator('[data-create="applet"]').click()
   await page.waitForURL(/\/app\/compute\/applets\/new$/)
   await settle()
-  await choose('Action', 'Shows a file as a chart')
+  await page.getByRole('radio', { name: 'Chart' }).click()
   await pick(page.locator('main'), page, 'Bucket', 'plant-genomics-raw')
   await choose('File', /metadata\/samples\.csv/)
   await page.locator('[data-builder-sample]').waitFor()

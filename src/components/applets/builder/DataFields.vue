@@ -8,15 +8,20 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
+import KindSelectStep, { type KindOption } from '@/components/onboarding/KindSelectStep.vue'
 import type { SpecKind } from '@/lib/applets/spec'
 import { formatBinary } from '@/lib/utils'
+import { ChartColumn, FileUp, Table2 } from '@lucide/vue'
 import type { FileChoice } from './choices'
-import { KIND_CHOICES } from '@/lib/applets/steps'
 import { NOTHING, useBuilderPage } from './page'
 
 const { builder, choices, change, offer, take, groupId } = useBuilderPage()
 const spec = computed(() => builder.draft.spec)
-const kindOptions = (Object.keys(KIND_CHOICES) as SpecKind[]).map((value) => ({ value, label: KIND_CHOICES[value] }))
+const KINDS: Array<KindOption & { value: SpecKind }> = [
+  { value: 'chart', title: 'Chart', description: 'Draws the rows of a CSV or TSV file', icon: ChartColumn, tone: 'indigo' },
+  { value: 'table', title: 'Table', description: 'Lets people search and filter a file', icon: Table2, tone: 'indigo' },
+  { value: 'form', title: 'Upload form', description: 'Collects files into a bucket', icon: FileUp, tone: 'indigo' },
+]
 const file = computed(() => (spec.value.source?.type === 'file' ? spec.value.source : null))
 
 const bucket = ref(file.value?.bucket ?? '')
@@ -78,10 +83,8 @@ const sample = computed(() => builder.table.value)
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="grid gap-3 sm:grid-cols-2">
-      <label class="space-y-1 text-xs font-medium text-foreground">Action<Select :model-value="spec.kind ?? ''" :options="kindOptions" placeholder="Select action" aria-label="What it does" data-builder-kind @update:model-value="setKind" /></label>
-    </div>
+  <div class="space-y-5">
+    <KindSelectStep :options="KINDS" :model-value="spec.kind" aria-label="Kind of applet" data-builder-kind @update:model-value="setKind" />
 
     <template v-if="spec.kind === 'chart' || spec.kind === 'table'">
       <div class="grid gap-3 sm:grid-cols-2">

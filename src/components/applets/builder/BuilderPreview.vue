@@ -1,15 +1,18 @@
 <script setup lang="ts">
-// The applet's page as it will serve, in a sandboxed frame that runs no script. The frame takes the
-// height of what it shows, measured after it drew; a table shows its first rows and says how many.
+// The applet's page as it will serve, in a sandboxed frame that runs no script, below the address it
+// will have. The frame takes the height of what it shows, measured after it drew; a table shows its
+// first rows and says how many. Until the page can be drawn a sketch of its kind stands there.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { previewHtml } from '@/lib/applets/page'
 import { safeHtmlDocument } from '@/lib/htmlDocument'
 import { proposedNames } from '@/lib/applets/steps'
+import AppletSketch from './AppletSketch.vue'
 import { useBuilderPage } from './page'
 
-const { builder, done } = useBuilderPage()
+const { builder, done, host } = useBuilderPage()
 const shown = computed(() => done(1))
+const address = computed(() => (host.value ? `${builder.draft.slug || 'applet'}.${host.value.domain}` : ''))
 const html = computed(() => {
   if (!shown.value) return ''
   const draft = builder.draft
@@ -30,19 +33,25 @@ watch(width, () => void nextTick(measure))
 </script>
 
 <template>
-  <div data-builder-preview>
-    <iframe
-      v-if="shown"
-      ref="frame"
-      :srcdoc="html"
-      title="Preview of the applet, shown without scripts"
-      sandbox="allow-same-origin"
-      referrerpolicy="no-referrer"
-      scrolling="no"
-      :style="height ? { height: `${height}px` } : undefined"
-      class="block w-full rounded-md border border-border bg-white"
-      @load="measure"
-    />
-    <p v-else class="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Choose data and display settings</p>
+  <div class="flex flex-col p-5" data-builder-preview>
+    <h2 class="mb-4 text-xs font-medium text-muted-foreground">Preview</h2>
+    <div class="mx-auto my-auto w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg" :class="shown ? '' : 'max-w-md'">
+      <p class="flex h-10 items-center border-b border-border-subtle bg-muted/50 px-3">
+        <span class="w-full truncate rounded-md border border-border-subtle bg-card px-2.5 py-1 text-center font-mono text-xs leading-4 text-muted-foreground">{{ address || '\u00a0' }}</span>
+      </p>
+      <iframe
+        v-if="shown"
+        ref="frame"
+        :srcdoc="html"
+        title="Preview of the applet, shown without scripts"
+        sandbox="allow-same-origin"
+        referrerpolicy="no-referrer"
+        scrolling="no"
+        :style="height ? { height: `${height}px` } : undefined"
+        class="block w-full bg-white"
+        @load="measure"
+      />
+      <AppletSketch v-else :kind="builder.draft.spec.kind" />
+    </div>
   </div>
 </template>
