@@ -104,7 +104,7 @@ describe('group audit trail', () => {
     await flush()
 
     expect(listGroupAudit).toHaveBeenLastCalledWith('g1', { documentId: undefined, cursor: 'c-1', limit: 50 })
-    expect(content(root)).toContain('Deleted the dataset')
+    expect(content(root)).toContain('Deleted dataset')
     expect(count(root)).toBe('2 records')
   })
 
@@ -142,6 +142,6 @@ describe('group audit trail', () => {
     await flush()
 
     expect(content(root)).toContain('Created dataset')
-    expect(content(root)).not.toContain('Deleted the dataset')
+    expect(content(root)).not.toContain('Deleted dataset')
   })
 })

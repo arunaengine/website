@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -155,32 +156,40 @@ async function removeRole(role: ApiRole) {
 </script>
 
 <template>
-  <div>
+  <section>
+    <SectionHeading title="Roles" :icon="ShieldCheck" info="Roles grant access within this group. Assign them in Members.">
+      <template v-if="canManage && !editor" #actions>
+        <Button variant="outline" size="sm" @click="editor = { role: null }"><Plus class="h-3.5 w-3.5" /> New role</Button>
+        <!-- On a phone the form of a new role offers the same choice. -->
+        <Button variant="outline" size="sm" class="max-sm:hidden" title="A role everyone holds, signed in or not; it can only view" @click="editor = { role: null, isPublic: true }"><Globe class="h-3.5 w-3.5" /> New public role</Button>
+      </template>
+    </SectionHeading>
+    <div class="surface overflow-hidden">
     <div class="overflow-x-auto">
-      <table class="data-table data-table-stack">
+      <table class="data-table data-table-tall data-table-stack">
         <thead>
           <tr>
-            <th class="px-5 py-2 text-left font-semibold">Role</th>
-            <th v-for="scope in scopes" :key="scope.label" class="px-3 py-2 text-left font-semibold" :title="scope.paths.join('\n')">
+            <th class="px-5!">Role</th>
+            <th v-for="scope in scopes" :key="scope.label" class="px-3!" :title="scope.paths.join('\n')">
               {{ scope.label.charAt(0).toUpperCase() + scope.label.slice(1) }}
             </th>
-            <th v-if="anyCustom" class="px-3 py-2 text-left font-semibold">Custom</th>
-            <th class="px-3 py-2 text-right font-semibold tabular-nums">Assigned</th>
+            <th v-if="anyCustom">Custom</th>
+            <th class="num">Assigned</th>
             <th v-if="canManage"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="role in shownRoles" :key="role.role_id" >
-            <td class="px-5 py-2.5 font-medium text-foreground">
-              {{ role.name }}
+            <td class="px-5! font-medium text-foreground">
+              <span class="inline-block first-letter:uppercase">{{ role.name }}</span>
               <span v-if="role.public" class="ml-1.5 text-xs font-normal text-muted-foreground" title="Applies to everyone, including anonymous requests">Public</span>
             </td>
-            <td v-for="scope in scopes" :key="scope.label" :data-label="scope.label.charAt(0).toUpperCase() + scope.label.slice(1)" class="px-3 py-2.5 max-sm:px-5">
-              <span v-if="cellLevel(role, scope.paths)" class="text-foreground">{{ cellLevel(role, scope.paths) }}</span>
-              <span v-else-if="overall(role)" class="text-muted-foreground" title="Through its access to everything">{{ overall(role) }}</span>
+            <td v-for="scope in scopes" :key="scope.label" :data-label="scope.label.charAt(0).toUpperCase() + scope.label.slice(1)" class="max-sm:px-5!">
+              <span v-if="cellLevel(role, scope.paths)" class="inline-block text-foreground first-letter:uppercase">{{ cellLevel(role, scope.paths) }}</span>
+              <span v-else-if="overall(role)" class="inline-block text-muted-foreground first-letter:uppercase" title="Through its access to everything">{{ overall(role) }}</span>
               <span v-else class="text-muted-foreground">-</span>
             </td>
-            <td v-if="anyCustom" data-label="Custom" class="px-3 py-2.5 max-sm:px-5">
+            <td v-if="anyCustom" data-label="Custom" class="max-sm:px-5!">
               <button
                 v-if="customRules(role).length"
                 type="button"
@@ -188,21 +197,21 @@ async function removeRole(role: ApiRole) {
                 :aria-label="`Show the custom rules of ${role.name}`"
                 @click="rulesOf = role"
               >
-                <span class="text-foreground">{{ customSummary(role).level }}</span>
+                <span class="inline-block text-foreground first-letter:uppercase">{{ customSummary(role).level }}</span>
                 <span class="text-xs text-muted-foreground">{{ customSummary(role).count }} {{ customSummary(role).count === 1 ? 'rule' : 'rules' }}</span>
                 <Info class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               </button>
               <span v-else class="text-muted-foreground">-</span>
             </td>
-            <td data-label="Assigned" class="px-3 py-2.5 max-sm:px-5 text-right text-xs tabular-nums text-muted-foreground">
-              {{ role.public ? 'everyone' : role.assigned_users ? role.assigned_users.length : '-' }}
+            <td data-label="Assigned" class="num text-muted-foreground max-sm:px-5!">
+              {{ role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : '-' }}
             </td>
-            <td v-if="canManage" class="px-5 py-2.5 text-right">
-              <span v-if="role.name === 'admin'" class="inline-flex items-center gap-1 text-xs text-muted-foreground" title="The admin role cannot be changed or deleted.">
-                protected
+            <td v-if="canManage" class="px-5! text-right whitespace-nowrap">
+              <span v-if="role.name === 'admin'" class="text-[13px] text-muted-foreground" title="The admin role cannot be changed or deleted.">
+                Protected
               </span>
               <template v-else>
-                <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-xs text-muted-foreground" title="You can delete built-in roles. Their rules are fixed.">built in</span>
+                <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-[13px] text-muted-foreground" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
                 <Button
                   v-else
                   variant="ghost"
@@ -237,7 +246,7 @@ async function removeRole(role: ApiRole) {
     <div v-if="roleError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ roleError }}</div>
 
     <Dialog :open="rulesOf !== null" @update:open="(value: boolean) => { if (!value) rulesOf = null }">
-      <DialogContent v-if="rulesOf" class="max-w-lg">
+      <DialogContent v-if="rulesOf" class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="ShieldCheck">Custom rules of "{{ rulesOf.name }}"</DialogTitle>
           <DialogDescription class="sr-only">Access rules on parts of this group, beside the broad scopes in the table.</DialogDescription>
@@ -254,17 +263,8 @@ async function removeRole(role: ApiRole) {
       </DialogContent>
     </Dialog>
 
-    <div v-if="canManage" class="border-t border-border-subtle">
-      <div v-if="!editor" class="flex flex-wrap items-center gap-2 px-5 py-4">
-        <Button variant="outline" size="sm" @click="editor = { role: null }">
-          <Plus class="h-3.5 w-3.5" /> New role
-        </Button>
-        <Button variant="outline" size="sm" title="A role everyone holds, signed in or not; it can only view" @click="editor = { role: null, isPublic: true }">
-          <Globe class="h-3.5 w-3.5" /> New public role
-        </Button>
-      </div>
+    <div v-if="canManage && editor" class="border-t border-border-subtle">
       <RoleBuilder
-        v-else
         :key="editor.role?.role_id ?? (editor.isPublic ? 'new-public' : 'new')"
         :group="group"
         :role="editor.role"
@@ -273,5 +273,6 @@ async function removeRole(role: ApiRole) {
         @cancel="closeEditor(true)"
       />
     </div>
-  </div>
+    </div>
+  </section>
 </template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The group's metadata audit trail, oldest first as the node merges it. `?audit_dataset=` narrows
 // it to one dataset on the node, so the filter covers the whole trail, not only loaded rows.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
-import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -14,7 +14,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import type { AuditRecord } from '@/lib/api'
 import { errorMessage, formatDateTime, truncateMiddle } from '@/lib/utils'
-import { ChevronDown, Filter, ScrollText, X } from '@lucide/vue'
+import { ChevronDown, Copy, Eye, FileInput, Filter, Flag, Pencil, Plus, ScrollText, Tag, Trash2, Unlink, X } from '@lucide/vue'
 
 const props = defineProps<{
   groupId: string
@@ -23,16 +23,16 @@ const props = defineProps<{
 }>()
 
 const PAGE_SIZE = 50
-const OPERATIONS: Record<string, string> = {
-  create: 'Created dataset',
-  replace_rocrate: 'Saved dataset',
-  upsert_data_entity: 'Changed file entry',
-  upsert_contextual_entity: 'Changed entity',
-  delete: 'Deleted the dataset',
-  set_visibility: 'Changed visibility',
-  place_replicas: 'Placed copies',
-  withdraw_persistent_id: 'Withdrew the persistent id',
-  checkpoint: 'Checkpoint',
+const OPERATIONS: Record<string, { label: string; icon: Component }> = {
+  create: { label: 'Created dataset', icon: Plus },
+  replace_rocrate: { label: 'Saved dataset', icon: Pencil },
+  upsert_data_entity: { label: 'Changed file entry', icon: FileInput },
+  upsert_contextual_entity: { label: 'Changed entity', icon: Tag },
+  delete: { label: 'Deleted dataset', icon: Trash2 },
+  set_visibility: { label: 'Changed visibility', icon: Eye },
+  place_replicas: { label: 'Placed copies', icon: Copy },
+  withdraw_persistent_id: { label: 'Withdrew the persistent ID', icon: Unlink },
+  checkpoint: { label: 'Checkpoint', icon: Flag },
 }
 
 const route = useRoute()
@@ -109,7 +109,7 @@ function filterDataset(id: string) {
 }
 
 function operationLabel(operation: string): string {
-  return OPERATIONS[operation] ?? operation.replace(/_/g, ' ')
+  return OPERATIONS[operation]?.label ?? operation.replace(/_/g, ' ')
 }
 
 function userName(userId: string): string {
@@ -142,25 +142,27 @@ function userName(userId: string): string {
     <ListShell
       :state="state"
       :error="loadError ?? undefined"
-      :empty-title="dataset ? 'This dataset has no audit records.' : 'No audit records'"
+      :empty-title="dataset ? 'No audit records for this dataset' : 'No audit records'"
       @retry="load()"
     >
       <ul class="divide-y divide-border-subtle">
-        <li v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="flex items-start gap-3 px-5 py-3">
+        <li v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="flex items-center gap-3 px-5 py-3">
+          <!-- Every row is about a dataset, so the tile keeps that color and its icon names the action. -->
+          <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" tone="aqua" size="sm" class="self-start" />
           <div class="min-w-0 flex-1 space-y-0.5">
             <p class="text-sm">
               <span class="font-medium">{{ operationLabel(record.operation) }}</span>
               <span class="text-muted-foreground"> by </span>
               <RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="hover:underline">{{ userName(record.user_id) }}</RouterLink>
             </p>
-            <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-              <span class="tabular-nums">{{ formatDateTime(record.occurred_at_ms) }}</span>
+            <p class="flex flex-wrap items-center gap-x-4 gap-y-0.5 type-secondary">
               <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="hover:underline" :class="titles?.[record.document_id] ? 'text-foreground' : 'font-mono'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
+              <span class="tabular-nums">{{ formatDateTime(record.occurred_at_ms) }}</span>
               <NodeLabel :node-id="record.node_id" size="sm" />
             </p>
-            <p v-if="record.details" class="truncate font-mono text-[11px] text-muted-foreground" :title="record.details">{{ record.details }}</p>
+            <p v-if="record.details" class="truncate font-mono text-xs text-muted-foreground" :title="record.details">{{ record.details }}</p>
           </div>
-          <IconButton v-if="!dataset" label="Show only this dataset" @click="filterDataset(record.document_id)"><Filter class="size-3.5" /></IconButton>
+          <Button v-if="!dataset" variant="ghost" size="sm" class="text-muted-foreground max-sm:w-8 max-sm:px-0" aria-label="Show only this dataset" title="Show only this dataset" @click="filterDataset(record.document_id)"><Filter class="size-3.5" /><span class="max-sm:sr-only">Filter</span></Button>
         </li>
       </ul>
       <template v-if="cursor || moreError" #footer>

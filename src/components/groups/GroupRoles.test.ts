@@ -33,6 +33,7 @@ const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url
   '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
   '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (p, { slots }) => () => h('header', [p.title, slots.actions?.()]) })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (p) => () => h('b', p.label) })),
   './RoleBuilder.vue': moduleDefault(BuilderStub),
   './permission-paths': PermissionPaths,
@@ -78,7 +79,7 @@ describe('group roles table', () => {
     expect(content(study)).toContain('2 rules')
     expect(content(study)).not.toContain('files in "study/"')
     const open = element(root, (node) => node.tag === 'tr' && content(node).includes('public'))
-    expect(content(open)).toContain('everyone')
+    expect(content(open)).toContain('Everyone')
     expect(content(open)).toContain('read')
     expect(content(open)).toContain('1 rule')
   })
