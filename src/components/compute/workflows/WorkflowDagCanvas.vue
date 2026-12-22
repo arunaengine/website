@@ -85,9 +85,15 @@ async function fit() {
   await setViewport({ x, y, zoom })
 }
 onNodesInitialized(() => void fit())
-// New cards are measured after they are drawn; the fit waits for that frame.
-const afterDraw = () => requestAnimationFrame(() => requestAnimationFrame(() => void fit()))
-watch(() => props.nodes.map((node) => node.id).join(' '), () => void nextTick(afterDraw))
+// New cards are measured after they are drawn. The fit waits until each has its size, as a guessed
+// size would move the picture; after ten frames it takes what is known.
+function afterDraw(frames = 10) {
+  requestAnimationFrame(() => {
+    if (frames > 0 && getNodes.value.some((node) => !node.dimensions?.height)) afterDraw(frames - 1)
+    else requestAnimationFrame(() => void fit())
+  })
+}
+watch(() => props.nodes.map((node) => node.id).join(' '), () => void nextTick(() => afterDraw()))
 // The pane narrows when the page around it settles, such as a list of parts that appears.
 let resized: ResizeObserver | null = null
 let paneWidth = 0
