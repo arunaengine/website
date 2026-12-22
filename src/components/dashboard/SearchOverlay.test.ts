@@ -670,6 +670,20 @@ describe('narrow TopBar search panel', () => {
     mounted.app.unmount()
   })
 
+  it('shortens a generated identifier in a title and keeps its words', async () => {
+    const hit = (id: string, title: string) => ({ document_id: id, document_path: `runs/${id}`, group_id: 'group-a', graph_iri: id, subject_iri: id, title })
+    search.documents.value = [hit('doc-1', 'Soil core dzfq0qowlulbca4undox33z3ec3ml54cicj80dok'), hit('doc-2', 'Pneumonoultramicroscopicsilicovolcanoconiosis atlas')]
+    search.searched.value = true
+    const mounted = await mount()
+    await click(element(mounted.root, (node) => node.props['aria-label'] === 'Open global search'))
+    await inputValue(element(mounted.root, (node) => node.tag === 'input'), 'core')
+
+    const options = allNodes(mounted.root).filter((node) => node.props.role === 'option').map(content)
+    expect(options[0]).toContain('Soil core dzfq0qow…j80dok')
+    expect(options[1]).toContain('Pneumonoultramicroscopicsilicovolcanoconiosis atlas')
+    mounted.app.unmount()
+  })
+
   it('lists typed results under their kinds and puts coverage in the footer', async () => {
     search.documents.value = [{
       document_id: 'doc-1',
