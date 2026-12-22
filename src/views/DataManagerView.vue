@@ -503,7 +503,7 @@ async function createFolder() {
             :aria-label="`${headerTitle}, switch bucket`"
             @click="pickerOpen = true"
           >
-            <span class="truncate">{{ headerTitle }}</span>
+            <span class="min-w-0 text-left [overflow-wrap:anywhere]">{{ headerTitle }}</span>
             <ChevronDown class="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
           <span v-else class="max-w-full truncate" :title="headerTitle">{{ headerTitle }}</span>

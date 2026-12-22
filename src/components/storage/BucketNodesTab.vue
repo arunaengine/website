@@ -14,7 +14,7 @@ import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatCard from '@/components/ui/StatCard.vue'
 import { degradedRanges, isDeleting, openTransfers, presetById, stamp, type DistributedBucket } from '@/lib/distribution'
-import { ListOrdered, Server, Settings2 } from '@lucide/vue'
+import { ListOrdered, Settings2 } from '@lucide/vue'
 
 const props = defineProps<{ bucket: DistributedBucket; admin?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ (e: 'reload'): void }>()
@@ -60,7 +60,6 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
     <TransferStatus v-if="transfers.length" :bucket="bucket" :transfers="transfers" />
     <DegradedNotice :ranges="degraded" />
     <section>
-      <SectionHeading title="Nodes" :icon="Server" />
       <div class="surface space-y-3 p-5">
         <MemberTable :bucket="bucket" />
         <BucketActions :bucket="bucket" :admin="Boolean(admin)" @changed="emit('reload')" />

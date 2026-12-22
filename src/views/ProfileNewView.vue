@@ -452,7 +452,7 @@ async function submit() {
           locked
         />
         <Tabs v-else-if="step === 1" v-model="startTab">
-          <TabsList>
+          <TabsList class="max-sm:[&_.tab-icon]:hidden">
             <TabsTrigger value="create" :icon="Plus">Create</TabsTrigger>
             <TabsTrigger value="import" :icon="FileUp">Import</TabsTrigger>
           </TabsList>

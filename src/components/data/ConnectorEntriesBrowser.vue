@@ -10,7 +10,8 @@ import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { useRefresh } from '@/composables/useRefresh'
 import { errorMessage, formatBytes, relativeTime } from '@/lib/utils'
 import { ApiError, type ConnectorEntry } from '@/lib/api'
-import { ChevronRight, Folder, Home } from '@lucide/vue'
+import PathSign from '@/components/ui/PathSign.vue'
+import { Folder, Home } from '@lucide/vue'
 
 // Remote listing of a source connector's entries (agreed contract:
 // GET /data/groups/{gid}/connectors/{cid}/entries?path=&limit=). Optionally
@@ -175,7 +176,7 @@ defineExpose({ reload: load })
             <Home class="h-3.5 w-3.5" />
           </button>
           <template v-for="(crumb, index) in crumbs" :key="crumb.path">
-            <ChevronRight class="h-3 w-3 shrink-0 text-muted-foreground" />
+            <PathSign class="mx-0.5 text-muted-foreground" />
             <button
               type="button"
               class="max-w-[10rem] truncate rounded px-1 py-0.5 font-mono transition-colors hover:bg-muted"

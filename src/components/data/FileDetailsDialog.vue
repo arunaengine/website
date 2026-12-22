@@ -436,7 +436,7 @@ const generalItems = computed<Detail[]>(() => [
       :model-value="detailsTab"
       @update:model-value="(value: string) => emit('update:tab', value)"
     >
-      <TabsList v-if="!props.folder" aria-label="File sections">
+      <TabsList v-if="!props.folder" aria-label="File sections" class="max-sm:[&_.tab-icon]:hidden">
         <TabsTrigger value="general" :icon="Info">General</TabsTrigger>
         <TabsTrigger value="versions" :icon="HistoryIcon">Versions</TabsTrigger>
         <TabsTrigger value="storage" :icon="HardDrive">Storage</TabsTrigger>
