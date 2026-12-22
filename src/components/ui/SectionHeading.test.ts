@@ -24,6 +24,6 @@ describe('section heading', () => {
 
   it('shows a count after the title', async () => {
     const html = await renderToString(createSSRApp({ render: () => h(SectionHeading, { title: 'Buckets', count: '5' }) }))
-    expect(html).toMatch(/>Buckets<\/h2><span[^>]*tabular-nums[^>]*>5<\/span>/)
+    expect(html).toMatch(/>Buckets<\/h2><span[^>]*><span[^>]*tabular-nums[^>]*>5<\/span>/)
   })
 })
