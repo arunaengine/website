@@ -118,12 +118,12 @@ function close(value: boolean) {
 
 <template>
   <div class="border-t border-border-subtle first:border-t-0">
-    <div class="flex items-center gap-3 px-5 py-3">
+    <div class="flex min-h-14 items-center gap-3 px-5 py-3">
       <IconTile :icon="UserPlus" size="sm" />
       <div class="min-w-0 flex-1">
-        <div class="text-sm font-medium text-foreground">Another account of yours</div>
+        <div class="text-sm font-medium text-foreground">Another account</div>
       </div>
-      <Button size="sm" variant="outline" :disabled="open" @click="add">Add account</Button>
+      <Button size="sm" variant="outline" :disabled="open" @click="add">Link account</Button>
     </div>
     <div v-if="merged.length" class="border-t border-border-subtle px-5 py-3">
       <div class="type-label">Merged accounts</div>

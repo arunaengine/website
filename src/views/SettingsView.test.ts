@@ -359,7 +359,7 @@ describe('SettingsView access tab', () => {
     const text = panelText(root, 'access')
     expect(text).not.toContain('Interoperability')
     // The connection waits folded at the bottom.
-    expect(source).toContain('<details class="surface group/api overflow-hidden">')
+    expect(source).toContain('<details data-section-row class="surface group/api overflow-hidden">')
     const markers = ['Sessions panel', 'S3 access keys', 'API connection']
     const positions = markers.map((marker) => text.indexOf(marker))
     expect(errors).toEqual([])

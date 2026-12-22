@@ -322,7 +322,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <S3SessionsPanel :keys="shown('s3-keys') && !desktop" :refresh-revision="panelRevision" />
         <FileServerPanel :refresh-revision="panelRevision" />
         <!-- API address, bearer token, identity and the API reference, folded away. -->
-        <details class="surface group/api overflow-hidden">
+        <details data-section-row class="surface group/api overflow-hidden">
           <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
             <IconTile :icon="Unplug" size="sm" />
             <span class="flex-1">API connection</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/api:rotate-180" aria-hidden="true" />
@@ -469,8 +469,13 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           </div>
         </section>
-        <ProviderLinks />
-        <LinkedLogins />
+        <section aria-labelledby="settings-sign-ins-heading">
+          <SectionHeading id="settings-sign-ins-heading" title="Linked sign-ins" :icon="LogIn" />
+          <div class="surface overflow-hidden">
+            <ProviderLinks />
+            <LinkedLogins />
+          </div>
+        </section>
       </TabsContent>
 
       <TabsContent value="notifications" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">

@@ -7,13 +7,9 @@ const Empty = defineComponent(() => () => null)
 const Passthrough = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
 const LinkedLogins = compileClientComponent(new URL('./LinkedLogins.vue', import.meta.url), {
   vue: VueRuntime,
-  '@/components/ui/EmptyState.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
-  '@/components/ui/SectionHeading.vue': moduleDefault(
-    defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) }),
-  ),
   '@/components/federation/RealmTag.vue': moduleDefault(Empty),
   '@/composables/useAruna': {
     useAruna: () => ({
@@ -30,14 +26,13 @@ const LinkedLogins = compileClientComponent(new URL('./LinkedLogins.vue', import
 })
 
 describe('logins from other realms', () => {
-  // Kept apart by name from "Linked sign-ins", which are login providers like ORCID.
+  // Kept apart by name from the rows above it, which are login providers like ORCID.
   it('names realm logins so they are not taken for login providers', async () => {
     const { root, app } = await mountApp(defineComponent({ setup: () => () => h(LinkedLogins) }))
     await flush()
     const text = content(root)
-    expect(text).toContain('Sign-ins from other realms')
-    expect(text).toContain('No external sign-ins')
-    expect(text).not.toContain('Linked sign-ins')
+    expect(text).toContain('Other realms')
+    expect(text).toContain('None')
     app.unmount()
   })
 })

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// Logins of other realms that open this account, with removal. A user who came from
+// Rows of Linked sign-ins: logins of other realms that open this account, with removal. A user who came from
 // another realm gets the link action here instead.
-import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RealmTag from '@/components/federation/RealmTag.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -11,8 +12,7 @@ import { useAuth } from '@/composables/useAuth'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { linkFailure, removeLogin, setPendingLink } from '@/composables/useLinking'
 import { knownRealm } from '@/lib/federation/realms'
-import { Globe, Link2 } from '@lucide/vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import { Globe } from '@lucide/vue'
 
 const { currentUser, userInfo, realm, apiBaseUrl } = useAruna()
 const { signIn } = useAuth()
@@ -50,15 +50,17 @@ function linkHere() {
 </script>
 
 <template>
-  <section aria-labelledby="linked-logins-title">
-    <SectionHeading id="linked-logins-title" title="Sign-ins from other realms" :icon="Link2" info="Removing a sign-in ends its open sessions." />
-    <div class="surface overflow-hidden">
-    <div v-if="foreign" class="flex flex-wrap items-center justify-between gap-3 p-5">
-      <p class="text-sm text-muted-foreground">Have an account here too? Sign in to link it.</p>
-      <Button size="sm" @click="linkHere">Link to my account here</Button>
+  <div class="border-t border-border-subtle first:border-t-0">
+    <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+      <IconTile :icon="Globe" size="sm" />
+      <span class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground">Other realms <InfoHint v-if="logins.length" label="Removing a sign-in ends its open sessions." name="About sign-ins from other realms" /></span>
+      <template v-if="foreign">
+        <span class="type-secondary">Have an account here too? Sign in to link it.</span>
+        <Button size="sm" variant="outline" @click="linkHere">Link to my account here</Button>
+      </template>
+      <span v-else-if="!logins.length" class="type-secondary">None</span>
     </div>
-    <EmptyState v-else-if="!logins.length" compact bare :icon="Globe" title="No external sign-ins" />
-    <ul v-else class="divide-y divide-border-subtle">
+    <ul v-if="!foreign && logins.length" class="divide-y divide-border-subtle border-t border-border-subtle">
       <li v-for="entry in logins" :key="entry.login" class="flex flex-wrap items-center gap-3 px-5 py-3">
         <RealmTag :realm-id="entry.realmId" :name="entry.name" />
         <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground" :title="entry.login">{{ entry.login }}</span>
@@ -66,6 +68,5 @@ function linkHere() {
       </li>
     </ul>
     <Notice v-if="failure" tone="error" class="mx-5 mb-3">{{ failure }}</Notice>
-    </div>
-  </section>
+  </div>
 </template>
