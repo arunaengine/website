@@ -17,6 +17,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -38,11 +39,10 @@ const props = withDefaults(defineProps<{
   wipeKey?: number
   title?: string
   description?: string
-  compact?: boolean
   /** A section further down the page, so its button is not the blue one. */
   secondary?: boolean
   readableDefault?: boolean
-}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', description: '', compact: false, secondary: false, readableDefault: false })
+}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', description: '', secondary: false, readableDefault: false })
 
 /** How long read-back values stay on screen. */
 const SHOW_MS = 30_000
@@ -52,6 +52,9 @@ const REFUSED: Record<SecretScope, string> = {
   realm: 'Only realm admins see the realm secrets.',
   node: 'Only realm admins see the secrets of this node.',
 }
+
+// Two scopes share the Admin page, so each button says whose secret it makes.
+const NEW: Record<SecretScope, string> = { user: 'New secret', group: 'New secret', realm: 'New realm secret', node: 'New node secret' }
 
 const rows = ref<SecretView[]>([])
 const state = ref<'loading' | 'ready' | 'error' | 'refused' | 'absent'>('loading')
@@ -93,6 +96,7 @@ const filtered = computed(() => {
   return rows.value.filter((row) => row.name.includes(needle) || row.description.toLowerCase().includes(needle) || row.kind.includes(needle))
 })
 watch(search, () => (page.value = 1))
+const searchable = computed(() => rows.value.length > 10 || Boolean(search.value))
 const shown = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 // ── Read-back ────────────────────────────────────────────────────────────────
@@ -138,7 +142,7 @@ watch(() => [sessionEpoch.value, props.wipeKey], hide)
 onBeforeUnmount(hide)
 
 // A section below others stands as one row while it has no secret; the group gives secrets a whole tab.
-const asRow = computed(() => state.value === 'ready' && !rows.value.length && Boolean(props.title) && !props.compact && props.scope !== 'group')
+const asRow = computed(() => state.value === 'ready' && !rows.value.length && Boolean(props.title) && props.scope !== 'group')
 
 // ── Changes ──────────────────────────────────────────────────────────────────
 
@@ -188,21 +192,22 @@ async function confirmDelete() {
 <template>
   <SectionRow v-if="asRow" :title="title" :icon="Key" :info="description || undefined">
     <template v-if="canWrite" #actions>
-      <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
+      <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
     </template>
   </SectionRow>
   <section v-else :aria-label="title || 'Secrets'">
-    <SectionHeading v-if="title && !compact" :title="title" :icon="Key" :level="3" :info="description || undefined">
+    <SectionHeading v-if="title" :title="title" :icon="Key" :level="3" :info="description || undefined">
       <!-- A tab without a secret has its button in the middle, under the empty label. -->
       <template v-if="canWrite && (rows.length || state === 'loading')" #actions>
-        <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
+        <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
-      <div v-if="state === 'ready' && (rows.length > 10 || search || (compact && canWrite))" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
-        <Input v-if="rows.length > 10 || search" v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" />
-        <Button v-if="compact && canWrite" size="sm" class="ml-auto" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
-      </div>
+      <!-- A tab of its own names the secrets already, so its button stands with the tabs. -->
+      <SectionBar v-if="state === 'ready' && (!title || searchable)" name="secrets" :info="title ? undefined : description || undefined">
+        <template v-if="searchable" #default><Input v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" /></template>
+        <template v-if="!title && canWrite && rows.length" #actions><Button size="sm" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button></template>
+      </SectionBar>
 
       <div v-if="state === 'loading'" class="px-5 py-6"><Spinner label="Reading secrets" show-label /></div>
       <div v-else-if="state === 'refused'" class="px-5 py-4"><Notice tone="info" data-refused>{{ REFUSED[scope] }}</Notice></div>
@@ -214,53 +219,68 @@ async function confirmDelete() {
       </EmptyState>
       <p v-else-if="!filtered.length" class="px-5 py-6 text-xs text-muted-foreground">No secret matches.</p>
 
-      <ul v-if="state === 'ready' && filtered.length" class="divide-y divide-border-subtle">
-        <li v-for="row in shown" :key="row.name" class="px-5 py-3" :data-secret="row.name">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <IconTile :icon="Key" size="sm" class="max-sm:self-start" />
-            <div class="min-w-0 flex-1 basis-52">
-              <div class="flex flex-wrap items-baseline gap-x-3">
-                <span class="break-all font-mono text-sm text-foreground">{{ row.name }}</span>
-                <span v-if="row.description" class="text-[13px] text-foreground/80">{{ row.description }}</span>
-                <Badge state v-if="row.incomplete" size="sm" variant="warn">Syncing</Badge>
+      <table v-if="state === 'ready' && filtered.length" class="data-table data-table-tall data-table-stack">
+        <thead>
+          <tr>
+            <th scope="col" class="pl-5!">Name</th>
+            <th scope="col">Type</th>
+            <th scope="col">Fields</th>
+            <th scope="col">Updated</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody v-for="row in shown" :key="row.name" class="border-b border-border-subtle last:border-b-0" :data-secret="row.name">
+          <tr class="max-sm:relative">
+            <td class="pl-5! sm:w-2/5">
+              <div class="flex items-center gap-3 max-sm:pr-8">
+                <IconTile :icon="Key" size="sm" class="max-sm:self-start" />
+                <div class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-x-3"><span class="break-all font-mono text-[13px] text-foreground">{{ row.name }}</span><Badge v-if="row.incomplete" state size="sm" variant="warn">Syncing</Badge></p>
+                  <p v-if="row.description" class="type-secondary">{{ row.description }}</p>
+                </div>
               </div>
-              <div class="mt-0.5 flex flex-wrap gap-x-4 type-secondary">
-                <span>{{ kindLabel(row.kind) }}</span>
-                <span v-if="scope === 'user' && row.readable">Readable</span>
-                <span>Fields <span class="font-mono text-xs">{{ row.fields.join(', ') }}</span></span>
-                <span>Updated {{ formatDateTime(row.updated_at_ms) }}</span>
+            </td>
+            <td data-label="Type" class="text-muted-foreground max-sm:pl-16!">{{ kindLabel(row.kind) }}<span v-if="scope === 'user' && row.readable" class="block type-secondary">Readable</span></td>
+            <td data-label="Fields" class="break-words font-mono text-xs text-muted-foreground">{{ row.fields.join(', ') }}</td>
+            <td data-label="Updated" class="tabular-nums text-muted-foreground max-sm:pl-16! sm:whitespace-nowrap">{{ formatDateTime(row.updated_at_ms) }}</td>
+            <td class="pr-3! max-sm:col-span-full! max-sm:pl-16!">
+              <div class="flex items-center justify-end gap-1 max-sm:justify-start">
+                <Button v-if="canReveal(row) && revealed?.name !== row.name" variant="outline" size="sm" :disabled="revealing === row.name" data-reveal @click="reveal(row)">
+                  {{ revealing === row.name ? 'Reading' : 'Show value' }}
+                </Button>
+                <Button v-if="revealed?.name === row.name" variant="outline" size="sm" data-hide @click="hide">Hide</Button>
+                <span v-if="canWrite" class="max-sm:absolute max-sm:right-3 max-sm:top-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <Button variant="ghost" size="icon-sm" :aria-label="`Actions for ${row.name}`" :title="`Actions for ${row.name}`">
+                        <Ellipsis class="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem v-if="!row.incomplete" data-rotate @click="openDialog('rotate', row)">New value</DropdownMenuItem>
+                      <DropdownMenuItem v-if="!row.incomplete" data-edit @click="openDialog('edit', row)">Edit</DropdownMenuItem>
+                      <DropdownMenuItem class="text-destructive focus:text-destructive" data-delete @click="askDelete(row)">Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </span>
               </div>
-            </div>
-            <div class="ml-auto flex shrink-0 items-center gap-1">
-              <Button v-if="canReveal(row) && revealed?.name !== row.name" variant="outline" size="sm" :disabled="revealing === row.name" data-reveal @click="reveal(row)">
-                {{ revealing === row.name ? 'Reading' : 'Show value' }}
-              </Button>
-              <Button v-if="revealed?.name === row.name" variant="outline" size="sm" data-hide @click="hide">Hide</Button>
-              <DropdownMenu v-if="canWrite">
-                <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon-sm" :aria-label="`Actions for ${row.name}`" :title="`Actions for ${row.name}`">
-                    <Ellipsis class="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem v-if="!row.incomplete" data-rotate @click="openDialog('rotate', row)">New value</DropdownMenuItem>
-                  <DropdownMenuItem v-if="!row.incomplete" data-edit @click="openDialog('edit', row)">Edit</DropdownMenuItem>
-                  <DropdownMenuItem class="text-destructive focus:text-destructive" data-delete @click="askDelete(row)">Delete</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-          <Notice v-if="revealError?.name === row.name" tone="error" class="mt-2" data-reveal-error>{{ revealError.text }}</Notice>
-          <dl v-if="revealed?.name === row.name" class="mt-2 space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2" data-revealed>
-            <div v-for="(value, field) in revealed.fields" :key="field" class="flex items-center gap-2 text-xs">
-              <dt class="w-24 shrink-0 font-mono text-muted-foreground">{{ field }}</dt>
-              <dd class="min-w-0 flex-1 break-all font-mono text-foreground">{{ value }}</dd>
-              <CopyButton :value="value" :label="`Copy ${field}`" />
-            </div>
-            <p class="pt-1 text-xs text-muted-foreground">Hidden again after 30 seconds.</p>
-          </dl>
-        </li>
-      </ul>
+            </td>
+          </tr>
+          <tr v-if="revealError?.name === row.name || revealed?.name === row.name">
+            <td colspan="5" class="px-5! pb-4! pt-0! max-sm:col-span-full!">
+              <Notice v-if="revealError?.name === row.name" tone="error" data-reveal-error>{{ revealError.text }}</Notice>
+              <dl v-if="revealed?.name === row.name" class="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2" data-revealed>
+                <div v-for="(value, field) in revealed.fields" :key="field" class="flex items-center gap-2 text-xs">
+                  <dt class="w-24 shrink-0 font-mono text-muted-foreground">{{ field }}</dt>
+                  <dd class="min-w-0 flex-1 break-all font-mono text-foreground">{{ value }}</dd>
+                  <CopyButton :value="value" :label="`Copy ${field}`" />
+                </div>
+                <p class="pt-1 text-xs text-muted-foreground">Hidden again after 30 seconds.</p>
+              </dl>
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <ListPager v-if="filtered.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" class="border-t border-border-subtle" />
     </div>
   </section>
