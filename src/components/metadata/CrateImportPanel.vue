@@ -212,7 +212,7 @@ function reset() {
           <p v-else class="type-card-title"><span class="max-sm:hidden">Drop</span><span class="sm:hidden">Upload</span> .zip or .eln</p>
           <input ref="fileInput" type="file" :accept="ARCHIVE_FILE_ACCEPT" class="hidden" @change="onBrowse" />
           <!-- The first step of the dialog leads until an archive is chosen. -->
-          <Button :variant="file ? 'outline' : 'default'" size="sm" @click="fileInput?.click()"><FolderOpen class="size-3.5" /> Choose archive</Button>
+          <Button :variant="file ? 'outline' : 'default'" size="sm" @click="fileInput?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">

@@ -26,7 +26,7 @@ import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileUp, FolderOutput, KeyRound, Plus, Users } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileUp, FolderOutput, KeyRound, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -527,19 +527,16 @@ async function submit() {
       <section v-if="step === 3" class="border-t border-border-subtle p-5" aria-labelledby="destination-heading">
         <SectionHeading id="destination-heading" title="Publish destination" :icon="FolderOutput" :level="3" />
         <!-- Visibility is chosen once, on the basics step; here it stands beside what it opens. -->
-        <ProfileVisibility :builder="builder" readonly class="mb-4" @change="goStep(1)" />
+        <ProfileVisibility :builder="builder" readonly @change="goStep(1)" />
 
-        <!-- Group only: nothing is uploaded, so there is no bucket to choose. -->
-        <p v-if="!builder.isPublic" class="flex items-center gap-3 text-sm text-foreground">
-          <IconTile :icon="Users" size="sm" /> Files stay inside the group profile
-        </p>
-
-        <!-- Public, but nothing to publish with yet; the blocker list above says why. -->
-        <p v-else-if="publishBlocked" class="flex items-center gap-3 text-sm text-foreground">
+        <!-- Group only: nothing is uploaded, so there is no bucket to choose. Public, but nothing to
+             publish with yet: the blocker list above says why. -->
+        <template v-if="builder.isPublic">
+        <p v-if="publishBlocked" class="mt-4 flex items-center gap-3 text-sm text-foreground">
           <IconTile :icon="KeyRound" size="sm" /> Destination unavailable. Node lacks S3 storage.
         </p>
 
-        <div v-else class="grid gap-4 sm:grid-cols-2">
+        <div v-else class="mt-4 grid gap-4 sm:grid-cols-2">
           <div class="min-w-0">
             <label class="text-xs font-medium text-foreground">Bucket <span v-if="!destBucket" class="font-normal text-muted-foreground">Default</span></label>
             <Select
@@ -562,11 +559,12 @@ async function submit() {
             />
           </div>
         </div>
-        <Notice v-if="builder.isPublic && !publishBlocked" tone="warning" class="mt-4">
+        <Notice v-if="!publishBlocked" tone="warning" class="mt-4">
           <p class="font-medium">Every file in this {{ wholeBucketPublic ? 'bucket becomes public, including files outside this folder' : 'folder becomes public' }}</p>
           <!-- The bucket stands in its field; the folder is named as it will be written. -->
           <p v-if="!wholeBucketPublic" class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
         </Notice>
+        </template>
       </section>
 
         <Notice v-if="builder.submitError" tone="error" :class="step > 1 ? 'mx-5 mb-5' : ''">{{ builder.submitError }}</Notice>

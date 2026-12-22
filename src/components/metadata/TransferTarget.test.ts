@@ -90,6 +90,7 @@ describe('TransferTarget', () => {
     await flush()
     expect([target.bucket.value, target.nodeId.value]).toEqual(['shared', 'node-3'])
     expect(content(root)).toContain('on node-3')
+    expect(content(root)).toContain('Group: Lab')
     app.unmount()
   })
 

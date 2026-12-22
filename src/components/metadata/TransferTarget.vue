@@ -25,6 +25,7 @@ const prefix = defineModel<string>('prefix', { required: true })
 const nodeId = defineModel<string | null>('nodeId', { default: null })
 
 const { groups, searchBuckets, sessionEpoch } = useAruna()
+const groupName = computed(() => groups.value.find((group) => group.id === groupId.value)?.name)
 const { isTarget, isLocalNode, localNodeId } = useRealmNodes()
 const uid = useId()
 
@@ -149,7 +150,11 @@ watch(
 
 <template>
   <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
-    <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 text-xs">
+      <p :id="`${uid}-target`" class="font-medium text-foreground">Target bucket</p>
+      <!-- The group of the top bar receives the import; behind the dialog nobody reads it. -->
+      <p v-if="groupName" class="text-muted-foreground">Group: <span class="text-foreground">{{ groupName }}</span></p>
+    </div>
     <div v-if="bucket" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2 text-sm">
       <Package class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate font-medium text-foreground" :title="bucket">{{ bucket }}</span>

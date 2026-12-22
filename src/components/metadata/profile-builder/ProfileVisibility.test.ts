@@ -96,4 +96,13 @@ describe('ProfileVisibility reference warning', () => {
     expect(content(review.root)).not.toContain('declare this profile')
     review.app.unmount()
   })
+
+  it('names the group that receives a group-only profile', async () => {
+    const own = reactive({ isPublic: false, groupId: 'group-1', groupOptions: [{ value: 'group-1', label: 'Soil microbiome' }] })
+    for (const readonly of [false, true]) {
+      const { root, app } = await mountApp(ProfileVisibility, { props: { builder: own, readonly } })
+      expect(content(root)).toContain('Soil microbiome')
+      app.unmount()
+    }
+  })
 })

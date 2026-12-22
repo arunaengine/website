@@ -29,10 +29,12 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const OPTIONS = [
-  { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
+// The group that receives the profile by its name, which the top bar of a phone may cut.
+const group = computed(() => builder.groupOptions?.find((option) => option.value === builder.groupId)?.label ?? GROUP_PROFILE_HINT)
+const OPTIONS = computed(() => [
+  { value: false, label: 'Group only', hint: group.value, icon: Users },
   { value: true, label: 'Public', hint: '', icon: Globe },
-] as const
+])
 
 const TOOLTIP = 'Public profiles are registered so any dataset can be validated against them. A group-only profile stays with its group.'
 </script>
@@ -47,7 +49,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
       <div class="min-w-0 flex-1">
         <p class="type-label">Visibility</p>
         <p class="text-sm font-medium text-foreground">{{ builder.isPublic ? 'Public' : 'Group only' }}</p>
-        <p v-if="!builder.isPublic" class="text-[13px] leading-[18px] text-muted-foreground">{{ GROUP_PROFILE_HINT }}</p>
+        <p v-if="!builder.isPublic" class="text-[13px] leading-[18px] text-muted-foreground">{{ group }}</p>
       </div>
       <Button variant="outline" size="sm" @click="emit('change')">Change</Button>
     </div>
