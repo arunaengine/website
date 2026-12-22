@@ -27,7 +27,7 @@ import {
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
 import { spaced } from '@/lib/utils'
-import { ChevronDown, Layers, Link2, MapPin, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
+import { ChevronDown, Layers, MapPin, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -251,14 +251,13 @@ const groupBindings = computed(() =>
       binding.scope.kind === 'group',
   ),
 )
-// Bindings this page does not edit are named in the info icon of the section.
-const bindingsInfo = computed(() => {
+// Rules this page does not edit are counted below the list.
+const notListed = computed(() => {
   const others = (config.value?.bindings.length ?? 0) - groupBindings.value.length
   const pins = config.value?.overrides.length ?? 0
   return [
-    'A group uses its own rule instead of the realm default.',
-    others > 0 && `${others} other ${others === 1 ? 'binding' : 'bindings'} not shown here.`,
-    pins > 0 && `${pins} node ${pins === 1 ? 'pin' : 'pins'} not shown here.`,
+    others > 0 && `${others} other ${others === 1 ? 'rule' : 'rules'} not shown here`,
+    pins > 0 && `${pins} node ${pins === 1 ? 'pin' : 'pins'} not shown here`,
   ].filter(Boolean).join(' ')
 })
 const bindingGroupId = ref('')
@@ -331,14 +330,6 @@ watch(
     </div>
 
     <div v-else class="w-full space-y-8 page-x py-6">
-      <NodeAttributesSection>
-        <template #actions>
-          <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'status' }"><MapPin class="h-3.5 w-3.5" /> Node locations</RouterLink>
-          </Button>
-        </template>
-      </NodeAttributesSection>
-
       <section id="strategies" class="scroll-mt-24">
         <SectionHeading title="Record placement rules" :icon="SlidersHorizontal" :level="3" info="Where dataset records and system jobs are kept. The data itself follows Data placement.">
           <template v-if="config" #actions>
@@ -393,17 +384,17 @@ watch(
       </section>
 
       <section id="group-bindings" class="scroll-mt-24">
-        <SectionHeading title="Group bindings" :icon="Link2" :level="3" :info="bindingsInfo" />
+        <SectionHeading title="Group rules" :icon="Users" :level="3" />
         <div class="surface divide-y divide-border-subtle">
           <div class="space-y-3 px-5 py-4">
             <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
               <label class="min-w-0"><span class="mb-1 block type-label">Group</span><SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" /></label>
               <label class="min-w-0"><span class="mb-1 block type-label">Rule</span><Select v-model="bindingStrategyId" :options="strategyOptions" aria-label="Rule of the group" :disabled="busy || !config" /></label>
-              <Button variant="outline" class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Set binding</Button>
+              <Button variant="outline" class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Assign rule</Button>
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
           </div>
-          <EmptyState v-if="config && !groupBindings.length" compact bare :icon="Users" title="No group bindings" />
+          <EmptyState v-if="config && !groupBindings.length" compact bare :icon="Users" title="No group rules" />
           <div v-for="binding in groupBindings" v-else :key="binding.scope.group_id" class="flex items-center gap-3 px-5 py-3">
             <GroupMark :id="binding.scope.group_id" :name="groupName(binding.scope.group_id)" size="sm" />
             <div class="min-w-0 flex-1">
@@ -412,8 +403,18 @@ watch(
             </div>
             <Button variant="outline" size="sm" :disabled="busy" @click="removeGroupBinding(binding)">Remove</Button>
           </div>
+          <p v-if="notListed" class="px-5 py-3 type-secondary">{{ notListed }}</p>
         </div>
       </section>
+
+      <!-- What the rules match on comes after them. -->
+      <NodeAttributesSection>
+        <template #actions>
+          <Button variant="outline" size="sm" as-child>
+            <RouterLink :to="{ name: 'status' }"><MapPin class="h-3.5 w-3.5" /> Node locations</RouterLink>
+          </Button>
+        </template>
+      </NodeAttributesSection>
     </div>
 
     <ConfirmDialog

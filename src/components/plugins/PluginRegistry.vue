@@ -12,7 +12,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
-import KindTile from '@/components/compute/KindTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import ActionMenu, { type MenuAction } from './ActionMenu.vue'
 import PublishDialog from './PublishDialog.vue'
 import VersionsDialog from './VersionsDialog.vue'
@@ -94,7 +94,7 @@ function published(tone: 'success' | 'warning', value: string) {
       <Button v-if="mode === 'admin' && !realmOff" size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button>
     </EmptyState>
     <div v-else class="surface overflow-hidden">
-      <SectionBar name="published plugins" :count="mode === 'admin' ? `${grouped.size} published` : undefined">
+      <SectionBar name="published plugins">
         <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
         <template v-if="mode === 'admin' && !realmOff" #actions><Button size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button></template>
       </SectionBar>
@@ -102,8 +102,7 @@ function published(tone: 'success' | 'warning', value: string) {
         <table class="data-table data-table-tall">
           <thead class="max-sm:hidden">
             <tr>
-              <th class="hidden w-12 pl-5! pr-0! sm:table-cell"><span class="sr-only">Kind</span></th>
-              <th class="pl-4">Plugin</th>
+              <th class="pl-5!">Plugin</th>
               <th class="whitespace-nowrap">Latest version</th>
               <th v-if="mode === 'admin'" class="hidden text-right sm:table-cell">Versions</th>
               <th v-if="mode === 'admin'" class="hidden text-right md:table-cell">Size</th>
@@ -114,10 +113,14 @@ function published(tone: 'success' | 'warning', value: string) {
           </thead>
           <tbody>
             <tr v-for="name in rows" :key="name" :data-plugin="name">
-              <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="Plug" label="Plugin" /></td>
-              <td class="w-full max-w-0 pl-4 max-sm:pl-5">
-                <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" @click="pick(name, 'details')">{{ grouped.get(name)![0]!.title || name }}</button>
-                <p class="truncate font-mono text-xs text-muted-foreground">{{ name }}<span class="ml-3 sm:hidden">{{ grouped.get(name)![0]!.version }}</span></p>
+              <td class="w-full max-w-0 pl-5!">
+                <div class="flex items-center gap-3">
+                  <IconTile :icon="Plug" size="sm" class="max-sm:self-start" />
+                  <div class="min-w-0">
+                    <button type="button" class="block text-left font-medium text-foreground hover:underline" @click="pick(name, 'details')">{{ grouped.get(name)![0]!.title || name }}</button>
+                    <p class="flex flex-wrap gap-x-3 text-xs leading-[18px] text-muted-foreground"><span class="font-mono">{{ name }}</span><span class="font-mono sm:hidden">{{ grouped.get(name)![0]!.version }}</span><span class="whitespace-nowrap md:hidden">{{ personName(grouped.get(name)![0]!.published_by) }}</span></p>
+                  </div>
+                </div>
               </td>
               <td class="whitespace-nowrap font-mono text-xs max-sm:hidden">{{ grouped.get(name)![0]!.version }}</td>
               <td v-if="mode === 'admin'" class="hidden text-right text-[13px] tabular-nums sm:table-cell">{{ grouped.get(name)!.length }}</td>
@@ -132,7 +135,7 @@ function published(tone: 'success' | 'warning', value: string) {
               </td>
               <td class="whitespace-nowrap pr-3! text-right"><ActionMenu :name="grouped.get(name)![0]!.title || name" :groups="menu(name)" @pick="(key) => pick(name, key)" /></td>
             </tr>
-            <tr v-if="!rows.length"><td colspan="8" class="py-6 text-center text-xs text-muted-foreground">No plugin matches.</td></tr>
+            <tr v-if="!rows.length"><td colspan="7" class="py-6 text-center text-xs text-muted-foreground">No plugin matches.</td></tr>
           </tbody>
         </table>
       </div>

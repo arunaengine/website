@@ -85,7 +85,7 @@ describe('the latest version in the registry', () => {
   it('is the latest publication, as the node installs it, not the highest version number', async () => {
     const { root, app } = await shown([plugin('1.3.0', 'sha256:a3', 100), plugin('1.2.1', 'sha256:a2', 200), plugin('1.0.0', 'sha256:a1', 50)])
     const cells = nodes(rowOf(root)).filter((node) => node.tag === 'td').map(content)
-    expect(cells[2]).toBe('1.2.1')
+    expect(cells[1]).toBe('1.2.1')
     await click(element(root, (node) => node.props['data-action'] === 'FASTQ check:details'))
     expect(shownVersions.at(-1)!.map((entry) => entry.version)).toEqual(['1.2.1', '1.3.0', '1.0.0'])
     app.unmount()
@@ -93,7 +93,7 @@ describe('the latest version in the registry', () => {
 
   it('takes the larger digest when two versions were published at the same time', async () => {
     const { root, app } = await shown([plugin('2.0.0', 'sha256:0b', 100), plugin('1.9.0', 'sha256:9f', 100)])
-    expect(nodes(rowOf(root)).filter((node) => node.tag === 'td').map(content)[2]).toBe('1.9.0')
+    expect(nodes(rowOf(root)).filter((node) => node.tag === 'td').map(content)[1]).toBe('1.9.0')
     app.unmount()
   })
 })

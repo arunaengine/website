@@ -9,6 +9,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { computed, ref, watch } from 'vue'
 import { KeyRound } from '@lucide/vue'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useRemotePicker } from '@/composables/usePicker'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
@@ -25,6 +26,8 @@ const KIND_LABELS: Record<GroupTokenKind, string> = {
 }
 
 const { resolveUsers, cachedUser } = useUserDirectory()
+const { localNodeId, displayName } = useRealmNodes()
+const here = computed(() => (localNodeId.value ? displayName(localNodeId.value) : 'this node'))
 const target = ref<GroupToken | null>(null)
 const busy = ref(false)
 const revokeError = ref<string | null>(null)
@@ -84,9 +87,9 @@ function statusLabel(token: GroupToken): string {
 </script>
 
 <template>
-  <SectionRow v-if="none" id="group-tokens-heading" title="Tokens" note="None on this node" :icon="KeyRound" info="Service account tokens and S3 keys bound to this group." />
+  <SectionRow v-if="none" id="group-tokens-heading" title="Tokens" :note="`None on ${here}`" :icon="KeyRound" info="Service account tokens and S3 keys bound to this group." />
   <section v-else aria-labelledby="group-tokens-heading">
-    <SectionHeading id="group-tokens-heading" title="Tokens" :icon="KeyRound" info="Service account tokens and S3 keys bound to this group, as this node holds them." />
+    <SectionHeading id="group-tokens-heading" title="Tokens" :icon="KeyRound" :count="`on ${here}`" info="Service account tokens and S3 keys bound to this group." />
     <div class="surface overflow-x-auto">
     <div v-if="loadError" class="p-4"><Notice tone="error">{{ loadError }}</Notice></div>
     <div v-else-if="tokens === null" class="flex justify-center p-6"><Spinner label="Loading tokens" /></div>

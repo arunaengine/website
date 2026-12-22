@@ -12,7 +12,7 @@ import QuotaBar from '@/components/ui/QuotaBar.vue'
 import DeleteGroupDialog from '@/components/groups/DeleteGroupDialog.vue'
 import GroupStatsGrid from '@/components/groups/GroupStatsGrid.vue'
 import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowUp, Trash2, Users } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ChevronRight, Trash2, Users } from '@lucide/vue'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { getGroupStatistics, listGroupStatistics, type GroupStatistics } from '@/lib/api'
 import { quotaCountedBytes } from '@/lib/quota'
@@ -153,11 +153,12 @@ function onDeleted() {
             <td class="pl-5! font-medium text-foreground">
               <span class="flex items-center gap-3">
                 <GroupMark :id="group.group_id" :name="group.display_name" size="sm" />
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                   <button type="button" class="text-left hover:underline max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
                   <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
                   <span class="block font-normal type-secondary sm:hidden">{{ spaced([counted(group.members, 'member', 'members'), counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets'), `${formatBinary(group.logical_bytes)} stored`, group.running_jobs > 0 && `${counted(group.running_jobs, 'job', 'jobs')} running`]) }}</span>
                 </span>
+                <ChevronRight class="size-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" />
               </span>
             </td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.members) }}</td>
@@ -177,7 +178,6 @@ function onDeleted() {
           </tr>
         </tbody>
       </table>
-      <p v-if="rows.length" class="border-t border-border-subtle px-5 py-2.5 text-xs text-muted-foreground">Counts and sizes only. No access to the data of a group.</p>
     </div>
 
     <DetailDialog :open="selected !== null" fit @update:open="(open) => { if (!open) selected = null }">

@@ -33,6 +33,7 @@ const GroupTokens = compileClientComponent(new URL('./GroupTokens.vue', import.m
   '@/lib/utils': Utils,
   '@/lib/stateBadge': StateBadge,
   '@/lib/api': { listGroupTokens, revokeGroupToken },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('n1'), displayName: () => 'Giessen main' }) },
   '@/composables/useUserDirectory': {
     useUserDirectory: () => ({ resolveUsers: vi.fn(), cachedUser: (id: string) => (id === 'u1' ? { name: 'Ada' } : undefined) }),
   },
@@ -71,7 +72,7 @@ describe('group tokens', () => {
 
     expect(listGroupTokens).toHaveBeenLastCalledWith('g1', {}, 'c1')
     expect(content(mounted.root)).toContain('Ada')
-    expect(content(mounted.root)).not.toContain('None on this node')
+    expect(content(mounted.root)).not.toContain('None on Giessen main')
     mounted.app.unmount()
   })
 
