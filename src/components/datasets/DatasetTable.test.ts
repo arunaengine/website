@@ -39,7 +39,7 @@ describe('dataset table', () => {
     expect(text).toContain('Name Type Group License By Updated')
     expect(text).not.toContain('Size')
     expect(text).toContain('Reef census Dataset Reef lab CC BY 4.0 Reef lab')
-    expect(text).toContain('Coral run Process run Failed Reef lab CC BY 4.0 Ana Lima')
+    expect(text).toContain('Coral run Run record Failed Reef lab CC BY 4.0 Ana Lima')
     expect(text).not.toContain(USER)
     expect(resolveUsers).toHaveBeenCalledWith([USER])
     expect(text).toContain('Remove from favorites')

@@ -34,7 +34,7 @@ const summary = computed(() => firstSentence(props.doc.description))
         class="line-clamp-3 min-w-0 flex-1 text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
       >{{ doc.title }}</RouterLink>
       <div class="relative z-10 flex shrink-0 items-start gap-2">
-        <span v-if="type !== 'dataset'" class="pt-1.5"><CrateTypeBadge :type="type" :crate="doc.roCrate" /></span>
+        <span v-if="type !== 'dataset'" class="pt-1.5"><CrateTypeBadge list :type="type" :crate="doc.roCrate" /></span>
         <FavouriteStar v-if="currentUser" :favourite="Boolean(favourite)" :busy="busy" @toggle="emit('toggle-favourite', doc.ulid)" />
       </div>
     </div>

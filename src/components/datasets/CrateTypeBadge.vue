@@ -1,19 +1,22 @@
 <script setup lang="ts">
-// A dataset's type in plain words; a run adds a check or a cross for its outcome.
+// A dataset's type in plain words; a run adds a check or a cross for its outcome. A list calls every
+// saved run a run record, its formal type stands in the title and on the page of the record.
 import { computed } from 'vue'
 import { CircleCheck, CircleX } from '@lucide/vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { crateRunState, crateTypeLabel, type CrateType } from '@/lib/crateType'
 import { STATE_WORDS } from '@/lib/terms'
 
-const props = defineProps<{ type: CrateType; crate?: unknown }>()
+/** `list`: the word of a list; `table`: the same at the size of a table cell. */
+const props = defineProps<{ type: CrateType; crate?: unknown; list?: boolean; table?: boolean }>()
+const word = computed(() => ((props.list || props.table) && props.type.endsWith('-run') ? 'Run record' : crateTypeLabel(props.type)))
 const state = computed(() => (props.type.endsWith('-run') ? crateRunState(props.crate) : null))
 const stateLabel = computed(() => (state.value === 'failed' ? STATE_WORDS.failed : STATE_WORDS.completed))
 </script>
 
 <template>
   <span class="inline-flex shrink-0 items-center gap-1.5">
-    <span class="text-xs font-medium text-muted-foreground">{{ crateTypeLabel(type) }}</span>
+    <span class="text-muted-foreground" :class="table ? 'text-sm' : 'text-xs font-medium'" :title="crateTypeLabel(type)">{{ word }}</span>
     <Tooltip v-if="state" :label="stateLabel">
       <span
         role="img"

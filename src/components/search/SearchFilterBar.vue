@@ -49,10 +49,10 @@ const open = ref(false)
 // Every control shares one surface recipe, so the row reads as one with the search input beside it.
 const CONTROL =
   'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring'
-// The look of the outlined buttons, on the ground of the page in both themes.
-const CONTROL_IDLE = 'border-border bg-card text-foreground shadow-[var(--control-shadow)]'
-const CONTROL_TOGGLE_IDLE = 'border-border bg-card text-foreground shadow-[var(--control-shadow)] hover:bg-accent'
-const SELECT_CLASS = 'h-9 w-auto max-w-[14rem] border-border bg-card text-xs font-medium shadow-[var(--control-shadow)]'
+// The look of the outlined buttons, raised in both themes.
+const CONTROL_IDLE = 'border-border bg-control text-foreground shadow-[var(--control-shadow)]'
+const CONTROL_TOGGLE_IDLE = 'border-border bg-control text-foreground shadow-[var(--control-shadow)] hover:bg-accent'
+const SELECT_CLASS = 'h-9 w-auto max-w-[14rem] text-xs font-medium'
 
 function optionLabel(facet: Facet, value: string): string {
   return facet.options?.find((option) => option.value === value)?.label ?? value

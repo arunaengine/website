@@ -68,7 +68,7 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
               <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
             </span>
           </td>
-          <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" class="align-middle" /></td>
+          <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge table :type="row.type" :crate="row.doc.roCrate" class="align-middle" /></td>
           <td data-label="Group" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground">{{ groupName(row.doc.realmId) || '-' }}</td>
           <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
           <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>

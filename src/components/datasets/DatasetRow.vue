@@ -31,7 +31,7 @@ const summary = computed(() => firstSentence(props.doc.description))
           :to="{ name: 'dataset', params: { id: doc.ulid } }"
           class="text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
         >{{ doc.title }}</RouterLink>
-        <span v-if="type !== 'dataset'" class="relative z-10 inline-flex"><CrateTypeBadge :type="type" :crate="doc.roCrate" /></span>
+        <span v-if="type !== 'dataset'" class="relative z-10 inline-flex"><CrateTypeBadge list :type="type" :crate="doc.roCrate" /></span>
       </p>
       <p v-if="summary" class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>
     </div>
