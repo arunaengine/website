@@ -216,7 +216,7 @@ async function toggleFav() {
   <span class="text-xs text-muted-foreground empty:hidden" role="status">{{ exporting ? 'Exporting…' : exported ? 'Exported' : '' }}<span v-if="exported" class="sr-only"> as {{ exported }}</span></span>
   <Button v-if="current && canWrite && !run" variant="outline" size="sm" @click="router.push({ name: 'dataset-edit', params: { id: detailId } })"><Pencil class="h-4 w-4" /> Edit</Button>
   <Button v-else-if="results" size="sm" as-child>
-    <RouterLink :to="results"><FileOutput class="h-4 w-4" /> Results</RouterLink>
+    <RouterLink :to="results"><FileOutput class="h-4 w-4" /> View results</RouterLink>
   </Button>
   <!-- The other transfers, the raw crate and Delete, each named by what it moves. -->
   <DropdownMenu v-if="docState === 'found'">

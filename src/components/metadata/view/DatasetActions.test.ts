@@ -74,7 +74,7 @@ describe('run record actions', () => {
     const text = content(root)
 
     expect(element(root, (node) => node.props['aria-label'] === 'More actions')).toBeTruthy()
-    expect(element(root, (node) => node.tag === 'a' && content(node).includes('Results')).props.to).toEqual(results)
+    expect(element(root, (node) => node.tag === 'a' && content(node).includes('View results')).props.to).toEqual(results)
     expect(() => button(root, 'Export')).toThrow()
     for (const label of ['Dataset with provenance', 'Cite', 'Copy dataset ID', 'Copy link', 'Edit']) expect(text).toContain(label)
   })
