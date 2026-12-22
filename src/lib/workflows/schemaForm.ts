@@ -376,3 +376,19 @@ export function diagnosticsByField(diagnostics: readonly ValueDiagnostic[], form
   }
   return found
 }
+
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
+
+/** What a data input takes in plain words, such as "Two FASTQ files". A number shows only when the schema states it. */
+export function takesText(field: FormField, formatName: (format: string) => string): string {
+  const kind = field.kind === 'array' && field.items ? fieldKind(field.items) : field.kind
+  const [one, many] = kind === 'directory' ? ['folder', 'folders'] : kind === 'path' ? ['file or folder', 'files or folders'] : kind === 'sample-sheet' ? ['sample sheet', 'sample sheets'] : ['file', 'files']
+  const formats = field.fileFormats.map(formatName).join(' or ')
+  const named = (noun: string) => [formats, noun].filter(Boolean).join(' ')
+  const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+  if (field.kind !== 'array') return upper(named(one))
+  const { minItems: least, maxItems: most } = field.schema as { minItems?: unknown; maxItems?: unknown }
+  if (typeof least !== 'number' || least < 1) return upper(named(many))
+  const count = NUMBERS[least] ?? String(least)
+  return least === most ? `${count} ${named(least === 1 ? one : many)}` : `${count} or more ${named(many)}`
+}

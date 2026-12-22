@@ -1,6 +1,7 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import * as PagedList from '@/composables/usePagedList'
 import * as Picker from '@/composables/usePicker'
 import * as Workspaces from '@/lib/workspaces'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
@@ -19,6 +20,10 @@ const searchBuckets = vi.fn()
 const tableBuckets = { ensureBucket: vi.fn(), kindOf: (bucket: string) => (bucket.startsWith('tables-') ? 'table' : 'ordinary') }
 const Chooser = compileClientComponent(new URL('./BucketChooser.vue', import.meta.url), {
   vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/IconTile.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/composables/usePagedList': PagedList,
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Input.vue': moduleDefault(Input),
@@ -42,12 +47,12 @@ describe('the bucket chooser of workflows', () => {
     const chosen: unknown[] = []
     const { root } = await mountApp(defineComponent(() => () => h(Chooser, { groupId: 'g1', onChoose: (value: unknown) => chosen.push(value) })))
     await flush()
-    expect(content(root)).toContain('Page 1')
+    expect(content(root)).toContain('Buckets, part 1')
 
     await typeValue(element(root, (node) => node.tag === 'input'), 'sample-1234')
     await flush()
     expect(searchBuckets).toHaveBeenLastCalledWith('sample-1234', expect.objectContaining({ groupId: 'g1', cursor: undefined }))
-    await click(element(root, (node) => node.tag === 'button' && content(node).includes('sample-1234')))
+    await click(element(root, (node) => node.props['data-bucket-choice'] !== undefined && content(node).includes('sample-1234')))
     expect(chosen).toEqual([{ bucket: 'sample-1234', nodeId: 'n2', groupId: 'g1' }])
   })
 
@@ -57,7 +62,7 @@ describe('the bucket chooser of workflows', () => {
     const { root } = await mountApp(defineComponent(() => () => h(Chooser, { onChoose: (value: { nodeId: string }) => chosen.push(value) })))
     await flush()
 
-    const rows = nodes(root).filter((node) => node.tag === 'button' && content(node).includes('raw'))
+    const rows = nodes(root).filter((node) => node.props['data-bucket-choice'] !== undefined && content(node).includes('raw'))
     expect(rows.map(content)).toEqual([expect.stringContaining('on n2'), expect.stringContaining('on n3')])
     await click(rows[1]!)
     expect(chosen).toEqual([{ bucket: 'raw', nodeId: 'n3', groupId: 'g1' }])
@@ -70,7 +75,7 @@ describe('the bucket chooser of workflows', () => {
     await flush()
 
     expect(searchBuckets).toHaveBeenLastCalledWith('', expect.objectContaining({ groupId: 'g1', client: device }))
-    const rows = nodes(root).filter((node) => node.tag === 'button' && content(node).includes('on '))
+    const rows = nodes(root).filter((node) => node.props['data-bucket-choice'] !== undefined)
     expect(rows.map(content)).toEqual([expect.stringContaining('desk')])
     expect(tableBuckets.ensureBucket).toHaveBeenCalledWith('tables-desk', 'g1', 'device-1')
   })
@@ -81,7 +86,7 @@ describe('the bucket chooser of workflows', () => {
     await flush()
 
     expect(searchBuckets).toHaveBeenLastCalledWith('', expect.objectContaining({ client: undefined }))
-    const rows = nodes(root).filter((node) => node.tag === 'button' && content(node).includes('on '))
+    const rows = nodes(root).filter((node) => node.props['data-bucket-choice'] !== undefined)
     expect(rows.map(content)).toEqual([expect.stringContaining('raw')])
   })
 })

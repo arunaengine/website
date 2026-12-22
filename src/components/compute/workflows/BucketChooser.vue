@@ -6,11 +6,15 @@
 // holds, as this computer's node does for its own; `ordinary` leaves table buckets out.
 import { computed, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
+import { Database } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import { usePagedList } from '@/composables/usePagedList'
 import { useAruna } from '@/composables/useAruna'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -47,28 +51,36 @@ const shown = computed(() => (props.ordinary ? picker.items.value.filter((hit) =
   tableBuckets.ensureBucket(hit.bucket, hit.group_id, hit.node_id)
   return tableBuckets.kindOf(hit.bucket, hit.group_id, hit.node_id) !== 'table'
 }) : picker.items.value))
+const pager = usePagedList(shown)
+const choose = (hit: BucketSearchHit) => emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id })
 const listing = computed(() => picker.state.value === 'idle' || (picker.state.value === 'loading' && !picker.items.value.length))
 </script>
 
 <template>
-  <div class="space-y-2">
-    <Input v-model="text" type="search" class="h-8 text-xs" placeholder="Find a bucket" aria-label="Find a bucket" />
+  <div class="space-y-3">
+    <Input v-model="text" type="search" class="h-9" placeholder="Find a bucket" aria-label="Find a bucket" />
     <p v-if="listing" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Listing buckets" /> Listing buckets…</p>
     <template v-else>
-      <ul class="divide-y divide-border-subtle rounded-md border border-border text-xs" :aria-busy="picker.state.value === 'loading'">
-        <li v-for="hit in shown" :key="`${hit.node_id}/${hit.group_id}/${hit.bucket}`">
-          <button type="button" class="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-left hover:bg-muted/40" @click="emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id })">
-            <span class="min-w-0 grow basis-48 truncate max-sm:basis-full font-mono text-foreground" :title="hit.bucket">{{ hit.bucket }}</span>
-            <span class="shrink-0 text-muted-foreground">{{ groupName(hit.group_id) }}</span>
-            <NodeLabel :node-id="hit.node_id" size="sm" class="shrink-0" />
-          </button>
-        </li>
-        <li v-if="picker.state.value === 'ready' && !shown.length" class="px-3 py-3 text-muted-foreground">
+      <div class="surface overflow-hidden" :aria-busy="picker.state.value === 'loading'">
+        <p v-if="picker.state.value === 'ready' && !shown.length" class="px-5 py-4 text-sm text-muted-foreground">
           {{ picker.hasNext.value ? 'No bucket to choose on this page.' : text ? 'No bucket matches.' : 'No buckets to choose from.' }}
-        </li>
-      </ul>
+        </p>
+        <table v-else class="data-table data-table-stack sm:table-fixed">
+          <thead><tr><th class="w-1/2 pl-5">Bucket</th><th>Group</th><th class="pr-5">Node</th></tr></thead>
+          <tbody>
+            <tr v-for="hit in pager.shown.value" :key="`${hit.node_id}/${hit.group_id}/${hit.bucket}`" class="cursor-pointer" data-bucket-choice @click="choose(hit)">
+              <td class="pl-5">
+                <button type="button" class="flex items-center gap-3 text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconTile :icon="Database" size="xs" />{{ hit.bucket }}</button>
+              </td>
+              <td class="text-[13px] max-sm:!pl-5" data-label="Group">{{ groupName(hit.group_id) }}</td>
+              <td class="pr-5 text-[13px]" data-label="Node"><NodeLabel :node-id="hit.node_id" class="*:text-[13px]" /></td>
+            </tr>
+          </tbody>
+        </table>
+        <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" :partial="picker.hasPrevious.value || picker.hasNext.value" class="border-t border-border-subtle" />
+      </div>
       <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 text-xs text-muted-foreground">
-        <span>Page {{ picker.page.value }}</span>
+        <span>Buckets, part {{ picker.page.value }}</span>
         <Button variant="outline" size="sm" :disabled="!picker.hasPrevious.value" @click="picker.previousPage()">Previous</Button>
         <Button variant="outline" size="sm" :disabled="!picker.hasNext.value" @click="picker.nextPage()">Next</Button>
       </div>

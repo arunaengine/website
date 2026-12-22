@@ -4,7 +4,8 @@
 import { computed } from 'vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { usePagedList } from '@/composables/usePagedList'
-import { buildForm, isOutputPathField, type FieldKind, type FormField, type Schema } from '@/lib/workflows/schemaForm'
+import { formatLabel } from '@/lib/workflows/portCompat'
+import { buildForm, fieldKind, isOutputPathField, takesText, type FieldKind, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 
 const props = defineProps<{ schema: Schema; compact?: boolean }>()
 
@@ -41,7 +42,12 @@ const required = computed(() => {
 const optional = computed(() => form.value?.children.filter((child) => !child.required) ?? [])
 const pager = usePagedList(optional)
 
-const typeOf = (field: FormField) => (isOutputPathField(field) ? 'Output folder' : KIND_LABEL[field.kind])
+const DATA: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path'])
+const typeOf = (field: FormField) => {
+  if (isOutputPathField(field)) return 'Output folder'
+  const kind = field.kind === 'array' && field.items ? fieldKind(field.items) : field.kind
+  return DATA.has(kind) ? takesText(field, formatLabel) : KIND_LABEL[field.kind]
+}
 const shown = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
 </script>
 

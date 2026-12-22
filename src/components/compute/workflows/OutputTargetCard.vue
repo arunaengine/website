@@ -37,34 +37,38 @@ const emit = defineEmits<{
 }>()
 
 const choosing = ref(false)
-const written = computed(() => (props.target.bucket ? `Destination ${props.target.bucket}/${folderOf(props.target.prefix)}` : `${folderOf(props.target.prefix) || 'Same folder'}, next to the first input`))
+// The whole place, once a bucket is known; until then the bucket row says it follows the first input.
+const written = computed(() => (props.target.bucket ? `${props.target.bucket}/${folderOf(props.target.prefix)}` : ''))
 const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { ...props.dataset, ...patch })
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[11.5rem_minmax(0,1fr)] sm:items-center">
+  <div class="space-y-5">
+    <div class="grid gap-x-6 gap-y-2 text-sm sm:gap-y-4 sm:grid-cols-[11.5rem_minmax(0,1fr)] sm:items-center">
       <span class="font-medium text-foreground">Bucket</span>
       <div class="flex min-w-0 flex-wrap items-center gap-2">
         <template v-if="target.bucket">
-          <span class="min-w-0 truncate font-mono text-xs text-foreground">{{ target.bucket }}</span>
-          <NodeLabel v-if="target.nodeId" :node-id="target.nodeId" />
+          <span class="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{{ target.bucket }}</span>
+          <NodeLabel v-if="target.nodeId" :node-id="target.nodeId" class="mr-auto text-muted-foreground *:text-[13px]" />
         </template>
-        <span v-else class="text-xs text-muted-foreground">Beside first input</span>
+        <span v-else class="flex-1 text-foreground">Next to the first input</span>
         <Button variant="outline" size="sm" @click="choosing = true">Choose bucket</Button>
       </div>
-      <label for="output-prefix" class="self-start pt-1.5 font-medium text-foreground">Folder</label>
+      <label for="output-prefix" class="self-start pt-3 sm:pt-2 font-medium text-foreground">Folder</label>
       <div class="min-w-0 space-y-1">
-        <Input id="output-prefix" :model-value="target.prefix" class="h-8 font-mono text-xs" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
-        <p class="break-all text-xs text-muted-foreground" data-written>{{ written }}</p>
+        <Input id="output-prefix" :model-value="target.prefix" class="font-mono" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
+        <p v-if="written" class="break-all text-xs text-muted-foreground" data-written>{{ written }}</p>
       </div>
-      <label class="flex items-start gap-2.5 text-sm">
-        <Switch :checked="crate" aria-label="Keep a record of this run" class="mt-0.5" @update:checked="(on: boolean) => emit('update:crate', on)" />
-        <span class="flex items-center gap-1.5">Save run record <InfoHint label="Records inputs, tools and results as a Provenance Run Crate." name="About the run record" /></span>
+    </div>
+
+    <div class="divide-y divide-border-subtle border-t border-border-subtle text-sm">
+      <label class="flex cursor-pointer items-center justify-between gap-4 py-3.5">
+        <span class="flex items-center gap-1.5 font-medium text-foreground">Save run record <InfoHint label="Records inputs, tools and results as a Provenance Run Crate." name="About the run record" /></span>
+        <Switch :checked="crate" aria-label="Keep a record of this run" @update:checked="(on: boolean) => emit('update:crate', on)" />
       </label>
-      <label class="flex items-center gap-2 text-sm">
+      <label class="flex cursor-pointer items-center justify-between gap-4 pt-3.5">
+        <span class="font-medium text-foreground">Create results dataset</span>
         <Switch :checked="dataset.enabled" aria-label="Describe the results as a dataset" @update:checked="(on: boolean) => setDataset({ enabled: on })" />
-        Create results dataset
       </label>
     </div>
 
@@ -85,7 +89,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
 
     <DetailDialog :open="choosing" fit @update:open="(value: boolean) => (choosing = value)">
       <template #header>
-        <DialogTitle :icon="FolderOutput" class="font-sans tracking-normal text-base font-semibold text-foreground">Results location</DialogTitle>
+        <DialogTitle :icon="FolderOutput">Results location</DialogTitle>
         <DialogDescription class="sr-only">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" :client="localClient" :node-id="localNode" ordinary @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />

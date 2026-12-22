@@ -3,6 +3,7 @@ import * as VueRuntime from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
 import * as PagedList from '@/composables/usePagedList'
+import * as PortCompat from '@/lib/workflows/portCompat'
 import { ApiError } from '@/lib/api/client'
 import * as Github from '@/lib/workflows/github'
 import * as GitSource from '@/lib/workflows/gitSource'
@@ -81,6 +82,7 @@ const Summary = compileClientComponent(new URL('./InputSummary.vue', import.meta
   vue: VueRuntime,
   '@/components/ui/Badge.vue': moduleDefault(Plain('span')),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/lib/workflows/portCompat': PortCompat,
   '@/composables/usePagedList': PagedList,
   '@/lib/workflows/schemaForm': await import('@/lib/workflows/schemaForm'),
 })

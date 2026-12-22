@@ -51,7 +51,7 @@ watch(() => props.pinnedNode, (node) => {
   if (node) mode.value = 'pinned'
 })
 const MODES = [
-  { value: 'auto', label: 'Automatic (recommended)' },
+  { value: 'auto', label: 'Automatic' },
   { value: 'pinned', label: 'Pick a node' },
 ]
 const nodeOptions = computed(() => targets.value.map((node) => ({ value: node.nodeId, label: displayName(node.nodeId) })))
@@ -82,8 +82,7 @@ const pageSteps = computed(() => steps.value.length > 10 ? steps.value.slice((pa
       />
     </div>
 
-    <p v-if="state === 'incomplete'" class="text-[13px] leading-[18px] text-muted-foreground">Node pending required inputs</p>
-    <p v-else-if="state === 'waiting' || state === 'loading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Planning" /> Planning…</p>
+    <p v-if="state === 'waiting' || state === 'loading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Planning" /> Planning…</p>
     <Notice v-else-if="state === 'error'" tone="error" title="The plan could not be made">{{ error }}</Notice>
 
     <template v-if="summary && plan && (state === 'ready' || state === 'waiting' || state === 'loading')">

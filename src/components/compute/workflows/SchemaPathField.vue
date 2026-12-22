@@ -8,6 +8,7 @@ import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import InputLocalityHint from '@/components/compute/InputLocalityHint.vue'
@@ -18,8 +19,8 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { isFastq } from '@/lib/workflows/sampleSheet'
-import { fieldKind, type FormField } from '@/lib/workflows/schemaForm'
-import { FolderOpen, X } from '@lucide/vue'
+import { fieldKind, takesText, type FormField } from '@/lib/workflows/schemaForm'
+import { Files, FolderOpen, Table2, X } from '@lucide/vue'
 
 const props = defineProps<{
   field: FormField
@@ -33,6 +34,8 @@ const props = defineProps<{
   gone?: string[]
   /** The value is an address to type as well as pick, as a start by hand sends it; no sample sheet is built. */
   typed?: boolean
+  /** What the workflow says about the input, shown while nothing is chosen. */
+  about?: string
 }>()
 const emit = defineEmits<{
   (e: 'bind', pins: PinnedInput[], many: boolean): void
@@ -45,6 +48,9 @@ const { localNodeId } = useRealmNodes()
 const list = computed<PinnedInput[]>(() => (Array.isArray(props.pins) ? props.pins : props.pins ? [props.pins] : []))
 const kind = computed(() => (props.field.kind === 'array' && props.field.items ? fieldKind(props.field.items) : props.field.kind))
 const folders = computed(() => kind.value === 'directory' || kind.value === 'path')
+
+const takes = computed(() => takesText(props.field, formatLabel))
+const empty = computed(() => !list.value.length && !(typeof props.value === 'string' && props.value) && !props.typed)
 
 const browsing = ref(false)
 const bucket = ref<{ bucket: string; nodeId: string } | null>(null)
@@ -119,7 +125,16 @@ function remove(index: number) {
           <IconButton :label="`Remove ${pin.key}`" @click="remove(index)"><X class="size-3.5" /></IconButton>
         </li>
       </ul>
-      <div class="flex flex-wrap items-center gap-2">
+      <!-- Nothing chosen yet: what the input takes and the way to it, as one clear place. -->
+      <div v-if="empty" class="flex min-h-24 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-muted/40 px-4 py-3.5" :class="invalid ? 'border-destructive/60' : 'border-muted-foreground/40'" data-empty-input>
+        <IconTile :icon="field.kind === 'sample-sheet' ? Table2 : folders ? FolderOpen : Files" tone="royal" />
+        <span class="min-w-0 flex-1 basis-40">
+          <span class="block text-sm font-medium text-foreground">{{ takes }}</span>
+          <span v-if="about" class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ about }}</span>
+        </span>
+        <Button :id="`field-${field.pointer}`" size="sm" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
+      </div>
+      <div v-else class="flex flex-wrap items-center gap-2">
         <Button :id="`field-${field.pointer}`" :variant="list.length || value ? 'outline' : 'default'" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
         <Input
           v-if="typed && !list.length"
@@ -131,26 +146,25 @@ function remove(index: number) {
           @update:model-value="(text: string | number) => emit('text', String(text))"
         />
         <span v-else-if="!list.length && typeof value === 'string' && value" class="min-w-0 truncate font-mono text-xs text-foreground" :title="value" data-typed>{{ value }}</span>
-        <span v-else-if="!list.length" class="text-xs text-muted-foreground">{{ folders ? 'No folder chosen' : 'No file chosen' }}</span>
       </div>
     </template>
-    <div v-if="field.fileFormats.length || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-      <span v-if="field.fileFormats.length" class="text-xs text-muted-foreground">Takes {{ field.fileFormats.map((format) => formatLabel(format)).join(', ') }}</span>
+    <div v-if="(typed && field.fileFormats.length) || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+      <span v-if="typed && field.fileFormats.length">{{ takes }}</span>
       <span v-if="field.secondaryFiles.length">With <span class="font-mono">{{ field.secondaryFiles.join(', ') }}</span> next to it</span>
       <span v-if="field.kind === 'sample-sheet' && !typed" data-sheet-hint>Pick a sample sheet, or pick FASTQ files to build one.</span>
     </div>
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
       <template #header>
-        <DialogTitle :icon="FolderOpen" class="font-sans tracking-normal text-base font-semibold text-foreground">Files for {{ field.title }}</DialogTitle>
-        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Uses selected versions on their nodes</DialogDescription>
+        <DialogTitle :icon="FolderOpen">Choose {{ field.title.toLowerCase() }}</DialogTitle>
+        <DialogDescription>{{ takes }}</DialogDescription>
       </template>
       <div class="space-y-3">
         <template v-if="bucket">
           <div class="flex items-center gap-2 text-xs">
             <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ bucket.bucket }}</span>
             <NodeLabel :node-id="bucket.nodeId" size="sm" />
-            <Button variant="ghost" size="sm" @click="bucket = null">Choose another bucket</Button>
+            <Button variant="outline" size="sm" @click="bucket = null">Choose another bucket</Button>
           </div>
           <RemoteObjectPicker :bucket="bucket.bucket" :node-id="bucket.nodeId" :reads="many || field.kind === 'sample-sheet'" @add="add" />
           <p v-if="pickNote" class="text-xs text-destructive">{{ pickNote }}</p>

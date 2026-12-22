@@ -2,7 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { compileClientComponent, content, moduleDefault, mountApp, nodes } from '@/test/clientRender'
-import { buildForm } from '@/lib/workflows/schemaForm'
+import { buildForm, takesText } from '@/lib/workflows/schemaForm'
 
 const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
@@ -15,6 +15,7 @@ const SchemaPathField = compileClientComponent(new URL('./SchemaPathField.vue', 
   '@/components/ui/DialogDescription.vue': moduleDefault(Empty),
   '@/components/ui/DialogTitle.vue': moduleDefault(Empty),
   '@/components/ui/IconButton.vue': moduleDefault(Plain('button')),
+  '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/Input.vue': moduleDefault(Plain('input')),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
   '@/components/compute/InputLocalityHint.vue': moduleDefault(Empty),
@@ -36,6 +37,16 @@ describe('the focus target of a data input', () => {
     const browse = nodes(root).find((node) => node.tag === 'button' && content(node).trim() === 'Browse data')
     expect(browse?.props.id).toBe('field-/reads')
     expect(nodes(root).filter((node) => node.props.id === 'field-/reads')).toHaveLength(1)
+  })
+
+  it('says what the input takes, with a number only where the schema states one', () => {
+    const one = (schema: Record<string, unknown>) => takesText(buildForm({ type: 'object', properties: { reads: schema } }).children[0]!, () => 'FASTQ')
+    const item = { type: 'string', format: 'file-path', fileFormat: 'edam:format_1930' }
+    expect(one({ type: 'array', items: item, minItems: 2, maxItems: 2 })).toBe('Two FASTQ files')
+    expect(one({ type: 'array', items: item, minItems: 1 })).toBe('One or more FASTQ files')
+    expect(one({ type: 'array', items: item })).toBe('FASTQ files')
+    expect(one(item)).toBe('FASTQ file')
+    expect(one({ type: 'string', format: 'directory-path' })).toBe('Folder')
   })
 
   it('gives the typed pattern the id when the input is a file glob', async () => {

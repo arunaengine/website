@@ -8,8 +8,10 @@ import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -40,7 +42,7 @@ import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { FileInput, FolderOutput, GitBranch, Info, Key, MapPin, Play, Plus, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { Calendar, CircleDashed, Code, FileInput, FolderOutput, GitBranch, History, Key, ListChecks, MapPin, Play, Plus, Server, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -229,21 +231,12 @@ async function run() {
             </SectionHeading>
             <div class="surface p-5">
             <Notice v-if="launch.unknownVersion.value" tone="warning" class="mb-3">Version {{ launch.unknownVersion.value }} of this workflow is not known. The newest version shows instead.</Notice>
-            <p v-if="launch.workflow.value?.description" class="text-sm text-foreground">{{ launch.workflow.value.description }}</p>
-            <Notice v-if="route.query.automation" tone="info" class="mt-3" data-on-its-own>{{ name }} runs on its own here, without the triggers, conditions and other steps of the workflow it belongs to.</Notice>
-            <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-              <div>
-                <dt class="text-xs text-muted-foreground">Language</dt>
-                <dd>{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</dd>
-              </div>
-              <div v-if="chosenVersion?.created_at">
-                <dt class="text-xs text-muted-foreground">Saved</dt>
-                <dd>{{ formatDateTime(chosenVersion.created_at) }}</dd>
-              </div>
-              <div v-if="chosenVersion?.message">
-                <dt class="text-xs text-muted-foreground">Change</dt>
-                <dd class="break-words">{{ chosenVersion.message }}</dd>
-              </div>
+            <p v-if="launch.workflow.value?.description" class="mb-5 max-w-[90ch] text-[15px] leading-6 text-foreground">{{ launch.workflow.value.description }}</p>
+            <Notice v-if="route.query.automation" tone="info" class="mb-5" data-on-its-own>{{ name }} runs on its own here, without the triggers, conditions and other steps of the workflow it belongs to.</Notice>
+            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-5 sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-x-10">
+              <FactTile :icon="Code" label="Language">{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</FactTile>
+              <FactTile v-if="chosenVersion?.created_at" :icon="Calendar" label="Saved">{{ formatDateTime(chosenVersion.created_at) }}</FactTile>
+              <FactTile v-if="chosenVersion?.message" :icon="History" label="Change" class="max-sm:col-span-2"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
             </dl>
             </div>
           </section>
@@ -368,8 +361,20 @@ async function run() {
         </div>
 
         <aside class="surface space-y-4 p-5 lg:sticky lg:top-[4.5rem]">
-          <SectionHeading title="Where it runs" :icon="MapPin" />
-          <p v-if="groupName" class="text-xs text-muted-foreground" data-group>Group: <span class="text-foreground">{{ groupName }}</span></p>
+          <div>
+            <h2 class="flex items-center gap-2.5 type-card-title">
+              <IconTile :icon="stillNeeded.length && !readOnly ? ListChecks : MapPin" tone="navy" size="xs" />{{ stillNeeded.length && !readOnly ? `${formatCount(stillNeeded.length)} ${stillNeeded.length === 1 ? 'input' : 'inputs'} missing` : 'Where it runs' }}
+            </h2>
+            <ul v-if="stillNeeded.length && !readOnly" class="mt-3 space-y-2" data-still-needed>
+              <li v-for="entry in needed.filter((item) => !item.ready)" :key="entry.pointer">
+                <button type="button" class="flex items-start gap-2 text-left text-sm text-foreground hover:underline" @click="showField(entry.pointer)"><CircleDashed class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{{ entry.title }}</button>
+              </li>
+            </ul>
+          </div>
+          <dl class="grid gap-4 border-t border-border-subtle pt-4">
+            <FactTile v-if="groupName" :icon="Users" label="Group" data-group>{{ groupName }}</FactTile>
+            <FactTile v-if="!runTarget.local.value && launch.planState.value === 'incomplete' && !launch.pinnedNode.value" :icon="Server" label="Node"><span class="font-normal text-muted-foreground">Pending</span></FactTile>
+          </dl>
           <OptionToggle
             v-if="runTarget.available.value"
             :model-value="runTarget.target.value"
@@ -396,7 +401,6 @@ async function run() {
           <label v-if="!readOnly && Object.keys(launch.bindings.value).length" class="flex items-center gap-2 text-xs text-foreground">
             <input v-model="launch.rememberInputs.value" type="checkbox" />Save input defaults
           </label>
-          <p v-if="!readOnly && stillNeeded.length" class="text-xs text-muted-foreground" data-still-needed>Still needed: {{ list(stillNeeded) }}</p>
           <Button v-if="!readOnly" class="w-full" :disabled="blocked" @click="run">
             <Spinner v-if="launch.submitting.value" label="Starting" class="text-current" />
             <Play v-else class="size-4" />

@@ -189,6 +189,7 @@ function addItem(field: FormField) {
             :many="row.many"
             :invalid="faults(row.field).length > 0"
             :gone="gone"
+            :about="isItem(row) ? undefined : row.field.description"
             @bind="(pins: PinnedInput[], many: boolean) => emit('bind', row.field.pointer, pins, many)"
             @text="(text: string) => emit('set', row.field.pointer, text || undefined)"
             @sheet="(files: PinnedInput[]) => emit('sheet', row.field.pointer, files)"
@@ -237,7 +238,7 @@ function addItem(field: FormField) {
             <IconButton v-if="isItem(row)" :label="`Remove ${row.field.title}`" @click="emit('set', row.field.pointer, undefined)"><X class="size-3.5" /></IconButton>
           </div>
           <!-- A sample sheet says how to fill it under its input instead. -->
-          <p v-if="row.field.description && !isItem(row) && row.field.kind !== 'sample-sheet'" class="text-xs text-muted-foreground">{{ row.field.description }}</p>
+          <p v-if="row.field.description && !isItem(row) && row.type !== 'path' && row.field.kind !== 'sample-sheet'" class="text-xs text-muted-foreground">{{ row.field.description }}</p>
           <p v-if="isOutputPathField(row.field)" class="text-xs text-muted-foreground" data-output-folder>
             Relative folder inside the run's Results location (leave as "results" unless the pipeline expects a specific subfolder).
           </p>

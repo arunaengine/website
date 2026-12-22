@@ -1100,7 +1100,7 @@ describe('the launch page in the desktop', () => {
     expect(content(bar)).toContain('Outdir: Ready')
     expect(content(bar)).toContain('Genome: Ready')
     const still = nodes(mounted.root).find((node) => node.props['data-still-needed'] !== undefined)!
-    expect(content(still)).toBe('Still needed: Input')
+    expect(content(still).trim()).toBe('Input')
     mounted.app.unmount()
   })
 
@@ -1163,7 +1163,7 @@ describe('the group of a launch', () => {
     await flush()
 
     const line = nodes(mounted.root).find((node) => node.props['data-group'] !== undefined)!
-    expect(content(line).replace(/\s+/g, ' ').trim()).toBe('Group: Lab one')
+    expect(content(line).replace(/\s+/g, ' ').trim()).toBe('GroupLab one')
     mounted.app.unmount()
   })
 })
