@@ -11,6 +11,7 @@ import ImportDatasetDialog from '@/components/metadata/ImportDatasetDialog.vue'
 import DatasetBrowse from '@/components/datasets/DatasetBrowse.vue'
 import DatasetResults from '@/components/datasets/DatasetResults.vue'
 import DatasetSearch from '@/components/datasets/DatasetSearch.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SparqlWorkbench from '@/components/datasets/SparqlWorkbench.vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -18,10 +19,11 @@ import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useAruna } from '@/composables/useAruna'
 import { assistantAvailable } from '@/composables/assistantState'
 import { useDatasetSearch } from '@/composables/useDatasetSearch'
+import { useViewMode } from '@/composables/useViewMode'
 import { useSparqlWorkbench } from '@/composables/useSparqlWorkbench'
 import { useJobs } from '@/composables/useJobs'
 import { truncateMiddle } from '@/lib/utils'
-import { Check, Ellipsis, Import, Plus, SearchCode, Sparkles, UserRoundCog } from '@lucide/vue'
+import { Check, Ellipsis, Import, LayoutGrid, List, Plus, SearchCode, Sparkles, Table2, UserRoundCog } from '@lucide/vue'
 
 const { currentUser } = useAruna()
 const { jobsEnabled } = useJobs()
@@ -42,7 +44,17 @@ const {
   searchActive,
   searchBusy,
   browseBusy,
+  browseSummary,
+  favouritesOnly,
+  pageCount,
+  hits,
 } = state
+const view = useViewMode('datasets', 'list')
+const VIEWS = [
+  { value: 'cards', label: 'Cards', icon: LayoutGrid },
+  { value: 'table', label: 'Table', icon: Table2, class: 'max-sm:hidden' },
+  { value: 'list', label: 'List', icon: List },
+]
 const sparqlState = useSparqlWorkbench(documentScope)
 
 // Run records are a type filter in the one list; an old link to their tab opens that filter.
@@ -118,13 +130,21 @@ function askAi() {
           v-model:filters="filterModel"
           :group-options="groupOptions"
           :busy="searchBusy"
-        />
+        >
+          <template v-if="!searchActive && hits.length" #tools>
+            <p
+              class="whitespace-nowrap text-[13px] tabular-nums text-muted-foreground"
+              :title="pageCount !== null && !favouritesOnly ? 'The node estimates counts per group. Page totals are approximate.' : undefined"
+            >{{ browseSummary }}</p>
+            <OptionToggle :model-value="view" :options="VIEWS" icon-only aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
+          </template>
+        </DatasetSearch>
 
         <p v-if="favError" class="text-xs text-destructive">{{ favError }}</p>
 
         <DatasetResults v-if="searchActive" :state="state" />
 
-        <DatasetBrowse v-else :state="state" />
+        <DatasetBrowse v-else :state="state" :view="view" />
       </template>
     </div>
 

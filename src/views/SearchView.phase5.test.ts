@@ -56,7 +56,7 @@ describe('Datasets page layout', () => {
 
   it('shows run records in the one list and turns their old tab into a type filter', () => {
     expect(view).toContain("type: 'process-run,workflow-run'")
-    expect(view).toContain('<DatasetBrowse v-else :state="state" />')
+    expect(view).toContain('<DatasetBrowse v-else :state="state" :view="view" />')
     expect(read('./MetadataView.vue')).not.toContain("tab: 'records'")
   })
 })

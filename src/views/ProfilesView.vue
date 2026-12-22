@@ -461,7 +461,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <Star class="h-3.5 w-3.5" /> Set default
               </Button>
               <span v-else-if="preferredId === selected.id" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Star class="h-3.5 w-3.5 text-status-warn" fill="currentColor" /> Your default
+                <Star class="h-3.5 w-3.5 text-primary" fill="currentColor" /> Your default
               </span>
             </div>
           </div>

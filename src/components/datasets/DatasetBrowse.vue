@@ -8,18 +8,17 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import OptionToggle from '@/components/ui/OptionToggle.vue'
 import DatasetCard from '@/components/datasets/DatasetCard.vue'
 import DatasetRow from '@/components/datasets/DatasetRow.vue'
 import DatasetTable from '@/components/datasets/DatasetTable.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
-import { useViewMode } from '@/composables/useViewMode'
-import { LayoutGrid, List, Plus, Table, Table2 } from '@lucide/vue'
+import type { ViewMode } from '@/composables/useViewMode'
+import { Plus } from '@lucide/vue'
 
 // One list of every dataset, run records and profiles included; the type filter narrows it.
-const props = defineProps<{ state: DatasetSearchState }>()
+const props = defineProps<{ state: DatasetSearchState; view: ViewMode }>()
 const {
   browsePage,
   browseSource,
@@ -43,12 +42,6 @@ const router = useRouter()
 const { realm, currentUser, error, bootstrapped, refresh } = useAruna()
 const { writable } = useWorkflowGroups()
 
-const view = useViewMode('datasets', 'list')
-const VIEWS = [
-  { value: 'cards', label: 'Cards', icon: LayoutGrid },
-  { value: 'table', label: 'Table', icon: Table2, class: 'max-sm:hidden' },
-  { value: 'list', label: 'List', icon: List },
-]
 </script>
 
 <template>
@@ -86,19 +79,10 @@ const VIEWS = [
          busy so it never reads as the page that was just requested. -->
     <div
       v-if="hits.length"
-      class="space-y-3 transition-opacity"
+      class="transition-opacity"
       :class="browseStale ? 'opacity-40' : ''"
       :aria-busy="browseBusy"
     >
-      <div class="flex items-center justify-between gap-2">
-        <p
-          class="text-xs tabular-nums text-muted-foreground"
-          :title="pageCount !== null && !favouritesOnly ? 'The node estimates counts per group. Page totals are approximate.' : undefined"
-        >
-          {{ browseSummary }}
-        </p>
-        <OptionToggle :model-value="view" :options="VIEWS" icon-only aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
-      </div>
       <DatasetTable
         v-if="view === 'table'"
         :docs="hits"
@@ -107,7 +91,10 @@ const VIEWS = [
         :busy="favBusy"
         @toggle-favourite="toggleFav"
       />
-      <ul v-else-if="view === 'list'" class="surface divide-y divide-border-subtle overflow-hidden">
+      <ul v-else-if="view === 'list'" class="surface grid divide-y divide-border-subtle overflow-hidden lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,10rem)_minmax(0,8rem)_minmax(0,9rem)_auto_auto]">
+        <li class="type-label col-span-full hidden h-9 grid-cols-subgrid items-center gap-x-4 px-5 lg:grid" aria-hidden="true">
+          <span class="col-span-2">Name</span><span>Group</span><span>License</span><span>By</span><span>Updated</span>
+        </li>
         <DatasetRow
           v-for="doc in hits"
           :key="doc.ulid"

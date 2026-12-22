@@ -26,7 +26,7 @@ defineExpose({ focus: () => searchBox.value?.focus() })
 </script>
 
 <template>
-  <!-- One row on a wide screen; the filters go below the box when it gets tight. -->
+  <!-- One row on a wide screen, with the count and the view of the list at its end; it wraps when it gets tight. -->
   <div class="flex flex-wrap items-start gap-2">
     <div class="relative min-w-0 flex-1 basis-64">
       <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -34,5 +34,6 @@ defineExpose({ focus: () => searchBox.value?.focus() })
       <Spinner v-if="busy" label="Searching…" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary" />
     </div>
     <DatasetFilters v-model="filterModel" :group-options="groupOptions" />
+    <div v-if="$slots.tools" class="flex min-h-9 items-center gap-3 max-sm:w-full max-sm:justify-between"><slot name="tools" /></div>
   </div>
 </template>

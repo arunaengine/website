@@ -17,6 +17,6 @@ const emit = defineEmits<{ (e: 'toggle'): void }>()
     :aria-pressed="favourite"
     @click.prevent.stop="emit('toggle')"
   >
-    <Star class="size-3.5" :class="favourite ? 'text-status-warn' : ''" :fill="favourite ? 'currentColor' : 'none'" />
+    <Star class="size-3.5" :class="favourite ? 'text-primary' : ''" :fill="favourite ? 'currentColor' : 'none'" />
   </IconButton>
 </template>
