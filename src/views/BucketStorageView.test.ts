@@ -544,10 +544,8 @@ describe('bucket storage page', () => {
     expect(tabs(await render())).not.toContain('nodes')
   })
 
-  it('names the node of a bucket below its size, and in the header where the size is not known', async () => {
-    const counted = await render()
-    expect(content(counted)).toContain('On Node B')
-    expect(content(counted)).not.toContain('Stored on Node B')
+  it('names the node of a bucket once, in the header, also where its size is not known', async () => {
+    expect(content(await render()).split('Node B')).toHaveLength(2)
     bucketUsage.mockImplementationOnce(() => Promise.reject(new Error('no answer')))
     expect(content(await render())).toContain('Bucket settingsStored on Node B')
   })

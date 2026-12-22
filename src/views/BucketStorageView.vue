@@ -250,7 +250,7 @@ watch([knownBucket, nodeId, sessionEpoch], async ([name, node]) => {
   usageFailed.value = !counted
 }, { immediate: true })
 const plural = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`
-// Where the bucket is stored, below its size; a bucket without that tile says it in the header.
+// Where the bucket is stored, in the header of every tab.
 const place = computed(() => {
   const where = memberNodes.value.length ? memberNodes.value : [nodeId.value]
   const names = where.map((id) => realmNodes.displayName(id ?? realmNodes.localNodeId.value))
@@ -275,7 +275,7 @@ const browserLink = computed(() => ({
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="DOCS[tab] ?? DOCS.overview"
     >
-      <template v-if="!resolving && !choices && place && (tableBucket || usageFailed)" #description>Stored {{ place.replace('On', 'on') }}</template>
+      <template v-if="!resolving && !choices && place" #description>Stored {{ place.replace('On', 'on') }}</template>
       <template #actions>
         <RefreshButton v-if="encryptionTab" :busy="encryptionTab.refreshing" label="Read the encryption state again" @click="encryptionTab.reload()" />
         <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open files</RouterLink></Button>
@@ -324,7 +324,6 @@ const browserLink = computed(() => ({
         <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&_.type-number]:text-2xl [&_.type-number]:leading-9 [&_.type-number]:max-sm:whitespace-nowrap [&_.type-number]:max-sm:pt-1.5 [&_.type-number]:max-sm:text-lg [&_.type-number]:max-sm:leading-7">
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
             <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</template>
-            <span>{{ place }}</span>
             <span v-if="usage.referenced_bytes">{{ formatBinary(usage.referenced_bytes) }} referenced</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
