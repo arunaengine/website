@@ -5,7 +5,9 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import AssistantChatTabs from '@/components/assistant/AssistantChatTabs.vue'
+import AssistantStarts from '@/components/assistant/AssistantStarts.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import ChatComposer from '@/components/assistant/ChatComposer.vue'
 import MessageList from '@/components/assistant/MessageList.vue'
@@ -48,18 +50,20 @@ function openFullView() {
   <div
     v-if="open"
     data-assistant-layer
-    class="pointer-events-auto fixed inset-x-2 bottom-20 z-[var(--z-assistant)] flex h-[min(32rem,calc(100dvh-9.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:h-[min(32rem,calc(100dvh-6rem))] md:w-96"
+    class="pointer-events-auto fixed inset-x-2 bottom-20 z-[var(--z-assistant)] flex max-h-[min(32rem,calc(100dvh-9.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:max-h-[min(32rem,calc(100dvh-6rem))] md:w-96"
+    :class="messages.length ? 'h-full' : ''"
     role="dialog"
     aria-label="Aruna assistant"
   >
-    <!-- The chats and the panel's own buttons share one row; the empty chat below says whose they are. -->
+    <!-- The chats and the panel's own buttons share one row; the empty chat below says whose they are.
+         An empty chat is as high as what it holds, a conversation takes the whole height. -->
     <AssistantChatTabs raised>
+      <template #menu>
+        <DropdownMenuItem class="cursor-pointer" @select="openFullView"><Maximize2 class="size-3.5" /> Open the full view</DropdownMenuItem>
+      </template>
       <template #end>
-        <Button variant="ghost" size="icon-sm" class="shrink-0" aria-label="Open the full view" title="Open the full view" @click="openFullView">
-          <Maximize2 class="size-3.5" />
-        </Button>
         <Button variant="ghost" size="icon-sm" class="shrink-0" aria-label="Close the assistant" title="Close" @click="closePanel">
-          <X class="size-3.5" />
+          <X class="size-4" />
         </Button>
       </template>
     </AssistantChatTabs>
@@ -73,7 +77,7 @@ function openFullView() {
       @retry="retry"
     >
       <template #start>
-        <button v-for="start in STARTS" :key="start.text" type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="draft = start.text"><component :is="start.icon" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />{{ start.text }}</button>
+        <AssistantStarts :starts="STARTS" @pick="(index) => (draft = STARTS[index]!.text)" />
       </template>
     </MessageList>
 

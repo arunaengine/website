@@ -16,7 +16,11 @@ import type { AssistantChatRecord } from '@/lib/assistant/chatHistory'
 import { relativeTime } from '@/lib/utils'
 import { Check, Ellipsis, Pencil, Trash2, X } from '@lucide/vue'
 
-const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false })
+const props = withDefaults(defineProps<{
+  readOnly?: boolean
+  /** Set inside the assistant panel, whose layer lies above every other menu. */
+  raised?: boolean
+}>(), { readOnly: false, raised: false })
 
 const { chats, activeChatId, historyReady, unreadChats, selectChat, deleteChat, renameChat } = useAssistantChat()
 // A long history is searched by name and paged, never rendered whole.
@@ -99,15 +103,15 @@ function when(updatedAt: number): string {
                 {{ chat.title }}
               </span>
             </span>
-            <span class="mt-0.5 block truncate text-xs text-muted-foreground">
-              {{ when(chat.updatedAt) }}{{ chat.messages.length ? `, ${chat.messages.length} ${chat.messages.length === 1 ? 'message' : 'messages'}` : '' }}
+            <span v-if="chat.messages.length" class="mt-0.5 flex gap-x-3 text-xs text-muted-foreground">
+              <span>{{ when(chat.updatedAt) }}</span><span>{{ chat.messages.length }} {{ chat.messages.length === 1 ? 'message' : 'messages' }}</span>
             </span>
           </button>
           <DropdownMenu v-if="!props.readOnly">
             <DropdownMenuTrigger as-child>
               <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground" :aria-label="`Actions for ${chat.title}`" :title="`Actions for ${chat.title}`"><Ellipsis class="size-4" /></Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-40">
+            <DropdownMenuContent align="end" class="w-40" :class="props.raised ? 'z-[var(--z-assistant-modal)]' : ''">
               <DropdownMenuItem :aria-label="`Rename ${chat.title}`" @click="beginRename(chat.id, chat.title)"><Pencil class="size-3.5" /> Rename</DropdownMenuItem>
               <DropdownMenuItem class="text-destructive focus:text-destructive" :aria-label="`Delete ${chat.title}`" @click="deleteChat(chat.id)"><Trash2 class="size-3.5" /> Delete</DropdownMenuItem>
             </DropdownMenuContent>

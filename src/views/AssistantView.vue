@@ -14,6 +14,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import AssistantHistory from '@/components/assistant/AssistantHistory.vue'
 import AssistantSettings from '@/components/assistant/AssistantSettings.vue'
+import AssistantStarts from '@/components/assistant/AssistantStarts.vue'
 import ChatComposer from '@/components/assistant/ChatComposer.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import MessageList from '@/components/assistant/MessageList.vue'
@@ -199,7 +200,8 @@ function continueInPanel() {
       </DialogContent>
     </Dialog>
 
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="@container relative flex min-w-0 flex-1 flex-col">
+      <div v-if="available && !messages.length" class="empty-ground pointer-events-none absolute inset-0" aria-hidden="true" />
       <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle bg-background px-3">
         <Button
           v-if="!railOpen"
@@ -279,7 +281,7 @@ function continueInPanel() {
 
       <!-- An empty chat has its message box in the middle, below the name and above a few ways to begin;
            with the first message the same box moves to the lower edge. -->
-      <div v-else-if="historyReady" class="flex min-h-0 flex-1 flex-col" :class="messages.length ? '' : 'overflow-y-auto pb-4'">
+      <div v-else-if="historyReady" class="relative flex min-h-0 flex-1 flex-col" :class="messages.length ? '' : 'overflow-y-auto pb-4'">
         <MessageList
           v-if="messages.length"
           size="full"
@@ -301,13 +303,9 @@ function continueInPanel() {
           </div>
         </div>
 
-        <ul v-if="!messages.length" class="chat-column mb-auto mt-3 grid gap-x-3 sm:grid-cols-2" aria-label="Ways to begin">
-          <li v-for="prompt in prompts" :key="prompt.text">
-            <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="useSuggestion(prompt)">
-              <component :is="prompt.icon" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />{{ prompt.text }}
-            </button>
-          </li>
-        </ul>
+        <div v-if="!messages.length" class="chat-column mb-auto mt-4">
+          <AssistantStarts :starts="prompts" class="sm:grid-cols-2" @pick="(index) => useSuggestion(prompts[index]!)" />
+        </div>
       </div>
     </div>
 

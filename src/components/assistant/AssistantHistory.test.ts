@@ -96,6 +96,13 @@ describe('AssistantHistory', () => {
     expect(element(root, (node) => node.props['aria-current'] === 'page')).toBeDefined()
   })
 
+  it('gives an empty chat no time', async () => {
+    chat.chats.value = [record('c-1', 'New chat', 0)]
+    const { root } = await mountApp(AssistantHistory)
+    expect(content(root)).toContain('New chat')
+    expect(content(root)).not.toMatch(/ago|just now|message/)
+  })
+
   it('selects and deletes the chat a row acts on', async () => {
     const { root } = await mountApp(AssistantHistory)
     await click(element(root, (node) => content(node).includes('Crate profile') && node.tag === 'button'))

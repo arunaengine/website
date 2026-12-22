@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, moduleDefault, mountApp, type HostNode } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, moduleDefault, mountApp, type HostNode } from '@/test/clientRender'
 
 interface Pending {
   request: { id: string }
@@ -37,16 +37,19 @@ const MessageListStub = defineComponent({
   },
 })
 const Empty = defineComponent(() => () => null)
-const TabsStub = defineComponent({ props: { raised: Boolean }, setup: (props, { slots }) => () => h('nav', { 'data-tabs': props.raised ? 'raised' : '' }, slots.end?.()) })
+const TabsStub = defineComponent({ props: { raised: Boolean }, setup: (props, { slots }) => () => h('nav', { 'data-tabs': props.raised ? 'raised' : '' }, [slots.menu?.(), slots.end?.()]) })
+const MenuItemStub = defineComponent({ emits: ['select'], setup: (_, { emit, slots }) => () => h('button', { 'aria-label': 'menu item', onClick: () => emit('select') }, slots.default?.()) })
 
 const AssistantPanel = compileClientComponent(new URL('./AssistantPanel.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/assistant/AssistantChatTabs.vue': moduleDefault(TabsStub),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(Empty),
+  '@/components/assistant/AssistantStarts.vue': moduleDefault(Empty),
   '@/components/assistant/ChatComposer.vue': moduleDefault(Empty),
   '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
@@ -75,7 +78,7 @@ describe('the floating assistant panel', () => {
     const { root, app } = await mountApp(AssistantPanel)
     expect(content(root)).toContain('Hello')
     expect(element(root, (node) => node.props['data-tabs'] !== undefined).props['data-tabs']).toBe('raised')
-    await click(labelled(root, 'Open the full view'))
+    await click(button(root, 'Open the full view'))
     expect(chat.hidePanel).toHaveBeenCalledOnce()
     expect(push).toHaveBeenCalledWith({ name: 'assistant' })
     await click(labelled(root, 'Close the assistant'))

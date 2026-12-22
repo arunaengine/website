@@ -140,9 +140,9 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
         class="mx-auto w-full"
         :class="props.size === 'full' ? 'chat-column space-y-6 py-6' : messages.length ? 'space-y-4 px-3 py-3' : 'flex min-h-full flex-col px-3 py-3'"
       >
-        <!-- The name stands in the middle, the ways to begin right above the message box. -->
-        <div v-if="!messages.length && props.size !== 'full'" class="flex flex-1 flex-col">
-          <div class="my-auto flex flex-col items-center gap-3 py-6 text-center">
+        <!-- The name and the ways to begin stand together. -->
+        <div v-if="!messages.length && props.size !== 'full'" class="my-auto space-y-5 pt-3">
+          <div class="flex flex-col items-center gap-3 text-center">
             <IconTile :icon="Sparkles" size="xl" />
             <p class="type-section-title">Aruna Assistant</p>
           </div>

@@ -64,6 +64,11 @@ const HistoryStub = defineComponent({
   props: { readOnly: { type: Boolean, default: false } },
   setup: (props) => () => h('nav', { 'data-history': String(props.readOnly) }, 'chats'),
 })
+const StartsStub = defineComponent({
+  props: { starts: Array },
+  emits: ['pick'],
+  setup: (props, { emit }) => () => (props.starts as Array<{ text: string }>).map((start, index) => h('button', { onClick: () => emit('pick', index) }, start.text)),
+})
 const SettingsStub = defineComponent((_, { slots }) => () => h('div', { 'data-settings': '' }, slots.default?.()))
 const ComposerStub = defineComponent(() => () => h('div', { 'data-composer': '' }, 'composer'))
 const MessageListStub = defineComponent(() => () => h('ol', { 'data-messages': '' }, 'messages'))
@@ -87,6 +92,7 @@ const AssistantView = compileClientComponent(new URL('./AssistantView.vue', impo
   '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/assistant/AssistantHistory.vue': moduleDefault(HistoryStub),
   '@/components/assistant/AssistantSettings.vue': moduleDefault(SettingsStub),
+  '@/components/assistant/AssistantStarts.vue': moduleDefault(StartsStub),
   '@/components/ui/DocsLink.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/ChatComposer.vue': moduleDefault(ComposerStub),
   '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),

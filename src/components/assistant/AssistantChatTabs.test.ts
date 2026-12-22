@@ -5,7 +5,7 @@ import { click, compileClientComponent, content, element, flush, moduleDefault, 
 
 const chat = {
   chats: ref([
-    { id: 'c-1', title: 'Bucket layout' },
+    { id: 'c-1', title: 'Bucket layout', messages: [{}] },
     { id: 'c-2', title: 'Crate profile' },
     { id: 'c-3', title: '' },
   ]),
@@ -43,12 +43,18 @@ const HistoryStub = defineComponent({ props: { readOnly: Boolean }, setup: (prop
 const SpinnerStub = defineComponent({ props: { label: String }, setup: (props) => () => h('span', { 'data-spinner': '' }, props.label) })
 const BadgeStub = defineComponent((_, { slots }) => () => h('b', slots.default?.()))
 const Empty = defineComponent(() => () => null)
+const Slot = defineComponent((_, { slots }) => () => slots.default?.())
+const MenuItemStub = defineComponent({ emits: ['select'], setup: (_, { emit, slots }) => () => h('button', { 'data-menu-item': '', onClick: () => emit('select') }, slots.default?.()) })
 
 const AssistantChatTabs = compileClientComponent(new URL('./AssistantChatTabs.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Slot),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slot),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slot),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
   '@/components/ui/Spinner.vue': moduleDefault(SpinnerStub),
@@ -73,14 +79,12 @@ beforeEach(() => {
 })
 
 describe('the chat tabs', () => {
-  it('shows every open chat with a close button that is always there', async () => {
+  it('shows every open chat and keeps closing one in the menu', async () => {
     const { root, app } = await mountApp(AssistantChatTabs)
     expect(tab(root, 'Bucket layout').props['aria-selected']).toBe(true)
     expect(tab(root, 'Crate profile').props['aria-selected']).toBe(false)
     expect(tab(root, 'New chat')).toBeTruthy()
-    for (const title of ['Bucket layout', 'Crate profile', 'New chat']) {
-      expect(labelled(root, `Close ${title}`).props.class).not.toMatch(/hidden|opacity-0/)
-    }
+    expect(content(element(root, (node) => node.props['data-menu-item'] !== undefined))).toContain('Close chat')
     app.unmount()
   })
 
@@ -88,10 +92,22 @@ describe('the chat tabs', () => {
     const { root, app } = await mountApp(AssistantChatTabs)
     await click(tab(root, 'Crate profile'))
     expect(chat.selectChat).toHaveBeenCalledWith('c-2')
-    await click(labelled(root, 'Close Bucket layout'))
-    expect(chat.closeTab).toHaveBeenCalledWith('c-1')
+    await click(element(root, (node) => node.props['data-menu-item'] !== undefined))
+    expect(chat.closeTab).toHaveBeenCalledWith('c-2')
     await click(labelled(root, 'New chat'))
     expect(chat.newChat).toHaveBeenCalledOnce()
+    app.unmount()
+  })
+
+  it('offers no close for the only tab while its chat is empty', async () => {
+    chat.openTabIds.value = ['c-3']
+    chat.activeChatId.value = 'c-3'
+    const { root, app } = await mountApp(AssistantChatTabs)
+    expect(content(root)).not.toContain('Close chat')
+    chat.openTabIds.value = ['c-1']
+    chat.activeChatId.value = 'c-1'
+    await flush()
+    expect(content(root)).toContain('Close chat')
     app.unmount()
   })
 
