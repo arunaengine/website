@@ -393,13 +393,13 @@ describe('ProfileNewView create', () => {
     const getElementById = vi.fn(() => ({ focus }))
     vi.stubGlobal('document', { getElementById })
     const mounted = await mountApp(ProfileNewView)
-    expect(content(mounted.root)).toContain('3 fields missing')
+    expect(content(mounted.root)).toContain('3 missing in Basics')
 
     await click(button(mounted.root, 'Description'))
     await flush()
     expect(route.query.step).toBeUndefined()
     expect(content(mounted.root)).toContain('Basics editable')
-    expect(content(mounted.root)).not.toContain('fields missing')
+    expect(content(mounted.root)).not.toContain('missing in Basics')
     expect(getElementById).toHaveBeenCalledWith('profile-description')
     expect(focus).toHaveBeenCalledOnce()
     mounted.app.unmount()
@@ -419,7 +419,7 @@ describe('ProfileNewView create', () => {
 
     await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), '/shared//rules/')
     expect(content(mounted.root)).toContain('Every file in this folder becomes public')
-    expect(content(mounted.root)).toContain('profiles-group-1/shared/rules/')
+    expect(content(mounted.root)).toContain('shared/rules/')
     mounted.app.unmount()
   })
 

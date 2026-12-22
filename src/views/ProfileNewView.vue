@@ -26,7 +26,7 @@ import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, FileUp, FolderOutput, KeyRound, Plus, Users } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileUp, FolderOutput, KeyRound, Plus, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -461,9 +461,9 @@ async function submit() {
       <section class="surface overflow-clip" aria-label="Profile">
       <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" pickable @pick="(index: number) => goStep(index + 1)" /></div>
       <div v-if="step > 1 && missingFields.length" class="flex items-center gap-3 border-b border-border-subtle px-5 py-4" :data-tutorial="step === 3 ? 'profile-review' : undefined">
-        <IconTile :icon="CircleDashed" size="sm" />
+        <IconTile :icon="ClipboardList" size="sm" />
         <div class="min-w-0">
-          <p class="text-sm font-medium text-foreground">{{ missingFields.length }} {{ missingFields.length === 1 ? 'field' : 'fields' }} missing</p>
+          <p class="text-sm font-medium text-foreground">{{ missingFields.length }} missing in {{ steps[0] }}</p>
           <ul class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-[18px]">
             <li v-for="id in missingFields" :key="id"><button type="button" class="font-medium text-primary hover:underline" @click="goField(id)">{{ FIELD_LABELS[id] }}</button></li>
           </ul>
@@ -556,7 +556,8 @@ async function submit() {
         </div>
         <Notice v-if="builder.isPublic && !publishBlocked" tone="warning" class="mt-4">
           <p class="font-medium">Every file in this {{ wholeBucketPublic ? 'bucket becomes public, including files outside this folder' : 'folder becomes public' }}</p>
-          <p class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(wholeBucketPublic ? selectedDestBucket : `${selectedDestBucket}/${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
+          <!-- The bucket stands in its field; the folder is named as it will be written. -->
+          <p v-if="!wholeBucketPublic" class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
         </Notice>
       </section>
 

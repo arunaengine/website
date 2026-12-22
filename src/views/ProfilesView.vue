@@ -27,7 +27,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Star, Trash2 } from '@lucide/vue'
+import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
@@ -383,12 +383,9 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             >
               <IconTile :icon="ListChecks" size="sm" />
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="min-w-0 break-words text-sm font-medium text-foreground">{{ profile.name }}</span>
-                  <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-primary" fill="currentColor" aria-label="Your default" />
-                </div>
+                <p class="break-words text-sm font-medium text-foreground">{{ profile.name }}</p>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                  <span>{{ profileScope(profile) }}</span><span>{{ propertyCount(profile) }} properties</span>
+                  <span v-if="preferredId === profile.id" class="font-medium text-foreground">Your default</span><span>{{ profileScope(profile) }}</span><span>{{ propertyCount(profile) }} properties</span>
                 </div>
                 <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 text-xs text-muted-foreground">{{ profile.description }}</p>
               </div>
@@ -409,7 +406,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <h2 class="type-section-title">{{ selected.name }}</h2>
                 <p v-if="selected.description" class="mt-1 max-w-3xl text-sm text-foreground">{{ selected.description }}</p>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span v-if="selected.version">Version {{ selected.version }}</span><span>{{ selected.domain === 'RO-Crate Profile' ? 'RO-Crate profile' : selected.domain }}</span><span>{{ profileScope(selected) }}</span>
+                  <span v-if="selected.version">Version {{ selected.version }}</span><span>{{ selected.domain === 'RO-Crate Profile' ? 'RO-Crate' : selected.domain }}</span><span>{{ profileScope(selected) }}</span>
                 </div>
                 <p v-if="!selected.managed && !selected.builtIn" class="mt-1 max-w-3xl text-xs text-muted-foreground">
                   {{ GROUP_PROFILE_HINT }}
@@ -459,11 +456,9 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button v-if="currentUser && preferredId !== selected.id" variant="outline" size="sm" :disabled="saving" @click="setPreferred(selected.id)">
-                <Star class="h-3.5 w-3.5" /> Set default
+                Set default
               </Button>
-              <span v-else-if="preferredId === selected.id" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Star class="h-3.5 w-3.5 text-primary" fill="currentColor" /> Your default
-              </span>
+              <span v-else-if="preferredId === selected.id" class="text-sm text-muted-foreground">Your default</span>
             </div>
           </div>
           <div v-if="rulesKnown || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-4 border-t border-border-subtle pt-4">
@@ -474,9 +469,9 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <span v-if="selected.usedCount !== undefined" class="ml-auto"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
               </p>
               <ShareBar :parts="levels" class="mt-2.5" />
-              <!-- The parts of the bar in its order. -->
-              <dl class="mt-3 grid grid-cols-3 gap-x-4 sm:max-w-md">
-                <div v-for="level in levels" :key="level.label" class="flex flex-col-reverse" :title="level.names || undefined">
+              <!-- Each number starts below its own part of the bar; a part too short for its word gets the word's width. -->
+              <dl class="mt-3 flex gap-[3px] px-0.5">
+                <div v-for="level in levels" :key="level.label" class="flex min-w-max flex-col-reverse pr-3" :style="{ flexGrow: level.value, flexBasis: 0 }" :title="level.names || undefined">
                   <dt class="text-[13px] leading-[18px] text-muted-foreground">{{ level.label }}</dt>
                   <dd class="font-display text-xl font-normal leading-7 tabular-nums text-title">{{ level.value }}</dd>
                 </div>

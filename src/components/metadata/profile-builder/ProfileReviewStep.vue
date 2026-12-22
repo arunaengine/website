@@ -11,7 +11,7 @@ import TabsContent from '@/components/ui/TabsContent.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileControlField from '@/components/metadata/ProfileControlField.vue'
 import LiftNotesPanel from './LiftNotesPanel.vue'
-import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Lightbulb, ListChecks } from '@lucide/vue'
+import { CheckCircle2, AlertTriangle, ChevronDown, Download, FileCode2, Lightbulb, ListChecks } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
 import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_LEVEL_TEXT, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
@@ -240,8 +240,8 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
     <div>
     <details class="group/form">
       <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 text-sm font-medium text-foreground hover:bg-muted/40">
-        <Eye class="size-4 text-muted-foreground" aria-hidden="true" /><span class="flex-1">Form preview</span>
-        <ChevronDown class="size-4 text-muted-foreground transition-transform group-open/form:rotate-180" aria-hidden="true" />
+        <span class="flex-1">Form preview</span>
+        <ChevronDown class="size-4 transition-transform group-open/form:rotate-180" aria-hidden="true" />
       </summary>
       <div class="px-5 pb-5">
       <p v-if="roundTrip.error" class="mt-2 text-xs text-destructive">
@@ -289,7 +289,6 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         @click="generatedFilesOpen = !generatedFilesOpen"
       >
         <span class="flex flex-wrap items-center gap-3 text-sm font-medium text-foreground">
-          <FileCode2 class="size-4 text-muted-foreground" aria-hidden="true" />
           <Tooltip label="Your rules are written out as four files that travel inside the profile; the node validates against shapes.ttl.">
             <span>Generated files</span>
           </Tooltip>
@@ -299,7 +298,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
             <FileCode2 class="h-3 w-3" /> {{ builder.customShapesMeta.fileName }} merged into shapes.ttl<span v-if="builder.customShapesMeta.shapeCount !== undefined" class="ml-2">{{ builder.customShapesMeta.shapeCount }} {{ builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes' }}</span>
           </Badge>
         </span>
-        <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground transition-transform" :class="generatedFilesOpen ? 'rotate-180' : ''" />
+        <ChevronDown class="h-4 w-4 shrink-0 transition-transform" :class="generatedFilesOpen ? 'rotate-180' : ''" />
       </button>
       <div v-if="generatedFilesOpen" class="px-5 pb-5">
         <p class="text-xs text-muted-foreground">
