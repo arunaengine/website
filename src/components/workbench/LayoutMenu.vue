@@ -49,7 +49,7 @@ function confirm() {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="outline" class="max-w-64" data-layout-menu>
+      <Button variant="outline" size="sm" class="max-w-64" data-layout-menu>
         <span class="text-muted-foreground">Layout:</span><span class="truncate">{{ currentName }}</span><ChevronDown class="size-4" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>

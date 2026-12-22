@@ -106,7 +106,7 @@ function onTitle(event: PointerEvent) {
       <h2 class="line-clamp-2 min-w-0 font-display text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" :title="title">{{ title }}</h2>
       <span v-if="context.subtitle.value" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ context.subtitle.value }}</span>
       <span class="grow" />
-      <Button v-for="action in context.header.value" :key="action.label" variant="outline" size="sm" class="shrink-0" @click="action.run">
+      <Button v-for="action in context.header.value" :key="action.label" variant="ghost" size="sm" class="shrink-0" @click="action.run">
         <component :is="action.icon" class="size-4" aria-hidden="true" />{{ action.label }}
       </Button>
       <IconButton :label="focused ? 'Leave full screen' : 'Show on the full screen'" @click="emit('focus', !focused)">

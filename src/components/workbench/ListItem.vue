@@ -3,8 +3,9 @@
 // the actions the portal's own lists offer for it. A row of a table file stands for nothing and only reads.
 import { computed } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, CircleCheck, Database, FileText, GitBranch, NotebookPen, RotateCcw, Workflow } from '@lucide/vue'
+import { AppWindow, Database, FileText, GitBranch, NotebookPen, RotateCcw, Workflow } from '@lucide/vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import WorkflowActions from '@/components/compute/starts/WorkflowActions.vue'
@@ -94,14 +95,14 @@ const again = computed<RouteLocationRaw | null>(() => {
   <li class="flex min-w-0 items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-0" data-list-row :data-thing="thing?.kind ?? 'row'" :data-state="state || undefined">
     <KindTile v-if="tile" :icon="tile.icon" :tone="tile.tone" :label="tile.label" class="hidden shrink-0 sm:inline-flex" />
     <div class="min-w-0 flex-1">
-      <RouterLink v-if="to" :to="to" class="break-words font-medium text-foreground hover:underline" :title="name" data-row-open>{{ shortName }}</RouterLink>
-      <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="max-w-full break-words text-left font-medium text-foreground hover:underline" :title="name" data-row-open @click="open">{{ shortName }}</button>
-      <span v-else class="break-words font-medium text-foreground" :title="name">{{ shortName }}</span>
+      <RouterLink v-if="to" :to="to" class="break-words text-sm font-medium text-foreground hover:underline" :title="name" data-row-open>{{ shortName }}</RouterLink>
+      <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="max-w-full break-words text-left text-sm font-medium text-foreground hover:underline" :title="name" data-row-open @click="open">{{ shortName }}</button>
+      <span v-else class="break-words text-sm font-medium text-foreground" :title="name">{{ shortName }}</span>
       <span v-if="line" class="block break-words text-xs text-muted-foreground">{{ line }}</span>
       <span v-if="steps" class="block text-xs text-muted-foreground" data-steps>{{ steps }}</span>
     </div>
     <span v-if="size" class="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ size }}</span>
-    <StatusPill v-if="state === 'Completed'" :state="state" :icon="CircleCheck" class="shrink-0 border-transparent bg-status-ok/10 text-status-ok" />
+    <StatusMark v-if="state === 'Completed'" :label="state" class="shrink-0" />
     <StatusPill v-else-if="state" :state="state" class="shrink-0" />
     <span v-if="again || (thing?.kind === 'task' && state === 'Completed' && !session)" class="flex shrink-0 items-center gap-1">
       <IconButton v-if="again" label="Run again" @click="router.push(again)"><RotateCcw class="size-4" /></IconButton>

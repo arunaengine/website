@@ -67,9 +67,9 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport defer to="#workbench-tools">
-    <Button v-if="desk.canUndo.value" variant="outline" @click="desk.undo()"><Undo2 class="size-4" aria-hidden="true" />Undo</Button>
+    <Button v-if="desk.canUndo.value" variant="ghost" size="sm" @click="desk.undo()"><Undo2 class="size-4" aria-hidden="true" />Undo</Button>
     <LayoutMenu v-if="desk.ready.value" />
-    <Button v-if="desk.ready.value" @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add to Desk</Button>
+    <Button v-if="desk.ready.value" size="sm" @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add to Desk</Button>
   </Teleport>
 
   <div v-if="!desk.ready.value" class="py-10"><Spinner label="Loading your layouts" show-label /></div>

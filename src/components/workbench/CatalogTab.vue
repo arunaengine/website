@@ -4,7 +4,7 @@
 // Details in a centered modal, and Run or Open. A kind a node did not answer for stays not known.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Star, Trash2, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, Library, NotebookPen, Pin, Star, Trash2, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -82,6 +82,8 @@ const searched = computed(() => {
 })
 const rows = computed(() => searched.value.filter((item) => kindShown.value === 'all' || item.kind === kindShown.value))
 const shown = computed(() => rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+// Only tools carry a level, so the column steps aside on a page without one.
+const levelsShown = computed(() => shown.value.some((item) => item.curation))
 watch([kind, text, from, levels, groupId], () => (page.value = 1))
 watch(() => rows.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = Math.max(1, Math.ceil(count / pageSize.value))
@@ -201,7 +203,7 @@ onBeforeUnmount(stopWake)
     <section v-show="creates > 0" class="mb-8" aria-labelledby="catalog-create">
       <SectionHeading id="catalog-create" title="Create" :icon="CirclePlus">
         <template #actions>
-          <Button v-if="desk.ready.value" variant="outline" size="sm" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-4" aria-hidden="true" />Show on the Desk</Button>
+          <Button v-if="desk.ready.value" variant="ghost" size="sm" class="text-muted-foreground max-sm:hidden" data-create-to-desk @click="showOnDesk">Show on the Desk</Button>
         </template>
       </SectionHeading>
       <CreateCards :start="startNew" @count="(value: number) => (creates = value)" @started="newStarted" />
@@ -238,7 +240,7 @@ onBeforeUnmount(stopWake)
 
       <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="catalog.reload()">
         <template #filters>
-          <Input v-model="text" type="search" placeholder="Find by name, source or purpose" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-xs" />
+          <Input v-model="text" type="search" placeholder="Find by name, source or purpose" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-56" />
           <FilterChips :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
         </template>
         <template #tools>
@@ -262,7 +264,7 @@ onBeforeUnmount(stopWake)
               <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5">Name</th>
               <th class="hidden md:table-cell">From</th>
-              <th v-if="levelOptions.length" class="hidden whitespace-nowrap lg:table-cell">Curation level</th>
+              <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Curation level</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -274,7 +276,7 @@ onBeforeUnmount(stopWake)
                 <p class="mt-1 truncate text-xs text-muted-foreground" :title="item.about">{{ item.about }}</p>
               </td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
-              <td v-if="levelOptions.length" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
+              <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
               <td class="whitespace-nowrap pr-4 text-right">
                 <div class="inline-flex items-center gap-1.5">
                   <template v-if="launchRoute(item)">

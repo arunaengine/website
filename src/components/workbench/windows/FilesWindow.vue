@@ -289,7 +289,9 @@ function startNaming() {
 
 const adding = ref(false)
 const status = files.status
-win.header.value = [{ label: 'Add files', icon: Plus, run: () => (adding.value = true) }]
+// The empty window offers the same button in its middle, so the title bar shows it once there are files.
+const holds = computed(() => files.links.value.length > 0 || files.collections.value.length > 0)
+watch(holds, (some) => (win.header.value = some ? [{ label: 'Add files', icon: Plus, run: () => (adding.value = true) }] : []), { immediate: true })
 win.menu.value = [
   { label: 'Make a collection', icon: FolderPlus, run: startNaming },
   {
@@ -425,8 +427,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       </div>
       <p v-if="inFolder && folder.listing.value?.folders.length" class="px-4 pt-2 text-xs text-muted-foreground">Folders show no size: the node does not add them up.</p>
 
-      <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-files-foot>
-        <template v-if="picked.size">
+      <div v-if="picked.size" class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-files-foot>
           <span class="font-medium" data-files-picked>{{ pickedLine }}</span>
           <button type="button" class="text-primary hover:underline" data-files-clear @click="clear">Clear</button>
           <DropdownMenu v-if="pickedLinks.ids.length && !files.unreadable.value">
@@ -438,10 +439,6 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
             </DropdownMenuContent>
           </DropdownMenu>
           <button v-if="(pickedLinks.ids.length || pickedLinks.collections.length) && !files.unreadable.value" type="button" class="text-destructive hover:underline" data-files-remove @click="removePicked">Remove from My files</button>
-        </template>
-        <span v-else class="text-muted-foreground">Files stay where they are.</span>
-        <span class="grow" />
-        <button v-if="win.groupId.value && !files.unreadable.value" type="button" class="text-primary hover:underline" data-files-browse @click="adding = true">Browse buckets</button>
       </div>
     </template>
   </div>
