@@ -5,7 +5,7 @@ import { compileClientComponent, content, element, flush, moduleDefault, mountAp
 import * as Api from '@/lib/api'
 import * as ShareLinks from '@/lib/shareLinks'
 import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, spaced } from '@/lib/utils'
 
 const BASES: Record<string, string> = { local: 'https://local.test/api/v1', remote: 'https://remote.test/api/v1', down: 'https://down.test/api/v1' }
 let routes: Record<string, () => Response> = {}
@@ -55,6 +55,8 @@ const SharedLinksPanel = compileClientComponent(new URL('./SharedLinksPanel.vue'
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Pass),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Pass),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
+  '@/components/ui/ListSkeleton.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', `pager of ${props.total}`) })),
   '@/components/ui/Notice.vue': moduleDefault(Pass),
   '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: String }, setup: (props) => () => h('p', props.message) })),
@@ -70,7 +72,7 @@ const SharedLinksPanel = compileClientComponent(new URL('./SharedLinksPanel.vue'
   '@/composables/aruna/connectors': { isUnsupportedEndpoint },
   '@/lib/api': Api,
   '@/lib/shareLinks': ShareLinks,
-  '@/lib/utils': { copyToClipboard: async (text: string) => void copied.push(text), formatDateTime },
+  '@/lib/utils': { copyToClipboard: async (text: string) => void copied.push(text), formatDateTime, spaced },
 })
 
 beforeEach(() => {

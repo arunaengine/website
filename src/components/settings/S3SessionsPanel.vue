@@ -7,7 +7,9 @@ import { useRoute } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import CreateCredentialDialog from '@/components/data/CreateCredentialDialog.vue'
@@ -199,50 +201,46 @@ async function revoke(row: KeyRow) {
           <Button variant="outline" size="sm" @click="remote.load()"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
         </div>
       </Notice>
-      <div class="relative min-w-0 overflow-x-auto">
-        <table class="data-table data-table-stack min-w-max">
+      <ListSkeleton v-if="!rows.length && (loading || !remote.loaded.value)" bare :rows="2" label="Loading keys" />
+      <EmptyState v-else-if="!rows.length" compact bare :icon="KeyRound" :title="remote.failed.value.length ? 'No keys on the nodes that answered' : 'No keys'" />
+      <div v-else class="relative min-w-0 overflow-x-auto">
+        <table class="data-table data-table-stack sm:min-w-max">
           <thead>
             <tr>
-              <th class="px-5 py-2 text-left font-semibold">Access key</th>
-              <th class="px-5 py-2 text-left font-semibold">Group</th>
-              <th class="px-5 py-2 text-left font-semibold">Node</th>
-              <th class="px-5 py-2 text-left font-semibold">Kind</th>
-              <th class="px-5 py-2 text-left font-semibold">Expires</th>
-              <th class="px-5 py-2"></th>
+              <th class="px-5!">Access key</th>
+              <th class="px-5!">Group</th>
+              <th class="px-5!">Node</th>
+              <th class="px-5!">Kind</th>
+              <th class="px-5!">Expires</th>
+              <th class="px-5!"></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border-subtle">
-              <td data-label="Access key" v-if="row.kind === 'Key' && names[row.id]" class="px-5 py-2.5 text-xs text-foreground" :title="row.id">
+            <tr v-for="row in rows" :key="rowKey(row)">
+              <td data-label="Access key" v-if="row.kind === 'Key' && names[row.id]" class="px-5! text-[13px] text-foreground" :title="row.id">
                 {{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span>
               </td>
-              <td data-label="Access key" v-else class="px-5 py-2.5 font-mono text-xs text-foreground">{{ row.id }}</td>
-              <td data-label="Group" class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.groupId">
+              <td data-label="Access key" v-else class="px-5! font-mono text-[13px] text-foreground">{{ row.id }}</td>
+              <td data-label="Group" class="px-5! text-[13px] text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>
                 <template v-else>{{ row.group }}</template>
               </td>
-              <td data-label="Node" class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td data-label="Kind" class="px-5 py-2.5 text-xs text-muted-foreground">
+              <td data-label="Node" class="px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
+              <td data-label="Kind" class="px-5! text-[13px] text-muted-foreground">
                 {{ row.kind }}
                 <Badge state v-if="row.status !== 'active'" size="sm" :variant="row.status === 'revoked' ? 'destructive' : 'secondary'" class="ml-1.5">{{ row.status }}</Badge>
               </td>
-              <td data-label="Expires" class="px-5 py-2.5 text-xs" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
-                {{ !row.expires ? '-' : expired(row.expires) ? `expired ${relativeTime(row.expires)}` : relativeTime(row.expires) }}
+              <td data-label="Expires" class="px-5! text-[13px]" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
+                {{ !row.expires ? '-' : expired(row.expires) ? `Expired ${relativeTime(row.expires)}` : relativeTime(row.expires) }}
               </td>
-              <td class="px-5 py-2.5 text-right">
+              <td class="px-5! text-right">
                 <Button
                   v-if="row.status === 'active'"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  class="text-destructive hover:text-destructive"
                   :disabled="busyIds.includes(rowKey(row))"
                   @click="askRevoke(row)"
                 ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
-              </td>
-            </tr>
-            <tr v-if="!rows.length">
-              <td colspan="6" class="px-5 py-6 text-center text-xs text-muted-foreground">
-                {{ loading || !remote.loaded.value ? 'Loading keys…' : remote.failed.value.length ? 'No keys listed by the nodes that answered.' : 'No keys' }}
               </td>
             </tr>
           </tbody>

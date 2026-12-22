@@ -8,7 +8,9 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -19,7 +21,7 @@ import { linkFor, shareClient, shareErrorMessage } from '@/composables/useShareL
 import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
 import { listShares, revokeShare, type ShareInfo } from '@/lib/api'
 import { KIND_LABELS, MODE_LABELS, STATUS_LABELS, targetPath } from '@/lib/shareLinks'
-import { copyToClipboard, formatDateTime } from '@/lib/utils'
+import { copyToClipboard, formatDateTime, spaced } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
 
@@ -109,46 +111,49 @@ function openLog(row: Row) {
 <template>
   <section aria-labelledby="shared-links-heading">
     <SectionHeading id="shared-links-heading" title="Shared links" :icon="Link2" :level="3" info="No account required. Share a file, folder, bucket or dataset." />
-    <div class="surface overflow-hidden">
+    <EmptyState v-if="currentUser && !loading && !error && !silentNodes && !rows.length" :icon="Link2" title="No shared links" />
+    <div v-else class="surface overflow-hidden">
       <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view links</p>
       <template v-else>
         <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />
         <Notice v-if="silentNodes && !error" tone="warning" class="mx-5 mt-4">
           {{ silentNodes === 1 ? '1 node did not answer, so its links are' : `${silentNodes} nodes did not answer, so their links are` }} missing here.
         </Notice>
-        <div class="min-w-0 overflow-x-auto">
+        <ListSkeleton v-if="loading && !rows.length" bare :rows="3" label="Loading shared links" />
+        <EmptyState v-else-if="!rows.length" compact bare :icon="Link2" title="No shared links on the nodes that answered" />
+        <div v-else class="min-w-0 overflow-x-auto">
           <table class="data-table data-table-stack sm:min-w-max">
             <thead>
               <tr>
-                <th class="px-5 py-2 text-left font-semibold">Item</th>
-                <th class="px-5 py-2 text-left font-semibold">Access</th>
-                <th class="px-5 py-2 text-left font-semibold">Expires</th>
-                <th class="px-5 py-2 text-left font-semibold">Created</th>
-                <th class="px-5 py-2 text-left font-semibold">Password</th>
-                <th class="px-5 py-2 text-right font-semibold">Downloads</th>
-                <th class="px-5 py-2 text-right font-semibold">Uploads</th>
-                <th class="px-5 py-2 text-left font-semibold">Last used</th>
-                <th class="px-5 py-2 text-left font-semibold">Status</th>
-                <th class="px-5 py-2"><span class="sr-only">Actions</span></th>
+                <th class="px-5!">Item</th>
+                <th class="px-5!">Access</th>
+                <th class="px-5!">Expires</th>
+                <th class="px-5!">Created</th>
+                <th class="px-5!">Password</th>
+                <th class="num px-5!">Downloads</th>
+                <th class="num px-5!">Uploads</th>
+                <th class="px-5!">Last used</th>
+                <th class="px-5!">Status</th>
+                <th class="px-5!"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in shown" :key="`${row.nodeId}/${row.share.id}`" class="border-t border-border-subtle text-xs">
-                <td class="max-w-[22rem] px-5 py-2.5">
+              <tr v-for="row in shown" :key="`${row.nodeId}/${row.share.id}`" class="[&>td]:text-[13px]">
+                <td class="max-w-[22rem] px-5!">
                   <button type="button" class="block max-w-full truncate text-left text-primary hover:underline" :title="`${targetPath(row.share.target)}, open the access log`" @click="openLog(row)">
                     {{ targetPath(row.share.target) }}
                   </button>
-                  <span class="block text-muted-foreground">{{ KIND_LABELS[row.share.target.kind] }}<template v-if="row.share.label">, {{ row.share.label }}</template></span>
+                  <span class="block text-muted-foreground">{{ spaced([KIND_LABELS[row.share.target.kind], row.share.label]) }}</span>
                 </td>
-                <td data-label="Access" class="px-5 py-2.5 text-foreground">{{ MODE_LABELS[row.share.mode] }}</td>
-                <td data-label="Expires" class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ row.share.expires_at ? formatDateTime(row.share.expires_at) : 'No expiry' }}</td>
-                <td data-label="Created" class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ formatDateTime(row.share.created_at) }}</td>
-                <td data-label="Password" class="px-5 py-2.5 text-muted-foreground">{{ row.share.password ? 'Yes' : 'No' }}</td>
-                <td data-label="Downloads" class="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{{ row.share.downloads.toLocaleString('en-US') }}</td>
-                <td data-label="Uploads" class="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{{ row.share.uploads.toLocaleString('en-US') }}</td>
-                <td data-label="Last used" class="whitespace-nowrap px-5 py-2.5 text-muted-foreground">{{ row.share.last_access_at ? formatDateTime(row.share.last_access_at) : 'Never' }}</td>
-                <td data-label="Status" class="px-5 py-2.5 text-muted-foreground">{{ STATUS_LABELS[row.share.status] }}</td>
-                <td class="whitespace-nowrap px-5 py-2.5 text-right">
+                <td data-label="Access" class="px-5! text-foreground">{{ MODE_LABELS[row.share.mode] }}</td>
+                <td data-label="Expires" class="whitespace-nowrap px-5! text-muted-foreground">{{ row.share.expires_at ? formatDateTime(row.share.expires_at) : 'No expiry' }}</td>
+                <td data-label="Created" class="whitespace-nowrap px-5! text-muted-foreground">{{ formatDateTime(row.share.created_at) }}</td>
+                <td data-label="Password" class="px-5! text-muted-foreground">{{ row.share.password ? 'Yes' : 'No' }}</td>
+                <td data-label="Downloads" class="px-5! text-right tabular-nums text-muted-foreground">{{ row.share.downloads.toLocaleString('en-US') }}</td>
+                <td data-label="Uploads" class="px-5! text-right tabular-nums text-muted-foreground">{{ row.share.uploads.toLocaleString('en-US') }}</td>
+                <td data-label="Last used" class="whitespace-nowrap px-5! text-muted-foreground">{{ row.share.last_access_at ? formatDateTime(row.share.last_access_at) : 'Never' }}</td>
+                <td data-label="Status" class="px-5! text-muted-foreground">{{ STATUS_LABELS[row.share.status] }}</td>
+                <td class="whitespace-nowrap px-5! text-right">
                   <Button v-if="row.share.status === 'active'" variant="outline" size="icon-sm" :disabled="busy === row.share.id" aria-label="Copy link" title="Copy link" @click="copy(row)">
                     <Copy class="h-3.5 w-3.5" />
                   </Button>
@@ -163,11 +168,6 @@ function openLog(row: Row) {
                       <DropdownMenuItem v-if="row.share.status === 'active'" class="text-destructive focus:text-destructive" :disabled="busy === row.share.id" @click="revoke(row)">Revoke</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </td>
-              </tr>
-              <tr v-if="!rows.length">
-                <td colspan="10" class="px-5 py-6 text-center text-xs text-muted-foreground">
-                  {{ loading ? 'Loading shared links…' : 'No shared links' }}
                 </td>
               </tr>
             </tbody>

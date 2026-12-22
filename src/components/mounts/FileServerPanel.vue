@@ -15,8 +15,10 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
@@ -32,15 +34,13 @@ import { deleteMount, listHosts, listMounts, readAll, revokeHost, type NfsHost, 
 import { listDeviceCredentials } from '@/lib/deviceApi'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { refusal, serverName, type MountTarget } from '@/lib/mounts/rules'
-import { formatDate, truncateMiddle } from '@/lib/utils'
+import { formatDate, spaced, truncateMiddle } from '@/lib/utils'
 import { keyNames } from '@/lib/keyNames'
 
 const props = defineProps<{ refreshRevision?: number }>()
 const { currentUser, userInfo } = useAruna()
 const listNodes = useListNodes()
 const nodeId = ref('')
-// "This computer" and "This node" stand inside a sentence; the name of a node keeps its spelling.
-const inSentence = computed(() => node.value?.label.replace(/^This /, 'this '))
 const nodeOptions = computed(() => listNodes.value.map((node) => ({ value: node.nodeId, label: node.label })))
 watch(listNodes, (nodes) => {
   if (!nodes.some((node) => node.nodeId === nodeId.value)) nodeId.value = nodes.find((node) => node.local)?.nodeId ?? nodes[0]?.nodeId ?? ''
@@ -172,33 +172,35 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
           </div>
         </Notice>
         <template v-else>
-          <div class="relative min-w-0 overflow-x-auto">
-            <table class="data-table data-table-stack min-w-max">
+          <ListSkeleton v-if="!mounts" bare :rows="1" label="Reading mounts" />
+          <EmptyState v-else-if="!mountRows.length" compact bare :icon="HardDrive" title="No mounts" />
+          <div v-else class="relative min-w-0 overflow-x-auto">
+            <table class="data-table data-table-stack sm:min-w-max">
               <thead>
                 <tr>
-                  <th class="px-5 py-2 text-left font-semibold">Folder</th>
-                  <th class="px-5 py-2 text-left font-semibold">Computer</th>
-                  <th class="px-5 py-2 text-left font-semibold">S3 key</th>
-                  <th class="px-5 py-2 text-left font-semibold">State</th>
-                  <th class="px-5 py-2"><span class="sr-only">Actions</span></th>
+                  <th class="px-5!">Folder</th>
+                  <th class="px-5!">Computer</th>
+                  <th class="px-5!">S3 key</th>
+                  <th class="px-5!">State</th>
+                  <th class="px-5!"><span class="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="mount in mountRows" :key="mount.mount_id" class="border-t border-border-subtle">
-                  <td data-label="Folder" class="px-5 py-2.5">
+                <tr v-for="mount in mountRows" :key="mount.mount_id">
+                  <td data-label="Folder" class="px-5!">
                     <p class="font-mono text-xs text-foreground">{{ targetOf(mount) }}</p>
-                    <p class="text-xs text-muted-foreground">{{ kindOf(mount) }}, {{ mount.read_only ? 'read only' : 'read and write' }}</p>
+                    <p class="text-xs text-muted-foreground">{{ spaced([kindOf(mount), mount.read_only ? 'Read only' : 'Read and write']) }}</p>
                   </td>
-                  <td data-label="Computer" class="px-5 py-2.5 font-mono text-xs text-muted-foreground" :title="mount.host_id">{{ truncateMiddle(mount.host_id, 6, 4) }}</td>
-                  <td v-if="names[mount.access_key]" data-label="S3 key" class="px-5 py-2.5 text-xs text-foreground" :title="mount.access_key">
+                  <td data-label="Computer" class="px-5! font-mono text-[13px] text-muted-foreground" :title="mount.host_id">{{ truncateMiddle(mount.host_id, 6, 4) }}</td>
+                  <td v-if="names[mount.access_key]" data-label="S3 key" class="px-5! text-[13px] text-foreground" :title="mount.access_key">
                     {{ names[mount.access_key] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(mount.access_key, 6, 4) }}</span>
                   </td>
-                  <td v-else data-label="S3 key" class="px-5 py-2.5 font-mono text-xs text-muted-foreground">{{ mount.access_key }}</td>
-                  <td data-label="State" class="px-5 py-2.5 text-xs" :title="stateOf(mount).why">
+                  <td v-else data-label="S3 key" class="px-5! font-mono text-[13px] text-muted-foreground">{{ mount.access_key }}</td>
+                  <td data-label="State" class="px-5! text-[13px]" :title="stateOf(mount).why">
                     <span v-if="stateOf(mount).ready" class="inline-flex items-center gap-1.5"><StatusMark label="Ready" size="sm" />Ready</span>
                     <StatusPill v-else :state="stateOf(mount).label" tone="attention" />
                   </td>
-                  <td class="px-5 py-2.5">
+                  <td class="px-5!">
                     <div class="flex justify-end gap-1">
                       <IconButton v-if="stateOf(mount).ready" label="Show the mount steps" @click="stepsOf = mount"><SquareTerminal class="h-4 w-4" /></IconButton>
                       <DropdownMenu>
@@ -214,9 +216,6 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                       </DropdownMenu>
                     </div>
                   </td>
-                </tr>
-                <tr v-if="!mountRows.length">
-                  <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ mounts ? `No mounts on ${inSentence}` : 'Reading mounts…' }}</td>
                 </tr>
               </tbody>
             </table>
@@ -236,36 +235,38 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
         </template>
       </SectionHeading>
       <div class="surface overflow-hidden">
-        <div class="relative min-w-0 overflow-x-auto">
-          <table class="data-table data-table-stack min-w-max">
+        <ListSkeleton v-if="!hosts" bare :rows="1" label="Reading computers" />
+        <EmptyState v-else-if="!hostRows.length" compact bare :icon="Monitor" title="No enrolled computers" />
+        <div v-else class="relative min-w-0 overflow-x-auto">
+          <table class="data-table data-table-stack sm:min-w-max">
             <thead>
               <tr>
-                <th class="px-5 py-2 text-left font-semibold">Computer</th>
-                <th class="px-5 py-2 text-left font-semibold">Key fingerprint</th>
-                <th class="px-5 py-2 text-left font-semibold">Networks</th>
-                <th class="px-5 py-2 text-right font-semibold">Mounts</th>
-                <th class="px-5 py-2 text-left font-semibold">Enrolled</th>
-                <th class="px-5 py-2 text-left font-semibold">State</th>
-                <th class="px-5 py-2"><span class="sr-only">Actions</span></th>
+                <th class="px-5!">Computer</th>
+                <th class="px-5!">Key fingerprint</th>
+                <th class="px-5!">Networks</th>
+                <th class="num px-5!">Mounts</th>
+                <th class="px-5!">Enrolled</th>
+                <th class="px-5!">State</th>
+                <th class="px-5!"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="host in hostRows" :key="host.host_id" class="border-t border-border-subtle">
-                <td data-label="Computer" class="px-5 py-2.5">
+              <tr v-for="host in hostRows" :key="host.host_id">
+                <td data-label="Computer" class="px-5!">
                   <p class="font-mono text-xs text-foreground" :title="host.host_id">{{ truncateMiddle(host.host_id, 6, 4) }}</p>
                   <p v-if="host.worker_pool" class="text-xs text-muted-foreground">Worker pool</p>
                 </td>
-                <td data-label="Key fingerprint" class="px-5 py-2.5 font-mono text-xs text-muted-foreground" :title="host.fingerprints.join(', ')">
+                <td data-label="Key fingerprint" class="px-5! font-mono text-[13px] text-muted-foreground" :title="host.fingerprints.join(', ')">
                   {{ truncateMiddle(host.fingerprints[0] ?? '', 8, 6) }}<span v-if="host.fingerprints.length > 1" class="block font-sans">and {{ host.fingerprints.length - 1 }} more</span>
                 </td>
-                <td data-label="Networks" class="px-5 py-2.5 text-xs text-muted-foreground">{{ host.allowed_networks.join(', ') || 'No network' }}</td>
-                <td data-label="Mounts" class="px-5 py-2.5 text-right text-xs max-sm:text-left tabular-nums text-muted-foreground">{{ mountCount(host) }}</td>
-                <td data-label="Enrolled" class="px-5 py-2.5 text-xs text-muted-foreground">{{ formatDate(new Date(host.created_at_ms)) }}</td>
-                <td data-label="State" class="px-5 py-2.5 text-xs">
+                <td data-label="Networks" class="px-5! text-[13px] text-muted-foreground">{{ host.allowed_networks.join(', ') || 'No network' }}</td>
+                <td data-label="Mounts" class="px-5! text-right text-[13px] max-sm:text-left tabular-nums text-muted-foreground">{{ mountCount(host) }}</td>
+                <td data-label="Enrolled" class="px-5! text-[13px] text-muted-foreground">{{ formatDate(new Date(host.created_at_ms)) }}</td>
+                <td data-label="State" class="px-5! text-[13px]">
                   <StatusPill v-if="host.revoked_at_ms" state="Revoked" tone="attention" />
                   <span v-else class="inline-flex items-center gap-1.5"><StatusMark label="Active" size="sm" />Active</span>
                 </td>
-                <td class="px-5 py-2.5">
+                <td class="px-5!">
                   <div v-if="!host.revoked_at_ms" class="flex justify-end">
                     <DropdownMenu>
                       <DropdownMenuTrigger as-child>
@@ -279,9 +280,6 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                     </DropdownMenu>
                   </div>
                 </td>
-              </tr>
-              <tr v-if="!hostRows.length">
-                <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ hosts ? `No computers enrolled on ${inSentence}` : 'Reading computers…' }}</td>
               </tr>
             </tbody>
           </table>

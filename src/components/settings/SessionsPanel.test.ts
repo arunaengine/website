@@ -47,6 +47,8 @@ const SessionsPanel = compileClientComponent(new URL('./SessionsPanel.vue', impo
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: { type: String, default: '' } }, setup: (props) => () => h('p', props.message) })),
   '@/components/ui/Notice.vue': moduleDefault(SpanStub),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: ['title'], setup: (props) => () => h('p', props.title) })),
+  '@/components/ui/ListSkeleton.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent({
     props: ['page', 'pageSize', 'total'],
     emits: ['update:page'],
@@ -93,7 +95,7 @@ describe('SessionsPanel', () => {
     const where = nodes(root).find((node) => node.tag === 'td' && content(node).includes('Portal'))!
 
     expect(content(where)).toContain('this browser')
-    expect(content(where)).toContain('Portal sign-in')
+    expect(content(where)).not.toContain('Portal sign-in')
     expect(where.props.title).toBe('Portal sign-in, s1')
   })
 
@@ -168,7 +170,7 @@ describe('SessionsPanel', () => {
     sessions.value = [session({ revoked: true })]
     const { root } = await mountApp(SessionsPanel)
 
-    expect(content(root)).toContain('revoked')
+    expect(content(root)).toContain('Revoked')
     expect(() => button(root, 'Revoke')).toThrow()
   })
 

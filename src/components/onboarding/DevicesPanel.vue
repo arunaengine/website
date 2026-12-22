@@ -2,7 +2,8 @@
 // My devices (aruna#271). Self-scoped: /access/users/me/devices only ever answers with
 // the caller's own user nodes and the enrollments still in flight, so this
 // needs no admin gate. Name, state and last contact come from the realm's node list.
-import EmptyHint from '@/components/ui/EmptyHint.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -119,7 +120,8 @@ function remove(id: string) {
         </Button>
       </template>
     </SectionHeading>
-    <div class="surface overflow-hidden">
+    <EmptyState v-if="currentUser && !adding && !devicesError && !rows.length && !loadingDevices" :icon="Laptop" title="No devices" />
+    <div v-else class="surface overflow-hidden">
 
     <div v-if="adding" class="border-b border-border-subtle bg-muted/20 px-5 py-4">
       <div class="mb-4 flex items-start justify-between gap-3">
@@ -137,23 +139,23 @@ function remove(id: string) {
       />
     </div>
 
-    <div class="p-5">
-      <p v-if="!currentUser" class="text-xs text-muted-foreground">Sign in to see the devices on your account.</p>
+      <p v-if="!currentUser" class="px-5 py-6 text-[13px] text-muted-foreground">Sign in to see the devices on your account.</p>
       <template v-else>
-        <RefusalNote v-if="devicesError" :message="devicesError" class="mb-3" />
-        <table v-if="rows.length" class="data-table">
+        <RefusalNote v-if="devicesError" :message="devicesError" class="m-5" />
+        <ListSkeleton v-if="loadingDevices && !rows.length" bare :rows="2" label="Reading devices" />
+        <table v-else-if="rows.length" class="data-table data-table-tall data-table-stack [&_:is(th,td)]:px-5!">
           <thead>
             <tr>
-              <th class="py-2 pr-4 text-left font-semibold">Name</th>
-              <th class="py-2 pr-4 text-left font-semibold">Enrollment id</th>
-              <th class="py-2 pr-4 text-left font-semibold">Status</th>
-              <th class="py-2 pr-4 text-left font-semibold">Last seen</th>
-              <th class="py-2"></th>
+              <th>Name</th>
+              <th>Enrollment ID</th>
+              <th>Status</th>
+              <th>Last seen</th>
+              <th><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.id" class="border-t border-border-subtle">
-              <td class="py-2.5 pr-4">
+            <tr v-for="row in rows" :key="row.id">
+              <td>
                 <!-- The owner names an enrolled device; an enrollment in flight has no node to name yet. -->
                 <NodeNameEdit v-if="row.nodeId" :name="row.name ?? row.shortId" :value="row.value" :save="(name) => renameDevice(row.nodeId!, name)">
                   <RouterLink v-if="row.name" :to="deviceLink(row.nodeId)" class="text-foreground hover:underline">{{ row.name }}</RouterLink>
@@ -164,33 +166,32 @@ function remove(id: string) {
                   <span v-else class="font-mono text-xs text-muted-foreground">{{ row.shortId }}</span>
                 </span>
               </td>
-              <td class="py-2.5 pr-4">
+              <td data-label="Enrollment ID">
                 <span class="inline-flex items-center gap-1">
                   <code class="font-mono text-xs text-muted-foreground" :title="row.enrollmentId">{{ truncateMiddle(row.enrollmentId) }}</code>
                   <CopyButton :value="row.enrollmentId" label="Copy enrollment id" />
                 </span>
               </td>
-              <td class="py-2.5 pr-4">
+              <td data-label="Status">
                 <span v-if="row.status === 'online'" class="text-status-ok">Online</span>
                 <span v-else class="text-muted-foreground">{{ row.status.charAt(0).toUpperCase() + row.status.slice(1) }}</span>
               </td>
-              <td class="py-2.5 pr-4 text-muted-foreground">{{ row.lastSeen || '-' }}</td>
-              <td class="py-2.5 text-right">
+              <td data-label="Last seen" class="text-muted-foreground">{{ row.lastSeen || '-' }}</td>
+              <td class="text-right">
                 <div v-if="confirming === row.id" class="flex items-center justify-end gap-2">
                   <span class="text-xs text-muted-foreground">{{ row.status === 'pending' ? 'Its code stops working.' : 'It has to be enrolled again.' }}</span>
                   <Button variant="outline" size="sm" class="text-destructive hover:text-destructive" :disabled="busyIds.has(row.id)" @click="remove(row.id)"><Trash2 class="h-3.5 w-3.5" /> Remove</Button>
                   <Button variant="ghost" size="sm" @click="confirming = ''">Cancel</Button>
                 </div>
-                <Button v-else variant="outline" size="sm" class="text-destructive hover:text-destructive" :disabled="busyIds.has(row.id)" @click="confirming = row.id">
+                <Button v-else variant="outline" size="sm" :disabled="busyIds.has(row.id)" @click="confirming = row.id">
                   <Trash2 class="h-3.5 w-3.5" /> {{ busyIds.has(row.id) ? 'Removing…' : 'Remove' }}
                 </Button>
               </td>
             </tr>
           </tbody>
         </table>
-        <EmptyHint v-else :icon="Laptop" title="No devices" />
+        <EmptyState v-else-if="!devicesError && !adding" compact bare :icon="Laptop" title="No devices" />
       </template>
-    </div>
     </div>
   </section>
 </template>

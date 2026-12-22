@@ -67,6 +67,8 @@ const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', 
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefusalNote.vue': moduleDefault(NoteStub),
   '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
+  '@/components/ui/ListSkeleton.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/settings/nodeLists': {
     useListNodes: () => ref([LOCAL, OTHER]),
@@ -113,6 +115,7 @@ describe('S3SessionsPanel', () => {
   it('keeps the table inside a horizontal overflow boundary', async () => {
     stubFetch([{ payload: { sessions: [session()] } }])
     const { root } = await mountApp(S3SessionsPanel)
+    await vi.waitFor(() => expect(content(root)).toContain('AK1'))
     const all = nodes(root)
     const table = all.find((node) => node.tag === 'table')!
     const parent = all.find((node) => node.children.includes(table))!
@@ -129,6 +132,13 @@ describe('S3SessionsPanel', () => {
     expect(calls[0]).toEqual({ url: 'https://api.test/api/v1/access/s3/sessions', method: 'GET' })
     expect(content(root)).toContain('Genomics')
     expect(content(root)).toContain('in 1\u00a0hour')
+  })
+
+  it('names an empty list without a table', async () => {
+    stubFetch([{ payload: { sessions: [] } }])
+    const { root } = await mountApp(S3SessionsPanel)
+    await vi.waitFor(() => expect(content(root)).toContain('No keys'))
+    expect(nodes(root).some((node) => node.tag === 'table')).toBe(false)
   })
 
   it('revokes a session and drops its row', async () => {

@@ -5,7 +5,9 @@ import { computed, ref, watch } from 'vue'
 import { Ban, LogIn, RotateCw } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Button from '@/components/ui/Button.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import { joinNames, useListNodes, useNodeLists, type ListNode } from '@/components/settings/nodeLists'
@@ -43,6 +45,10 @@ interface Row {
   session: UserSession
   node: ListNode
 }
+
+// The names the portal gives its own sign-ins repeat the kind above them.
+const OWN_LABELS = ['Portal sign-in', 'Portal chat']
+const ownLabel = (session: UserSession) => (session.label && !OWN_LABELS.includes(session.label) ? session.label : '')
 
 const rowKey = (row: Row) => `${row.node.nodeId}/${row.session.session_id}`
 
@@ -143,62 +149,52 @@ function tryAgain() {
           <Button variant="outline" size="sm" @click="tryAgain"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
         </div>
       </Notice>
-      <div class="relative min-w-0 overflow-x-auto">
-        <table class="data-table data-table-stack min-w-max">
+      <ListSkeleton v-if="!rows.length && (loading || !remote.loaded.value)" bare :rows="2" label="Loading sign-ins" />
+      <EmptyState v-else-if="!rows.length" compact bare :icon="LogIn" :title="remote.failed.value.length ? 'No sign-ins on the nodes that answered' : 'No sign-ins'" />
+      <div v-else class="relative min-w-0 overflow-x-auto">
+        <table class="data-table data-table-stack sm:min-w-max">
           <thead>
             <tr>
-              <th class="px-5 py-2 text-left font-semibold">Where</th>
-              <th class="px-5 py-2 text-left font-semibold">Node</th>
-              <th class="px-5 py-2 text-left font-semibold">Signed in</th>
-              <th class="px-5 py-2 text-left font-semibold">Expires</th>
-              <th class="px-5 py-2"><span class="sr-only">Actions</span></th>
+              <th class="px-5!">Where</th>
+              <th class="px-5!">Node</th>
+              <th class="px-5!">Signed in</th>
+              <th class="px-5!">Expires</th>
+              <th class="px-5!"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border-subtle">
-              <td data-label="Where" class="px-5 py-2.5 text-[12px] text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
+            <tr v-for="row in rows" :key="rowKey(row)">
+              <td data-label="Where" class="px-5! text-sm text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
-                <span v-if="row.session.label" class="block text-xs text-muted-foreground">{{ row.session.label }}</span>
+                <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
               </td>
-              <td data-label="Node" class="px-5 py-2.5 text-xs text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td data-label="Signed in" class="px-5 py-2.5 text-xs text-muted-foreground" :title="formatDateTime(row.session.created_at)">
+              <td data-label="Node" class="px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
+              <td data-label="Signed in" class="px-5! text-[13px] text-muted-foreground" :title="formatDateTime(row.session.created_at)">
                 {{ relativeTime(row.session.created_at) }}
               </td>
               <td data-label="Expires"
-                class="px-5 py-2.5 text-xs"
+                class="px-5! text-[13px]"
                 :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'"
                 :title="formatDateTime(row.session.expires_at)"
               >
-                {{ row.session.revoked ? 'revoked' : expired(row.session) ? `expired ${relativeTime(row.session.expires_at)}` : relativeTime(row.session.expires_at) }}
+                {{ row.session.revoked ? 'Revoked' : expired(row.session) ? `Expired ${relativeTime(row.session.expires_at)}` : relativeTime(row.session.expires_at) }}
               </td>
-              <td class="px-5 py-2.5 text-right">
+              <td class="px-5! text-right">
                 <!-- This browser signs out from the account menu, not by revoking its own row. -->
                 <template v-if="!row.session.revoked && !row.session.current">
                   <div v-if="confirming === rowKey(row)" class="flex items-center justify-end gap-2">
                     <span class="text-xs text-muted-foreground">Revoke sign-in</span>
                     <Button
-                      variant="ghost"
+                      variant="destructive"
                       size="sm"
-                      class="text-destructive hover:text-destructive"
                       :disabled="busy(row)"
                       @click="confirmRevoke(row)"
                     ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
                     <Button variant="ghost" size="sm" @click="confirming = ''">Cancel</Button>
                   </div>
-                  <Button
-                    v-else
-                    variant="ghost"
-                    size="sm"
-                    class="text-destructive hover:text-destructive"
-                    @click="confirming = rowKey(row)"
-                  ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
+                  <Button v-else variant="outline" size="sm" @click="confirming = rowKey(row)"><Ban class="h-3.5 w-3.5" /> Revoke</Button>
                 </template>
-              </td>
-            </tr>
-            <tr v-if="!rows.length">
-              <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">
-                {{ loading || !remote.loaded.value ? 'Loading sign-ins…' : remote.failed.value.length ? 'No sign-ins listed by the nodes that answered.' : 'No sign-ins listed.' }}
               </td>
             </tr>
           </tbody>

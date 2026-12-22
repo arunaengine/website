@@ -44,6 +44,8 @@ const Panel = compileClientComponent(new URL('./FileServerPanel.vue', import.met
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Empty),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Plain('div')),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
+  '@/components/ui/ListSkeleton.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('header', slots.actions?.()) })),
