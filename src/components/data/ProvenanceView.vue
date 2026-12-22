@@ -11,7 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { ArrowDown, ChevronRight, ChevronsLeft, ChevronsRight, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import { ArrowDown, ChevronRight, ChevronsLeft, ChevronsRight, CloudOff, Database, Download, EyeOff, File, FileInput, FileJson2, FileOutput, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -200,7 +200,8 @@ async function findUses() {
   }
 }
 
-// A half row lets a card sit between two sources. With a dataset frame drawn, a row leaves 30 px
+// CARD is the most a card takes; a card is as high as its content and stands in the middle of its
+// row, where the lines meet it. A half row lets a card sit between two sources. With a dataset frame drawn, a row leaves 30 px
 // more above each card for the frame's header.
 const GAP = 48
 const CARD = 144
@@ -365,12 +366,12 @@ function shown(card: ChainCard): Shown {
   const base = { identifiers: [], me, muted: false, action, earlier: earlierOf(card) }
   if (me && props.record && props.start.kind === 'dataset') {
     const files = props.record.files
-    return { ...base, icon: Files, role: 'Results', title: `${files} ${files === 1 ? 'file' : 'files'}`, detail: '', place: { path: props.record.path, node: props.record.node }, to: props.record.to ?? undefined }
+    return { ...base, icon: FileOutput, role: 'Results', title: `${files} ${files === 1 ? 'file' : 'files'}`, detail: '', place: { path: props.record.path, node: props.record.node }, to: props.record.to ?? undefined }
   }
   if (items.length > 1) {
     // The frame around the files names their database.
     const fold = { key: card.node.key, open: openFolds.value.has(card.node.key) }
-    return { ...base, icon: Files, role: item.role === 'Input file' ? 'Inputs' : item.role, title: `${items.length} files`, detail: repeat, fold }
+    return { ...base, icon: item.role === 'Input file' ? FileInput : Files, role: item.role === 'Input file' ? 'Inputs' : item.role, title: `${items.length} files`, detail: repeat, fold }
   }
   const document = item.link?.document
   const run = item.kind === 'run' ? item.id.replace(/^run:/, '') : ''
@@ -550,7 +551,7 @@ const LEGEND = [
 // The legend names only what the graph draws; the arrow is always drawn.
 const legend = computed(() => {
   const drawn = new Set(layout.value.cards.map((card) => shown(card).icon))
-  if (drawn.has(Files)) drawn.add(File)
+  if (drawn.has(Files) || drawn.has(FileInput) || drawn.has(FileOutput)) drawn.add(File)
   if (frames.value.length) drawn.add(FileJson2)
   return LEGEND.filter((item) => item.icon === MoveRight || drawn.has(item.icon))
 })
@@ -580,7 +581,7 @@ const legend = computed(() => {
         <button type="button" class="text-primary hover:underline" @click="stop">Stop</button>
       </div>
       <!-- A dataset's page gives the graph room. -->
-      <div ref="pane" :class="[GRAPH_GROUND, start.kind === 'dataset' ? 'grid items-center p-5 sm:min-h-80' : 'rounded-xl border border-border-subtle p-4']">
+      <div ref="pane" :class="[GRAPH_GROUND, start.kind === 'dataset' ? 'p-5 sm:py-8' : 'rounded-xl border border-border-subtle p-4']">
         <div v-if="narrow" class="flex flex-col gap-4">
           <ListBranch v-for="card in layout.cards.filter((each) => !each.into)" :key="card.id" :card="card" />
         </div>
@@ -609,11 +610,13 @@ const legend = computed(() => {
                 <path :d="edge.head" class="fill-graph-line" />
               </g>
             </svg>
+            <!-- The margin moves a centered card down by half of it, below the header of its frame. -->
             <CardView
               v-for="card in layout.cards"
               :key="card.id"
               :card="card"
-              :style="{ height: `${CARD}px`, gridColumn: card.column * 2 + 1, gridRow: `${card.row * 2 + 1} / span 2`, marginTop: `${cardTop}px` }"
+              class="self-center"
+              :style="{ gridColumn: card.column * 2 + 1, gridRow: `${card.row * 2 + 1} / span 2`, marginTop: `${2 * cardTop + CARD - pitch}px` }"
             />
           </div>
         </div>
