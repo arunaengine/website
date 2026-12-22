@@ -3,13 +3,12 @@
 // stored. Record placement, which decides where dataset records and system
 // jobs live, is a different tab and a different machine.
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
-import Button from '@/components/ui/Button.vue'
+import { computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import Input from '@/components/ui/Input.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import PlacementEnforcement from '@/components/storage/PlacementEnforcement.vue'
 import PlacementRuleEditor from '@/components/storage/PlacementRuleEditor.vue'
 import PolicyLibrary from '@/components/storage/PolicyLibrary.vue'
@@ -17,6 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
 import { Package, ShieldCheck } from '@lucide/vue'
 
+defineProps<{ revision?: number }>()
 const { bootstrapped, currentUser, isRealmAdmin } = useAruna()
 const { placementAdminEnabled, loadPolicyPage } = usePlacementPolicies()
 
@@ -24,7 +24,10 @@ const ready = computed(
   () => bootstrapped.value && placementAdminEnabled.value && Boolean(currentUser.value) && isRealmAdmin.value,
 )
 
-const inspected = ref('')
+const router = useRouter()
+function openBucket(found: { bucket: string; nodeId: string }) {
+  void router.push({ name: 'bucket-storage', params: { bucketId: found.bucket }, query: { tab: 'placement', node: found.nodeId } })
+}
 let loaded = false
 watch(
   ready,
@@ -78,25 +81,14 @@ watch(
         <div class="surface">
         <div class="space-y-2 px-5 py-4">
           <p class="text-xs text-muted-foreground">
-            A bucket carries its rules on its own Storage page, together with what this node
-            observed about it.
+            A bucket carries its rules in its own settings, together with what its node observed about it. Choose one to open them.
           </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <Input v-model="inspected" class="max-w-xs" placeholder="Bucket name" aria-label="Bucket to open" />
-            <Button v-if="inspected.trim()" as-child>
-              <RouterLink
-                :to="{ name: 'bucket-storage', params: { bucketId: inspected.trim() }, query: { tab: 'placement' } }"
-              >
-                Open its settings
-              </RouterLink>
-            </Button>
-            <span v-else class="text-xs text-muted-foreground">Name a bucket to open its settings.</span>
-          </div>
+          <BucketChooser @choose="openBucket" />
         </div>
         </div>
       </section>
 
-      <PlacementEnforcement :ready="ready" />
+      <PlacementEnforcement :ready="ready" :revision="revision" />
     </div>
   </div>
 </template>

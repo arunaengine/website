@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What this one node did with the copies it holds. A copy that no longer fits
 // its rules is held back here; nothing is moved and nothing is deleted.
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -14,13 +14,11 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import StatCard from '@/components/ui/StatCard.vue'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
-import { useRefresh } from '@/composables/useRefresh'
 import { placementPoliciesErrorMessage } from '@/lib/placementPolicies'
 import type {
   CopyViolationBody,
@@ -31,7 +29,7 @@ import { formatNumber, truncateMiddle } from '@/lib/utils'
 import { RotateCcw, ShieldAlert } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
-const props = defineProps<{ ready: boolean }>()
+const props = defineProps<{ ready: boolean; revision?: number }>()
 
 const { getPlacementDiagnostics, resolvePlacementQuarantine } = usePlacementPolicies()
 
@@ -56,8 +54,8 @@ async function load(cursor?: string) {
   }
 }
 
-const { busy: reloadBusy, refresh: onReload } = useRefresh(() => load())
-const spinning = computed(() => reloadBusy.value || loading.value)
+// The refresh of the page header reads this again too.
+watch(() => props.revision, () => { if (props.ready) void load() })
 
 watch(() => props.ready, (ready) => { if (ready) void load() }, { immediate: true })
 
@@ -103,7 +101,6 @@ async function releaseCopy() {
   <section>
     <SectionHeading title="Placement enforcement on this node" :icon="ShieldAlert" :level="3">
       <template #actions>
-        <RefreshButton :busy="spinning" label="Reload" @click="onReload" />
         <Button variant="outline" size="sm" :disabled="busy" @click="revalidateAll">
           <RotateCcw class="size-3.5" /> {{ busy ? 'Checking again…' : 'Check every copy again' }}
         </Button>
