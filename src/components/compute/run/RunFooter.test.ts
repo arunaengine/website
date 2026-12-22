@@ -34,6 +34,7 @@ const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.
   },
   '@/lib/tes': Tes,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
 })
 
 const fixedRef = { kind: 'file', url: 's3://refs/k12.fna.gz', path: '/work/in/ref/k12.fna.gz', name: 'k12.fna.gz' }

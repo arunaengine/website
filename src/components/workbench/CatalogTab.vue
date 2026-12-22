@@ -4,7 +4,7 @@
 // Details in a centered modal, and Run or Open. A kind a node did not answer for stays not known.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, Library, NotebookPen, Pin, Star, Trash2, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Star, Trash2, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -204,7 +204,7 @@ onBeforeUnmount(stopWake)
     <section v-show="creates > 0" class="mb-8" aria-labelledby="catalog-create">
       <SectionHeading id="catalog-create" title="Create" :icon="CirclePlus">
         <template #actions>
-          <Button v-if="desk.ready.value" variant="ghost" size="sm" class="text-muted-foreground max-sm:hidden" data-create-to-desk @click="showOnDesk">Show on the Desk</Button>
+          <Button v-if="desk.ready.value" variant="outline" size="sm" class="max-sm:hidden" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-3.5" /> Show on the Desk</Button>
         </template>
       </SectionHeading>
       <CreateCards :start="startNew" @count="(value: number) => (creates = value)" @started="newStarted" />

@@ -136,7 +136,7 @@ const checkLabel = computed(() => {
       <div class="space-y-3">
         <TesInputsEditor v-model="inputs" @add="openInputDialog()" />
         <div class="space-y-2">
-          <h3 class="font-display text-sm font-semibold text-aruna-navy">Outputs</h3>
+          <h3 class="font-display text-sm font-semibold text-foreground">Outputs</h3>
           <div
             v-for="(row, i) in outputRows"
             :key="i"
@@ -201,7 +201,7 @@ const checkLabel = computed(() => {
       </div>
     </template>
     <p v-if="noOutputs" class="mt-2 text-xs text-amber-700 dark:text-amber-300">
-      Nothing is captured, so this run stores no outputs. Only stdout and stderr are kept.
+      No output is captured yet, so this run would keep only its logs. Add an output to keep a file.
     </p>
     <p v-else class="mt-2 text-xs text-muted-foreground">stdout and stderr are always captured.</p>
   </RunSection>

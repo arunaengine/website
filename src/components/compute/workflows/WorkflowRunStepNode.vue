@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // One step or task of a run on the graph: its live state, and for a scatter the count of its
 // tasks by state. A wide scatter is one card whose Expand tasks opens the Tasks view.
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
+import { Ban, CircleCheck, CircleHelp, CircleX, Clock, LoaderCircle, Zap } from '@lucide/vue'
 import { Handle, Position } from '@vue-flow/core'
 import Button from '@/components/ui/Button.vue'
+import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { formatCount } from '@/lib/formatCount'
 import { STATE_WORDS } from '@/lib/terms'
@@ -13,14 +15,14 @@ const props = defineProps<{ data: RunStepNodeData }>()
 const emit = defineEmits<{ (e: 'open', data: RunStepNodeData): void; (e: 'expand', step: string): void }>()
 
 // The frame and the state word carry the state; the word keeps the colour of the frame.
-const LOOK: Record<RunNodeState, { label: string; frame: string; text: string }> = {
-  queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground' },
-  running: { label: 'Running', frame: 'border-status-running/70', text: 'text-status-running' },
-  succeeded: { label: STATE_WORDS.completed, frame: 'border-status-ok/70', text: 'text-status-ok' },
-  cached: { label: 'From cache', frame: 'border-aruna-aqua/70', text: 'text-aruna-navy dark:text-aruna-aqua' },
-  failed: { label: 'Failed', frame: 'border-status-failed/80', text: 'text-status-failed' },
-  cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground' },
-  unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground' },
+const LOOK: Record<RunNodeState, { label: string; frame: string; text: string; icon: Component; tone: TileTone }> = {
+  queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground', icon: Clock, tone: 'muted' },
+  running: { label: 'Running', frame: 'border-status-running/70', text: 'text-status-running', icon: LoaderCircle, tone: 'royal' },
+  succeeded: { label: STATE_WORDS.completed, frame: 'border-status-ok/70', text: 'text-status-ok', icon: CircleCheck, tone: 'ok' },
+  cached: { label: 'From cache', frame: 'border-aruna-aqua/70', text: 'text-aruna-navy dark:text-aruna-aqua', icon: Zap, tone: 'aqua' },
+  failed: { label: 'Failed', frame: 'border-status-failed/80', text: 'text-status-failed', icon: CircleX, tone: 'failed' },
+  cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground', icon: Ban, tone: 'muted' },
+  unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground', icon: CircleHelp, tone: 'muted' },
 }
 const look = computed(() => LOOK[props.data.state])
 
@@ -40,14 +42,17 @@ const heading = computed(() => (props.data.index !== null ? `${props.data.title}
 </script>
 
 <template>
-  <div class="surface w-[240px] border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
+  <div class="surface w-[250px] border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
     <Handle :id="RUN_IN" type="target" :position="Position.Left" :connectable="false" />
-    <button type="button" class="nodrag block w-full px-3 py-2 text-left hover:bg-muted/40" @click="emit('open', data)">
+    <button type="button" class="nodrag flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted/40" @click="emit('open', data)">
+      <IconTile :icon="look.icon" :tone="look.tone" size="sm" />
+      <span class="min-w-0 flex-1">
       <span class="block truncate text-xs font-semibold text-foreground" :title="heading">{{ heading }}</span>
       <span class="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground" :title="data.tool">{{ data.step }} · {{ data.tool }}</span>
       <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
         <span class="font-medium" :class="look.text">{{ look.label }}</span>
         <NodeLabel v-if="data.nodeId" :node-id="data.nodeId" size="sm" />
+      </span>
       </span>
     </button>
     <div v-if="data.folded" class="border-t border-border-subtle px-3 py-1.5">

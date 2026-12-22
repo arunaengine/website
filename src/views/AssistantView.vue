@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The assistant on a page of its own: a chat list that folds away beside one
 // full-height chat column whose message list is the only scroller on the page.
-import { computed, onMounted, onScopeDispose, onUnmounted, ref } from 'vue'
+import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+import { computed, onMounted, onScopeDispose, onUnmounted, ref, type Component } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -23,7 +24,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { assistantPageOpen } from '@/composables/assistantState'
 import { provideLeaveHandler } from '@/composables/useAssistantObject'
 import { readStored, storeValue } from '@/composables/aruna/state'
-import { ChevronDown, MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Settings } from '@lucide/vue'
+import { ChevronDown, FileJson2, FileQuestion, HardDrive, ListChecks, MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Search, Settings, Sparkles } from '@lucide/vue'
 
 const SIDEBAR_KEY = 'aruna.assistant.sidebar'
 
@@ -82,17 +83,19 @@ const deleteCallId = computed(() =>
 // needs are there; the profile builder is one such page.
 interface Suggestion {
   text: string
+  icon: Component
+  tone: TileTone
   route?: { name: string }
   subject?: string
 }
 const prompts = computed<Suggestion[]>(() => [
-  ...(bridge.value ? [{ text: 'Explain the draft I have open.' }] : []),
-  { text: 'Help me describe a dataset I want to publish.' },
+  ...(bridge.value ? [{ text: 'Explain the draft I have open.', icon: FileQuestion, tone: 'indigo' as const }] : []),
+  { text: 'Help me describe a dataset I want to publish.', icon: FileJson2, tone: 'aqua' },
   ...(shown('profiles')
-    ? [{ text: 'Build a metadata profile with me.', route: { name: 'profile-new' }, subject: 'the profile form' }]
+    ? [{ text: 'Build a metadata profile with me.', icon: ListChecks, tone: 'indigo' as const, route: { name: 'profile-new' }, subject: 'the profile form' }]
     : []),
-  { text: 'Search my realm for datasets about water quality.' },
-  { text: 'Which buckets hold the most data right now?' },
+  { text: 'Search my realm for datasets about water quality.', icon: Search, tone: 'sky' },
+  { text: 'Which buckets hold the most data right now?', icon: HardDrive, tone: 'royal' },
 ])
 
 onMounted(() => {
@@ -305,23 +308,25 @@ function continueInPanel() {
           @retry="retry"
         />
         <div v-else class="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-4 text-center">
-          <div class="space-y-2">
-            <h1 class="font-display text-2xl font-semibold tracking-tight text-aruna-navy md:text-3xl">
+          <div class="flex flex-col items-center gap-2">
+            <span class="mb-3 grid size-14 place-items-center rounded-2xl bg-aruna-hero text-white shadow-[0_10px_40px_-10px_rgba(36,169,230,0.6)]" aria-hidden="true"><Sparkles class="size-7" /></span>
+            <h1 class="font-display text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
               What can I help you with?
             </h1>
             <p class="text-xs text-muted-foreground">
               {{ provider?.label ?? 'No provider' }}
             </p>
           </div>
-          <div class="flex max-w-[52rem] flex-wrap justify-center gap-2">
+          <div class="grid w-full max-w-2xl gap-3 sm:grid-cols-2">
             <button
               v-for="prompt in prompts"
               :key="prompt.text"
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm hover:border-primary/40 hover:text-foreground"
+              class="surface surface-link flex items-center gap-3 p-3 text-left text-sm text-foreground"
               @click="useSuggestion(prompt)"
             >
-              {{ prompt.text }}
+              <IconTile :icon="prompt.icon" :tone="prompt.tone" size="sm" />
+              <span class="min-w-0 flex-1">{{ prompt.text }}</span>
             </button>
           </div>
           <DocsLink

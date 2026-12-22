@@ -2,10 +2,11 @@
 // The Start window: the pinned items of the Catalog, or what fits the files selected in the Files
 // window, or what a search finds, each with Run or Open. Run of a workflow hands the selected files
 // to its launch page, which starts nothing by itself. A window too small for its rows says so.
+import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
-import { AppWindow, Ellipsis, GitBranch, Info, NotebookPen, Pin, RefreshCw, Star, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, Ellipsis, GitBranch, Info, Library, NotebookPen, Pin, RefreshCw, SearchX, Star, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -224,7 +225,9 @@ onBeforeUnmount(() => {
           </span>
         </RouterLink>
         <div v-if="!listed.length && (loading || (mode === 'unfit' && fitsLoading))" class="px-4 py-3"><Spinner label="Reading the Catalog" show-label /></div>
-        <p v-else-if="!listed.length && !offer" class="px-4 py-3 text-sm text-muted-foreground" data-start-empty>{{ empty }}</p>
+        <EmptyHint v-else-if="!listed.length && !offer" :icon="mode === 'search' ? SearchX : Pin" tone="indigo" :title="empty" data-start-empty>
+          <Button v-if="mode !== 'search'" variant="outline" size="sm" as-child><RouterLink :to="{ name: 'workbench', query: { tab: 'catalog' } }"><Library class="size-3.5" /> Open the Catalog</RouterLink></Button>
+        </EmptyHint>
         <ul v-else-if="listed.length">
           <li v-for="item in rows" :key="item.key" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
             <KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item)" />
@@ -263,10 +266,10 @@ onBeforeUnmount(() => {
       </div>
 
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="listed.length" />
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-start-foot>
+      <div v-if="listed.length || mode === 'search'" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-start-foot>
         <span v-if="cut && !aside" class="text-muted-foreground" data-start-rows>{{ rowsLine }} shown</span>
         <span class="grow" />
-        <RouterLink :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Open the Catalog</RouterLink>
+        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Open the Catalog</RouterLink>
       </div>
     </template>
   </div>

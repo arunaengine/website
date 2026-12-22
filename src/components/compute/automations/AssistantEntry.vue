@@ -43,7 +43,7 @@ async function open(sentence: string) {
     <Button variant="outline" size="sm" @click="open('')"><Sparkles class="size-3.5" /> Build with the assistant</Button>
     <!-- While the panel is open the starts step aside, so it covers none of them. -->
     <DropdownMenu v-if="fresh && !assistantOpen">
-      <DropdownMenuTrigger as-child><Button variant="ghost" size="sm">Examples <ChevronDown class="size-3.5" /></Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger as-child><Button variant="outline" size="sm">Examples <ChevronDown class="size-3.5" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start" class="w-72">
         <DropdownMenuItem v-for="sentence in STARTS" :key="sentence" data-start @click="open(sentence)">{{ sentence }}</DropdownMenuItem>
       </DropdownMenuContent>

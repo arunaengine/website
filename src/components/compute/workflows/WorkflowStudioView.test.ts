@@ -160,6 +160,7 @@ const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', impo
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@vueuse/core': { useDebounceFn: (fn: () => unknown) => fn },
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
 })
 
 const leaveGuard: { current: ((to: { fullPath: string }) => boolean) | null } = { current: null }
@@ -252,6 +253,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/lib/workflows/portCompat': PortCompat,
   '@/lib/chunk-recovery': { asyncChunkError: () => {} },
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
 })
 
 const tool = (id: string, language: string, ports: { input?: 'file' | 'directory'; output?: 'file' | 'directory' } = {}) => ({

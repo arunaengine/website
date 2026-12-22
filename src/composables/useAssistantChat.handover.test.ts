@@ -104,6 +104,7 @@ const IconButtonStub = defineComponent({
 const AssistantChatTabs = compileClientComponent(new URL('../components/assistant/AssistantChatTabs.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(PassthroughStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
@@ -116,6 +117,7 @@ const shared = {
   vue: VueRuntime,
   'vue-router': { RouterLink: PassthroughStub, useRouter: () => router },
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/assistant/AssistantChatTabs.vue': moduleDefault(AssistantChatTabs),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),

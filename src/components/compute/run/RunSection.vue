@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One section of the run page: a heading with its icon, a completion mark, the state of the
 // section and its own controls above the card that holds it.
+import IconTile from '@/components/ui/IconTile.vue'
 import { useId, type Component } from 'vue'
 import { CircleCheck, CircleDashed } from '@lucide/vue'
 
@@ -23,7 +24,7 @@ const checkId = `check-${uid}`
   <section :id="id" class="scroll-mt-20" :aria-labelledby="headingId" :aria-describedby="checkId">
     <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 max-sm:basis-full">
-        <component :is="icon" v-if="icon" class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+        <IconTile v-if="icon" :icon="icon" tone="plain" size="xs" class="mr-0.5" />
         <h2 :id="headingId" class="type-section-title shrink-0">{{ title }}</h2>
         <span :id="checkId" role="img" :aria-label="checkLabel" :title="checkLabel" class="inline-flex shrink-0">
           <CircleCheck v-if="complete" class="size-4 text-status-ok" aria-hidden="true" />

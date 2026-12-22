@@ -3,7 +3,9 @@
 // ports on the right, the scatter and deterministic badges, and an always visible Configure.
 import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
+import { Workflow, Wrench } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { languageLabel } from '@/lib/api/workflows'
 import CardConfigure from './CardConfigure.vue'
 import PortPills from './PortPills.vue'
@@ -25,11 +27,12 @@ const frame = computed(() => [
         <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
         <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
       </template>
-      <div class="flex items-start gap-2">
+      <div class="flex items-center gap-2">
+        <IconTile :icon="subworkflow ? Workflow : Wrench" tone="aqua" size="xs" />
         <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.title">{{ data.title }}</p>
         <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />
       </div>
-      <p class="mt-0.5 truncate font-mono text-[11px] text-muted-foreground" :title="`${data.tool}${data.version ? `@${data.version}` : ''}`">
+      <p class="mt-1.5 truncate font-mono text-[11px] text-muted-foreground" :title="`${data.tool}${data.version ? `@${data.version}` : ''}`">
         {{ data.tool }}<template v-if="data.version">@{{ data.version }}</template>
       </p>
       <p v-if="subworkflow || data.language" class="truncate text-[11px] text-muted-foreground">{{ [subworkflow ? 'Subworkflow' : '', data.language ? languageLabel(data.language) : ''].filter(Boolean).join(', ') }}</p>

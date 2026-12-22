@@ -29,6 +29,7 @@ const FilesWindow = compileClientComponent(new URL('./FilesWindow.vue', import.m
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/preview/PreviewPane.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyHint.vue': moduleDefault(Slotted('div')),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   ...Object.fromEntries(['Dialog', 'DialogContent', 'DialogFooter', 'DialogHeader', 'DialogTitle', 'DropdownMenu', 'DropdownMenuContent', 'DropdownMenuItem', 'DropdownMenuTrigger', 'Notice', 'Spinner', 'Input', 'IconButton']
     .map((name) => [`@/components/ui/${name}.vue`, moduleDefault(Slotted('div'))])),

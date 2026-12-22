@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { AppWindow, Database, FileText, GitBranch, NotebookPen, RotateCcw, Workflow } from '@lucide/vue'
 import IconButton from '@/components/ui/IconButton.vue'
-import StatusMark from '@/components/ui/StatusMark.vue'
+import Badge from '@/components/ui/Badge.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import WorkflowActions from '@/components/compute/starts/WorkflowActions.vue'
@@ -102,7 +102,7 @@ const again = computed<RouteLocationRaw | null>(() => {
       <span v-if="steps" class="block text-xs text-muted-foreground" data-steps>{{ steps }}</span>
     </div>
     <span v-if="size" class="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ size }}</span>
-    <StatusMark v-if="state === 'Completed'" :label="state" class="shrink-0" />
+    <Badge v-if="state === 'Completed'" state variant="success" class="shrink-0">{{ state }}</Badge>
     <StatusPill v-else-if="state" :state="state" class="shrink-0" />
     <span v-if="again || (thing?.kind === 'task' && state === 'Completed' && !session)" class="flex shrink-0 items-center gap-1">
       <IconButton v-if="again" label="Run again" @click="router.push(again)"><RotateCcw class="size-4" /></IconButton>

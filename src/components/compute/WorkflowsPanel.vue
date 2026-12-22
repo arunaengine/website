@@ -214,7 +214,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
     </SectionHeading>
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <Input v-model="text" type="search" placeholder="Search workflows" aria-label="Search workflows" class="h-8 min-w-0 flex-1 text-xs sm:order-last sm:max-w-xs" />
+      <Input v-model="text" type="search" placeholder="Search workflows" aria-label="Search workflows" class="h-8 min-w-0 flex-1 text-xs sm:max-w-64" />
       <FilterFold :active="Number(scope !== 'group') + Number(Boolean(language))">
         <FilterChips v-model="scope" :options="SCOPES" aria-label="Which workflows" />
         <Select v-model="language" :options="LANGUAGES" aria-label="Language" class="h-8 w-44 text-xs" />

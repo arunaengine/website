@@ -4,7 +4,7 @@
 // only where the person may create and its feature is on; the entries left fill the row.
 import { computed, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppWindow, GitBranch, NotebookPen, Upload } from '@lucide/vue'
+import { AppWindow, GitBranch, NotebookPen, Plus, Upload } from '@lucide/vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import { useHosting } from '@/components/applets/builder/hosting'
@@ -84,17 +84,18 @@ const solo = (index: number) => !props.compact && index === entries.value.length
         type="button"
         :data-create="entry.key"
         :class="cn(
-          'surface flex min-w-0 items-center text-left transition-colors hover:border-primary/40',
-          compact ? 'gap-2.5 px-3 py-2 shadow-none' : 'gap-3 px-4 py-3',
+          'surface surface-link group/create flex min-w-0 items-center text-left',
+          compact ? 'gap-2.5 px-3 py-2 shadow-none' : 'gap-3 p-4',
           solo(index) && '@xl:@max-5xl:col-span-2',
         )"
         @click="entry.open()"
       >
-        <IconTile :icon="entry.icon" :tone="entry.tone" size="sm" />
+        <IconTile :icon="entry.icon" :tone="entry.tone" :size="compact ? 'sm' : 'lg'" />
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium text-foreground">{{ entry.title }}</span>
           <span class="type-secondary block max-sm:hidden">{{ entry.line }}</span>
         </span>
+        <Plus v-if="!compact" class="size-4 shrink-0 text-muted-foreground transition-colors group-hover/create:text-primary" aria-hidden="true" />
       </button>
     </div>
   </div>

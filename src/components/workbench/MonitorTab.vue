@@ -2,6 +2,7 @@
 // The Monitor of the group in the top bar: a cell per kind with the counts of its section, then the
 // runs, notebooks, applets, workflows and system jobs. Each section is the Compute page's own panel;
 // a feature that is off for the group leaves its cell and section out.
+import type { Share } from '@/components/ui/ShareBar.vue'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
@@ -108,6 +109,18 @@ const runsNote = computed(() => [
   shown.tes.value ? 'Tool runs and notebook sessions are only your own.' : '',
   runs.value?.partial ? 'Counts the loaded runs only.' : '',
 ].filter(Boolean).join(' ') || undefined)
+// The runs by what asks for attention, and the workflows by state, as the bars of their cells.
+const runShares = computed<Share[]>(() => [
+  { label: 'In progress', value: runs.value?.active ?? 0, tone: 'running' },
+  { label: 'Failed', value: runs.value?.failed ?? 0, tone: 'failed' },
+  { label: 'Other', value: Math.max(0, (runs.value?.total ?? 0) - (runs.value?.active ?? 0) - (runs.value?.failed ?? 0)), tone: 'muted' },
+])
+const flowShares = computed<Share[]>(() => [
+  { label: 'On', value: flowCount('on'), tone: 'ok' },
+  { label: 'Paused', value: flowCount('paused'), tone: 'muted' },
+  { label: 'Draft', value: flowCount('draft'), tone: 'aqua' },
+  { label: 'Waiting for approval', value: flowCount('waiting_for_approval'), tone: 'warn' },
+])
 </script>
 
 <template>
@@ -122,7 +135,8 @@ const runsNote = computed(() => [
           v-if="shown.runs.value"
           label="Runs"
           :icon="Workflow"
-          tone="ok"
+          tone="indigo"
+          :parts="known(runs) ? runShares : undefined"
           :to="toSection('monitor-runs')"
           :info="runsNote"
           data-monitor-cell="runs"
@@ -153,7 +167,7 @@ const runsNote = computed(() => [
           </template>
         </OverviewCell>
         <!-- Its facts lead to different places, so the cell itself is no link (as OverviewCell without `to`). -->
-        <OverviewCell v-if="shown.workflows.value" label="Workflows" :icon="GitBranch" tone="aqua" data-monitor-cell="workflows">
+        <OverviewCell v-if="shown.workflows.value" label="Workflows" :icon="GitBranch" tone="aqua" :parts="known(flows) ? flowShares : undefined" data-monitor-cell="workflows">
           <template #value>
             <RouterLink :to="toSection('monitor-workflows')" class="hover:underline">{{ figure(flows, flows?.rows.length ?? 0) }}</RouterLink>
           </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The Workbench: the person's own Desk of windows, the Catalog of what can be started, and the
 // Monitor of what runs. The tab lives in `?tab=`; the Desk is the default and leaves it out.
+import { LayoutDashboard, Library, Radar } from '@lucide/vue'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -75,7 +76,7 @@ useDeskBridge({
 
 <template>
   <div>
-    <PageHeader title="Workbench" :docs="{ topic: 'workbench', section: 'The Desk' }">
+    <PageHeader title="Workbench" description="Open your files, start tools and workflows, and watch what runs." :docs="{ topic: 'workbench', section: 'The Desk' }">
       <template v-if="currentUser && tab !== 'desk'" #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
       </template>
@@ -92,9 +93,9 @@ useDeskBridge({
         <Tabs v-model="tab">
           <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <TabsList class="flex-1" aria-label="Workbench">
-              <TabsTrigger value="desk">Desk</TabsTrigger>
-              <TabsTrigger value="catalog">Catalog</TabsTrigger>
-              <TabsTrigger value="monitor">Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
+              <TabsTrigger value="desk" :icon="LayoutDashboard">Desk</TabsTrigger>
+              <TabsTrigger value="catalog" :icon="Library">Catalog</TabsTrigger>
+              <TabsTrigger value="monitor" :icon="Radar">Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
             </TabsList>
             <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
             <div id="workbench-tools" class="empty:hidden flex flex-wrap items-center gap-2" />

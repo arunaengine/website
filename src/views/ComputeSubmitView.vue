@@ -375,7 +375,7 @@ async function run() {
 
 <template>
   <div>
-    <PageHeader title="New run" :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
+    <PageHeader title="New run" description="Run one tool on your files, on the node that holds them." :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
       <template #actions>
         <AskAiButton prompt="Help me set up this run." subject="the run form" />
       </template>

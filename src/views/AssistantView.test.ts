@@ -77,6 +77,7 @@ const AssistantView = compileClientComponent(new URL('./AssistantView.vue', impo
   vue: VueRuntime,
   'vue-router': { RouterLink: RouterLinkStub, useRouter: () => ({ back: vi.fn(), push: vi.fn() }) },
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
@@ -142,7 +143,7 @@ describe('AssistantView', () => {
     expect(content(root)).toContain('What can I help you with?')
     expect(has(root, 'data-messages')).toBe(false)
 
-    const chips = nodes(root).filter((node) => String(node.props.class ?? '').includes('rounded-full'))
+    const chips = nodes(root).filter((node) => node.tag === 'button' && String(node.props.class ?? '').includes('surface-link'))
     await click(chips[0])
 
     expect(chat.draft.value).toBe('Help me describe a dataset I want to publish.')

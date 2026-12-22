@@ -229,7 +229,7 @@ function removeEnv(index: number) {
               <X class="size-3.5" />
             </Button>
           </div>
-          <Button variant="ghost" size="sm" @click="addEnv"><Plus class="size-3.5" /> Add variable</Button>
+          <Button variant="outline" size="sm" @click="addEnv"><Plus class="size-3.5" /> Add variable</Button>
         </div>
         <p class="mt-1 text-xs text-muted-foreground">Added to the container environment.</p>
       </div>

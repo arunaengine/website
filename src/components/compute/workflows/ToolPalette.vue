@@ -15,7 +15,7 @@ import { PAGE_SIZES } from '@/composables/useListPages'
 import { useToolCatalog } from '@/composables/useWorkflowCatalog'
 import { languageLabel, WORKFLOW_LANGUAGES, type ToolCuration, type ToolSummary } from '@/lib/api/workflows'
 import { pageRange } from '@/lib/objectListing'
-import { ListFilter, Plus } from '@lucide/vue'
+import { FileInput, ListFilter, Plus, Wrench } from '@lucide/vue'
 
 const props = defineProps<{ groupId: string; editable: boolean }>()
 const emit = defineEmits<{ (e: 'add', tool: ToolSummary): void; (e: 'extract'): void }>()
@@ -85,7 +85,8 @@ function showTool(tool: ToolSummary) {
         </template>
         <ul aria-label="Tools">
           <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="rounded-md px-2 py-1 hover:bg-muted/40">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2.5">
+              <Wrench class="size-4 shrink-0 text-cyan-700 dark:text-aruna-aqua" aria-hidden="true" />
               <div class="min-w-0 flex-1">
                 <button type="button" class="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
                 <p class="truncate text-[11px] text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ facts(tool) }}</p>
@@ -116,9 +117,9 @@ function showTool(tool: ToolSummary) {
         </template>
       </ListShell>
     </div>
-    <div v-if="editable" class="flex flex-wrap gap-1">
-      <Button variant="ghost" size="sm" class="px-2 text-xs text-muted-foreground" @click="adding = true">Add a tool</Button>
-      <Button variant="ghost" size="sm" class="px-2 text-xs text-muted-foreground" @click="emit('extract')">Extract from a workflow</Button>
+    <div v-if="editable" class="grid gap-1.5">
+      <Button variant="outline" size="sm" @click="adding = true"><Plus class="size-3.5" /> Add a tool</Button>
+      <Button variant="outline" size="sm" @click="emit('extract')"><FileInput class="size-3.5" /> Extract from a workflow</Button>
     </div>
     <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />
     <ToolDetailDialog

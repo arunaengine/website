@@ -15,7 +15,7 @@ import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { stateTone } from '@/lib/stateBadge'
-import { CircleCheck } from '@lucide/vue'
+import { CircleCheck, CircleHelp, ScrollText, Server } from '@lucide/vue'
 import Switch from '@/components/ui/Switch.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
@@ -203,9 +203,9 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
     <Notice v-if="taskError" tone="error" class="mb-3">{{ taskError }}</Notice>
     <Tabs v-model="tab">
       <TabsList>
-        <TabsTrigger value="why">Why &amp; Cache</TabsTrigger>
-        <TabsTrigger value="logs">Logs &amp; Telemetry</TabsTrigger>
-        <TabsTrigger value="placement">Placement &amp; I/O</TabsTrigger>
+        <TabsTrigger value="why" :icon="CircleHelp">Why &amp; Cache</TabsTrigger>
+        <TabsTrigger value="logs" :icon="ScrollText">Logs &amp; Telemetry</TabsTrigger>
+        <TabsTrigger value="placement" :icon="Server">Placement &amp; I/O</TabsTrigger>
       </TabsList>
 
       <TabsContent value="why" class="space-y-3">

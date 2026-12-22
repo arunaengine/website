@@ -3,6 +3,7 @@
 // or the code of an imported language with the node's graph preview, and around the tools what
 // starts it, its conditions, the steps after them and its limits. Tools come from the group's
 // catalog; every check, setting and wire opens in the shared centered modal.
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
@@ -74,7 +75,7 @@ import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPo
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Ellipsis, Play, Plus, Redo2, Undo2, Wrench } from '@lucide/vue'
+import { Copy, Ellipsis, FileInput, FileOutput, ListChecks, Play, Plus, Redo2, Save, Undo2, Wrench } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -810,11 +811,11 @@ const runTarget = computed(() => {
           <Button v-if="runTarget" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
-          <Button variant="ghost" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
-            <Spinner v-if="studio.validating.value" class="size-3.5" /> Check
+          <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
+            <Spinner v-if="studio.validating.value" class="size-3.5" /><ListChecks v-else class="size-3.5" /> Check
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
-            <Spinner v-if="studio.saving.value" class="size-3.5" /> Save version
+            <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> Save version
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -887,8 +888,8 @@ const runTarget = computed(() => {
         <Notice v-if="wireNotice" :tone="wireNotice.tone" data-wire-notice>{{ wireNotice.text }}</Notice>
         <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">This code lives in its source. Import a new version to change it.</Notice>
 
-        <div class="flex min-h-0 gap-3">
-          <aside v-if="(canEdit || outerEditable) && showCanvas" class="surface hidden w-[240px] shrink-0 self-start divide-y divide-border-subtle lg:block" aria-label="Tools">
+        <div class="flex min-h-0 gap-4">
+          <aside v-if="(canEdit || outerEditable) && showCanvas" class="surface hidden w-[264px] shrink-0 self-start divide-y divide-border-subtle lg:block" aria-label="Tools">
             <StudioParts
               v-if="outerEditable"
               :workflows="workflowChoices"
@@ -899,24 +900,24 @@ const runTarget = computed(() => {
               @stage="addStage"
             />
             <div v-if="canEdit" class="space-y-1 p-2">
-              <h2 class="flex items-center gap-2 px-1 py-1 text-sm font-medium text-foreground"><Wrench class="size-4 text-muted-foreground" aria-hidden="true" /> Tools</h2>
+              <h2 class="flex items-center gap-2.5 px-1 py-1 text-sm font-medium text-foreground"><IconTile :icon="Wrench" tone="aqua" size="xs" /> Tools</h2>
               <ToolPalette :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
             </div>
           </aside>
 
           <div class="min-w-0 flex-1 space-y-2">
-            <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-1">
+            <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-2">
               <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
               <template v-if="canWrite">
               <Button v-if="canEdit || outerEditable" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
               <template v-if="canEdit">
-                <Button variant="ghost" size="sm" class="max-sm:hidden" @click="addInput">Add input</Button>
+                <Button variant="outline" size="sm" class="max-sm:hidden" @click="addInput"><FileInput class="size-3.5" /> Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
                   <Button variant="ghost" size="sm" @click="readSchemas">Retry</Button>
                 </span>
                 <DropdownMenu v-if="openPorts.length || stageInputs.length">
                   <DropdownMenuTrigger as-child>
-                    <Button variant="ghost" size="sm">Expose step inputs</Button>
+                    <Button variant="outline" size="sm">Expose step inputs</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" class="max-h-80 w-72 overflow-y-auto p-1.5">
                     <DropdownMenuItem v-for="entry in openPorts" :key="`${entry.step}/${entry.port.name}`" class="cursor-pointer" @click="expose(entry.step, entry.port.name)">
@@ -927,11 +928,11 @@ const runTarget = computed(() => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="ghost" size="sm" class="max-sm:hidden" @click="addOutput">Add output</Button>
+                <Button variant="outline" size="sm" class="max-sm:hidden" @click="addOutput"><FileOutput class="size-3.5" /> Add output</Button>
               </template>
-              <Button v-if="!studio.editable.value" variant="ghost" size="sm" @click="extractOpen = true">Extract steps</Button>
-              <Button v-if="mayCopy" variant="ghost" size="sm" class="max-sm:hidden" @click="copyOpen = true">Start from a copy</Button>
-              <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="ghost" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
+              <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
+              <Button v-if="mayCopy" variant="outline" size="sm" class="max-sm:hidden" @click="copyOpen = true"><Copy class="size-3.5" /> Start from a copy</Button>
+              <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
               <div v-if="isNew" class="ml-auto flex flex-wrap items-center gap-2">
                 <Select v-if="groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
                 <Select :model-value="studio.language.value" :options="LANGUAGES" label="Language" aria-label="Language" class="h-8 w-auto border-border bg-transparent text-xs shadow-none" @update:model-value="chooseLanguage" />

@@ -2,11 +2,12 @@
 // The summary beside the form: what the run still needs or what it will do, the request
 // behind it, and Run; on narrow screens Run sits in a bar at the bottom. Run is always
 // enabled; with problems it jumps to the first one instead of starting anything.
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import { injectCustomRun, outputFolder } from '@/composables/useCustomRun'
 import { atOrBelow } from '@/lib/tes'
-import { ArrowLeft, Braces, CircleCheck, CircleDashed, Play, Star, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Braces, CircleCheck, CircleDashed, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
 
 /** `error` is why the last Run did not start, shown next to Run. */
 const props = defineProps<{ running?: boolean; saved?: boolean; error?: string | null }>()
@@ -67,9 +68,9 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 </script>
 
 <template>
-  <aside class="surface p-5 lg:sticky lg:top-20" aria-labelledby="run-summary-heading">
-    <h2 id="run-summary-heading" class="flex items-center gap-2 type-card-title">
-      <Play class="size-4 text-muted-foreground" aria-hidden="true" />{{ problems.length ? 'Almost ready' : 'Ready to run' }}
+  <aside class="surface p-5 lg:sticky lg:top-20" :class="problems.length ? '' : 'surface-focus'" aria-labelledby="run-summary-heading">
+    <h2 id="run-summary-heading" class="flex items-center gap-2.5 type-card-title">
+      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? 'warn' : 'ok'" size="xs" />{{ problems.length ? 'Almost ready' : 'Ready to run' }}
     </h2>
     <ul class="mt-3 space-y-2" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">
@@ -105,7 +106,8 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
       <label v-if="inputs.length" class="flex items-center gap-2 text-xs text-foreground">
         <input v-model="rememberInputs" type="checkbox" />Remember the inputs as default
       </label>
-      <Button data-tutorial="run-submit" class="max-lg:hidden" :disabled="props.running" @click="press">
+      <!-- Pressed too early it names what is missing, so it stays clickable but waits in a quiet look. -->
+      <Button data-tutorial="run-submit" :variant="problems.length ? 'outline' : 'default'" class="max-lg:hidden" :disabled="props.running" @click="press">
         <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
       </Button>
       <div class="grid grid-cols-2 gap-2">
@@ -131,7 +133,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
       {{ refused ? refusal : `${problems.length} still needed` }}
     </button>
     <span v-else class="flex-1 text-sm text-muted-foreground">Ready to run</span>
-    <Button class="min-w-28" :disabled="props.running" @click="press">
+    <Button class="min-w-28" :variant="problems.length ? 'outline' : 'default'" :disabled="props.running" @click="press">
       <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
     </Button>
   </div>

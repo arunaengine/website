@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The Files window: My files with its collections, folders that open inside the window, a preview in
 // a centered dialog, Upload where the person may write, and the selection that the Start window reads.
+import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { ArrowLeft, ChevronDown, ChevronRight, Database, FileText, Folder, FolderPlus, Folders, Plus, RefreshCw } from '@lucide/vue'
 import PreviewPane from '@/components/preview/PreviewPane.vue'
@@ -343,11 +344,11 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <Notice v-if="failure" tone="error" class="mx-3 mt-2">{{ failure }}</Notice>
       <Notice v-if="said" tone="success" role="status" class="mx-3 mt-2" data-files-said>{{ said }}</Notice>
 
-      <div v-if="!files.links.value.length && !files.collections.value.length && !inFolder" class="px-4 py-5" data-files-empty>
-        <p class="text-sm font-medium">My files is empty.</p>
-        <p class="mt-1 text-sm text-muted-foreground">Link files and folders from any bucket you may read. The files stay where they are.</p>
-        <Button v-if="win.groupId.value && !files.unreadable.value" class="mt-3" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add files</Button>
-        <p v-else-if="!win.groupId.value" class="mt-2 text-xs text-muted-foreground">Choose a group in the top bar to add files.</p>
+      <div v-if="!files.links.value.length && !files.collections.value.length && !inFolder" data-files-empty>
+        <EmptyHint :icon="FolderPlus" tone="royal" title="My files is empty." description="Link files and folders from any bucket you may read. The files stay where they are.">
+          <Button v-if="win.groupId.value && !files.unreadable.value" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add files</Button>
+          <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group in the top bar to add files.</p>
+        </EmptyHint>
       </div>
       <div v-else-if="inFolder && folder.state.value.state === 'loading'" class="px-4 py-4"><Spinner label="Loading the folder" show-label /></div>
       <p v-else-if="inFolder && !folder.listing.value" class="px-4 py-3 text-sm" data-files-folder-failed>

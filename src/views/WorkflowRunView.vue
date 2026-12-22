@@ -56,7 +56,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
-import { CircleCheck, Ellipsis, Trash2 } from '@lucide/vue'
+import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, Trash2, Workflow } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -279,9 +279,9 @@ async function publish() {
     <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
-          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true">Cancel</Button>
-          <Button v-if="resumable" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="resume">Resume</Button>
-          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain">Run again</Button>
+          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true"><Ban class="size-3.5" /> Cancel</Button>
+          <Button v-if="resumable" size="sm" :disabled="Boolean(run.acting.value)" @click="resume"><Play class="size-3.5" /> Resume</Button>
+          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <IconButton label="More actions" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
@@ -348,8 +348,11 @@ async function publish() {
             </div>
           </dl>
         </section>
-        <Notice v-if="snapshot.error" tone="error">{{ snapshot.error }}</Notice>
-        <p v-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
+        <Notice v-if="snapshot.error" tone="error">
+          <p class="font-medium">{{ snapshot.error }}</p>
+          <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
+        </Notice>
+        <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
 
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
           <span class="flex-1">This run and its results are only on this computer.</span>
@@ -358,11 +361,11 @@ async function publish() {
 
         <Tabs :model-value="view" @update:model-value="setView">
           <TabsList>
-            <TabsTrigger value="graph">Graph</TabsTrigger>
-            <TabsTrigger value="tasks">Tasks</TabsTrigger>
-            <TabsTrigger value="timeline">Timeline</TabsTrigger>
-            <TabsTrigger value="outputs">Outputs</TabsTrigger>
-            <TabsTrigger value="inputs">Inputs</TabsTrigger>
+            <TabsTrigger value="graph" :icon="Workflow">Graph</TabsTrigger>
+            <TabsTrigger value="tasks" :icon="ListTodo">Tasks</TabsTrigger>
+            <TabsTrigger value="timeline" :icon="ChartGantt">Timeline</TabsTrigger>
+            <TabsTrigger value="outputs" :icon="FileOutput">Outputs</TabsTrigger>
+            <TabsTrigger value="inputs" :icon="FileInput">Inputs</TabsTrigger>
           </TabsList>
 
           <TabsContent value="graph">

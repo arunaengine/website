@@ -148,7 +148,7 @@ function relayout() {
 <template>
   <div class="workflow-canvas surface flex flex-col overflow-hidden" :style="{ height }">
     <div ref="pane" class="relative min-h-0 flex-1">
-      <div class="absolute inset-0 bg-muted/30">
+      <div class="absolute inset-0 bg-background">
         <VueFlow
           :nodes="nodes"
           :edges="edges"
@@ -193,10 +193,10 @@ function relayout() {
         </VueFlow>
       </div>
     </div>
-    <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border-subtle bg-card px-2 py-1">
-      <div class="flex items-center gap-1.5">
-        <Button v-if="mode === 'studio'" variant="ghost" size="sm" class="h-7 px-2 text-xs text-muted-foreground" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
-        <Button v-else variant="ghost" size="sm" class="h-7 px-2 text-xs text-muted-foreground" @click="fitView(FIT)"><LayoutGrid class="size-3.5" /> Fit view</Button>
+    <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border-subtle bg-card px-3 py-2">
+      <div class="page-actions flex items-center gap-1.5">
+        <Button v-if="mode === 'studio'" variant="outline" size="sm" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
+        <Button v-else variant="outline" size="sm" @click="fitView(FIT)"><LayoutGrid class="size-3.5" /> Fit view</Button>
         <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="zoomOut()"><ZoomOut class="size-4" /></IconButton>
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>
@@ -216,7 +216,7 @@ function relayout() {
 @import '@vue-flow/minimap/dist/style.css';
 
 .workflow-canvas .vue-flow__background circle {
-  fill: hsl(var(--muted-foreground) / 0.35);
+  fill: hsl(var(--muted-foreground) / 0.45);
 }
 .workflow-canvas .vue-flow__node {
   padding: 0;
