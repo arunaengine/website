@@ -222,7 +222,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
             <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden whitespace-nowrap text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               <tr v-for="run in pageRuns" :key="run.id" :data-run="run.id">
-                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Workflow" :tone="run.state === 'cancelled' ? 'muted' : 'royal'" label="Run" /></td>
+                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Workflow" :tone="run.state === 'cancelled' ? 'muted' : 'neutral'" label="Run" /></td>
                 <td class="w-full max-w-0 pl-4">
                   <button type="button" class="block truncate text-left font-medium text-foreground hover:underline" @click="showRun(run.id)">{{ triggerWord(run.event?.kind ?? run.trigger) }}</button>
                   <p class="truncate font-mono text-xs text-muted-foreground">{{ truncateMiddle(run.id, 6, 4) }}</p>
@@ -256,7 +256,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
               <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Work</th><th>State</th><th class="hidden md:table-cell">Writes to</th><th class="hidden sm:table-cell">Started</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 <tr v-for="entry in work.value.value ?? []" :key="entry.id" :data-work="entry.id">
-                  <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Briefcase" :tone="entry.state === 'cancelled' ? 'muted' : 'royal'" label="Work" /></td>
+                  <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Briefcase" :tone="entry.state === 'cancelled' ? 'muted' : 'neutral'" label="Work" /></td>
                   <td class="w-full max-w-0 pl-4">
                     <p class="font-medium text-foreground">{{ workKind(entry.kind) }}</p>
                     <p class="truncate font-mono text-xs text-muted-foreground">{{ truncateMiddle(entry.id, 6, 4) }}</p>

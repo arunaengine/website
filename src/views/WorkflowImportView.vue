@@ -485,7 +485,6 @@ const intoDetails = computed(() => [
   <div>
     <PageHeader
       :icon="Upload"
-      tone="indigo"
       :title="into ? 'Import a new version' : 'Import workflow'"
       :description="into ? `${nextVersion ? `Version ${nextVersion} of ` : 'A new version of '}${into.name}` : undefined"
       :crumbs="crumbs"
@@ -632,7 +631,7 @@ const intoDetails = computed(() => [
         </section>
 
         <section v-else-if="chosen" class="space-y-3">
-          <SectionHeading title="Workflow details" :icon="FileText" tone="indigo" />
+          <SectionHeading title="Workflow details" :icon="FileText" />
           <div class="surface space-y-4 p-5">
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="space-y-1 text-xs font-medium text-foreground">Name<Input aria-label="Workflow name" :model-value="name" @update:model-value="(value: string | number) => typeName(String(value))" /></label>

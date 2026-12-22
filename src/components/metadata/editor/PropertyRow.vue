@@ -226,7 +226,7 @@ function created(next: CrateDraft, entityId: string) {
 
     <div :class="ROW_VALUE">
       <button v-if="long" type="button" class="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-field px-3 text-left text-sm text-foreground hover:border-primary/40" :aria-expanded="unfolded" @click="unfolded = !unfolded">
-        <Files class="size-4 text-tone-royal" aria-hidden="true" />
+        <Files class="size-4 text-tone-neutral" aria-hidden="true" />
         <span class="flex-1">{{ values.length }} files and folders</span>
         <ChevronDown class="size-4 text-muted-foreground transition-transform" :class="unfolded ? 'rotate-180' : ''" aria-hidden="true" />
       </button>

@@ -73,7 +73,7 @@ function openFullView() {
       @retry="retry"
     >
       <template #start>
-        <button v-for="start in STARTS" :key="start.text" type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="draft = start.text"><component :is="start.icon" class="size-4 shrink-0 text-tone-navy" aria-hidden="true" />{{ start.text }}</button>
+        <button v-for="start in STARTS" :key="start.text" type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="draft = start.text"><component :is="start.icon" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />{{ start.text }}</button>
       </template>
     </MessageList>
 

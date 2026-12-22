@@ -1101,7 +1101,7 @@ async function confirmDelete() {
               class="flex items-center gap-3 px-4 py-3"
               :class="runCrate ? 'transition-colors hover:bg-muted/40' : ''"
             >
-              <IconTile :icon="FileJson2" :tone="runCrate ? 'royal' : 'muted'" size="sm" />
+              <IconTile :icon="FileJson2" :tone="runCrate ? 'neutral' : 'muted'" size="sm" />
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-foreground">{{ runCrate ? 'Open the run record' : 'Run record' }}</p>
                 <p class="text-xs text-muted-foreground">{{ recordState }}</p>

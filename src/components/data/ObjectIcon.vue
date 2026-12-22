@@ -40,7 +40,7 @@ const KINDS: [string[], Component, string][] = [
   [['pdf', 'txt', 'md', 'log'], FileText, 'text'],
 ]
 // Folders are blue; every file is quiet and the shape tells its kind.
-const FILE = 'text-tone-royal'
+const FILE = 'text-tone-neutral'
 const COMPRESSED = ['gz', 'zst', 'xz', 'bz2']
 const kindOf = (ext: string) => KINDS.find(([exts]) => exts.includes(ext))
 

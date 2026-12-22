@@ -37,7 +37,7 @@ const takes = (port: PortView) => [...port.formatLabels, port.kindLabel === 'fil
         <FactTile :icon="RotateCcw" label="Deterministic">{{ step.cached === null ? 'Unknown' : step.cached ? 'Yes' : 'No' }}</FactTile>
       </dl>
       <section v-for="group in ports" :key="group.head">
-        <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground"><component :is="group.icon" class="size-4 text-tone-royal" aria-hidden="true" /> {{ group.head }}</h3>
+        <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground"><component :is="group.icon" class="size-4 text-tone-neutral" aria-hidden="true" /> {{ group.head }}</h3>
         <ul class="surface divide-y divide-border-subtle text-sm">
           <li v-for="port in group.ports" :key="port.name" class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-2.5">
             <span class="min-w-0 font-mono text-[13px] text-foreground [overflow-wrap:anywhere]">{{ port.name }}</span>

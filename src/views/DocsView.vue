@@ -299,7 +299,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 <ol v-if="section.steps" class="mt-3 max-w-prose space-y-2 text-sm leading-relaxed text-foreground/85">
                   <li v-for="(step, stepIndex) in section.steps" :key="step" class="flex items-start gap-3">
                     <span
-                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-tone-royal-edge bg-tone-royal-ground text-xs font-medium tabular-nums text-tone-royal"
+                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-tone-neutral-edge bg-tone-neutral-ground text-xs font-medium tabular-nums text-tone-neutral"
                     >
                       {{ stepIndex + 1 }}
                     </span>

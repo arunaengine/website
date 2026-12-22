@@ -73,7 +73,7 @@ const devicesLine = computed(() => {
     <ul class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4 sm:p-5">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="shrink-0" role="img" :title="nodeType(node, null)" :aria-label="nodeType(node, null)"><IconTile :icon="roleIcon(node)" :tone="stale || !nodeOnline(node) ? 'muted' : 'navy'" /></span>
+          <span class="shrink-0" role="img" :title="nodeType(node, null)" :aria-label="nodeType(node, null)"><IconTile :icon="roleIcon(node)" :tone="stale || !nodeOnline(node) ? 'muted' : 'neutral'" /></span>
           <div class="min-w-0 flex-1">
             <NodeNameEdit v-if="rename" quiet :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
               <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>

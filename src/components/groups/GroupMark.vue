@@ -18,5 +18,5 @@ const initials = computed(() => groupInitials(props.name))
 
 <template>
   <LogoTile v-if="size === 'xl'"><span class="font-display text-base font-medium sm:text-lg">{{ initials }}</span></LogoTile>
-  <span v-else class="grid shrink-0 place-items-center border border-tone-navy-edge bg-tone-navy-ground font-display font-medium text-tone-navy" :class="SIZES[size]" aria-hidden="true">{{ initials }}</span>
+  <span v-else class="grid shrink-0 place-items-center border border-tone-neutral-edge bg-tone-neutral-ground font-display font-medium text-tone-neutral" :class="SIZES[size]" aria-hidden="true">{{ initials }}</span>
 </template>

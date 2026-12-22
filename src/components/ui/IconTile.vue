@@ -2,17 +2,14 @@
 // An icon in a quiet tile, as stat cards, rows and headings lead with it; the largest size is the
 // tile of a page (LogoTile). A caller passes a tone only for a state.
 import { computed, type Component } from 'vue'
+import { TriangleAlert } from '@lucide/vue'
 import LogoTile, { type LogoTone } from '@/components/ui/LogoTile.vue'
-import { iconTone } from '@/lib/iconTone'
 
-export type TileTone = 'royal' | 'aqua' | 'indigo' | 'navy' | 'running' | 'ok' | 'warn' | 'failed' | 'muted' | 'plain'
+export type TileTone = 'neutral' | 'running' | 'ok' | 'warn' | 'failed' | 'muted' | 'plain'
 export type TileSize = 'xs' | 'sm' | 'lg' | 'xl'
 
 const TONES: Record<TileTone, string> = {
-  royal: 'border-tone-royal-edge bg-tone-royal-ground text-tone-royal',
-  aqua: 'border-tone-aqua-edge bg-tone-aqua-ground text-tone-aqua',
-  indigo: 'border-tone-indigo-edge bg-tone-indigo-ground text-tone-indigo',
-  navy: 'border-tone-navy-edge bg-tone-navy-ground text-tone-navy',
+  neutral: 'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral',
   running: 'border-status-running-edge bg-status-running-ground text-status-running',
   ok: 'border-status-ok-edge bg-status-ok-ground text-status-ok',
   warn: 'border-status-warn-edge bg-status-warn-ground text-status-warn',
@@ -28,7 +25,7 @@ const SIZES: Record<TileSize, { box: string; icon: string }> = {
 }
 
 const props = withDefaults(defineProps<{ icon: Component; tone?: TileTone; size?: TileSize }>(), { tone: undefined, size: 'lg' })
-const tone = computed(() => props.tone ?? iconTone(props.icon) ?? 'navy')
+const tone = computed(() => props.tone ?? (props.icon === TriangleAlert ? 'warn' : 'neutral'))
 const look = computed(() => TONES[tone.value])
 const STATES: readonly string[] = ['running', 'ok', 'warn', 'failed']
 const state = computed(() => (STATES.includes(tone.value) ? (tone.value as LogoTone) : 'neutral'))

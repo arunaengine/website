@@ -4,7 +4,7 @@
 export type LogoTone = 'neutral' | 'running' | 'ok' | 'warn' | 'failed'
 
 const LOOKS: Record<LogoTone, { text: string; shape: string }> = {
-  neutral: { text: 'text-tone-navy', shape: 'fill-control stroke-tone-navy-edge' },
+  neutral: { text: 'text-tone-neutral', shape: 'fill-control stroke-tone-neutral-edge' },
   running: { text: 'text-status-running', shape: 'fill-status-running-ground stroke-status-running-edge' },
   ok: { text: 'text-status-ok', shape: 'fill-status-ok-ground stroke-status-ok-edge' },
   warn: { text: 'text-status-warn', shape: 'fill-status-warn-ground stroke-status-warn-edge' },

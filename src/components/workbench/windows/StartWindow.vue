@@ -16,7 +16,6 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import type { TileTone } from '@/components/ui/IconTile.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { useAruna } from '@/composables/useAruna'
@@ -33,12 +32,12 @@ import { usePins } from '../pins'
 import { useDeskSelection } from '../selection'
 import { fitLine, fittingItems, importFor, kindWord, missingLine, searchItems, selectedFormats } from '../start'
 
-const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
-  workflow: { icon: GitBranch, tone: 'indigo' },
-  tool: { icon: Wrench, tone: 'indigo' },
-  notebook: { icon: NotebookPen, tone: 'indigo' },
-  applet: { icon: AppWindow, tone: 'indigo' },
-  template: { icon: Star, tone: 'indigo' },
+const LOOK: Record<CatalogKind, { icon: typeof GitBranch }> = {
+  workflow: { icon: GitBranch },
+  tool: { icon: Wrench },
+  notebook: { icon: NotebookPen },
+  applet: { icon: AppWindow },
+  template: { icon: Star },
 }
 
 const win = useDeskWindow()
@@ -228,7 +227,7 @@ onBeforeUnmount(() => {
 
       <div ref="list" class="min-w-0 flex-1">
         <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 hover:bg-muted/50" data-start-import>
-          <KindTile :icon="Upload" tone="indigo" label="Import" />
+          <KindTile :icon="Upload" label="Import" />
           <span class="min-w-0">
             <span class="block text-sm font-medium text-foreground">{{ offer.label }}</span>
             <span class="block text-xs text-muted-foreground">Opens the import page</span>
@@ -240,7 +239,7 @@ onBeforeUnmount(() => {
         </EmptyHint>
         <ul v-else-if="listed.length">
           <li v-for="item in rows" :key="item.key" class="flex min-h-12 items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
-            <KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item)" />
+            <KindTile :icon="LOOK[item.kind].icon" :label="kindWord(item)" />
             <span class="min-w-0 flex-1">
               <button type="button" class="block max-w-full text-left text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline" data-start-name @click="openDetails(item)">{{ item.name }}</button>
               <span v-if="item.from !== catalog.groupName.value" class="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ item.from }}</span>

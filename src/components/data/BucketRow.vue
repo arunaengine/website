@@ -200,8 +200,8 @@ function onClick() {
     @contextmenu="pressed && $event.preventDefault()"
   >
     <IconTile v-if="columns" :icon="kindIcon" size="sm" />
-    <Table2 v-else-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-tone-royal" role="img" aria-label="Table bucket" />
-    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0 text-tone-royal" aria-hidden="true" />
+    <Table2 v-else-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-tone-neutral" role="img" aria-label="Table bucket" />
+    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0 text-tone-neutral" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
         <Tooltip v-if="$slots.tooltip" side="right">
@@ -242,7 +242,7 @@ function onClick() {
         <button
           type="button"
           class="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-muted"
-          :class="mark.id === 'sync' ? 'text-tone-navy' : 'text-muted-foreground hover:text-foreground'"
+          :class="mark.id === 'sync' ? 'text-tone-neutral' : 'text-muted-foreground hover:text-foreground'"
           :aria-label="mark.tooltip"
           @mousedown.prevent
         >

@@ -351,7 +351,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
                 <ul v-else class="divide-y divide-border-subtle">
                   <li v-for="hit in buckets" :key="`${hit.group_id}/${hit.bucket}`">
                     <RouterLink :to="bucketLink(hit)" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                      <IconTile :icon="databaseOf(hit) ? Database : Package" :tone="databaseOf(hit) ? 'royal' : 'muted'" size="sm" />
+                      <IconTile :icon="databaseOf(hit) ? Database : Package" :tone="databaseOf(hit) ? 'neutral' : 'muted'" size="sm" />
                       <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-medium text-foreground">{{ hit.bucket }}</span>
                         <span v-if="databaseOf(hit)?.title || usage.textOf(hit.bucket, usageNode(hit)) || groupName(hit)" class="block truncate text-xs text-muted-foreground">

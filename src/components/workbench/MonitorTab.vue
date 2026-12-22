@@ -172,7 +172,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
       <h2 id="monitor-waiting-heading" class="flex shrink-0 items-center gap-2.5 border-border-subtle px-4 py-2.5 type-card-title max-sm:border-b sm:w-60 sm:border-r sm:px-5"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs attention</h2>
       <ul class="min-w-0 flex-1 divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-5">
-          <component :is="item.key === 'failed-runs' ? CircleX : GitBranch" class="size-4 shrink-0" :class="item.key === 'failed-runs' ? 'text-status-failed' : 'text-tone-navy'" aria-hidden="true" />
+          <component :is="item.key === 'failed-runs' ? CircleX : GitBranch" class="size-4 shrink-0" :class="item.key === 'failed-runs' ? 'text-status-failed' : 'text-tone-neutral'" aria-hidden="true" />
           <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
             <span class="text-sm font-medium text-foreground">{{ item.title }}</span>
             <span v-if="item.text" class="text-xs text-muted-foreground">{{ item.text }}</span>

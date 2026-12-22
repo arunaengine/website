@@ -16,5 +16,5 @@ const icon = computed(() => ICONS[props.choice])
 </script>
 
 <template>
-  <IconTile :icon="icon" tone="royal" size="sm" :class="props.class" />
+  <IconTile :icon="icon" size="sm" :class="props.class" />
 </template>

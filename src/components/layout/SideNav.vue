@@ -9,7 +9,7 @@ import { assistantAvailable } from '@/composables/assistantState'
 import { isDesktop } from '@/lib/desktop'
 import { legalLinks, portalConfig } from '@/lib/config'
 import Popover from '@/components/ui/Popover.vue'
-import { NAV_ICON, navAnchor, navEntries, navItemActive, navRowClass, navTone, type NavEntry, type NavItem } from '@/components/layout/nav'
+import { NAV_ICON, navAnchor, navEntries, navItemActive, navRowClass, type NavEntry, type NavItem } from '@/components/layout/nav'
 import { ArrowLeft, ChevronsLeft, ChevronsRight, Scale } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 

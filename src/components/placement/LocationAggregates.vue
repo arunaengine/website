@@ -17,7 +17,7 @@ defineProps<{ aggregates: LocationAggregate[] }>()
         class="flex flex-wrap items-center gap-x-5 gap-y-1 py-3 type-secondary first:pt-0 last:pb-0"
       >
         <span :class="['flex min-w-0 items-center gap-3 text-sm font-medium sm:w-52', a.mapped ? 'text-foreground' : 'text-muted-foreground']">
-          <IconTile :icon="MapPin" :tone="a.mapped ? 'navy' : 'muted'" size="sm" />
+          <IconTile :icon="MapPin" :tone="a.mapped ? 'neutral' : 'muted'" size="sm" />
           <span class="truncate">{{ a.location }}</span>
         </span>
         <span class="sm:w-20">{{ a.nodeCount }} {{ a.nodeCount === 1 ? 'node' : 'nodes' }}</span>

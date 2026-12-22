@@ -27,7 +27,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
     <Handle :id="FLOW_IN" type="target" :position="direction === 'right' ? Position.Left : Position.Top" :connectable="false" />
     <Handle :id="FLOW_OUT" type="source" :position="direction === 'right' ? Position.Right : Position.Bottom" :connectable="false" />
     <div class="flex items-center gap-2.5 px-3 pt-2.5">
-      <IconTile :icon="Filter" tone="indigo" size="sm" />
+      <IconTile :icon="Filter" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="text-[13px] font-semibold leading-[18px] text-foreground">Conditions</p>
         <p v-if="data.rows.length" class="text-xs text-muted-foreground">{{ data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>

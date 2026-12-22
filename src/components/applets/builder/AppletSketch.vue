@@ -38,7 +38,7 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
         <span class="flex h-9 items-center gap-2 rounded-md border border-border bg-field px-2.5"><ListFilter class="size-4" /><span class="h-2 w-10 rounded-full bg-border" /></span>
       </div>
       <div class="overflow-hidden rounded-lg border border-border-subtle">
-        <div class="grid grid-cols-3 gap-4 bg-tone-indigo-ground px-4 py-3"><span v-for="index in 3" :key="index" class="h-2 w-1/2 rounded-full bg-mark-royal" /></div>
+        <div class="grid grid-cols-3 gap-4 bg-tone-neutral-ground px-4 py-3"><span v-for="index in 3" :key="index" class="h-2 w-1/2 rounded-full bg-mark-royal" /></div>
         <div v-for="(row, index) in small ? ROWS.slice(0, 2) : ROWS" :key="index" class="grid grid-cols-3 gap-4 border-t border-border-subtle px-4 py-3"><span v-for="(width, cell) in row" :key="cell" class="h-2 rounded-full bg-border" :class="width" /></div>
       </div>
     </div>
@@ -46,7 +46,7 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
     <div v-else class="space-y-4">
       <span v-if="!small" class="block h-3 w-2/5 rounded-full bg-border" />
       <div v-for="index in small ? 0 : 2" :key="index" class="space-y-2"><div class="h-2 w-20 rounded-full bg-border" /><div class="h-9 rounded-md border border-border bg-field" /></div>
-      <div class="grid h-[88px] place-items-center rounded-lg border border-dashed border-tone-indigo-edge bg-tone-indigo-ground text-tone-indigo"><FileUp class="size-7" /></div>
+      <div class="grid h-[88px] place-items-center rounded-lg border border-dashed border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral"><FileUp class="size-7" /></div>
       <div v-if="!small" class="ml-auto h-9 w-28 rounded-md bg-mark-royal" />
     </div>
   </div>

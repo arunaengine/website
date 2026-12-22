@@ -44,7 +44,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 <template>
   <aside class="surface p-5 lg:sticky lg:top-20" aria-labelledby="run-summary-heading">
     <h2 id="run-summary-heading" class="flex items-center gap-2.5 type-card-title">
-      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'navy') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` : 'Ready to run' }}
+      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'neutral') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` : 'Ready to run' }}
     </h2>
     <ul class="mt-3 space-y-2 empty:hidden" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">
@@ -57,7 +57,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
       </li>
     </ul>
     <p v-if="resultFolders.length" class="mt-2 flex items-start gap-2 text-sm text-foreground">
-      <FileOutput class="mt-0.5 h-4 w-4 shrink-0 text-tone-royal" aria-hidden="true" /><span class="min-w-0">Results go to <span class="break-all font-mono text-[13px]">{{ resultFolders.join(', ') }}</span></span>
+      <FileOutput class="mt-0.5 h-4 w-4 shrink-0 text-tone-neutral" aria-hidden="true" /><span class="min-w-0">Results go to <span class="break-all font-mono text-[13px]">{{ resultFolders.join(', ') }}</span></span>
     </p>
     <div class="mt-4 flex flex-col gap-3 border-t border-border-subtle pt-4">
       <p v-if="noOutputs" class="flex items-start gap-2 text-sm text-foreground">

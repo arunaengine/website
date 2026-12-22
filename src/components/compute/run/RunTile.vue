@@ -10,7 +10,7 @@ defineProps<{ label: string; tag: string; value: string; sub?: string; icon: Com
 
 <template>
   <div class="relative min-w-0 pl-8">
-    <dt class="type-label"><component :is="icon" class="absolute left-0 top-2.5 size-5 text-tone-navy" aria-hidden="true" />{{ label }}<template v-if="tag !== 'default'">, {{ tag }}</template></dt>
+    <dt class="type-label"><component :is="icon" class="absolute left-0 top-2.5 size-5 text-tone-neutral" aria-hidden="true" />{{ label }}<template v-if="tag !== 'default'">, {{ tag }}</template></dt>
     <dd class="mt-0.5 min-w-0">
       <slot>
         <span class="inline-flex max-w-full items-center gap-1 text-[15px] font-medium leading-[22px] text-foreground">

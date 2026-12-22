@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // One row of a List window: the thing's tile, its name that opens it, one line of facts, its state, and
 // the actions the portal's own lists offer for it. A row of a table file stands for nothing and only reads.
-import type { TileTone } from '@/components/ui/IconTile.vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { AppWindow, FileJson2, GitBranch, NotebookPen, RotateCcw, Workflow, File, Wrench } from '@lucide/vue'
@@ -34,18 +33,18 @@ const shortName = computed(() => name.value.split(' ').map((word) => (word.lengt
 const state = computed(() => (props.fields.state && props.thing ? text('state') : ''))
 const session = computed(() => props.thing?.kind === 'task' && (text('kind') === 'Notebook session' || props.naming.unit[0] === 'session'))
 
-const TILES: Record<RowThing['kind'], { icon: typeof Workflow; tone: TileTone; label: string }> = {
-  task: { icon: Wrench, tone: 'indigo', label: 'Tool run' },
-  run: { icon: GitBranch, tone: 'indigo', label: 'Workflow run' },
-  start: { icon: GitBranch, tone: 'indigo', label: 'Workflow start' },
-  workflow: { icon: GitBranch, tone: 'indigo', label: 'Workflow' },
-  applet: { icon: AppWindow, tone: 'indigo', label: 'Applet' },
-  dataset: { icon: FileJson2, tone: 'aqua', label: 'Dataset' },
-  file: { icon: File, tone: 'royal', label: 'File' },
+const TILES: Record<RowThing['kind'], { icon: typeof Workflow; label: string }> = {
+  task: { icon: Wrench, label: 'Tool run' },
+  run: { icon: GitBranch, label: 'Workflow run' },
+  start: { icon: GitBranch, label: 'Workflow start' },
+  workflow: { icon: GitBranch, label: 'Workflow' },
+  applet: { icon: AppWindow, label: 'Applet' },
+  dataset: { icon: FileJson2, label: 'Dataset' },
+  file: { icon: File, label: 'File' },
 }
 const tile = computed(() => {
   if (!props.thing) return null
-  if (session.value) return { icon: NotebookPen, tone: 'indigo' as const, label: 'Notebook session' }
+  if (session.value) return { icon: NotebookPen, label: 'Notebook session' }
   return TILES[props.thing.kind]
 })
 
@@ -94,7 +93,7 @@ const again = computed<RouteLocationRaw | null>(() => {
 
 <template>
   <li class="flex min-w-0 items-center gap-3 border-b border-border-subtle px-4 py-2.5 last:border-0" data-list-row :data-thing="thing?.kind ?? 'row'" :data-state="state || undefined">
-    <KindTile v-if="tile" :icon="tile.icon" :tone="tile.tone" :label="tile.label" class="hidden shrink-0 sm:inline-flex" />
+    <KindTile v-if="tile" :icon="tile.icon" :label="tile.label" class="hidden shrink-0 sm:inline-flex" />
     <div class="min-w-0 flex-1">
       <RouterLink v-if="to" :to="to" class="break-words text-sm font-medium text-foreground hover:underline" :title="name" data-row-open>{{ shortName }}</RouterLink>
       <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="max-w-full break-words text-left text-sm font-medium text-foreground hover:underline" :title="name" data-row-open @click="open">{{ shortName }}</button>

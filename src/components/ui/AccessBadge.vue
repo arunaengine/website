@@ -16,7 +16,7 @@ const props = defineProps<{
     :class="cn(
       'inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-medium',
       props.access === 'admin' || props.access === 'realm-admin'
-        ? 'border-tone-navy-edge bg-tone-navy-ground text-tone-navy'
+        ? 'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral'
         : 'border-border-subtle bg-muted/60 text-foreground/80',
       props.class,
     )"

@@ -101,10 +101,10 @@ const ends = [
 ]
 
 // One tile per step that has no list of its own, so no step is text alone.
-const stepTile = computed<{ icon: Component; tone: 'navy' | 'ok' | 'warn' } | null>(() => {
+const stepTile = computed<{ icon: Component; tone: 'neutral' | 'ok' | 'warn' } | null>(() => {
   switch (step.value) {
-    case 'unregistered': return { icon: LogIn, tone: 'navy' }
-    case 'copy-vault': return { icon: Vault, tone: 'navy' }
+    case 'unregistered': return { icon: LogIn, tone: 'neutral' }
+    case 'copy-vault': return { icon: Vault, tone: 'neutral' }
     case 'vault-blocked': return { icon: LockKeyhole, tone: 'warn' }
     case 'attached': return { icon: CircleCheck, tone: 'ok' }
     default: return null

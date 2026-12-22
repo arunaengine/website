@@ -110,7 +110,7 @@ function pickVocab(term: VocabTerm) {
             v-for="option in profileShapes"
             :key="option.uri"
             type="button"
-            class="rounded-full border border-tone-royal-edge bg-tone-royal-ground px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50"
+            class="rounded-full border border-tone-neutral-edge bg-tone-neutral-ground px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50"
             :title="option.uri"
             @click="pick(option.uri, option.label)"
           >

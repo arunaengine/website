@@ -6,7 +6,7 @@ import { computed, type Component } from 'vue'
 /** `tone` colors the icon for a state. */
 const props = defineProps<{ icon: Component; label: string; tone?: 'ok' | 'warn' | 'failed' | 'muted' }>()
 const COLORS = { ok: 'text-status-ok', warn: 'text-status-warn', failed: 'text-status-failed', muted: 'text-muted-foreground' }
-const color = computed(() => (props.tone ? COLORS[props.tone] : 'text-tone-navy'))
+const color = computed(() => (props.tone ? COLORS[props.tone] : 'text-tone-neutral'))
 </script>
 
 <template>

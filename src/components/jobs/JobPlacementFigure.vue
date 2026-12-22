@@ -218,7 +218,7 @@ function candidateVerdict(verdictName: string, rank?: number): string {
                   </td>
                   <td data-label="Transfer"
                     class="whitespace-nowrap px-3 py-2"
-                    :class="input.source_node_id ? 'text-tone-royal' : 'text-status-ok'"
+                    :class="input.source_node_id ? 'text-tone-neutral' : 'text-status-ok'"
                   >
                     <template v-if="input.source_node_id">moved, ~{{ estimatedTime(input.transfer_ms) }}</template>
                     <template v-else>stays</template>

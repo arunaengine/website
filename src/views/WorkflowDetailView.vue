@@ -282,7 +282,7 @@ async function confirmDelete() {
         </section>
 
         <section>
-          <SectionHeading title="Graph" :icon="Waypoints" tone="indigo" />
+          <SectionHeading title="Graph" :icon="Waypoints" />
           <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
           <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
           <WorkflowDagCanvas v-if="graph" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :direction="canvas.direction" :editable="false" @room="(width: number) => (room = width)" @configure="openCard" />
@@ -303,7 +303,7 @@ async function confirmDelete() {
             <ul class="divide-y divide-border-subtle text-[13px]">
               <li v-for="file in filePager.shown.value" :key="file.path">
                 <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted" :aria-expanded="file.path === shownPath" @click="shownPath = file.path === shownPath ? '' : file.path">
-                  <FileCode class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+                  <FileCode class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
                   <span v-if="file.path === files.entrypoint && fileList.length > 1" class="shrink-0 text-muted-foreground max-sm:hidden">Entry file</span>
                   <span class="shrink-0 tabular-nums text-muted-foreground">{{ linesOf(file.content) }}</span>
@@ -311,7 +311,7 @@ async function confirmDelete() {
                   <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="file.path === shownPath ? 'rotate-180' : ''" aria-hidden="true" />
                 </button>
                 <div v-else class="flex items-center gap-3 px-4 py-3">
-                  <FileCode class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+                  <FileCode class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
                   <span class="shrink-0 text-muted-foreground">Not text, not shown</span>
                   <span class="shrink-0 tabular-nums text-muted-foreground max-sm:hidden">{{ formatBytes(file.size_bytes) }}</span>

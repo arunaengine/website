@@ -125,7 +125,7 @@ function remove(index: number) {
       </ul>
       <!-- Nothing chosen yet: what the input takes and the way to it, as one clear place. -->
       <div v-if="empty" class="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-guide px-4 py-3.5" :class="invalid ? 'border-mark-failed' : 'border-guide-edge'" data-empty-input>
-        <IconTile :icon="field.kind === 'sample-sheet' ? Table2 : folders ? FolderOpen : Files" tone="royal" />
+        <IconTile :icon="field.kind === 'sample-sheet' ? Table2 : folders ? FolderOpen : Files" />
         <span class="min-w-0 flex-1 basis-28 text-sm font-medium text-foreground">{{ takes }}</span>
         <Button :id="`field-${field.pointer}`" size="sm" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
       </div>

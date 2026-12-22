@@ -7,9 +7,9 @@ import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft } from '@lucide/vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import PathSign from '@/components/ui/PathSign.vue'
-import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { IN_PAGE_HEADER } from '@/components/ui/pageHeader'
-import { navEntries, navItemActive, navTone, type NavItem } from '@/components/layout/nav'
+import { navEntries, navItemActive, type NavItem } from '@/components/layout/nav'
 import { isDesktop } from '@/lib/desktop'
 import { cn } from '@/lib/utils'
 
@@ -28,13 +28,12 @@ const props = withDefaults(
     class?: string
     /** Classes for the inner column, such as a centered reading width. */
     contentClass?: string
-    /** The page's own icon and tone; without them it wears those of its section. */
+    /** The page's own icon; without it the page wears the icon of its section. */
     icon?: Component
-    tone?: TileTone
     /** The manual page this surface belongs to. */
     docs?: { topic: string; section?: string; label?: string }
   }>(),
-  { description: undefined, eyebrow: undefined, crumbs: () => [], class: undefined, contentClass: undefined, icon: undefined, tone: undefined, docs: undefined },
+  { description: undefined, eyebrow: undefined, crumbs: () => [], class: undefined, contentClass: undefined, icon: undefined, docs: undefined },
 )
 
 provide(IN_PAGE_HEADER, true)
@@ -58,7 +57,7 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
     "
   >
     <div :class="cn('w-full page-x relative flex items-center gap-3 py-4 sm:gap-4 sm:py-5', contentClass)">
-      <slot name="leading"><IconTile v-if="tile" :icon="tile" :tone="tone ?? (navItem ? navTone(navItem) : undefined)" size="xl" class="self-start" :class="description || $slots.description || parents.length ? 'sm:mt-0.5' : ''" /></slot>
+      <slot name="leading"><IconTile v-if="tile" :icon="tile" size="xl" class="self-start" :class="description || $slots.description || parents.length ? 'sm:mt-0.5' : ''" /></slot>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
       <nav v-if="parents.length || $slots.breadcrumbs" aria-label="Breadcrumb" class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] leading-[18px] text-muted-foreground">
         <span

@@ -364,7 +364,7 @@ async function run() {
         <aside class="surface space-y-4 p-5 lg:sticky lg:top-[4.5rem]">
           <div>
             <h2 class="flex items-center gap-2.5 type-card-title">
-              <IconTile :icon="stillNeeded.length && !readOnly ? ListChecks : Server" tone="navy" size="xs" />{{ stillNeeded.length && !readOnly ? `${formatCount(stillNeeded.length)} ${stillNeeded.length === 1 ? 'input' : 'inputs'} missing` : 'Where it runs' }}
+              <IconTile :icon="stillNeeded.length && !readOnly ? ListChecks : Server" size="xs" />{{ stillNeeded.length && !readOnly ? `${formatCount(stillNeeded.length)} ${stillNeeded.length === 1 ? 'input' : 'inputs'} missing` : 'Where it runs' }}
             </h2>
             <ul v-if="stillNeeded.length && !readOnly" class="mt-3 space-y-2" data-still-needed>
               <li v-for="entry in needed.filter((item) => !item.ready)" :key="entry.pointer">

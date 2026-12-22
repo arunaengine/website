@@ -32,9 +32,9 @@ const access = computed<Array<KindOption & { value: AppletAccess }>>(() => {
 })
 
 const KINDS: Array<KindOption & { value: SpecKind }> = [
-  { value: 'chart', title: 'Chart', description: 'CSV or TSV file', icon: ChartColumn, tone: 'indigo' },
-  { value: 'table', title: 'Table', description: 'Search and filter a file', icon: Table2, tone: 'indigo' },
-  { value: 'form', title: 'Upload form', description: 'Files into a bucket', icon: FileUp, tone: 'indigo' },
+  { value: 'chart', title: 'Chart', description: 'CSV or TSV file', icon: ChartColumn },
+  { value: 'table', title: 'Table', description: 'Search and filter a file', icon: Table2 },
+  { value: 'form', title: 'Upload form', description: 'Files into a bucket', icon: FileUp },
 ]
 const problem = ref<string | null>(null)
 async function setKind(kind: string) {

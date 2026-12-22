@@ -43,7 +43,6 @@ const DECORATION: Record<string, unknown> = {
   '@/components/ui/NextStep.vue': Words('title', 'text'),
   '@/components/ui/InfoHint.vue': { __esModule: true, default: { render: () => null } },
   '@/components/ui/TechnicalDetails.vue': Words('label'),
-  '@/lib/iconTone': { iconTone: () => undefined },
 }
 
 export function compileClientComponent(url: URL, modules: Record<string, unknown>): Component {

@@ -5,7 +5,7 @@ defineProps<{ number: number; title: string; where: string; needs?: string }>()
 
 <template>
   <li class="flex gap-3">
-    <span class="grid size-6 shrink-0 place-items-center rounded-full bg-tone-royal-ground text-xs font-semibold text-primary" aria-hidden="true">{{ number }}</span>
+    <span class="grid size-6 shrink-0 place-items-center rounded-full bg-tone-neutral-ground text-xs font-semibold text-primary" aria-hidden="true">{{ number }}</span>
     <div class="min-w-0 flex-1 space-y-2">
       <p class="text-sm font-medium text-foreground">{{ title }}</p>
       <dl class="grid gap-x-4 gap-y-0.5 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">

@@ -118,7 +118,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         :to="bucketHitRoute(hit)"
         class="surface surface-link inline-flex items-center gap-2 px-3 py-2 text-sm"
       >
-        <Package class="h-3.5 w-3.5 text-tone-royal" />
+        <Package class="h-3.5 w-3.5 text-tone-neutral" />
         <span class="font-mono text-xs font-medium text-foreground">{{ hit.bucket }}</span>
         <Badge :variant="isLocalNode(hit.node_id) ? 'accent' : 'outline'" size="sm" :title="hit.node_id">
           {{ isLocalNode(hit.node_id) ? 'this node' : nodeDisplayName(hit.node_id) }}
@@ -145,7 +145,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         :to="{ name: 'user', params: { id: hit.user_id } }"
         class="surface surface-link inline-flex items-center gap-2 px-3 py-2 text-sm"
       >
-        <UserRound class="h-3.5 w-3.5 text-tone-navy" />
+        <UserRound class="h-3.5 w-3.5 text-tone-neutral" />
         <span class="font-medium text-foreground">{{ hit.name }}</span>
         <span class="font-mono text-xs text-muted-foreground" :title="hit.user_id">{{ shortUserId(hit.user_id) }}</span>
       </RouterLink>

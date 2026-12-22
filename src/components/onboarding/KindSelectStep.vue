@@ -5,7 +5,7 @@
 // API calls live here.
 import { computed, ref, type Component, type ComponentPublicInstance } from 'vue'
 import { AlertTriangle } from '@lucide/vue'
-import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 
 export interface KindOption {
@@ -13,7 +13,6 @@ export interface KindOption {
   title: string
   description: string
   icon?: Component
-  tone?: TileTone
   badgeLabel?: string
   // Amber trust note rendered under the card.
   warning?: string
@@ -89,7 +88,7 @@ function tabindexFor(index: number): number {
         >
           <span v-if="option.value === modelValue" class="h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
-        <IconTile v-if="option.icon" :icon="option.icon" :tone="option.tone" />
+        <IconTile v-if="option.icon" :icon="option.icon" />
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
             <span class="type-card-title">{{ option.title }}</span>

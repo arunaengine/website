@@ -121,7 +121,7 @@ function chooseHome(bucket: string, folder: string) {
           <Button size="sm" variant="outline" @click="choosing = path"><Folder class="h-3.5 w-3.5" /> {{ pickOf(path) ? 'Change' : 'Choose' }}</Button>
         </div>
         <div v-for="{ entry, database } in fixedRows" :key="entryPath(entry)" class="flex flex-wrap items-center gap-3 px-5 py-4">
-          <IconTile :icon="database ? Database : FileIcon" :tone="database ? 'royal' : 'muted'" size="sm" />
+          <IconTile :icon="database ? Database : FileIcon" :tone="database ? 'neutral' : 'muted'" size="sm" />
           <div v-if="database" class="min-w-0 flex-1" :title="entryPath(entry)">
             <p class="text-sm font-medium text-foreground">{{ database.title }}<template v-if="database.release">, release {{ database.release }}</template></p>
             <p class="truncate font-mono text-xs text-muted-foreground">{{ pickText(entry) }}<span v-if="pickNode(entry)" class="font-sans"> on {{ pickNode(entry) }}</span></p>

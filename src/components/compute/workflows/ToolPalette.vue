@@ -94,7 +94,7 @@ function showTool(tool: ToolSummary) {
         <ul aria-label="Tools">
           <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="rounded-md px-2 py-1 hover:bg-muted/40">
             <div class="flex items-center gap-2.5">
-              <Wrench class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+              <Wrench class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
               <button type="button" class="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
               <span class="max-w-20 shrink-0 truncate text-xs tabular-nums text-muted-foreground" :title="facts(tool)">{{ tool.version }}</span>
               <IconButton v-if="editable" :label="`Add ${tool.title}`" variant="outline" class="size-7 shrink-0" @click="emit('add', tool)"><Plus class="size-4" /></IconButton>

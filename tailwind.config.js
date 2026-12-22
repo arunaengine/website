@@ -53,13 +53,8 @@ export default {
           foreground: 'hsl(var(--card-foreground))',
         },
         field: 'hsl(var(--field))',
-        /* The color of each kind of thing: the icon, its tile and the edge (main.css). */
-        tone: Object.fromEntries(
-          ['royal', 'aqua', 'indigo', 'navy', 'sky'].map((name) => [
-            name,
-            { DEFAULT: `var(--tone-${name})`, ground: `var(--tone-${name}-ground)`, edge: `var(--tone-${name}-edge)` },
-          ]),
-        ),
+        /* The icon of a thing, its tile and the edge (main.css). */
+        tone: { neutral: { DEFAULT: 'var(--tone-neutral)', ground: 'var(--tone-neutral-ground)', edge: 'var(--tone-neutral-edge)' } },
         mark: Object.fromEntries(['royal', 'aqua', 'indigo', 'navy', 'sky', 'idle', 'ok', 'warn', 'failed'].map((name) => [name, `var(--mark-${name})`])),
         chosen: { DEFAULT: 'var(--chosen)', edge: 'var(--chosen-edge)' },
         guide: { DEFAULT: 'var(--guide)', edge: 'var(--guide-edge)' },

@@ -154,7 +154,7 @@ watch(
   <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
     <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
     <div v-if="bucket" class="mt-1 flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
-      <Package class="size-4 shrink-0 text-tone-royal" aria-hidden="true" />
+      <Package class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate font-medium text-foreground" :title="bucket">{{ bucket }}</span>
       <NodeLabel v-if="nodeId || localNodeId" :node-id="(nodeId || localNodeId)!" size="sm" class="shrink-0" />
       <Button variant="outline" size="sm" @click="choose({ bucket: '', nodeId: null })">Change</Button>

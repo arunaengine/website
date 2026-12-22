@@ -52,14 +52,14 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
   <div class="divide-y divide-border-subtle" aria-label="Parts" data-studio-parts>
     <section v-for="section in SECTIONS" :key="section.key">
       <button type="button" class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted" :aria-expanded="open.has(section.key)" @click="toggle(section.key)">
-        <IconTile :icon="section.icon" tone="indigo" size="xs" />
+        <IconTile :icon="section.icon" size="xs" />
         <span class="flex-1">{{ section.title }}</span>
         <component :is="open.has(section.key) ? ChevronDown : ChevronRight" class="size-4 text-muted-foreground" aria-hidden="true" />
       </button>
       <ul v-if="open.has(section.key) && section.key === 'triggers'" class="px-1 pb-2">
         <li v-for="kind in triggers" :key="kind">
           <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" :title="TRIGGER_LINES[kind]" @click="emit('trigger', kind)">
-            <component :is="TRIGGER_ICONS[kind]" class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+            <component :is="TRIGGER_ICONS[kind]" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span>
           </button>
         </li>
@@ -67,7 +67,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
       <ul v-else-if="open.has(section.key) && section.key === 'conditions'" class="px-1 pb-2">
         <li v-for="kind in CONDITION_KINDS" :key="kind">
           <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${CONDITION_NAMES[kind]}`" :title="CONDITION_LINES[kind]" @click="emit('condition', kind)">
-            <component :is="CONDITION_ICONS[kind]" class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+            <component :is="CONDITION_ICONS[kind]" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span>
           </button>
         </li>
@@ -79,7 +79,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
           <Input v-if="workflows.length > 10" v-model="text" class="h-8 text-xs" placeholder="Search workflows" aria-label="Search workflows" @update:model-value="page = 1" />
           <p v-if="!found.length" class="px-2 py-1.5 text-xs text-muted-foreground">{{ workflows.length ? 'No workflow matches.' : 'This group has no other workflow yet.' }}</p>
           <Button v-for="entry in shown" :key="entry.id" variant="ghost" class="h-auto w-full justify-start px-2 py-1.5 text-left" :aria-label="`Run ${entry.name} as a step`" @click="emit('stage', 'run', entry.id)">
-            <GitBranch class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+            <GitBranch class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0"><span class="block truncate text-xs font-medium">{{ entry.name }}</span><span class="block text-xs font-normal text-muted-foreground">Newest version {{ entry.latest }}</span></span>
           </Button>
           <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" />
@@ -88,7 +88,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
       <ul v-else-if="open.has(section.key) && section.key === 'follow'" class="px-1 pb-2">
         <li v-for="kind in FOLLOW_KINDS" :key="kind">
           <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${STEP_NAMES[kind]}`" @click="emit('stage', kind)">
-            <component :is="STEP_ICONS[kind]" class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
+            <component :is="STEP_ICONS[kind]" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ STEP_NAMES[kind] }}</span>
           </button>
         </li>

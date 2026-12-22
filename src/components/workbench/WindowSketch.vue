@@ -10,7 +10,7 @@ defineProps<{ sketch: Sketch }>()
 const NUMBERS: Partial<Record<Sketch, { icon: Component; figure: string; look: string }>> = {
   failed: { icon: CircleX, figure: '2', look: 'border-status-failed-edge bg-status-failed-ground text-status-failed' },
   running: { icon: LoaderCircle, figure: '5', look: 'border-status-running-edge bg-status-running-ground text-status-running' },
-  live: { icon: AppWindow, figure: '3', look: 'border-tone-navy-edge bg-tone-navy-ground text-tone-navy' },
+  live: { icon: AppWindow, figure: '3', look: 'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral' },
 }
 const STATES = [
   { icon: CircleCheck, look: 'text-status-ok', wide: 'w-14' },
@@ -50,7 +50,7 @@ const POINTS = [[8, 27], [20, 20], [31, 25], [43, 12], [55, 18], [66, 8], [78, 1
 
     <span v-else class="grid w-full gap-1">
       <span v-for="row in STATES" :key="row.wide" class="flex items-center gap-1.5">
-        <component :is="sketch === 'runs' ? Workflow : LISTS[sketch]" class="size-3 shrink-0 text-tone-indigo" />
+        <component :is="sketch === 'runs' ? Workflow : LISTS[sketch]" class="size-3 shrink-0 text-tone-neutral" />
         <span class="h-1.5 rounded-full bg-border" :class="row.wide" />
         <component :is="row.icon" v-if="sketch === 'runs'" class="ml-auto size-3 shrink-0" :class="row.look" />
         <span v-else class="ml-auto h-2 w-5 rounded-full bg-mark-royal" />

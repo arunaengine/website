@@ -20,7 +20,7 @@ const LOOK: Record<RunNodeState, { label: string; frame: string; text: string; i
   queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground', icon: Clock, tone: 'muted' },
   running: { label: 'Running', frame: 'border-mark-sky', text: 'text-status-running', icon: LoaderCircle, tone: 'running' },
   succeeded: { label: STATE_WORDS.completed, frame: 'border-mark-ok', text: 'text-status-ok', icon: CircleCheck, tone: 'ok' },
-  cached: { label: 'From cache', frame: 'border-mark-indigo', text: 'text-tone-indigo', icon: Zap, tone: 'indigo' },
+  cached: { label: 'From cache', frame: 'border-mark-indigo', text: 'text-tone-neutral', icon: Zap, tone: 'neutral' },
   failed: { label: 'Failed', frame: 'border-mark-failed', text: 'text-status-failed', icon: CircleX, tone: 'failed' },
   cancelled: { label: 'Canceled', frame: 'border-dashed border-mark-navy shadow-none!', text: 'text-muted-foreground', icon: Ban, tone: 'muted' },
   unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground', icon: CircleHelp, tone: 'muted' },

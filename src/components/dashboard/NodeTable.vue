@@ -130,7 +130,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
           >
             <td class="w-full min-w-48 max-w-0 pl-4">
               <span class="flex items-center gap-3">
-                <IconTile :icon="row.here ? Laptop : Server" :tone="row.here || nodeOnline(row.node) ? 'navy' : 'muted'" size="sm" />
+                <IconTile :icon="row.here ? Laptop : Server" :tone="row.here || nodeOnline(row.node) ? 'neutral' : 'muted'" size="sm" />
                 <span class="min-w-0">
                   <RouterLink
                     v-if="linked"

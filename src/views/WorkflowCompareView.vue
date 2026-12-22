@@ -173,7 +173,7 @@ const totalsRows = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Compare runs" :icon="GitCompare" tone="indigo" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
+    <PageHeader title="Compare runs" :icon="GitCompare" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
 
     <div class="w-full space-y-6 page-x py-6">
       <SectionSkeleton v-if="state === 'loading'" />
@@ -200,7 +200,7 @@ const totalsRows = computed(() => {
         <Notice v-if="verdict" :tone="verdict.tone" :title="verdict.title" data-verdict>{{ verdict.text }}</Notice>
 
         <section aria-labelledby="figures-heading">
-          <SectionHeading id="figures-heading" title="Time and transfer" :icon="Clock" tone="indigo" />
+          <SectionHeading id="figures-heading" title="Time and transfer" :icon="Clock" />
           <div class="surface overflow-x-auto">
           <table class="data-table">
             <thead><tr><th class="pl-5">Figure</th><th class="num">Run A</th><th class="num">Run B</th><th class="num pr-5">B against A</th></tr></thead>
@@ -217,7 +217,7 @@ const totalsRows = computed(() => {
         </section>
 
         <section aria-labelledby="differences-heading">
-          <SectionHeading id="differences-heading" title="Differences" :icon="Diff" tone="indigo" />
+          <SectionHeading id="differences-heading" title="Differences" :icon="Diff" />
           <div class="surface space-y-3 p-5">
           <p v-if="sameAll" class="text-sm text-muted-foreground">The runs have the same workflow version, parameters and inputs.</p>
           <template v-else>

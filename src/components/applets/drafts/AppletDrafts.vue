@@ -132,7 +132,7 @@ async function copyJob(draft: AppletDraft) {
               </thead>
               <tbody>
                 <tr v-for="draft in rows" :key="draft.build_id" :data-applet-draft="draft.state">
-                  <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Hammer" :tone="draft.state === 'failed' ? 'muted' : 'royal'" label="Draft" /></td>
+                  <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Hammer" :tone="draft.state === 'failed' ? 'muted' : 'neutral'" label="Draft" /></td>
                   <td class="pl-5 text-[13px] sm:whitespace-nowrap">{{ formatDateTime(draft.started_at) }}</td>
                   <td class="max-w-0 min-w-[8rem] sm:min-w-[10rem]">
                     <StatusPill v-if="draftState(draft).tone === 'done'" :state="draftState(draft).label" tone="done" />

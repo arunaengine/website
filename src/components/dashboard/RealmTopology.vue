@@ -181,7 +181,7 @@ const label = computed(() =>
         <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 6" fill="hsl(var(--background))" stroke="hsl(var(--border))" stroke-width="1" />
         <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? 'var(--mark-royal)' : isOffline(spot.node) ? 'var(--mark-failed)' : 'var(--mark-idle)'" :stroke-width="spot.isHub ? 2 : 1.5" />
         <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="var(--mark-sky)" stroke-width="2.5" stroke-linecap="round" />
-        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="nodeOnline(spot.node) ? 'var(--tone-navy)' : 'hsl(var(--muted-foreground))'" />
+        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="nodeOnline(spot.node) ? 'var(--tone-neutral)' : 'hsl(var(--muted-foreground))'" />
         <template v-if="nodeOnline(spot.node) || isOffline(spot.node)">
           <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
           <component :is="isOffline(spot.node) ? CircleX : CircleCheck" :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" :color="isOffline(spot.node) ? 'hsl(var(--status-failed))' : 'hsl(var(--status-ok))'" />

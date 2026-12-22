@@ -6,7 +6,7 @@ import { Sparkles } from '@lucide/vue'
 
 <template>
   <span
-    class="inline-flex items-center gap-0.5 rounded bg-tone-royal-ground px-1.5 text-xs font-semibold leading-4 text-tone-royal"
+    class="inline-flex items-center gap-0.5 rounded bg-tone-neutral-ground px-1.5 text-xs font-semibold leading-4 text-tone-neutral"
     title="Filled in by the assistant"
   >
     <Sparkles class="size-2.5" aria-hidden="true" /> AI

@@ -98,11 +98,7 @@
 
     /* One blue: buttons, selection, links, folders and bars. Every kind of thing wears the same quiet
        slate tile and is known by its icon; green, amber and red are only states. */
-    --tone-royal: #33415f; --tone-royal-ground: #f1f3f7; --tone-royal-edge: #dfe3eb;
-    --tone-aqua: #33415f; --tone-aqua-ground: #f1f3f7; --tone-aqua-edge: #dfe3eb;
-    --tone-indigo: #33415f; --tone-indigo-ground: #f1f3f7; --tone-indigo-edge: #dfe3eb;
-    --tone-navy: #33415f; --tone-navy-ground: #f1f3f7; --tone-navy-edge: #dfe3eb;
-    --tone-sky: #33415f; --tone-sky-ground: #f1f3f7; --tone-sky-edge: #dfe3eb;
+    --tone-neutral: #33415f; --tone-neutral-ground: #f1f3f7; --tone-neutral-edge: #dfe3eb;
     /* Bars and lines: royal leads, indigo and aqua are its lighter steps for the second and third part. */
     --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #bcccf0; --mark-navy: #8b95a7; --mark-idle: #b9c1cf;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
@@ -171,11 +167,7 @@
     --status-warn: 33.9 81.1% 60.6%; --status-warn-ground: #32220f; --status-warn-edge: #5e3d0f;
     --status-failed: 3 92.2% 70%; --status-failed-ground: #361c1a; --status-failed-edge: #6f312d;
 
-    --tone-royal: #c9d2e4; --tone-royal-ground: #212227; --tone-royal-edge: #34353c;
-    --tone-aqua: #c9d2e4; --tone-aqua-ground: #212227; --tone-aqua-edge: #34353c;
-    --tone-indigo: #c9d2e4; --tone-indigo-ground: #212227; --tone-indigo-edge: #34353c;
-    --tone-navy: #c9d2e4; --tone-navy-ground: #212227; --tone-navy-edge: #34353c;
-    --tone-sky: #c9d2e4; --tone-sky-ground: #212227; --tone-sky-edge: #34353c;
+    --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c;
     --mark-royal: #4e86d7; --mark-sky: #4e86d7; --mark-indigo: #3b66b3; --mark-aqua: #2a477e; --mark-navy: #7a8499; --mark-idle: #4d5667;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;

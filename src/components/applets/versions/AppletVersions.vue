@@ -131,7 +131,7 @@ const confirmText = computed(() => {
           </thead>
           <tbody>
             <tr v-for="version in shownRows" :key="version.version" :data-version-row="version.version">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="History" :tone="version.state === 'approved' ? 'aqua' : 'muted'" label="Version" /></td>
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="History" :tone="version.state === 'approved' ? 'neutral' : 'muted'" label="Version" /></td>
               <td class="whitespace-nowrap pl-5 font-medium text-foreground">Version&nbsp;{{ version.version }}</td>
               <td class="whitespace-nowrap">
                 <StatusPill v-if="state(version).tone === 'done'" :state="state(version).label" tone="done" />

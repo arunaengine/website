@@ -61,7 +61,7 @@ const tint = computed(() => {
       @click="emit('select', target.id)"
     >
       <ObjectIcon v-if="target.types.includes('File')" :name="displayName(target)" class="size-4" />
-      <component :is="icon" v-else class="size-4 shrink-0 text-tone-navy" />
+      <component :is="icon" v-else class="size-4 shrink-0 text-tone-neutral" />
       <span class="min-w-0 flex-1 break-words text-sm leading-5 text-foreground sm:truncate">{{ displayName(target) }}</span>
       <span v-if="kindText" :title="target.types.map(typeLabel).join(', ')" class="shrink-0 text-xs font-normal text-muted-foreground">{{ kindText }}</span>
     </button>

@@ -304,7 +304,7 @@ function continueInPanel() {
         <ul v-if="!messages.length" class="chat-column mb-auto mt-3 grid gap-x-3 sm:grid-cols-2" aria-label="Ways to begin">
           <li v-for="prompt in prompts" :key="prompt.text">
             <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="useSuggestion(prompt)">
-              <component :is="prompt.icon" class="size-4 shrink-0 text-tone-navy" aria-hidden="true" />{{ prompt.text }}
+              <component :is="prompt.icon" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />{{ prompt.text }}
             </button>
           </li>
         </ul>

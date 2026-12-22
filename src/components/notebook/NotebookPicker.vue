@@ -272,7 +272,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
             <tr v-for="row in view.rows" :key="row.id" class="h-10" :class="row.go ? 'cursor-pointer hover:bg-muted/40' : ''" @click="row.go?.()">
               <td class="max-w-0 px-3 py-1.5">
                 <span class="flex min-w-0 items-center gap-2">
-                  <component :is="ROW_ICON[row.kind]" class="size-4 shrink-0" :class="row.kind === 'notebook' ? 'text-tone-indigo' : row.kind === 'file' ? 'text-muted-foreground' : 'text-primary'" aria-hidden="true" />
+                  <component :is="ROW_ICON[row.kind]" class="size-4 shrink-0" :class="row.kind === 'notebook' ? 'text-tone-neutral' : row.kind === 'file' ? 'text-muted-foreground' : 'text-primary'" aria-hidden="true" />
                   <span class="min-w-0">
                     <button v-if="row.go" type="button" class="block max-w-full truncate text-left hover:underline" :class="row.kind === 'bucket' ? '' : 'font-mono text-xs'" @click.stop="row.go">{{ row.name }}</button>
                     <span v-else class="block truncate" :class="[row.kind === 'bucket' ? '' : 'font-mono text-xs', row.kind === 'file' ? 'text-muted-foreground' : '']">{{ row.name }}</span>
