@@ -51,7 +51,7 @@ watch(width, () => void nextTick(measure))
         class="block w-full bg-white"
         @load="measure"
       />
-      <AppletSketch v-else :kind="builder.draft.spec.kind" />
+      <AppletSketch v-else :kind="builder.draft.spec.kind ?? 'chart'" />
     </div>
   </div>
 </template>

@@ -84,7 +84,7 @@ async function confirmOff() {
 
 <template>
   <section data-applet-access>
-    <SectionHeading title="Who may open it" :icon="Users" info="A change of who may open it goes live with a request for approval." />
+    <SectionHeading title="Access" :icon="Users" info="A change of access goes live with a request for approval." />
     <div class="surface px-5 py-1">
       <ul class="divide-y divide-border-subtle">
         <li class="flex flex-wrap items-center gap-4 py-3">
@@ -130,7 +130,7 @@ async function confirmOff() {
           <DialogDescription v-if="target">This asks for approval of version {{ target.version }}. Until it is approved, it stays as it is now.</DialogDescription>
         </DialogHeader>
         <fieldset>
-          <legend class="sr-only">Who may open it</legend>
+          <legend class="sr-only">Access</legend>
           <div class="grid gap-1.5">
             <label
               v-for="kind in ACCESS_ORDER"

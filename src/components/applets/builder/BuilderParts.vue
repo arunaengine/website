@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // The builder's four parts. By hand one part shows at a time with Back and Continue below it. With
 // the assistant every part is a row: its choices in one line, and Change opens it by hand.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import Notice from '@/components/ui/Notice.vue'
 import KindSelectStep, { type KindOption } from '@/components/onboarding/KindSelectStep.vue'
 import { PARTS, accessWords } from '@/lib/applets/steps'
 import type { AppletAccess } from '@/lib/api/applets'
-import { ArrowLeft, ArrowRight, Globe, Lock, Pencil, Save, Users } from '@lucide/vue'
+import type { SpecKind } from '@/lib/applets/spec'
+import { ArrowLeft, ArrowRight, ChartColumn, FileUp, Globe, Lock, Pencil, Save, Table2, Users } from '@lucide/vue'
 import DataFields from './DataFields.vue'
 import LookFields from './LookFields.vue'
 import NameFields from './NameFields.vue'
@@ -28,6 +30,21 @@ const access = computed<Array<KindOption & { value: AppletAccess }>>(() => {
   ]
 })
 
+const KINDS: Array<KindOption & { value: SpecKind }> = [
+  { value: 'chart', title: 'Chart', description: 'CSV or TSV file', icon: ChartColumn, tone: 'indigo' },
+  { value: 'table', title: 'Table', description: 'Search and filter a file', icon: Table2, tone: 'indigo' },
+  { value: 'form', title: 'Upload form', description: 'Files into a bucket', icon: FileUp, tone: 'indigo' },
+]
+const problem = ref<string | null>(null)
+async function setKind(kind: string) {
+  problem.value = await change('data', { kind: kind as SpecKind })
+}
+/** The chart is offered as chosen; the draft takes it only when the person goes on with it. */
+async function goOn() {
+  if (draft.open === 0 && !draft.spec.kind) await setKind('chart')
+  if (!problem.value) open(draft.open + 1)
+}
+
 function open(index: number) {
   draft.way = 'hand'
   draft.open = index
@@ -48,17 +65,23 @@ function open(index: number) {
 
   <div v-else class="flex h-full flex-col" data-builder-parts>
     <section class="flex-1 p-5" :aria-label="part.head" :data-builder-part="part.key">
-      <DataFields v-if="draft.open === 0" />
-      <LookFields v-else-if="draft.open === 1" />
+      <template v-if="draft.open === 0">
+        <KindSelectStep :options="KINDS" :model-value="draft.spec.kind ?? 'chart'" aria-label="Type of applet" data-builder-kind @update:model-value="setKind" />
+        <Notice v-if="problem" tone="error" role="alert" class="mt-3">{{ problem }}</Notice>
+      </template>
+      <div v-else-if="draft.open === 1" class="space-y-6">
+        <DataFields />
+        <LookFields />
+      </div>
       <div v-else-if="draft.open === 2" class="space-y-4">
-        <KindSelectStep :options="access" :model-value="draft.spec.access" aria-label="Who may open it" data-builder-access @update:model-value="(value) => change('access', { access: value as AppletAccess })" />
+        <KindSelectStep :options="access" :model-value="draft.spec.access" aria-label="Access" data-builder-access @update:model-value="(value) => change('access', { access: value as AppletAccess })" />
         <p class="text-[13px] leading-[18px] text-muted-foreground">Takes effect with the first approval. Until then only you and approvers can open it.</p>
       </div>
       <NameFields v-else :taken="props.taken" />
     </section>
     <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
       <Button v-if="draft.open > 0" variant="outline" data-builder-back @click="open(draft.open - 1)"><ArrowLeft class="size-4" /> Back</Button>
-      <Button v-if="!last" class="ml-auto" :disabled="!done(draft.open)" data-builder-continue @click="open(draft.open + 1)">Continue <ArrowRight class="size-4" /></Button>
+      <Button v-if="!last" class="ml-auto" :disabled="draft.open > 0 && !done(draft.open)" data-builder-continue @click="goOn">Continue <ArrowRight class="size-4" /></Button>
       <Button v-else-if="savable" class="ml-auto" :disabled="saving" data-builder-save @click="emit('save')"><Save class="size-4" /> Save</Button>
     </div>
   </div>

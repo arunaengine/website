@@ -16,12 +16,12 @@ export interface BuilderState {
   node: string | null
 }
 
-export type PartKey = 'data' | 'look' | 'who' | 'name'
+export type PartKey = 'type' | 'data' | 'who' | 'name'
 export const PARTS: ReadonlyArray<{ key: PartKey; head: string }> = [
+  { key: 'type', head: 'Type' },
   { key: 'data', head: 'Data' },
-  { key: 'look', head: 'Display' },
-  { key: 'who', head: 'Access after approval' },
-  { key: 'name', head: 'Name and address' },
+  { key: 'who', head: 'Access' },
+  { key: 'name', head: 'Name' },
 ]
 
 export const KIND_CHOICES: Record<SpecKind, string> = {
@@ -56,12 +56,12 @@ export interface PartNames {
 }
 
 /** One place of the form, by the label the form shows for it. */
-export type Place = 'What it does' | 'File' | 'Chart' | 'Across' | 'Value' | 'Split by' | 'People may filter by' | 'Columns' | 'Uploads go to' | 'Folder' | 'Starts for each upload' | 'People fill in' | 'Files per upload' | 'Who may open it' | 'Name' | 'Address' | 'Source kept in' | 'Node'
+export type Place = 'What it does' | 'File' | 'Chart' | 'Across' | 'Value' | 'Split by' | 'People may filter by' | 'Columns' | 'Uploads go to' | 'Folder' | 'Starts for each upload' | 'People fill in' | 'Files per upload' | 'Access' | 'Name' | 'Address' | 'Source kept in' | 'Node'
 
 export const PART_PLACES: Record<number, Place[]> = {
-  0: ['What it does', 'File', 'Uploads go to', 'Folder', 'Starts for each upload'],
-  1: ['Chart', 'Across', 'Value', 'Split by', 'People may filter by', 'Columns', 'People fill in', 'Files per upload'],
-  2: ['Who may open it'],
+  0: ['What it does'],
+  1: ['File', 'Uploads go to', 'Folder', 'Starts for each upload', 'Chart', 'Across', 'Value', 'Split by', 'People may filter by', 'Columns', 'People fill in', 'Files per upload'],
+  2: ['Access'],
   3: ['Name', 'Address', 'Source kept in', 'Node'],
 }
 
@@ -88,7 +88,7 @@ export function placesOf(state: BuilderState, names: PartNames): Partial<Record<
     out['People fill in'] = list(spec.form.fields, 'Nothing but the files')
     out['Files per upload'] = FILE_COUNTS[spec.form.files] ?? String(spec.form.files)
   }
-  out['Who may open it'] = accessWords(names.group)[spec.access]
+  out.Access = accessWords(names.group)[spec.access]
   if (state.name.trim()) out.Name = state.name.trim()
   const host = names.host(state.node)
   if (state.slug) out.Address = host ? `${state.slug}.${host.domain}` : state.slug
@@ -111,7 +111,7 @@ export function changeLines(before: BuilderState, after: BuilderState, names: Pa
 /** The line a part reads in the summary: its places, joined. */
 export function partWords(state: BuilderState, index: number, names: PartNames): string {
   const places = placesOf(state, names)
-  const words = PART_PLACES[index]!.filter((place) => places[place] !== undefined).map((place) => (index === 2 ? places[place]! : `${place}: ${places[place]}`))
+  const words = PART_PLACES[index]!.filter((place) => places[place] !== undefined).map((place) => (index === 0 || index === 2 ? places[place]! : `${place}: ${places[place]}`))
   return words.join('. ') || 'Not chosen yet'
 }
 
@@ -251,7 +251,7 @@ export function changed(state: BuilderState, part: ChangePart, input: unknown, c
   if (part === 'name') return nameChange(state, given as NameInput, context)
   if (part === 'access') {
     const access = given.access as AppletAccess
-    if (!['private', 'group_members', 'public'].includes(access)) return 'Who may open it is private, group_members or public.'
+    if (!['private', 'group_members', 'public'].includes(access)) return 'Access is private, group_members or public.'
     return { ...state, spec: { ...state.spec, access } }
   }
   if (part === 'data') {
@@ -267,9 +267,9 @@ export function changed(state: BuilderState, part: ChangePart, input: unknown, c
 /** Whether a part holds all it needs; `table` is the file read for the spec's source. */
 export function partDone(state: BuilderState, index: number, table: FileTable | null): boolean {
   const { spec } = state
-  if (index === 0) return spec.kind === 'form' ? Boolean(spec.form?.bucket) : Boolean(spec.kind && spec.source && table)
+  if (index === 0) return Boolean(spec.kind)
   if (index === 1) {
-    if (!partDone(state, 0, table)) return false
+    if (spec.kind === 'form' ? !spec.form?.bucket : !spec.source || !table) return false
     if (spec.kind === 'chart') return Boolean(spec.chart && table && chartFits(table, spec.chart))
     if (spec.kind === 'table') return spec.columns.length > 0
     return Boolean(spec.form && spec.form.files > 0)

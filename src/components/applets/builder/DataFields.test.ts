@@ -21,7 +21,6 @@ const Fields = compileClientComponent(new URL('./DataFields.vue', import.meta.ur
   '@/components/ui/Select.vue': moduleDefault(Plain('select')),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/compute/workflows/BucketField.vue': moduleDefault(Plain('div')),
-  '@/components/onboarding/KindSelectStep.vue': moduleDefault(Plain('div')),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/lib/utils': Utils,
   '@/lib/applets/steps': Steps,

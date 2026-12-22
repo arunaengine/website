@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The second part of the builder: the chart and its columns, the columns of a table and its filters,
+// What people see, below the data it comes from: the chart and its columns, the columns of a table and its filters,
 // or the fields and files of an upload form. Each column names its kind.
 import { computed, ref } from 'vue'
 import Notice from '@/components/ui/Notice.vue'

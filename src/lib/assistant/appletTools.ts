@@ -10,7 +10,7 @@ import { denied, type ApprovalGate } from './types'
 /** What read_applet_draft answers: the applet as built so far, part by part. */
 export interface AppletDraftView {
   group: string
-  parts: Array<{ part: 'data' | 'look' | 'who' | 'name'; title: string; done: boolean; line: string }>
+  parts: Array<{ part: 'type' | 'data' | 'who' | 'name'; title: string; done: boolean; line: string }>
   /** chart, table or form; null before it is chosen. */
   kind: string | null
   file: { bucket: string; key: string; state: 'reading' | 'ready' | 'failed'; problem: string | null } | null
@@ -73,8 +73,8 @@ export interface AppletBridge {
 const TITLES: Record<AppletPart, string> = {
   data: 'The data',
   look: 'What people see',
-  access: 'Who may open it',
-  name: 'Name and address',
+  access: 'Access',
+  name: 'Name',
   undo: 'Undo',
 }
 

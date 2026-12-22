@@ -54,7 +54,7 @@ const portalFeatures = usePortalFeatures()
 const assistantOffered = computed(() => portalFeatures.shown('assistant'))
 const WAYS = [
   { value: 'hand', label: 'Form', icon: Pencil },
-  { value: 'guided', label: 'Assistant', icon: Sparkles },
+  { value: 'guided', label: 'Build with the assistant', icon: Sparkles },
 ]
 const chatSubject = computed(() => `New applet ${draft.chat}`)
 providePageContext(() => ({ kind: APPLET_PAGE, title: 'New applet', details: { group: groupName.value, applet: 'not saved yet' } }))
@@ -229,7 +229,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
         <Notice v-if="page.size.value && !locked" tone="error" role="alert" data-builder-size>{{ page.size.value }} Nothing is made until it fits.</Notice>
 
         <div v-if="!locked" class="flex flex-wrap items-center gap-3">
-          <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="How to build it" data-builder-way @update:model-value="setWay" />
+          <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="Way to build" data-builder-way @update:model-value="setWay" />
           <Button v-if="draft.way === 'guided' && assistantAvailable && !assistantOpen" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
           <p v-if="draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
             No provider ready <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Assistant settings</RouterLink>
@@ -240,7 +240,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
           <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="current" /></div>
           <div class="grid lg:grid-cols-2">
             <BuilderParts :taken="failure?.taken" :locked="locked" :savable="savable" :saving="making" @save="save" />
-            <BuilderPreview class="min-h-60 border-t border-border-subtle bg-muted/40 bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] bg-[size:18px_18px] lg:min-h-[480px] lg:border-l lg:border-t-0" />
+            <BuilderPreview class="min-h-60 border-t border-border-subtle bg-muted bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] bg-[size:18px_18px] lg:min-h-[480px] lg:border-l lg:border-t-0" />
           </div>
         </section>
       </template>

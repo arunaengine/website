@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The first part of the builder: what the applet does, and the CSV or TSV file it shows or the folder
-// its uploads go to. A chart or table ships the file's rows in its version, as they are now.
+// The data of an applet: the CSV or TSV file it shows, or the folder its uploads go to. A chart or
+// table ships the file's rows in its version, as they are now.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Input from '@/components/ui/Input.vue'
@@ -8,20 +8,12 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
-import KindSelectStep, { type KindOption } from '@/components/onboarding/KindSelectStep.vue'
-import type { SpecKind } from '@/lib/applets/spec'
 import { formatBinary } from '@/lib/utils'
-import { ChartColumn, FileUp, Table2 } from '@lucide/vue'
 import type { FileChoice } from './choices'
 import { NOTHING, useBuilderPage } from './page'
 
 const { builder, choices, change, offer, take, groupId } = useBuilderPage()
 const spec = computed(() => builder.draft.spec)
-const KINDS: Array<KindOption & { value: SpecKind }> = [
-  { value: 'chart', title: 'Chart', description: 'Draws the rows of a CSV or TSV file', icon: ChartColumn, tone: 'indigo' },
-  { value: 'table', title: 'Table', description: 'Lets people search and filter a file', icon: Table2, tone: 'indigo' },
-  { value: 'form', title: 'Upload form', description: 'Collects files into a bucket', icon: FileUp, tone: 'indigo' },
-]
 const file = computed(() => (spec.value.source?.type === 'file' ? spec.value.source : null))
 
 const bucket = ref(file.value?.bucket ?? '')
@@ -58,11 +50,6 @@ const fileOptions = computed(() => files.value.map((entry) => ({ value: entry.ke
 // Each data choice counts; a file read for an older choice is dropped, never taken.
 let picking = 0
 
-async function setKind(kind: string) {
-  picking++
-  problem.value = await change('data', { kind: kind as SpecKind })
-}
-
 async function pickFile(key: string) {
   const kind = spec.value.kind
   if (!key || !bucket.value || (kind !== 'chart' && kind !== 'table')) return
@@ -84,8 +71,6 @@ const sample = computed(() => builder.table.value)
 
 <template>
   <div class="space-y-5">
-    <KindSelectStep :options="KINDS" :model-value="spec.kind" aria-label="Kind of applet" data-builder-kind @update:model-value="setKind" />
-
     <template v-if="spec.kind === 'chart' || spec.kind === 'table'">
       <div class="grid gap-4">
         <BucketField v-model="bucket" label="Bucket" :node-id="choices.nodeOf(bucket)" :group-id="groupId" data-builder-bucket @choose="choices.remember" />

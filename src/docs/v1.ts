@@ -797,7 +797,7 @@ export const docsTopics: DocsTopic[] = [
         ],
       },
       {
-        title: 'Who may open it',
+        title: 'Access',
         icon: 'Users',
         bullets: [
           'Only its creator and approvers: for trying it out.',

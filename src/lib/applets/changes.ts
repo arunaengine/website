@@ -25,7 +25,7 @@ export function diffSections(diff: VersionDiff, names: Names = {}): ChangeSectio
   const base = diff.base === null ? 'No approved version yet' : `Compared with version ${diff.base}${diff.base === diff.live ? ', the live one' : ''}`
   const sections: ChangeSection[] = [
     { title: 'Version', lines: [same(`Version ${diff.version}, commit ${commitText(diff.commit_after)}`), same(base)] },
-    { title: 'Who may open it', lines: [same(accessChange(diff))] },
+    { title: 'Access', lines: [same(accessChange(diff))] },
     { title: 'Other sites that may frame it', lines: diff.origins_added.length ? diff.origins_added.map((origin) => ({ sign: '+', text: origin })) : [same('No new site')] },
   ]
   if (diff.domains.length) sections.push({ title: 'Custom domains', lines: diff.domains.map(same) })
@@ -59,7 +59,7 @@ export function requestSections(applet: Pick<Applet, 'access' | 'pending' | 'emb
   const asks = grantLines(pending.grants, names).map(([label, text]) => same(`${label}: ${text}`))
   return [
     { title: 'Version', lines: [same(`Version ${pending.version}`)] },
-    { title: 'Who may open it', lines: [same(accessChange({ access_before: applet.access, access_after: pending.access }))] },
+    { title: 'Access', lines: [same(accessChange({ access_before: applet.access, access_after: pending.access }))] },
     { title: 'Other sites that may frame it', lines: sites.length ? sites.map((origin) => ({ sign: '+', text: origin })) : [same('No new site')] },
     { title: 'It asks for', lines: asks.length ? asks : [same('Nothing. It reads, starts and takes in nothing.')] },
   ]

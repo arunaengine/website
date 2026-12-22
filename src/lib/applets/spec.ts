@@ -67,7 +67,7 @@ export const STEP_ORDER: readonly SpecStep[] = ['data', 'look', 'who', 'name']
 export const STEP_NAMES: Record<SpecStep, string> = {
   data: 'Data',
   look: 'What people see',
-  who: 'Who may open it',
+  who: 'Access',
   name: 'Name',
 }
 

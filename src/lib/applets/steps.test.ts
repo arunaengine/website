@@ -92,7 +92,7 @@ describe('applet builder changes', () => {
     const before = apply(empty(), 'data', { kind: 'chart', bucket: 'reef', key: 'raw/depths.csv' })
     const after = apply(apply(before, 'access', { access: 'public' }), 'name', { name: 'Depths', dataset: 'ds-1' })
     expect(changeLines(before, after, NAMES)).toEqual([
-      'Who may open it: Anyone with the address, was Only me and approvers for now',
+      'Access: Anyone with the address, was Only me and approvers for now',
       'Name: Depths',
       'Address: depths.apps.example.org',
       'Source kept in: Reef data, its files join its history',

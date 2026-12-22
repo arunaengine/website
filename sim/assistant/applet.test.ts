@@ -38,7 +38,7 @@ const view = (state: BuilderState) => draftView(state, { table: tableOf(state), 
 /** The test's own account of what differs: the raw value of each place, present only where it applies. */
 function raw(state: BuilderState): Record<string, unknown> {
   const { spec } = state
-  const out: Record<string, unknown> = { 'What it does': spec.kind, 'Who may open it': spec.access }
+  const out: Record<string, unknown> = { 'What it does': spec.kind, Access: spec.access }
   if (spec.kind === 'chart' || spec.kind === 'table') {
     out.File = spec.source?.type === 'file' ? `${spec.source.bucket}|${spec.source.key}` : null
     out['People may filter by'] = spec.filters
@@ -157,7 +157,7 @@ describe('the scripted assistant of the applet builder', () => {
     expect(step.call).toMatchObject({ name: 'ask_question', input: { question: 'Who may open it once it is approved? Then I go on with where its files are kept.' } })
     const applied = view({ ...at, spec: { ...at.spec, access: 'public' } })
     const after = appletStep(turn('', [...done, { name: 'ask_question', input: step.call!.input, output: { answer: 'Anyone with the address' } }, { name: 'set_applet_access', input: { access: 'public' }, output: { applied: ['Who may open it: Anyone with the address'], draft: applied } }]))
-    expect(after.text).toContain('Applied: Who may open it: Anyone with the address')
+    expect(after.text).toContain('Applied: Access: Anyone with the address')
     expect(after.call).toMatchObject({ name: 'ask_question', input: { question: expect.stringMatching(/^Where should its files be kept\? A new Dataset keeps them apart/) } })
   })
 })

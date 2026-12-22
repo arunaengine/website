@@ -380,6 +380,7 @@ try {
     await visit(jonas, '/app/compute/applets/new')
     const choose = (label, option) => pick(page, page, label, option)
     await page.getByRole('radio', { name: 'Chart' }).click()
+    await page.locator('[data-builder-continue]').click()
     await choose('Bucket', 'plant-genomics-raw')
     await choose('File', /metadata\/samples\.csv/)
     await page.locator('[data-builder-sample]').waitFor()

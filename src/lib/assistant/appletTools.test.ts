@@ -4,7 +4,7 @@ import { DENIAL_MESSAGE, type ApprovalGate, type ApprovalRequest } from '@/lib/a
 
 const DRAFT = { group: 'Plant genomics', parts: [], kind: null, next_part: 'data' } as unknown as AppletDraftView
 
-function bridge(offer: AppletOffer | string = { lines: ['Access after approval: Members of Plant genomics, was Only me and approvers for now'], apply: vi.fn(() => null) }) {
+function bridge(offer: AppletOffer | string = { lines: ['Access: Members of Plant genomics, was Only me and approvers for now'], apply: vi.fn(() => null) }) {
   return {
     summary: vi.fn(() => DRAFT),
     choices: vi.fn(),
@@ -40,10 +40,10 @@ describe('applet builder tools', () => {
   })
 
   it('asks the person with the lines of the change while approvals are on, and applies only after the go', async () => {
-    const offer = { lines: ['Access after approval: Members of Plant genomics, was Only me and approvers for now'], apply: vi.fn(() => null) }
+    const offer = { lines: ['Access: Members of Plant genomics, was Only me and approvers for now'], apply: vi.fn(() => null) }
     const approvals = gate(true, true)
     const result = await call(appletTools(bridge(offer), approvals.value), 'set_applet_access', { access: 'group_members' })
-    expect(approvals.asked[0]).toMatchObject({ always: false, request: { title: 'Who may open it', changes: offer.lines, name: 'set_applet_access' } })
+    expect(approvals.asked[0]).toMatchObject({ always: false, request: { title: 'Access', changes: offer.lines, name: 'set_applet_access' } })
     expect(offer.apply).toHaveBeenCalledOnce()
     expect(result).toEqual({ applied: offer.lines, draft: DRAFT })
   })
