@@ -67,7 +67,7 @@ watch(
 
       <section>
         <SectionHeading title="Attach to bucket" :icon="Package" :level="3" info="Opens the placement settings of the bucket." />
-        <div class="surface px-5 py-4"><BucketChooser @choose="openBucket" /></div>
+        <BucketChooser @choose="openBucket" />
       </section>
 
       <PlacementEnforcement :ready="ready" :revision="revision" />

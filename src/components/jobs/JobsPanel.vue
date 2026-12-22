@@ -243,11 +243,11 @@ onMounted(() => void list.load())
                 <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>
               </div>
             </td>
-            <td class="hidden px-5 py-2.5 text-xs text-muted-foreground sm:table-cell">{{ job.attempts }}</td>
-            <td class="hidden px-5 py-2.5 text-xs text-muted-foreground sm:table-cell" :title="job.created_at">
+            <td class="hidden px-5 py-2.5 text-[13px] text-muted-foreground sm:table-cell">{{ job.attempts }}</td>
+            <td class="hidden px-5 py-2.5 text-[13px] text-muted-foreground sm:table-cell" :title="job.created_at">
               {{ relativeTime(job.created_at) }}
             </td>
-            <td class="hidden px-5 py-2.5 text-xs text-muted-foreground md:table-cell" :title="job.updated_at">
+            <td class="hidden px-5 py-2.5 text-[13px] text-muted-foreground md:table-cell" :title="job.updated_at">
               {{ relativeTime(job.updated_at) }}
             </td>
             <td class="px-5 py-2.5 text-right">

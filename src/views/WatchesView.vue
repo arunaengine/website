@@ -80,7 +80,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
 
 <template>
   <div>
-    <PageHeader title="Watched resources" :crumbs="[{ label: 'Watched resources' }]" :description="WATCH_DELIVERY_NOTE" :docs="{ topic: 'portal-tour', section: 'The top bar' }">
+    <PageHeader title="Watched resources" :crumbs="[{ label: 'Watched resources' }]" :docs="{ topic: 'portal-tour', section: 'The top bar' }">
       <template #actions>
         <RefreshButton :busy="spinning" @click="onRefresh" />
       </template>
@@ -108,26 +108,22 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
           id="watches-heading"
           title="Your watches"
           :icon="Eye"
-          info="Watch node folders for uploads or catalog paths for new datasets. Maximum 50 per account."
-        >
-          <template #actions>
-            <span v-if="watches.length" class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ watches.length }}</b> of 50</span>
-          </template>
-        </SectionHeading>
+          :info="`${WATCH_DELIVERY_NOTE} Watch node folders for uploads or catalog paths for new datasets.`"
+          :count="watches.length ? `${watches.length} of 50` : undefined"
+        />
         <ListShell
           :state="shellState"
           :error="listError || undefined"
           :rows="2"
           empty-title="No watches"
-          empty-description="Watch a dataset or bucket folder"
-          @retry="loadWatches"
+                    @retry="loadWatches"
         >
           <template #icon><Eye class="h-6 w-6" /></template>
 
           <ul class="divide-y divide-border-subtle">
             <li v-for="{ w, info, authorized, groupName } in shownRows" :key="w.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
               <!-- An unauthorized row withholds its details, so it can only be deleted. -->
-              <IconTile :icon="!authorized ? EyeOff : info?.namespace === 'meta' ? FileJson2 : Folder" :tone="authorized ? 'muted' : 'warn'" size="sm" />
+              <IconTile :icon="!authorized ? EyeOff : info?.namespace === 'meta' ? FileJson2 : Folder" :tone="authorized ? undefined : 'warn'" size="sm" />
               <div v-if="!authorized" class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="truncate text-sm font-medium text-foreground">Delivery stopped. Read access revoked.</span>
@@ -147,17 +143,12 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
                   >{{ info.label }}</RouterLink>
                   <span v-else class="truncate text-sm font-medium text-foreground" :title="w.path_prefix">{{ info?.label ?? w.path_prefix }}</span>
                 </div>
-                <p class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                  <span>
-                    <span v-for="(event, i) in w.events" :key="event">{{ i ? ', ' : '' }}{{ watchEventLabel(event) }}</span>
-                    <span v-if="groupName"> · {{ groupName }}</span>
-                  </span>
+                <p class="mt-0.5 flex flex-wrap items-center gap-x-4 type-secondary">
+                  <span>{{ w.events.map((event) => watchEventLabel(event)).join(', ') }}</span>
+                  <span v-if="groupName">{{ groupName }}</span>
                   <!-- Data watches are node-scoped: the same bucket on another node is a different watch. -->
-                  <template v-if="info?.nodeId">
-                    <span>· on</span>
-                    <RouterLink :to="{ name: 'node', params: { nodeId: info.nodeId } }" class="hover:underline"><NodeLabel :node-id="info.nodeId" size="sm" /></RouterLink>
-                  </template>
-                  <span>· created {{ timeOf(w) }}</span>
+                  <RouterLink v-if="info?.nodeId" :to="{ name: 'node', params: { nodeId: info.nodeId } }" class="hover:underline"><NodeLabel :node-id="info.nodeId" size="sm" /></RouterLink>
+                  <span>Created {{ timeOf(w) }}</span>
                 </p>
               </div>
               <Button

@@ -8,13 +8,14 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import { useAruna, personColor, initials } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { shortUserId } from '@/lib/utils'
 import type { GetUserResponse } from '@/lib/api'
-import { ChevronRight, ExternalLink, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
+import { ChevronRight, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
 
 const route = useRoute()
 const { currentUser, sessionEpoch, apiGroups, canInspectUsers } = useAruna()
@@ -89,7 +90,7 @@ const askPrompt = computed(() =>
             rel="noopener"
             class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"
           >
-            <ExternalLink class="size-4" />ORCID {{ attributes.orcid }}
+            ORCID {{ attributes.orcid }}
           </a>
           <span class="inline-flex items-center gap-1.5 font-mono text-xs" :title="user.user_id">{{ shortUserId(user.user_id) }}<CopyButton :value="user.user_id" label="Copy user ID" /></span>
         </span>
@@ -119,7 +120,7 @@ const askPrompt = computed(() =>
 
       <section v-else-if="user" aria-labelledby="shared-groups-heading">
         <SectionHeading id="shared-groups-heading" :title="isSelf ? 'Your groups' : 'Shared groups'" :icon="Users" :info="isSelf ? undefined : 'Only the groups you share.'" />
-        <EmptyState v-if="!sharedGroups.length" :title="isSelf ? 'You are not in a group yet.' : 'No shared groups'">
+        <EmptyState v-if="!sharedGroups.length" :title="isSelf ? 'No groups' : 'No shared groups'">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'groups' }"><Users class="h-3.5 w-3.5" /> Browse groups</RouterLink>
@@ -128,10 +129,10 @@ const askPrompt = computed(() =>
         <ul v-else class="surface divide-y divide-border-subtle overflow-hidden">
           <li v-for="entry in sharedGroups" :key="entry.groupId">
             <RouterLink :to="{ name: 'group', params: { id: entry.groupId } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-              <Users class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <GroupMark :id="entry.groupId" :name="entry.name || entry.groupId" size="sm" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-foreground">{{ entry.name || entry.groupId }}</span>
-                <span class="block text-xs text-muted-foreground">{{ entry.roles.join(', ') }}</span>
+                <span class="flex flex-wrap gap-x-3 type-secondary"><span v-for="role in entry.roles" :key="role" class="inline-block first-letter:uppercase">{{ role }}</span></span>
               </span>
               <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />
             </RouterLink>

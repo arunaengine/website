@@ -57,7 +57,7 @@ const WatchesView = compileClientComponent(new URL('./WatchesView.vue', import.m
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(ButtonStub),
   '@/components/ui/IconTile.vue': moduleDefault(Passthrough),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String, info: String, count: String }, setup: (props) => () => h('div', [props.title, props.count, props.info].filter(Boolean).join(' ')) })),
   '@/components/ui/StatusPill.vue': moduleDefault(Passthrough),
   '@/components/ui/Skeleton.vue': moduleDefault(Passthrough),
   '@/components/ui/ListShell.vue': moduleDefault(ListShellStub),
@@ -96,7 +96,7 @@ beforeEach(() => {
 })
 
 describe('watched resources page', () => {
-  it('states delivery, retention and how to stop as its description', async () => {
+  it('states delivery, retention and how to stop at its heading', async () => {
     const { root } = await mountApp(WatchesView)
 
     expect(content(root)).toContain(Watches.WATCH_DELIVERY_NOTE)

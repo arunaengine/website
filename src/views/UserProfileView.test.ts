@@ -26,6 +26,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/EmptyState.vue': moduleDefault(Passthrough),
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
+  '@/components/groups/GroupMark.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/assistant/AskAiButton.vue': moduleDefault(Empty),
   '@/composables/useAruna': {
