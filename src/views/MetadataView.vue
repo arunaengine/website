@@ -13,6 +13,7 @@ import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
 import DatasetTile from '@/components/datasets/DatasetTile.vue'
 import CiteDialog from '@/components/metadata/view/CiteDialog.vue'
 import ShareLinkDialog from '@/components/data/ShareLinkDialog.vue'
+import TabRow from '@/components/data/TabRow.vue'
 import CrateRuns from '@/components/metadata/view/CrateRuns.vue'
 import DatasetAbout from '@/components/metadata/view/DatasetAbout.vue'
 import DatasetDetails from '@/components/metadata/view/DatasetDetails.vue'
@@ -45,6 +46,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import DataEntityDialog from '@/components/metadata/DataEntityDialog.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { provideTabActions } from '@/components/data/tabActions'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useDatasetView } from '@/composables/useDatasetView'
@@ -182,6 +184,7 @@ providePageContext(() => {
 })
 
 // Overview, Provenance, History and the raw JSON-LD; an old link to the graph tab opens the graph.
+provideTabActions()
 const routeTab = useRouteTab(['overview', 'graph', 'provenance', 'history', 'jsonld'], 'overview')
 const history = useDatasetHistory(
   detailId,
@@ -375,12 +378,14 @@ function jumpTo(entityId: string) {
 
       <template v-else-if="docState === 'found'">
         <Tabs :model-value="tab" @update:model-value="(value: string) => (tab = value)">
-          <TabsList aria-label="Dataset views">
-            <TabsTrigger value="overview" :icon="LayoutDashboard">Overview</TabsTrigger>
-            <TabsTrigger value="provenance" :icon="Waypoints">Provenance</TabsTrigger>
-            <TabsTrigger v-if="historyShown" value="history" :icon="HistoryIcon">History</TabsTrigger>
-            <TabsTrigger value="jsonld" :icon="Braces">JSON-LD</TabsTrigger>
-          </TabsList>
+          <TabRow>
+            <TabsList aria-label="Dataset views">
+              <TabsTrigger value="overview" :icon="LayoutDashboard">Overview</TabsTrigger>
+              <TabsTrigger value="provenance" :icon="Waypoints">Provenance</TabsTrigger>
+              <TabsTrigger v-if="historyShown" value="history" :icon="HistoryIcon">History</TabsTrigger>
+              <TabsTrigger value="jsonld" :icon="Braces">JSON-LD</TabsTrigger>
+            </TabsList>
+          </TabRow>
         </Tabs>
 
         <DatasetProvenance

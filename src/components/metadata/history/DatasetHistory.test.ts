@@ -17,6 +17,7 @@ const mergeBranch = vi.fn(async () => ({ version: 'merged-sha', fast_forward: fa
 const DatasetHistory = compileClientComponent(new URL('./DatasetHistory.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/data/TabActions.vue': moduleDefault(Slot),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Empty),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Empty),

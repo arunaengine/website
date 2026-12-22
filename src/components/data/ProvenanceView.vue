@@ -4,14 +4,15 @@
 import { computed, defineComponent, h, reactive, ref, watch, type Component, type PropType, type VNode } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useElementSize } from '@vueuse/core'
+import FileNameList from '@/components/data/FileNameList.vue'
+import TabActions from '@/components/data/TabActions.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
-import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import Tooltip from '@/components/ui/Tooltip.vue'
-import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, Info, ListTodo, Minus, MoveRight, Plus, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
+import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, ListTodo, Minus, MoveRight, Plus, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -20,6 +21,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { uploadVia } from '@/lib/fileOrigin'
 import { jobLabel } from '@/lib/jobs'
 import { folderRoute, objectRoute } from '@/lib/crate/dataIdentity'
+import { GRAPH_GROUND } from '@/lib/graphGround'
 import { splitName } from '@/lib/objectListing'
 import { shortUserId, truncateMiddle } from '@/lib/utils'
 import {
@@ -215,13 +217,24 @@ const gridStyle = computed(() => ({
   ...(frames.value.length ? { padding: '0 12px' } : {}),
 }))
 const byId = computed(() => new Map(layout.value.cards.map((card) => [card.id, card])))
+// The steps every source passes on its way to the start: from the start back to the first branching.
+const shared = computed(() => {
+  const route = new Set<string>()
+  let sources = layout.value.cards.filter((card) => !card.into)
+  while (sources.length === 1 && !route.has(sources[0]!.id)) {
+    const [card] = sources
+    route.add(card!.id)
+    sources = layout.value.cards.filter((each) => each.into === card!.id)
+  }
+  return route
+})
 const centre = (card: ChainCard) => card.row * pitch.value + cardTop.value + CARD / 2
 function edgesFrom(column: number) {
   return layout.value.cards.flatMap((card) => {
     const target = card.column === column && card.into ? byId.value.get(card.into) : undefined
     if (!target) return []
     const [y1, y2] = [centre(card), centre(target)]
-    return [{ id: card.id, line: `M0 ${y1}C${GAP / 2} ${y1} ${GAP / 2} ${y2} ${GAP - 2} ${y2}`, head: `M${GAP - 7} ${y2 - 4}L${GAP - 2} ${y2}L${GAP - 7} ${y2 + 4}`, me: !target.into }]
+    return [{ id: card.id, line: `M0 ${y1}C${GAP / 2} ${y1} ${GAP / 2} ${y2} ${GAP - 2} ${y2}`, head: `M${GAP - 7} ${y2 - 4}L${GAP - 2} ${y2}L${GAP - 7} ${y2 + 4}`, shared: shared.value.has(card.id) }]
   })
 }
 
@@ -443,16 +456,6 @@ function titleView(view: Shown): VNode {
   return h('span', { class: 'flex min-w-0' }, [h('span', { class: 'truncate' }, head), h('span', { class: 'shrink-0 whitespace-nowrap' }, tail)])
 }
 
-const TONES = new Map<Component, TileTone>([
-  [UserRound, 'navy'],
-  [Workflow, 'indigo'],
-  [Files, 'royal'],
-  [File, 'royal'],
-  [FileJson2, 'royal'],
-  [FileJson2, 'aqua'],
-  [Globe, 'navy'],
-])
-
 // A long path gives up its middle, so the bucket and the last folder stay readable.
 const pathMiddle = (path: string) => (path.length > 30 ? truncateMiddle(path, 13, 15) : path)
 
@@ -477,10 +480,10 @@ const CardView = defineComponent({
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
-        h(IconTile, { icon: view.icon, tone: TONES.get(view.icon) ?? 'muted', size: 'sm' }),
+        h(IconTile, { icon: view.icon, tone: view.muted ? 'muted' : undefined, size: 'sm' }),
         h('span', { class: 'truncate' }, cardProps.card.upstream && !OUTSIDE.includes(graph.boxes[cardProps.card.node.ids[0]!]?.kind ?? 'file') ? 'Upstream' : view.role),
       ]
-      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 rounded-full border border-tone-aqua-edge bg-tone-aqua-ground px-2 py-0.5 font-medium text-tone-aqua' }, 'This dataset'))
+      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-foreground' }, 'This dataset'))
       if (view.action) {
         const action = view.action
         head.push(h('button', { type: 'button', class: 'relative z-10 -my-1 ml-auto inline-flex shrink-0 rounded p-0.5 text-primary hover:bg-muted', title: action.label, 'aria-label': action.label, onClick: action.run }, [h(action.icon, { class: 'h-3.5 w-3.5' }), h('span', { class: 'sr-only' }, action.label)]))
@@ -498,7 +501,7 @@ const CardView = defineComponent({
       return h('div', {
         class: [
           'relative flex min-w-0 flex-col justify-start rounded-xl border px-4 py-3.5 shadow-[var(--surface-shadow)] transition-colors',
-          view.me ? 'border-chosen-edge bg-chosen' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border bg-card',
+          view.me ? 'border-chosen-edge bg-card' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border bg-card',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],
         title: view.path,
@@ -566,24 +569,14 @@ const legend = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <SectionHeading v-if="start.kind === 'dataset'" id="provenance-heading" title="Provenance" :icon="Waypoints" :info="INFO">
-      <template #actions>
-        <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
-        <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
-        <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
-        <!-- Signed in, the page's own Export saves the same file. -->
-        <Button v-if="!currentUser" size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
-      </template>
-    </SectionHeading>
-    <div v-else class="flex flex-wrap items-center gap-2">
-      <Tooltip :label="INFO">
-        <button type="button" class="inline-flex rounded-full text-muted-foreground hover:text-foreground" aria-label="About provenance"><Info class="size-4" /></button>
-      </Tooltip>
-      <Button v-if="!full" size="sm" variant="outline" class="ml-auto" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
-      <Button v-else-if="!walking && unread" size="sm" variant="outline" class="ml-auto" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
-      <Button v-else-if="!walking" size="sm" variant="outline" class="ml-auto" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
-      <Button size="sm" variant="outline" :class="full && walking ? 'ml-auto' : ''" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
-    </div>
+    <TabActions :here="start.kind === 'file'">
+      <InfoHint :label="INFO" name="About provenance" />
+      <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
+      <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
+      <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
+      <!-- Signed in, the dataset page's own Export saves the same file. -->
+      <Button v-if="start.kind === 'file' || !currentUser" size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
+    </TabActions>
     <Notice v-if="exportError" tone="error">{{ exportError }}</Notice>
     <p v-else-if="exported" role="status" class="text-xs text-muted-foreground">Saved as provenance.zip.</p>
     <Notice v-if="writersRead === 'failed' && start.kind === 'dataset'" tone="warning">
@@ -598,8 +591,8 @@ const legend = computed(() => {
         {{ full ? `Reading the full graph, level ${level}` : 'Reading' }}: {{ graph.steps }} {{ graph.steps === 1 ? 'step' : 'steps' }} read, {{ left }} waiting
         <button type="button" class="text-primary hover:underline" @click="stop">Stop</button>
       </div>
-      <!-- The dotted ground of the run graph; a dataset's page gives it room. -->
-      <div ref="pane" class="bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:20px_20px]" :class="start.kind === 'dataset' ? 'grid items-center p-5 sm:min-h-60' : 'rounded-xl border border-border-subtle p-4'">
+      <!-- A dataset's page gives the graph room. -->
+      <div ref="pane" :class="[GRAPH_GROUND, start.kind === 'dataset' ? 'grid items-center p-5 sm:min-h-80' : 'rounded-xl border border-border-subtle p-4']">
         <div v-if="narrow" class="flex flex-col gap-4">
           <ListBranch v-for="card in layout.cards.filter((each) => !each.into)" :key="card.id" :card="card" />
         </div>
@@ -623,9 +616,9 @@ const legend = computed(() => {
               class="overflow-visible"
               aria-hidden="true"
             >
-              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-mark-royal' : 'stroke-muted-foreground/45'">
+              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" :class="edge.shared ? 'stroke-mark-royal' : 'stroke-mark-idle'">
                 <path :d="edge.line" />
-                <path :d="edge.head" :class="edge.me ? '' : 'stroke-muted-foreground/70'" />
+                <path :d="edge.head" />
               </g>
             </svg>
             <CardView
@@ -639,13 +632,11 @@ const legend = computed(() => {
       </div>
       <div v-for="fold in foldLists" :key="fold.key" class="border-t border-border-subtle px-5 py-3 text-xs">
         <p class="mb-1 font-medium text-foreground">{{ fold.title }}</p>
-        <ul class="max-h-40 space-y-0.5 overflow-y-auto text-muted-foreground">
-          <li v-for="name in fold.names" :key="name" class="break-words [overflow-wrap:anywhere]">{{ name }}</li>
-        </ul>
+        <FileNameList :names="fold.names" />
       </div>
       <div v-if="!narrow && (full || frames.length)" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
         <span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5"><component :is="item.icon" class="h-3.5 w-3.5" aria-hidden="true" />{{ item.label }}</span>
-        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border border-chosen-edge bg-chosen" aria-hidden="true" />This dataset</span>
+        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border border-chosen-edge bg-card" aria-hidden="true" />This dataset</span>
       </div>
     </div>
 

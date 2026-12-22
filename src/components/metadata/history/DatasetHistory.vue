@@ -2,6 +2,7 @@
 // The History tab: kept conflicts, one branch or tag selector and the version list of
 // the selection. main is the live metadata; drafts merge into it.
 import { computed, ref, watch } from 'vue'
+import TabActions from '@/components/data/TabActions.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -36,7 +37,7 @@ import {
 } from '@/lib/api'
 import { branchLabel, shortVersion, TAG_PREFIX } from '@/lib/versions'
 import { formatDateTime } from '@/lib/utils'
-import { ClipboardCheck, Eye, GitCompare, GitMerge, History, History as HistoryIcon, MoreHorizontal, Trash2, TriangleAlert, GitFork } from '@lucide/vue'
+import { ClipboardCheck, Eye, GitCompare, GitMerge, History, MoreHorizontal, Trash2, TriangleAlert, GitFork } from '@lucide/vue'
 
 const props = defineProps<{ history: DatasetHistoryState; state: DatasetViewState }>()
 const { branches, tags, conflicts, branch, selected, isDraft, tagName, versions, nextCursor, loadingMore, moreError } = props.history
@@ -312,14 +313,13 @@ function discardKept(conflict: VersionConflict) {
       </ul>
     </section>
 
-    <section class="space-y-3" aria-labelledby="history-heading">
-      <SectionHeading id="history-heading" title="History" :icon="HistoryIcon">
-        <template #actions>
-          <Select v-model="branch" :options="branchOptions" aria-label="Branch or tag" class="h-8 w-56 min-w-0 text-xs max-sm:w-auto max-sm:flex-1" />
-          <Button v-if="canWrite" variant="outline" size="sm" title="New branch" @click="openName('branch', tagName ?? branch)"><GitFork class="h-4 w-4" /> <span class="max-sm:sr-only">New branch</span></Button>
-          <Button variant="outline" size="sm" :disabled="!selected && tagName === null" title="Compare versions" @click="compareBranch"><GitCompare class="h-4 w-4" /> <span class="max-sm:sr-only">Compare versions</span></Button>
-        </template>
-      </SectionHeading>
+    <TabActions>
+      <Select v-model="branch" :options="branchOptions" aria-label="Branch or tag" class="h-8 w-52 min-w-0 text-xs max-sm:w-full" />
+      <Button v-if="canWrite" variant="outline" size="sm" class="max-sm:flex-1" @click="openName('branch', tagName ?? branch)"><GitFork class="h-4 w-4" /> New branch</Button>
+      <Button variant="outline" size="sm" class="max-sm:flex-1" :disabled="!selected && tagName === null" @click="compareBranch"><GitCompare class="h-4 w-4" /> Compare</Button>
+    </TabActions>
+
+    <section class="space-y-3" aria-label="History">
 
       <div v-if="isDraft && versions" class="flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
         <span class="min-w-0 flex-1">

@@ -36,7 +36,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
 <template>
   <!-- A timeline row: the kind as a tile, the time, then the message with who saved it. -->
   <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 px-5 py-3.5 hover:bg-muted/30 sm:grid-cols-[auto_9.5rem_minmax(0,1fr)_auto]">
-    <IconTile :icon="merge ? GitMerge : version.parents.length ? FilePen : FileText" tone="aqua" size="sm" />
+    <IconTile :icon="merge ? GitMerge : version.parents.length ? FilePen : FileText" size="sm" />
     <Tooltip :label="relativeTime(version.created_at)">
       <span class="pt-1.5 text-xs tabular-nums text-muted-foreground max-sm:col-start-2 max-sm:row-start-2 max-sm:pt-0">{{ absolute }}</span>
     </Tooltip>
@@ -55,7 +55,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
         <RouterLink v-if="isArunaUserId(version.author.user_id)" :to="{ name: 'user', params: { id: version.author.user_id } }" class="hover:text-foreground hover:underline">{{ author }}</RouterLink>
         <span v-else>{{ author }}</span>
         <span v-if="merge">{{ mergeTitle }}</span>
-        <span class="font-mono">{{ shortVersion(version.version) }}</span>
+        <span>Version <span class="font-mono">{{ shortVersion(version.version) }}</span></span>
         <Badge v-for="name in version.tags" :key="name" variant="outline" size="sm" class="font-mono">{{ name }}</Badge>
         <span v-if="version.signed">Signed, not verified</span>
       </p>
