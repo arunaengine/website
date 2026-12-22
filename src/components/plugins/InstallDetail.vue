@@ -215,7 +215,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <Notice v-if="paneNote" :tone="paneNote.tone">{{ paneNote.text }}</Notice>
         <SectionSkeleton v-if="runs.state.value === 'loading' && !runs.value.value" :lines="4" :header="false" />
         <ErrorPanel v-else-if="runs.state.value === 'error'" :message="unreadable(runs.error.value)" @retry="runs.reload" />
-        <EmptyState v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${view.summary.triggers.length === 1 && view.summary.triggers[0] === 'manual' ? 'when someone starts one by hand' : triggerList(view.summary.triggers).toLowerCase()}.`" />
+        <EmptyState :icon="Play" v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${view.summary.triggers.length === 1 && view.summary.triggers[0] === 'manual' ? 'when someone starts one by hand' : triggerList(view.summary.triggers).toLowerCase()}.`" />
         <div v-else class="surface overflow-hidden">
           <div v-if="many" class="border-b border-border-subtle px-4 py-2.5"><FilterChips v-model="chip" :options="chips" aria-label="Filter runs by state" @update:model-value="page = 1" /></div>
           <table class="data-table data-table-tall">
@@ -248,7 +248,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <Notice v-if="paneNote" :tone="paneNote.tone">{{ paneNote.text }}</Notice>
         <SectionSkeleton v-if="work.state.value === 'loading' && !work.value.value" :lines="3" :header="false" />
         <ErrorPanel v-else-if="work.state.value === 'error'" :message="unreadable(work.error.value)" @retry="work.reload" />
-        <EmptyState v-else-if="!(work.value.value ?? []).length" title="No work yet" description="Copies, transfers and container tasks the plugin starts appear here." />
+        <EmptyState :icon="Briefcase" v-else-if="!(work.value.value ?? []).length" title="No work yet" description="Copies, transfers and container tasks the plugin starts appear here." />
         <template v-else>
           <p class="text-xs text-muted-foreground">Copies, transfers and container tasks the plugin started. Their arguments and answers stay hidden.</p>
           <div class="surface overflow-hidden">

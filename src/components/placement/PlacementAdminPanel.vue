@@ -24,7 +24,7 @@ import {
   knownLocations as computeKnownLocations,
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
-import { Layers, Link2, MapPinned, Plus, SlidersHorizontal } from '@lucide/vue'
+import { Layers, Link2, MapPinned, Plus, SlidersHorizontal, Users } from '@lucide/vue'
 
 // Realm-admin access is gated by the parent AdminView; this panel only guards
 // the placement feature flag.
@@ -370,7 +370,7 @@ watch(
             <p v-if="otherBindingCount || config?.overrides.length" class="text-xs text-muted-foreground">
               Kept as they are: {{ [otherBindingCount ? `${otherBindingCount} other ${otherBindingCount === 1 ? 'binding' : 'bindings'}` : '', config?.overrides.length ? `${config.overrides.length} node ${config.overrides.length === 1 ? 'pin' : 'pins'}` : ''].filter(Boolean).join(', ') }}. This page does not change them.
             </p>
-            <EmptyState v-if="config && !groupBindings.length" compact title="No group uses a rule of its own." description="Every group follows the realm default until a binding is added here." />
+            <EmptyState :icon="Users" v-if="config && !groupBindings.length" compact title="No group uses a rule of its own." description="Every group follows the realm default until a binding is added here." />
             <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
               <li v-for="binding in groupBindings" :key="binding.scope.group_id" class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs">
                 <div>

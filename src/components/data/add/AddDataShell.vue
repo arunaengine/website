@@ -22,7 +22,7 @@ import { stateVariant, toneVariant } from '@/lib/stateBadge'
 import type { UsageResponse } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { ref } from 'vue'
-import { AlertTriangle, CloudDownload, FolderInput, Upload, X } from '@lucide/vue'
+import { AlertTriangle, CloudDownload, FolderInput, ShoppingBasket, Upload, X } from '@lucide/vue'
 import { STRATEGY_OPTIONS } from './useConnectorSource'
 
 // A tab that finishes on its own (list import, databases) hides the basket and its Add.
@@ -158,7 +158,7 @@ function rowEditable(row: BuilderRow): boolean {
             <Button v-if="basket.summary.value.done" variant="ghost" size="sm" @click="basket.clearDone">Clear done</Button>
           </div>
         </header>
-        <EmptyState
+        <EmptyState :icon="ShoppingBasket"
           v-if="!basket.rows.value.length"
           compact
           class="rounded-none border-0 shadow-none"

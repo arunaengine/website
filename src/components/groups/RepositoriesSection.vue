@@ -117,7 +117,7 @@ async function confirmDelete(connector: RepositoryConnector) {
     </p>
     <Skeleton v-else-if="loading && !connectors" class="h-12" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState
+    <EmptyState :icon="Library"
       v-else-if="connectors && !connectors.length"
       compact
       title="No repositories."

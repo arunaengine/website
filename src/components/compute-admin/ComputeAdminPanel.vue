@@ -39,12 +39,14 @@ import { formatBytes, formatDateTime, formatDuration, formatNumber, truncateMidd
 import {
   Activity,
   ArrowRight,
+  Cable,
   Gauge,
   Network,
   Plus,
   Save,
   ServerCog,
   Trash2,
+  Users,
 } from '@lucide/vue'
 
 // AdminView owns the WRITE /{realm}/admin/config permission gate.
@@ -323,7 +325,7 @@ watch(
                     </tbody>
                   </table>
                 </div>
-                <EmptyState v-else title="No bandwidth links" description="Add a link to replace the default below for one direction.">
+                <EmptyState :icon="Cable" v-else title="No bandwidth links" description="Add a link to replace the default below for one direction.">
                   <Button @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
                 </EmptyState>
                 <datalist id="compute-locations">
@@ -396,7 +398,7 @@ watch(
                       <ComputeQuotaFields v-model="entry.quota" />
                     </div>
                   </div>
-                  <EmptyState v-else class="mt-4" title="No group overrides" description="Every group currently uses the realm default compute quota.">
+                  <EmptyState :icon="Users" v-else class="mt-4" title="No group overrides" description="Every group currently uses the realm default compute quota.">
                     <Button @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
                   </EmptyState>
                 </div>

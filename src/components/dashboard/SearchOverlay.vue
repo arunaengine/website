@@ -8,6 +8,7 @@ export const TOP_BAR_SEARCH_COLLAPSE_PX = 1024
 </script>
 
 <script setup lang="ts">
+import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Select from '@/components/ui/Select.vue'
@@ -23,9 +24,9 @@ import { isLeafFile } from '@/lib/dataEntities'
 import { targetKey, type DatabaseRow } from '@/lib/databases'
 import type { MetadataSearchHit } from '@/lib/api'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
-import { ArrowRight, Search, Settings2, X } from '@lucide/vue'
+import { ArrowRight, Database, File, FileJson2, Package, Search, Settings2, UserRound, Users, X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { type Component, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 type QuickSection = 'datasets' | 'files' | 'buckets' | 'objects' | 'databases' | 'groups' | 'people'
@@ -51,6 +52,16 @@ const QUICK_KIND_LABELS: Record<QuickSection, string> = {
   databases: 'Database',
   groups: 'Group',
   people: 'User',
+}
+
+const KIND_LOOKS: Record<QuickSection, { icon: Component; tone: TileTone }> = {
+  datasets: { icon: FileJson2, tone: 'aqua' },
+  files: { icon: File, tone: 'royal' },
+  buckets: { icon: Package, tone: 'royal' },
+  objects: { icon: File, tone: 'royal' },
+  databases: { icon: Database, tone: 'royal' },
+  groups: { icon: Users, tone: 'sky' },
+  people: { icon: UserRound, tone: 'sky' },
 }
 
 const PANEL_HISTORY_KEY = '__arunaGlobalSearchPanel'
@@ -529,7 +540,7 @@ onBeforeUnmount(() => {
           <div
             v-if="showResults && (items.length || q)"
             :class="[
-              'left-0 right-0 z-40 rounded-md border border-border bg-popover shadow-xl',
+              'left-0 right-0 z-40 rounded-xl border border-border bg-popover shadow-xl',
               isNarrowSearch
                 ? 'mt-3 max-h-[calc(100dvh-4.75rem)] overflow-y-auto'
                 : 'absolute top-11 max-h-[min(70dvh,36rem)] overflow-y-auto',
@@ -556,12 +567,13 @@ onBeforeUnmount(() => {
                 role="option"
                 :aria-selected="activeKey === item.key"
                 :class="[
-                  'flex w-full items-start gap-3 border-b border-border/70 px-3 py-2.5 text-left text-sm last:border-0 hover:bg-muted',
+                  'flex w-full items-center gap-3 border-b border-border/70 px-3 py-2.5 text-left text-sm last:border-0 hover:bg-muted',
                   activeKey === item.key ? 'bg-muted' : '',
                 ]"
                 @mousedown.prevent
                 @click="openItem(item)"
               >
+                <IconTile :icon="KIND_LOOKS[item.section].icon" :tone="KIND_LOOKS[item.section].tone" size="sm" />
                 <div class="flex-1 overflow-hidden">
                   <div class="flex min-w-0 items-center gap-2">
                     <div class="min-w-0 flex-1 truncate font-medium text-foreground">

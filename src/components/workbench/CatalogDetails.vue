@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One item of the Catalog in the shared centered modal: what it is, where it comes from, what the
 // node says of it, and Pin, Run or Open. A start offered here is the same as in the item's row.
+import { Library } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -63,7 +64,7 @@ const facts = computed<Array<[string, string]>>(() => {
 <template>
   <DetailDialog :open="open && Boolean(item)" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans text-base font-semibold tracking-normal text-foreground">{{ item?.name }}</DialogTitle>
+      <DialogTitle :icon="Library" class="font-sans text-base font-semibold tracking-normal text-foreground">{{ item?.name }}</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">{{ kindWord }}</DialogDescription>
     </template>
     <div v-if="item" class="space-y-4 text-sm" data-catalog-details>

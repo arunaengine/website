@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The conversation: what was asked, what the model wrote, the tool calls it
 // made along the way, and the cards a render tool asked to show.
+import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import ActionsCard from '@/components/assistant/cards/ActionsCard.vue'
 import ArtifactCard from '@/components/assistant/cards/ArtifactCard.vue'
@@ -139,12 +140,13 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
         class="mx-auto w-full"
         :class="props.size === 'full' ? 'chat-column space-y-6 py-6' : 'space-y-4 px-3 py-3'"
       >
-        <p
+        <EmptyHint
           v-if="!messages.length && props.size !== 'full'"
-          class="text-xs text-muted-foreground"
-        >
-          Ask about your data, or let the assistant work on what you have open.
-        </p>
+          :icon="Sparkles"
+          tone="sky"
+          title="What can I help you with?"
+          description="Ask about your data, or let the assistant work on what you have open."
+        />
 
         <div v-for="message in messages" :key="message.id" class="min-w-0">
           <!-- A watcher's update is machinery, folded like a tool call. -->

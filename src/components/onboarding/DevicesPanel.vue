@@ -2,6 +2,7 @@
 // My devices (aruna#271). Self-scoped: /access/users/me/devices only ever answers with
 // the caller's own user nodes and the enrollments still in flight, so this
 // needs no admin gate. Name, state and last contact come from the realm's node list.
+import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -187,7 +188,7 @@ function remove(id: string) {
             </tr>
           </tbody>
         </table>
-        <p v-else class="text-xs text-muted-foreground">No devices on your account yet.</p>
+        <EmptyHint v-else :icon="Laptop" title="No devices on your account yet." description="Aruna Desktop on your computer joins here. It keeps chosen folders and buckets in step." />
       </template>
     </div>
     </div>

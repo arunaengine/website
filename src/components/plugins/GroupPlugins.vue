@@ -3,7 +3,7 @@
 // the realm's published plugins for everyone. Only an admin of the group may read its installs.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ClipboardCheck, Lock, Pause, Play, Plug, RotateCcw, Settings2, ShieldCheck, Trash2, ArrowUpCircle, Blocks } from '@lucide/vue'
+import { ArrowUpCircle, Blocks, ClipboardCheck, Lock, Pause, Play, Plug, RotateCcw, Settings2, ShieldCheck, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -276,7 +276,7 @@ function openReview(id: string) {
 
       <SectionSkeleton v-if="installs.state.value === 'loading' && !installs.value.value" :lines="4" />
       <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`The plugins of ${groupName} could not be read. ${installs.error.value} Nothing is known about them right now.`" @retry="installs.reload" />
-      <EmptyState v-else-if="!all.length" :title="`No plugins in ${groupName} yet`" description="A plugin acts in the group as its own account, with the rights you grant it." />
+      <EmptyState :icon="Plug" v-else-if="!all.length" :title="`No plugins in ${groupName} yet`" description="A plugin acts in the group as its own account, with the rights you grant it." />
       <div v-else class="surface overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
           <Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />

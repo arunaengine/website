@@ -39,6 +39,7 @@ const CrateImportPanel = compileClientComponent(new URL('./CrateImportPanel.vue'
   vue: VueRuntime,
   'vue-router': { RouterLink: Slot },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/DetailList.vue': moduleDefault(Empty),
   '@/components/ui/DialogFooter.vue': moduleDefault(Slot),

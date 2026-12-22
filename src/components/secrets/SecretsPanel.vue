@@ -195,7 +195,7 @@ async function confirmDelete() {
       <div v-else-if="state === 'refused'" class="px-5 py-4"><Notice tone="info" data-refused>{{ REFUSED[scope] }}</Notice></div>
       <div v-else-if="state === 'absent'" class="px-5 py-4"><Notice tone="info" data-absent>This node does not keep secrets here.</Notice></div>
       <div v-else-if="state === 'error'" class="px-5 py-4"><Notice tone="error" data-error>The secrets could not be read: {{ error }}</Notice></div>
-      <EmptyState v-else-if="!rows.length" compact title="No secrets yet" class="rounded-none border-0 shadow-none">
+      <EmptyState :icon="Key" v-else-if="!rows.length" compact title="No secrets yet" class="rounded-none border-0 shadow-none">
         <Button v-if="canWrite && (!title || compact)" size="sm" variant="outline" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </EmptyState>
       <p v-else-if="!filtered.length" class="px-5 py-6 text-xs text-muted-foreground">No secret matches.</p>

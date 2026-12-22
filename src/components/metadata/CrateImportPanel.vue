@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Uploads a .zip or .eln RO-Crate and imports it as a new dataset. The import is
 // a durable job, so progress and the report come from the shared job machinery.
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -200,13 +201,13 @@ function reset() {
           Upload a .zip or .eln RO-Crate, unpack its payload into a bucket and create a dataset from it.
         </p>
         <div
-          class="rounded-md border-2 border-dashed p-6 text-center transition-colors"
-          :class="dragActive ? 'border-primary bg-primary/5' : 'border-border'"
+          class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
+          :class="dragActive ? 'border-primary bg-primary/5' : 'border-aruna-sky/40 bg-aruna-sky/5 dark:border-aruna-aqua/30'"
           @dragover.prevent="dragActive = true"
           @dragleave="dragActive = false"
           @drop.prevent="onDrop"
         >
-          <Upload class="mx-auto h-7 w-7 text-muted-foreground" />
+          <IconTile :icon="Upload" class="mx-auto" />
           <p v-if="file" class="mt-2 break-all text-sm font-medium text-foreground">
             {{ file.name }} <span class="text-muted-foreground">({{ formatBytes(file.size) }})</span>
           </p>

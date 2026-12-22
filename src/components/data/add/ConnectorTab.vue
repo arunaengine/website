@@ -9,7 +9,7 @@ import GroupSelect from '@/components/groups/GroupSelect.vue'
 import ConnectorEntriesBrowser from '@/components/data/ConnectorEntriesBrowser.vue'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import type { ConnectorEntry } from '@/lib/api'
-import { Plus } from '@lucide/vue'
+import { Cable, Plus } from '@lucide/vue'
 import { STRATEGY_OPTIONS, type ConnectorSource, type ConnectorStagingRow } from './useConnectorSource'
 
 const props = defineProps<{ source: ConnectorSource }>()
@@ -78,7 +78,7 @@ function addTypedConnectorPath() {
   <Notice v-else-if="connectorsError" tone="error">
     {{ connectorsError }}
   </Notice>
-  <EmptyState
+  <EmptyState :icon="Cable"
     v-else-if="!connectors.length"
     title="No source connectors"
     description="This group has no registered source connectors yet. Register one to ingest data from an external HTTP, S3, or WebDAV source."

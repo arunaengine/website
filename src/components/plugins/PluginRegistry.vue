@@ -90,7 +90,7 @@ function published(tone: 'success' | 'warning', value: string) {
 
     <SectionSkeleton v-if="registry.state.value === 'loading' && !registry.value.value" :lines="4" />
     <ErrorPanel v-else-if="registry.state.value === 'error'" :message="`The published plugins could not be read. ${registry.error.value}`" @retry="registry.reload" />
-    <EmptyState v-else-if="!grouped.size" title="No plugins are published yet" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
+    <EmptyState :icon="Plug" v-else-if="!grouped.size" title="No plugins are published yet" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
     <div v-else class="surface overflow-hidden">
       <div class="border-b border-border-subtle px-4 py-2.5"><Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
       <div class="overflow-x-auto">

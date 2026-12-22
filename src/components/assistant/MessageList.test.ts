@@ -48,6 +48,7 @@ const MessageList = compileClientComponent(new URL('./MessageList.vue', import.m
   vue: VueRuntime,
   '@lucide/vue': icons,
   '@/components/assistant/FoldRow.vue': moduleDefault(FoldRow),
+  '@/components/ui/EmptyHint.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(defineComponent({ setup: (_, { slots, attrs }) => () => h('button', attrs, slots.default?.()) })),
   ...Object.fromEntries(stubs.map((path) => [path, moduleDefault(PassthroughStub)])),
   ...modules,

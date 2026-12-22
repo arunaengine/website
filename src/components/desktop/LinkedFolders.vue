@@ -117,7 +117,7 @@ function toggleFolder(folder: SyncedFolder): void {
       />
     </ul>
     <ListPager v-if="items.length > 10 && !waiting && !surface" v-model:page="page" v-model:page-size="pageSize" :total="items.length" class="border-t border-border-subtle" />
-    <EmptyState
+    <EmptyState :icon="FolderSync"
       v-if="!waiting && !surface && !items.length"
       compact
       class="m-5"

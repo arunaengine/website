@@ -6,7 +6,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { Layers, Pencil } from '@lucide/vue'
+import { Layers, Link2, Pencil } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
 import type { MetadataDocumentListItem } from '@/lib/api'
@@ -105,7 +105,7 @@ function displayName(link: SubcrateLink): string {
           <span class="text-xs font-normal text-muted-foreground">{{ resolveDocumentId(link) ? 'linked' : 'external' }}</span>
         </li>
       </ul>
-      <EmptyState
+      <EmptyState :icon="Link2"
         v-else
         compact
         title="No datasets linked yet."

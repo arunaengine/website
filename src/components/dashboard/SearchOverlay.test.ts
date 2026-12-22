@@ -106,6 +106,7 @@ const compiled = compileClientComponent(new URL('./SearchOverlay.vue', import.me
   'vue-router': { useRouter: () => ({ push: routerPush }), useRoute: () => route },
   '@vueuse/core': { useMediaQuery: mediaQuery },
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(defineComponent((_, { attrs, slots }) => () => h('span', attrs, slots.default?.()))),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
