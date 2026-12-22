@@ -10,7 +10,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import { copyToClipboard } from '@/lib/utils'
+import { copyToClipboard, urlSegments } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; citation: string }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
@@ -30,7 +30,7 @@ async function copy() {
         <DialogTitle :icon="Quote">Cite dataset</DialogTitle>
         <DialogDescription class="sr-only">Built from the dataset's metadata.</DialogDescription>
       </DialogHeader>
-      <blockquote class="rounded-lg bg-muted px-4 py-3 text-sm leading-6 text-foreground [overflow-wrap:anywhere]">{{ citation }}</blockquote>
+      <blockquote class="rounded-lg bg-muted px-4 py-3 text-sm leading-6 text-foreground [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(citation)" :key="index"><wbr v-if="index" />{{ part }}</template></blockquote>
       <DialogFooter>
         <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
         <Button @click="copy">

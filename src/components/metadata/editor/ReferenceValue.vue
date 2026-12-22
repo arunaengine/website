@@ -26,7 +26,11 @@ const emit = defineEmits<{
 
 const target = computed(() => findEntity(props.draft, props.value))
 // A license is a creative work to schema.org, which tells a reader nothing.
-const kindText = computed(() => (target.value?.types ?? []).filter((type) => typeLabel(type) !== 'CreativeWork').map(typeName).join(', '))
+const kindText = computed(() => {
+  const kind = (target.value?.types ?? []).filter((type) => typeLabel(type) !== 'CreativeWork').map(typeName).join(', ')
+  // "Process run" names its kind already.
+  return props.label.toLowerCase().split(/\s+/).includes(kind.toLowerCase()) ? '' : kind
+})
 const external = computed(() => !target.value && isHttpUrl(props.value))
 const unresolved = computed(() => Boolean(props.value.trim()) && !target.value && !external.value)
 const icon = computed(() => entityIcon(target.value, target.value?.id === rootId(props.draft)))
