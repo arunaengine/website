@@ -576,6 +576,11 @@ function addOutput() {
   studio.addOutput(name)
   focus.value = studio.model.value.outputs.find((output) => output.name === name)?.id ?? null
 }
+/** The two ends of a workflow, first in the list of its parts. */
+const PORTS = [
+  { label: 'Input', icon: FileInput, add: addInput },
+  { label: 'Output', icon: FileOutput, add: addOutput },
+]
 
 // ── Code ─────────────────────────────────────────────────────────────────────
 
@@ -803,7 +808,6 @@ function showProblems() {
 
 const portalFeatures = usePortalFeatures()
 const assistantOffered = computed(() => portalFeatures.shown('assistant') && (canEdit.value || outerEditable.value))
-const toolbar = computed(() => (assistantOffered.value || canWrite.value) && showCanvas.value)
 // Once a workflow holds something, its chat opens from the "..." menu.
 const assistantEntry = ref<{ open: (sentence: string) => Promise<void> } | null>(null)
 const chatOffered = computed(() => assistantAvailable.value && assistantOffered.value && showCanvas.value && !fresh.value)
@@ -850,12 +854,7 @@ const runTarget = computed(() => {
       <template #actions>
         <AssistantEntry v-if="assistantOffered && showCanvas" ref="assistantEntry" :subject="chatSubject" :fresh="fresh" />
         <div class="flex flex-nowrap items-center gap-2">
-          <OptionToggle :model-value="mode" :options="MODES" aria-label="View" class="max-sm:hidden" @update:model-value="setMode" />
           <!-- On a phone the rarer actions move into the "..." menu, so the rows fit. -->
-          <template v-if="canEdit">
-            <IconButton label="Undo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
-            <IconButton label="Redo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canRedo.value" @click="studio.redo"><Redo2 class="size-4" /></IconButton>
-          </template>
           <Button v-if="runTarget" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
@@ -946,11 +945,17 @@ const runTarget = computed(() => {
         <Notice v-if="wireNotice" :tone="wireNotice.tone" data-wire-notice>{{ wireNotice.text }}</Notice>
         <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">Import a new version to edit</Notice>
 
-        <!-- A phone keeps the header for the actions; the view is chosen above what it shows. -->
-        <OptionToggle v-if="!toolbar" :model-value="mode" :options="MODES" aria-label="View" class="sm:hidden" @update:model-value="setMode" />
-
         <div class="flex min-h-0 gap-4">
           <aside v-if="partsShown" class="surface w-[264px] shrink-0 divide-y divide-border-subtle" aria-label="Tools">
+            <ul v-if="canEdit" class="px-1 py-2">
+              <li v-for="part in PORTS" :key="part.label">
+                <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${part.label.toLowerCase()}`" @click="part.add">
+                  <component :is="part.icon" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
+                  <span class="flex-1 text-[13px] font-medium text-foreground">{{ part.label }}</span>
+                  <Plus class="mr-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
             <StudioParts
               v-if="outerEditable"
               :workflows="workflowChoices"
@@ -967,12 +972,12 @@ const runTarget = computed(() => {
 
           <!-- The canvas ends where the list of parts ends, whichever is taller. -->
           <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <div v-if="toolbar" class="flex flex-wrap items-center gap-2">
-              <OptionToggle :model-value="mode" :options="MODES" aria-label="View" class="sm:hidden" @update:model-value="setMode" />
-              <template v-if="canWrite">
+            <div class="flex flex-wrap items-center gap-2">
+              <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
+              <template v-if="canWrite && showCanvas">
               <Button v-if="(canEdit || outerEditable) && !partsShown" variant="outline" size="sm" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
               <template v-if="canEdit">
-                <Button variant="outline" size="sm" class="max-sm:hidden" @click="addInput"><FileInput class="size-3.5" /> Add input</Button>
+                <Button v-if="!partsShown" variant="outline" size="sm" class="max-sm:hidden" @click="addInput"><FileInput class="size-3.5" /> Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
                   <Button variant="ghost" size="sm" @click="readSchemas">Retry</Button>
                 </span>
@@ -989,12 +994,16 @@ const runTarget = computed(() => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="outline" size="sm" class="max-sm:hidden" @click="addOutput"><FileOutput class="size-3.5" /> Add output</Button>
+                <Button v-if="!partsShown" variant="outline" size="sm" class="max-sm:hidden" @click="addOutput"><FileOutput class="size-3.5" /> Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
-              <Select v-if="isNew && groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="ml-auto h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
+              <Select v-if="isNew && groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
               </template>
+              <span v-if="canEdit" class="ml-auto hidden items-center gap-2 sm:flex">
+                <IconButton label="Undo" variant="outline" size="icon-sm" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
+                <IconButton label="Redo" variant="outline" size="icon-sm" :disabled="!studio.canRedo.value" @click="studio.redo"><Redo2 class="size-4" /></IconButton>
+              </span>
             </div>
             <div class="grid flex-1 gap-3" :class="[mode === 'split' ? 'grid-cols-2' : 'grid-cols-1', partsShown ? 'min-h-[560px]' : mode === 'split' ? 'h-[calc(100dvh-18rem)] min-h-[720px]' : 'h-[calc(100dvh-18rem)] min-h-[560px]']">
               <WorkflowDagCanvas

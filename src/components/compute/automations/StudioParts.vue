@@ -12,7 +12,7 @@ import { CONDITION_LINES, CONDITION_NAMES, STEP_NAMES, TRIGGER_LINES, TRIGGER_NA
 import type { ChoiceState } from '@/composables/useStudioChoices'
 import { CONDITION_ICONS, STEP_ICONS, TRIGGER_ICONS } from './icons'
 import { CONDITION_KINDS, FOLLOW_KINDS, TRIGGER_KINDS, type WorkflowChoice } from './parts'
-import { ChevronDown, ChevronUp, Filter, GitBranch, Zap, ListPlus } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Filter, GitBranch, Plus, Zap, ListPlus } from '@lucide/vue'
 
 const props = defineProps<{
   workflows: readonly WorkflowChoice[]
@@ -61,6 +61,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
           <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" :title="TRIGGER_LINES[kind]" @click="emit('trigger', kind)">
             <component :is="TRIGGER_ICONS[kind]" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span>
+            <Plus class="ml-auto mr-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </li>
       </ul>
@@ -69,6 +70,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
           <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${CONDITION_NAMES[kind]}`" :title="CONDITION_LINES[kind]" @click="emit('condition', kind)">
             <component :is="CONDITION_ICONS[kind]" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span>
+            <Plus class="ml-auto mr-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </li>
       </ul>
@@ -81,6 +83,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
           <Button v-for="entry in shown" :key="entry.id" variant="ghost" class="h-auto w-full justify-start px-2 py-1.5 text-left" :aria-label="`Run ${entry.name} as a step`" @click="emit('stage', 'run', entry.id)">
             <GitBranch class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0"><span class="block truncate text-xs font-medium">{{ entry.name }}</span><span class="block text-xs font-normal text-muted-foreground">Newest version {{ entry.latest }}</span></span>
+            <Plus class="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Button>
           <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" />
         </template>
@@ -90,6 +93,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
           <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${STEP_NAMES[kind]}`" @click="emit('stage', kind)">
             <component :is="STEP_ICONS[kind]" class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ STEP_NAMES[kind] }}</span>
+            <Plus class="ml-auto mr-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </li>
       </ul>
