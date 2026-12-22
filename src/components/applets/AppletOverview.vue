@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // The Overview tab: what waits for approval, the facts of the applet, and the grants it was approved
 // with. The node counts no use of an applet, so no numbers of use show here.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -16,11 +17,11 @@ import { DECIDES, endLine, type ReviewEnd } from '@/lib/approvals/rules'
 import { ownRequest } from '@/lib/applets/deciding'
 import { mayReject, mayRequest } from '@/lib/applets/rights'
 import { ACCESS_WORDS, addressOf } from '@/lib/applets/access'
-import { grantLines } from '@/lib/applets/grants'
+import { grantLines, type GrantLabel } from '@/lib/applets/grants'
 import { servingText } from '@/lib/applets/outcome'
 import { appletNote, appletState } from '@/lib/applets/states'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { AlignLeft, CircleCheck, ClipboardCheck, Clock, Pencil, ShieldCheck, Undo2 } from '@lucide/vue'
+import { Activity, AlignLeft, CalendarDays, ClipboardCheck, Clock, Files, Gauge, Globe, History, Link2, Pencil, Play, Server, ShieldCheck, Undo2, Upload, User, Users } from '@lucide/vue'
 import { useWorkspace } from './workspace'
 import RequestDialog from './versions/RequestDialog.vue'
 import ReviewDialog from './versions/ReviewDialog.vue'
@@ -35,19 +36,22 @@ const state = computed(() => appletState(applet.value))
 const note = computed(() => appletNote({ ...applet.value, pending: null }))
 const domains = computed(() => applet.value.domains.filter((domain) => domain.state === 'active').map((domain) => domain.host))
 const about = computed<Detail[]>(() => [
-  { key: 'state', label: 'State', value: state.value.label },
-  { label: 'Served now', value: servingText(applet.value) },
-  { label: 'Who can open it', value: ACCESS_WORDS[applet.value.access]?.label ?? 'Not known' },
-  { key: 'address', label: 'Address', value: applet.value.host, mono: true },
-  ...(domains.value.length ? [{ label: 'Also served at', value: domains.value.join(', '), mono: true }] : []),
-  { key: 'node', label: 'Node', value: applet.value.host_node },
-  { label: 'Created by', value: person(applet.value.created_by) },
-  { label: 'Created at', value: formatDateTime(applet.value.created_at) },
+  { key: 'state', label: 'State', value: state.value.label, icon: Activity },
+  { label: 'Served now', value: servingText(applet.value), icon: History },
+  { label: 'Who can open it', value: ACCESS_WORDS[applet.value.access]?.label ?? 'Not known', icon: applet.value.access === 'public' ? Globe : Users },
+  { key: 'node', label: 'Node', value: applet.value.host_node, icon: Server },
+  { key: 'address', label: 'Address', value: applet.value.host, mono: true, icon: Link2 },
+  ...(domains.value.length ? [{ label: 'Also served at', value: domains.value.join(', '), mono: true, icon: Link2 }] : []),
+  { label: 'Created by', value: person(applet.value.created_by), icon: User },
+  { label: 'Created at', value: formatDateTime(applet.value.created_at), icon: CalendarDays },
 ])
 
+// What it reads, starts and takes in leads with an icon; everything else is a limit.
+const GRANT_ICONS: Partial<Record<GrantLabel, Component>> = { Reads: Files, 'Refers to': Link2, Starts: Play, 'Takes in files': Upload }
+const granted = computed(() => grantLines(applet.value.grants, names))
 const grants = computed<Detail[]>(() => [
-  ...grantLines(applet.value.grants, names).map(([label, value]) => ({ label, value })),
-  { label: 'Acts as', value: applet.value.account ? (applet.value.lifecycle === 'live' ? 'Its own account, active' : 'Its own account, inactive while not live') : 'No account of its own' },
+  ...granted.value.map(([label, value]) => ({ label, value, icon: GRANT_ICONS[label] ?? Gauge })),
+  { label: 'Acts as', value: applet.value.account ? (applet.value.lifecycle === 'live' ? 'Its own account, active' : 'Its own account, inactive while not live') : 'No account of its own', icon: User },
 ])
 
 const waiting = computed<Detail[]>(() => {
@@ -114,11 +118,11 @@ async function withdraw() {
       />
     </section>
 
-    <div class="grid gap-6 xl:grid-cols-2">
+    <div class="space-y-6">
       <section>
         <SectionHeading title="About" :icon="AlignLeft" />
         <div class="surface p-5">
-          <DetailList :items="about">
+          <DetailList :items="about" class="sm:grid-cols-3 xl:grid-cols-4 xl:[&>:nth-child(5)]:col-span-2">
             <template #state>
               <StatusPill v-if="state.tone === 'done'" :state="state.label" tone="done" />
               <StatusPill v-else :state="state.label" :tone="state.tone" />
@@ -130,16 +134,14 @@ async function withdraw() {
                 <CopyButton :value="addressOf(applet.host)" label="Copy the address" />
               </span>
             </template>
-            <template #node><NodeLabel :node-id="applet.host_node" /></template>
+            <template #node><NodeLabel :node-id="applet.host_node" class="[&_span]:text-sm" /></template>
           </DetailList>
         </div>
       </section>
       <section>
         <SectionHeading title="Approved grants" :icon="ShieldCheck" info="What the applet may read, start and take in, as its last approval allowed." />
-        <div class="surface p-5">
-          <p v-if="grants.length === 1" class="mb-3 text-xs text-muted-foreground">It reads, starts and takes in nothing.</p>
-          <DetailList :items="grants" />
-        </div>
+        <EmptyState v-if="!granted.length && !applet.account" compact :icon="ShieldCheck" title="No grants" />
+        <div v-else class="surface p-5"><DetailList :items="grants" class="sm:grid-cols-3 xl:grid-cols-4" /></div>
       </section>
     </div>
   </div>

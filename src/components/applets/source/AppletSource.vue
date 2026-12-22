@@ -3,6 +3,7 @@
 // A person who may not change the source reads the files only. Edits stay in this browser tab
 // until they are committed; a moved main or no answer keeps every one of them.
 import { computed, defineAsyncComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
+import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -33,7 +34,7 @@ const open = computed(() => (state.value.open ? { path: state.value.open, ...fil
 const writable = computed(() => editable.value && open.value?.exists === true && open.value.text !== null && !lockedPath(open.value.path))
 // Said once when the applet's files are not at the top, beside the Dataset's own files.
 const served = computed(() => servedFolder(state.value.read?.files.keys() ?? []))
-const foot = computed(() => [served.value ? `The applet's files are in ${served.value}/; its versions serve that folder.` : null, state.value.note, changes.value ? 'Your edits stay in this browser tab until you commit them.' : null, 'A commit makes no version. Build a draft or release the files for that.'].filter(Boolean).join(' '))
+const foot = computed(() => [served.value ? `The applet's files are in ${served.value}/; its versions serve that folder.` : null, state.value.note, changes.value ? 'Your edits stay in this browser tab until you commit them.' : null].filter(Boolean).join(' '))
 const KIND_WORDS: Record<EditKind, string> = { new: 'new', changed: 'changed', deleted: 'deleted' }
 
 function edit(text: string) {
@@ -83,8 +84,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
         <span class="text-xs text-muted-foreground">Main at <span class="font-mono" :title="state.read.commit" data-applet-source-head>{{ truncateMiddle(state.read.commit, 7, 4) }}</span></span>
         <span class="flex-1" />
         <Button v-if="editable" variant="outline" size="sm" data-applet-source-new @click="adding = true"><Plus class="h-3.5 w-3.5" /> New file</Button>
-        <Button variant="outline" size="sm" data-applet-source-read @click="source.read(true)"><RefreshCw class="h-3.5 w-3.5" /> Read main again</Button>
-        <span v-if="editable && !changes" class="text-xs text-muted-foreground">Edit a file to commit it.</span>
+        <Button variant="outline" size="sm" data-applet-source-read @click="source.read(true)"><RefreshCw class="h-3.5 w-3.5" /> Refresh</Button>
         <Button v-if="editable && changes" size="sm" data-applet-source-commit @click="committing = true">
           <GitCommitHorizontal class="h-3.5 w-3.5" /> Commit {{ changes }} {{ changes === 1 ? 'file' : 'files' }}
         </Button>
@@ -99,11 +99,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
             v-for="path in paths"
             :key="path"
             type="button"
-            :class="cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-[12.5px] hover:bg-muted', path === state.open ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge' : 'text-foreground')"
+            :class="cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted', path === state.open ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge' : 'text-foreground')"
             :aria-current="path === state.open ? 'true' : undefined"
             :data-applet-file="path"
             @click="state.open = path"
           >
+            <ObjectIcon :name="path" class="size-4 shrink-0" />
             <span class="min-w-0 flex-1 break-all">{{ path }}</span>
             <span v-if="source.kinds.value.get(path)" class="shrink-0 rounded-full bg-status-warn-ground px-1.5 font-sans text-[11px] text-status-warn">{{ KIND_WORDS[source.kinds.value.get(path) as EditKind] }}</span>
           </button>
@@ -127,7 +128,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
           <p v-else class="p-4 text-xs text-muted-foreground">No file is open.</p>
         </div>
       </div>
-      <p class="border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground" data-applet-source-note>{{ foot }}</p>
+      <p v-if="foot" class="border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground" data-applet-source-note>{{ foot }}</p>
     </div>
 
     <NewFile v-model:open="adding" :taken="(path: string) => fileText(state, path).exists || path in state.edits" @add="add" />

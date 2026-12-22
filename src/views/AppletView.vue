@@ -113,11 +113,12 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
   <div>
     <PageHeader
       :title="applet?.name ?? 'Applet'"
+      :icon="AppWindow"
       :crumbs="[...(appletsLink ? [{ label: 'Applets', to: appletsLink }] : []), ...(applet ? [{ label: applet.name }] : [])]"
       :docs="{ topic: 'applets', section: 'What an applet is' }"
     >
       <template v-if="applet" #actions>
-        <Button v-if="opens" variant="outline" size="sm" as-child>
+        <Button v-if="opens" size="sm" as-child>
           <a :href="addressOf(applet.host)" target="_blank" rel="noopener" data-applet-open><AppWindow class="h-3.5 w-3.5" /> Open</a>
         </Button>
         <Button v-if="canPause" variant="outline" size="sm" :disabled="Boolean(record.acting.value)" @click="pause"><Pause class="h-3.5 w-3.5" /> Pause</Button>
@@ -128,7 +129,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem v-if="!gone" @click="copyAddress"><Copy class="h-3.5 w-3.5" /> Copy the address</DropdownMenuItem>
-            <DropdownMenuItem @click="record.reload()"><RefreshCw class="h-3.5 w-3.5" /> Read it again</DropdownMenuItem>
+            <DropdownMenuItem @click="record.reload()"><RefreshCw class="h-3.5 w-3.5" /> Refresh</DropdownMenuItem>
             <template v-if="canTakeDown">
               <DropdownMenuSeparator />
               <DropdownMenuItem class="text-destructive focus:text-destructive" data-applet-takedown @click="takeDownError = null; takingDown = true"><Ban class="h-3.5 w-3.5" /> Take the applet down</DropdownMenuItem>
@@ -165,7 +166,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
           <Notice v-if="access.write === false" tone="info">You may read this applet, but not change it.</Notice>
         </div>
         <Tabs :model-value="tab" @update:model-value="setTab">
-          <TabsList>
+          <TabsList aria-label="Applet sections" :picker="tabs.map((entry) => ({ value: entry.value, label: entry.label, icon: entry.icon }))">
             <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
           </TabsList>
           <TabsContent v-for="entry in tabs" :key="entry.value" :value="entry.value" class="mt-6">

@@ -101,7 +101,7 @@ const confirmText = computed(() => {
 
 <template>
   <section data-applet-versions>
-    <SectionHeading title="Versions" :icon="History" :count="String(applet.versions.length)">
+    <SectionHeading title="Versions" :icon="History" :count="String(applet.versions.length)" :info="KEPT_TEXT">
       <template v-if="canRelease || canAsk" #actions>
         <Button v-if="canAsk" variant="outline" size="sm" data-versions-ask @click="ask(askedVersion(applet))"><Send class="h-3.5 w-3.5" /> Request approval</Button>
         <Button v-if="canRelease" variant="outline" size="sm" data-versions-release @click="releasing = true"><Tag class="h-3.5 w-3.5" /> Release static files</Button>
@@ -166,8 +166,7 @@ const confirmText = computed(() => {
       </div>
       <div v-if="ordered.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="ordered.length" /></div>
     </div>
-    <p class="mt-3 text-xs text-muted-foreground">{{ KEPT_TEXT }}</p>
-    <p v-if="previewWhy" class="mt-1 text-xs text-muted-foreground" data-versions-no-preview>{{ previewWhy }}</p>
+    <p v-if="previewWhy" class="mt-3 text-xs text-muted-foreground" data-versions-no-preview>{{ previewWhy }}</p>
 
     <ReleaseDialog v-model:open="releasing" />
     <RequestDialog v-model:open="asking" :version="askedFor" />

@@ -91,15 +91,15 @@ async function saveAdd() {
             <div class="text-sm font-medium text-foreground">Other sites may show it in a frame</div>
             <div class="text-xs text-muted-foreground">
               <template v-if="nodeRefuses && !embedding.enabled">This node does not let other sites frame applets.</template>
-              <template v-else-if="embedding.enabled">Yes, the approved sites below.</template>
-              <template v-else>No. Turned on, only approved sites may.</template>
+              <template v-else-if="embedding.enabled">Approved sites only</template>
+              <template v-else>Off</template>
             </div>
           </div>
           <Switch v-if="canSwitch" :checked="embedding.enabled" aria-label="Other sites may show it in a frame" :disabled="record.acting.value === 'embed'" data-applet-embed-switch @update:checked="toggle" />
         </li>
         <li class="py-3">
           <div class="text-sm font-medium text-foreground">Approved sites</div>
-          <p v-if="!embedding.origins.length && !waiting.length" class="text-xs text-muted-foreground">None yet. A new site needs a request for approval.</p>
+          <p v-if="!embedding.origins.length && !waiting.length" class="text-xs text-muted-foreground">None</p>
           <ul v-else class="mt-1 space-y-1">
             <li v-for="entry in embedding.origins" :key="entry" class="flex min-h-8 items-center gap-2" data-applet-site>
               <span class="min-w-0 flex-1 break-all font-mono text-[12.5px] text-foreground">{{ entry }}</span>
