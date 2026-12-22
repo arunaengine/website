@@ -38,6 +38,7 @@ const DatasetStorageRow = compileClientComponent(new URL('./DatasetStorageRow.vu
   'vue-router': { RouterLink: LinkStub },
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(Slot),
   '@/components/ui/DialogDescription.vue': moduleDefault(Slot),

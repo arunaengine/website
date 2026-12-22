@@ -23,6 +23,7 @@ const DatasetGitRow = compileClientComponent(new URL('./DatasetGitRow.vue', impo
   vue: VueRuntime,
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
+  '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/DocsLink.vue': moduleDefault(DocsLinkStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Spinner.vue': moduleDefault(SpinnerStub),

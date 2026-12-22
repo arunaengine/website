@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
@@ -88,12 +89,13 @@ async function save() {
 </script>
 
 <template>
-  <div v-if="location" class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
+  <div v-if="location" class="flex items-center gap-3 border-t border-border-subtle px-5 py-3.5">
+    <IconTile :icon="HardDrive" size="sm" />
     <div class="min-w-0 flex-1">
-      <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
+      <h3 class="flex items-baseline gap-2 text-sm font-medium text-foreground">
         Storage location <span v-if="isDefault" class="text-xs font-normal text-muted-foreground">Default</span>
       </h3>
-      <p class="mt-1 text-xs text-muted-foreground">
+      <p class="text-xs text-muted-foreground">
         <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="block truncate font-mono text-primary hover:underline"><span class="sm:hidden">{{ truncateMiddle(label, 12, 13) }}</span><span class="max-sm:hidden">{{ truncateMiddle(label, 22, 16) }}</span></RouterLink>
       </p>
     </div>

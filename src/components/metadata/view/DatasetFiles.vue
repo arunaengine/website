@@ -37,7 +37,7 @@ import { termNameFromUri } from '@/lib/profiles/uri'
 import type { RunCrateModel } from '@/lib/runCrate'
 import { fileNotes, folderNote, rowsOfRole, runFileTree, runRoles, type RunRole, type RunRow } from '@/lib/runFiles'
 import { drsDownloadHref, drsObjectHref, isDrsReference } from '@/lib/tes'
-import { formatBinary, isHttpUrl, truncateMiddle } from '@/lib/utils'
+import { formatBinary, isHttpUrl, truncateMiddle, urlSegments } from '@/lib/utils'
 import { ChevronDown, ChevronRight, Download, Ellipsis, Eye, File as FileIcon, Files, Folder, FolderOpen, Info } from '@lucide/vue'
 
 interface PreviewTarget {
@@ -403,7 +403,7 @@ function openPreview(row: DataEntity) {
                     <span v-if="row.folder" class="flex min-w-0 flex-wrap items-baseline gap-x-3 py-1.5">
                       <button type="button" class="font-medium hover:text-primary" :aria-expanded="isOpen(row)" @click="toggle(row)">{{ row.name }}</button>
                       <span v-if="folderNote(row.folder.group).name">{{ folderNote(row.folder.group).name }}</span>
-                      <RouterLink v-if="folderPlace(row)" :to="folderPlace(row)!.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="folderPlace(row)!.label"><span class="sm:hidden">{{ truncateMiddle(folderPlace(row)!.label, 12, 15) }}</span><span class="max-sm:hidden">{{ truncateMiddle(folderPlace(row)!.label, 26, 18) }}</span></RouterLink>
+                      <RouterLink v-if="folderPlace(row)" :to="folderPlace(row)!.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline max-sm:whitespace-normal" :title="folderPlace(row)!.label"><span class="[overflow-wrap:anywhere] sm:hidden"><template v-for="(part, index) in urlSegments(folderPlace(row)!.label)" :key="index"><wbr v-if="index" />{{ part }}</template></span><span class="max-sm:hidden">{{ truncateMiddle(folderPlace(row)!.label, 26, 18) }}</span></RouterLink>
                       <span v-if="folderNote(row.folder.group).release" class="text-xs text-muted-foreground">{{ folderNote(row.folder.group).release }}</span>
                       <ExternalLink v-for="link in folderNote(row.folder.group).links.filter(isHttpUrl)" :key="link" :href="link" :label="linkLabel(link)" :show-icon="false" class="text-xs" />
                     </span>
@@ -441,9 +441,6 @@ function openPreview(row: DataEntity) {
                       :size="row.contentSize && Number.isFinite(Number(row.contentSize)) ? Number(row.contentSize) : undefined"
                       :content-type="row.encodingFormat"
                     />
-                    <IconButton :label="`Show metadata of ${row.name}`" class="max-sm:hidden" @click="emit('info', row.id)">
-                      <Info class="size-3.5" />
-                    </IconButton>
                     <DropdownMenu>
                       <DropdownMenuTrigger as-child>
                         <Button variant="ghost" size="icon-sm" :aria-label="`More for ${row.name}`" :title="`More for ${row.name}`"><Ellipsis class="size-3.5" /></Button>

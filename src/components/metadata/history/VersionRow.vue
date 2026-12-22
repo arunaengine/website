@@ -16,7 +16,7 @@ import { isArunaUserId } from '@/lib/identifiers'
 import type { DatasetVersion } from '@/lib/api'
 import { shortVersion } from '@/lib/versions'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { FileJson, FilePen, FileText, GitCompare, GitMerge, MoreHorizontal, Tag, X, GitFork } from '@lucide/vue'
+import { FileJson, GitCompare, GitMerge, History, MoreHorizontal, Tag, X, GitFork } from '@lucide/vue'
 
 const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean }>()
 const emit = defineEmits<{
@@ -30,13 +30,17 @@ const emit = defineEmits<{
 
 const merge = computed(() => props.version.parents.length > 1)
 const mergeTitle = computed(() => `Merge of ${props.version.parents.map(shortVersion).join(' and ')}`)
+// The node names the first version after the dataset, which the page already does.
+const message = computed(() => (!props.version.parents.length && props.version.metadata_event_id && props.version.message.startsWith('Create ')
+  ? 'Created dataset'
+  : props.version.message || 'No message'))
 const absolute = computed(() => formatDateTime(props.version.created_at))
 </script>
 
 <template>
   <!-- A timeline row: the kind as a tile, the time, then the message with who saved it. -->
   <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 px-5 py-3.5 hover:bg-muted/30 sm:grid-cols-[auto_9.5rem_minmax(0,1fr)_auto]">
-    <IconTile :icon="merge ? GitMerge : version.parents.length ? FilePen : FileText" size="sm" />
+    <IconTile :icon="merge ? GitMerge : History" size="sm" />
     <Tooltip :label="relativeTime(version.created_at)">
       <span class="pt-1.5 text-xs tabular-nums text-muted-foreground max-sm:col-start-2 max-sm:row-start-2 max-sm:pt-0">{{ absolute }}</span>
     </Tooltip>
@@ -46,7 +50,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
         class="block max-w-full text-left text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         @click="emit('open')"
       >
-        <span class="[overflow-wrap:anywhere]">{{ version.message || 'No message' }}</span>
+        <span class="[overflow-wrap:anywhere]">{{ message }}</span>
       </button>
       <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
         <RouterLink v-if="isArunaUserId(version.author.user_id)" :to="{ name: 'user', params: { id: version.author.user_id } }" class="hover:text-foreground hover:underline">{{ author }}</RouterLink>

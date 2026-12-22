@@ -68,15 +68,15 @@ function viewState() {
 }
 
 describe('run record actions', () => {
-  it('leads with Show results, keeps Export beside it and cite, link and edit in the menu', async () => {
+  it('leads with the results and keeps export, cite, link and edit in the menu', async () => {
     const results = { name: 'bucket', params: { bucketId: 'laptop' }, query: { prefix: 'results/bakta', run: 'r1' } }
     const { root } = await mountApp(component, { props: { state: viewState(), run: true, results } })
     const text = content(root)
 
     expect(element(root, (node) => node.props['aria-label'] === 'More actions')).toBeTruthy()
     expect(element(root, (node) => node.tag === 'a' && content(node).includes('Results')).props.to).toEqual(results)
-    expect(button(root, 'Export')).toBeTruthy()
-    for (const label of ['Cite', 'Copy dataset ID', 'Copy link', 'Edit']) expect(text).toContain(label)
+    expect(() => button(root, 'Export')).toThrow()
+    for (const label of ['Dataset with provenance', 'Cite', 'Copy dataset ID', 'Copy link', 'Edit']) expect(text).toContain(label)
   })
 })
 
@@ -119,7 +119,10 @@ describe('dataset crate export', () => {
     }
     const { root } = await mountApp(component, { props: { state } })
 
-    void (button(root, 'Export').props.onClick as () => Promise<void>)()
+    const item = element(root, (node) => node.tag === 'div' && typeof node.props.onClick === 'function' && content(node).includes('Dataset with provenance'))
+    void (item.props.onClick as () => Promise<void>)()
+    await flush()
+    expect(content(root)).toContain('Exporting…')
     detailId.value = 'dataset-b'
     await flush()
     answer(new Blob(['zip']))

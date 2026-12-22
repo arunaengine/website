@@ -65,10 +65,11 @@ describe('MetadataView', () => {
     expect(runs).toContain(':skip="runProvenance?.actionId"')
   })
 
-  it('puts the type pill on the title line, not between title and byline', () => {
-    const title = source.slice(source.indexOf('<template #title>'), source.indexOf('#description>'))
-    expect(title).toContain('<CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />')
-    expect(source).toContain('<template v-if="bylineShown" #description>')
+  it('says the type and the outcome under the title, before who made it', () => {
+    const line = source.slice(source.indexOf('#description>'), source.indexOf('<template #actions>'))
+    expect(line).toContain('<CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />')
+    expect(line.indexOf('CrateTypeBadge')).toBeLessThan(line.indexOf('v-if="bylineShown"'))
+    expect(source).not.toContain('<template #title>')
   })
 
   it('opens the run results in the record group and on the node holding them', () => {

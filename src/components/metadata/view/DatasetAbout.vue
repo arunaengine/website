@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
 import { isHttpUrl, truncateMiddle } from '@/lib/utils'
-import { CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Info, ListChecks, MapPin, Scale, Users } from '@lucide/vue'
+import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, ListChecks, Lock, MapPin, Scale, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -51,7 +51,7 @@ const places = computed(() => {
 
 <template>
   <section aria-labelledby="about-heading">
-    <SectionHeading id="about-heading" title="About" :icon="Info" />
+    <SectionHeading id="about-heading" title="About" :icon="AlignLeft" />
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
         <p ref="description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
@@ -78,7 +78,7 @@ const places = computed(() => {
         </FactTile>
         <FactTile :icon="ListChecks" label="Profile"><ProfileSummary :state="state" /></FactTile>
         <!-- Until it is known who can read the dataset, nothing is said about it. -->
-        <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Users" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
+        <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Lock" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
       </dl>
 
       <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">

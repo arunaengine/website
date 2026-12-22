@@ -154,7 +154,8 @@ const runRecord = computed(() => {
   const folder = resultsFolder(run, s3Endpoint.value)
   const path = folder ? `${folder.bucket}/${folder.prefix ? `${folder.prefix}/` : ''}` : ''
   const where = run.site?.nodeId ? displayName(run.site.nodeId) : ''
-  return { files: run.outputs.length, path, to: runResults.value, runId: run.runId, where }
+  const holder = parseDataIdentity(run.outputs[0], s3Endpoint.value).arn?.nodeId
+  return { files: run.outputs.length, path, node: holder ? displayName(holder) : where, to: runResults.value, runId: run.runId, where }
 })
 
 // The page paints once the registry entry and the crate have both answered;
@@ -334,27 +335,21 @@ function jumpTo(entityId: string) {
       :docs="{ topic: 'datasets', section: 'The bundle is an RO-Crate' }"
     >
       <template v-if="current" #leading><DatasetTile :doc="current" size="xl" class="self-start sm:mt-0.5" /></template>
-      <template #title>
-        <span class="flex items-start gap-3">
-          <span class="min-w-0 break-words">
-            {{ pageTitle }}
-            <span v-if="current || fetchedSummary" class="ml-1 inline-flex flex-wrap items-center gap-2 align-middle font-sans tracking-normal">
-              <CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />
-              <StatusPill v-if="runStateLabel" :state="runStateLabel" />
-              <span v-if="projectCrate" class="text-xs font-normal text-muted-foreground">Project dataset</span>
-              <button v-if="published.length" type="button" class="rounded-full" aria-label="Published. Show where this dataset is published" @click="showPublished = true">
-                <Badge state variant="success" class="cursor-pointer hover:opacity-80">Published</Badge>
-              </button>
-            </span>
+      <!-- What it is and how it ended stand under the title, so the title keeps the row beside the actions. -->
+      <template v-if="current || fetchedSummary" #description>
+        <span class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />
+          <StatusPill v-if="runStateLabel" :state="runStateLabel" />
+          <span v-if="projectCrate" class="text-xs">Project dataset</span>
+          <span v-if="bylineShown" class="min-w-0 text-foreground">
+            <template v-if="isRun">Run by </template>
+            <template v-for="(person, index) in bylineNames" :key="person.id">
+              <button type="button" class="inline-block max-w-[20rem] truncate align-bottom text-primary hover:underline" :title="person.name" @click="openInfo(person.id)">{{ person.name }}</button><template v-if="index < bylineNames.length - 1">, </template>
+            </template>
           </span>
-        </span>
-      </template>
-      <template v-if="bylineShown" #description>
-        <span class="block text-sm text-foreground">
-          <template v-if="isRun">Run by </template>
-          <template v-for="(person, index) in bylineNames" :key="person.id">
-            <button type="button" class="inline-block max-w-[20rem] truncate align-bottom text-primary hover:underline" :title="person.name" @click="openInfo(person.id)">{{ person.name }}</button><template v-if="index < bylineNames.length - 1">, </template>
-          </template>
+          <button v-if="published.length" type="button" class="rounded-full" aria-label="Published. Show where this dataset is published" @click="showPublished = true">
+            <Badge state variant="success" class="cursor-pointer hover:opacity-80">Published</Badge>
+          </button>
         </span>
       </template>
       <template #actions>

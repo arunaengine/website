@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Page-header actions for one dataset: keep it offline, favourite, watch and cite it, export it as
-// a crate, edit it; the other transfers and Delete wait in the More menu. A run record leads with
+// Page-header actions for one dataset: keep it offline, favourite and watch it, edit it; cite, the
+// exports, the other transfers and Delete wait in the More menu. A run record leads with
 // its results; edit, Ask AI and Copy link move into the menu.
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
@@ -62,14 +62,14 @@ const { currentUser, toggleFavourite, downloadProvenanceCrate, searchBuckets, li
 const { jobsEnabled } = useJobs()
 const { shown } = usePortalFeatures()
 // The Export group lists only what can be exported; without any entry it is left out.
-const exportShown = computed(() => crateHasEntities.value || Boolean(currentUser.value && jobsEnabled.value))
+const exportShown = computed(() => crateHasEntities.value || Boolean(currentUser.value))
 
 const askPrompt = computed(() =>
   current.value ? `Summarize the dataset "${current.value.title}" (${current.value.ulid}): its files, license, and how it was made.` : '')
 
 // The crate with its provenance, assembled by the node and saved as one file.
 const exporting = ref(false)
-// The file just saved, said on the button for a moment and to screen readers.
+// The file just saved, said beside the buttons for a moment.
 const exported = ref<string | null>(null)
 let exportedTimer: ReturnType<typeof setTimeout> | undefined
 async function exportCrate() {
@@ -213,10 +213,7 @@ async function toggleFav() {
     label-class="max-sm:sr-only"
   />
   <AskAiButton v-if="current && !run" :prompt="askPrompt" :subject="`dataset ${current.ulid}`" icon-only />
-  <Button v-if="docState === 'found' && currentUser" variant="outline" size="sm" class="max-sm:hidden" :disabled="exporting" title="The dataset with its provenance as one zip file" @click="exportCrate">
-    <Download class="h-4 w-4" /> {{ exporting ? 'Exporting…' : exported ? 'Exported' : 'Export' }}
-  </Button>
-  <span class="sr-only" role="status">{{ exported ? `Saved as ${exported}.` : '' }}</span>
+  <span class="text-xs text-muted-foreground empty:hidden" role="status">{{ exporting ? 'Exporting…' : exported ? 'Exported' : '' }}<span v-if="exported" class="sr-only"> as {{ exported }}</span></span>
   <Button v-if="current && canWrite && !run" variant="outline" size="sm" @click="router.push({ name: 'dataset-edit', params: { id: detailId } })"><Pencil class="h-4 w-4" /> Edit</Button>
   <Button v-else-if="results" size="sm" as-child>
     <RouterLink :to="results"><FileOutput class="h-4 w-4" /> Results</RouterLink>
@@ -234,9 +231,6 @@ async function toggleFav() {
       </DropdownMenuItem>
       <DropdownMenuItem class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" @click="copyToClipboard(detailId)">
         <Copy class="h-4 w-4 shrink-0 text-muted-foreground" /> Copy dataset ID
-      </DropdownMenuItem>
-      <DropdownMenuItem v-if="currentUser && !exporting" class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 sm:hidden" @click="exportCrate">
-        <Download class="h-4 w-4 shrink-0 text-muted-foreground" /> Export
       </DropdownMenuItem>
       <template v-if="run">
         <DropdownMenuItem class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" @click="copyToClipboard(locationHref())">
@@ -263,6 +257,13 @@ async function toggleFav() {
         <DropdownMenuSeparator />
       </template>
       <DropdownMenuLabel v-if="exportShown">Export</DropdownMenuLabel>
+      <DropdownMenuItem v-if="currentUser" class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5" :disabled="exporting" @click="exportCrate">
+        <Download class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <span class="min-w-0">
+          <span class="block text-sm font-medium text-foreground">Dataset with provenance</span>
+          <span class="block text-xs leading-relaxed text-muted-foreground">One zip file, saved at once.</span>
+        </span>
+      </DropdownMenuItem>
       <DropdownMenuItem
         v-if="crateHasEntities"
         class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5"

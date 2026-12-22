@@ -12,10 +12,11 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Notice from '@/components/ui/Notice.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { getGitRepository } from '@/lib/api'
-import { ChevronDown } from '@lucide/vue'
+import { BookMarked, ChevronDown } from '@lucide/vue'
 
 const props = defineProps<{ documentId: string; canWrite?: boolean }>()
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
@@ -89,11 +90,15 @@ watch(
 <template>
   <div v-if="cloneUrl" class="border-t border-border-subtle">
     <details class="group/git">
-      <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-muted/40">
-        <h3 class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-1 text-sm font-medium text-foreground">
-          <span>Git repository <span v-if="layout" class="ml-2 text-xs font-normal text-muted-foreground">{{ layout }}</span></span>
-          <span class="text-xs font-normal text-muted-foreground">{{ canWrite ? 'Push allowed' : 'Read only' }}</span>
-          <Spinner v-if="pending" label="Updating snapshot" show-label class="self-center font-normal" />
+      <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-muted/40">
+        <IconTile :icon="BookMarked" size="sm" />
+        <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">
+          Git repository
+          <span class="flex flex-wrap items-center gap-x-4 text-xs font-normal text-muted-foreground">
+            <span v-if="layout">{{ layout }}</span>
+            <span>{{ canWrite ? 'Push allowed' : 'Read only' }}</span>
+            <Spinner v-if="pending" label="Updating snapshot" show-label />
+          </span>
         </h3>
         <ChevronDown class="size-4 shrink-0 transition-transform group-open/git:rotate-180" aria-hidden="true" />
       </summary>
