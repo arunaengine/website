@@ -352,11 +352,11 @@ async function run() {
           </section>
           <section>
             <SectionHeading title="Workflow" :icon="GitBranch" />
-            <dl class="surface grid gap-x-6 gap-y-5 p-5 sm:grid-cols-[auto_auto_auto_minmax(0,1fr)] sm:gap-x-10">
+            <dl class="surface grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-[auto_auto_auto_minmax(0,1fr)] sm:gap-x-10">
               <FactTile v-if="versionOptions.length <= 1" :icon="History" label="Version">{{ launch.version.value }}</FactTile>
               <FactTile :icon="Code" label="Language">{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</FactTile>
               <FactTile v-if="chosenVersion?.created_at" :icon="CalendarDays" label="Saved">{{ formatDateTime(chosenVersion.created_at) }}</FactTile>
-              <FactTile v-if="chosenVersion?.message" :icon="Pencil" label="Change"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
+              <FactTile v-if="chosenVersion?.message" :icon="Pencil" label="Change" class="max-sm:col-span-2"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
             </dl>
           </section>
         </div>
