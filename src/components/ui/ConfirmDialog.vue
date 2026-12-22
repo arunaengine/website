@@ -45,7 +45,7 @@ const ready = computed(() => !props.busy && !props.blocked && (!props.typed || a
         <DialogDescription v-if="props.description">{{ props.description }}</DialogDescription>
       </DialogHeader>
 
-      <div class="space-y-3">
+      <div class="space-y-3 empty:hidden">
         <!-- Without a description the message below the title describes the dialog for screen readers. -->
         <MessageDescription v-if="!props.description && $slots.default" as="div" class="space-y-3"><slot /></MessageDescription>
         <slot v-else />

@@ -364,6 +364,11 @@
     left: 1.5rem;
     top: 1rem;
   }
+  /* A question without more to say has one line, above its buttons. */
+  [data-dialog-panel] > .dialog-head:has(+ :empty) {
+    margin-bottom: -1.25rem;
+    border-bottom: 0;
+  }
   [data-dialog-panel] > .dialog-foot,
   [data-dialog-panel] > form > .dialog-foot {
     /* A sticky foot counts from inside the padding of the panel. */
