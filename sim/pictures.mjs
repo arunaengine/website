@@ -163,7 +163,8 @@ async function openRun() {
   await open('/app/compute/new', 1900)
   await main.getByRole('button', { name: 'Script runtime' }).click()
   await main.getByText('Bash', { exact: true }).first().click()
-  await main.locator('.cm-content').first().fill('# Count the reads of one sample\nzcat /work/in/S01_R1.fastq.gz | wc -l')
+  // A shorter name on a phone, so the line ends before the edge of the editor.
+  await main.locator('.cm-content').first().fill(`# Count the reads of one sample\nzcat /work/in/${phone ? 'S01' : 'S01_R1'}.fastq.gz | wc -l`)
 }
 
 await page.goto(`${base}/`)
