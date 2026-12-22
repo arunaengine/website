@@ -139,7 +139,7 @@ const actions = computed<MenuAction[][]>(() => [writesDisabled.value ? [] : [{ k
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
               <span>{{ connector.kind === 'invenio' ? 'Invenio' : 'OAI-PMH' }}</span>
-              <span class="min-w-0 break-all font-mono text-xs leading-[18px]">{{ connector.endpoint }}</span>
+              <span class="max-w-full truncate font-mono text-xs leading-[18px]" :title="connector.endpoint">{{ connector.endpoint }}</span>
               <span v-if="connector.community">{{ connector.community }}</span>
               <span v-if="connector.has_secret_config" title="A stored read token; write-only, never displayed">With a read token</span>
               <span>Changed {{ relativeTime(connector.updated_at) }}</span>

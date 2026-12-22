@@ -14,7 +14,7 @@ import { useAruna } from '@/composables/useAruna'
 import { usePlacement } from '@/composables/usePlacement'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { apiErrorMessage, type RealmNodeLabel } from '@/lib/api'
-import { MapPinned, Plus, Save, Trash2, TriangleAlert } from '@lucide/vue'
+import { MapPin, Plus, Save, Trash2, TriangleAlert } from '@lucide/vue'
 
 const { loadInfo, realmInfo } = useAruna()
 const { busy, mutateRealmPlacement } = usePlacement()
@@ -92,7 +92,7 @@ async function save() {
 
 <template>
   <section>
-    <SectionHeading title="Node attributes" :icon="MapPinned" :level="3" info="The location and the labels that placement rules match on.">
+    <SectionHeading title="Node attributes" :icon="MapPin" :level="3" info="The location and the labels that placement rules match on.">
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     </SectionHeading>
     <div class="surface">

@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
               <span class="uppercase">{{ connector.kind }}</span>
-              <span class="min-w-0 break-all font-mono text-xs leading-[18px]">{{ endpointOf(connector) }}</span>
+              <span class="max-w-full truncate font-mono text-xs leading-[18px]" :title="endpointOf(connector)">{{ endpointOf(connector) }}</span>
               <span v-if="connector.has_secret_config" title="Stored credentials; write-only, never displayed">With credentials</span>
               <span>Changed {{ relativeTime(connector.updated_at) }}</span>
             </p>

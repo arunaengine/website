@@ -9,7 +9,7 @@ export const TOP_BAR_SEARCH_COLLAPSE_PX = 1024
 
 <script setup lang="ts">
 import GroupMark from '@/components/groups/GroupMark.vue'
-import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Select from '@/components/ui/Select.vue'
@@ -55,14 +55,14 @@ const QUICK_KIND_LABELS: Record<QuickSection, string> = {
   people: 'User',
 }
 
-const KIND_LOOKS: Record<QuickSection, { icon: Component; tone: TileTone }> = {
-  datasets: { icon: FileJson2, tone: 'aqua' },
-  files: { icon: File, tone: 'royal' },
-  buckets: { icon: Package, tone: 'royal' },
-  objects: { icon: File, tone: 'royal' },
-  databases: { icon: Database, tone: 'royal' },
-  groups: { icon: Users, tone: 'navy' },
-  people: { icon: UserRound, tone: 'navy' },
+const KIND_LOOKS: Record<QuickSection, { icon: Component }> = {
+  datasets: { icon: FileJson2 },
+  files: { icon: File },
+  buckets: { icon: Package },
+  objects: { icon: File },
+  databases: { icon: Database },
+  groups: { icon: Users },
+  people: { icon: UserRound },
 }
 
 const PANEL_HISTORY_KEY = '__arunaGlobalSearchPanel'
@@ -585,7 +585,7 @@ onBeforeUnmount(() => {
                 @click="openItem(item)"
               >
                 <GroupMark v-if="item.section === 'groups'" :id="item.routeParams.id ?? item.key" :name="item.title" size="sm" />
-                <IconTile v-else :icon="KIND_LOOKS[item.section].icon" :tone="KIND_LOOKS[item.section].tone" size="sm" />
+                <IconTile v-else :icon="KIND_LOOKS[item.section].icon" size="sm" />
                 <div class="flex-1 overflow-hidden">
                   <div class="flex min-w-0 items-center gap-2">
                     <div class="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere] line-clamp-2">

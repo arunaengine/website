@@ -257,7 +257,8 @@ const emptyGroupsMessage = computed(() =>
         <section v-if="matchingGroups.length || groupQuery" aria-labelledby="other-groups-heading">
           <SectionHeading id="other-groups-heading" title="Other groups" :icon="Globe" />
           <div class="surface overflow-hidden">
-            <div class="border-b border-border-subtle px-5 py-2.5"><Input v-model="groupQuery" class="h-8 w-full sm:w-72" placeholder="Find a group" aria-label="Search other groups" /></div>
+            <!-- A short list is read at a glance and needs no search. -->
+            <div v-if="discoverableGroups.length > 10 || groupQuery" class="border-b border-border-subtle px-5 py-2.5"><Input v-model="groupQuery" class="h-8 w-full sm:w-72" placeholder="Find a group" aria-label="Search other groups" /></div>
             <p v-if="!matchingGroups.length" class="px-5 py-4 text-sm text-muted-foreground">No matching groups</p>
             <ul v-else class="divide-y divide-border-subtle">
               <li v-for="group in groupPages.shown.value" :key="group.id" class="flex items-center gap-3 px-5 py-3">

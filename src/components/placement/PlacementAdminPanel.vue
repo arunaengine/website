@@ -27,7 +27,7 @@ import {
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
 import { spaced } from '@/lib/utils'
-import { ChevronDown, Layers, Link2, MapPinned, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
+import { ChevronDown, Layers, Link2, MapPin, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -334,7 +334,7 @@ watch(
       <NodeAttributesSection>
         <template #actions>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'status' }"><MapPinned class="h-3.5 w-3.5" /> Node locations</RouterLink>
+            <RouterLink :to="{ name: 'status' }"><MapPin class="h-3.5 w-3.5" /> Node locations</RouterLink>
           </Button>
         </template>
       </NodeAttributesSection>
