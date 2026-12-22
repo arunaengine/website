@@ -29,13 +29,16 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'referenced_bytes', label: 'Referenced', numeric: true },
   { key: 'objects', label: 'Files', numeric: true },
   { key: 'quota', label: 'Quota use', numeric: true },
-  { key: 'jobs', label: 'Running jobs', numeric: true },
+  { key: 'jobs', label: 'Jobs', numeric: true },
 ]
 
 const groups = ref<GroupStatistics[] | null>(null)
 const loadError = ref<string | null>(null)
 const sortKey = ref<SortKey>('display_name')
 const ascending = ref(true)
+// Referenced data is rare, so its column waits until a group has some.
+const referenced = computed(() => (groups.value ?? []).some((group) => group.referenced_bytes > 0))
+const columns = computed(() => COLUMNS.filter((column) => column.key !== 'referenced_bytes' || referenced.value))
 const selected = ref<GroupStatistics | null>(null)
 const details = ref<GroupStatistics | null>(null)
 const deleteOpen = ref(false)
@@ -140,7 +143,7 @@ function onDeleted() {
         <thead class="max-sm:hidden">
           <tr>
             <th
-              v-for="column in COLUMNS"
+              v-for="column in columns"
               :key="column.key"
               scope="col"
               class="first:pl-5! last:pr-5!"
@@ -161,7 +164,7 @@ function onDeleted() {
               <span class="flex items-center gap-3">
                 <GroupMark :id="group.group_id" :name="group.display_name" size="sm" />
                 <span class="min-w-0 flex-1">
-                  <button type="button" class="text-left hover:underline max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
+                  <button type="button" class="text-left hover:underline sm:whitespace-nowrap max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
                   <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
                   <span class="grid grid-cols-2 gap-x-3 font-normal type-secondary sm:hidden [&>span]:whitespace-nowrap"><span>{{ counted(group.members, 'member', 'members') }}</span><span>{{ counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets') }}</span><span>{{ formatBinary(group.logical_bytes) }} stored</span><span>{{ quotaText(group) }}</span><span v-if="group.running_jobs">{{ counted(group.running_jobs, 'job', 'jobs') }} running</span></span>
                 </span>
@@ -174,7 +177,7 @@ function onDeleted() {
             <td class="num last:pr-5! max-sm:hidden">
               <span class="flex items-center justify-end gap-3"><span class="w-20 max-xl:hidden" aria-hidden="true"><span v-if="group.logical_bytes" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${(100 * group.logical_bytes) / mostStored}%` }" /></span><span class="min-w-16">{{ formatBinary(group.logical_bytes) }}</span></span>
             </td>
-            <td class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.referenced_bytes) }}</td>
+            <td v-if="referenced" class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.referenced_bytes) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.objects) }}</td>
             <td class="text-[13px] max-sm:hidden sm:min-w-32">
               <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaCountedBytes(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
@@ -183,7 +186,7 @@ function onDeleted() {
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.running_jobs) }}</td>
           </tr>
           <tr v-if="!rows.length">
-            <td :colspan="COLUMNS.length" class="p-0!"><EmptyState compact bare :icon="Users" title="No groups" /></td>
+            <td :colspan="columns.length" class="p-0!"><EmptyState compact bare :icon="Users" title="No groups" /></td>
           </tr>
         </tbody>
       </table>
