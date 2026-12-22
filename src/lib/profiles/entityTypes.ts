@@ -10,6 +10,15 @@ import { termNameFromUri } from './uri'
 // intent-fully; both names resolve identically.
 export { termNameFromUri as entityTypeLabel } from './uri'
 
+// A type in plain words: "ContainerImage" reads as "Container image". Names that say nothing outside
+// the vocabulary get the word people use.
+const TYPE_WORDS: Record<string, string> = { CreateAction: 'Run action', MediaObject: 'File' }
+
+export function entityTypeWords(type: string): string {
+  const name = termNameFromUri(type)
+  return TYPE_WORDS[name] ?? name.replace(/([a-z0-9])([A-Z])(?=[a-z])/g, (_, before: string, next: string) => `${before} ${next.toLowerCase()}`)
+}
+
 export interface EntityTypeOption {
   uri: string
   label: string

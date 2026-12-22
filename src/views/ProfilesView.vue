@@ -28,7 +28,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { Asterisk, ChevronDown, CircleDashed, Download, FileJson2, Globe, Lightbulb, ListChecks, ListTodo, Pencil, Plus, Star, Tag, Trash2 } from '@lucide/vue'
+import { ChevronDown, Download, Globe, ListChecks, ListTodo, Pencil, Plus, Shapes, Star, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
@@ -38,7 +38,7 @@ import {
 import { deriveEntityObligation, entityRulesToMode } from '@/lib/profiles/mode'
 import { buildProfileCrate } from '@/lib/profiles/rocrate'
 import { isRecord } from '@/lib/profiles/uri'
-import { entityTypeLabel } from '@/lib/profiles/entityTypes'
+import { entityTypeLabel, entityTypeWords } from '@/lib/profiles/entityTypes'
 import { cloneLiftNotes } from '@/lib/shacl/lift'
 import type { MetadataProfile } from '@/data/types'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
@@ -216,12 +216,11 @@ const allPropertyRules = computed<ProfilePropertyRule[]>(() => {
 })
 const requiredPropertyCount = computed(() => allPropertyRules.value.filter((rule) => rule.obligation === 'MUST').length)
 const recommendedPropertyCount = computed(() => allPropertyRules.value.filter((rule) => rule.obligation === 'SHOULD').length)
-const OBLIGATION_ICON = { MUST: Asterisk, SHOULD: Lightbulb, MAY: CircleDashed } as const
-const OBLIGATION_TONE = { MUST: 'royal', SHOULD: 'aqua', MAY: 'muted' } as const
+const OBLIGATION_TEXT = { MUST: 'font-medium text-foreground', SHOULD: 'text-foreground', MAY: 'text-muted-foreground' } as const
 // The properties by how much the profile asks for them, as the bar of the first card.
 // The code names and schema addresses of the properties wait until someone asks for them.
 const technical = ref(false)
-const requiredNames = computed(() => (selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => `${rule.label} (${(entity.label || entityTypeLabel(entity.type)).toLowerCase()})`)).slice(0, 6).join(', '))
+const requiredNames = computed(() => (selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => `${rule.label} (${(entity.label || entityTypeWords(entity.type)).toLowerCase()})`)).slice(0, 6).join(', '))
 const tierShares = computed<Share[]>(() => [
   { label: 'Required', value: requiredPropertyCount.value, tone: 'royal' },
   { label: 'Recommended', value: recommendedPropertyCount.value, tone: 'aqua' },
@@ -325,10 +324,13 @@ function downloadShapes(profile: MetadataProfile) {
   URL.revokeObjectURL(url)
 }
 
-function groupByObligation(rules: ProfilePropertyRule[]) {
-  return OBLIGATION_ORDER
-    .map((obligation) => ({ obligation, rules: rules.filter((rule) => rule.obligation === obligation) }))
-    .filter((group) => group.rules.length)
+// Required first, then recommended, then optional, each in the profile's own order.
+const byObligation = (rules: ProfilePropertyRule[]) =>
+  OBLIGATION_ORDER.flatMap((obligation) => rules.filter((rule) => rule.obligation === obligation))
+// A referenced type reads as this profile names it, with its code name when asked for.
+function typeName(type: string): string {
+  if (technical.value) return entityTypeLabel(type)
+  return selected.value?.entityRules.find((rule) => entityTypeLabel(rule.type) === entityTypeLabel(type))?.label || entityTypeWords(type)
 }
 
 // Compact, human-readable constraint chips: only the ones that are actually set.
@@ -366,10 +368,10 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
       </div>
     </div>
 
-    <div v-else class="w-full px-4 sm:px-6 grid gap-6 py-6 lg:grid-cols-[360px_1fr]">
-      <aside aria-labelledby="profiles-list-heading">
-        <SectionHeading id="profiles-list-heading" title="All profiles" :icon="ListChecks" :count="String(visibleProfiles.length)" info="Profiles are RO-Crate datasets stored under profiles/.">
-        </SectionHeading>
+    <!-- One profile needs no list beside it, so its details take the room. -->
+    <div v-else class="w-full px-4 sm:px-6 grid gap-6 py-6" :class="visibleProfiles.length === 1 ? '' : 'lg:grid-cols-[360px_1fr]'">
+      <aside v-if="visibleProfiles.length !== 1" aria-labelledby="profiles-list-heading">
+        <SectionHeading id="profiles-list-heading" title="All profiles" :icon="ListChecks" :count="String(visibleProfiles.length)" info="Profiles are RO-Crate datasets stored under profiles/." />
         <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8 text-xs" placeholder="Find a profile" aria-label="Find a profile" />
         <div class="surface overflow-hidden">
         <ul v-if="visibleProfiles.length" class="divide-y divide-border-subtle">
@@ -395,14 +397,12 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             </button>
           </li>
         </ul>
-        <div v-else class="p-8 text-center text-xs text-muted-foreground">
-          No visible profiles under <code>profiles/</code>.
-        </div>
+        <EmptyState v-else compact bare :icon="ListChecks" title="No profiles" />
         <ListPager v-if="profileList.total.value > 10" v-model:page="profileList.page.value" v-model:page-size="profileList.pageSize.value" :total="profileList.total.value" class="border-t border-border-subtle" />
         </div>
       </aside>
 
-      <section v-if="selected" class="space-y-5">
+      <section v-if="selected" class="min-w-0 space-y-6">
         <div class="surface p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-4">
@@ -410,7 +410,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div class="min-w-0">
                 <h2 class="type-section-title">{{ selected.name }}</h2>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span>{{ selected.domain }}, {{ profileScope(selected) }}</span>
+                  <span>{{ selected.domain === 'RO-Crate Profile' ? 'RO-Crate profile' : selected.domain }}</span><span>{{ profileScope(selected) }}</span>
                 </div>
                 <p v-if="selected.description" class="mt-2 max-w-3xl text-sm text-muted-foreground">{{ selected.description }}</p>
                 <p v-if="!selected.managed && !selected.builtIn" class="mt-1 max-w-3xl text-xs text-muted-foreground">
@@ -471,24 +471,19 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
           <div v-if="rulesKnown || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-3 border-t border-border-subtle pt-4">
             <div v-if="rulesKnown">
               <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+                <span class="font-medium text-foreground">Properties</span>
                 <span><b class="font-medium text-foreground">{{ requiredPropertyCount }}</b> required</span>
                 <span v-if="recommendedPropertyCount"><b class="font-medium text-foreground">{{ recommendedPropertyCount }}</b> recommended</span>
                 <span v-if="allPropertyRules.length > requiredPropertyCount + recommendedPropertyCount"><b class="font-medium text-foreground">{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
                 <span v-if="selected.usedCount !== undefined"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
                 <InfoHint label="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise." name="About the properties" />
               </p>
-              <ShareBar :parts="tierShares" class="mt-2 max-w-xl" />
-              <p v-if="requiredNames" class="mt-2 text-[13px] text-foreground">Required: {{ requiredNames }}</p>
+              <ShareBar :parts="tierShares" class="mt-2" />
+              <p v-if="requiredNames" class="mt-2 text-[13px] text-muted-foreground">Required <span class="ml-2 text-foreground">{{ requiredNames }}</span></p>
             </div>
             <p v-if="selected.suggestedKeywords.length" class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">Keywords <span v-for="keyword in selected.suggestedKeywords.slice(0, 6)" :key="keyword" class="chip">{{ keyword }}</span></p>
           </div>
         </div>
-
-        <SectionHeading v-if="rulesKnown && selected.entityRules.length" title="Requirements" :icon="ListTodo" tone="aqua" :level="3" class="pt-3">
-          <template #actions>
-          <label class="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch v-model:checked="technical" aria-label="Show technical names" /> Technical names</label>
-          </template>
-        </SectionHeading>
 
         <Spinner v-if="selectedLoadingFull" label="Preparing profile rules…" show-label class="px-1" />
 
@@ -512,42 +507,50 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         </section>
 
         <!-- Grouped entity-rule sections: what entities this profile expects and how they must be described. -->
-        <template v-if="selectedRuleState !== 'unavailable' && selected.entityRules.length">
-          <div v-for="entry in entityRulesWithObligation" :key="entry.rule.id" class="surface overflow-hidden">
-            <h3>
-              <button type="button" class="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(entry.rule.id)" @click="toggleRules(entry.rule.id)">
-                <IconTile :icon="OBLIGATION_ICON[entry.obligation]" :tone="OBLIGATION_TONE[entry.obligation]" size="sm" />
-                <span class="min-w-0 flex-1">
-                  <span class="flex flex-wrap items-baseline gap-x-2">
-                    <span class="type-card-title">{{ entry.rule.label || entityTypeLabel(entry.rule.type) }}</span>
-                    <code v-if="technical && entry.rule.label && entry.rule.label.toLowerCase() !== entityTypeLabel(entry.rule.type).toLowerCase()" class="hash">{{ entityTypeLabel(entry.rule.type) }}</code>
+        <section v-if="selectedRuleState !== 'unavailable' && selected.entityRules.length" aria-labelledby="requirements-heading">
+          <SectionHeading id="requirements-heading" title="Requirements" :icon="ListTodo" tone="aqua" :level="3">
+            <template #actions>
+              <label class="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch v-model:checked="technical" aria-label="Show technical names" /> Technical names</label>
+            </template>
+          </SectionHeading>
+          <div class="surface divide-y divide-border-subtle overflow-hidden">
+            <div v-for="entry in entityRulesWithObligation" :key="entry.rule.id">
+              <h4>
+                <button type="button" class="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(entry.rule.id)" @click="toggleRules(entry.rule.id)">
+                  <IconTile :icon="Shapes" size="sm" />
+                  <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+                    <span class="type-card-title">{{ entry.rule.label || entityTypeWords(entry.rule.type) }}</span>
+                    <code v-if="technical" class="hash">{{ entityTypeLabel(entry.rule.type) }}</code>
                     <!-- Derived obligation is explained by the property that references this type. -->
                     <span v-if="technical && entry.via" class="text-xs text-muted-foreground">via {{ entry.via.valueName }}</span>
                   </span>
-                  <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
-                </span>
-                <span class="shrink-0 text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ entry.rule.propertyRules.length }} {{ entry.rule.propertyRules.length === 1 ? 'property' : 'properties' }}</span>
-                <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(entry.rule.id) ? 'rotate-180' : ''" aria-hidden="true" />
-              </button>
-            </h3>
+                  <span class="flex shrink-0 items-center gap-x-4 text-[13px] tabular-nums text-muted-foreground">
+                    <span class="max-sm:hidden">{{ entry.rule.propertyRules.length }} {{ entry.rule.propertyRules.length === 1 ? 'property' : 'properties' }}</span>
+                    <span class="sm:w-24" :class="OBLIGATION_TEXT[entry.obligation]">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
+                  </span>
+                  <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(entry.rule.id) ? 'rotate-180' : ''" aria-hidden="true" />
+                </button>
+              </h4>
 
-            <template v-if="isOpen(entry.rule.id)">
-            <p v-if="entry.rule.description" class="border-t border-border-subtle px-5 py-3 text-[13px] leading-[18px] text-muted-foreground">{{ entry.rule.description }}</p>
-            <div v-if="entry.rule.propertyRules.length" class="border-t border-border-subtle">
-              <div v-for="group in groupByObligation(entry.rule.propertyRules)" :key="group.obligation">
-                <h4 class="flex items-center gap-2 px-5 pb-1 pt-4 text-sm font-semibold text-foreground">
-                  <component :is="OBLIGATION_ICON[group.obligation]" class="size-4" :class="{ MUST: 'text-primary', SHOULD: 'text-tone-aqua', MAY: 'text-muted-foreground' }[group.obligation]" aria-hidden="true" />
-                  {{ PROFILE_OBLIGATION_LABELS[group.obligation].label }}
-                  <span class="font-normal tabular-nums text-muted-foreground">{{ group.rules.length }}</span>
-                  <InfoHint :label="PROFILE_OBLIGATION_LABELS[group.obligation].help" :name="`About ${PROFILE_OBLIGATION_LABELS[group.obligation].label}`" />
-                </h4>
-                <ul class="divide-y divide-border-subtle border-b border-border-subtle">
-                  <li v-for="rule in group.rules" :key="rule.id" class="px-5 py-3">
-                    <div class="flex flex-wrap items-center gap-2">
+              <div v-if="isOpen(entry.rule.id)" class="border-t border-border-subtle bg-muted/25">
+                <p v-if="entry.rule.description && !selected.builtIn" class="px-5 pt-3 text-[13px] leading-[18px] text-muted-foreground">{{ entry.rule.description }}</p>
+                <ul v-if="entry.rule.propertyRules.length" class="divide-y divide-border-subtle">
+                  <li
+                    v-for="rule in byObligation(entry.rule.propertyRules)"
+                    :key="rule.id"
+                    class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 py-2.5 pl-16 pr-5 text-[13px] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.75rem]"
+                  >
+                    <span class="flex min-w-0 flex-wrap items-center gap-x-2">
                       <span class="text-sm font-medium text-foreground">{{ rule.label }}</span>
+                      <!-- The built-in profile explains only what its name does not say. -->
+                      <InfoHint v-if="rule.description && (!selected.builtIn || rule.kind === 'entity')" :label="rule.description" :name="`About ${rule.label}`" />
                       <code v-if="technical" class="hash rounded bg-muted px-1.5 py-0.5 text-foreground/70">{{ rule.valueName }}</code>
-                      <InfoHint v-if="rule.description" :label="rule.description" :name="`About ${rule.label}`" />
-                      <span class="text-xs text-muted-foreground">{{ PROFILE_VALUE_KIND_LABELS[rule.kind] }}</span>
+                    </span>
+                    <span class="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-0.5 text-muted-foreground max-sm:order-last max-sm:col-span-2">
+                      <!-- What the value is, and what else the profile says of it. -->
+                      <span>{{ rule.kind === 'entity' && rule.entityTypes?.length ? rule.entityTypes.map(typeName).join(', ') : PROFILE_VALUE_KIND_LABELS[rule.kind] }}</span>
+                      <span v-if="rule.enumOptions?.length">One of {{ rule.enumOptions.join(', ') }}</span>
+                      <span v-if="constraintSummary(rule).length">{{ constraintSummary(rule).join(', ').replace(/^./, (first) => first.toUpperCase()) }}</span>
                       <!-- Absolute property term URI (mode input `id`), shortened; an
                            http(s) term IRI is a link to its vocabulary definition. -->
                       <ExternalLink
@@ -555,27 +558,18 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                         :href="rule.propertyUri"
                         :label="truncateMiddle(rule.propertyUri.replace(/^https?:\/\//, ''), 20, 20)"
                         :show-icon="false"
-                        class="align-middle font-mono text-xs text-muted-foreground hover:text-primary sm:ml-auto"
+                        class="font-mono text-xs text-muted-foreground hover:text-primary"
                         :title="rule.propertyUri"
                       />
-                    </div>
-                    <!-- What else the profile says of the value, as one plain line. -->
-                    <p
-                      v-if="(rule.kind === 'entity' && rule.entityTypes?.length) || rule.enumOptions?.length || constraintSummary(rule).length"
-                      class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
-                    >
-                      <span v-if="rule.kind === 'entity' && rule.entityTypes?.length">References {{ rule.entityTypes.map(entityTypeLabel).join(', ') }}</span>
-                      <span v-if="rule.enumOptions?.length">One of {{ rule.enumOptions.join(', ') }}</span>
-                      <span v-if="constraintSummary(rule).length">{{ constraintSummary(rule).join(', ').replace(/^./, (first) => first.toUpperCase()) }}</span>
-                    </p>
+                    </span>
+                    <span :class="OBLIGATION_TEXT[rule.obligation]" :title="PROFILE_OBLIGATION_LABELS[rule.obligation].help">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
                   </li>
                 </ul>
+                <EmptyState v-else compact bare :icon="ListChecks" title="No property rules" />
               </div>
             </div>
-            <EmptyState v-else compact bare :icon="ListChecks" title="No property rules" />
-            </template>
           </div>
-        </template>
+        </section>
 
         <EmptyState
           v-else-if="selectedRuleState === 'ready' && (selected.shapesText || selected.customShapesText)"
