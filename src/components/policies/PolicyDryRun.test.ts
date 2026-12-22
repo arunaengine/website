@@ -103,7 +103,7 @@ describe('the policy test console', () => {
   it('refuses parameters that are not a JSON object before asking the node', async () => {
     const { root, app } = await mountApp(PolicyDryRun, { props: { scope: 'realm', draft: [], dirty: false } })
     await type(byPlaceholder(root, '/{realm}/g/{group}/objects/bucket/key'), '/r/meta')
-    await click(button(root, 'Show parameters and headers'))
+    await click(button(root, 'Parameters and headers'))
     await type(byPlaceholder(root, '{"prefix": "raw/"}'), '["raw/"]')
     await click(button(root, 'Run test'))
     expect(dryRun).not.toHaveBeenCalled()

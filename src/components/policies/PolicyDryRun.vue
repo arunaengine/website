@@ -5,7 +5,7 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { computed, ref } from 'vue'
-import { CircleCheck, CircleX } from '@lucide/vue'
+import { ChevronDown, CircleCheck, CircleX } from '@lucide/vue'
 import { usePolicies } from '@/composables/usePolicies'
 import { errorMessage } from '@/lib/utils'
 import {
@@ -188,10 +188,11 @@ async function run() {
 
     <button
       type="button"
-      class="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      :aria-expanded="showAdvanced"
       @click="showAdvanced = !showAdvanced"
     >
-      {{ showAdvanced ? 'Hide' : 'Show' }} parameters and headers
+      <span class="flex-1">Parameters and headers</span> <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="showAdvanced ? 'rotate-180' : ''" aria-hidden="true" />
     </button>
 
     <div v-if="showAdvanced" class="grid gap-3 sm:grid-cols-2">
