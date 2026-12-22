@@ -224,7 +224,9 @@ async function sheetHint(session, world) {
   await go(session, `/app/compute/workflows/${world.rnaseq.workflow_id}/run`)
   const field = page.locator('[data-pointer]').filter({ has: page.locator('[data-sheet-hint]') }).first()
   const said = await text(field)
-  step('Jonas: the sample sheet input says once how to fill it', said.includes('Pick a sample sheet, or pick FASTQ files to build one.') && !said.includes('A sample sheet with one row per sample'), said.slice(0, 160))
+  // The empty input shows the author's words, the line under it says how to fill it; each once.
+  const times = (words) => said.split(words).length - 1
+  step('Jonas: the sample sheet input says once how to fill it', times('Pick a sample sheet, or pick FASTQ files to build one.') === 1 && times('A sample sheet with one row per sample.') === 1, said.slice(0, 160))
 }
 parts.push(['the sample sheet input', sheetHint, 'jonas'])
 
@@ -444,7 +446,7 @@ async function fitNames(session, world, token) {
     return end.length > 3 && whole && el.title.endsWith(end) && range.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1 ? '' : el.title
   }), named)
   await go(session, '/app/compute?tab=monitor#monitor-runs')
-  await page.locator('#monitor-runs tbody tr').filter({ hasText: 'Tool run' }).first().getByRole('link').first().click()
+  await page.locator('#monitor-runs tbody tr').filter({ has: page.getByRole('img', { name: 'Tool run' }) }).first().getByRole('link').first().click()
   const dialog = page.getByRole('dialog')
   await dialog.waitFor()
   await session.settle()
@@ -550,8 +552,11 @@ async function plainWords(session, world, token) {
   const again = await text(page.locator('[data-run-again]'))
   step('Jonas: a skipped start offers Run now, not Run again', again === 'Run now', again || '(none)')
   await go(session, '/app/compute/workflows/import')
-  await page.getByRole('tab', { name: /Upload files/ }).click().catch(() => {})
-  const box = page.locator('textarea[placeholder="What this workflow does"]')
+  await page.getByRole('tab', { name: /Upload files/ }).click()
+  // The details show once there is a source.
+  await page.locator('input[type=file]').setInputFiles({ name: 'main.nf', mimeType: 'text/plain', buffer: Buffer.from('workflow {}\n') })
+  const box = page.getByRole('textbox', { name: 'Description' })
+  await box.waitFor().catch(() => {})
   const font = (await box.count()) ? await box.evaluate((el) => getComputedStyle(el).fontFamily) : '(no field)'
   step('Jonas: the Description field of the import page uses the normal font', !/mono/i.test(font) && font !== '(no field)', font)
 }
