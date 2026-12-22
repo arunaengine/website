@@ -8,6 +8,7 @@ export const TOP_BAR_SEARCH_COLLAPSE_PX = 1024
 </script>
 
 <script setup lang="ts">
+import GroupMark from '@/components/groups/GroupMark.vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
@@ -545,7 +546,7 @@ onBeforeUnmount(() => {
               'left-0 right-0 z-40 rounded-xl border border-border bg-popover shadow-xl',
               isNarrowSearch
                 ? 'mt-3 max-h-[calc(100dvh-4.75rem)] overflow-y-auto'
-                : 'absolute top-11 max-h-[min(70dvh,36rem)] overflow-y-auto',
+                : 'absolute top-11 max-h-[min(82dvh,46rem)] overflow-y-auto',
             ]"
           >
             <p

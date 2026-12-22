@@ -3,7 +3,7 @@
 // any other state, the name as a link and a line of facts: tool, node, how long it took and when.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CircleCheck, Plus, Wrench } from '@lucide/vue'
+import { Plus, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
