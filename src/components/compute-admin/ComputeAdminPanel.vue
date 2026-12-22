@@ -256,6 +256,10 @@ const idle = ({ reserved, demand_groups }: ComputeSnapshotsResponse['nodes'][num
 /** The groups with unfinished runs; a report that was cut names at least so many. */
 const activeGroups = (node: ComputeSnapshotsResponse['nodes'][number]) => `${node.demand_truncated ? 'at least ' : ''}${formatNumber(node.demand_groups)}`
 /** The figures of one node as a line, for a window without room for columns. */
+const nodeStates = (node: ComputeSnapshotsResponse['nodes'][number]): Array<{ word: string; look: 'success' | 'warn' | 'destructive' }> => [
+  node.compute_draining ? { word: 'Draining', look: 'warn' } : { word: 'Accepting', look: 'success' },
+  ...(node.leaving ? [{ word: 'Leaving', look: 'destructive' as const }] : []),
+]
 const nodeLine = (node: ComputeSnapshotsResponse['nodes'][number]) => (idle(node) ? 'Nothing reserved' : spaced([
   `${formatNumber(node.reserved.count)} ${node.reserved.count === 1 ? 'run' : 'runs'}`,
   `${formatNumber(node.reserved.cpu_cores)} cores`,
@@ -329,8 +333,11 @@ watch(
                 <td class="font-medium [&_span]:text-sm">
                   <div class="flex items-center gap-3">
                     <IconTile :icon="Server" size="sm" />
-                    <div class="min-w-0">
-                      <NodeLabel :node-id="node.node_id" />
+                    <div class="min-w-0 max-sm:flex-1">
+                      <div class="flex flex-wrap items-center justify-between gap-x-2">
+                        <NodeLabel :node-id="node.node_id" />
+                        <span class="flex gap-1 sm:hidden"><Badge v-for="state in nodeStates(node)" :key="state.word" state :variant="state.look">{{ state.word }}</Badge></span>
+                      </div>
                       <p class="font-normal type-secondary sm:hidden">{{ nodeLine(node) }}</p>
                     </div>
                   </div>
@@ -341,11 +348,9 @@ watch(
                 <td class="num max-sm:hidden">{{ formatBytes(node.reserved.disk_bytes) }}</td>
                 <td class="num max-sm:hidden">{{ activeGroups(node) }}</td>
                 <td v-if="!observedTogether" class="whitespace-nowrap text-muted-foreground max-sm:hidden">{{ formatDateTime(node.observed_at_ms) }}</td>
-                <td class="max-sm:align-top">
+                <td class="max-sm:hidden">
                   <div class="flex flex-wrap justify-end gap-1">
-                    <Badge state v-if="node.compute_draining" variant="warn">Draining</Badge>
-                    <Badge state v-else variant="success" class="max-sm:hidden">Accepting runs</Badge>
-                    <Badge state v-if="node.leaving" variant="destructive">Leaving</Badge>
+                    <Badge v-for="state in nodeStates(node)" :key="state.word" state :variant="state.look">{{ state.word }}</Badge>
                   </div>
                 </td>
               </tr>

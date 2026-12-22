@@ -67,6 +67,8 @@ function policyText(row: ListedBucket): string {
   if (answer === 'unknown') return 'Not reported'
   return answer.map((policy) => policyName(policy)).join(', ') || 'None'
 }
+// On a phone the policy stands under each bucket, or once when no bucket of the page has one.
+const noneHere = computed(() => pager.shown.value.length > 1 && pager.shown.value.every((row) => { const answer = attached.value.get(keyOf(row)); return Array.isArray(answer) && !answer.length }))
 const governed = (row: ListedBucket) => Array.isArray(attached.value.get(keyOf(row))) && attached.value.get(keyOf(row))!.length > 0
 
 function reload() {
@@ -95,6 +97,7 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
       <div class="flex items-center gap-3 border-b border-border-subtle px-5 py-2.5">
         <Input v-model="text" type="search" class="h-8 w-full sm:w-72" placeholder="Find a bucket" aria-label="Find a bucket" />
       </div>
+      <p v-if="noneHere" class="border-b border-border-subtle px-5 py-2.5 type-secondary sm:hidden">No policies on this page</p>
       <p v-if="listing" class="flex items-center gap-2 px-5 py-4 text-[13px] text-muted-foreground"><Spinner label="Listing buckets" /> Listing buckets…</p>
       <EmptyState v-else-if="picker.state.value === 'ready' && !rows.length" compact bare :icon="Package" :title="text ? 'No bucket matches' : 'No buckets'" />
       <table v-else-if="rows.length" class="data-table sm:table-fixed">
@@ -108,7 +111,7 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
                 <IconTile :icon="Package" size="sm" />
                 <span class="min-w-0">
                   <button type="button" class="block text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{{ row.bucket }}</button>
-                  <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ groupName(row.group_id) }}</span><span>Node: {{ nodeNames(row) }}</span><span v-if="governed(row) || attached.get(keyOf(row)) === 'unknown'">Policy: {{ policyText(row) }}</span></span>
+                  <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ groupName(row.group_id) }}</span><span>Node: {{ nodeNames(row) }}</span><span v-if="!noneHere">Policy: {{ policyText(row) }}</span></span>
                 </span>
               </div>
             </td>

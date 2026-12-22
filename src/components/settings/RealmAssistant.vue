@@ -232,7 +232,7 @@ onMounted(async () => {
             <span>Remove realm assistant for all members</span>
             <span class="flex gap-2">
               <Button variant="destructive" size="sm" :disabled="busy" @click="remove">Remove</Button>
-              <Button variant="outline" size="sm" @click="confirmRemove = false">Keep it</Button>
+              <Button variant="outline" size="sm" @click="confirmRemove = false">Cancel</Button>
             </span>
           </Notice>
         </div>
@@ -254,13 +254,19 @@ onMounted(async () => {
             v-if="setup"
             variant="outline"
             size="sm"
+            class="text-destructive hover:text-destructive"
             :disabled="busy"
             @click="confirmRemove = true"
           >
             <Trash2 class="size-3.5" /> Remove
           </Button>
           <span v-else />
-          <span class="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <!-- The result of the test stands beside its button; on a phone it leads the row. -->
+          <p v-if="setup" class="flex min-w-0 items-start gap-2 text-[13px] leading-[18px] max-sm:order-first max-sm:w-full sm:ml-auto sm:flex-1 sm:justify-end" role="status">
+            <component :is="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" class="mt-px size-4 shrink-0" :class="!tested ? 'text-muted-foreground' : tested.ok ? 'text-status-ok' : 'text-status-failed'" aria-hidden="true" />
+            <span class="min-w-0 break-words text-muted-foreground"><span class="mr-3 font-medium text-foreground">{{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}</span>{{ !tested ? '' : tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}</span>
+          </p>
+          <span class="ml-auto flex flex-wrap items-center justify-end gap-2 sm:ml-2">
             <Button variant="outline" size="sm" :disabled="busy || !setup" @click="run(test)">
               <PlugZap class="size-3.5" /> Test
             </Button>
@@ -268,15 +274,9 @@ onMounted(async () => {
           </span>
         </div>
       </div>
-      <dl v-if="setup" class="surface space-y-5 self-start p-5">
-        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" :label="tested ? `Tested ${relativeTime(tested.at)}` : 'Connection'">
-          {{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}
-          <span v-if="tested && !tested.ok" class="block type-secondary font-normal">{{ tested.message }}</span>
-        </FactTile>
-        <template v-if="setup.admin">
-          <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal">{{ formatDateTime(setup.admin.changed_at) }}</span></FactTile>
-          <FactTile :icon="Server" label="Node"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
-        </template>
+      <dl v-if="setup?.admin" class="surface space-y-5 self-start p-5">
+        <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal">{{ formatDateTime(setup.admin.changed_at) }}</span></FactTile>
+        <FactTile :icon="Server" label="Node"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
       </dl>
     </div>
   </section>
