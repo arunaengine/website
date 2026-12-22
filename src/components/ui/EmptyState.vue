@@ -23,7 +23,8 @@ const TILE = 'grid shrink-0 place-items-center border border-tone-neutral-edge b
     </div>
     <div v-if="$slots.default" class="shrink-0"><slot /></div>
   </div>
-  <div v-else class="@container relative overflow-hidden px-5 py-12 text-center" :class="bare ? 'grid place-items-center' : 'surface'">
+  <!-- A query container takes no width from its words, so it takes its parent's. -->
+  <div v-else class="@container relative w-full overflow-hidden px-5 py-12 text-center" :class="bare ? 'grid place-items-center' : 'surface'">
     <div class="empty-ground pointer-events-none absolute inset-0" aria-hidden="true" />
     <div class="relative">
       <PageTile v-if="$slots.icon" class="mx-auto mb-4 [&_svg]:size-[22px]"><slot name="icon" /></PageTile>
