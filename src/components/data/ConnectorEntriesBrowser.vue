@@ -197,7 +197,7 @@ defineExpose({ reload: load })
       </div>
 
       <div class="overflow-hidden rounded-md border border-border">
-        <p v-if="error" class="border-b border-border px-3 py-2 text-xs text-destructive">
+        <p v-if="error" class="border-b border-border-subtle px-3 py-2 text-xs text-destructive">
           {{ error }} <button type="button" class="underline" @click="onReload">Retry</button>
         </p>
         <Notice v-if="gatewayError" tone="warning" class="rounded-none border-x-0 border-t-0">
@@ -207,7 +207,7 @@ defineExpose({ reload: load })
           <Spinner v-if="loading && !entries.length" show-label label="Listing…" class="px-3 py-3" />
           <table v-else class="w-full text-sm">
             <tbody>
-              <tr v-for="entry in visibleEntries" :key="entry.path" class="border-t border-border first:border-t-0 hover:bg-muted/30">
+              <tr v-for="entry in visibleEntries" :key="entry.path" class="border-t border-border-subtle first:border-t-0 hover:bg-muted/30">
                 <td v-if="selectable" class="whitespace-nowrap px-2 py-1.5">
                   <template v-if="checkedPaths?.has(entry.path)">
                     <input
@@ -265,7 +265,7 @@ defineExpose({ reload: load })
             </tbody>
           </table>
         </div>
-        <div v-if="pageAt > 0 || nextCursor || truncated" class="flex items-center justify-between gap-2 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+        <div v-if="pageAt > 0 || nextCursor || truncated" class="flex items-center justify-between gap-2 border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">
           <span>{{ nextCursor || pageAt > 0 ? `Page ${pageAt + 1} of this folder` : 'More entries follow, but the source names no next page. Open a folder to narrow it down.' }}</span>
           <span v-if="nextCursor || pageAt > 0" class="flex gap-1">
             <Button variant="outline" size="sm" :disabled="pageAt === 0 || loading" @click="previousPage">Previous</Button>

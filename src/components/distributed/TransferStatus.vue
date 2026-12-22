@@ -14,10 +14,10 @@ function bounds(rangeId: string): string {
 
 <template>
   <section class="surface">
-    <header class="border-b border-border px-5 py-4">
+    <header class="border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Moves in progress</h2>
     </header>
-    <ul class="divide-y divide-border text-xs">
+    <ul class="divide-y divide-border-subtle text-xs">
       <li v-for="transfer in transfers" :key="transfer.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
         <span class="font-mono">{{ bounds(transfer.rangeId) }}</span>
         <span class="flex items-center gap-1"><NodeLabel :node-id="transfer.from" /> to <NodeLabel :node-id="transfer.to" /></span>

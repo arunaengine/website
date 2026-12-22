@@ -196,7 +196,7 @@ function pickRemote(hit: TermHit) {
 
     <!-- Section 2: streamed remote hits. Only ever additive on top of the
          bundled results; a degraded provider shows a hint + status dot. -->
-    <div v-if="showRemoteSection" :class="matches.length ? 'mt-1.5 border-t border-border/60 pt-1.5' : ''">
+    <div v-if="showRemoteSection" :class="matches.length ? 'mt-1.5 border-t border-border-subtle pt-1.5' : ''">
       <p class="mb-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         More from terminology services
         <Spinner v-if="remotePending" label="Searching terminology services…" class="[&>svg]:size-3" />

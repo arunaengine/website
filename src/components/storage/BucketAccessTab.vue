@@ -35,7 +35,7 @@ async function removeRule(entry: PublicRule) {
 
 <template>
   <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <Globe class="size-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Public access</h2>
       <DocsLink icon topic="data-and-deletion" section="Public access" />
@@ -58,7 +58,7 @@ async function removeRule(entry: PublicRule) {
         Nothing in this bucket is public. Everyone, including visitors who are not signed in, could read
         what a public rule covers.
       </p>
-      <ul v-else class="divide-y divide-border/60 rounded-md border border-border/60 text-xs">
+      <ul v-else class="divide-y divide-border-subtle rounded-md border border-border/60 text-xs">
         <li v-for="entry in publicRules" :key="entry.rule" class="flex items-center justify-between gap-3 px-3 py-2">
           <span class="min-w-0 break-all">Everyone can read {{ targetLabel(entry.target) }}</span>
           <Button

@@ -179,7 +179,7 @@ const badgeClass = computed(() =>
       <Button variant="outline" size="sm" @click="emit('retry')">Retry</Button>
     </div>
     <template v-else-if="preflight">
-      <ul v-if="references.length" class="mt-2 divide-y divide-border/60 rounded-md border border-border/60 bg-background">
+      <ul v-if="references.length" class="mt-2 divide-y divide-border-subtle rounded-md border border-border/60 bg-background">
         <li v-for="reference in references" :key="reference.document_id" class="px-3 py-2">
           <RouterLink
             :to="{ name: 'dataset', params: { id: reference.document_id } }"

@@ -13,8 +13,8 @@ const visible = computed(() => (all.value ? rows.value : rows.value.slice(0, SHO
 
 <template>
   <section v-if="rows.length" class="rounded-md border border-border text-xs">
-    <h3 class="border-b border-border px-3 py-2 font-medium text-foreground">Metadata</h3>
-    <dl class="divide-y divide-border">
+    <h3 class="border-b border-border-subtle px-3 py-2 font-medium text-foreground">Metadata</h3>
+    <dl class="divide-y divide-border-subtle">
       <div v-for="[key, value] in visible" :key="key" class="grid grid-cols-[minmax(0,10rem)_1fr] gap-3 px-3 py-1.5">
         <dt class="truncate font-mono text-muted-foreground" :title="key">{{ key }}</dt>
         <dd class="break-words">{{ value }}</dd>

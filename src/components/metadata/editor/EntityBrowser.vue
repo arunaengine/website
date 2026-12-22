@@ -84,7 +84,7 @@ function pick(entityId: string) {
     <div class="surface flex flex-col @min-[60rem]:sticky @min-[60rem]:top-4 @min-[60rem]:max-h-[calc(100vh-7rem)]">
       <button
         type="button"
-        class="flex items-center gap-2 border-b border-border px-3 py-2 text-left text-xs font-medium text-foreground @min-[60rem]:hidden"
+        class="flex items-center gap-2 border-b border-border-subtle px-3 py-2 text-left text-xs font-medium text-foreground @min-[60rem]:hidden"
         :aria-expanded="listOpen"
         @click="listOpen = !listOpen"
       >
@@ -92,7 +92,7 @@ function pick(entityId: string) {
         Entities · {{ draft.entities.length }}
       </button>
 
-      <div class="space-y-2 border-b border-border p-3">
+      <div class="space-y-2 border-b border-border-subtle p-3">
         <Input
           v-model="query"
           class="h-9"

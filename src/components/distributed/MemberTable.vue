@@ -24,7 +24,7 @@ function roles(member: DistributedMember) {
 <template>
   <div class="overflow-x-auto rounded-md border border-border">
     <table class="w-full min-w-[52rem] text-left text-xs">
-      <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+      <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
         <tr>
           <th class="px-3 py-2 font-medium">Node</th>
           <th class="px-3 py-2 font-medium">Location</th>
@@ -36,7 +36,7 @@ function roles(member: DistributedMember) {
           <th class="px-3 py-2 font-medium">Replication lag</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="divide-y divide-border-subtle">
         <tr v-for="(member, index) in bucket.members" :key="member.memberId ?? `${member.nodeId}#${index}`" data-member-row>
           <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.nodeId" /></td>
           <td class="px-3 py-2">{{ locationOf(member.nodeId) }}</td>

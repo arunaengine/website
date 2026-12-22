@@ -122,7 +122,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
 </script>
 
 <template>
-  <section v-if="found.state.value !== 'missing'" class="space-y-2 border-t border-border pt-4">
+  <section v-if="found.state.value !== 'missing'" class="space-y-2 border-t border-border-subtle pt-4">
     <h3 class="text-sm font-medium text-foreground">Origin</h3>
     <Spinner v-if="found.state.value === 'loading'" label="Reading the origin" />
     <p v-else-if="found.state.value === 'failed'" class="text-xs text-muted-foreground">The origin could not be read: {{ found.error.value }}</p>
@@ -162,7 +162,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
         <button type="button" class="text-primary hover:underline" @click="download">Download this version</button>
         <p v-if="downloadError" class="text-destructive">{{ downloadError }}</p>
       </div>
-      <details v-if="recorded" class="border-t border-border pt-3 text-xs">
+      <details v-if="recorded" class="border-t border-border-subtle pt-3 text-xs">
         <summary class="cursor-pointer text-sm font-medium text-foreground">Details</summary>
         <div class="mt-3 space-y-4">
           <div>

@@ -214,7 +214,7 @@ async function goToTarget() {
       </button>
     </div>
 
-    <div v-if="expanded" class="border-t border-border p-2.5">
+    <div v-if="expanded" class="border-t border-border-subtle p-2.5">
       <PropertyRuleCard
         :builder="builder"
         :property="property"

@@ -123,7 +123,7 @@ function confirmRemoval() {
 
 <template>
   <section class="surface" data-holders>
-    <header class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Key holders</h2>
       <Badge v-if="holders" :variant="stateVariant(recovery.label)">Recovery: {{ recovery.label }}</Badge>
     </header>
@@ -137,7 +137,7 @@ function confirmRemoval() {
           {{ holders?.unresolved || 'Some' }} key {{ holders?.unresolved === 1 ? 'holder' : 'holders' }} could not be looked up,
           so this list is partial.
         </Notice>
-        <ul class="divide-y divide-border text-sm">
+        <ul class="divide-y divide-border-subtle text-sm">
           <li v-for="entry in list" :key="entry.user_id" class="flex flex-wrap items-center gap-2 py-2">
             <span class="min-w-0 flex-1 truncate" :title="entry.user_id">{{ nameOf(entry) }}</span>
             <span class="text-xs text-muted-foreground">{{ ORIGIN_LABEL[entry.origin] ?? entry.origin }}</span>
@@ -197,7 +197,7 @@ function confirmRemoval() {
               <span class="truncate">{{ hit.name }}</span>
               <span class="font-mono text-xs text-muted-foreground">{{ shortUserId(hit.user_id) }}</span>
             </button>
-            <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border px-2 py-1">
+            <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border-subtle px-2 py-1">
               <Button v-if="people.hasPrevious.value" variant="ghost" size="sm" @click="people.previousPage()">Previous</Button>
               <Button v-if="people.hasNext.value" variant="ghost" size="sm" @click="people.nextPage()">Next</Button>
             </div>

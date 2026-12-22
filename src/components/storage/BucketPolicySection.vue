@@ -219,7 +219,7 @@ function onPublished(policy: PolicyResponse) {
 
 <template>
   <section class="surface">
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
       <div class="flex items-center gap-2">
         <ShieldCheck class="size-4 text-primary" />
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Where copies may be stored</h2>
@@ -256,7 +256,7 @@ function onPublished(policy: PolicyResponse) {
           <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
         </p>
 
-        <ul v-if="draft.length" class="divide-y divide-border rounded-md border border-border">
+        <ul v-if="draft.length" class="divide-y divide-border-subtle rounded-md border border-border">
           <li
             v-for="(policy, index) in draft"
             :key="index"

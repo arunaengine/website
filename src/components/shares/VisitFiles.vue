@@ -122,7 +122,7 @@ async function download(name: string) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in shown" :key="entry.name" class="border-t border-border">
+            <tr v-for="entry in shown" :key="entry.name" class="border-t border-border-subtle">
               <td class="py-2 pl-4 text-muted-foreground">
                 <Folder v-if="entry.folder" class="h-4 w-4 text-primary" aria-hidden="true" />
                 <FileIcon v-else class="h-4 w-4" aria-hidden="true" />
@@ -145,7 +145,7 @@ async function download(name: string) {
           </tbody>
         </table>
       </div>
-      <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" class="border-t border-border" />
+      <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" class="border-t border-border-subtle" />
     </div>
 
     <VisitUpload v-if="uploads" :visit="visit" :prefix="prefix" :upload-only="false" @landed="load" />

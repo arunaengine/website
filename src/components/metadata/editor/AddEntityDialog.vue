@@ -483,7 +483,7 @@ async function create() {
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent v-if="!type" class="max-w-lg gap-0 overflow-hidden p-0">
-      <div class="min-w-0 border-b border-border px-4 py-3 pr-10">
+      <div class="min-w-0 border-b border-border-subtle px-4 py-3 pr-10">
         <DialogTitle class="text-sm">Add an entity</DialogTitle>
         <DialogDescription class="mt-0.5 text-xs">
           Search this node’s RDF index for entities in this group or public datasets, or choose a type.
@@ -530,7 +530,7 @@ async function create() {
     </DialogContent>
 
     <DialogContent v-else class="max-w-lg gap-0 overflow-hidden p-0">
-      <div class="min-w-0 border-b border-border px-4 py-3 pr-10">
+      <div class="min-w-0 border-b border-border-subtle px-4 py-3 pr-10">
         <DialogTitle class="text-sm">
           Add {{ /^[aeiou]/i.test(typeLabel(type)) ? 'an' : 'a' }} {{ typeLabel(type) }}
         </DialogTitle>
@@ -548,7 +548,7 @@ async function create() {
             Could not search existing datasets.
           </p>
           <template v-if="candidateState !== 'failed'">
-            <ul v-if="shownCandidates.length" class="mt-1 divide-y divide-border rounded-md border border-border">
+            <ul v-if="shownCandidates.length" class="mt-1 divide-y divide-border-subtle rounded-md border border-border">
               <li
                 v-for="candidate in shownCandidates"
                 :key="referenceKey(candidate.reference)"
@@ -654,7 +654,7 @@ async function create() {
         </div>
       </div>
 
-      <DialogFooter class="min-w-0 border-t border-border px-4 py-3">
+      <DialogFooter class="min-w-0 border-t border-border-subtle px-4 py-3">
         <Button variant="outline" @click="type = ''">Back</Button>
         <Button :disabled="!canCreate || reuseBusy" @click="create">{{ reuseBusy ? 'Loading saved entity' : 'Create' }}</Button>
       </DialogFooter>

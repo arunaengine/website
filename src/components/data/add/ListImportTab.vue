@@ -275,7 +275,7 @@ const SELECT = 'h-9 w-full rounded-md border border-input bg-field px-2 text-sm'
         <tr><th class="py-1 font-medium">Column</th><th class="py-1 font-medium">First value</th><th class="py-1 font-medium">Use</th><th class="py-1 font-medium">Only rows with</th></tr>
       </thead>
       <tbody>
-        <tr v-for="(choice, index) in choices" :key="choice.name" class="border-t border-border">
+        <tr v-for="(choice, index) in choices" :key="choice.name" class="border-t border-border-subtle">
           <td class="py-1 pr-2 font-mono">{{ choice.name }}</td>
           <td class="max-w-[16rem] truncate py-1 pr-2 font-mono" :title="first[index]">{{ first[index] }}</td>
           <td class="py-1 pr-2">
@@ -336,7 +336,7 @@ const SELECT = 'h-9 w-full rounded-md border border-input bg-field px-2 text-sm'
       </label>
     </div>
 
-    <div v-if="columns.length" class="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+    <div v-if="columns.length" class="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3">
       <div class="min-w-0 flex-1 text-sm">
         <p>
           {{ matching.length }} of {{ preview.rows.length }}{{ partial ? ' first' : '' }} rows

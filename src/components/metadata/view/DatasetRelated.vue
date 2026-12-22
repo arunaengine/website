@@ -90,7 +90,7 @@ watch(relatedDocs, (rows) => {
   <section v-if="relatedDocs.length">
     <SectionHeading title="Links" :icon="Link2" :count="String(relatedDocs.length)" />
     <div class="surface overflow-hidden">
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.iri" class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
           <RouterLink
             v-if="row.documentId"
@@ -111,7 +111,7 @@ watch(relatedDocs, (rows) => {
           <Badge variant="outline" size="sm" class="shrink-0">{{ row.documentId ? 'in portal' : 'external' }}</Badge>
         </li>
       </ul>
-      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border" />
+      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
     </div>
   </section>
 </template>

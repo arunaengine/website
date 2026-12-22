@@ -22,7 +22,7 @@ function cell(value: unknown): string {
   <div class="min-w-0 rounded-md border border-border">
     <div class="overflow-x-auto">
       <table class="w-full text-left text-xs" :aria-label="label">
-        <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+        <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
           <tr>
             <th v-for="column in columns" :key="column.name" scope="col" class="whitespace-nowrap px-3 py-2 font-medium">
               <span class="text-foreground">{{ column.name }}</span>
@@ -43,6 +43,6 @@ function cell(value: unknown): string {
         </tbody>
       </table>
     </div>
-    <ListPager v-if="rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" class="border-t border-border" />
+    <ListPager v-if="rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" class="border-t border-border-subtle" />
   </div>
 </template>

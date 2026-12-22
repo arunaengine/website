@@ -203,7 +203,7 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
         <RefusalNote v-if="error" :message="error" />
       </form>
 
-      <section v-if="existingLoading || existingError || existing.length" aria-labelledby="share-existing-heading" class="space-y-2 border-t border-border pt-3">
+      <section v-if="existingLoading || existingError || existing.length" aria-labelledby="share-existing-heading" class="space-y-2 border-t border-border-subtle pt-3">
         <h3 id="share-existing-heading" class="text-xs font-medium text-foreground">Links for this item</h3>
         <Spinner v-if="existingLoading" label="Loading links" />
         <RefusalNote v-if="existingError" :message="existingError" />
@@ -220,7 +220,7 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
               </tr>
             </thead>
             <tbody>
-              <tr v-for="share in existing" :key="share.id" class="border-t border-border">
+              <tr v-for="share in existing" :key="share.id" class="border-t border-border-subtle">
                 <td v-if="existing.some((entry) => entry.label)" class="max-w-40 truncate py-1.5 pr-4 text-foreground" :title="share.label">{{ share.label || '-' }}</td>
                 <td class="py-1.5 pr-4 text-foreground">{{ MODE_LABELS[share.mode] }}</td>
                 <td class="whitespace-nowrap py-1.5 pr-4 text-muted-foreground">{{ expiresText(share.expires_at) }}</td>

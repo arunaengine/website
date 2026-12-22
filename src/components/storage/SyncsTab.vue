@@ -248,7 +248,7 @@ function remove(row: SyncRow) {
       empty-description="A sync makes a second bucket follow this one. The second bucket has its own owner."
       @retry="load()"
     >
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-border-subtle">
         <li
           v-for="row in rows"
           :id="`sync-${row.relationship.id}`"

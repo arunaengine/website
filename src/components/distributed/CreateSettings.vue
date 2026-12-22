@@ -57,7 +57,7 @@ function set<K extends keyof CreateSettings>(key: K, value: CreateSettings[K]) {
           A range can split later.
         </p>
         <table v-if="preview.length" class="w-full max-w-2xl text-left text-xs">
-          <thead class="border-b border-border text-muted-foreground">
+          <thead class="border-b border-border-subtle text-muted-foreground">
             <tr>
               <th class="py-1 pr-3 font-medium">Range</th>
               <th class="py-1 pr-3 font-medium">Starts at</th>
@@ -65,7 +65,7 @@ function set<K extends keyof CreateSettings>(key: K, value: CreateSettings[K]) {
               <th v-if="replicas" class="py-1 font-medium">Copy</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-border">
+          <tbody class="divide-y divide-border-subtle">
             <tr v-for="(range, index) in preview" :key="range.id">
               <td class="py-1 pr-3 font-mono">{{ range.id }}</td>
               <td class="py-1 pr-3 font-mono">{{ starts[index] }}</td>

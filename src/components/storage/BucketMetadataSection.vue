@@ -203,7 +203,7 @@ function linked(answer: BucketMetadataAnswer) {
           @close="choosing = null"
         />
       </template>
-      <div class="grid items-center gap-x-6 gap-y-2 border-t border-border pt-3 text-sm sm:grid-cols-[7rem_1fr_auto]">
+      <div class="grid items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-3 text-sm sm:grid-cols-[7rem_1fr_auto]">
         <span class="text-muted-foreground">Identifier links</span>
         <span>{{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None yet' }}</span>
         <Button v-if="canAdmin && !editingRules" variant="outline" size="sm" @click="editingRules = true">

@@ -182,7 +182,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="mount in mountRows" :key="mount.mount_id" class="border-t border-border">
+                <tr v-for="mount in mountRows" :key="mount.mount_id" class="border-t border-border-subtle">
                   <td data-label="Folder" class="px-5 py-2.5">
                     <p class="font-mono text-xs text-foreground">{{ targetOf(mount) }}</p>
                     <p class="text-xs text-muted-foreground">{{ kindOf(mount) }}, {{ mount.read_only ? 'read only' : 'read and write' }}</p>
@@ -219,7 +219,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
               </tbody>
             </table>
           </div>
-          <ListPager v-if="(mounts?.length ?? 0) > 10" v-model:page="mountPage" v-model:page-size="mountSize" :total="mounts!.length" class="border-t border-border" />
+          <ListPager v-if="(mounts?.length ?? 0) > 10" v-model:page="mountPage" v-model:page-size="mountSize" :total="mounts!.length" class="border-t border-border-subtle" />
         </template>
       </div>
     </section>
@@ -248,7 +248,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
               </tr>
             </thead>
             <tbody>
-              <tr v-for="host in hostRows" :key="host.host_id" class="border-t border-border">
+              <tr v-for="host in hostRows" :key="host.host_id" class="border-t border-border-subtle">
                 <td data-label="Computer" class="px-5 py-2.5">
                   <p class="font-mono text-xs text-foreground" :title="host.host_id">{{ truncateMiddle(host.host_id, 6, 4) }}</p>
                   <p v-if="host.worker_pool" class="text-xs text-muted-foreground">Worker pool</p>
@@ -284,7 +284,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
             </tbody>
           </table>
         </div>
-        <ListPager v-if="shownHosts.length > 10" v-model:page="hostPage" v-model:page-size="hostSize" :total="shownHosts.length" class="border-t border-border" />
+        <ListPager v-if="shownHosts.length > 10" v-model:page="hostPage" v-model:page-size="hostSize" :total="shownHosts.length" class="border-t border-border-subtle" />
       </div>
     </section>
 

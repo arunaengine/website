@@ -271,7 +271,7 @@ function reasonTone(link: RepositoryLink): string {
 
 <template>
   <section v-if="!hidden && (loadError || links?.length)" class="surface overflow-hidden">
-    <header class="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+    <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
       <div class="flex items-center gap-2 text-sm font-medium text-foreground">
         <Library class="h-4 w-4 text-primary" /> Repositories
       </div>

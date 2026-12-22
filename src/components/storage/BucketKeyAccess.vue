@@ -69,14 +69,14 @@ function extendKey(key: BucketKeyGeneration) {
 
 <template>
   <section class="surface" data-key-access>
-    <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Key access</h2>
     </header>
     <div class="space-y-3 px-5 py-4">
       <Notice v-if="!keys.reported" tone="info">
         The node did not list its key generations, so only the active key is shown.
       </Notice>
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-border-subtle">
         <li v-for="key in keys.list" :key="key.generation" class="space-y-1.5 py-3" :data-generation="key.generation">
           <div class="flex flex-wrap items-center gap-2 text-sm">
             <span class="font-medium text-foreground">{{ ROLE_LABEL[key.role] ?? 'Key' }}</span>

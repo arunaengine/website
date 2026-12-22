@@ -120,7 +120,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
           </li>
         </ul>
         <ListPager v-if="shown.length > 10" v-model:page="listPage" v-model:page-size="listSize" :total="shown.length" class="border-t border-border-subtle" />
-        <p v-if="failedNodes" class="border-t border-border/70 px-3.5 py-2 text-xs text-muted-foreground">
+        <p v-if="failedNodes" class="border-t border-border-subtle px-3.5 py-2 text-xs text-muted-foreground">
           {{ failedNodes }} {{ failedNodes === 1 ? 'node' : 'nodes' }} did not answer.
           <button type="button" class="text-primary hover:underline" @click="reloadBuckets()">Retry</button>
         </p>
@@ -140,12 +140,12 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
           <Breadcrumbs :bucket="bucket" :path="prefix" single-line @navigate="openFolder" />
           <Spinner v-if="loading" label="Loading files" class="shrink-0" />
         </div>
-        <div v-if="denied" class="border-t border-border px-4 py-6 text-sm">
+        <div v-if="denied" class="border-t border-border-subtle px-4 py-6 text-sm">
           <p class="font-medium text-foreground">This bucket is not public.</p>
           <p class="mt-1 text-muted-foreground">Sign in to see the data of your groups.</p>
           <Button size="sm" class="mt-3" @click="requestSignIn({ redirectTo: route.fullPath })"><LogIn class="h-4 w-4" /> Sign in</Button>
         </div>
-        <p v-else-if="error" class="border-t border-border px-4 py-3 text-xs text-destructive">{{ error }}</p>
+        <p v-else-if="error" class="border-t border-border-subtle px-4 py-3 text-xs text-destructive">{{ error }}</p>
         <table v-else class="w-full table-fixed text-sm @max-[600px]:block">
           <colgroup class="@max-[600px]:hidden">
             <col class="w-11" />
@@ -156,7 +156,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
             <col class="w-14" />
           </colgroup>
           <thead class="text-xs text-muted-foreground @max-[600px]:hidden">
-            <tr class="border-b border-border">
+            <tr class="border-b border-border-subtle">
               <th class="p-0"></th>
               <th class="px-3 py-2 text-left font-medium">Name</th>
               <th class="px-3 py-2 text-right font-medium">Size</th>
@@ -169,7 +169,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
             <tr
               v-for="entry in folders"
               :key="entry.prefix"
-              class="cursor-pointer border-b border-border hover:bg-muted/50 @max-[600px]:flex @max-[600px]:items-center"
+              class="cursor-pointer border-b border-border-subtle hover:bg-muted/50 @max-[600px]:flex @max-[600px]:items-center"
               @click="openFolder(entry.prefix.replace(/\/$/, ''))"
             >
               <td class="h-11 w-11 @max-[600px]:hidden"></td>
@@ -187,7 +187,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
             <tr
               v-for="file in files"
               :key="file.key"
-              class="cursor-pointer border-b border-border hover:bg-muted/30 @max-[600px]:flex @max-[600px]:items-center"
+              class="cursor-pointer border-b border-border-subtle hover:bg-muted/30 @max-[600px]:flex @max-[600px]:items-center"
               @click="details = file"
             >
               <td class="h-11 w-11 @max-[600px]:hidden"></td>

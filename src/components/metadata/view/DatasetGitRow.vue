@@ -87,7 +87,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="cloneUrl" class="space-y-2 border-t border-border px-5 py-4">
+  <div v-if="cloneUrl" class="space-y-2 border-t border-border-subtle px-5 py-4">
     <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
       Git repository <Badge v-if="layout" size="sm" variant="outline">{{ layout }}</Badge>
       <Spinner v-if="pending" label="Updating snapshot" show-label class="font-normal" />

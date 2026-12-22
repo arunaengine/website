@@ -48,7 +48,7 @@ function host(endpoint: string): string {
         <dl
           v-for="link in links"
           :key="link.link_id"
-          class="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm first:border-t-0 first:pt-0 sm:grid-cols-[8rem_1fr]"
+          class="grid gap-x-4 gap-y-2 border-t border-border-subtle pt-4 text-sm first:border-t-0 first:pt-0 sm:grid-cols-[8rem_1fr]"
         >
           <dt class="text-muted-foreground">Repository</dt>
           <dd class="min-w-0 break-all">{{ host(link.endpoint) }}</dd>

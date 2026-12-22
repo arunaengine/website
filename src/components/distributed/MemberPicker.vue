@@ -28,7 +28,7 @@ function toggle(node: RealmNodeDisplay, on: boolean) {
 <template>
   <div class="overflow-x-auto rounded-md border border-border">
     <table class="w-full min-w-[36rem] text-left text-xs">
-      <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+      <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
         <tr>
           <th class="w-10 px-3 py-2"><span class="sr-only">Member</span></th>
           <th class="px-3 py-2 font-medium">Node</th>
@@ -37,7 +37,7 @@ function toggle(node: RealmNodeDisplay, on: boolean) {
           <th class="px-3 py-2 font-medium">Used space</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="divide-y divide-border-subtle">
         <tr v-for="node in infrastructure()" :key="node.nodeId" :class="node.reachable ? '' : 'text-muted-foreground'">
           <td class="px-3 py-2">
             <input

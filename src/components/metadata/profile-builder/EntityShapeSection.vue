@@ -106,7 +106,7 @@ function changeType(choice: { uri: string; label: string }) {
 
 <template>
   <section :id="`shape-${entity.uid}`" class="scroll-mt-20 rounded-xl border border-border bg-card">
-    <header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-2.5">
+    <header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-subtle px-4 py-2.5">
       <button
         type="button"
         class="flex items-center gap-2 text-left"
@@ -159,11 +159,11 @@ function changeType(choice: { uri: string; label: string }) {
       </Button>
     </header>
 
-    <p v-if="!isRoot && expanded" class="border-b border-border px-4 py-1.5 text-xs text-muted-foreground">
+    <p v-if="!isRoot && expanded" class="border-b border-border-subtle px-4 py-1.5 text-xs text-muted-foreground">
       Applied when a {{ entity.label || entityTypeLabel(entity.type) }} is described; it does not require one to exist on its own.
     </p>
 
-    <div v-if="showDetails && expanded" class="grid gap-3 border-b border-border px-4 py-3 sm:grid-cols-2">
+    <div v-if="showDetails && expanded" class="grid gap-3 border-b border-border-subtle px-4 py-3 sm:grid-cols-2">
       <div>
         <label class="text-xs font-medium text-muted-foreground">Label</label>
         <Input v-model="entity.label" class="mt-0.5" :disabled="isRoot" />

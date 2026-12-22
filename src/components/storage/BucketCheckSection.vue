@@ -146,7 +146,7 @@ function cleanUp() {
 
 <template>
   <section v-if="supported" class="surface" data-testid="check-files">
-    <header class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Check files</h2>
       <span class="flex-1" />
       <Button

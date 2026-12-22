@@ -285,7 +285,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
             No retained writes. {{ nodeName }} listed none for {{ props.target.bucket }} at {{ readAt ? formatDateTime(readAt) : '' }}.
           </p>
           <div v-else-if="items" class="overflow-hidden rounded-md border border-border">
-            <div class="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+            <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2">
               <Input v-model="find" placeholder="Find a file" aria-label="Find a file" class="h-8 w-56" />
               <FilterChips v-model="reason" :options="chips" aria-label="Why kept" />
               <span class="flex-1" />
@@ -304,7 +304,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="item in rows" :key="item.stage_id" class="border-t border-border">
+                  <tr v-for="item in rows" :key="item.stage_id" class="border-t border-border-subtle">
                     <td class="px-3 py-2 font-mono text-xs text-foreground [overflow-wrap:anywhere]" :title="item.stage_id">{{ item.key }}</td>
                     <td class="px-3 py-2" :title="REASONS[item.reason ?? '']?.text">
                       <StatusPill :state="REASONS[item.reason ?? '']?.label ?? 'Not stated'" tone="attention" />
@@ -323,7 +323,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
                 </tbody>
               </table>
             </div>
-            <ListPager v-if="shown.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="shown.length" class="border-t border-border" />
+            <ListPager v-if="shown.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="shown.length" class="border-t border-border-subtle" />
           </div>
         </template>
       </div>

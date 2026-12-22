@@ -161,7 +161,7 @@ onScopeDispose(() => {
       v-if="visible.length"
       role="listbox"
       :aria-label="`${registryName} results`"
-      class="max-h-56 max-w-full divide-y divide-border overflow-y-auto overflow-x-hidden rounded-md border border-border"
+      class="max-h-56 max-w-full divide-y divide-border-subtle overflow-y-auto overflow-x-hidden rounded-md border border-border"
     >
       <li v-for="(hit, index) in visible" :key="hit.id" class="min-w-0">
         <!-- mousedown.prevent keeps the input focused so the click still lands. -->

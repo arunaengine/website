@@ -234,7 +234,7 @@ watch(
         </span>
         <ChevronDown class="h-4 w-4 text-muted-foreground transition-transform" :class="shapesOpen ? 'rotate-180' : ''" />
       </button>
-      <div v-if="shapesOpen" class="space-y-3 border-t border-border px-3 py-3">
+      <div v-if="shapesOpen" class="space-y-3 border-t border-border-subtle px-3 py-3">
         <p class="text-xs text-muted-foreground">
           Uploading SHACL shapes adds supported properties to the editable form rules. The original constraints are preserved in the same unified <code>shapes.ttl</code>, including constraints without a form equivalent.
         </p>

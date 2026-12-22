@@ -318,7 +318,7 @@ function violationsFor(property: string) {
         </span>
         <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground transition-transform" :class="generatedFilesOpen ? 'rotate-180' : ''" />
       </button>
-      <div v-if="generatedFilesOpen" class="border-t border-border p-3">
+      <div v-if="generatedFilesOpen" class="border-t border-border-subtle p-3">
         <p class="text-xs text-muted-foreground">
           Your rules generate these files inside the profile RO-Crate; the node validates datasets against
           <b class="text-foreground">shapes.ttl</b>.

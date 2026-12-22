@@ -132,7 +132,7 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
             </thead>
             <tbody>
               <template v-for="row in rows" :key="row.entity.id">
-                <tr v-for="(property, index) in row.properties.length ? row.properties : [null]" :key="property?.name ?? ''" class="border-t border-border align-top">
+                <tr v-for="(property, index) in row.properties.length ? row.properties : [null]" :key="property?.name ?? ''" class="border-t border-border-subtle align-top">
                   <td v-if="index === 0" :rowspan="Math.max(row.properties.length, 1)" class="min-w-[10rem] px-3 py-2">
                     <span class="font-medium text-foreground" :title="row.entity.id">{{ row.entity.label || truncateMiddle(row.entity.id, 16, 10) }}</span>
                     <Badge v-if="row.entity.change === 'added'" variant="success" size="sm" class="ml-1.5">added</Badge>

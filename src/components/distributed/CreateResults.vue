@@ -37,14 +37,14 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'):
 
     <div v-if="outcome.members.length" class="overflow-x-auto rounded-md border border-border">
       <table class="w-full min-w-[32rem] text-left text-xs">
-        <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+        <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
           <tr>
             <th class="px-3 py-2 font-medium">Node</th>
             <th class="px-3 py-2 font-medium">Result</th>
             <th class="px-3 py-2 font-medium">Detail</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-border">
+        <tbody class="divide-y divide-border-subtle">
           <tr v-for="member in outcome.members" :key="member.member_id">
             <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.node_id" /></td>
             <td class="px-3 py-2">

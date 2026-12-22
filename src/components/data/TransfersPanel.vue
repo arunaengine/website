@@ -82,7 +82,7 @@ function transferLabel(item: UploadQueueItem): string {
   >
     <button
       type="button"
-      class="flex w-full items-center gap-2 border-b border-border bg-muted/40 px-3 py-2 text-left"
+      class="flex w-full items-center gap-2 border-b border-border-subtle bg-muted/40 px-3 py-2 text-left"
       :aria-expanded="!collapsed"
       @click="collapsed = !collapsed"
     >
@@ -101,7 +101,7 @@ function transferLabel(item: UploadQueueItem): string {
       <li
         v-for="item in queue.items.value"
         :key="item.id"
-        class="space-y-1 border-b border-border/60 px-3 py-2 last:border-b-0"
+        class="space-y-1 border-b border-border-subtle px-3 py-2 last:border-b-0"
       >
         <div class="flex items-center gap-2 text-xs">
           <span class="min-w-0 flex-1 truncate font-mono" :title="`${item.bucket}/${item.key}`">{{ item.name }}</span>

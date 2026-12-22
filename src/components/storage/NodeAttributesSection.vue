@@ -92,7 +92,7 @@ async function save() {
 
 <template>
   <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Node attributes</h2>
       <Badge variant="outline" size="sm">Matched by placement policies</Badge>
     </header>

@@ -21,7 +21,7 @@ const settledEmpty = computed(() => {
 </script>
 
 <template>
-  <section v-if="part.state.value !== 'missing' && !settledEmpty" class="space-y-2 border-t border-border pt-4">
+  <section v-if="part.state.value !== 'missing' && !settledEmpty" class="space-y-2 border-t border-border-subtle pt-4">
     <h3 class="text-sm font-medium text-foreground">Part of</h3>
     <Spinner v-if="part.state.value === 'loading'" label="Looking for datasets" />
     <p v-else-if="part.state.value === 'failed'" class="text-xs text-muted-foreground">

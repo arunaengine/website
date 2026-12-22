@@ -41,7 +41,7 @@ function choose(row: DatabaseRow) {
   <div class="space-y-3">
     <Spinner v-if="databases.state.value === 'loading' && !rows.length" show-label label="Loading databases…" />
     <p v-else-if="databases.state.value === 'failed'" class="text-xs text-destructive">{{ databases.error.value }}</p>
-    <ul v-else-if="rows.length" class="divide-y divide-border rounded-md border border-border">
+    <ul v-else-if="rows.length" class="divide-y divide-border-subtle rounded-md border border-border">
       <li v-for="row in rows" :key="targetKey(row.target)" class="flex flex-wrap items-center gap-3 px-3 py-2.5">
         <div class="min-w-0 flex-1">
           <p class="text-sm font-medium text-foreground">{{ row.title || row.bucket }}</p>

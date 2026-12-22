@@ -779,7 +779,7 @@ async function onDrop(event: DragEvent) {
                   <template v-if="referencesPartial">This node may not list every file of the bucket.</template>
                 </p>
               </div>
-              <ul class="space-y-1 border-t border-border pt-2">
+              <ul class="space-y-1 border-t border-border-subtle pt-2">
                 <li
                   v-for="group in referenceStats.groups"
                   :key="group.key"
@@ -940,7 +940,7 @@ async function onDrop(event: DragEvent) {
           <p class="mt-1 break-all font-mono text-xs">{{ listError }}</p>
           <Button variant="outline" size="sm" class="mt-2" @click="s3.clearSessions()"><KeyRound class="h-3.5 w-3.5" /> Close temporary sessions</Button>
         </Notice>
-        <p v-else-if="listError" class="border-b border-border px-4 py-3 text-xs text-destructive">
+        <p v-else-if="listError" class="border-b border-border-subtle px-4 py-3 text-xs text-destructive">
           {{ listError }}
           <button type="button" class="text-primary hover:underline" :disabled="retrySpinning" @click="onRetryObjects">Try again</button>
         </p>
@@ -1241,7 +1241,7 @@ async function onDrop(event: DragEvent) {
         <button
           v-if="!wholeBucket && searchText.trim().length >= 2"
           type="button"
-          class="flex w-full items-center gap-2 border-t border-border px-4 py-2 text-left text-xs text-primary hover:bg-muted/50"
+          class="flex w-full items-center gap-2 border-t border-border-subtle px-4 py-2 text-left text-xs text-primary hover:bg-muted/50"
           @click="searchBucket"
         >
           <Search class="h-3.5 w-3.5" /> Search the whole bucket for "{{ searchText.trim() }}"

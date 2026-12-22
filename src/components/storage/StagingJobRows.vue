@@ -175,7 +175,7 @@ function percent(job: StagingJob): number {
   </template>
   <div v-else class="surface overflow-hidden">
     <ListSkeleton v-if="state === 'loading'" bare :rows="2" />
-    <ul v-else class="divide-y divide-border">
+    <ul v-else class="divide-y divide-border-subtle">
       <li v-for="job in jobs" :key="`${job.node}/${job.job_id}`" class="px-5 py-3.5">
         <div class="flex items-center gap-2 text-xs">
           <StatusDot :tone="stateTone(job.state)" :label="job.state" />
@@ -212,10 +212,10 @@ function percent(job: StagingJob): number {
         </p>
       </li>
     </ul>
-    <p v-if="truncated" class="border-t border-border px-5 py-2 text-xs text-muted-foreground">
+    <p v-if="truncated" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground">
       Only the newest staging jobs of {{ many ? 'each node' : 'this node' }} were checked.
     </p>
-    <p v-if="silent.length" class="border-t border-border px-5 py-2 text-xs text-muted-foreground">
+    <p v-if="silent.length" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground">
       Not answered by {{ silent.join(', ') }}, so its jobs are missing here.
     </p>
   </div>

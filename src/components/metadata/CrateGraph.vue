@@ -241,7 +241,7 @@ function link(key: string) {
       class="absolute left-1/2 top-3 z-20 w-72 -translate-x-1/2 rounded-md border border-border bg-popover p-2 shadow-md"
     >
       <p class="px-1 pb-1 text-xs text-muted-foreground">Link them through which property?</p>
-      <ul v-if="candidates.length" class="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border">
+      <ul v-if="candidates.length" class="max-h-48 divide-y divide-border-subtle overflow-y-auto rounded-md border border-border">
         <li v-for="term in candidates" :key="term.uri">
           <button
             type="button"

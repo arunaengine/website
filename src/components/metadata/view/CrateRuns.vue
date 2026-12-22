@@ -51,7 +51,7 @@ const { page, pageSize, shown, total, paged } = usePagedList(rows)
     <SectionHeading id="runs-heading" :title="title" :icon="Play" :count="String(rows.length)" />
     <div class="surface overflow-x-auto">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-border text-xs text-muted-foreground">
+        <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr>
             <th class="px-4 py-2 font-medium">Run</th>
             <th class="px-4 py-2 font-medium">Status</th>

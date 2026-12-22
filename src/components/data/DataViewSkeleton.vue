@@ -15,7 +15,7 @@ defineProps<{ files?: boolean }>()
     <aside v-if="!files" class="space-y-3">
       <div class="surface p-3"><Skeleton class="h-9 w-full" /></div>
       <div class="surface overflow-hidden">
-        <header class="flex items-center justify-between border-b border-border px-4 py-3">
+        <header class="flex items-center justify-between border-b border-border-subtle px-4 py-3">
           <Skeleton class="h-4 w-20" />
           <Skeleton class="size-5 rounded-full" />
         </header>
@@ -35,8 +35,8 @@ defineProps<{ files?: boolean }>()
         </div>
       </div>
       <div class="surface overflow-hidden">
-        <div class="border-b border-border px-4 py-3"><Skeleton class="h-4 w-40" /></div>
-        <div class="divide-y divide-border">
+        <div class="border-b border-border-subtle px-4 py-3"><Skeleton class="h-4 w-40" /></div>
+        <div class="divide-y divide-border-subtle">
           <div v-for="row in 8" :key="row" class="flex items-center gap-3 px-4 py-3">
             <Skeleton class="h-4 w-4 shrink-0" />
             <Skeleton class="h-4 min-w-0 flex-1" />

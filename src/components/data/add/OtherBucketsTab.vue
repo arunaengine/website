@@ -73,7 +73,7 @@ async function createOtherRelationships() {
   </template>
 
   <section v-if="otherRows.length" class="overflow-hidden rounded-md border border-border">
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-3 py-2">
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
       <div class="flex items-center gap-2">
         <ArrowLeftRight class="h-4 w-4 text-primary" />
         <h3 class="text-sm font-semibold text-foreground">Imports</h3>
@@ -89,7 +89,7 @@ async function createOtherRelationships() {
         Import {{ otherPendingCount || '' }}
       </Button>
     </header>
-    <ul class="divide-y divide-border">
+    <ul class="divide-y divide-border-subtle">
       <li v-for="row in otherRows" :key="row.id" class="space-y-1 px-3 py-2">
         <div class="flex items-center gap-2 text-xs">
           <Badge v-if="row.isPrefix" variant="outline" size="sm" class="shrink-0">folder</Badge>
@@ -143,7 +143,7 @@ async function createOtherRelationships() {
         <p v-if="row.error" class="text-xs text-destructive">{{ row.error }}</p>
       </li>
     </ul>
-    <p v-if="plaintextOffered" class="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+    <p v-if="plaintextOffered" class="border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">
       Some sources are encrypted. Storing a copy unencrypted is needed when this bucket is not encrypted, and only key
       holders of the source bucket may choose it.
     </p>
@@ -151,7 +151,7 @@ async function createOtherRelationships() {
       The copies marked to be stored unencrypted are written into {{ bucket }} without encryption. Anyone who may read
       this bucket can read them without a key.
     </Notice>
-    <p class="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+    <p class="border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">
       Each import becomes a sync relationship; created ones appear under the bucket's sync status.
     </p>
   </section>

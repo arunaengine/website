@@ -11,7 +11,7 @@ withDefaults(defineProps<{ sidebar?: boolean }>(), { sidebar: true })
     <span class="sr-only">Opening the session</span>
 
     <aside v-if="sidebar" class="overflow-hidden rounded-md border border-border">
-      <header class="flex items-center justify-between border-b border-border px-3 py-2">
+      <header class="flex items-center justify-between border-b border-border-subtle px-3 py-2">
         <Skeleton class="h-3.5 w-14" />
         <Skeleton class="size-5 rounded-full" />
       </header>
@@ -23,8 +23,8 @@ withDefaults(defineProps<{ sidebar?: boolean }>(), { sidebar: true })
     <div class="min-w-0">
       <div class="pb-2"><Skeleton class="h-4 w-40" /></div>
       <div class="overflow-hidden rounded-md border border-border">
-        <div class="border-b border-border px-3 py-2"><Skeleton class="h-3 w-32" /></div>
-        <div class="divide-y divide-border">
+        <div class="border-b border-border-subtle px-3 py-2"><Skeleton class="h-3 w-32" /></div>
+        <div class="divide-y divide-border-subtle">
           <div v-for="row in 5" :key="row" class="flex items-center gap-3 px-3 py-2">
             <Skeleton class="h-4 w-4 shrink-0" />
             <Skeleton class="h-4 min-w-0 flex-1" />

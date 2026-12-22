@@ -19,14 +19,14 @@ function change(nodeId: string, patch: Partial<{ strategy: DataStrategy }>) {
 <template>
   <div class="overflow-x-auto rounded-md border border-border">
     <table class="w-full min-w-[28rem] text-left text-xs">
-      <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+      <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
         <tr>
           <th class="px-3 py-2 font-medium">Node</th>
           <th class="px-3 py-2 font-medium">Role</th>
           <th class="w-40 px-3 py-2 font-medium">Data strategy</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="divide-y divide-border-subtle">
         <tr v-for="(member, index) in modelValue" :key="member.nodeId">
           <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.nodeId" /></td>
           <td class="px-3 py-2">{{ roleLabel(preset, index, member) }}</td>

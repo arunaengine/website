@@ -126,7 +126,7 @@ function rowTarget(row: TransferRow): string {
     <div v-else-if="visibleRows.length" class="max-h-64 overflow-y-auto rounded-md border border-border">
       <table class="w-full text-xs">
         <tbody>
-          <tr v-for="row in visibleRows" :key="row.entry_key" class="border-b border-border last:border-0 align-top">
+          <tr v-for="row in visibleRows" :key="row.entry_key" class="border-b border-border-subtle last:border-0 align-top">
             <td class="px-2 py-1.5">
               <Badge :variant="codeVariant(row.code)" size="sm">{{ row.code }}</Badge>
             </td>

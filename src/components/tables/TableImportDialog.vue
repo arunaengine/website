@@ -325,7 +325,7 @@ const resultItems = computed(() => (result.value ? [
           <h3 class="type-label mb-1.5">Columns</h3>
           <div class="overflow-x-auto rounded-md border border-border">
             <table class="w-full text-left text-xs" aria-label="Columns">
-              <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+              <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                 <tr>
                   <th scope="col" class="px-3 py-2 font-medium">Name</th>
                   <th scope="col" class="px-3 py-2 font-medium">Read as</th>

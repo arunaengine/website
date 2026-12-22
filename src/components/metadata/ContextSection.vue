@@ -53,7 +53,7 @@ function timeLabel(iso: string): string {
 <template>
   <section v-if="total">
     <SectionHeading :title="title" :icon="icon" :count="String(total)" />
-    <div class="surface divide-y divide-border overflow-hidden">
+    <div class="surface divide-y divide-border-subtle overflow-hidden">
       <div
         v-for="entity in visible"
         :id="`ctx-${entity.id}`"

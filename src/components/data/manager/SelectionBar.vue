@@ -40,7 +40,7 @@ const MOVES = [
 </script>
 
 <template>
-  <tr v-if="!bottom" class="border-b border-border bg-aruna-royal/10 text-sm normal-case tracking-normal text-foreground">
+  <tr v-if="!bottom" class="border-b border-border-subtle bg-aruna-royal/10 text-sm normal-case tracking-normal text-foreground">
     <th class="p-0">
       <label class="flex h-11 w-11 items-center justify-center">
         <input
@@ -83,7 +83,7 @@ const MOVES = [
   <!-- Fixed above the phone's bottom navigation, whose height it adds to the safe area. -->
   <div
     v-else
-    class="sticky bottom-0 z-30 flex items-center gap-1 border-t border-border bg-popover px-3 py-2 text-sm shadow-lg max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))]"
+    class="sticky bottom-0 z-30 flex items-center gap-1 border-t border-border-subtle bg-popover px-3 py-2 text-sm shadow-lg max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))]"
     role="region"
     aria-label="Selected files"
   >

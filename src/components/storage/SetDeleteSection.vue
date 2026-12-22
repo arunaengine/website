@@ -23,8 +23,8 @@ function deleted() {
 </script>
 
 <template>
-  <section :class="bare ? 'border-t border-border' : 'surface'">
-    <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+  <section :class="bare ? 'border-t border-border-subtle' : 'surface'">
+    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <template v-if="!bare">
         <Trash2 class="size-4 text-primary" />
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Delete bucket</h2>

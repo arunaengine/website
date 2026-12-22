@@ -147,7 +147,7 @@ async function download(row: Row) {
             </thead>
             <tbody>
               <template v-for="row in rows" :key="row.key">
-                <tr v-if="row.pager" class="border-t border-border">
+                <tr v-if="row.pager" class="border-t border-border-subtle">
                   <td colspan="4" :style="{ paddingLeft: `${row.depth * 1.25}rem` }">
                     <ListPager
                       :page="readyLevel(row.pager)?.page ?? 1"
@@ -158,7 +158,7 @@ async function download(row: Row) {
                     />
                   </td>
                 </tr>
-                <tr v-else class="border-t border-border">
+                <tr v-else class="border-t border-border-subtle">
                   <td class="max-w-[32rem] py-2 pr-3" :style="{ paddingLeft: `${1 + row.depth * 1.25}rem` }">
                     <button
                       v-if="row.folder"
@@ -192,7 +192,7 @@ async function download(row: Row) {
             </tbody>
           </table>
         </div>
-        <ListPager v-if="top.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="top.length" class="border-t border-border" />
+        <ListPager v-if="top.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="top.length" class="border-t border-border-subtle" />
       </div>
     </template>
   </div>

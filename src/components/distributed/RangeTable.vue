@@ -27,7 +27,7 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
   <div class="space-y-2">
     <div class="overflow-x-auto rounded-md border border-border">
       <table class="w-full min-w-[40rem] text-left text-xs">
-        <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+        <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
           <tr>
             <th class="px-3 py-2 font-medium">Range</th>
             <th class="px-3 py-2 font-medium">Bounds</th>
@@ -42,7 +42,7 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
             <th v-if="refreshed" class="px-3 py-2 font-medium">Last refresh</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-border">
+        <tbody class="divide-y divide-border-subtle">
           <tr v-for="range in rows" :key="range.id" :class="isDegraded(range) ? 'bg-amber-500/5' : ''" data-range-row>
             <td class="max-w-[10rem] truncate px-3 py-2 font-mono" :title="range.id">{{ range.id }}</td>
             <td class="px-3 py-2 font-mono">{{ range.lower || '(start)' }} to {{ range.upper || '(end)' }}</td>

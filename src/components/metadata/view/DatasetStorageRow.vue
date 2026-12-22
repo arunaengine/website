@@ -89,7 +89,7 @@ async function save() {
 </script>
 
 <template>
-  <div v-if="location" class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4">
+  <div v-if="location" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
     <div class="min-w-0">
       <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
         Storage location <Badge v-if="isDefault" size="sm" variant="outline">Default</Badge>

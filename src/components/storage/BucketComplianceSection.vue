@@ -130,7 +130,7 @@ async function applyToExisting() {
 
 <template>
   <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <ClipboardCheck class="size-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Coverage of the bucket</h2>
     </header>
@@ -179,7 +179,7 @@ async function applyToExisting() {
           <StatCard label="Deleted" :value="formatNumber(count.deleted)" />
         </div>
 
-        <div class="space-y-2 border-t border-border pt-4">
+        <div class="space-y-2 border-t border-border-subtle pt-4">
           <p class="text-xs text-muted-foreground">
             Applying attaches the bucket's rules to files written before; it copies nothing.
           </p>
@@ -193,13 +193,13 @@ async function applyToExisting() {
             <Notice v-if="bulkProgress.message" tone="warning">{{ bulkProgress.message }}</Notice>
             <div v-if="bulkProgress.blocked.length" class="overflow-x-auto rounded-md border border-border">
               <table class="w-full min-w-[480px] text-left text-xs">
-                <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                   <tr>
                     <th class="px-3 py-2 font-medium">Refused file</th>
                     <th class="px-3 py-2 font-medium">Reason</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-border">
+                <tbody class="divide-y divide-border-subtle">
                   <tr v-for="gap in bulkProgress.blocked" :key="`${gap.key}:${gap.reason}`">
                     <td class="px-3 py-2 font-mono">{{ gap.key }}</td>
                     <td class="px-3 py-2">{{ gap.reason }}</td>

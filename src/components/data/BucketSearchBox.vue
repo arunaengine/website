@@ -272,7 +272,7 @@ function pinNodeId(hit: BucketSearchHit): string | null {
       </p>
 
       <Spinner v-else show-label label="Searching buckets…" class="px-2.5 py-2" />
-      <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 border-t border-border px-2.5 py-1.5 text-xs text-muted-foreground">
+      <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 border-t border-border-subtle px-2.5 py-1.5 text-xs text-muted-foreground">
         <span>Page {{ picker.page.value }}</span>
         <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!picker.hasPrevious.value || searching" @mousedown.prevent @click="picker.previousPage()">Previous</Button>
         <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!picker.hasNext.value || searching" @mousedown.prevent @click="picker.nextPage()">Next</Button>

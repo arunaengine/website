@@ -36,7 +36,7 @@ watch(() => props.busy, (busy) => busy || (going.value = null))
 <template>
   <div class="space-y-2">
     <slot name="head" />
-    <ul class="divide-y divide-border rounded-md border border-border bg-background text-xs">
+    <ul class="divide-y divide-border-subtle rounded-md border border-border bg-background text-xs">
       <slot />
       <li v-if="!shown" class="px-3 py-2 text-muted-foreground">{{ busy ? 'Loading…' : hasNext ? 'None on this page.' : 'No files.' }}</li>
     </ul>

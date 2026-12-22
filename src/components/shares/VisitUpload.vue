@@ -52,7 +52,7 @@ const percent = (sentBytes: number, size: number) => (size ? Math.round((sentByt
       <input ref="picker" type="file" multiple class="hidden" aria-label="Choose files" @change="onPicked" />
     </div>
 
-    <ul v-if="uploads.length" class="surface divide-y divide-border">
+    <ul v-if="uploads.length" class="surface divide-y divide-border-subtle">
       <li v-for="entry in uploads" :key="entry.id" class="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
         <CircleCheck v-if="entry.state === 'done'" class="h-4 w-4 text-status-ok" aria-label="Uploaded" />
         <CircleX v-else-if="entry.state === 'failed'" class="h-4 w-4 text-status-failed" aria-label="Failed" />

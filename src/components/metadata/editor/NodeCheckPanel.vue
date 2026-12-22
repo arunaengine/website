@@ -133,14 +133,14 @@ function groupName(entityId: string): string {
         <p class="mt-0.5 pl-5 text-xs text-muted-foreground">{{ profileLine }}</p>
       </Notice>
       <section v-for="group in advisoryGroups" :key="group.entityId" class="rounded-lg border border-border">
-        <header class="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+        <header class="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2">
           <div class="min-w-0">
             <p class="truncate text-xs font-medium text-foreground">{{ group.name }}</p>
             <span v-if="!group.resolved" class="hash" :title="group.entityId">{{ truncateMiddle(group.entityId, 12, 8) }}</span>
           </div>
           <Badge variant="secondary">Advisory</Badge>
         </header>
-        <ul class="divide-y divide-border">
+        <ul class="divide-y divide-border-subtle">
           <li v-for="issue in group.advisory" :key="issue.key" class="px-3 py-2 text-xs">
             <p class="text-muted-foreground">{{ issue.message }}</p>
             <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>
@@ -159,7 +159,7 @@ function groupName(entityId: string): string {
         <TriangleAlert class="h-3.5 w-3.5 shrink-0" /> The node would reject this dataset: {{ problemCount }}
       </p>
       <section v-for="group in issueGroups" :key="group.entityId" class="rounded-lg border border-border">
-        <header class="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+        <header class="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2">
           <div class="min-w-0">
             <p class="truncate text-xs font-medium text-foreground">{{ group.name }}</p>
             <span v-if="!group.resolved" class="hash" :title="group.entityId">{{ truncateMiddle(group.entityId, 12, 8) }}</span>
@@ -168,7 +168,7 @@ function groupName(entityId: string): string {
             {{ group.isRoot ? 'Open dataset' : 'Open' }}
           </Button>
         </header>
-        <ul class="divide-y divide-border">
+        <ul class="divide-y divide-border-subtle">
           <li v-for="issue in group.violations" :key="issue.key" class="px-3 py-2 text-xs">
             <p class="text-foreground">{{ issue.message }}</p>
             <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>

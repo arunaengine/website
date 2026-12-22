@@ -445,7 +445,7 @@ const isEmpty = computed(
     <EmptyState v-else-if="!effectiveEndpoint" compact title="This node does not advertise an S3 endpoint." />
     <div v-else :class="controlled ? '' : 'grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)]'">
       <aside v-if="!controlled" class="overflow-hidden rounded-md border border-border">
-        <header class="flex items-center justify-between border-b border-border px-3 py-2">
+        <header class="flex items-center justify-between border-b border-border-subtle px-3 py-2">
           <span class="text-xs font-semibold text-foreground">Buckets</span>
           <Badge variant="outline" size="count">{{ visibleBuckets.length }}</Badge>
         </header>
@@ -483,7 +483,7 @@ const isEmpty = computed(
           <!-- Fixed columns plus a truncating name keep the table inside narrow
                dialogs; Modified only appears once the container has room. -->
           <div class="@container overflow-hidden" :class="flush ? '' : 'rounded-md border border-border'">
-            <p v-if="listError" class="border-b border-border px-3 py-2 text-xs text-destructive">{{ listError }}</p>
+            <p v-if="listError" class="border-b border-border-subtle px-3 py-2 text-xs text-destructive">{{ listError }}</p>
             <div tabindex="0" role="region" aria-label="Files" class="max-h-[260px] overflow-y-auto">
               <table class="w-full table-fixed text-sm">
                 <thead class="hidden bg-muted/50 text-xs text-muted-foreground @xs:table-header-group">
@@ -498,7 +498,7 @@ const isEmpty = computed(
                   <tr
                     v-for="folder in folders"
                     :key="folder.prefix"
-                    class="cursor-pointer border-t border-border hover:bg-muted/50"
+                    class="cursor-pointer border-t border-border-subtle hover:bg-muted/50"
                     @click="openFolder(folder)"
                   >
                     <td v-if="selectable" class="w-10 px-3 py-2" @click.stop>
@@ -533,7 +533,7 @@ const isEmpty = computed(
                   <tr
                     v-for="object in visibleObjects"
                     :key="object.key"
-                    class="cursor-pointer border-t border-border hover:bg-muted/30"
+                    class="cursor-pointer border-t border-border-subtle hover:bg-muted/30"
                     @click="pick(object)"
                   >
                     <td v-if="selectable" class="w-10 px-3 py-2" @click.stop>
@@ -570,7 +570,7 @@ const isEmpty = computed(
                 </tbody>
               </table>
             </div>
-            <div v-if="nextToken" class="border-t border-border px-3 py-1.5">
+            <div v-if="nextToken" class="border-t border-border-subtle px-3 py-1.5">
               <Button variant="ghost" size="sm" :disabled="listLoading" :aria-busy="listLoading" @click="loadObjects(true)">
                 <Spinner v-if="listLoading" label="Loading more files" class="text-current" /> Load more
               </Button>

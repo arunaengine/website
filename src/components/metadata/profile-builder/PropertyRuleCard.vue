@@ -468,7 +468,7 @@ watch(advancedNeedsAttention, (needsAttention) => {
         Advanced
       </button>
 
-      <div v-if="advancedOpen" class="mt-2 space-y-3 border-t border-border pt-3">
+      <div v-if="advancedOpen" class="mt-2 space-y-3 border-t border-border-subtle pt-3">
         <!-- Technical identifiers: the machine identifiers behind this rule
              (RO-Crate property name and ontology term URI). -->
         <div>

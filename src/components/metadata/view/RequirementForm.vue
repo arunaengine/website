@@ -86,7 +86,7 @@ async function save() {
   <div class="space-y-2">
     <Spinner v-if="loading" show-label label="Loading the dataset…" class="flex text-xs" />
     <template v-else-if="draft && rows.length">
-      <div class="divide-y divide-border" :class="ROW_LIST">
+      <div class="divide-y divide-border-subtle" :class="ROW_LIST">
         <div v-for="row in rows" :key="`${row.entityId} ${row.property}`">
           <p v-if="entityLabel(row.entityId)" class="pt-2 text-xs text-muted-foreground">For {{ entityLabel(row.entityId) }}</p>
           <PropertyRow

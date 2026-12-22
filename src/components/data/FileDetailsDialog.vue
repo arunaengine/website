@@ -472,13 +472,13 @@ const generalItems = computed<Detail[]>(() => [
             </button>
           </div>
         </div>
-        <div v-if="syncRows.length" class="mt-4 border-t border-border pt-3 text-xs">
+        <div v-if="syncRows.length" class="mt-4 border-t border-border-subtle pt-3 text-xs">
           <div class="flex items-center gap-2">
             <ArrowLeftRight class="h-4 w-4 text-primary" aria-hidden="true" />
             <span class="font-medium text-foreground">Sync</span>
             <RouterLink :to="syncsLink" class="ml-auto text-primary hover:underline">Manage syncs</RouterLink>
           </div>
-          <ul class="mt-2 divide-y divide-border/60 rounded-md border border-border/60">
+          <ul class="mt-2 divide-y divide-border-subtle rounded-md border border-border/60">
             <li v-for="row in syncRows" :key="row.key" class="flex min-w-0 items-center gap-2 px-3 py-2">
               <span class="shrink-0 text-muted-foreground">{{ row.direction }}</span>
               <span class="min-w-0 truncate font-mono" :title="row.location">{{ row.location }}</span>
@@ -517,7 +517,7 @@ const generalItems = computed<Detail[]>(() => [
         </p>
         <ReferencedBy
           v-if="currentUser && !props.folder"
-          class="mt-4 border-t border-border pt-3"
+          class="mt-4 border-t border-border-subtle pt-3"
           quiet-empty
           :preflight="fileReferences"
           :busy="referencesBusy || referencesResolving"

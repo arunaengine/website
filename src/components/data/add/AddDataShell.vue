@@ -143,7 +143,7 @@ function rowEditable(row: BuilderRow): boolean {
 
       <!-- Basket -->
       <section v-if="basketShown" class="overflow-hidden rounded-md border border-border">
-        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-3 py-2">
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
           <div class="flex items-center gap-2">
             <FolderInput class="h-4 w-4 text-primary" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
@@ -174,7 +174,7 @@ function rowEditable(row: BuilderRow): boolean {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in basket.rows.value" :key="row.id" class="border-t border-border align-top">
+            <tr v-for="row in basket.rows.value" :key="row.id" class="border-t border-border-subtle align-top">
               <td class="px-3 py-2">
                 <div class="flex items-center gap-2">
                   <Badge variant="secondary" size="sm">{{ kindLabel[row.sourceKind] }}</Badge>

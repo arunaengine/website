@@ -492,7 +492,7 @@ function addUrl() {
         </Notice>
         <UploadTab v-if="bucket" @add="upload" />
         <p v-else-if="!missingBucket" class="text-xs text-muted-foreground">Choose a bucket to upload to.</p>
-        <ul v-if="uploads.length" class="divide-y divide-border rounded-md border border-border">
+        <ul v-if="uploads.length" class="divide-y divide-border-subtle rounded-md border border-border">
           <li v-for="item in uploads" :key="item.id" class="space-y-1 px-3 py-2">
             <div class="flex items-center gap-2 text-xs">
               <span class="min-w-0 flex-1 truncate text-foreground">{{ item.name }}</span>
@@ -522,7 +522,7 @@ function addUrl() {
 
       <div v-else-if="tab === 'crate'" class="space-y-2">
         <Input v-model="query" aria-label="Search this dataset" placeholder="Search this dataset" />
-        <ul v-if="listed.length" class="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border">
+        <ul v-if="listed.length" class="max-h-64 divide-y divide-border-subtle overflow-y-auto rounded-md border border-border">
           <li v-for="entity in listed" :key="entity.id">
             <button
               type="button"

@@ -96,7 +96,7 @@ function addOptional() {
       @select="(id) => emit('select', id)"
     />
 
-    <div v-if="loose.length" class="border-t border-border px-5 py-2.5"><IssueMark :issues="loose" /></div>
+    <div v-if="loose.length" class="border-t border-border-subtle px-5 py-2.5"><IssueMark :issues="loose" /></div>
 
     <RootForm
       v-if="isRoot"
@@ -123,7 +123,7 @@ function addOptional() {
       @select="(id) => emit('select', id)"
     />
 
-    <div class="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+    <div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3">
       <Button variant="outline" size="sm" @click="propertyOpen = true">
         <Plus class="h-3.5 w-3.5" /> Add property
       </Button>

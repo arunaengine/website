@@ -116,7 +116,7 @@ const WARNINGS = [
         <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />
       </Notice>
       <section class="surface">
-        <header class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-4">
+        <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
           <KeyRound class="size-4 text-primary" />
           <h2 class="font-display text-sm font-semibold text-aruna-navy">Encryption</h2>
           <DocsLink icon topic="encrypted-buckets" />
@@ -142,7 +142,7 @@ const WARNINGS = [
 
 
       <section v-if="transition" class="surface" data-transition>
-        <header class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-4">
+        <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
           <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ transition.title }}</h2>
           <Badge :variant="stateVariant(transition.state)">{{ transition.state }}</Badge>
         </header>

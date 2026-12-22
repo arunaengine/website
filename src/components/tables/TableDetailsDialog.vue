@@ -135,7 +135,7 @@ watch(() => [props.open, props.target], () => {
           <h3 class="type-label mb-1.5">Columns</h3>
           <div class="overflow-x-auto rounded-md border border-border">
             <table class="w-full text-left text-xs" aria-label="Columns">
-              <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+              <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                 <tr><th scope="col" class="px-3 py-2 font-medium">Name</th><th scope="col" class="px-3 py-2 font-medium">Type</th><th scope="col" class="px-3 py-2 font-medium">Required</th></tr>
               </thead>
               <tbody>
@@ -146,7 +146,7 @@ watch(() => [props.open, props.target], () => {
                 </tr>
               </tbody>
             </table>
-            <ListPager v-if="fields.length > 10" v-model:page="fieldPage" v-model:page-size="fieldSize" :total="fields.length" class="border-t border-border" />
+            <ListPager v-if="fields.length > 10" v-model:page="fieldPage" v-model:page-size="fieldSize" :total="fields.length" class="border-t border-border-subtle" />
           </div>
         </section>
 
@@ -156,7 +156,7 @@ watch(() => [props.open, props.target], () => {
           <div v-else class="rounded-md border border-border">
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs" aria-label="Snapshots">
-                <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                   <tr>
                     <th scope="col" class="px-3 py-2 font-medium">Snapshot</th>
                     <th scope="col" class="px-3 py-2 font-medium">Committed</th>
@@ -180,7 +180,7 @@ watch(() => [props.open, props.target], () => {
                 </tbody>
               </table>
             </div>
-            <ListPager v-if="snapshots.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="snapshots.length" class="border-t border-border" />
+            <ListPager v-if="snapshots.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="snapshots.length" class="border-t border-border-subtle" />
           </div>
         </section>
 

@@ -79,7 +79,7 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
       <Select v-model="chosen" :options="choices" aria-label="Node whose storage rules are shown" class="max-w-xs" />
     </section>
     <section class="surface">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
         <Route class="size-4 text-primary" />
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Group default</h2>
       </header>
@@ -101,7 +101,7 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
     </section>
 
     <section class="surface">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Rules for this bucket</h2>
       </header>
       <div class="px-5 py-4">

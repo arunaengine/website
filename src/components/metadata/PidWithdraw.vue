@@ -107,7 +107,7 @@ async function confirm() {
 
 <template>
   <section v-if="canWithdraw" class="surface overflow-hidden">
-    <header class="border-b border-border px-5 py-3.5 text-sm font-medium text-foreground">
+    <header class="border-b border-border-subtle px-5 py-3.5 text-sm font-medium text-foreground">
       Administration
     </header>
 

@@ -259,7 +259,7 @@ async function confirmDrop() {
             </DropdownMenu>
           </li>
         </ul>
-        <ListPager v-if="tables.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="tables.length" :partial="partial" class="border-t border-border" />
+        <ListPager v-if="tables.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="tables.length" :partial="partial" class="border-t border-border-subtle" />
       </div>
       <div v-if="emptyNamespaces.length" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>Namespaces without tables:</span>

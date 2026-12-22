@@ -126,7 +126,7 @@ async function publish() {
     <div class="surface space-y-3 p-5">
     <Spinner v-if="!listed && !failure" show-label label="Reading the releases…" />
     <table v-else-if="listed?.releases.length" class="w-full text-left text-xs">
-      <thead class="border-b border-border text-muted-foreground">
+      <thead class="border-b border-border-subtle text-muted-foreground">
         <tr>
           <th class="py-2 font-medium">Version</th>
           <th class="py-2 font-medium">Files</th>
@@ -134,7 +134,7 @@ async function publish() {
           <th class="py-2 font-medium">Published</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="divide-y divide-border-subtle">
         <tr v-for="item in listed.releases" :key="item.version_id">
           <td class="py-2.5 font-medium" :title="item.key">{{ item.label }}</td>
           <td class="py-2.5"><span v-if="item.prefix" class="font-mono">{{ item.prefix }}</span><template v-else>Whole bucket</template></td>

@@ -85,7 +85,7 @@ function displayName(link: SubcrateLink): string {
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
-      <ul v-if="links.length" class="divide-y divide-border">
+      <ul v-if="links.length" class="divide-y divide-border-subtle">
         <li v-for="link in shown" :key="link.iri" class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
           <div class="flex min-w-0 items-center gap-2.5">
             <Layers class="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -112,7 +112,7 @@ function displayName(link: SubcrateLink): string {
         title="No datasets linked yet."
         description="Link existing datasets in the editor to make this a project-level dataset that groups them."
       />
-      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border" />
+      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
     </div>
   </section>
 </template>

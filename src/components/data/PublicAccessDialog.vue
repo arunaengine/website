@@ -128,7 +128,7 @@ async function apply(action: 'grant' | 'revoke') {
       </DialogHeader>
 
       <div class="min-w-0 space-y-3">
-        <ul class="min-w-0 divide-y divide-border/60 rounded-md border border-border/60 text-xs">
+        <ul class="min-w-0 divide-y divide-border-subtle rounded-md border border-border/60 text-xs">
           <li v-for="row in rows" :key="row.label" class="min-w-0 space-y-1 px-3 py-2">
             <div class="flex items-center justify-between gap-3">
               <span class="min-w-0 break-all">{{ row.label }}</span>

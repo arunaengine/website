@@ -59,7 +59,7 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
     <TransferStatus v-if="transfers.length" :bucket="bucket" :transfers="transfers" />
     <DegradedNotice :ranges="degraded" />
     <section class="surface">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Nodes</h2>
         <StorageFeatureLink icon question="nodes" />
       </header>
@@ -69,13 +69,13 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
       </div>
     </section>
     <section class="surface">
-      <header class="border-b border-border px-5 py-4">
+      <header class="border-b border-border-subtle px-5 py-4">
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Ranges</h2>
       </header>
       <div class="p-5"><RangeTable :ranges="bucket.ranges" /></div>
     </section>
     <section v-if="settings.length > 1" class="surface">
-      <header class="border-b border-border px-5 py-4">
+      <header class="border-b border-border-subtle px-5 py-4">
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Reads and updates</h2>
       </header>
       <div class="px-5 py-4"><RowList :rows="settings" /></div>

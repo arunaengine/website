@@ -194,7 +194,7 @@ async function copyId() {
 
         <div v-if="entity.children.length" class="space-y-1">
           <h3 class="font-display text-sm font-semibold text-aruna-navy">Contents</h3>
-          <ul class="divide-y divide-border/50 rounded-md border border-border/60">
+          <ul class="divide-y divide-border-subtle rounded-md border border-border/60">
             <li v-for="child in entity.children" :key="child.id">
               <button
                 type="button"
@@ -217,7 +217,7 @@ async function copyId() {
           <div v-if="references.length" class="mt-4 space-y-1">
             <h3 class="text-sm font-medium">Referenced by <span class="font-normal tabular-nums text-muted-foreground">{{ references.length }}</span></h3>
             <table class="w-full text-sm">
-              <thead class="border-b border-border text-xs text-muted-foreground">
+              <thead class="border-b border-border-subtle text-xs text-muted-foreground">
                 <tr><th class="py-1.5 pr-3 text-left font-medium">Name</th><th class="py-1.5 text-left font-medium">Through</th></tr>
               </thead>
               <tbody>

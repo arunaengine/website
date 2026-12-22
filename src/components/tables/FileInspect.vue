@@ -132,7 +132,7 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
         <h3 class="type-label mb-1.5">Columns</h3>
         <div class="overflow-x-auto rounded-md border border-border">
           <table class="w-full text-left text-xs" aria-label="Columns">
-            <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+            <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
               <tr><th scope="col" class="px-3 py-2 font-medium">Name</th><th scope="col" class="px-3 py-2 font-medium">Type</th><th scope="col" class="px-3 py-2 font-medium">May be empty</th></tr>
             </thead>
             <tbody>
@@ -143,7 +143,7 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
               </tr>
             </tbody>
           </table>
-          <ListPager v-if="columns.length > 10" v-model:page="columnPage" v-model:page-size="columnSize" :total="columns.length" class="border-t border-border" />
+          <ListPager v-if="columns.length > 10" v-model:page="columnPage" v-model:page-size="columnSize" :total="columns.length" class="border-t border-border-subtle" />
         </div>
       </section>
 
@@ -152,7 +152,7 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
         <div class="rounded-md border border-border">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs" aria-label="Row group statistics">
-              <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+              <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                 <tr>
                   <th scope="col" class="px-3 py-2 text-right font-medium">Group</th>
                   <th scope="col" class="px-3 py-2 text-right font-medium">Rows</th>
@@ -176,7 +176,7 @@ const seed = computed(() => ({ alias: 't1', source: { key: props.objectKey, vers
               </tbody>
             </table>
           </div>
-          <ListPager v-if="ranges.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="ranges.length" class="border-t border-border" />
+          <ListPager v-if="ranges.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="ranges.length" class="border-t border-border-subtle" />
         </div>
       </section>
 

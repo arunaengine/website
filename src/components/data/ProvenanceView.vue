@@ -631,7 +631,7 @@ const legend = computed(() => {
       </div>
     </div>
 
-    <section v-if="start.kind === 'file'" class="space-y-2 border-t border-border pt-4">
+    <section v-if="start.kind === 'file'" class="space-y-2 border-t border-border-subtle pt-4">
       <h3 class="text-sm font-medium text-foreground">Where it went</h3>
       <p v-if="!contentId" class="text-xs text-muted-foreground">Not available for this file.</p>
       <Button v-else-if="wentState === 'idle'" size="sm" variant="outline" @click="findUses">Find runs and datasets</Button>

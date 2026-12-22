@@ -128,13 +128,13 @@ async function confirm() {
       <div class="overflow-hidden rounded-md border border-border">
         <table class="w-full text-xs">
           <thead class="text-muted-foreground">
-            <tr class="border-b border-border">
+            <tr class="border-b border-border-subtle">
               <th class="px-3 py-2 text-left font-medium">Selected</th>
               <th class="px-3 py-2 text-right font-medium">Size</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in shownRows" :key="row.id" class="border-b border-border last:border-b-0">
+            <tr v-for="row in shownRows" :key="row.id" class="border-b border-border-subtle last:border-b-0">
               <td class="px-3 py-2">
                 <span class="flex min-w-0 items-center gap-2">
                   <ObjectIcon :name="row.name" :folder="row.folder" class="h-4 w-4 shrink-0" />
@@ -145,7 +145,7 @@ async function confirm() {
             </tr>
           </tbody>
         </table>
-        <ListPager v-if="rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" class="border-t border-border" />
+        <ListPager v-if="rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" class="border-t border-border-subtle" />
       </div>
       <Notice>
         <ul class="list-disc space-y-0.5 pl-4">

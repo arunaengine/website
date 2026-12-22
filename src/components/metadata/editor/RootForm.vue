@@ -88,7 +88,7 @@ function addKeyword() {
 
 <template>
   <div>
-    <div class="divide-y divide-border" :class="ROW_LIST">
+    <div class="divide-y divide-border-subtle" :class="ROW_LIST">
       <div :class="ROW_GRID" data-tutorial="dataset-name">
         <label :class="ROW_LABEL" for="root-name">Name</label>
         <div :class="ROW_VALUE">
@@ -206,7 +206,7 @@ function addKeyword() {
       </div>
     </div>
 
-    <div class="border-t border-border">
+    <div class="border-t border-border-subtle">
       <p class="px-5 pb-1 pt-3 text-xs font-medium text-muted-foreground">
         More properties
       </p>

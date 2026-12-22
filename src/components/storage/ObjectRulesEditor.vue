@@ -258,7 +258,7 @@ async function save() {
           </template>
           <RefusalNote v-else-if="unavailable" :message="unavailable" />
           <template v-else>
-            <ul v-if="draft.length" class="divide-y divide-border rounded-md border border-border">
+            <ul v-if="draft.length" class="divide-y divide-border-subtle rounded-md border border-border">
               <li
                 v-for="(policy, index) in draft"
                 :key="policyRefKey(policy)"

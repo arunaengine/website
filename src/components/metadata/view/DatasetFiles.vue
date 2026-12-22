@@ -281,7 +281,7 @@ function openPreview(row: DataEntity) {
     <SectionHeading id="files-heading" title="Files" :icon="Files" :count="fileCount ? formatCount(fileCount) : undefined" />
     <div class="surface overflow-hidden">
       <table v-if="loadingCrate || dataEntities.length" class="w-full text-sm">
-        <thead class="border-b border-border text-xs text-muted-foreground">
+        <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr>
             <th class="py-2 pl-[3.25rem] pr-3 text-left font-medium">Name</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Format</th>
@@ -452,10 +452,10 @@ function openPreview(row: DataEntity) {
       </table>
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
 
-      <div v-if="layout.rows.length" class="space-y-2 border-t border-border p-4">
+      <div v-if="layout.rows.length" class="space-y-2 border-t border-border-subtle p-4">
         <p class="text-sm font-medium">Layout <span class="font-normal tabular-nums text-muted-foreground">{{ layout.rows.length }}</span></p>
         <table class="w-full text-sm">
-          <thead class="border-b border-border text-xs text-muted-foreground">
+          <thead class="border-b border-border-subtle text-xs text-muted-foreground">
             <tr>
               <th class="py-1.5 pr-3 text-left font-medium">Template</th>
               <th class="px-3 py-1.5 text-left font-medium max-sm:hidden">Format</th>

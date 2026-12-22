@@ -50,7 +50,7 @@ const unknown = computed(() => {
 
 <template>
   <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border px-5 py-4">
+    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <Waypoints class="size-4 text-primary" />
       <div>
         <h2 class="font-display text-sm font-semibold text-aruna-navy">File sources</h2>

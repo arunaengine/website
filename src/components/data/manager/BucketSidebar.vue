@@ -663,10 +663,10 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           {{ !activeFilters.length ? 'No buckets found.' : inPlaceOn && hasNextPage ? 'No bucket on this page matches.' : 'No bucket matches.' }}
           <button v-if="activeFilters.length" type="button" class="text-primary hover:underline" @click="clearFilters">Clear filters</button>
         </p>
-        <p v-if="kindFailures.length" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
+        <p v-if="kindFailures.length" class="border-t border-border-subtle px-3 py-2 text-xs text-muted-foreground">
           Table buckets look like other buckets here: {{ kindFailures.join(', ') }} did not name them.
         </p>
-        <p v-if="all.failedNodes.value" class="border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
+        <p v-if="all.failedNodes.value" class="border-t border-border-subtle px-3 py-2 text-xs text-muted-foreground">
           {{ all.failedNodes.value }} {{ all.failedNodes.value === 1 ? 'node' : 'nodes' }} did not answer.
           <button type="button" class="text-primary hover:underline" @click="all.reload()">Retry</button>
         </p>
@@ -692,7 +692,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         <p v-else-if="bucketsError && !bucketsLoaded" class="px-3 py-3 text-xs text-destructive">{{ bucketsError }}</p>
         <template v-else>
           <!-- A failed revalidation keeps the last good list and reports itself above it. -->
-          <p v-if="bucketsError" class="border-b border-border/70 px-3 py-2 text-xs text-destructive">{{ bucketsError }}</p>
+          <p v-if="bucketsError" class="border-b border-border-subtle px-3 py-2 text-xs text-destructive">{{ bucketsError }}</p>
           <ul v-if="shownEntries.length" :id="`${listId}-group`" role="listbox" :class="listClass">
             <template v-for="section in nodeSections" :key="section.label">
               <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
@@ -757,7 +757,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             </template>
           </ul>
           <p v-else-if="!checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">{{ activeFilters.length ? 'No bucket matches.' : 'No buckets in this group yet.' }}</p>
-          <div v-if="recentBuckets.length" class="border-t border-border/70 py-1">
+          <div v-if="recentBuckets.length" class="border-t border-border-subtle py-1">
             <p class="flex items-center gap-1.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
               <History class="h-3.5 w-3.5 shrink-0" />
               Recently browsed
@@ -781,7 +781,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               </li>
             </ul>
           </div>
-          <div v-if="workspaceBuckets.length" class="border-t border-border/70 py-1">
+          <div v-if="workspaceBuckets.length" class="border-t border-border-subtle py-1">
             <button
               type="button"
               class="flex w-full items-center gap-1 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -808,7 +808,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           </div>
         </template>
       </template>
-      <div v-if="!databaseMode && (otherHits.length || search.error.value || otherPartial || search.hasPrevious.value || search.hasNext.value)" class="border-t border-border/70 py-1">
+      <div v-if="!databaseMode && (otherHits.length || search.error.value || otherPartial || search.hasPrevious.value || search.hasNext.value)" class="border-t border-border-subtle py-1">
         <p class="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">Other groups</p>
         <p v-if="search.error.value" class="px-3 pb-1 text-xs text-destructive">Other groups could not be searched.</p>
         <p v-else-if="otherPartial" class="px-3 pb-1 text-xs text-muted-foreground">Some nodes did not answer.</p>
