@@ -30,8 +30,8 @@ import { createMetadata } from '@/composables/aruna/documents'
 import type { CreateMetadataRequest } from '@/lib/api'
 import { commitSource, createApplet, getApplet, getSource, listApplets, releaseVersion } from '@/lib/api/applets'
 import { makeApplet, madeWords, STEP_WORDS, type MakeCalls, type MakeFailure } from '@/lib/applets/making'
-import { APPLET_ROOT, appletFiles, encodedFiles } from '@/lib/applets/page'
-import { datasetName, NEW_DATASET, PARTS } from '@/lib/applets/steps'
+import { APPLET_ROOT, savedFiles } from '@/lib/applets/page'
+import { datasetName, NEW_DATASET, partHead, PARTS } from '@/lib/applets/steps'
 import { GRAPH_GROUND } from '@/lib/graphGround'
 import { APPLET_PAGE } from '@/lib/assistant/prompt'
 import { AppWindow, Pencil, Save, Sparkles } from '@lucide/vue'
@@ -82,7 +82,7 @@ watch(() => draft.slug, () => {
 })
 const ready = computed(() => page.done(0) && page.done(1))
 const locked = computed(() => Boolean(draft.made.applet))
-const steps = PARTS.map((part) => part.head)
+const steps = computed(() => PARTS.map((_, index) => partHead(index, draft.spec.kind)))
 // By hand the steps follow the open part; with the assistant they follow what is done so far.
 const current = computed(() => {
   if (locked.value) return PARTS.length
@@ -135,8 +135,7 @@ async function save() {
   if (page.size.value && !made) return
   const hostNode = made ? made.host_node : page.host.value?.nodeId ?? null
   const name = draft.name.trim()
-  const files = appletFiles(draft.spec, name, builder.table.value)
-  const rooted = Object.fromEntries(Object.entries(encodedFiles(files)).map(([path, content]) => [`${APPLET_ROOT}/${path}`, content]))
+  const rooted = Object.fromEntries(Object.entries(savedFiles(draft, name, builder.table.value)).map(([path, content]) => [`${APPLET_ROOT}/${path}`, content]))
   const fresh = draft.dataset === NEW_DATASET
   const epoch = sessionEpoch.value
   // The make belongs to the draft and group it started from, whichever group is open later.
@@ -166,9 +165,11 @@ async function save() {
       return
     }
     const applet = result.made.applet!
+    // A web app goes on with its code, any other applet with its overview.
+    const next = draft.spec.kind === 'app' ? { tab: 'source' } : {}
     builder.discard(owner)
     if (builder.ownerKey() !== owner) return
-    await router.push({ name: 'applet', params: { appletId: applet.applet_id }, query: { node: applet.host_node } })
+    await router.push({ name: 'applet', params: { appletId: applet.applet_id }, query: { node: applet.host_node, ...next } })
   } catch {
     failure.value = { step: 'create', text: 'The node that hosts it could not be reached. Nothing was sent.', unconfirmed: false, taken: false }
   } finally {

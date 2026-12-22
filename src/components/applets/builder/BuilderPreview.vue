@@ -1,21 +1,26 @@
 <script setup lang="ts">
 // The applet's page as it will serve, in a sandboxed frame that runs no script, below the address it
 // will have; a sample stands without one. The frame takes the height of what it shows, measured after it drew; a table shows its
-// first rows and says how many. Until the page can be drawn a sketch of its kind stands there.
+// first rows and says how many. A sketch stands there until the page can be drawn, and for a web app
+// whose page only its scripts draw.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { previewHtml } from '@/lib/applets/page'
+import { webPreview } from '@/lib/applets/web'
 import { safeHtmlDocument } from '@/lib/htmlDocument'
-import { proposedNames } from '@/lib/applets/steps'
+import { appFiles, FIRST_KIND, proposedNames } from '@/lib/applets/steps'
 import AppletSketch from './AppletSketch.vue'
 import { useBuilderPage } from './page'
 
 const { builder, done, host } = useBuilderPage()
-const shown = computed(() => done(1))
+const app = computed(() => (builder.draft.spec.kind === 'app' ? webPreview(appFiles(builder.draft)) : null))
+const scripted = computed(() => done(1) && builder.draft.spec.kind === 'app' && app.value === null)
+const shown = computed(() => done(1) && !scripted.value)
 const address = computed(() => (host.value ? `${builder.draft.slug || 'applet'}.${host.value.domain}` : ''))
 const html = computed(() => {
   if (!shown.value) return ''
   const draft = builder.draft
+  if (app.value !== null) return safeHtmlDocument(app.value).html
   return safeHtmlDocument(previewHtml(draft.spec, draft.name.trim() || proposedNames(draft.spec)[0] || 'New applet', builder.table.value)).html
 })
 
@@ -25,7 +30,8 @@ const height = ref(0)
 const { width } = useElementSize(frame)
 function measure() {
   // The page's main column ends where its content ends, whatever height the frame has now.
-  const main = frame.value?.contentDocument?.querySelector('main')
+  const page = frame.value?.contentDocument
+  const main = page?.querySelector('main') ?? page?.body
   const border = frame.value ? frame.value.offsetHeight - frame.value.clientHeight : 0
   if (main) height.value = Math.ceil(main.getBoundingClientRect().bottom) + border
 }
@@ -51,7 +57,8 @@ watch(width, () => void nextTick(measure))
         class="block w-full bg-white"
         @load="measure"
       />
-      <AppletSketch v-else :kind="builder.draft.spec.kind ?? 'chart'" />
+      <AppletSketch v-else :kind="builder.draft.spec.kind ?? FIRST_KIND" />
     </div>
+    <p v-if="scripted" class="mt-3 text-center text-[13px] text-muted-foreground" data-builder-scripted>Preview after saving</p>
   </div>
 </template>

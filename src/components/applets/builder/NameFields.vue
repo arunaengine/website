@@ -13,7 +13,7 @@ const props = defineProps<{ taken?: boolean }>()
 const { builder, choices, host, groupName, change } = useBuilderPage()
 const draft = builder.draft
 const problem = ref<string | null>(null)
-const placeholder = computed(() => proposedNames(draft.spec)[0] ?? '')
+const placeholder = computed(() => proposedNames(draft.spec, draft.files)[0] ?? '')
 const datasetOptions = computed(() => choices.writable.value.map((entry) => ({ value: entry.id, label: entry.name })))
 const keepsNew = computed(() => draft.dataset === NEW_DATASET)
 const nowhere = computed(() => !choices.mayCreateDataset.value && choices.datasetState.value === 'ready' && !datasetOptions.value.length)

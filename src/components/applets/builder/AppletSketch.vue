@@ -14,7 +14,25 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
 
 <template>
   <div :class="small ? 'p-4' : 'p-5'" aria-hidden="true" :data-builder-sketch="kind">
-    <div v-if="kind === 'chart'" class="space-y-4">
+    <!-- A whole app: its pages at the left, an input, a result and rows. -->
+    <div v-if="kind === 'app'" class="grid grid-cols-[4.5rem_1fr] gap-4">
+      <div class="space-y-3 border-r border-border-subtle pr-3" :class="small ? '' : 'min-h-56'">
+        <span class="block h-3 w-4/5 rounded-full bg-border" />
+        <span class="block h-5 rounded-md border border-chosen-edge bg-chosen" />
+        <span v-for="index in small ? 2 : 4" :key="index" class="block h-2 w-3/5 rounded-full bg-border" />
+      </div>
+      <div class="space-y-4">
+        <div class="flex gap-2"><span class="h-8 flex-1 rounded-md border border-border bg-field" /><span class="h-8 w-16 rounded-md bg-mark-royal" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div v-for="index in 2" :key="index" class="space-y-2 rounded-lg border border-border-subtle p-3"><span class="block h-1.5 w-2/5 rounded-full bg-border" /><span class="block h-3.5 w-3/5 rounded-full bg-mark-idle" /></div>
+        </div>
+        <div v-if="!small" class="overflow-hidden rounded-lg border border-border-subtle">
+          <div v-for="(row, index) in ROWS.slice(0, 3)" :key="index" class="grid grid-cols-3 gap-4 border-border-subtle px-3 py-2.5 [&:not(:first-child)]:border-t"><span v-for="(width, cell) in row" :key="cell" class="h-2 rounded-full bg-border" :class="width" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="kind === 'chart'" class="space-y-4">
       <div v-if="!small" class="flex items-center justify-between gap-6">
         <span class="h-3 w-2/5 rounded-full bg-border" />
         <span class="flex items-center gap-2"><span class="h-2.5 w-4 rounded-[3px] bg-mark-royal" /><span class="h-2 w-8 rounded-full bg-border" /><span class="ml-2 h-2.5 w-4 rounded-[3px] bg-mark-idle" /><span class="h-2 w-8 rounded-full bg-border" /></span>

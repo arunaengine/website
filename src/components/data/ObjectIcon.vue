@@ -34,7 +34,7 @@ const KINDS: [string[], Component, string][] = [
   [['mp4', 'mkv', 'webm', 'mov', 'avi'], FileVideo, 'video'],
   [['mp3', 'wav', 'flac', 'ogg'], FileAudio, 'audio'],
   [['ipynb'], NotebookPen, 'notebook'],
-  [['py', 'r', 'js', 'ts', 'sh', 'rs'], FileCode2, 'code'],
+  [['py', 'r', 'js', 'ts', 'sh', 'rs', 'html', 'css', 'vue'], FileCode2, 'code'],
   [['nc', 'h5', 'hdf5', 'bin'], Binary, 'binary data'],
   [['zip', 'tar', 'gz', 'zst', 'xz', '7z', 'bz2'], FileArchive, 'archive'],
   [['pdf', 'txt', 'md', 'log'], FileText, 'text'],
