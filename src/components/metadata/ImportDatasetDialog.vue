@@ -34,8 +34,10 @@ const sources = computed(() => [
   { value: 'realm' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
 ])
 const source = ref<Source>('archive')
-// The dialog content unmounts when closed; the panels wait in a hidden holder.
+// The dialog content unmounts when closed; the panels then wait outside the page. In the page, a
+// panel with a live note would be hidden from screen readers when the dialog opens, and stay so.
 const panelHost = ref<HTMLElement | null>(null)
+const parked = typeof document === 'undefined' ? null : document.createElement('div')
 watch(repositoryAvailable, (available) => {
   if (!available) source.value = 'archive'
 })
@@ -66,16 +68,14 @@ watch(repositoryAvailable, (available) => {
       <div ref="panelHost" class="flex min-h-0 flex-1 flex-col" />
     </DialogContent>
   </Dialog>
-  <div hidden>
-    <Teleport :to="panelHost" :disabled="!panelHost">
-      <CrateImportPanel v-show="source === 'archive'" :active="open && source === 'archive'" @close="open = false" />
-      <RepositoryImportPanel
-        v-if="repositoryAvailable"
-        v-show="source === 'repository'"
-        :active="open && source === 'repository'"
-        @close="open = false"
-      />
-      <RealmImportPanel v-show="source === 'realm'" :active="open && source === 'realm'" @close="open = false" />
-    </Teleport>
-  </div>
+  <Teleport :to="panelHost ?? parked" :disabled="!panelHost && !parked">
+    <CrateImportPanel v-show="source === 'archive'" :active="open && source === 'archive'" @close="open = false" />
+    <RepositoryImportPanel
+      v-if="repositoryAvailable"
+      v-show="source === 'repository'"
+      :active="open && source === 'repository'"
+      @close="open = false"
+    />
+    <RealmImportPanel v-show="source === 'realm'" :active="open && source === 'realm'" @close="open = false" />
+  </Teleport>
 </template>
