@@ -51,7 +51,7 @@ function toggle(node: RealmNodeDisplay, on: boolean) {
           <td data-label="Node" class="px-3 py-2 font-medium"><NodeLabel :node-id="node.nodeId" /></td>
           <td data-label="Location" class="px-3 py-2">{{ node.location ?? 'Not set' }}</td>
           <td data-label="State" class="px-3 py-2">
-            <Badge :variant="node.reachable ? 'success' : 'warn'" size="sm">{{ node.reachable ? 'reachable' : 'not reachable' }}</Badge>
+            <Badge state :variant="node.reachable ? 'success' : 'warn'" size="sm">{{ node.reachable ? 'Reachable' : 'Not reachable' }}</Badge>
           </td>
           <td data-label="Used space" class="px-3 py-2">{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</td>
         </tr>

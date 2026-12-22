@@ -123,10 +123,10 @@ async function releaseCopy() {
         <div class="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-xs">
           <span class="font-medium text-foreground">This node reports</span>
           <span>location {{ diagnostics.subject_location ?? 'not published' }}</span>
-          <Badge :variant="diagnostics.serving_blocked ? 'destructive' : 'success'" size="sm">
-            {{ diagnostics.serving_blocked ? 'governed data is not served' : 'governed data is served' }}
+          <Badge state :variant="diagnostics.serving_blocked ? 'destructive' : 'success'" size="sm">
+            {{ diagnostics.serving_blocked ? 'Governed data is not served' : 'Governed data is served' }}
           </Badge>
-          <Badge v-if="diagnostics.policy_draining" variant="warn" size="sm">draining</Badge>
+          <Badge state v-if="diagnostics.policy_draining" variant="warn" size="sm">Draining</Badge>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

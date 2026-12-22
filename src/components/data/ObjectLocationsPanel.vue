@@ -221,7 +221,7 @@ async function replicate() {
               >
                 {{ otherPath(copy) }}
               </span>
-              <Badge :variant="copyVariant(copy.state)" size="sm" :title="copyState(copy.state).description">
+              <Badge state :variant="copyVariant(copy.state)" size="sm" :title="copyState(copy.state).description">
                 {{ copyState(copy.state).label }}
               </Badge>
               <span class="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground">

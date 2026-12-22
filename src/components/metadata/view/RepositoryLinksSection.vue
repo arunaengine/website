@@ -285,10 +285,10 @@ function reasonTone(link: RepositoryLink): string {
         <li v-for="link in ordered" :key="link.link_id" class="space-y-2 rounded-md border border-border p-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="min-w-0 truncate font-mono text-xs text-foreground">{{ link.endpoint }}</span>
-            <Badge size="sm" :variant="linkStatus(link).variant">{{ linkStatus(link).label }}</Badge>
+            <Badge state size="sm" :variant="linkStatus(link).variant">{{ linkStatus(link).label }}</Badge>
             <span v-if="isPullLink(link)" class="text-xs font-normal text-muted-foreground">Imports updates</span>
-            <Badge v-if="link.pending" size="sm" variant="sky">{{ isPullLink(link) ? 'Update running' : 'Push waiting' }}</Badge>
-            <Badge v-if="!isPullLink(link)" size="sm" :variant="remoteState(link.remote).variant">
+            <Badge state v-if="link.pending" size="sm" variant="sky">{{ isPullLink(link) ? 'Update running' : 'Push waiting' }}</Badge>
+            <Badge state v-if="!isPullLink(link)" size="sm" :variant="remoteState(link.remote).variant">
               {{ remoteState(link.remote).label }}
             </Badge>
             <Badge v-if="can(link, 'review') && reviewText(link.remote.review)" size="sm" :variant="link.remote.review === 'declined' ? 'destructive' : 'outline'">

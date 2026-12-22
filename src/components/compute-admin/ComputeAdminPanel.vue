@@ -465,9 +465,9 @@ watch(
                         </td>
                         <td data-label="State" class="px-3 py-2">
                           <div class="flex flex-wrap gap-1">
-                            <Badge v-if="node.compute_draining" variant="warn" class="whitespace-nowrap">Draining</Badge>
-                            <Badge v-else variant="success" class="whitespace-nowrap">Accepting runs</Badge>
-                            <Badge v-if="node.leaving" variant="destructive" class="whitespace-nowrap">Leaving</Badge>
+                            <Badge state v-if="node.compute_draining" variant="warn" class="whitespace-nowrap">Draining</Badge>
+                            <Badge state v-else variant="success" class="whitespace-nowrap">Accepting runs</Badge>
+                            <Badge state v-if="node.leaving" variant="destructive" class="whitespace-nowrap">Leaving</Badge>
                           </div>
                         </td>
                       </tr>

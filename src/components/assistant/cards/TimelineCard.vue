@@ -29,7 +29,7 @@ function label(state: string): string {
         <span class="absolute -left-[1.125rem] top-1 h-2 w-2 rounded-full bg-border ring-2 ring-card" aria-hidden="true" />
         <div class="flex items-baseline gap-2">
           <span class="min-w-0 flex-1 text-foreground/90">{{ event.label }}</span>
-          <Badge v-if="event.state" size="sm" :variant="stateVariant(event.state)">{{ label(event.state) }}</Badge>
+          <Badge state v-if="event.state" size="sm" :variant="stateVariant(event.state)">{{ label(event.state) }}</Badge>
           <span class="shrink-0 text-xs text-muted-foreground" :title="event.at">{{ relativeTime(event.at) }}</span>
         </div>
         <p v-if="event.detail" class="mt-0.5 leading-relaxed text-muted-foreground">{{ event.detail }}</p>

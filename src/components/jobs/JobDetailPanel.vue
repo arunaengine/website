@@ -87,7 +87,7 @@ async function confirmCancel() {
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ label || jobLabel(job) }}</h2>
           <JobStateBadge :state="job.state" />
-          <Badge v-if="job.cancel_requested && !terminal" variant="warn">cancel requested</Badge>
+          <Badge state v-if="job.cancel_requested && !terminal" variant="warn">Cancel requested</Badge>
         </div>
         <div class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
           <span :title="job.job_id">{{ truncateMiddle(job.job_id) }}</span>

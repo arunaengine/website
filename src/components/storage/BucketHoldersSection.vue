@@ -125,7 +125,7 @@ function confirmRemoval() {
   <section class="surface" data-holders>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Key holders</h2>
-      <Badge v-if="holders" :variant="stateVariant(recovery.label)">Recovery: {{ recovery.label }}</Badge>
+      <Badge state v-if="holders" :variant="stateVariant(recovery.label)">Recovery: {{ recovery.label }}</Badge>
     </header>
     <div class="space-y-3 px-5 py-4">
       <Spinner v-if="state === 'loading'" show-label label="Loading the key holders" />
@@ -141,7 +141,7 @@ function confirmRemoval() {
           <li v-for="entry in list" :key="entry.user_id" class="flex flex-wrap items-center gap-2 py-2">
             <span class="min-w-0 flex-1 truncate" :title="entry.user_id">{{ nameOf(entry) }}</span>
             <span class="text-xs text-muted-foreground">{{ ORIGIN_LABEL[entry.origin] ?? entry.origin }}</span>
-            <Badge :variant="stateVariant(HOLDER_STATE_LABEL[entry.state] ?? 'unknown')">
+            <Badge state :variant="stateVariant(HOLDER_STATE_LABEL[entry.state] ?? 'unknown')">
               {{ HOLDER_STATE_LABEL[entry.state] ?? 'Unknown' }}
             </Badge>
             <span class="text-xs text-muted-foreground">

@@ -104,8 +104,8 @@ async function replaceKeys() {
   <section v-if="waiting || raised || raising || raiseError" class="surface" data-removed-access>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Removed access</h2>
-      <Badge v-if="waiting || raising" :variant="toneVariant('attention')">Waiting</Badge>
-      <Badge v-else :variant="toneVariant('done')">Protected</Badge>
+      <Badge state v-if="waiting || raising" :variant="toneVariant('attention')">Waiting</Badge>
+      <Badge state v-else :variant="toneVariant('done')">Protected</Badge>
     </header>
     <div class="space-y-3 px-5 py-4 text-xs text-muted-foreground">
       <template v-if="waiting || raising">
@@ -125,7 +125,7 @@ async function replaceKeys() {
   <section class="surface" data-rekey>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Replace keys for existing files</h2>
-      <Badge v-if="running || reported" :variant="toneVariant('progress')">Running</Badge>
+      <Badge state v-if="running || reported" :variant="toneVariant('progress')">Running</Badge>
     </header>
     <div class="space-y-3 px-5 py-4 text-xs text-muted-foreground">
       <p>Gives every file in a folder a new key. Copies people already downloaded stay with them.</p>

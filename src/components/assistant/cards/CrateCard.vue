@@ -50,7 +50,7 @@ const graphShown = ref(false)
         class="min-w-0 flex-1 truncate font-medium text-foreground hover:text-primary hover:underline"
       >{{ title }}</RouterLink>
       <span v-else class="min-w-0 flex-1 truncate font-medium text-foreground">{{ title }}</span>
-      <Badge v-if="run?.state" size="sm" :variant="stateVariant(run.state)">{{ stateWord(run.state) }}</Badge>
+      <Badge state v-if="run?.state" size="sm" :variant="stateVariant(run.state)">{{ stateWord(run.state) }}</Badge>
       <Badge v-else-if="!run && summary?.public !== undefined" size="sm" variant="secondary">
         {{ summary.public ? 'Public' : 'Private' }}
       </Badge>

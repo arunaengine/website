@@ -330,7 +330,7 @@ function jumpTo(entityId: string) {
               <StatusPill v-if="runStateLabel" :state="runStateLabel" />
               <span v-if="projectCrate" class="text-xs font-normal text-muted-foreground">Project dataset</span>
               <button v-if="published.length" type="button" class="rounded-full" aria-label="Published. Show where this dataset is published" @click="showPublished = true">
-                <Badge variant="success" class="cursor-pointer hover:opacity-80">Published</Badge>
+                <Badge state variant="success" class="cursor-pointer hover:opacity-80">Published</Badge>
               </button>
             </span>
           </span>

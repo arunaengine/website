@@ -62,7 +62,7 @@ describe('placement enforcement on this node', () => {
     expect(getPlacementDiagnostics).toHaveBeenCalledWith({ cursor: undefined, limit: 128 })
     const text = content(shown.root)
     expect(text).toContain('location eu-de')
-    expect(text).toContain('governed data is not served')
+    expect(text).toContain('Governed data is not served')
     expect(text).toContain('Copies looked at1,200')
     expect(text).toContain('raw/a.fastq')
     expect(text).toContain('no longer fits its rules')

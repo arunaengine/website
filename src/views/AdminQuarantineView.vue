@@ -468,8 +468,8 @@ async function runPrunePass() {
             </section>
 
             <div class="flex items-center justify-between gap-3">
-              <Badge v-if="inspected.record.acknowledged" variant="success">Acknowledged</Badge>
-              <Badge v-else variant="warn">Unreviewed</Badge>
+              <Badge state v-if="inspected.record.acknowledged" variant="success">Acknowledged</Badge>
+              <Badge state v-else variant="warn">Unreviewed</Badge>
               <Button
                 v-if="!inspected.record.acknowledged"
                 size="sm"

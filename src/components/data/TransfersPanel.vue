@@ -106,6 +106,7 @@ function transferLabel(item: UploadQueueItem): string {
         <div class="flex items-center gap-2 text-xs">
           <span class="min-w-0 flex-1 truncate font-mono" :title="`${item.bucket}/${item.key}`">{{ item.name }}</span>
           <Badge
+            state
             v-if="item.state !== 'uploading' && item.state !== 'queued'"
             :variant="transferVariant(item)"
             size="sm"

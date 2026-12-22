@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
+import { CircleAlert, CircleCheck, CircleX, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
@@ -40,17 +41,32 @@ const badgeVariants = cva(
 type Variant = VariantProps<typeof badgeVariants>['variant']
 type Size = VariantProps<typeof badgeVariants>['size']
 
-const props = defineProps<{ variant?: Variant; size?: Size; class?: string }>()
+const props = defineProps<{
+  variant?: Variant
+  size?: Size
+  class?: string
+  /** The badge names a state: it gets the icon and the colors of a StatusPill. */
+  state?: boolean
+}>()
+const STATE_LOOKS: Partial<Record<NonNullable<Variant>, { icon: Component; color: string }>> = {
+  success: { icon: CircleCheck, color: 'border-transparent bg-status-ok/10 text-status-ok dark:bg-status-ok/10 dark:text-status-ok' },
+  warn: { icon: TriangleAlert, color: 'border-status-warn/25 bg-status-warn/10 text-status-warn dark:bg-status-warn/10 dark:text-status-warn' },
+  destructive: { icon: CircleX, color: 'border-status-failed/25 bg-status-failed/10 text-status-failed' },
+  sky: { icon: LoaderCircle, color: 'border-status-running/25 bg-status-running/10 text-status-running dark:bg-status-running/10 dark:text-status-running' },
+}
+const NEUTRAL = { icon: CircleAlert, color: 'border-border-subtle bg-muted text-muted-foreground' }
+const look = computed(() => (props.state ? STATE_LOOKS[props.variant ?? 'default'] ?? NEUTRAL : null))
 // Badges read in sentence case: an uppercase or letter spacing a caller still passes is dropped.
 const SHOUTING = /^(uppercase|tracking-\S+)$/
 const classes = computed(() =>
   cn(
     badgeVariants({ variant: props.variant, size: props.size }),
+    look.value && ['h-[22px] gap-1 whitespace-nowrap px-2 py-0 ring-0', look.value.color],
     props.class?.split(/\s+/).filter((name) => !SHOUTING.test(name)).join(' '),
   ),
 )
 </script>
 
 <template>
-  <span :class="classes"><slot /></span>
+  <span :class="classes"><component :is="look.icon" v-if="look" class="size-3 shrink-0" :class="look.icon === LoaderCircle ? 'motion-safe:animate-spin' : ''" aria-hidden="true" /><slot /></span>
 </template>

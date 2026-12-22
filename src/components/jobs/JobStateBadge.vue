@@ -9,5 +9,5 @@ const meta = computed(() => JOB_STATE_META[props.state] ?? { label: props.state,
 </script>
 
 <template>
-  <Badge :variant="meta.variant">{{ meta.label }}</Badge>
+  <Badge state :variant="meta.variant">{{ meta.label }}</Badge>
 </template>

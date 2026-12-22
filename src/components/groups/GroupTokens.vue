@@ -100,7 +100,7 @@ function statusLabel(token: GroupToken): string {
           <td data-label="Created" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.created_at) }}</td>
           <td data-label="Last used" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.last_used_at) }}</td>
           <td data-label="Expires" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.expires_at) }}</td>
-          <td data-label="Status" class="px-5 py-2.5"><Badge :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></td>
+          <td data-label="Status" class="px-5 py-2.5"><Badge state :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></td>
           <td class="px-5 py-2.5 text-right">
             <Button v-if="token.status === 'active'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">
               <KeyRound class="h-3.5 w-3.5" /> Revoke

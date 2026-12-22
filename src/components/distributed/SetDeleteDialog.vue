@@ -75,7 +75,7 @@ async function remove() {
       <div v-if="bucket.live" class="space-y-2">
         <div class="flex items-center gap-2">
           <h3 class="text-sm font-medium text-foreground">Datasets that link this bucket</h3>
-          <Badge v-if="!lookup.loading.value" :variant="complete ? 'success' : 'warn'" size="sm">{{ complete ? 'Complete' : 'Incomplete' }}</Badge>
+          <Badge state v-if="!lookup.loading.value" :variant="complete ? 'success' : 'warn'" size="sm">{{ complete ? 'Complete' : 'Incomplete' }}</Badge>
         </div>
         <Spinner v-if="lookup.loading.value" label="Looking for datasets" />
         <template v-else>

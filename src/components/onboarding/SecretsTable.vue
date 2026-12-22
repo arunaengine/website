@@ -144,7 +144,7 @@ onUnmounted(() => window.clearTimeout(confirmTimer))
           </td>
           <td class="px-3 py-2.5">
             <div class="flex flex-col items-start gap-0.5">
-              <Badge size="sm" :variant="row.statusVariant ?? STATUS_VARIANT[row.status]">{{ row.statusLabel ?? row.status }}</Badge>
+              <Badge state size="sm" :variant="row.statusVariant ?? STATUS_VARIANT[row.status]">{{ row.statusLabel ?? row.status }}</Badge>
               <RouterLink
                 v-if="row.status === 'claimed' && row.claimedBy && row.claimedLink"
                 :to="row.claimedLink"

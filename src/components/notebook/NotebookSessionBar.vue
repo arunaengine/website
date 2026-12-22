@@ -386,7 +386,7 @@ defineExpose({ runNotebook, startKernel })
         <Notice v-if="session.notice.value" :tone="session.ended.value ? 'info' : 'warning'">{{ session.notice.value }}</Notice>
 
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <Badge :variant="stateVariant">{{ stateLabel }}</Badge>
+          <Badge state :variant="stateVariant">{{ stateLabel }}</Badge>
           <Badge v-if="session.live.value" variant="outline" size="sm">Kernel {{ session.kernel.value }}</Badge>
           <span v-if="idleLeft" class="text-xs text-muted-foreground">Idle timeout: {{ idleLeft }}</span>
           <span v-if="session.nodeId.value" class="text-xs text-muted-foreground">

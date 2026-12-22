@@ -134,7 +134,7 @@ async function confirmReset() {
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <span class="text-sm font-medium text-foreground">Vault on this node</span>
-            <Badge size="sm" variant="success">Unlocked</Badge>
+            <Badge state size="sm" variant="success">Unlocked</Badge>
           </div>
           <p class="mt-0.5 text-xs text-muted-foreground">
             It stays unlocked in this browser until you lock it or sign out.

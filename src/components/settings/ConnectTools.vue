@@ -236,10 +236,10 @@ function made(iso: string): string {
             <span class="truncate">{{ address }}</span>
             <CopyButton :value="address" label="Copy address" />
           </code>
-          <Badge v-if="node" :variant="node.reachable ? 'success' : 'secondary'" size="sm">
+          <Badge state v-if="node" :variant="node.reachable ? 'success' : 'secondary'" size="sm">
             {{ node.reachable ? 'Reachable' : 'Not reachable' }}
           </Badge>
-          <Badge v-else :variant="running ? 'success' : 'secondary'" size="sm">{{ running ? 'Running' : 'Not running' }}</Badge>
+          <Badge state v-else :variant="running ? 'success' : 'secondary'" size="sm">{{ running ? 'Running' : 'Not running' }}</Badge>
         </div>
         <p v-if="node" class="text-xs text-muted-foreground">Programs on any computer can use this address.</p>
         <template v-else>

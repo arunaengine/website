@@ -110,8 +110,8 @@ async function createOtherRelationships() {
             />
             <span v-else class="text-xs font-normal text-muted-foreground">{{ row.mode === 'once' ? 'Copy (once)' : 'Reference' }}</span>
             <Spinner v-if="row.state === 'creating'" label="Creating the import" class="text-primary" />
-            <Badge v-else-if="row.state === 'done'" :variant="stateVariant('done')" size="sm">created</Badge>
-            <Badge v-else-if="row.state === 'error'" :variant="stateVariant('failed')" size="sm">failed</Badge>
+            <Badge state v-else-if="row.state === 'done'" :variant="stateVariant('done')" size="sm">Created</Badge>
+            <Badge state v-else-if="row.state === 'error'" :variant="stateVariant('failed')" size="sm">Failed</Badge>
             <Button
               v-if="row.state !== 'creating'"
               variant="ghost"

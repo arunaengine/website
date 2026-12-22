@@ -114,7 +114,7 @@ async function confirm() {
     <div class="flex flex-wrap items-center gap-2 p-5">
       <span class="text-xs text-muted-foreground">Persistent identifier</span>
       <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ view?.value }}</code>
-      <Badge :variant="meta.variant">{{ meta.label }}</Badge>
+      <Badge state :variant="meta.variant">{{ meta.label }}</Badge>
       <Button
         size="sm"
         variant="outline"

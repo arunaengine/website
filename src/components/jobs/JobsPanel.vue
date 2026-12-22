@@ -221,7 +221,7 @@ onMounted(() => void list.load())
             <td class="px-5 py-2.5">
               <div class="flex items-center gap-1.5">
                 <JobStateBadge :state="job.state" />
-                <Badge v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">canceling</Badge>
+                <Badge state v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">Canceling</Badge>
               </div>
             </td>
             <td class="hidden px-5 py-2.5 sm:table-cell">

@@ -143,7 +143,7 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
         <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ pid }}</code>
         <CopyButton :value="pid" label="Copy PID" />
         <Skeleton v-if="!shown" class="h-5 w-24" />
-        <Badge v-else :variant="meta.variant">{{ meta.label }}</Badge>
+        <Badge state v-else :variant="meta.variant">{{ meta.label }}</Badge>
       </div>
 
       <template v-if="shown">

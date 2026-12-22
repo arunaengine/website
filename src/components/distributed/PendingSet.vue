@@ -62,7 +62,7 @@ async function remove() {
 
 <template>
   <template v-if="pending">
-    <Badge variant="warn" size="sm">Pending</Badge>
+    <Badge state variant="warn" size="sm">Pending</Badge>
     <IconButton v-if="admin" label="Delete pending bucket" class="text-muted-foreground hover:text-destructive" @click="ask">
       <Trash2 class="h-3.5 w-3.5" />
     </IconButton>

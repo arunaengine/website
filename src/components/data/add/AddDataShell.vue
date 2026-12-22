@@ -205,8 +205,7 @@ function rowEditable(row: BuilderRow): boolean {
               </td>
               <td class="px-3 py-2">
                 <div class="flex items-center gap-2">
-                  <Spinner v-if="row.state === 'submitting'" label="Adding" class="text-primary" />
-                  <Badge :variant="rowVariant(row.state)" size="sm">{{ row.state === 'submitting' ? 'adding' : row.state }}</Badge>
+                  <Badge state :variant="rowVariant(row.state)" size="sm">{{ row.state === 'submitting' ? 'Adding' : row.state.charAt(0).toUpperCase() + row.state.slice(1) }}</Badge>
                   <Progress
                     v-if="row.state === 'submitting'"
                     :value="row.progress"

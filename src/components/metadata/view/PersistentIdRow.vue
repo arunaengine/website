@@ -37,6 +37,6 @@ const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
   <dd class="flex min-w-0 flex-wrap items-center gap-2">
     <code class="min-w-0 truncate font-mono text-xs" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
     <CopyButton :value="pid" label="Copy persistent ID" />
-    <Badge v-if="read" :variant="meta.variant">{{ meta.label }}</Badge>
+    <Badge state v-if="read" :variant="meta.variant">{{ meta.label }}</Badge>
   </dd>
 </template>

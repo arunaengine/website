@@ -86,7 +86,7 @@ function moved(transfer: DeviceTransfer): string {
             class="min-w-0 truncate font-display text-sm font-semibold text-foreground hover:text-primary hover:underline"
             >{{ title }}</RouterLink
           >
-          <Badge :variant="chip.variant" size="sm">{{ chip.label }}</Badge>
+          <Badge state :variant="chip.variant" size="sm">{{ chip.label }}</Badge>
           <span v-if="fileCount" class="text-xs text-muted-foreground">{{ fileCount }}</span>
         </div>
 
@@ -122,7 +122,7 @@ function moved(transfer: DeviceTransfer): string {
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <span class="hash min-w-0 flex-1 truncate text-foreground">{{ transfer.path }}</span>
-            <Badge :variant="stateVariant(transfer.state)" size="sm">{{ transferLabel(transfer) }}</Badge>
+            <Badge state :variant="stateVariant(transfer.state)" size="sm">{{ transferLabel(transfer) }}</Badge>
             <span class="text-muted-foreground">{{ moved(transfer) }}</span>
           </div>
           <p v-if="transfer.message" class="truncate text-destructive">{{ transfer.message }}</p>

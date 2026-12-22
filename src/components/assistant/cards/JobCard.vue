@@ -88,7 +88,7 @@ watch(() => props.view.jobId, readJob)
         class="min-w-0 flex-1 truncate font-medium text-foreground hover:text-primary hover:underline"
         :title="`Open ${view.jobId}`"
       >{{ view.title }}</RouterLink>
-      <Badge size="sm" :variant="stateVariant(state)">{{ stateLabel }}</Badge>
+      <Badge state size="sm" :variant="stateVariant(state)">{{ stateLabel }}</Badge>
       <CopyButton :value="view.jobId" label="Copy the job id" />
     </div>
     <div class="space-y-2 px-3 py-2.5">

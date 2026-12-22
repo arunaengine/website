@@ -121,8 +121,8 @@ const chosenMissing = computed(() => {
         <Cpu class="h-4 w-4 text-primary" />
         <h2 class="font-display text-sm font-semibold text-aruna-navy">Local runs</h2>
       </div>
-      <Badge v-if="compute?.enabled" variant="success">On</Badge>
-      <Badge v-else-if="compute" variant="secondary">Off</Badge>
+      <Badge state v-if="compute?.enabled" variant="success">On</Badge>
+      <Badge state v-else-if="compute" variant="secondary">Off</Badge>
     </header>
 
     <div class="space-y-5 px-5 py-4">

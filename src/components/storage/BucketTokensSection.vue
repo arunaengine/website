@@ -65,7 +65,7 @@ watch(props.source.revision, () => void load())
   <section class="surface" data-tokens>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Session tokens</h2>
-      <Badge v-if="staleCount" :variant="toneVariant('attention')">{{ staleCount }} stale</Badge>
+      <Badge state v-if="staleCount" :variant="toneVariant('attention')">{{ staleCount }} stale</Badge>
     </header>
     <div class="space-y-3 px-5 py-4">
       <p class="text-xs text-muted-foreground">
@@ -91,7 +91,7 @@ watch(props.source.revision, () => void load())
             <span class="font-mono text-xs" :title="entry.scope.kind">{{ scopeText(entry.scope) }}</span>
             <span class="text-xs text-muted-foreground">Key generation {{ entry.generation }}</span>
             <span class="text-xs text-muted-foreground">Epochs {{ entry.epochs.join(', ') }}</span>
-            <Badge v-if="entry.stale" :variant="toneVariant('attention')">Stale</Badge>
+            <Badge state v-if="entry.stale" :variant="toneVariant('attention')">Stale</Badge>
           </li>
         </ul>
         <p v-else class="text-xs text-muted-foreground">No S3 key has a session token for this bucket.</p>

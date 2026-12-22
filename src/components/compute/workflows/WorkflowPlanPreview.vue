@@ -88,9 +88,9 @@ const pageSteps = computed(() => steps.value.length > 10 ? steps.value.slice((pa
 
     <template v-if="summary && plan && (state === 'ready' || state === 'waiting' || state === 'loading')">
       <div class="flex flex-wrap items-center gap-2" data-plan-banner>
-        <template v-if="ready"><Badge v-if="startable" variant="success">Ready to start</Badge></template>
-        <Badge v-else variant="warn">Check the values</Badge>
-        <Badge v-if="summary.partial" variant="warn" data-partial>Partial plan</Badge>
+        <template v-if="ready"><Badge state v-if="startable" variant="success">Ready to start</Badge></template>
+        <Badge state v-else variant="warn">Check the values</Badge>
+        <Badge state v-if="summary.partial" variant="warn" data-partial>Partial plan</Badge>
       </div>
       <p class="text-sm text-foreground" data-plan-sentence>
         <template v-if="summary.verdict === 'cached'">Every step comes from the cache, so nothing runs again.</template>

@@ -18,8 +18,8 @@ const marked = computed(() => isDeleting(props.bucket) || Boolean(props.bucket.l
 <template>
   <div v-if="marked || bucket.live?.deletion || degraded.length" class="space-y-3">
     <div v-if="marked" class="flex flex-wrap items-center gap-2">
-      <Badge v-if="isDeleting(bucket)" variant="destructive" size="sm">Deleting</Badge>
-      <Badge v-if="bucket.live?.pending" variant="warn" size="sm">Pending</Badge>
+      <Badge state v-if="isDeleting(bucket)" variant="destructive" size="sm">Deleting</Badge>
+      <Badge state v-if="bucket.live?.pending" variant="warn" size="sm">Pending</Badge>
       <Badge v-if="moving" variant="outline" size="sm">{{ moving }} {{ moving === 1 ? 'range moves' : 'ranges move' }}</Badge>
       <Badge v-if="left" variant="outline" size="sm" title="This node applies no more changes of the bucket">Left</Badge>
     </div>

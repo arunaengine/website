@@ -20,8 +20,8 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'):
   <section class="space-y-4">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="font-display text-base font-semibold text-aruna-navy">Created on the nodes: <span class="font-mono">{{ name }}</span></h2>
-      <Badge v-if="!outcome.active" variant="warn" size="sm">Pending</Badge>
-      <Badge v-else variant="success" size="sm">Active</Badge>
+      <Badge state v-if="!outcome.active" variant="warn" size="sm">Pending</Badge>
+      <Badge state v-else variant="success" size="sm">Active</Badge>
     </div>
 
     <Notice v-if="!outcome.active" tone="warning" title="The bucket is pending">
@@ -48,7 +48,7 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'):
           <tr v-for="member in outcome.members" :key="member.member_id">
             <td class="px-3 py-2 font-medium"><NodeLabel :node-id="member.node_id" /></td>
             <td data-label="Result" class="px-3 py-2">
-              <Badge :variant="member.admitted ? 'success' : 'destructive'" size="sm">{{ member.admitted ? 'Admitted' : 'Failed' }}</Badge>
+              <Badge state :variant="member.admitted ? 'success' : 'destructive'" size="sm">{{ member.admitted ? 'Admitted' : 'Failed' }}</Badge>
             </td>
             <td data-label="Detail" class="px-3 py-2 text-muted-foreground">
               <template v-if="member.admitted">Bucket created and admitted.</template>

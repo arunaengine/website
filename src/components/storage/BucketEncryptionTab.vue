@@ -119,7 +119,7 @@ const WARNINGS = [
           <KeyRound class="size-4 text-primary" />
           <h2 class="font-display text-sm font-semibold text-aruna-navy">Encryption</h2>
           <DocsLink icon topic="encrypted-buckets" />
-          <Badge v-if="lock" :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
+          <Badge state v-if="lock" :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
           <span class="ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground">
             <template v-if="encryption.nodeId.value">
               Reported by <NodeLabel :node-id="encryption.nodeId.value" size="sm" />
@@ -132,7 +132,7 @@ const WARNINGS = [
           <DetailList :items="details" />
           <div v-if="encrypted" class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-muted-foreground">Recovery</span>
-            <Badge :variant="stateVariant(recovery.label)" data-recovery>{{ recovery.label }}</Badge>
+            <Badge state :variant="stateVariant(recovery.label)" data-recovery>{{ recovery.label }}</Badge>
             <span class="text-muted-foreground">{{ recovery.detail }}</span>
           </div>
           <Notice tone="info" :lines="permitted" />
@@ -143,7 +143,7 @@ const WARNINGS = [
       <section v-if="transition" class="surface" data-transition>
         <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
           <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ transition.title }}</h2>
-          <Badge :variant="stateVariant(transition.state)">{{ transition.state }}</Badge>
+          <Badge state :variant="stateVariant(transition.state)">{{ transition.state }}</Badge>
         </header>
         <div class="space-y-2 px-5 py-4 text-xs text-muted-foreground">
           <p>{{ transition.detail }}</p>

@@ -226,7 +226,7 @@ async function confirmRemove() {
               </p>
             </div>
             <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" />
-            <Badge v-else size="sm" :variant="toneVariant(status(provider).tone)">
+            <Badge state v-else size="sm" :variant="toneVariant(status(provider).tone)">
               {{ status(provider).label }}
             </Badge>
             <DropdownMenu>

@@ -81,7 +81,7 @@ function extendKey(key: BucketKeyGeneration) {
           <div class="flex flex-wrap items-center gap-2 text-sm">
             <span class="font-medium text-foreground">{{ ROLE_LABEL[key.role] ?? 'Key' }}</span>
             <span class="text-xs text-muted-foreground">generation {{ key.generation }}</span>
-            <Badge :variant="stateVariant(unlockView(key.unlock, nodeManaged).label)">
+            <Badge state :variant="stateVariant(unlockView(key.unlock, nodeManaged).label)">
               {{ unlockView(key.unlock, nodeManaged).label }}
             </Badge>
           </div>

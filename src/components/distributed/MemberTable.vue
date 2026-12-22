@@ -42,9 +42,9 @@ function roles(member: DistributedMember) {
           <td data-label="Location" class="px-3 py-2">{{ locationOf(member.nodeId) }}</td>
           <td data-label="State" class="px-3 py-2">
             <div class="flex flex-wrap items-center gap-1.5">
-              <Badge :variant="toneVariant(MEMBER_TONE[member.state])" size="sm">{{ member.state }}</Badge>
-              <Badge v-if="member.admitted === false" variant="warn" size="sm">not admitted</Badge>
-              <Badge v-if="member.unreachable || member.unreachableSince" variant="warn" size="sm" :title="member.unreachableSince ? `Since ${stamp(member.unreachableSince)}` : undefined">unreachable</Badge>
+              <Badge state :variant="toneVariant(MEMBER_TONE[member.state])" size="sm">{{ member.state }}</Badge>
+              <Badge state v-if="member.admitted === false" variant="warn" size="sm">Not admitted</Badge>
+              <Badge state v-if="member.unreachable || member.unreachableSince" variant="warn" size="sm" :title="member.unreachableSince ? `Since ${stamp(member.unreachableSince)}` : undefined">unreachable</Badge>
             </div>
           </td>
           <td data-label="Data strategy" class="px-3 py-2">{{ member.strategy }}</td>
