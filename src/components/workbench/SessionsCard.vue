@@ -147,6 +147,7 @@ onUnmounted(() => {
       v-if="!(tasks.loaded.value && tasks.failed.value.length && !rows.length)"
       :state="shellState"
       :error="`Notebook sessions on ${tasks.failed.value.map((node) => node.name).join(', ')} could not be read. They are not known right now.`"
+      compact
       empty-title="No notebook sessions"
       empty-description="A session starts when you start a notebook's kernel. Stopped ones stay listed for 48 hours."
       @retry="tasks.reload"

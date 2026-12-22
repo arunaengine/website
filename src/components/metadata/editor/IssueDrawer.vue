@@ -124,9 +124,6 @@ function jump(entityId: string) {
           {{ summary }}
         </button>
         <Badge v-if="counts.rejected" variant="destructive" size="sm">{{ counts.rejected }} rejected by the node</Badge>
-        <Badge v-if="counts.error" variant="destructive" size="sm">{{ counts.error }} to fix</Badge>
-        <Badge v-if="counts.warning" variant="warn" size="sm">{{ counts.warning }} to consider</Badge>
-        <Badge v-if="counts.advisory" variant="secondary" size="sm">{{ counts.advisory }} advisory</Badge>
       </template>
       <span v-else class="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
         <CircleCheck class="h-3.5 w-3.5 text-status-ok" /> {{ summary }}

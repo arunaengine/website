@@ -181,11 +181,11 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
           <span class="font-display text-lg font-semibold text-foreground">{{ moving }}</span>
           <span class="ml-1 text-xs text-muted-foreground">moving now</span>
         </p>
-        <p>
-          <span class="font-display text-lg font-semibold" :class="counts.failed ? 'text-destructive' : 'text-foreground'">{{ counts.failed }}</span>
+        <p v-if="counts.failed">
+          <span class="font-display text-lg font-semibold text-destructive">{{ counts.failed }}</span>
           <span class="ml-1 text-xs text-muted-foreground">failed</span>
         </p>
-        <p>
+        <p v-if="counts.done">
           <span class="font-display text-lg font-semibold text-foreground">{{ counts.done }}</span>
           <span class="ml-1 text-xs text-muted-foreground">done</span>
         </p>

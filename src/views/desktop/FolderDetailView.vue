@@ -313,7 +313,7 @@ const filesText = computed(() => {
   <div>
     <PageHeader
       :title="folder ? folderName(folder.root) : 'Folder'"
-      :crumbs="[{ label: 'This computer', to: { name: 'device' } }, { label: folder ? folderName(folder.root) : 'Folder' }]"
+      :crumbs="[{ label: folder ? folderName(folder.root) : 'Folder' }]"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #breadcrumbs>
