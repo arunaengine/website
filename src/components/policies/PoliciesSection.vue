@@ -197,7 +197,7 @@ const lists = computed(() => {
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
     <template v-else>
-    <SectionHeading :title="scope === 'realm' ? 'Realm policies' : 'Group policies'" :icon="Gavel" :level="3" :count="draft.length ? `${lists.on.length} active` : undefined">
+    <SectionHeading :title="scope === 'realm' ? 'Realm policies' : 'Group policies'" :icon="Gavel" :level="3" :count="draft.length ? `${lists.on.length} active` : 'None'">
       <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button></template>
     </SectionHeading>
     <!-- The group page has its actions in the row of tabs. -->
@@ -208,8 +208,7 @@ const lists = computed(() => {
       </template>
     </SectionBar>
     <div class="surface overflow-hidden">
-      <EmptyState v-if="!draft.length" compact bare :icon="Gavel" title="No policies" />
-      <template v-for="group in (['on', 'off'] as const)" v-else :key="group">
+      <template v-for="group in (['on', 'off'] as const)" :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
             <IconTile :icon="Gavel" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
@@ -243,7 +242,7 @@ const lists = computed(() => {
         </div>
       </div>
 
-      <SettingsFold v-if="canAdmin" title="Variables" :icon="Braces" class="border-t border-border-subtle">
+      <SettingsFold v-if="canAdmin" title="Variables" :icon="Braces" class="border-border-subtle [*+&]:border-t">
         <dl class="grid gap-x-4 gap-y-1.5 px-5 py-4 text-xs sm:grid-cols-2">
           <div v-for="variable in POLICY_VARIABLES" :key="variable.name" class="flex gap-2">
             <dt class="font-mono font-medium text-foreground">{{ variable.name }}</dt>
@@ -252,7 +251,7 @@ const lists = computed(() => {
         </dl>
       </SettingsFold>
       <!-- A tool for admins who write rules, folded until it is wanted. -->
-      <SettingsFold title="Test a request" :icon="FlaskConical" class="border-t border-border-subtle">
+      <SettingsFold title="Test a request" :icon="FlaskConical" class="border-border-subtle [*+&]:border-t">
         <PolicyDryRun class="px-5 py-4" :scope="scope" :group-id="groupId" :draft="draft" :dirty="dirty" />
       </SettingsFold>
     </div>

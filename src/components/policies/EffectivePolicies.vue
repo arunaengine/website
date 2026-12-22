@@ -3,7 +3,6 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, Gavel } from '@lucide/vue'
 import { ApiError } from '@/lib/api'
@@ -51,15 +50,13 @@ watch([() => props.groupId, () => props.revision], () => void load(), { immediat
 
 <template>
   <section v-if="!hidden && !unsupported">
-    <SectionHeading title="Realm policies" :icon="Gavel" :level="3" :count="policies.length ? `${lists.on.length} active` : undefined" info="Realm rules run first. The first denial stops the request." />
+    <SectionHeading title="Realm policies" :icon="Gavel" :level="3" :count="lists.on.length ? `${lists.on.length} active` : loading || error ? undefined : policies.length ? 'None active' : 'None'" info="Realm rules run first. The first denial stops the request." />
 
     <div v-if="loading && !policies.length" class="space-y-2">
       <Skeleton v-for="n in 2" :key="n" class="h-12 w-full" />
     </div>
     <ErrorPanel v-else-if="error" :message="error" @retry="load" />
-    <EmptyState v-else-if="!policies.length" compact :icon="Gavel" title="No policies" />
-    <div v-else class="surface overflow-hidden">
-      <EmptyState v-if="!lists.on.length" compact bare :icon="Gavel" title="None active" />
+    <div v-else-if="policies.length" class="surface overflow-hidden">
       <template v-for="group in (['on', 'off'] as const)" :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">

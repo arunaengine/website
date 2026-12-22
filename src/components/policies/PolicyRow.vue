@@ -94,7 +94,7 @@ async function check() {
         :aria-label="`Enable ${policy.name || 'policy'}`"
         @update:checked="patch({ enabled: $event })"
       />
-      <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-expanded="open" :aria-label="open ? 'Collapse policy' : 'Expand policy'" @click="open = !open">
+      <Button variant="ghost" size="icon-sm" class="-mr-2 text-muted-foreground" :aria-expanded="open" :aria-label="open ? 'Collapse policy' : 'Expand policy'" @click="open = !open">
         <ChevronDown class="h-4 w-4 transition-transform" :class="open ? 'rotate-180' : ''" />
       </Button>
     </div>
