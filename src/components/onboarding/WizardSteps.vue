@@ -53,7 +53,7 @@ const emit = defineEmits<{ (e: 'pick', index: number): void }>()
           {{ label }}
         </span>
       </component>
-      <PathSign v-if="index < steps.length - 1" class="text-muted-foreground max-sm:hidden" />
+      <PathSign v-if="index < steps.length - 1" class="text-muted-foreground" />
     </li>
   </ol>
 </template>
