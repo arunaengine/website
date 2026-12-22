@@ -4,8 +4,8 @@
 import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import Badge from '@/components/ui/Badge.vue'
-import Button from '@/components/ui/Button.vue'
 import { languageLabel } from '@/lib/api/workflows'
+import CardConfigure from './CardConfigure.vue'
 import PortPills from './PortPills.vue'
 import { FLOW_IN, FLOW_OUT, handleIn, handleOut, type StepNodeData } from './nodeData'
 
@@ -27,12 +27,12 @@ const frame = computed(() => [
       </template>
       <div class="flex items-start gap-2">
         <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.title">{{ data.title }}</p>
-        <Badge v-if="subworkflow" variant="royal" size="sm">Subworkflow</Badge>
-        <Badge v-if="data.language" variant="secondary" size="sm">{{ languageLabel(data.language) }}</Badge>
+        <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />
       </div>
       <p class="mt-0.5 truncate font-mono text-[11px] text-muted-foreground" :title="`${data.tool}${data.version ? `@${data.version}` : ''}`">
-        {{ data.id }} · {{ data.tool }}<template v-if="data.version">@{{ data.version }}</template>
+        {{ data.tool }}<template v-if="data.version">@{{ data.version }}</template>
       </p>
+      <p v-if="subworkflow || data.language" class="truncate text-[11px] text-muted-foreground">{{ [subworkflow ? 'Subworkflow' : '', data.language ? languageLabel(data.language) : ''].filter(Boolean).join(', ') }}</p>
       <div v-if="data.scatter || data.cached || data.unknownTool" class="mt-1.5 flex flex-wrap gap-1">
         <Badge v-if="data.scatter" variant="accent" size="sm" title="Runs once per item of a list">Scatter</Badge>
         <Badge v-if="data.cached" variant="success" size="sm" title="Runs without network; its results are reused when the inputs repeat">Deterministic</Badge>
@@ -53,8 +53,5 @@ const frame = computed(() => [
         <Handle :id="handleOut(port.name)" type="source" :position="Position.Right" :connectable="data.editable" />
       </li>
     </ul>
-    <div v-if="data.editable" class="border-t border-border px-3 py-1.5">
-      <Button variant="outline" size="sm" class="nodrag h-7 w-full text-xs" @click.stop="emit('configure', data.id)">Configure</Button>
-    </div>
   </div>
 </template>

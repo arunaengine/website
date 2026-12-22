@@ -126,6 +126,9 @@ const Form = (name: string, emits: string[]) => defineComponent({
 const automation = (name: string, emits: string[]) => [`@/components/compute/automations/${name}.vue`, moduleDefault(Form(name, emits))] as const
 const featureState = reactive<Record<string, 'on' | 'off' | 'unknown'>>({})
 
+// The group the top bar names.
+const activeGroup = ref('g1')
+beforeEach(() => (activeGroup.value = 'g1'))
 const stepConfig = compileClientComponent(new URL('./StepConfigDialog.vue', import.meta.url), {
   vue: VueRuntime,
   ...Object.fromEntries([
@@ -214,7 +217,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/compute/workflows/ToolPaletteDialog.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/compute/workflows/nodeData': NodeData,
-  '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/useGroupSelection': { activeGroupId: activeGroup },
   '@/composables/aruna/effectiveFeatures': { loadFeatures: async () => {}, featureAnswer: () => null, featureInEffect: (key: string) => featureState[key] ?? 'unknown' },
   '@/composables/aruna/state': { nodeClientReady: async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' }) },
   '@/composables/useAruna': { useAruna: () => aruna },
@@ -398,7 +401,13 @@ describe('workflow studio', () => {
     expect(edges).toContainEqual(expect.objectContaining({ source: 'align', target: 'output:output' }))
   })
 
+  it('offers a choice of group only while the top bar names one the person cannot write', async () => {
+    const { root } = await mountStudio()
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Group')).toBe(false)
+  })
+
   it('says why Save version is off while there are changes to save', async () => {
+    activeGroup.value = 'readers'
     const { root } = await mountStudio()
     palette.emit?.('add', tool('align', 'cwl'))
     await flush()

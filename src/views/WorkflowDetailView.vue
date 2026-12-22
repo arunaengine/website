@@ -245,55 +245,57 @@ async function confirmDelete() {
       </EmptyState>
       <ErrorPanel v-else-if="state === 'error'" :message="error || 'The workflow could not be read.'" @retry="load" />
       <template v-else-if="workflow">
-        <section class="surface p-5">
-          <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
-            <dt class="text-muted-foreground">Language</dt>
-            <dd><Badge variant="outline" size="sm">{{ languageLabel(workflow.language) }}</Badge></dd>
-            <dt class="text-muted-foreground">Group</dt>
-            <dd>{{ groupName(workflow.group_id) }} <Badge v-if="workflow.visibility === 'public'" variant="sky" size="sm" class="ml-1">Public</Badge></dd>
-            <dt class="text-muted-foreground">Version</dt>
-            <dd>
-              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-full max-w-sm font-mono text-xs" @update:model-value="chooseVersion" />
-              <span v-else class="font-mono text-xs">{{ version || '-' }}</span>
-            </dd>
-            <dt class="text-muted-foreground">Check</dt>
-            <dd>
-              <template v-if="!check && checkError">
-                <span class="text-xs text-destructive" data-check-error>The check could not run: {{ checkError }}</span>
-                <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
-              </template>
-              <span v-else-if="!check" class="text-xs text-muted-foreground">Not checked</span>
-              <Badge v-else-if="check.ok" variant="success" size="sm">No problems</Badge>
-              <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
-            </dd>
-            <dt class="text-muted-foreground">Updated</dt>
-            <dd class="text-xs tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</dd>
-            <template v-if="workflow.description">
-              <dt class="self-start text-muted-foreground">Description</dt>
-              <dd class="whitespace-pre-line">{{ workflow.description }}</dd>
-            </template>
+        <section class="surface space-y-4 p-5">
+          <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-sm">{{ workflow.description }}</p>
+          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5">
+            <div>
+              <dt>Version</dt>
+              <dd>
+                <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-72 max-w-full text-xs" @update:model-value="chooseVersion" />
+                <span v-else>{{ version || '-' }}</span>
+              </dd>
+            </div>
+            <div><dt>Language</dt><dd>{{ languageLabel(workflow.language) }}</dd></div>
+            <!-- The top bar names the active group, so only another group or a public workflow says whose it is. -->
+            <div v-if="workflow.group_id !== activeGroupId || workflow.visibility === 'public'">
+              <dt>Group</dt>
+              <dd>{{ groupName(workflow.group_id) }}<template v-if="workflow.visibility === 'public'">, public</template></dd>
+            </div>
+            <div>
+              <dt>Check</dt>
+              <dd>
+                <template v-if="!check && checkError">
+                  <span class="text-xs text-destructive" data-check-error>The check could not run: {{ checkError }}</span>
+                  <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
+                </template>
+                <span v-else-if="!check" class="text-muted-foreground">Not checked</span>
+                <span v-else-if="check.ok" class="text-status-ok">No problems</span>
+                <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
+              </dd>
+            </div>
+            <div><dt>Updated</dt><dd class="tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</dd></div>
           </dl>
-          <details v-if="check?.ok && (errors.length || warnings.length)" class="mt-4 text-xs text-muted-foreground" data-check-notes>
+          <details v-if="check?.ok && (errors.length || warnings.length)" class="text-xs text-muted-foreground" data-check-notes>
             <summary class="cursor-pointer font-medium">Notes from the check ({{ errors.length + warnings.length }})</summary>
             <ul class="mt-2 space-y-1">
               <li v-for="(entry, index) in [...errors, ...warnings]" :key="index">{{ entry.node ? `${entry.node}: ${entry.message}` : entry.message }}</li>
             </ul>
           </details>
-          <Notice v-else-if="errors.length || warnings.length" :tone="errors.length ? 'error' : 'warning'" class="mt-4" :lines="[...errors, ...warnings].map((entry) => (entry.node ? `${entry.node}: ${entry.message}` : entry.message))" />
+          <Notice v-else-if="errors.length || warnings.length" :tone="errors.length ? 'error' : 'warning'" :lines="[...errors, ...warnings].map((entry) => (entry.node ? `${entry.node}: ${entry.message}` : entry.message))" />
         </section>
 
         <section v-if="version" class="space-y-3" data-inputs>
           <SectionHeading title="Inputs &amp; parameters" :icon="FileInput" />
           <Notice v-if="schemaError" tone="warning">The inputs could not be read: {{ schemaError }}</Notice>
           <SectionSkeleton v-else-if="!schema" />
-          <div v-else class="surface p-5"><InputSummary :schema="schema" /></div>
+          <div v-else class="surface px-5 py-3"><InputSummary :schema="schema" /></div>
         </section>
 
         <section>
           <SectionHeading title="Graph" :icon="GitBranch" />
           <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
           <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
-          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="480px" />
+          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="400px" />
         </section>
 
         <section v-if="version" class="space-y-3" data-version-files>
@@ -305,7 +307,7 @@ async function confirmDelete() {
               <li v-for="file in filePager.shown.value" :key="file.path">
                 <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/40" :class="file.path === shownPath ? 'bg-muted/40' : ''" :aria-pressed="file.path === shownPath" @click="shownPath = file.path">
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
-                  <Badge v-if="file.path === files.entrypoint" variant="outline" size="sm">Entry file</Badge>
+                  <span v-if="file.path === files.entrypoint" class="shrink-0 text-muted-foreground">Entry file</span>
                   <span class="shrink-0 tabular-nums text-muted-foreground">{{ formatBytes(file.size_bytes) }}</span>
                 </button>
                 <div v-else class="flex items-center gap-3 px-4 py-2">

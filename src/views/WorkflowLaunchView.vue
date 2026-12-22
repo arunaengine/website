@@ -245,7 +245,8 @@ async function run() {
           </section>
           <section class="surface p-5">
             <SectionHeading title="Inputs" :icon="FileInput" />
-            <div v-if="needed.length" class="mb-4 flex flex-wrap items-center gap-2" data-needed>
+            <!-- A single required input says so itself; several get a way to each field. -->
+            <div v-if="needed.length > 1" class="mb-4 flex flex-wrap items-center gap-2" data-needed>
               <span class="text-xs text-muted-foreground">Required inputs</span>
               <button
                 v-for="entry in needed"

@@ -1061,17 +1061,18 @@ describe('the launch page with the assistant', () => {
 
 describe('the launch page in the desktop', () => {
   it('opens the enclosing section before scrolling to and focusing a required input', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue(NF_DEMO)
     const mounted = await mountApp(view)
     await settle()
     await flush()
     const section = { open: false }
     const visited: string[] = []
-    const row = { dataset: { pointer: '/reads' }, closest: () => section, scrollIntoView: () => visited.push(section.open ? 'open' : 'closed') }
+    const row = { dataset: { pointer: '/input' }, closest: () => section, scrollIntoView: () => visited.push(section.open ? 'open' : 'closed') }
     vi.stubGlobal('document', { querySelectorAll: () => [row], getElementById: (id: string) => ({ focus: () => visited.push(id) }) })
     try {
-      const chip = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Reads: Needed')!
+      const chip = nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Input: Needed')!
       ;(chip.props.onClick as () => void)()
-      expect(visited).toEqual(['open', 'field-/reads'])
+      expect(visited).toEqual(['open', 'field-/input'])
     } finally {
       vi.unstubAllGlobals()
       mounted.app.unmount()

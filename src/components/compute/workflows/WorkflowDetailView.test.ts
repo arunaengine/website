@@ -154,7 +154,7 @@ describe('the check result of a workflow', () => {
     await click(button(mounted.root, 'Try again'))
     await settle()
     expect(content(mounted.root)).not.toContain('The check could not run')
-    expect(nodes(mounted.root).some((node) => node.tag === 'b' && content(node).trim() === 'No problems')).toBe(true)
+    expect(nodes(mounted.root).some((node) => node.tag === 'dd' && content(node).trim() === 'No problems')).toBe(true)
     mounted.app.unmount()
   })
 

@@ -32,12 +32,10 @@ const props = withDefaults(
     accepts?: (from: End, to: End) => boolean
     height?: string
     focus?: string | null
-    /** The legend names the start and later-step wires too. */
-    outer?: boolean
     /** The smallest zoom a fit goes to before it shows the start instead. */
     readable?: number
   }>(),
-  { mode: 'studio', accepts: undefined, height: '100%', focus: null, outer: false, readable: 0.85 },
+  { mode: 'studio', accepts: undefined, height: '100%', focus: null, readable: 0.85 },
 )
 const emit = defineEmits<{
   (e: 'connect', from: End, to: End): void
@@ -51,6 +49,14 @@ const emit = defineEmits<{
   (e: 'expand', step: string): void
 }>()
 
+const WIRES = [
+  { mark: 'is-start', line: 'legend-start', label: 'Start' },
+  { mark: 'is-after', line: 'legend-after', label: 'Runs after' },
+  { mark: 'is-scatter', line: 'legend-scatter', label: 'Scatter' },
+  { mark: 'is-unknown', line: 'legend-unknown', label: 'Unchecked' },
+  { mark: 'is-bad', line: 'legend-bad', label: 'Does not fit' },
+]
+const legend = computed(() => WIRES.filter((kind) => props.edges.some((edge) => String(edge.class ?? '').split(' ').includes(kind.mark))))
 const MINIMAP_LIMIT = 20
 const FIT = { padding: 0.2, maxZoom: 1, duration: 0 }
 const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zoomOut } = useVueFlow()
@@ -181,26 +187,18 @@ function relayout() {
         </VueFlow>
       </div>
     </div>
-    <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border bg-card px-3 py-1.5">
+    <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border-subtle bg-card px-2 py-1">
       <div class="flex items-center gap-1.5">
-        <Button v-if="mode === 'studio'" variant="outline" size="sm" class="h-7 text-xs" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
-        <Button v-else variant="outline" size="sm" class="h-7 text-xs" @click="fitView(FIT)"><LayoutGrid class="size-3.5" /> Fit view</Button>
+        <Button v-if="mode === 'studio'" variant="ghost" size="sm" class="h-7 px-2 text-xs text-muted-foreground" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
+        <Button v-else variant="ghost" size="sm" class="h-7 px-2 text-xs text-muted-foreground" @click="fitView(FIT)"><LayoutGrid class="size-3.5" /> Fit view</Button>
         <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="zoomOut()"><ZoomOut class="size-4" /></IconButton>
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>
         <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground" data-zoom>{{ percent }}</span>
       </div>
-      <ul class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Kinds of wire">
-        <template v-if="outer">
-          <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-start" /></svg>Start</li>
-          <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-after" /></svg>Runs after</li>
-        </template>
-        <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-plain" /></svg>One run</li>
-        <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-scatter" /></svg>Scatter</li>
-        <template v-if="mode === 'studio'">
-          <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-unknown" /></svg>Unchecked</li>
-          <li class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" class="legend-bad" /></svg>Does not fit</li>
-        </template>
+      <!-- Only the kinds of wire this graph holds; plain wires alone need no legend. -->
+      <ul v-if="legend.length" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground max-sm:hidden" aria-label="Kinds of wire">
+        <li v-for="kind in legend" :key="kind.label" class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" :class="kind.line" /></svg>{{ kind.label }}</li>
       </ul>
     </div>
   </div>

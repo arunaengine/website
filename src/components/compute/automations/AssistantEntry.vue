@@ -5,14 +5,18 @@
 import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import { assistantAvailable, assistantOpen } from '@/composables/assistantState'
 import { useAssistantProviders } from '@/composables/useAssistantProviders'
-import { Sparkles } from '@lucide/vue'
+import { ChevronDown, Sparkles } from '@lucide/vue'
 
 const props = defineProps<{
   /** The chat of this workflow; the same subject returns to the same conversation. */
   subject: string
-  /** A workflow with nothing in it yet is offered a few starts. */
+  /** A workflow with nothing in it yet is offered a few examples. */
   fresh: boolean
 }>()
 
@@ -35,12 +39,15 @@ async function open(sentence: string) {
 </script>
 
 <template>
-  <div v-if="assistantAvailable" class="flex flex-wrap items-center gap-2" data-assistant-entry>
+  <div v-if="assistantAvailable" class="contents" data-assistant-entry>
     <Button variant="outline" size="sm" @click="open('')"><Sparkles class="size-3.5" /> Build with the assistant</Button>
     <!-- While the panel is open the starts step aside, so it covers none of them. -->
-    <template v-if="fresh && !assistantOpen">
-      <Button v-for="sentence in STARTS" :key="sentence" variant="outline" size="sm" data-start @click="open(sentence)">{{ sentence }}</Button>
-    </template>
+    <DropdownMenu v-if="fresh && !assistantOpen">
+      <DropdownMenuTrigger as-child><Button variant="ghost" size="sm">Examples <ChevronDown class="size-3.5" /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="start" class="w-72">
+        <DropdownMenuItem v-for="sentence in STARTS" :key="sentence" data-start @click="open(sentence)">{{ sentence }}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   </div>
   <p v-else-if="loaded" class="text-xs text-muted-foreground" data-assistant-entry>
     No AI provider is ready yet.

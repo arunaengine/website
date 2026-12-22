@@ -38,8 +38,9 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
         <ChevronDown v-else class="size-3.5" />
         Problems
       </Button>
-      <Badge :variant="errors ? 'destructive' : 'outline'" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
-      <Badge :variant="warnings ? 'warn' : 'outline'" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
+      <Badge v-if="errors" variant="destructive" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
+      <Badge v-if="warnings" variant="warn" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
+      <span v-if="!diagnostics.length" class="text-muted-foreground" data-no-problems>None found</span>
       <span class="ml-auto flex items-center gap-1.5 text-muted-foreground">
         <template v-if="validating"><Spinner class="size-3" /> Checking on the node</template>
         <span v-else-if="validateError" class="text-amber-700 dark:text-amber-300">Node check failed: {{ validateError }}</span>

@@ -101,6 +101,10 @@ watch([() => activeGroupId.value, () => groups.writable.value.length], () => {
   if (workflowId() || groupId.value) return
   groupId.value = groups.canWrite(activeGroupId.value) ? activeGroupId.value : groups.writable.value[0]?.group_id ?? ''
 }, { immediate: true })
+// The top bar's group is the one choice of group: a new workflow follows it where the caller may write.
+watch(() => activeGroupId.value, (id) => {
+  if (isNew.value && groups.canWrite(id)) groupId.value = id
+})
 
 const canWrite = computed(() => {
   const summary = studio.workflow.value
@@ -168,7 +172,7 @@ function setMode(next: string) {
 const showCanvas = computed(() => mode.value !== 'code')
 const showCode = computed(() => mode.value !== 'visual')
 
-const LANGUAGES = WORKFLOW_LANGUAGES.filter((entry) => entry.value !== 'wir').map((entry) => ({ value: entry.value, label: entry.label }))
+const LANGUAGES = WORKFLOW_LANGUAGES.filter((entry) => entry.value !== 'wir').map((entry) => ({ value: entry.value, label: entry.label.replace(' (.uwe.yaml)', '') }))
 // Code of another language is edited as text, with the node's graph beside it.
 function chooseLanguage(value: string) {
   studio.setLanguage(value as WorkflowLanguage)
@@ -794,7 +798,7 @@ const runTarget = computed(() => {
           <Button v-if="runTarget" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
-          <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
+          <Button variant="ghost" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
             <Spinner v-if="studio.validating.value" class="size-3.5" /> Check
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
@@ -854,14 +858,6 @@ const runTarget = computed(() => {
         </Notice>
         <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet and starts nothing until a group admin approves it. The approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
 
-        <div v-if="canWrite && isNew" class="flex flex-wrap items-end gap-3">
-          <label class="space-y-1 text-xs font-medium text-foreground">Group<Select v-model="groupId" :options="groupOptions" aria-label="Group" class="h-8 w-56 text-xs" /></label>
-          <label class="space-y-1 text-xs font-medium text-foreground">
-            Language
-            <Select :model-value="studio.language.value" :options="LANGUAGES" aria-label="Language" class="h-8 w-48 text-xs" @update:model-value="chooseLanguage" />
-          </label>
-        </div>
-
         <Notice v-if="studio.restoredDraft.value" tone="info">Your unsaved changes from this session are back.</Notice>
         <Notice v-if="studio.saveError.value" :tone="studio.unconfirmed.value ? 'warning' : 'error'" :title="studio.unconfirmed.value ? 'Not confirmed' : 'Not saved'" data-save-error>
           {{ studio.saveError.value }}
@@ -875,7 +871,7 @@ const runTarget = computed(() => {
         <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">This code lives in its source. Import a new version to change it.</Notice>
 
         <div class="flex min-h-0 gap-3">
-          <aside v-if="(canEdit || outerEditable) && showCanvas" class="hidden w-[260px] shrink-0 space-y-3 lg:block" aria-label="Tools">
+          <aside v-if="(canEdit || outerEditable) && showCanvas" class="surface hidden w-[240px] shrink-0 self-start divide-y divide-border-subtle lg:block" aria-label="Tools">
             <StudioParts
               v-if="outerEditable"
               :workflows="workflowChoices"
@@ -885,23 +881,25 @@ const runTarget = computed(() => {
               @condition="(kind: CheckKind) => (conditionForm = { kind, index: null, start: kind === 'starts' || kind === 'one_at_a_time' })"
               @stage="addStage"
             />
-            <div v-if="canEdit" class="surface p-2">
+            <div v-if="canEdit" class="space-y-1 p-2">
+              <h2 class="flex items-center gap-2 px-1 py-1 text-sm font-medium text-foreground"><Wrench class="size-4 text-muted-foreground" aria-hidden="true" /> Tools</h2>
               <ToolPalette :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
             </div>
           </aside>
 
           <div class="min-w-0 flex-1 space-y-2">
-            <AssistantEntry v-if="assistantOffered && showCanvas" :subject="chatSubject" :fresh="fresh" />
-            <div v-if="canWrite && showCanvas" class="flex flex-wrap items-center gap-2">
+            <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-1">
+              <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
+              <template v-if="canWrite">
               <Button v-if="canEdit" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Wrench class="size-3.5" /> Tools</Button>
               <template v-if="canEdit">
-                <Button variant="outline" size="sm" @click="addInput">Add input</Button>
+                <Button variant="ghost" size="sm" @click="addInput">Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
                   <Button variant="ghost" size="sm" @click="readSchemas">Retry</Button>
                 </span>
                 <DropdownMenu v-if="openPorts.length || stageInputs.length">
                   <DropdownMenuTrigger as-child>
-                    <Button variant="outline" size="sm">Expose step inputs</Button>
+                    <Button variant="ghost" size="sm">Expose step inputs</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" class="max-h-80 w-72 overflow-y-auto p-1.5">
                     <DropdownMenuItem v-for="entry in openPorts" :key="`${entry.step}/${entry.port.name}`" class="cursor-pointer" @click="expose(entry.step, entry.port.name)">
@@ -912,11 +910,16 @@ const runTarget = computed(() => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="outline" size="sm" @click="addOutput">Add output</Button>
+                <Button variant="ghost" size="sm" @click="addOutput">Add output</Button>
               </template>
-              <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
-              <Button v-if="isNew && canEdit && !studio.model.value.steps.length && !plan.stages.length" variant="outline" size="sm" @click="copyOpen = true">Start from a copy</Button>
-              <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
+              <Button v-if="!studio.editable.value" variant="ghost" size="sm" @click="extractOpen = true">Extract steps</Button>
+              <Button v-if="isNew && canEdit && !studio.model.value.steps.length && !plan.stages.length" variant="ghost" size="sm" @click="copyOpen = true">Start from a copy</Button>
+              <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="ghost" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
+              <div v-if="isNew" class="ml-auto flex flex-wrap items-center gap-2">
+                <Select v-if="groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
+                <Select :model-value="studio.language.value" :options="LANGUAGES" label="Language" aria-label="Language" class="h-8 w-auto border-border bg-transparent text-xs shadow-none" @update:model-value="chooseLanguage" />
+              </div>
+              </template>
             </div>
             <div class="grid gap-3" :class="mode === 'split' ? 'lg:grid-cols-2' : ''">
               <WorkflowDagCanvas
@@ -926,7 +929,6 @@ const runTarget = computed(() => {
                 :editable="canEdit"
                 :accepts="accepts"
                 :focus="focus"
-                :outer="showOuter"
                 :readable="mode === 'split' ? 0.5 : undefined"
                 height="62dvh"
                 class="min-h-[420px]"

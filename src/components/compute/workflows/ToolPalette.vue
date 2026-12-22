@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The tools of the group's catalog to add as steps: search, language and curation filters, a
+// The tools of the group's catalog to add as steps: search, folded language and curation filters, a
 // cursor pager and an always visible Add on every row. A tool's name opens its details with the
 // tools that fit after it. Extract turns the steps of an existing workflow into tools.
 import { computed, ref } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Pagination from '@/components/ui/Pagination.vue'
@@ -15,7 +15,7 @@ import { PAGE_SIZES } from '@/composables/useListPages'
 import { useToolCatalog } from '@/composables/useWorkflowCatalog'
 import { languageLabel, WORKFLOW_LANGUAGES, type ToolCuration, type ToolSummary } from '@/lib/api/workflows'
 import { pageRange } from '@/lib/objectListing'
-import { Plus } from '@lucide/vue'
+import { ListFilter, Plus } from '@lucide/vue'
 
 const props = defineProps<{ groupId: string; editable: boolean }>()
 const emit = defineEmits<{ (e: 'add', tool: ToolSummary): void; (e: 'extract'): void }>()
@@ -36,7 +36,14 @@ const CURATIONS = [
 const SIZES = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: String(size), label: String(size) }))
 const rangeText = computed(() => pageRange(catalog.page.value, catalog.pageSize.value, catalog.items.value.length, !catalog.hasNext.value))
 const paged = computed(() => catalog.page.value > 1 || catalog.hasNext.value)
-const ports = (tool: ToolSummary) => `${tool.inputs.length} in, ${tool.outputs.length} out`
+const filtersOpen = ref(false)
+// One line per tool; its ports are in the details its name opens.
+const facts = (tool: ToolSummary) => [
+  tool.version,
+  tool.language ? languageLabel(tool.language) : '',
+  tool.curation === 'curated' ? 'curated' : '',
+  tool.workflow ? 'subworkflow' : '',
+].filter(Boolean).join(', ')
 const filtered = computed(() => Boolean(text.value || language.value || curation.value))
 function clearFilters() {
   text.value = ''
@@ -54,8 +61,11 @@ function showTool(tool: ToolSummary) {
 
 <template>
   <div class="flex flex-col gap-2">
-    <Input v-model="text" type="search" placeholder="Search tools" aria-label="Search tools" class="h-8 text-xs" />
-    <div class="grid gap-2">
+    <div class="flex items-center gap-1">
+      <Input v-model="text" type="search" placeholder="Search tools" aria-label="Search tools" class="h-8 text-xs" />
+      <IconButton label="Filter tools" variant="outline" :aria-expanded="filtersOpen || Boolean(language || curation)" :class="language || curation ? 'text-primary' : ''" @click="filtersOpen = !filtersOpen"><ListFilter class="size-4" /></IconButton>
+    </div>
+    <div v-if="filtersOpen || language || curation" class="grid gap-2">
       <Select v-model="language" :options="LANGUAGES" aria-label="Language" class="h-8 text-xs" />
       <Select v-model="curation" :options="CURATIONS" aria-label="Curation" class="h-8 text-xs" />
     </div>
@@ -63,6 +73,7 @@ function showTool(tool: ToolSummary) {
       <ListShell
         :state="catalog.state.value"
         compact
+        bare
         :rows="4"
         :error="catalog.error.value || 'The tools could not be listed.'"
         :empty-title="filtered ? 'No tools match' : 'No tools yet'"
@@ -72,22 +83,14 @@ function showTool(tool: ToolSummary) {
         <template v-if="filtered" #empty-actions>
           <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
         </template>
-        <ul class="divide-y divide-border" aria-label="Tools">
-          <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="space-y-1 px-3 py-2">
-            <div class="flex items-start gap-2">
+        <ul aria-label="Tools">
+          <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="rounded-md px-2 py-1 hover:bg-muted/40">
+            <div class="flex items-center gap-2">
               <div class="min-w-0 flex-1">
                 <button type="button" class="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
-                <p class="truncate font-mono text-[11px] text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ tool.tool_id }}@{{ tool.version }}</p>
+                <p class="truncate text-[11px] text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ facts(tool) }}</p>
               </div>
-              <Button v-if="editable" variant="outline" size="sm" class="h-7 shrink-0 px-2 text-xs" :aria-label="`Add ${tool.title}`" @click="emit('add', tool)">
-                <Plus class="size-3.5" /> Add
-              </Button>
-            </div>
-            <div class="flex flex-wrap items-center gap-1">
-              <Badge v-if="tool.language" variant="secondary" size="sm">{{ languageLabel(tool.language) }}</Badge>
-              <Badge v-if="tool.curation === 'curated'" variant="success" size="sm">Curated</Badge>
-              <Badge v-if="tool.workflow" variant="royal" size="sm">Subworkflow</Badge>
-              <span class="text-[11px] text-muted-foreground">{{ ports(tool) }}</span>
+              <IconButton v-if="editable" :label="`Add ${tool.title}`" variant="outline" class="size-7 shrink-0" @click="emit('add', tool)"><Plus class="size-4" /></IconButton>
             </div>
           </li>
         </ul>
@@ -113,9 +116,9 @@ function showTool(tool: ToolSummary) {
         </template>
       </ListShell>
     </div>
-    <div v-if="editable" class="flex flex-wrap gap-2">
-      <Button variant="outline" size="sm" class="grow text-xs" @click="adding = true">Add a tool</Button>
-      <Button variant="outline" size="sm" class="grow text-xs" @click="emit('extract')">Extract from a workflow</Button>
+    <div v-if="editable" class="flex flex-wrap gap-1">
+      <Button variant="ghost" size="sm" class="px-2 text-xs text-muted-foreground" @click="adding = true">Add a tool</Button>
+      <Button variant="ghost" size="sm" class="px-2 text-xs text-muted-foreground" @click="emit('extract')">Extract from a workflow</Button>
     </div>
     <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />
     <ToolDetailDialog

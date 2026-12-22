@@ -2,7 +2,6 @@
 // What a workflow needs, read from its input schema: each required value with its type, then the
 // optional parameters. `compact` names only how many optional ones there are.
 import { computed } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { buildForm, isOutputPathField, type FieldKind, type FormField, type Schema } from '@/lib/workflows/schemaForm'
@@ -52,28 +51,28 @@ const shown = (value: unknown) => (typeof value === 'string' ? value : JSON.stri
     <p v-else-if="!required.length && !optional.length" class="text-xs text-muted-foreground">This workflow names no inputs.</p>
     <template v-else>
       <p v-if="!required.length" class="text-xs text-muted-foreground">Nothing is required.</p>
-      <ul v-else class="divide-y divide-border rounded-md border border-border" data-required>
-        <li v-for="field in required" :key="field.pointer" class="space-y-0.5 px-3 py-2">
+      <ul v-else class="divide-y divide-border-subtle" data-required>
+        <li v-for="field in required" :key="field.pointer" class="space-y-0.5 py-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-medium text-foreground">{{ field.title }}</span>
             <span class="font-mono text-xs text-muted-foreground">{{ field.name }}</span>
-            <Badge variant="outline" size="sm">{{ typeOf(field) }}</Badge>
+            <span class="text-xs text-muted-foreground">{{ typeOf(field) }}</span>
           </div>
           <p v-if="field.description" class="text-xs text-muted-foreground">{{ field.description }}</p>
           <p v-if="field.default !== undefined" class="text-xs text-muted-foreground">Default: <span class="font-mono">{{ shown(field.default) }}</span></p>
         </li>
       </ul>
-      <p v-if="compact || !optional.length" class="text-xs text-muted-foreground" data-optional-count>
+      <p v-if="compact && optional.length" class="text-xs text-muted-foreground" data-optional-count>
         {{ optional.length }} optional {{ optional.length === 1 ? 'parameter' : 'parameters' }}
       </p>
-      <details v-else class="rounded-md border border-border">
-        <summary class="cursor-pointer px-3 py-2 text-xs font-medium text-foreground" data-optional-count>
+      <details v-else-if="optional.length">
+        <summary class="cursor-pointer py-1 text-xs font-medium text-foreground" data-optional-count>
           {{ optional.length }} optional {{ optional.length === 1 ? 'parameter' : 'parameters' }}
         </summary>
-        <ul class="divide-y divide-border border-t border-border text-xs">
-          <li v-for="field in pager.shown.value" :key="field.pointer" class="flex flex-wrap items-center gap-2 px-3 py-1.5">
+        <ul class="divide-y divide-border-subtle text-xs">
+          <li v-for="field in pager.shown.value" :key="field.pointer" class="flex flex-wrap items-center gap-2 py-1.5">
             <span class="text-foreground">{{ field.title }}</span>
-            <Badge variant="outline" size="sm">{{ typeOf(field) }}</Badge>
+            <span class="text-xs text-muted-foreground">{{ typeOf(field) }}</span>
             <span v-if="field.default !== undefined" class="text-muted-foreground">Default: <span class="font-mono">{{ shown(field.default) }}</span></span>
           </li>
         </ul>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The parts of a workflow besides its tools, beside the tool palette: triggers, conditions,
-// workflows to run as a step and follow-up steps. Each Add opens the part's form.
+// workflows to run as a step and follow-up steps. Each Add opens the part's form; what a part does is in its tooltip.
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -45,36 +45,29 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
   { key: 'workflows', title: 'Workflows', icon: Workflow },
   { key: 'follow', title: 'Follow-up steps', icon: ListChecks },
 ]
-const counts = computed<Record<Section, number | null>>(() => ({
-  triggers: triggers.value.length,
-  conditions: CONDITION_KINDS.length,
-  workflows: props.workflowState === 'ready' ? props.workflows.length : null,
-  follow: FOLLOW_KINDS.length,
-}))
 </script>
 
 <template>
-  <div class="surface divide-y divide-border" aria-label="Parts" data-studio-parts>
+  <div class="divide-y divide-border-subtle" aria-label="Parts" data-studio-parts>
     <section v-for="section in SECTIONS" :key="section.key">
       <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-accent/40" :aria-expanded="open.has(section.key)" @click="toggle(section.key)">
         <component :is="section.icon" class="size-4 text-muted-foreground" aria-hidden="true" />
         <span class="flex-1">{{ section.title }}</span>
-        <span v-if="counts[section.key] !== null" class="text-xs tabular-nums text-muted-foreground">{{ counts[section.key] }}</span>
         <component :is="open.has(section.key) ? ChevronDown : ChevronRight" class="size-4 text-muted-foreground" aria-hidden="true" />
       </button>
-      <ul v-if="open.has(section.key) && section.key === 'triggers'" class="space-y-1 px-2 pb-2">
+      <ul v-if="open.has(section.key) && section.key === 'triggers'" class="px-1 pb-2">
         <li v-for="kind in triggers" :key="kind">
-          <button type="button" class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" @click="emit('trigger', kind)">
-            <component :is="TRIGGER_ICONS[kind]" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span><span class="block text-xs font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span><span class="block text-[11px] text-muted-foreground">{{ TRIGGER_LINES[kind] }}</span></span>
+          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" :title="TRIGGER_LINES[kind]" @click="emit('trigger', kind)">
+            <component :is="TRIGGER_ICONS[kind]" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span class="block text-xs font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span>
           </button>
         </li>
       </ul>
-      <ul v-else-if="open.has(section.key) && section.key === 'conditions'" class="space-y-1 px-2 pb-2">
+      <ul v-else-if="open.has(section.key) && section.key === 'conditions'" class="px-1 pb-2">
         <li v-for="kind in CONDITION_KINDS" :key="kind">
-          <button type="button" class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${CONDITION_NAMES[kind]}`" @click="emit('condition', kind)">
-            <component :is="CONDITION_ICONS[kind]" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span><span class="block text-xs font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span><span class="block text-[11px] text-muted-foreground">{{ CONDITION_LINES[kind] }}</span></span>
+          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${CONDITION_NAMES[kind]}`" :title="CONDITION_LINES[kind]" @click="emit('condition', kind)">
+            <component :is="CONDITION_ICONS[kind]" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span class="block text-xs font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span>
           </button>
         </li>
       </ul>
@@ -91,10 +84,10 @@ const counts = computed<Record<Section, number | null>>(() => ({
           <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" />
         </template>
       </div>
-      <ul v-else-if="open.has(section.key) && section.key === 'follow'" class="space-y-1 px-2 pb-2">
+      <ul v-else-if="open.has(section.key) && section.key === 'follow'" class="px-1 pb-2">
         <li v-for="kind in FOLLOW_KINDS" :key="kind">
-          <button type="button" class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${STEP_NAMES[kind]}`" @click="emit('stage', kind)">
-            <component :is="STEP_ICONS[kind]" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${STEP_NAMES[kind]}`" @click="emit('stage', kind)">
+            <component :is="STEP_ICONS[kind]" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span class="block text-xs font-medium text-foreground">{{ STEP_NAMES[kind] }}</span>
           </button>
         </li>

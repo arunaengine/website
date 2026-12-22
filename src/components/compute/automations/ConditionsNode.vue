@@ -23,21 +23,21 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
 
 <template>
   <div class="surface w-[300px] text-left" data-conditions>
-    <div class="relative flex items-center gap-2 border-b border-border px-3 py-2">
+    <div class="relative flex items-center gap-2 px-3 pt-2">
       <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
       <IconTile :icon="Filter" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold text-foreground">Conditions</p>
-        <p class="text-[11px] text-muted-foreground">{{ !data.rows.length ? 'None yet' : data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>
+        <p v-if="data.rows.length" class="text-[11px] text-muted-foreground">{{ data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>
       </div>
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
-    <p v-if="!data.rows.length" class="px-3 py-2 text-xs text-muted-foreground">No conditions. Every start goes ahead.</p>
-    <ul v-else class="space-y-1.5 p-2" aria-label="Conditions">
+    <p v-if="!data.rows.length" class="px-3 pt-1.5 text-xs text-muted-foreground">None. Every start goes ahead.</p>
+    <ul v-else class="space-y-0.5 px-1 pt-1" aria-label="Conditions">
       <li v-for="row in data.rows" :key="row.key">
         <button
           type="button"
-          class="nodrag flex w-full items-start gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-left hover:bg-accent/40"
+          class="nodrag flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/40"
           :aria-label="`${data.editable ? 'Change' : 'Details of'} ${row.title}`"
           @click.stop="emit('configure', row.key)"
         >
@@ -62,10 +62,10 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
         @update:model-value="(mode: string) => data.editable && emit('configure', `mode:${mode}`)"
       />
     </div>
-    <div v-if="data.editable" class="border-t border-border px-3 py-1.5">
+    <div v-if="data.editable" class="px-1.5 pb-1.5 pt-1">
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="outline" size="sm" class="nodrag h-7 w-full text-xs"><Plus class="size-3.5" /> Add condition</Button>
+          <Button variant="ghost" size="sm" class="nodrag h-7 px-2 text-xs text-muted-foreground"><Plus class="size-3.5" /> Add condition</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" class="w-72 p-1.5">
           <DropdownMenuItem v-for="kind in CONDITION_KINDS" :key="kind" class="cursor-pointer items-start gap-2.5" @click="emit('configure', `condition-new:${kind}`)">
