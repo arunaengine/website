@@ -208,6 +208,7 @@ const headline = computed(() => {
   if (active.value) return at('running') ? `Step ${at('running')} of ${steps.length}` : 'Waiting to run'
   return stateTone(state.value ?? '') === 'done' ? 'Completed' : 'Stopped'
 })
+const errorText = computed(() => (snapshot.value?.error ?? '').replace(/^./, (first) => first.toUpperCase()))
 const failedStep = computed(() => snapshot.value?.steps?.find((step) => step.state === 'failed')?.step ?? '')
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
@@ -376,8 +377,9 @@ async function publish() {
           <Notice v-if="snapshot.error" tone="error" class="lg:order-last lg:col-span-2">
             <div class="flex gap-x-4 gap-y-3 max-sm:flex-col sm:items-center">
               <div class="min-w-0 flex-1">
-                <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
-                <p v-if="resumable" class="text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
+                <p v-if="failedStep" class="font-medium"><span class="font-mono text-[13px]">{{ failedStep }}</span> failed</p>
+                <p v-else class="font-medium">{{ errorText }}</p>
+                <p class="flex flex-wrap gap-x-4 text-muted-foreground empty:hidden"><span v-if="failedStep">{{ errorText }}</span><span v-if="resumable" data-resume-hint>{{ RESUME_HINT }}</span></p>
               </div>
               <Button v-if="failedStep" variant="outline" size="sm" class="shrink-0 self-start text-foreground sm:self-center" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
             </div>

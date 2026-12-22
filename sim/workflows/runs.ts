@@ -185,7 +185,7 @@ export function runBody(state: SimState, run: RunEntry, now: number, here: strin
     started_at: now >= runningAt(run) && !(run.cancelAtMs !== null && run.cancelAtMs < runningAt(run)) ? isoTime(runningAt(run)) : null,
     finished_at: ended ? isoTime(endMs(run)) : null,
     created_by: run.createdBy,
-    error: current === 'failed' ? `step ${run.fail!.step} failed: task ${failedTask(run)} exited with ${run.fail!.exitCode}` : null,
+    error: current === 'failed' ? `container exited with code ${run.fail!.exitCode}` : null,
     ...(run.nodeSlug !== here && isActive(current) ? { notice: 'coordinator node unreachable' } : {}),
     lineage: run.lineage,
     workflow_name: run.workflowName,
@@ -194,15 +194,6 @@ export function runBody(state: SimState, run: RunEntry, now: number, here: strin
     ...(writable === undefined ? {} : { writable }),
     ...(run.automation ? { automation_id: run.automation.automationId, firing_id: run.automation.firingId } : {}),
   }
-}
-
-function failedTask(run: RunEntry): string {
-  let number = 0
-  for (const step of run.steps) {
-    if (step.step === run.fail!.step) return String(number + run.fail!.task + 1)
-    number += step.taskMs.length
-  }
-  return '1'
 }
 
 export function taskBody(state: SimState, run: RunEntry, task: TaskView): WorkflowTask {
