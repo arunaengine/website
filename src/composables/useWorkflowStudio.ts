@@ -2,7 +2,6 @@
 // level (triggers, conditions, steps around the tools, limits), undo, the live check, the node's
 // debounced `validate`, the session draft and saving. Async answers are bound to the session, the
 // workflow and a request generation; an older one never lands.
-import dagre from 'dagre'
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -17,7 +16,9 @@ import {
   type Automation,
   type AutomationRefusal,
 } from '@/lib/api/automations'
-import { flowIds, flowWires, SMALL_CARD, triggerId } from '@/lib/automations/flow'
+import { CONDITIONS_ID, flowIds, flowWires, stageId, triggerId } from '@/lib/automations/flow'
+import { stepSummary, triggerSummary } from '@/lib/automations/words'
+import { conditionsCard, layGraph, lineCard, portCard, smallCard, type Direction, type GraphLayout, type Point as Position, type Size, type SizeOf } from '@/lib/workflows/graphLayout'
 import { blankPlan, copyPlan, needsAutomation, planFrom, specFrom, type PathOf, type Plan } from '@/lib/automations/plan'
 import { refusalText } from '@/lib/automations/refusals'
 import {
@@ -62,8 +63,6 @@ export const VALIDATE_DELAY_MS = 800
 const DRAFT_DELAY_MS = 400
 // Snapshots kept for undo; older ones fall away so a long session stays within memory.
 const HISTORY_LIMIT = 200
-export const NODE_WIDTH = 260
-export const NODE_HEIGHT = 120
 
 /** The file a new workflow of each language starts with. */
 export const ENTRYPOINTS: Record<WorkflowLanguage, string> = {
@@ -75,11 +74,6 @@ export const ENTRYPOINTS: Record<WorkflowLanguage, string> = {
   galaxy: 'workflow.ga',
   argo: 'workflow.yaml',
   wir: 'workflow.wir.json',
-}
-
-export interface Position {
-  x: number
-  y: number
 }
 
 export interface StudioDiagnostic {
@@ -100,6 +94,8 @@ interface Snapshot {
   model: ComposedModel
   positions: Record<string, Position>
   plan: Plan
+  arranged: boolean
+  direction: Direction
 }
 
 interface Draft {
@@ -115,6 +111,8 @@ interface Draft {
   savedPlan?: string
   /** False while the graph stands as laid out by itself; absent in older drafts, which keep their places. */
   arranged?: boolean
+  /** The reading direction the places belong to; absent in older drafts, which run to the right. */
+  direction?: Direction
   /** The chat of "Build with the assistant" that belongs to this draft. */
   assistant?: string
 }
@@ -141,25 +139,6 @@ export function cardOf(tool: ToolSummary): ToolCard {
   }
 }
 
-/** Places nodes left to right in columns by their depth, as dagre lays them out; `heights` makes room for tall cards, `grid` sets another card width and gaps. */
-export function autoLayout(
-  ids: readonly string[],
-  edges: ReadonlyArray<{ from: string; to: string }>,
-  heights: Record<string, number> = {},
-  grid = { width: NODE_WIDTH, height: NODE_HEIGHT, column: 90, row: 40 },
-): Record<string, Position> {
-  const graph = new dagre.graphlib.Graph()
-  graph.setGraph({ rankdir: 'LR', nodesep: grid.row, ranksep: grid.column, marginx: 20, marginy: 20 })
-  graph.setDefaultEdgeLabel(() => ({}))
-  for (const id of ids) graph.setNode(id, { width: grid.width, height: heights[id] ?? grid.height })
-  for (const edge of edges) if (ids.includes(edge.from) && ids.includes(edge.to)) graph.setEdge(edge.from, edge.to)
-  dagre.layout(graph)
-  return Object.fromEntries(ids.map((id) => {
-    const placed = graph.node(id)
-    return [id, { x: Math.round((placed?.x ?? 0) - grid.width / 2), y: Math.round((placed?.y ?? 0) - (heights[id] ?? grid.height) / 2) }]
-  }))
-}
-
 /** Every card of the canvas: the outer level and the tools, with the wires between them. */
 export function graphIds(model: ComposedModel, plan: Plan): string[] {
   return [...flowIds(plan), ...modelNodeIds(model)]
@@ -170,42 +149,24 @@ export function graphWires(model: ComposedModel, plan: Plan): Array<{ from: stri
   return [...wires, ...flowWires(plan, { ids: modelNodeIds(model), wires })]
 }
 
-const planHeights = (plan: Plan) => ({ ...Object.fromEntries(plan.triggers.map((_, index) => [triggerId(index), SMALL_CARD])), conditions: 96 + 64 * (plan.conditions.items.length + plan.starts.length) })
-
-/** How tall a tool card draws: its head, a line per port and Configure, so the layout leaves room (WorkflowStepNode). */
-/** The space between two rows of a folded graph; the wires from row to row run in it. */
-export const FOLD_GAP = 56
-
-/**
- * Breaks a layout wider than `room` into rows with about as many columns each, so the graph shows
- * whole at a readable zoom. Without a room, or when it fits, the layout stays as it is.
- */
-export function foldLayout(placed: Record<string, Position>, heights: Record<string, number>, room: number, width = NODE_WIDTH): Record<string, Position> {
-  const columns = [...new Set(Object.values(placed).map((at) => at.x))].sort((left, right) => left - right)
-  if (!room || columns.length < 2 || columns.at(-1)! + width - columns[0]! <= room) return placed
-  const pitch = columns[1]! - columns[0]!
-  const most = Math.max(1, Math.floor((room - width) / pitch) + 1)
-  const each = Math.ceil(columns.length / Math.ceil(columns.length / most))
-  const folded: Record<string, Position> = {}
-  let top = 0
-  for (let start = 0; start < columns.length; start += each) {
-    const row = columns.slice(start, start + each)
-    const cards = Object.entries(placed).filter(([, at]) => row.includes(at.x))
-    const high = Math.min(...cards.map(([, at]) => at.y))
-    for (const [id, at] of cards) folded[id] = { x: row.indexOf(at.x) * pitch, y: top + at.y - high }
-    top += Math.max(...cards.map(([id, at]) => at.y + (heights[id] ?? NODE_HEIGHT))) - high + FOLD_GAP
+/** How large each card of the studio draws (cardSize of nodeData.ts), so the layout leaves room. */
+export function studioSizes(model: ComposedModel, plan: Plan, room: number): SizeOf {
+  const sizes = new Map<string, Size>()
+  plan.triggers.forEach((trigger, index) => sizes.set(triggerId(index), trigger.kind === 'manual' ? smallCard('', room) : lineCard(triggerSummary(trigger, new Date()))))
+  sizes.set(CONDITIONS_ID, conditionsCard(plan.conditions.items.length + plan.starts.length, plan.conditions.items.length > 1 || plan.conditions.mode === 'any'))
+  for (const stage of plan.stages) sizes.set(stageId(stage.name), lineCard(stepSummary(stage)))
+  for (const card of [...model.inputs, ...model.outputs]) sizes.set(card.id, smallCard(card.name, room))
+  const steps = new Map(model.steps.map((step) => [step.id, step]))
+  return (id, direction) => {
+    const step = steps.get(id)
+    if (!step) return sizes.get(id) ?? smallCard('', room)
+    const used = (names: string[]) => [...new Set(names)]
+    const inputs = step.card ? step.card.inputs.map((port) => port.name) : used(model.edges.filter((edge) => edge.to.node === id).map((edge) => edge.to.port))
+    const outputs = step.card ? step.card.outputs.map((port) => port.name) : used(model.edges.filter((edge) => edge.from.node === id).map((edge) => edge.from.port))
+    const marked = !step.card || step.settings.network === true || (step.settings.scatter !== undefined && step.settings.scatter !== 'none')
+    return portCard(step.id, inputs, outputs, direction, room, marked ? 24 : 0)
   }
-  return folded
 }
-
-export function cardHeights(model: ComposedModel): Record<string, number> {
-  return Object.fromEntries(model.steps.map((step) => {
-    const inputs = step.card ? step.card.inputs.length : new Set(model.edges.filter((edge) => edge.to.node === step.id).map((edge) => edge.to.port)).size
-    const outputs = step.card ? step.card.outputs.length : new Set(model.edges.filter((edge) => edge.from.node === step.id).map((edge) => edge.from.port)).size
-    return [step.id, Math.max(NODE_HEIGHT, 140 + 22 * (inputs + outputs))]
-  }))
-}
-const heightsOf = (model: ComposedModel, plan: Plan) => ({ ...Object.fromEntries([...model.inputs, ...model.outputs].map((card) => [card.id, SMALL_CARD])), ...cardHeights(model), ...planHeights(plan) })
 
 export function modelNodeIds(model: ComposedModel): string[] {
   return [...model.inputs.map((input) => input.id), ...model.steps.map((step) => step.id), ...model.outputs.map((output) => output.id)]
@@ -270,6 +231,8 @@ export interface StudioOptions {
   copyOf?: () => string | null
   /** An automation without a workflow of tools to start from a copy of, read on `node`. */
   copyAutomation?: () => string | null
+  /** Whether triggers, conditions and later steps stand on the canvas and take room there. */
+  outer?: Readonly<Ref<boolean>>
   /** Where scope paths of a bucket point; the page knows the buckets and their nodes. */
   pathOf?: () => PathOf
 }
@@ -383,40 +346,52 @@ export function useWorkflowStudio(options: StudioOptions) {
   // ── Model and text in step ────────────────────────────────────────────────
 
   function snapshot(): Snapshot {
-    return { model: model.value, positions: positions.value, plan: plan.value }
+    return { model: model.value, positions: positions.value, plan: plan.value, arranged, direction: flow.value.direction }
   }
 
   // The width the canvas shows at a readable zoom. While nobody moved a card the whole graph is laid
   // out for it again when the canvas or the graph changes; after that every card keeps its place.
-  let room = 0
+  const room = ref(0)
   let arranged = false
-  const laidOut = (next: ComposedModel, outer: Plan) => {
-    const heights = heightsOf(next, outer)
-    return foldLayout(autoLayout(graphIds(next, outer), graphWires(next, outer), heights), heights, room)
+  const drawn = (next: ComposedModel, outer: Plan) => (options.outer?.value === false
+    ? { ids: modelNodeIds(next), wires: modelWires(next) }
+    : { ids: graphIds(next, outer), wires: graphWires(next, outer) })
+  const flow = shallowRef<Pick<GraphLayout, 'direction' | 'bends'>>({ direction: 'right', bends: {} })
+  function lay(next: ComposedModel, outer: Plan) {
+    const { ids, wires } = drawn(next, outer)
+    const { places, ...rest } = layGraph(ids, wires, studioSizes(next, outer, room.value), room.value)
+    positions.value = places
+    flow.value = rest
   }
   function setRoom(width: number) {
-    if (room === width) return
-    room = width
-    if (!arranged) positions.value = laidOut(model.value, plan.value)
+    if (room.value === width) return
+    room.value = width
+    if (!arranged) lay(model.value, plan.value)
   }
+  watch(() => options.outer?.value, () => placeNew(model.value))
 
   function placeNew(next: ComposedModel, outer: Plan = plan.value) {
-    const ids = graphIds(next, outer)
-    const missing = ids.filter((id) => !positions.value[id])
-    if (!missing.length) return
-    if (room && !arranged) {
-      positions.value = laidOut(next, outer)
+    if (!arranged) {
+      lay(next, outer)
       return
     }
-    const heights: Record<string, number> = heightsOf(next, outer)
-    const laid = autoLayout(ids, graphWires(next, outer), heights)
+    const { ids, wires } = drawn(next, outer)
+    const missing = ids.filter((id) => !positions.value[id])
+    if (!missing.length) return
+    const { direction } = flow.value
+    const sizeOf = studioSizes(next, outer, room.value)
+    const laid = layGraph(ids, wires, sizeOf, room.value, direction)
     // Nodes the user placed keep their place; only new ones take the layout's, below any card there.
     const placed = { ...positions.value }
-    const height = (id: string) => heights[id] ?? NODE_HEIGHT
     for (const id of missing) {
-      let spot = laid[id]!
-      const under = (at: Position) => Object.keys(placed).find((other) => Math.abs(placed[other]!.x - at.x) < NODE_WIDTH && at.y < placed[other]!.y + height(other) && placed[other]!.y < at.y + height(id))
-      for (let other = under(spot); other; other = under(spot)) spot = { x: spot.x, y: placed[other]!.y + height(other) + 40 }
+      const size = sizeOf(id, direction)
+      let spot = laid.places[id]!
+      const under = (at: Position) => Object.keys(placed).find((other) => {
+        const { x, y } = placed[other]!
+        const taken = sizeOf(other, direction)
+        return at.x < x + taken.width && x < at.x + size.width && at.y < y + taken.height && y < at.y + size.height
+      })
+      for (let other = under(spot); other; other = under(spot)) spot = { x: spot.x, y: placed[other]!.y + sizeOf(other, direction).height + 40 }
       placed[id] = spot
     }
     positions.value = placed
@@ -461,7 +436,11 @@ export function useWorkflowStudio(options: StudioOptions) {
   function restore(target: Snapshot) {
     model.value = target.model
     plan.value = target.plan
-    positions.value = target.positions
+    arranged = target.arranged
+    if (arranged) {
+      positions.value = target.positions
+      flow.value = { direction: target.direction, bends: {} }
+    } else lay(target.model, target.plan)
     text.value = workflowText(target.model)
     syntaxError.value = null
   }
@@ -556,13 +535,14 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   function moveNode(id: string, position: Position) {
     arranged = true
+    flow.value = { direction: flow.value.direction, bends: {} }
     positions.value = { ...positions.value, [id]: position }
   }
 
   function layout() {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
     arranged = false
-    positions.value = laidOut(model.value, plan.value)
+    lay(model.value, plan.value)
   }
 
   // ── Tool cards of the steps ───────────────────────────────────────────────
@@ -649,7 +629,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       writeDraft(draftKey.value, dirty.value
         ? {
           language: language.value, name: name.value, description: description.value, groupId: options.groupId.value, text: text.value, files: files.value,
-          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, arranged, assistant: chatToken.value,
+          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, arranged, direction: flow.value.direction, assistant: chatToken.value,
         }
         : null)
     }, DRAFT_DELAY_MS)
@@ -695,6 +675,8 @@ export function useWorkflowStudio(options: StudioOptions) {
     if (draft.language === 'uwe') setText(draft.text)
     positions.value = { ...positions.value, ...draft.positions }
     arranged = draft.arranged !== false
+    if (arranged) flow.value = { direction: draft.direction ?? 'right', bends: {} }
+    else lay(model.value, plan.value)
     past.value = []
     restoredDraft.value = true
   }
@@ -1111,6 +1093,8 @@ export function useWorkflowStudio(options: StudioOptions) {
     editable,
     model,
     positions,
+    flow,
+    room,
     setRoom,
     text,
     files,

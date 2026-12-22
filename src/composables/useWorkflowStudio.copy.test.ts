@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import type { Automation, AutomationSpec } from '@/lib/api/automations'
-import { SMALL_CARD } from '@/lib/automations/flow'
+import { smallCard } from '@/lib/workflows/graphLayout'
 
 const asked: Array<string | null> = []
 const api = vi.hoisted(() => ({
@@ -29,7 +29,7 @@ vi.mock('@/lib/api/workflows', async (actual) => ({
   validateWorkflow: api.validateWorkflow,
 }))
 
-const { NODE_WIDTH, useWorkflowStudio } = await import('./useWorkflowStudio')
+const { useWorkflowStudio } = await import('./useWorkflowStudio')
 const { addStep, renameInput, renameStep } = await import('@/lib/workflows/composedModel')
 
 const spec: AutomationSpec = {
@@ -183,7 +183,8 @@ describe('the place of a new card', () => {
     studio.apply(renameInput(studio.model.value, 'input:input', 'reads')!, { from: 'input:input', to: 'input:reads' })
     studio.addInput('input')
     const [first, second] = [studio.positions.value['input:reads']!, studio.positions.value['input:input']!]
-    expect(Math.abs(first.x - second.x) >= NODE_WIDTH || Math.abs(first.y - second.y) >= SMALL_CARD).toBe(true)
+    const { width, height } = smallCard('reads', 0)
+    expect(Math.abs(first.x - second.x) >= width || Math.abs(first.y - second.y) >= height).toBe(true)
   })
 })
 
