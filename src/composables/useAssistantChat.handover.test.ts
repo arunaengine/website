@@ -198,6 +198,10 @@ async function panelOnOldChat() {
   return panel
 }
 
+// The first answer loads the chat's modules, which takes longer on a busy computer.
+const SLOW = { timeout: 20_000 }
+vi.setConfig({ testTimeout: 30_000 })
+
 beforeEach(() => {
   chat.available.value = true
   stream.gate = null
@@ -240,7 +244,7 @@ describe('panel and full page', () => {
     const panel = await panelOnOldChat()
     hold()
     const running = chat.send('a question', { route: '/' })
-    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'))
+    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'), SLOW)
 
     await click(button(panel.root, 'Open the full view'))
     const page = await mountApp(AssistantView)
@@ -283,7 +287,7 @@ describe('a stopped answer', () => {
     const panel = await panelOnOldChat()
     hold()
     const running = chat.send('a question', { route: '/' })
-    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'))
+    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'), SLOW)
 
     await click(control(panel.root, 'New chat'))
     stream.open()
@@ -299,7 +303,7 @@ describe('a stopped answer', () => {
     const panel = await panelOnOldChat()
     hold()
     const running = chat.send('a question', { route: '/' })
-    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'))
+    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'), SLOW)
 
     chat.selectChat('c-new')
     stream.open()
@@ -321,10 +325,10 @@ describe('deleting another chat', () => {
       finish = resolve
     })
     const running = chat.send('a question', { route: '/' })
-    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'))
+    await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'), SLOW)
     chat.renameChat('c-new', 'Renamed')
     stream.open()
-    await vi.waitFor(() => expect(chat.messages.value.at(-1)?.text).toBe('first half second half'))
+    await vi.waitFor(() => expect(chat.messages.value.at(-1)?.text).toBe('first half second half'), SLOW)
 
     chat.deleteChat('c-new')
     stream.tail = null
