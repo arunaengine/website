@@ -240,7 +240,7 @@ async function save() {
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
         <DropdownMenu v-if="isRealmAdmin && (canInspectUsers || canManageOnboarding || canManageQuarantine)">
           <DropdownMenuTrigger as-child>
-            <Button size="sm" variant="outline"><Users class="h-4 w-4" /> Users and nodes <ChevronDown class="h-4 w-4" /></Button>
+            <Button size="sm" variant="outline"><Users class="h-4 w-4 max-sm:hidden" /> Users and nodes <ChevronDown class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56 p-1.5">
             <DropdownMenuItem v-if="isRealmAdmin && canInspectUsers" class="cursor-pointer" @click="router.push({ name: 'admin-users' })"><Users class="h-4 w-4" /> Users</DropdownMenuItem>
@@ -272,17 +272,12 @@ async function save() {
     </div>
 
     <div v-else-if="!isRealmAdmin" class="w-full px-4 sm:px-6 py-6">
-      <section class="surface mx-auto max-w-xl p-8 text-center">
-        <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-medium text-foreground">Realm admin access required</h2>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          {{ isAuthenticated ? 'Your account does not hold WRITE permission on the realm administration configuration.' : 'Sign in as a realm admin.' }}
-        </p>
+      <EmptyState :icon="ShieldCheck" title="Realm admin access required" :description="isAuthenticated ? 'Your account does not hold WRITE permission on the realm administration configuration.' : 'Sign in as a realm admin.'">
         <!-- Quarantine is its own grant, so it stays reachable without it. -->
-        <Button v-if="canManageQuarantine" variant="outline" size="sm" class="mt-4" as-child>
+        <Button v-if="canManageQuarantine" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'admin-quarantine' }">Sync quarantine</RouterLink>
         </Button>
-      </section>
+      </EmptyState>
     </div>
 
     <Tabs v-else v-model="tab" side>

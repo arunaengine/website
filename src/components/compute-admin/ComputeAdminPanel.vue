@@ -231,7 +231,7 @@ const linksSummary = computed(() => {
 })
 const timingSummary = computed(() => spaced(TIMINGS.map((timing) => {
   const value = amount(draft.value?.[timing.key])
-  return value && `${timing.label} ${value}`
+  return value && `${timing.label} ${value}`.replaceAll(' ', '\u00a0')
 })))
 function quotaSummary(quota: ComputeConfigDraft['default_group_quota']): string {
   const limits = (parts: string[]) => parts.filter(Boolean).join(', ') || 'no limit'

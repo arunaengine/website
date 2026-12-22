@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
@@ -350,11 +351,7 @@ const secretRows = computed<SecretRow[]>(() =>
 
     <!-- Gate 2: not a realm admin with the onboarding permission -->
     <div v-else-if="!currentUser || !canManageOnboarding" class="w-full px-4 sm:px-6 py-6">
-      <section class="surface mx-auto max-w-xl p-8 text-center">
-        <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-medium text-foreground">Realm admin access required</h2>
-        <p v-if="!currentUser" class="mt-1.5 text-sm text-muted-foreground">Sign in as a realm admin.</p>
-      </section>
+      <EmptyState :icon="ShieldCheck" title="Realm admin access required" :description="currentUser ? undefined : 'Sign in as a realm admin.'" />
     </div>
 
     <!-- Gated content: wizard + outstanding secrets -->

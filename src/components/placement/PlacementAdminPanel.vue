@@ -157,7 +157,7 @@ function ruleSummary(rule: RealmPlacementStrategy): string {
     rule.replica_count === null ? 'All eligible nodes' : `${rule.replica_count} ${rule.replica_count === 1 ? 'copy' : 'copies'} per record`,
     rule.distinct_locations && 'Different locations',
     pins.length > 0 && `Pinned: ${pins.join(', ')}`,
-  ])
+  ].map((part) => part && part.replaceAll(' ', '\u00a0')))
 }
 
 function createStrategy() {

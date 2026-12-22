@@ -45,7 +45,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('header', slots.actions?.()))),
   '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]) })),
-  '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('div', [props.title, props.description, slots.default?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.actions?.()))),
   '@/components/dashboard/shareSteps': { steppedShares: (parts: object[]) => parts },
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
