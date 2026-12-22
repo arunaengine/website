@@ -40,13 +40,12 @@ const starts = computed<Start[]>(() => [
   ...(tutorial && shown('compute')
     ? [{ title: 'Run an analysis', text: 'Pick a tool or a workflow and run it next to the data.', icon: Workflow, tone: 'indigo' as const, to: { name: 'compute', query: { tab: 'catalog' } } }]
     : []),
-  { title: 'Work as a group', text: 'Share storage, datasets and runs with your team.', icon: Users, tone: 'sky', to: { name: 'groups' } },
+  { title: 'Work as a group', text: 'Share storage, datasets and runs with your team.', icon: Users, tone: 'navy', to: { name: 'groups' } },
 ])
 </script>
 
 <template>
-  <section class="surface surface-focus relative overflow-hidden p-5 sm:p-6" aria-labelledby="welcome-heading">
-    <div aria-hidden="true" class="grid-faint pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom_left,black,transparent_60%)]" />
+  <section class="surface surface-guide relative overflow-hidden p-5 sm:p-6" aria-labelledby="welcome-heading">
     <div class="relative">
       <h2 id="welcome-heading" class="pr-10 font-display text-xl font-semibold leading-7">New here? Start with the basics.</h2>
       <p class="mt-1 max-w-2xl text-sm text-muted-foreground max-sm:hidden">Aruna keeps research files, describes them as datasets and runs analyses where the data is.</p>

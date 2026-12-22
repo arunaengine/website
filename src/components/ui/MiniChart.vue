@@ -15,7 +15,7 @@ const props = defineProps<{
   series: ChartSeries[]
 }>()
 
-const PALETTE = ['#335DC6', '#0EA5A4', '#D97706', '#7C3AED', '#DC2626', '#059669', '#64748B']
+const PALETTE = ['royal', 'aqua', 'navy', 'sky', 'indigo', 'idle'].map((name) => `var(--mark-${name})`)
 const WIDTH = 100
 const HEIGHT = 40
 

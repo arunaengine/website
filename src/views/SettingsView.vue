@@ -84,14 +84,14 @@ const { available: watchesAvailable } = useWatches()
 const { shown } = usePortalFeatures()
 
 const settingsTabs = [
-  { id: 'profile', label: 'Account', icon: UserRound, tone: 'sky' },
-  { id: 'access', label: 'Access', icon: KeyRound, tone: 'warn' },
-  { id: 'devices', label: 'Devices', icon: Laptop, tone: 'indigo' },
-  { id: 'links', label: 'Shared links', icon: Link2, tone: 'aqua' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, tone: 'sky' },
-  { id: 'assistant', label: 'Assistant', icon: Sparkles, tone: 'sky' },
-  { id: 'keys', label: 'Vault', icon: Lock, tone: 'warn' },
-  { id: 'appearance', label: 'Appearance', icon: Palette, tone: 'indigo' },
+  { id: 'profile', label: 'Account', icon: UserRound },
+  { id: 'access', label: 'Access', icon: KeyRound },
+  { id: 'devices', label: 'Devices', icon: Laptop },
+  { id: 'links', label: 'Shared links', icon: Link2 },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'assistant', label: 'Assistant', icon: Sparkles },
+  { id: 'keys', label: 'Vault', icon: Lock },
+  { id: 'appearance', label: 'Appearance', icon: Palette },
 ] as const
 // Links and bookmarks still carry the ids of the tabs merged into `access`.
 const legacyTabs: Record<string, string> = { sessions: 'access', connection: 'access' }
@@ -270,7 +270,6 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             :key="entry.id"
             :value="entry.id"
             :icon="entry.icon"
-            :tone="entry.tone"
             :data-tour="SETTINGS_TAB_ANCHORS[entry.id]"
           >
             {{ entry.label }}
@@ -442,7 +441,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
             <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
-              <IconTile :icon="ListChecks" tone="aqua" size="sm" />
+              <IconTile :icon="ListChecks" size="sm" />
               <div class="min-w-0 flex-1"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>
               <span class="flex shrink-0 items-center gap-2 self-center text-xs font-medium" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'"><span class="max-sm:hidden">{{ preferredProfileId === profile.id ? 'Default' : 'Make default' }}</span><component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="size-4" aria-hidden="true" /></span>
             </button>
@@ -476,7 +475,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <section aria-labelledby="settings-appearance-heading">
           <SectionHeading id="settings-appearance-heading" title="Appearance" :icon="Palette" />
           <div class="grid grid-cols-3 gap-2 sm:gap-4">
-            <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-2 text-left sm:p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface-focus' : 'surface hover:border-aruna-sky/50'" @click="setTheme(option.id)">
+            <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-2 text-left sm:p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface surface-chosen' : 'surface hover:border-primary/50'" @click="setTheme(option.id)">
               <ThemePreview :scheme="option.id" />
               <span class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
                 <component :is="option.icon" class="size-4 text-primary" aria-hidden="true" /> {{ option.title }}

@@ -5,7 +5,6 @@ import type { Component } from 'vue'
 import { Info } from '@lucide/vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
-import { iconTone } from '@/lib/iconTone'
 
 withDefaults(
   defineProps<{ title: string; icon?: Component; tone?: TileTone; info?: string; level?: 2 | 3; id?: string; count?: string }>(),
@@ -16,7 +15,7 @@ withDefaults(
 <template>
   <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-4">
     <div class="flex min-w-0 items-center gap-2.5">
-      <IconTile v-if="icon" :icon="icon" :tone="tone ?? iconTone(icon) ?? 'royal'" size="xs" />
+      <IconTile v-if="icon" :icon="icon" :tone="tone" size="xs" />
       <component :is="`h${level}`" :id="id" class="type-section-title min-w-0 truncate">{{ title }}</component>
       <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>
       <Tooltip v-if="info" :label="info">

@@ -11,10 +11,10 @@ export function groupInitials(name: string): string {
 
 /** The text color of each tone. */
 export const GROUP_TEXT: Record<GroupTone, string> = {
-  royal: 'text-primary',
-  aqua: 'text-cyan-800 dark:text-aruna-aqua',
-  indigo: 'text-aruna-indigo dark:text-indigo-300',
-  sky: 'text-sky-700 dark:text-aruna-sky',
+  royal: 'text-tone-royal',
+  aqua: 'text-tone-aqua',
+  indigo: 'text-tone-indigo',
+  sky: 'text-tone-sky',
 }
 
 export function groupTone(id: string): GroupTone {

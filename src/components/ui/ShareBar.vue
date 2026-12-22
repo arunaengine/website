@@ -3,7 +3,7 @@
 // the bar itself is hidden from screen readers.
 import { computed } from 'vue'
 
-export type ShareTone = 'royal' | 'aqua' | 'indigo' | 'sky' | 'ok' | 'running' | 'warn' | 'failed' | 'muted'
+export type ShareTone = 'royal' | 'aqua' | 'indigo' | 'sky' | 'navy' | 'ok' | 'running' | 'warn' | 'failed' | 'muted'
 export interface Share {
   label: string
   value: number
@@ -13,15 +13,16 @@ export interface Share {
 }
 
 const FILLS: Record<ShareTone, string> = {
-  royal: 'bg-aruna-royal dark:bg-aruna-tagline',
-  aqua: 'bg-aruna-aqua',
-  indigo: 'bg-aruna-indigo dark:bg-indigo-400',
-  sky: 'bg-aruna-sky',
-  ok: 'bg-status-ok',
-  running: 'bg-status-running',
-  warn: 'bg-status-warn',
-  failed: 'bg-status-failed',
-  muted: 'bg-muted-foreground/40',
+  royal: 'bg-mark-royal',
+  aqua: 'bg-mark-aqua',
+  indigo: 'bg-mark-indigo',
+  sky: 'bg-mark-sky',
+  navy: 'bg-mark-navy',
+  ok: 'bg-mark-ok',
+  running: 'bg-mark-sky',
+  warn: 'bg-mark-warn',
+  failed: 'bg-mark-failed',
+  muted: 'bg-mark-idle',
 }
 
 const props = defineProps<{ parts: Share[] }>()

@@ -11,7 +11,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 
 withDefaults(
   defineProps<{ label: string; icon: Component; tone?: TileTone; info?: string; to?: RouteLocationRaw; stacked?: boolean; parts?: Share[]; chosen?: boolean }>(),
-  { tone: 'royal', info: undefined, to: undefined, parts: undefined },
+  { tone: undefined, info: undefined, to: undefined, parts: undefined },
 )
 </script>
 
@@ -20,7 +20,7 @@ withDefaults(
     :is="to ? RouterLink : 'div'"
     :to="to"
     class="surface group/cell flex h-full min-w-0 flex-col p-4 text-card-foreground sm:p-5"
-    :class="[to ? 'surface-link' : '', chosen ? 'surface-focus' : '']"
+    :class="[to ? 'surface-link' : '', chosen ? 'surface-chosen' : '']"
     :aria-current="chosen ? 'true' : undefined"
   >
     <div class="flex items-start justify-between gap-2">

@@ -7,10 +7,10 @@ import { groupInitials, groupTone, type GroupTone } from '@/lib/groupTone'
 const props = withDefaults(defineProps<{ id: string; name: string; size?: 'sm' | 'lg' | 'xl' }>(), { size: 'lg' })
 
 const TONES: Record<GroupTone, string> = {
-  royal: 'border-aruna-royal/25 bg-aruna-royal/10 text-primary dark:border-aruna-tagline/30 dark:bg-aruna-royal/20',
-  aqua: 'border-aruna-aqua/45 bg-aruna-aqua/20 text-cyan-800 dark:border-aruna-aqua/30 dark:bg-aruna-aqua/10 dark:text-aruna-aqua',
-  indigo: 'border-aruna-indigo/20 bg-aruna-indigo/10 text-aruna-indigo dark:border-indigo-400/30 dark:bg-aruna-indigo/25 dark:text-indigo-300',
-  sky: 'border-aruna-sky/30 bg-aruna-sky/10 text-sky-700 dark:bg-aruna-sky/15 dark:text-aruna-sky',
+  royal: 'border-tone-royal-edge bg-tone-royal-ground text-tone-royal',
+  aqua: 'border-tone-aqua-edge bg-tone-aqua-ground text-tone-aqua',
+  indigo: 'border-tone-indigo-edge bg-tone-indigo-ground text-tone-indigo',
+  sky: 'border-tone-sky-edge bg-tone-sky-ground text-tone-sky',
 }
 const SIZES = {
   sm: 'size-8 rounded-lg text-xs',

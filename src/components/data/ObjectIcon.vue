@@ -39,13 +39,13 @@ const KINDS: [string[], Component, string][] = [
 ]
 // Sequences and tables are what people look for, so they stand out; text stays quiet.
 const COLORS = new Map<Component, string>([
-  [Dna, 'text-sky-700 dark:text-aruna-aqua'],
-  [FileSpreadsheet, 'text-status-ok'],
-  [FileImage, 'text-aruna-indigo dark:text-indigo-300'],
-  [FileVideo, 'text-aruna-indigo dark:text-indigo-300'],
-  [FileCode2, 'text-sky-700 dark:text-aruna-sky'],
-  [FileJson, 'text-cyan-800 dark:text-aruna-aqua'],
-  [FileArchive, 'text-status-warn'],
+  [Dna, 'text-tone-royal'],
+  [FileSpreadsheet, 'text-tone-aqua'],
+  [FileJson, 'text-tone-aqua'],
+  [FileImage, 'text-tone-indigo'],
+  [FileVideo, 'text-tone-indigo'],
+  [FileCode2, 'text-tone-indigo'],
+  [FileArchive, 'text-tone-navy'],
 ])
 const colorOf = (icon: Component) => COLORS.get(icon) ?? 'text-muted-foreground'
 const COMPRESSED = ['gz', 'zst', 'xz', 'bz2']

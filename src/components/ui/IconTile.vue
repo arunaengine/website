@@ -1,16 +1,18 @@
 <script setup lang="ts">
-// An icon in a tinted square, as stat cards, rows and the group switcher lead with it. One tone per
-// kind of thing: royal for data, aqua for datasets, indigo for runs, sky for people, green for nodes.
-import type { Component } from 'vue'
+// An icon in a tinted square, as stat cards, rows and headings lead with it. The icon decides the
+// color (lib/iconTone.ts); a caller passes a tone only for a state or when the subject is another.
+import { computed, type Component } from 'vue'
+import { iconTone } from '@/lib/iconTone'
 
-export type TileTone = 'royal' | 'aqua' | 'sky' | 'indigo' | 'ok' | 'warn' | 'failed' | 'muted' | 'plain'
+export type TileTone = 'royal' | 'aqua' | 'indigo' | 'navy' | 'running' | 'ok' | 'warn' | 'failed' | 'muted' | 'plain'
 export type TileSize = 'xs' | 'sm' | 'lg' | 'xl'
 
 const TONES: Record<TileTone, string> = {
-  royal: 'border-aruna-royal/20 bg-aruna-royal/10 text-primary dark:border-aruna-tagline/30 dark:bg-aruna-royal/20',
-  aqua: 'border-aruna-aqua/45 bg-aruna-aqua/20 text-cyan-800 dark:border-aruna-aqua/30 dark:bg-aruna-aqua/10 dark:text-aruna-aqua',
-  sky: 'border-aruna-sky/30 bg-aruna-sky/10 text-sky-700 dark:bg-aruna-sky/15 dark:text-aruna-sky',
-  indigo: 'border-aruna-indigo/20 bg-aruna-indigo/10 text-aruna-indigo dark:border-indigo-400/30 dark:bg-aruna-indigo/25 dark:text-indigo-300',
+  royal: 'border-tone-royal-edge bg-tone-royal-ground text-tone-royal',
+  aqua: 'border-tone-aqua-edge bg-tone-aqua-ground text-tone-aqua',
+  indigo: 'border-tone-indigo-edge bg-tone-indigo-ground text-tone-indigo',
+  navy: 'border-tone-navy-edge bg-tone-navy-ground text-tone-navy',
+  running: 'border-status-running/25 bg-status-running/10 text-status-running',
   ok: 'border-status-ok/25 bg-status-ok/10 text-status-ok',
   warn: 'border-status-warn/25 bg-status-warn/10 text-status-warn',
   failed: 'border-status-failed/25 bg-status-failed/10 text-status-failed',
@@ -24,11 +26,12 @@ const SIZES: Record<TileSize, { box: string; icon: string }> = {
   xl: { box: 'size-11 rounded-xl sm:size-12', icon: 'size-5 sm:size-6' },
 }
 
-withDefaults(defineProps<{ icon: Component; tone?: TileTone; size?: TileSize }>(), { tone: 'royal', size: 'lg' })
+const props = withDefaults(defineProps<{ icon: Component; tone?: TileTone; size?: TileSize }>(), { tone: undefined, size: 'lg' })
+const look = computed(() => TONES[props.tone ?? iconTone(props.icon) ?? 'navy'])
 </script>
 
 <template>
-  <span class="grid shrink-0 place-items-center border" :class="[TONES[tone], SIZES[size].box]" aria-hidden="true">
+  <span class="grid shrink-0 place-items-center border" :class="[look, SIZES[size].box]" aria-hidden="true">
     <component :is="icon" :class="SIZES[size].icon" />
   </span>
 </template>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // One tab: its icon and its word. Beside the content it is a row with the icon in a tinted tile.
-import { iconTone } from '@/lib/iconTone'
 import { TabsTrigger, type TabsTriggerProps } from 'radix-vue'
 import { computed, inject, type Component } from 'vue'
 import IconTile, { type TileTone } from './IconTile.vue'
@@ -24,7 +23,7 @@ const classes = computed(() =>
 
 <template>
   <TabsTrigger :value="value" :disabled="disabled" :as-child="asChild" :as="as" :class="classes">
-    <IconTile v-if="icon && side" :icon="icon" :tone="tone ?? iconTone(icon) ?? 'royal'" size="xs" />
+    <IconTile v-if="icon && side" :icon="icon" :tone="tone" size="xs" />
     <component :is="icon" v-else-if="icon" class="tab-icon size-4 shrink-0 group-data-[state=active]/tab:text-primary" aria-hidden="true" />
     <slot />
   </TabsTrigger>

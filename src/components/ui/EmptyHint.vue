@@ -4,7 +4,7 @@
 import type { Component } from 'vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 
-withDefaults(defineProps<{ icon: Component; title: string; description?: string; tone?: TileTone }>(), { description: undefined, tone: 'aqua' })
+withDefaults(defineProps<{ icon: Component; title: string; description?: string; tone?: TileTone }>(), { description: undefined, tone: undefined })
 </script>
 
 <template>

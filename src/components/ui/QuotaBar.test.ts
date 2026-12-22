@@ -29,8 +29,8 @@ describe('quota bar', () => {
   })
 
   it('keeps the warn and danger colors of the stored part', async () => {
-    expect(await render({ used: 9, quota: 10, warn: true })).toContain('background-color:#335DC6')
-    expect(await render({ used: 12, quota: 10, ceiling: 11 })).toContain('background-color:#DC2626')
+    expect(await render({ used: 9, quota: 10, warn: true })).toContain('background-color:hsl(var(--status-warn))')
+    expect(await render({ used: 12, quota: 10, ceiling: 11 })).toContain('background-color:hsl(var(--status-failed))')
   })
 
   it('defines the stored color for the light and the dark theme', () => {

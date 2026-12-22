@@ -53,6 +53,15 @@ export default {
           foreground: 'hsl(var(--card-foreground))',
         },
         field: 'hsl(var(--field))',
+        /* The color of each kind of thing: the icon, its tile and the edge (main.css). */
+        tone: Object.fromEntries(
+          ['royal', 'aqua', 'indigo', 'navy', 'sky'].map((name) => [
+            name,
+            { DEFAULT: `var(--tone-${name})`, ground: `var(--tone-${name}-ground)`, edge: `var(--tone-${name}-edge)` },
+          ]),
+        ),
+        mark: Object.fromEntries(['royal', 'aqua', 'indigo', 'navy', 'sky', 'idle', 'ok', 'warn', 'failed'].map((name) => [name, `var(--mark-${name})`])),
+        chosen: { DEFAULT: 'var(--chosen)', edge: 'var(--chosen-edge)' },
         /* Official brand palette — exact hexes from color-palette.png */
         aruna: {
           navy: '#08216C',

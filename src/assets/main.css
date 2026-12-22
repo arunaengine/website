@@ -41,13 +41,13 @@
     --accent: 220 60% 94%; /* blue-tinted hover */
     --accent-foreground: 225 86% 23%; /* #08216C */
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 72% 44%; /* the same red as --status-failed */
     --destructive-foreground: 0 0% 100%;
 
     --border: 223 16% 91%; /* #E5E7EC */
     /* Card edges and table dividers: quieter than --border. */
     --border-subtle: 223 18% 92%; /* #E8EAEF */
-    --input: 218 14% 84%; /* #D1D5DC */
+    --input: 218 16% 78%; /* #BEC5D0 */
     --field: 0 0% 100%; /* input surfaces */
     --ring: 202 90% 42%; /* #0B85CB deep sky, 3.7:1 on bg for a visible focus ring */
 
@@ -69,9 +69,26 @@
 
     /* Status hues: one per state, used by StatusMark and StatusPill. */
     --status-ok: 152 61% 29%; /* #1D774D, 4.5:1 on its own tint */
-    --status-running: 223 59% 49%; /* #335DC6 */
+    --status-running: 202 87% 35%; /* #0C6EA6 sky: work in progress */
     --status-warn: 35 92% 30%; /* #935806 */
     --status-failed: 0 72% 44%; /* #C11F1F */
+
+    /* The color of each kind of thing, as its icon, the ground of its tile and the edge: royal is data,
+       aqua describes data, indigo computes, navy is people, nodes, keys and settings. Sky is a group's
+       color and work in progress. Which icon wears which is in lib/iconTone.ts. */
+    --tone-royal: #335dc6; --tone-royal-ground: #ebeff9; --tone-royal-edge: #c6d2ef;
+    --tone-aqua: #0f6f86; --tone-aqua-ground: #e4f6fa; --tone-aqua-edge: #a8e0ee;
+    --tone-indigo: #363ec9; --tone-indigo-ground: #ebecfa; --tone-indigo-edge: #c7c9f0;
+    --tone-navy: #3d5291; --tone-navy-ground: #eef1f8; --tone-navy-edge: #d0d6e8;
+    --tone-sky: #0c6ea6; --tone-sky-ground: #e7f5fd; --tone-sky-edge: #b0ddf5;
+    /* Bars, lines and chart series, 3:1 on a card. */
+    --mark-royal: #335dc6; --mark-aqua: #2b97b4; --mark-indigo: #363ec9; --mark-sky: #1d95d3; --mark-navy: #08216c; --mark-idle: #8b95a7;
+    --mark-ok: #289462; --mark-warn: #b8730f; --mark-failed: #d63a3a;
+    /* A place that helps, and the one of several cards or rows that is chosen. */
+    --guide: #eff2fa; --guide-edge: #ccd7f1; --guide-shadow: 0 1px 2px rgba(8, 33, 108, 0.05);
+    --chosen: #e9eefa; --chosen-edge: #335dc6;
+    /* The edge of a checkbox, a radio and a switch that is off. */
+    --control-edge: #8b95a7;
 
     /* What floats over the page, from the bottom up: modals and sheets, the
        assistant panel above them so a dialog never buries it, and a dialog the
@@ -92,7 +109,7 @@
     --popover: 240 9% 13%; /* #1E1E24 elevated */
     --popover-foreground: 223 33% 96%;
 
-    --primary: 215 63% 57%; /* #4E86D7 tagline blue: links/accents */
+    --primary: 216 69% 68%; /* #75A2E6: links and icons, 5.6:1 on a chosen row; solid buttons use brand royal */
     --quota-stored: #5b7fdb;
     --primary-foreground: 0 0% 100%;
 
@@ -105,7 +122,7 @@
     --accent: 221 39% 30%; /* #2F426A: visible blue-tinted hover (was near-invisible @19%) */
     --accent-foreground: 223 33% 96%;
 
-    --destructive: 0 84% 60%; /* #ef4444 */
+    --destructive: 0 91% 71%; /* the same red as --status-failed */
     --destructive-foreground: 223 33% 96%;
 
     --border: 240 6% 26%; /* #3E3E46: clearer structural edges (was #26262C, ~1.3:1) */
@@ -123,9 +140,20 @@
     --nav-current-shadow: inset 0 0 0 1px rgba(148, 170, 220, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 8px -2px rgba(0, 0, 0, 0.5);
 
     --status-ok: 150 65% 54%; /* #3DD68C */
-    --status-running: 215 63% 57%; /* #4E86D7 */
+    --status-running: 199 80% 58%; /* #3FB3EA */
     --status-warn: 45 96% 64%; /* #FCD34D */
     --status-failed: 0 91% 71%; /* #F87171 */
+
+    --tone-royal: #7ea8ea; --tone-royal-ground: #1b2542; --tone-royal-edge: #324e85;
+    --tone-aqua: #55c4de; --tone-aqua-ground: #17303a; --tone-aqua-edge: #27545f;
+    --tone-indigo: #a3a7f2; --tone-indigo-ground: #212352; --tone-indigo-edge: #44479a;
+    --tone-navy: #aab6da; --tone-navy-ground: #232a3b; --tone-navy-edge: #3f4a66;
+    --tone-sky: #3fb3ea; --tone-sky-ground: #14304a; --tone-sky-edge: #1f5270;
+    --mark-royal: #4e86d7; --mark-aqua: #55c4de; --mark-indigo: #7d84f0; --mark-sky: #24a9e6; --mark-navy: #c3cbe4; --mark-idle: #6f7a91;
+    --mark-ok: #3dd68a; --mark-warn: #fbcf4b; --mark-failed: #f87272;
+    --guide: #191e2e; --guide-edge: #303f62; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --chosen: #1d2744; --chosen-edge: #5f86c9;
+    --control-edge: #7a8499;
   }
 
   * {
@@ -189,7 +217,7 @@
     flex-shrink: 0;
     width: 1rem;
     height: 1rem;
-    border: 1px solid hsl(var(--input));
+    border: 1px solid var(--control-edge);
     border-radius: 5px;
     background: hsl(var(--field)) center / 0.75rem no-repeat;
     transition: background-color 120ms ease, border-color 120ms ease;
@@ -272,19 +300,24 @@
     background-image: var(--surface-light);
     box-shadow: var(--surface-shadow);
   }
-  /* A card that opens something answers the pointer with an aqua edge. */
+  /* A card that opens something answers the pointer with a blue edge. */
   .surface-link {
-    @apply transition-colors hover:border-aruna-sky/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-aruna-aqua/40;
+    @apply transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
-  /* The one card of a page that matters now, as the joined dataset on the landing page. */
-  .surface-focus {
-    @apply border-aruna-sky/40 dark:border-aruna-aqua/40;
-    background-image: linear-gradient(180deg, rgba(85, 196, 222, 0.1), rgba(85, 196, 222, 0.03));
-    box-shadow: 0 10px 40px -16px rgba(36, 169, 230, 0.45);
+  /* A place that says what to do first or next: a quiet blue ground, no glow. */
+  .surface-guide {
+    border-color: var(--guide-edge);
+    background: var(--guide);
+    box-shadow: var(--guide-shadow);
   }
-  .dark .surface-focus {
-    background-image: linear-gradient(180deg, rgba(85, 196, 222, 0.08), rgba(85, 196, 222, 0.03));
-    box-shadow: 0 0 40px -14px rgba(85, 196, 222, 0.4);
+  .dark .surface-guide .surface {
+    border-color: var(--guide-edge);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  /* The one of several cards that is chosen now. */
+  .surface-chosen {
+    border-color: var(--chosen-edge);
+    background: var(--chosen);
   }
   /* An icon that leads a dialog's title stands in a tinted tile. */
   .dialog-title:has(> svg:first-child) {
@@ -298,12 +331,14 @@
     height: 1rem;
     flex-shrink: 0;
     padding: 7px;
-    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    border: 1px solid var(--tone-royal-edge);
     border-radius: 0.5rem;
-    background: color-mix(in srgb, currentColor 12%, transparent);
-    color: hsl(var(--primary));
+    background: var(--tone-royal-ground);
+    color: var(--tone-royal);
   }
   .dialog-title[data-danger] > svg:first-child {
+    border-color: hsl(var(--status-failed) / 0.25);
+    background: hsl(var(--status-failed) / 0.1);
     color: hsl(var(--status-failed));
   }
   .surface-muted {
@@ -522,6 +557,13 @@
         rgba(54, 62, 201, 0.14),
         transparent 52%
       );
+  }
+  /* The ground of a page header: one faint blue light from above. */
+  .wash-header {
+    background-image: radial-gradient(ellipse 60% 100% at 30% -30%, rgba(51, 93, 198, 0.07), transparent 70%);
+  }
+  .dark .wash-header {
+    background-image: radial-gradient(ellipse 60% 100% at 30% -30%, rgba(78, 134, 215, 0.12), transparent 70%);
   }
   /* The landing grid fading out from the middle, behind an empty place. */
   .empty-ground {

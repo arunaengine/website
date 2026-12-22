@@ -10,7 +10,7 @@ describe('object icon', () => {
     const html = await render('genome.faa')
     expect(html).toContain('title="protein sequences"')
     expect(html).toContain('lucide-dna')
-    expect(html).toContain('text-aruna-aqua')
+    expect(html).toContain('text-tone-royal')
     expect(await render('genome.gff3')).toContain('title="GFF3 annotation"')
     expect(await render('notes.txt')).toContain('text-muted-foreground')
     expect(await render('genome.tsv')).toContain('lucide-file-spreadsheet')

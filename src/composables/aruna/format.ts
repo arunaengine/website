@@ -1,6 +1,6 @@
 export function colorFor(value: string): string {
-  // Blue to teal; white initials read on each of them.
-  const colors = ['#335DC6', '#0B7BBD', '#15803D', '#0D8074', '#363EC9', '#4470C4', '#0E7490']
+  // The brand's blues; white initials read on each of them, and green stays a state.
+  const colors = ['#335DC6', '#0C6EA6', '#3D5291', '#0F6F86', '#363EC9', '#3B65A1', '#08216C']
   let hash = 0
   for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return colors[hash % colors.length]

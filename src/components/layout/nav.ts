@@ -138,11 +138,11 @@ const TONES: Record<string, TileTone> = {
   '/app/datasets': 'aqua',
   '/app/profiles': 'aqua',
   '/app/compute': 'indigo',
-  '/app/assistant': 'sky',
-  '/app/groups': 'sky',
-  '/app/status': 'ok',
-  '/app/admin': 'indigo',
-  '/app/admin/users': 'sky',
+  '/app/groups': 'navy',
+  '/app/status': 'navy',
+  '/app/settings': 'navy',
+  '/app/admin': 'navy',
+  '/app/admin/users': 'navy',
 }
 
 /** The tone of an entry's icon tile. */
@@ -152,11 +152,10 @@ export function navTone(item: NavItem): TileTone {
 
 /** The icon of the open page wears the color of that page. */
 export const NAV_ICON: Partial<Record<TileTone, string>> = {
-  royal: '[&>svg]:text-primary',
-  aqua: '[&>svg]:text-cyan-700 dark:[&>svg]:text-aruna-aqua',
-  indigo: '[&>svg]:text-aruna-indigo dark:[&>svg]:text-indigo-300',
-  sky: '[&>svg]:text-sky-700 dark:[&>svg]:text-aruna-sky',
-  ok: '[&>svg]:text-status-ok',
+  royal: '[&>svg]:text-tone-royal',
+  aqua: '[&>svg]:text-tone-aqua',
+  indigo: '[&>svg]:text-tone-indigo',
+  navy: '[&>svg]:text-tone-navy',
 }
 
 /** The one row shape every sidebar entry wears, destinations and actions alike. */
