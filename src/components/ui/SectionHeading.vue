@@ -13,10 +13,10 @@ withDefaults(
 </script>
 
 <template>
-  <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-4">
+  <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-2 max-sm:not-has-[.page-actions>:nth-child(2)]:not-has-[.page-actions_input]:flex-nowrap sm:gap-x-4">
     <div class="flex min-w-0 items-center gap-2.5">
       <IconTile v-if="icon" :icon="icon" :tone="tone" size="xs" />
-      <component :is="`h${level}`" :id="id" class="type-section-title min-w-0 truncate">{{ title }}</component>
+      <component :is="`h${level}`" :id="id" class="type-section-title min-w-0 sm:truncate">{{ title }}</component>
       <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>
       <Tooltip v-if="info" :label="info">
         <button type="button" class="inline-flex shrink-0 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="`About ${title}`">
@@ -24,7 +24,7 @@ withDefaults(
         </button>
       </Tooltip>
     </div>
-    <div v-if="$slots.actions" class="page-actions flex flex-wrap items-center gap-2 max-sm:has-[input]:w-full">
+    <div v-if="$slots.actions" class="page-actions flex shrink-0 flex-wrap items-center gap-2 max-sm:has-[input]:w-full">
       <slot name="actions" />
     </div>
   </div>

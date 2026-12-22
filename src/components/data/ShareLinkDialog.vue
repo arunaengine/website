@@ -193,11 +193,11 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
           <Select v-model="expiry" :options="expiryOptions" aria-label="Expires after" class="mt-1" />
         </div>
         <div>
-          <label for="share-link-password" class="text-xs font-medium text-foreground">Password (optional)</label>
+          <label for="share-link-password" class="text-xs font-medium text-foreground">Password</label>
           <Input id="share-link-password" v-model="password" type="password" autocomplete="new-password" class="mt-1" />
         </div>
         <div>
-          <label for="share-link-label" class="text-xs font-medium text-foreground">Label (optional)</label>
+          <label for="share-link-label" class="text-xs font-medium text-foreground">Label</label>
           <Input id="share-link-label" v-model="label" maxlength="256" placeholder="Only you see it" class="mt-1" />
         </div>
         <RefusalNote v-if="error" :message="error" />

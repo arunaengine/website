@@ -503,7 +503,7 @@ const isEmpty = computed(
                     <td v-if="selectable" class="w-10 px-3 py-2" @click.stop>
                       <input
                         type="checkbox"
-                        class="h-3.5 w-3.5 rounded border-border accent-primary"
+                        class="accent-primary"
                         :checked="selected.has(folder.prefix)"
                         :aria-label="`Select folder ${folder.name}`"
                         @change="toggleFolder(folder, ($event.target as HTMLInputElement).checked)"
@@ -538,7 +538,7 @@ const isEmpty = computed(
                     <td v-if="selectable" class="w-10 px-3 py-2" @click.stop>
                       <input
                         type="checkbox"
-                        class="h-3.5 w-3.5 rounded border-border accent-primary"
+                        class="accent-primary"
                         :checked="selected.has(object.key)"
                         :aria-label="`Select ${object.name}`"
                         @change="toggleObject(object, ($event.target as HTMLInputElement).checked)"

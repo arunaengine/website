@@ -132,8 +132,8 @@ function pick(entityId: string) {
             <li v-for="entity in group.entities" :key="entity.id">
               <button
                 type="button"
-                class="flex w-full items-center gap-2.5 px-3 py-2 text-left"
-                :class="entity.id === selected ? 'text-foreground bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : 'hover:bg-muted/40'"
+                class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2 py-2 text-left"
+                :class="entity.id === selected ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/40'"
                 :aria-current="entity.id === selected ? 'true' : undefined"
                 @click="pick(entity.id)"
               >

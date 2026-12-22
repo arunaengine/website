@@ -236,7 +236,7 @@ function update(value: unknown) {
 <template>
   <div>
     <label class="text-xs font-medium text-foreground">
-      {{ control.label }} <span v-if="control.required" class="text-destructive">*</span>
+      {{ control.label }} <span v-if="control.required" class="font-normal text-muted-foreground">Required</span>
     </label>
     <!-- Multi-valued scalar kinds: repeatable rows over a real string array. -->
     <template v-if="isScalarMulti">
@@ -289,7 +289,7 @@ function update(value: unknown) {
         <label v-for="option in multiSelectOptions" :key="option.value" class="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            class="h-3.5 w-3.5 shrink-0 rounded border-border accent-primary"
+            class="shrink-0 accent-primary"
             :checked="selectedValues.includes(option.value)"
             :disabled="disabled"
             @change="toggleOption(option.value, ($event.target as HTMLInputElement).checked)"
@@ -339,7 +339,7 @@ function update(value: unknown) {
           <label v-for="option in crateEntityOptions" :key="option.value" class="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              class="h-3.5 w-3.5 shrink-0 rounded border-border accent-primary"
+              class="shrink-0 accent-primary"
               :checked="selectedValues.includes(option.value)"
               :disabled="disabled"
               @change="toggleOption(option.value, ($event.target as HTMLInputElement).checked)"

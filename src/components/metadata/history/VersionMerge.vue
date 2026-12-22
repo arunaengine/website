@@ -143,7 +143,7 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :class="base !== undefined || conflict ? 'max-w-3xl' : 'max-w-md'">
+    <DialogContent :class="base !== undefined || conflict ? 'max-w-2xl' : 'max-w-md'">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
           <component :is="kept || readOnly ? GitCompare : GitMerge" class="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -259,7 +259,7 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
       </template>
 
       <label v-if="withMessage && !conflict" class="grid gap-1.5 text-sm">
-        <span class="font-medium text-foreground">Message (optional)</span>
+        <span class="font-medium text-foreground">Message</span>
         <Input v-model="message" :placeholder="`Merge ${source} into ${target}`" />
       </label>
 

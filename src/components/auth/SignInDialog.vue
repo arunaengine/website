@@ -89,7 +89,7 @@ async function loginElsewhere(home: VerifiedRealm) {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-sm">
+    <DialogContent class="max-w-md">
       <DialogHeader>
         <DialogTitle class="text-center">Continue sign-in with</DialogTitle>
         <DialogDescription class="sr-only">Choose how you want to sign in.</DialogDescription>

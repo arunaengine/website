@@ -201,7 +201,7 @@ const releaseItems = computed(() => (released.value ? [
 
 <template>
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle>{{ TITLES[kind] }}</DialogTitle>
         <DialogDescription>

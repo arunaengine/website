@@ -238,7 +238,7 @@ function spreadCreated(outcome: AdmissionResponse) {
 
 <template>
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="PackagePlus">New bucket</DialogTitle>
         <DialogDescription class="sr-only">Name the bucket and choose where its files live.</DialogDescription>

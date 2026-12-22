@@ -40,7 +40,7 @@ function host(endpoint: string): string {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Globe">{{ title }}</DialogTitle>
         <DialogDescription>{{ summary }}</DialogDescription>

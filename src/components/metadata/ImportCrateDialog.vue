@@ -108,7 +108,7 @@ watch(
 
 <template>
   <Dialog :open="props.open" @update:open="requestClose">
-    <DialogContent class="max-w-xl" @interact-outside="(event: Event) => event.preventDefault()">
+    <DialogContent class="max-w-2xl" @interact-outside="(event: Event) => event.preventDefault()">
       <div class="contents" :inert="confirmDiscardOpen">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2">

@@ -334,7 +334,7 @@ async function submitToken() {
               @click="showRestrictions = !showRestrictions"
             >
               <ChevronRight :class="['h-3.5 w-3.5 transition-transform', showRestrictions && 'rotate-90']" />
-              Path restrictions (optional)
+              Path restrictions
             </button>
             <div v-if="showRestrictions" class="mt-2 space-y-2">
               <div v-for="(restriction, index) in restrictions" :key="index" class="flex items-center gap-2">
@@ -357,7 +357,7 @@ async function submitToken() {
               @click="showEncrypted = !showEncrypted"
             >
               <ChevronRight :class="['h-3.5 w-3.5 transition-transform', showEncrypted && 'rotate-90']" />
-              Encrypted buckets (optional)
+              Encrypted buckets
             </button>
             <div v-if="showEncrypted" class="mt-2 space-y-2">
               <p class="text-xs leading-relaxed text-muted-foreground">

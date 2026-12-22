@@ -192,7 +192,7 @@ function roleOf(id: string) {
     </DropdownMenuContent>
   </DropdownMenu>
   <Dialog v-model:open="pickerOpen">
-    <DialogContent class="max-h-[85vh] max-w-xl overflow-y-auto">
+    <DialogContent class="max-h-[85vh] max-w-2xl overflow-y-auto">
       <DialogHeader>
         <DialogTitle :icon="Globe">Switch realm</DialogTitle>
         <DialogDescription>Each realm opens in its own portal.</DialogDescription>

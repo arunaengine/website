@@ -1,3 +1,9 @@
+/** People wear slate, in three depths; white initials read on each of them. */
+export function personColor(id: string): string {
+  const shades = ['#3D5291', '#54699F', '#2F3F73']
+  return shades[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % shades.length]
+}
+
 export function colorFor(value: string): string {
   // The brand's blues; white initials read on each of them, and green stays a state.
   const colors = ['#335DC6', '#0C6EA6', '#3D5291', '#0F6F86', '#363EC9', '#3B65A1', '#08216C']

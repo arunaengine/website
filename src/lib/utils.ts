@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** The facts of a gray second line, set apart by a gap instead of commas. */
+export const spaced = (parts: ReadonlyArray<string | null | undefined | false>): string => parts.filter(Boolean).join('\u2003')
+
 // Figures and units join with a no-break space so "39 TB" never wraps between them.
 export function formatBytes(bytes: number, decimals = 1): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0\u00a0B'

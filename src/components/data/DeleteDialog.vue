@@ -702,7 +702,7 @@ onUnmounted(() => {
 
 <template>
   <Dialog :open="request !== null" @update:open="(v: boolean) => { if (!v) close() }">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Trash2" danger>{{ title }}</DialogTitle>
         <DialogDescription v-if="request">

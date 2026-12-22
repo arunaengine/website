@@ -39,7 +39,7 @@ watch(open, async (isOpen) => {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle>RO-Crate of <span class="font-mono">{{ shortVersion(version) }}</span></DialogTitle>
         <DialogDescription>The metadata as it was in this version.</DialogDescription>

@@ -48,17 +48,18 @@ const classes = computed(() => cn(
   <Dialog :open="open" @update:open="(v) => emit('update:open', v)">
     <!-- Focus goes to the dialog itself on open, so no button shows a focus ring unasked. -->
     <DialogContent hide-close :class="classes" @open-auto-focus="focusSelf">
-      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-border-subtle px-6 py-4">
-        <div class="min-w-0 flex-1 pr-1"><Header /></div>
-        <div v-if="$slots.actions" class="flex flex-wrap items-center justify-end gap-2"><slot name="actions" /></div>
+      <!-- On a phone the actions stand below the title as equal buttons, so the name keeps its room. -->
+      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-border-subtle px-4 py-4 max-sm:flex-wrap sm:px-6">
+        <div class="dialog-head min-w-0 flex-1 pr-1 max-sm:basis-[calc(100%-3rem)]"><Header /></div>
+        <div v-if="$slots.actions" class="flex flex-wrap items-center justify-end gap-2 max-sm:order-last max-sm:w-full max-sm:pt-1 max-sm:[&>*]:flex-1"><slot name="actions" /></div>
         <DialogClose :class="cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'shrink-0')" aria-label="Close">
           <X class="size-4" />
         </DialogClose>
       </div>
 
-      <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-5"><slot /></div>
+      <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"><slot /></div>
 
-      <div v-if="$slots.footer" class="shrink-0 border-t border-border-subtle px-6 py-3"><slot name="footer" /></div>
+      <div v-if="$slots.footer" class="shrink-0 border-t border-border-subtle px-4 py-3 sm:px-6"><slot name="footer" /></div>
     </DialogContent>
   </Dialog>
 </template>

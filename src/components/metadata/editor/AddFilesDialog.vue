@@ -431,7 +431,7 @@ function addUrl() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="FilePlus">Add files</DialogTitle>
         <DialogDescription>

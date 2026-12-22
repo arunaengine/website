@@ -67,7 +67,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
               <span v-if="run.task.creation_time">{{ relativeTime(run.task.creation_time) }}</span>
             </p>
           </div>
-          <StatusPill v-if="run.task.state === 'COMPLETE'" :state="stateLabel(run)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+          <StatusPill v-if="run.task.state === 'COMPLETE'" :state="stateLabel(run)" tone="done" />
           <StatusPill v-else :state="stateLabel(run)" />
         </li>
         <li v-if="state === 'ready' && !local && shown.length < SHOWN">

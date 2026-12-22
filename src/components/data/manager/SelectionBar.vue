@@ -45,7 +45,7 @@ const MOVES = [
       <label class="flex h-11 w-11 items-center justify-center">
         <input
           type="checkbox"
-          class="h-3.5 w-3.5 rounded border-border accent-primary"
+          class="accent-primary"
           :checked="allListedSelected"
           :indeterminate="someListedSelected && !allListedSelected"
           :disabled="selectableListedCount === 0 || listLoading"

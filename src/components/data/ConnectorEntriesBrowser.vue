@@ -211,7 +211,7 @@ defineExpose({ reload: load })
                   <template v-if="checkedPaths?.has(entry.path)">
                     <input
                       type="checkbox"
-                      class="h-3.5 w-3.5 rounded border-border accent-primary"
+                      class="accent-primary"
                       checked
                       disabled
                       :aria-label="`${entry.name} is already in the bucket`"
@@ -229,7 +229,7 @@ defineExpose({ reload: load })
                   <input
                     v-else
                     type="checkbox"
-                    class="h-3.5 w-3.5 rounded border-border accent-primary"
+                    class="accent-primary"
                     :checked="selected.has(entry.path)"
                     :aria-label="`Select ${entry.name}`"
                     @change="toggle(entry, ($event.target as HTMLInputElement).checked)"

@@ -82,7 +82,7 @@ const issuesOpen = ref(false)
   </span>
 
   <Dialog v-model:open="issuesOpen">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="ListChecks">Profile issues</DialogTitle>
         <DialogDescription>{{ profiles.map((profile) => profile.label).join(', ') }}</DialogDescription>

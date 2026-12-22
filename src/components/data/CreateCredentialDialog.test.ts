@@ -153,7 +153,7 @@ async function openDialog() {
 
 async function chooseBucket(root: HostNode, name: string) {
   await click(button(root, 'Pick Genomics'))
-  await click(button(root, 'Encrypted buckets (optional)'))
+  await click(button(root, 'Encrypted buckets'))
   const row = element(root, (node) => node.tag === 'label' && content(node).includes(name))
   await click(element(row, (node) => node.tag === 'input'))
 }
@@ -165,7 +165,7 @@ describe('CreateCredentialDialog', () => {
     const text = content(root)
     expect(text).toContain('Create an S3 access key')
     expect(text).toContain('Bearer token')
-    expect(text).toContain('Path restrictions (optional)')
+    expect(text).toContain('Path restrictions')
   })
 
   it('renames itself for the bearer type', async () => {
@@ -176,7 +176,7 @@ describe('CreateCredentialDialog', () => {
     const text = content(root)
     expect(text).toContain('Create a bearer token')
     expect(text).toContain('It cannot sign S3 requests.')
-    expect(text).not.toContain('Path restrictions (optional)')
+    expect(text).not.toContain('Path restrictions')
   })
 
   it('needs a label before it mints a bearer token', async () => {
@@ -209,7 +209,7 @@ describe('CreateCredentialDialog', () => {
     await click(button(root, 'Pick Genomics'))
     expect(tokenActive?.value).toBe(false)
 
-    await click(button(root, 'Encrypted buckets (optional)'))
+    await click(button(root, 'Encrypted buckets'))
 
     expect(tokenActive?.value).toBe(true)
     expect(content(root)).toContain('reef')
@@ -220,7 +220,7 @@ describe('CreateCredentialDialog', () => {
     const { root } = await openDialog()
     await chooseBucket(root, 'reef')
 
-    await click(button(root, 'Encrypted buckets (optional)'))
+    await click(button(root, 'Encrypted buckets'))
     expect(tokenActive?.value).toBe(false)
     await click(button(root, 'Create'))
 

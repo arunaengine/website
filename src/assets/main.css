@@ -49,7 +49,7 @@
     --border-subtle: 223 18% 92%; /* #E8EAEF */
     --input: 218 16% 78%; /* #BEC5D0 */
     --field: 0 0% 100%; /* input surfaces */
-    --ring: 202 90% 42%; /* #0B85CB deep sky, 3.7:1 on bg for a visible focus ring */
+    --ring: 223 59% 49%; /* #335DC6 royal, as every chosen thing */
 
     /* Controls 8, containers 12, pills full. */
     --radius: 0.5rem;
@@ -131,7 +131,7 @@
     --surface-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -16px rgba(0, 0, 0, 0.8);
     --input: 240 6% 34%; /* #51515C: interactive control edge, ~2.5:1 (was ~1.5:1) */
     --field: 240 8% 12%; /* #1C1C21 input surfaces */
-    --ring: 191 67% 60%; /* #55C4DE aqua */
+    --ring: 216 69% 68%; /* #75A2E6, as every chosen thing */
 
     --control-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5);
 
@@ -228,7 +228,7 @@
   input:is([type='checkbox'], [type='radio']):not(.sr-only, [role='switch'], :disabled):hover {
     border-color: hsl(var(--primary));
   }
-  input:is([type='checkbox'], [type='radio']):not(.sr-only, [role='switch']):is(:checked, :indeterminate) {
+  input:is([type='checkbox'], [type='radio']):not(.sr-only, [role='switch']):is(:checked, [type='checkbox']:indeterminate) {
     border-color: #335dc6;
     background-color: #335dc6;
   }
@@ -319,27 +319,59 @@
     border-color: var(--chosen-edge);
     background: var(--chosen);
   }
-  /* An icon that leads a dialog's title stands in a tinted tile. */
-  .dialog-title:has(> svg:first-child) {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+  /* One look for every dialog: a header with the icon in a 44 px tile, the title and one gray line
+     beside it, a line under it, and the actions below a second line. */
+  .dialog-head {
+    position: relative;
+  }
+  .dialog-head:has(.dialog-title > svg:first-child) {
+    min-height: 2.75rem;
+    padding-left: 3.625rem;
+    justify-content: center;
   }
   .dialog-title > svg:first-child {
-    box-sizing: content-box;
-    width: 1rem;
-    height: 1rem;
-    flex-shrink: 0;
-    padding: 7px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    box-sizing: border-box;
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    margin: 0;
+    padding: 0.6875rem;
     border: 1px solid var(--tone-royal-edge);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     background: var(--tone-royal-ground);
     color: var(--tone-royal);
   }
+  .dialog-title[data-tone='indigo'] > svg:first-child { border-color: var(--tone-indigo-edge); background: var(--tone-indigo-ground); color: var(--tone-indigo); }
+  .dialog-title[data-tone='aqua'] > svg:first-child { border-color: var(--tone-aqua-edge); background: var(--tone-aqua-ground); color: var(--tone-aqua); }
+  .dialog-title[data-tone='navy'] > svg:first-child { border-color: var(--tone-navy-edge); background: var(--tone-navy-ground); color: var(--tone-navy); }
   .dialog-title[data-danger] > svg:first-child {
     border-color: hsl(var(--status-failed) / 0.25);
     background: hsl(var(--status-failed) / 0.1);
     color: hsl(var(--status-failed));
+  }
+  [data-dialog-panel] > .dialog-head {
+    margin: -1.5rem -1.5rem 0;
+    padding: 1rem 4rem 1rem 1.5rem;
+    border-bottom: 1px solid hsl(var(--border-subtle));
+  }
+  [data-dialog-panel] > .dialog-head:has(.dialog-title > svg:first-child) {
+    min-height: 4.75rem;
+    padding-left: 5.125rem;
+  }
+  [data-dialog-panel] > .dialog-head .dialog-title > svg:first-child {
+    left: 1.5rem;
+    top: 1rem;
+  }
+  [data-dialog-panel] > .dialog-foot,
+  [data-dialog-panel] > form > .dialog-foot {
+    /* A sticky foot counts from inside the padding of the panel. */
+    bottom: -1.5rem !important;
+    margin: 0 -1.5rem -1.5rem;
+    padding: 0.75rem 1.5rem;
+    border-top: 1px solid hsl(var(--border-subtle));
+    box-shadow: none;
   }
   .surface-muted {
     @apply rounded-xl border border-border-subtle bg-muted/40;

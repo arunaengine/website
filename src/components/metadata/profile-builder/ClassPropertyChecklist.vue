@@ -137,7 +137,7 @@ function addSelected() {
         >
           <input
             type="checkbox"
-            class="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-border accent-primary"
+            class="mt-0.5 shrink-0 accent-primary"
             :checked="used || selected.has(option.uri)"
             :disabled="used"
             @change="toggle(option, ($event.target as HTMLInputElement).checked)"

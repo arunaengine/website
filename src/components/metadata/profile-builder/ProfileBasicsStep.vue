@@ -171,13 +171,13 @@ watch(
         <p v-if="fieldError('group')" class="mt-1 text-xs text-destructive">{{ fieldError('group') }}</p>
       </div>
       <div>
-        <label class="text-xs font-medium text-foreground">Name <span class="text-destructive" aria-hidden="true">*</span></label>
+        <label class="text-xs font-medium text-foreground">Name <span class="font-normal text-muted-foreground">Required</span></label>
         <Input v-model="builder.name" class="mt-1" :invalid="fieldError('name') ? 'error' : undefined" />
         <p v-if="fieldError('name')" class="mt-1 text-xs text-destructive">{{ fieldError('name') }}</p>
       </div>
       <div>
         <Tooltip label="The short name in the profile's path and in the w3id address datasets point at. It cannot change once the profile is stored.">
-          <label class="text-xs font-medium text-foreground">Slug <span class="text-destructive" aria-hidden="true">*</span></label>
+          <label class="text-xs font-medium text-foreground">Slug <span class="font-normal text-muted-foreground">Required</span></label>
         </Tooltip>
         <Input
           :model-value="builder.slug"
@@ -210,7 +210,7 @@ watch(
     </div>
 
     <div>
-      <label class="text-xs font-medium text-foreground">Description <span class="text-destructive" aria-hidden="true">*</span></label>
+      <label class="text-xs font-medium text-foreground">Description <span class="font-normal text-muted-foreground">Required</span></label>
       <Textarea v-model="builder.description" class="mt-1 font-sans" rows="2" :invalid="fieldError('description') ? 'error' : undefined" />
       <p v-if="fieldError('description')" class="mt-1 text-xs text-destructive">{{ fieldError('description') }}</p>
     </div>

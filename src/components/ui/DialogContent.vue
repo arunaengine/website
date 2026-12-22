@@ -28,10 +28,13 @@ const forwarded = useForwardPropsEmits(props, emits)
 // Dialogs never hide information: long values wrap and truncated text (outside buttons) wraps too.
 const classes = computed(() =>
   cn(
-    'fixed left-1/2 top-1/2 z-[var(--z-modal)] grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-4 overflow-auto border bg-popover p-6 shadow-xl outline-none duration-200 [--dialog-surface:hsl(var(--popover))] [overflow-wrap:anywhere] [&_.truncate:not(button_*)]:whitespace-normal sm:rounded-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+    'fixed left-1/2 top-1/2 z-[var(--z-modal)] grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-5 overflow-auto rounded-xl border bg-background p-6 shadow-xl outline-none duration-200 [--dialog-surface:hsl(var(--background))] dark:bg-[#17171b] dark:[--card:240_7%_12.5%] dark:[--dialog-surface:#17171b] [overflow-wrap:anywhere] [&_.truncate:not(button_*)]:whitespace-normal data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
     props.class,
   ),
 )
+
+// A dialog that lays out its own header and scroller passes p-0 and keeps its own lines.
+const padded = computed(() => !/(^|\s)p-0(\s|$)/.test(props.class ?? ''))
 
 function keepOpen(event: Event) {
   if (insideFloatingLayer(event)) event.preventDefault()
@@ -47,6 +50,7 @@ allowAssistantFocus()
     />
     <DialogContent
       v-bind="{ ...forwarded, ...$attrs }"
+      :data-dialog-panel="padded || undefined"
       :class="classes"
       @pointer-down-outside="keepOpen"
       @focus-outside="keepOpen"

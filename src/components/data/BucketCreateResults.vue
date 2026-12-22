@@ -88,7 +88,7 @@ function update(open: boolean) {
 
 <template>
   <Dialog :open="open" @update:open="update">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-2xl">
       <DialogDescription class="sr-only">Which nodes created the bucket.</DialogDescription>
       <CreateResults v-if="outcome" :name="name" :outcome="outcome" :busy="busy" :failure="failure" @retry="retry" @done="done" @delete="remove" />
       <template v-else>

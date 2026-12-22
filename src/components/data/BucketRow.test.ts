@@ -1,3 +1,4 @@
+import * as Utils from '@/lib/utils'
 import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
@@ -16,6 +17,7 @@ const PopoverStub = defineComponent({
 })
 const BucketRow = compileClientComponent(new URL('./BucketRow.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/lib/utils': Utils,
   '@/lib/objectListing': await import('@/lib/objectListing'),
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to }, slots.default?.()) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
@@ -77,7 +79,7 @@ describe('BucketRow lines and marks', () => {
   it('ends the line of facts with the one node of an ordinary bucket', async () => {
     const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: null }, place: 'Giessen storage 1', placeNode: 'node-1' })
     expect(marks(root)).toEqual([])
-    expect(content(root)).toContain('16 files, 50.2 MiB, Giessen storage 1')
+    expect(content(root)).toContain('16 files\u200350.2 MiB\u2003Giessen storage 1')
     expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1 file, 2 GiB referenced, node-2')
   })
 

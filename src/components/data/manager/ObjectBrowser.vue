@@ -981,7 +981,7 @@ async function onDrop(event: DragEvent) {
                   <input
                     v-if="!groupReads"
                     type="checkbox"
-                    class="h-3.5 w-3.5 rounded border-border accent-primary"
+                    class="accent-primary"
                     :checked="allListedSelected"
                     :indeterminate="someListedSelected && !allListedSelected"
                     :disabled="selectableListedCount === 0 || listLoading"
@@ -1023,7 +1023,7 @@ async function onDrop(event: DragEvent) {
                   <input
                     v-if="!groupReads"
                     type="checkbox"
-                    class="h-3.5 w-3.5 rounded border-border accent-primary"
+                    class="accent-primary"
                     :checked="selectedPrefixes.has(folder.prefix)"
                     :disabled="Boolean(folderReason(folder.prefix)) || listLoading"
                     :title="folderReason(folder.prefix) ?? `Select ${folder.name}`"
@@ -1089,7 +1089,7 @@ async function onDrop(event: DragEvent) {
                   <input
                     v-if="!groupReads"
                     type="checkbox"
-                    class="h-3.5 w-3.5 rounded border-border accent-primary"
+                    class="accent-primary"
                     :checked="selectedObjectKeys.has(object.key)"
                     :disabled="Boolean(objectReason(object.key)) || listLoading"
                     :title="objectReason(object.key) ?? `Select ${object.name}`"

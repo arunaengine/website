@@ -2,6 +2,7 @@
 import BucketJobLabel from '@/components/storage/BucketJobLabel.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
+import { spaced } from '@/lib/utils'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketJob } from '@/lib/api'
 import type { UsageParts } from '@/composables/useBucketUsage'
@@ -130,13 +131,13 @@ const marks = computed<Mark[]>(() => {
 })
 // The one node of an ordinary bucket ends its line of facts.
 const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
-const line = computed(() => [
+const line = computed(() => spaced([
   // Tables live in a catalog, so a table bucket's file count says nothing.
   ...(props.table ? ['Tables'] : props.parts
     ? [`${props.parts.files} ${props.parts.files === '1' ? 'file' : 'files'}`, props.parts.stored, props.parts.referenced && `${props.parts.referenced} referenced`]
     : []),
   placeName.value,
-].filter(Boolean).join(', '))
+]))
 const linkName = (id: string) => (id === (props.placeNode ?? props.nodeId) && props.place ? props.place : realmNodes.displayName(id))
 
 // The open bucket's row scrolls into view when it is opened or listed.
@@ -174,8 +175,8 @@ function onClick() {
 <template>
   <div
     ref="rowEl"
-    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 py-2.5 pl-3.5 pr-2 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[active ? 'bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : '', highlighted && !active ? 'bg-muted/60' : '']"
+    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 rounded-lg py-2.5 pl-2.5 pr-1.5 mx-1.5 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
+    :class="[active ? 'bg-primary/10' : '', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"

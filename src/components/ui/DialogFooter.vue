@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 const props = defineProps<{ class?: string }>()
 const classes = computed(() =>
   cn(
-    'sticky bottom-0 z-10 flex flex-col-reverse gap-2 bg-[var(--dialog-surface)] shadow-[0_1.5rem_0_var(--dialog-surface)] sm:flex-row sm:justify-end sm:space-x-2',
+    'dialog-foot sticky bottom-0 z-10 flex flex-col-reverse gap-2 bg-[var(--dialog-surface)] shadow-[0_1.5rem_0_var(--dialog-surface)] sm:flex-row sm:justify-end sm:space-x-2',
     props.class,
   ),
 )

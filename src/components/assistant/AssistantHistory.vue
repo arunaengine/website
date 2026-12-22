@@ -58,12 +58,12 @@ function when(updatedAt: number): string {
     />
 
     <Input v-if="historyReady && chats.length > 20" v-model="list.query.value" type="search" class="mx-3 mb-2 h-7 w-auto shrink-0 text-xs" placeholder="Find a chat" aria-label="Find a chat" />
-    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 divide-y divide-border-subtle overflow-y-auto">
+    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto">
       <li
         v-for="chat in list.items.value"
         :key="chat.id"
-        class="group flex min-w-0 items-center gap-1 pl-2.5 pr-2"
-        :class="activeChatId === chat.id ? 'bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : 'hover:bg-muted/40'"
+        class="group mx-1.5 flex min-w-0 items-center gap-1 rounded-lg pl-2 pr-1.5"
+        :class="activeChatId === chat.id ? 'bg-primary/10' : 'hover:bg-muted/40'"
       >
         <template v-if="editingId === chat.id && !props.readOnly">
           <Input
