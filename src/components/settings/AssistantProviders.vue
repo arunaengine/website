@@ -214,22 +214,18 @@ async function confirmRemove() {
 
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="provider in providers" :key="provider.provider_id" class="px-5 py-3">
-          <!-- On a phone the state stands below the name, which then keeps the width. -->
-          <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+          <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
             <ProviderIcon :choice="choice(provider)" :title="kindTitle(provider)" />
             <div class="min-w-0">
-              <div class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <span class="min-w-0 text-sm font-medium text-foreground">{{ provider.label }}</span>
-                <span v-if="provider.provider_id === defaultId" class="text-xs text-muted-foreground">Default</span>
+                <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" />
+                <Badge state v-else size="sm" :variant="toneVariant(status(provider).tone)">{{ status(provider).label }}</Badge>
               </div>
               <p class="flex flex-wrap gap-x-4 type-secondary">
-                <span>Model: {{ provider.default_model || 'None chosen' }}</span><span>{{ where(provider) }}</span>
+                <span v-if="provider.provider_id === defaultId">Default</span><span>Model: {{ provider.default_model || 'None chosen' }}</span><span>{{ where(provider) }}</span>
               </p>
             </div>
-            <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" class="max-sm:order-last max-sm:col-start-2" />
-            <Badge state v-else size="sm" :variant="toneVariant(status(provider).tone)" class="max-sm:order-last max-sm:col-start-2 max-sm:w-fit">
-              {{ status(provider).label }}
-            </Badge>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
                 <Button variant="ghost" size="icon-sm" :aria-label="`Actions for ${provider.label}`">
