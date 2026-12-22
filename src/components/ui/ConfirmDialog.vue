@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A centered confirmation for one irreversible action. With `typed`, the action
 // stays disabled until the user types that exact text.
+import { TriangleAlert } from '@lucide/vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
@@ -40,7 +41,7 @@ const ready = computed(() => !props.busy && !props.blocked && (!props.typed || a
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ props.title }}</DialogTitle>
+        <DialogTitle :icon="TriangleAlert" danger>{{ props.title }}</DialogTitle>
         <DialogDescription v-if="props.description">{{ props.description }}</DialogDescription>
       </DialogHeader>
 

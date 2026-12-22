@@ -19,7 +19,7 @@ import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { isFastq } from '@/lib/workflows/sampleSheet'
 import { fieldKind, type FormField } from '@/lib/workflows/schemaForm'
-import { X } from '@lucide/vue'
+import { FolderOpen, X } from '@lucide/vue'
 
 const props = defineProps<{
   field: FormField
@@ -142,7 +142,7 @@ function remove(index: number) {
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
       <template #header>
-        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Browse data for {{ field.title }}</DialogTitle>
+        <DialogTitle :icon="FolderOpen" class="font-sans tracking-normal text-base font-semibold text-foreground">Browse data for {{ field.title }}</DialogTitle>
         <DialogDescription class="mt-0.5 text-xs text-muted-foreground">The run reads the exact version you pick, on the node that holds it.</DialogDescription>
       </template>
       <div class="space-y-3">

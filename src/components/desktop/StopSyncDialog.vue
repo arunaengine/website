@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Asks before a folder stops syncing, and says plainly what stays: the files
 // on this computer, and Aruna's own copies.
+import { FolderSync } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -19,7 +20,7 @@ const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'confirm'):
   <Dialog :open="open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>Stop syncing "{{ name }}"?</DialogTitle>
+        <DialogTitle :icon="FolderSync">Stop syncing "{{ name }}"?</DialogTitle>
         <DialogDescription>The folder is no longer linked to Aruna.</DialogDescription>
       </DialogHeader>
       <ul class="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">

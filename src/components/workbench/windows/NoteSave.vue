@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Where a new note is kept, asked at its first save: a bucket of the group the person may write in,
 // a folder and a file name. The last place used comes first, otherwise a folder `notes/`.
+import { StickyNote } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -95,7 +96,7 @@ function save() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg" data-note-save>
       <DialogHeader>
-        <DialogTitle>Where to keep this note</DialogTitle>
+        <DialogTitle :icon="StickyNote">Where to keep this note</DialogTitle>
         <DialogDescription>The note is a Markdown file in a bucket of the group. Later saves go to the same file.</DialogDescription>
       </DialogHeader>
       <div class="grid gap-3">

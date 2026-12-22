@@ -24,7 +24,7 @@ import { ApiError, type BucketSearchHit, type CreateSyncRelationshipRequest, typ
 import { isWorkspaceBucket } from '@/lib/workspaces'
 import { errorMessage } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, FolderSync } from '@lucide/vue'
 
 // Creates a sync relationship for one bucket (optionally narrowed to a key
 // prefix). Two directions share the dialog:
@@ -265,7 +265,7 @@ function describeError(err: unknown): string {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>{{ pullMode ? 'Follow a bucket from this node' : 'Create a second bucket' }}</DialogTitle>
+        <DialogTitle :icon="FolderSync">{{ pullMode ? 'Follow a bucket from this node' : 'Create a second bucket' }}</DialogTitle>
         <DialogDescription>
           A second bucket follows this one. It has its own name, owner, rights and storage.
         </DialogDescription>

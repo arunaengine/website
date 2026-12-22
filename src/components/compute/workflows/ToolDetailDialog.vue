@@ -14,7 +14,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { deleteTool, languageLabel, suggestTools, type CommandBinding, type ToolSummary } from '@/lib/api/workflows'
 import { formatLabel, type PortKind } from '@/lib/workflows/portCompat'
 import { truncateMiddle } from '@/lib/utils'
-import { Plus } from '@lucide/vue'
+import { Plus, Wrench } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; tool: ToolSummary | null; groupId: string; editable: boolean }>()
 const emit = defineEmits<{
@@ -130,7 +130,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
 <template>
   <DetailDialog :open="open && Boolean(tool)" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">{{ tool?.title }}</DialogTitle>
+      <DialogTitle :icon="Wrench" class="font-sans tracking-normal text-base font-semibold text-foreground">{{ tool?.title }}</DialogTitle>
       <DialogDescription v-if="tool" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</DialogDescription>
     </template>
     <div v-if="tool" class="space-y-4 text-sm" data-tool-detail>

@@ -36,7 +36,7 @@ import {
 } from '@/lib/api'
 import { branchLabel, shortVersion, TAG_PREFIX } from '@/lib/versions'
 import { formatDateTime } from '@/lib/utils'
-import { ClipboardCheck, Eye, GitBranch, GitCompare, GitMerge, History as HistoryIcon, MoreHorizontal, Trash2, TriangleAlert } from '@lucide/vue'
+import { ClipboardCheck, Eye, GitBranch, GitCompare, GitMerge, History, History as HistoryIcon, MoreHorizontal, Trash2, TriangleAlert } from '@lucide/vue'
 
 const props = defineProps<{ history: DatasetHistoryState; state: DatasetViewState }>()
 const { branches, tags, conflicts, branch, selected, isDraft, tagName, versions, nextCursor, loadingMore, moreError } = props.history
@@ -340,7 +340,7 @@ function discardKept(conflict: VersionConflict) {
       </p>
 
       <ListSkeleton v-if="history.state.value === 'loading'" label="Loading versions" />
-      <EmptyState v-else-if="history.state.value === 'missing'" title="No versions yet" description="Versions appear here once the dataset's metadata is saved." />
+      <EmptyState :icon="History" v-else-if="history.state.value === 'missing'" title="No versions yet" description="Versions appear here once the dataset's metadata is saved." />
       <EmptyState
         v-else-if="history.state.value === 'not-holder'"
         title="History is not available on this node"

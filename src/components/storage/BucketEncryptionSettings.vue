@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Group-admin controls: the encryption mode and format of new writes, the
 // longest unlock, and key rotation. Each change is confirmed with its notes.
+import { LockKeyhole } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -179,7 +180,7 @@ async function confirm() {
     <Dialog :open="pending !== null" @update:open="(open: boolean) => !open && (pending = null)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>{{ pending?.action === 'rotate' ? 'Rotate the bucket key?' : 'Change the encryption?' }}</DialogTitle>
+          <DialogTitle :icon="LockKeyhole">{{ pending?.action === 'rotate' ? 'Rotate the bucket key?' : 'Change the encryption?' }}</DialogTitle>
           <DialogDescription>
             {{ pending?.action === 'rotate' ? 'Open uploads must finish first.' : 'Open uploads must finish first; new writes follow the new setting.' }}
           </DialogDescription>

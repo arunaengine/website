@@ -2,6 +2,7 @@
 // One entry point for new datasets from elsewhere: an RO-Crate archive or a
 // repository record. Each source keeps its own flow and state while switching
 // and while the dialog is closed.
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -13,7 +14,7 @@ import RepositoryImportPanel from '@/components/metadata/RepositoryImportPanel.v
 import RealmImportPanel from '@/components/federation/RealmImportPanel.vue'
 import { useRepositoryKinds } from '@/composables/useRepository'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { Import } from '@lucide/vue'
+import { FileArchive, Globe, Import, Library } from '@lucide/vue'
 
 type Source = 'archive' | 'repository' | 'realm'
 
@@ -27,11 +28,11 @@ const repositoryAvailable = computed(
 )
 
 const sources = computed(() => [
-  { value: 'archive' as const, title: 'RO-Crate archive', text: 'Upload a .zip or .eln file from your computer.' },
+  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'Upload a .zip or .eln file from your computer.' },
   ...(repositoryAvailable.value
-    ? [{ value: 'repository' as const, title: 'From a repository', text: 'Find a record in Zenodo or another linked repository, optionally keep it updated.' }]
+    ? [{ value: 'repository' as const, icon: Library, tone: 'aqua' as const, title: 'From a repository', text: 'Find a record in Zenodo or another linked repository, optionally keep it updated.' }]
     : []),
-  { value: 'realm' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
+  { value: 'realm' as const, icon: Globe, tone: 'sky' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
 ])
 const source = ref<Source>('archive')
 // The dialog content unmounts when closed; the panels then wait outside the page. In the page, a
@@ -57,11 +58,12 @@ watch(repositoryAvailable, (available) => {
           type="button"
           role="radio"
           :aria-checked="source === entry.value"
-          class="rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :class="source === entry.value ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/40'"
+          class="flex flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          :class="source === entry.value ? 'surface-focus' : 'surface hover:border-aruna-sky/50'"
           @click="source = entry.value"
         >
-          <span class="block text-sm font-medium text-foreground">{{ entry.title }}</span>
+          <IconTile :icon="entry.icon" :tone="entry.tone" size="sm" />
+          <span class="mt-3 block text-sm font-medium text-foreground">{{ entry.title }}</span>
           <span class="mt-1 block text-xs text-muted-foreground">{{ entry.text }}</span>
         </button>
       </div>

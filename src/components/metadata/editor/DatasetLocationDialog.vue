@@ -3,7 +3,7 @@
 // it. The group and the path are fixed once the dataset exists.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FolderPlus, Globe, Plus, Users } from '@lucide/vue'
+import { FolderPlus, Globe, MapPin, Plus, Users } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -103,7 +103,7 @@ const fullPath = computed(() => {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>Where this dataset lives</DialogTitle>
+        <DialogTitle :icon="MapPin">Where this dataset lives</DialogTitle>
         <DialogDescription>
           Pick the group, a folder inside it and who may see it. Folders organize datasets; nothing is
           stored until the dataset is created.

@@ -243,7 +243,7 @@ async function save() {
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
       <DialogContent class="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Rules for this file</DialogTitle>
+          <DialogTitle :icon="ShieldCheck">Rules for this file</DialogTitle>
           <DialogDescription>
             Saving creates a new version of this file that carries exactly these rules; older
             versions keep theirs.

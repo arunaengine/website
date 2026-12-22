@@ -28,7 +28,7 @@ import { useAssistantProviders } from '@/composables/useAssistantProviders'
 import { CENTRAL_PROVIDER_ID } from '@/lib/api'
 import { isAssignableProfile } from '@/lib/profiles/assignable'
 import { nodeOnline } from '@/components/nodes/node-display'
-import { Gauge, SendHorizontal, Settings2 } from '@lucide/vue'
+import { Gauge, LockKeyhole, SendHorizontal, Settings2 } from '@lucide/vue'
 
 /** About eight rows; the card scrolls inside itself beyond that. */
 const MAX_HEIGHT = 200
@@ -291,7 +291,7 @@ function onKeydown(event: KeyboardEvent) {
     <Dialog :open="unlockOpen" @update:open="(open: boolean) => (unlockOpen = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Unlock your provider keys</DialogTitle>
+          <DialogTitle :icon="LockKeyhole">Unlock your provider keys</DialogTitle>
           <DialogDescription>The keys on this node open with the passphrase you chose in settings.</DialogDescription>
         </DialogHeader>
         <VaultUnlockForm @done="unlockOpen = false" />

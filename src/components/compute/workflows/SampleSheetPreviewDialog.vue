@@ -3,6 +3,7 @@
 // other columns, and the sheet is written next to the first read on the node that holds it. The
 // written version is pinned and bound with the reads it names. A person who may only read in the
 // group sees the paired files as a preview, with nothing to edit or write.
+import { Table2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -135,7 +136,7 @@ async function save() {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Sample sheet for {{ field.title }}</DialogTitle>
+      <DialogTitle :icon="Table2" class="font-sans tracking-normal text-base font-semibold text-foreground">Sample sheet for {{ field.title }}</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">
         {{ formatCount(rows.length) }} {{ rows.length === 1 ? 'row' : 'rows' }} from {{ formatCount(files.length - skipped) }} FASTQ {{ files.length - skipped === 1 ? 'file' : 'files' }}.
         <template v-if="skipped">{{ formatCount(skipped) }} other {{ skipped === 1 ? 'file is' : 'files are' }} left out.</template>

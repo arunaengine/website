@@ -53,7 +53,7 @@ import { isDataEntity } from '@/lib/dataEntities'
 import { ApiError, getStorageLocation, type MetadataDocumentListItem, type StorageLocation } from '@/lib/api'
 import { isNodeArn, partId } from '@/lib/linkedPart'
 import { formatBytes } from '@/lib/utils'
-import { FileJson2 } from '@lucide/vue'
+import { FileJson2, FilePlus } from '@lucide/vue'
 
 // The data entity picker: every source that can become a part, writing into
 // the one property that asked for it.
@@ -433,7 +433,7 @@ function addUrl() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-3xl">
       <DialogHeader>
-        <DialogTitle>Add files</DialogTitle>
+        <DialogTitle :icon="FilePlus">Add files</DialogTitle>
         <DialogDescription>
           Everything you add becomes a part of {{ targetName ? targetName : 'this dataset' }}.
         </DialogDescription>

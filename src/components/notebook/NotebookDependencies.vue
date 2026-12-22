@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The dependency list of the session, as the file the runtime reads. The
 // portal stores it beside the notebook and the session installs it at start.
+import { Boxes } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -49,7 +50,7 @@ function save(restart = false) {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Dependencies</DialogTitle>
+        <DialogTitle :icon="Boxes">Dependencies</DialogTitle>
         <DialogDescription>
           {{ selectedKind === 'deno' ? 'Declare npm imports in deno.json.' : selectedKind === 'conda' ? 'Define one environment shared by the Python kernel and Bash cells.' : 'Enter one Python package per line, with optional version constraints.' }}
           Packages install when the kernel starts. Restart a running kernel to apply changes.

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // A member leaves. A node that still writes a range must hand the range over first.
+import { Trash2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -53,7 +54,7 @@ async function leave() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Remove a node</DialogTitle>
+        <DialogTitle :icon="Trash2" danger>Remove a node</DialogTitle>
         <DialogDescription>
           The node stops receiving changes. Its bucket stays on the node as an ordinary bucket, and you can delete it there.
         </DialogDescription>

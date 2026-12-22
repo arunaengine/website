@@ -8,7 +8,7 @@ import Input from '@/components/ui/Input.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
-import { Download } from '@lucide/vue'
+import { Download, ScrollText } from '@lucide/vue'
 
 export interface LogStream {
   key: string
@@ -95,7 +95,7 @@ function download() {
 <template>
   <DetailDialog :open="open" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
-      <DialogTitle class="font-display text-base font-semibold text-foreground">Run log</DialogTitle>
+      <DialogTitle :icon="ScrollText" class="font-display text-base font-semibold text-foreground">Run log</DialogTitle>
       <p class="mt-0.5 text-xs text-muted-foreground">Captured output of {{ name }}.</p>
     </template>
 

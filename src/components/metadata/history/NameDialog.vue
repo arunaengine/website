@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Creates a branch or a tag from a branch, tag or version.
+import { GitBranch } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -68,7 +69,7 @@ async function submit() {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ kind === 'branch' ? 'New branch' : 'Create tag' }}</DialogTitle>
+        <DialogTitle :icon="GitBranch">{{ kind === 'branch' ? 'New branch' : 'Create tag' }}</DialogTitle>
         <DialogDescription v-if="kind === 'branch'">
           A new branch is a draft. It does not change the current version until it is merged into it.
         </DialogDescription>

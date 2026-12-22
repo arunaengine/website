@@ -32,7 +32,7 @@ import { createRealmBucket, requireDevice } from '@/lib/deviceApi'
 import { desktopContext } from '@/lib/desktop'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import { isWorkspaceBucket } from '@/lib/workspaces'
-import { Laptop, Plus, Server } from '@lucide/vue'
+import { Laptop, PackagePlus, Plus, Server } from '@lucide/vue'
 
 // forLink: opened from Link a local folder, which links the bucket next.
 const props = defineProps<{ open: boolean; name?: string; groupId?: string | null; forLink?: boolean }>()
@@ -201,7 +201,7 @@ async function submit() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>New bucket</DialogTitle>
+        <DialogTitle :icon="PackagePlus">New bucket</DialogTitle>
         <DialogDescription>Name it and choose where it is stored.</DialogDescription>
       </DialogHeader>
 

@@ -15,7 +15,7 @@ import { profileIdFromConformanceId } from '@/composables/aruna/profileIri'
 import { crateGraph, stringProp } from '@/lib/dataEntities'
 import { isHttpUrl } from '@/lib/utils'
 import type { DatasetViewState } from '@/composables/useDatasetView'
-import { TriangleAlert } from '@lucide/vue'
+import { ListChecks, TriangleAlert } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const { current, currentCrate, detailId } = props.state
@@ -84,7 +84,7 @@ const issuesOpen = ref(false)
   <Dialog v-model:open="issuesOpen">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Profile issues</DialogTitle>
+        <DialogTitle :icon="ListChecks">Profile issues</DialogTitle>
         <DialogDescription>{{ profiles.map((profile) => profile.label).join(', ') }}</DialogDescription>
       </DialogHeader>
       <RequirementFindings :findings="findings" />

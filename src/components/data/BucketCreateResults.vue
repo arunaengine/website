@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Creates a bucket on several nodes and shows one result per node. A pending bucket can retry its
 // admissions, and one that no node admitted can be deleted again.
+import { PackagePlus } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import CreateResults from '@/components/distributed/CreateResults.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -91,7 +92,7 @@ function update(open: boolean) {
       <DialogDescription class="sr-only">Which nodes created the bucket.</DialogDescription>
       <CreateResults v-if="outcome" :name="name" :outcome="outcome" :busy="busy" :failure="failure" @retry="retry" @done="done" @delete="remove" />
       <template v-else>
-        <DialogHeader><DialogTitle>Creating {{ name }}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle :icon="PackagePlus">Creating {{ name }}</DialogTitle></DialogHeader>
         <Notice v-if="failure" tone="error" title="The bucket was not created">{{ failure }}</Notice>
         <Spinner v-else-if="busy" show-label label="Creating the bucket on the nodes…" />
       </template>

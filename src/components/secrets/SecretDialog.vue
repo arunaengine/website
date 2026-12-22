@@ -2,7 +2,7 @@
 // Creates a named secret, edits its description and settings, or gives it a new value. Values
 // live only while the dialog is open; edit keeps the use rules as they are.
 import { computed, ref, watch } from 'vue'
-import { Plus, Trash2 } from '@lucide/vue'
+import { Key, Plus, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -185,7 +185,7 @@ async function save() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="Key">{{ title }}</DialogTitle>
         <DialogDescription>{{ withValues ? SCOPE_NOTES[scope] : 'The value and the kind stay as they are.' }}</DialogDescription>
       </DialogHeader>
 

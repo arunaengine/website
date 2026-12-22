@@ -24,7 +24,7 @@ import type { BindSource } from '@/lib/bindSource'
 import { placeName } from '@/lib/bucketPlace'
 import type { FolderMode, SyncedFolder } from '@/lib/deviceApi'
 import { errorMessage } from '@/lib/utils'
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, Boxes, ChevronRight, Folder, FolderOpen, Link } from '@lucide/vue'
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, Boxes, ChevronRight, Folder, FolderOpen, FolderSync, Link } from '@lucide/vue'
 
 // A bucket a page already knows; newBucket marks one that New bucket asked for.
 const props = defineProps<{
@@ -200,7 +200,7 @@ async function submit(): Promise<void> {
   <Dialog :open="props.open && !newOpen" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Link a local folder</DialogTitle>
+        <DialogTitle :icon="FolderSync">Link a local folder</DialogTitle>
         <DialogDescription>Keep a folder on this computer and a bucket in step.</DialogDescription>
       </DialogHeader>
 

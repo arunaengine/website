@@ -31,7 +31,7 @@ import { DEFAULT_KERNEL_CPU, DEFAULT_KERNEL_RAM, sessionProblems, sessionStartDr
 import { toneVariant, type StateTone } from '@/lib/stateBadge'
 import { DEFAULT_SESSION_IDLE_AFTER_MS } from '@/lib/computeAdmin'
 import { useComputeAdmin } from '@/composables/useComputeAdmin'
-import { ChevronDown, CircleStop, Play, RefreshCw, RotateCcw } from '@lucide/vue'
+import { ChevronDown, CircleStop, Cpu, Play, RefreshCw, RotateCcw } from '@lucide/vue'
 
 const { notebook, session } = injectNotebook()
 const { apiBaseUrl, authToken } = useAruna()
@@ -377,7 +377,7 @@ defineExpose({ runNotebook, startKernel })
     <Dialog v-model:open="kernelOpen">
       <DialogContent class="max-h-[85vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Kernel</DialogTitle>
+          <DialogTitle :icon="Cpu">Kernel</DialogTitle>
           <DialogDescription>What this notebook runs on and where it may run. Changes apply the next time the kernel starts.</DialogDescription>
         </DialogHeader>
 

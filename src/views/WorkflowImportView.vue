@@ -57,7 +57,7 @@ import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@
 import { sourceRefusal } from '@/lib/workflows/gitSource'
 import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
 import { formatBytes } from '@/lib/utils'
-import { CheckCheck, FileCode, GitBranch, ShieldCheck } from '@lucide/vue'
+import { CheckCheck, FileCode, GitBranch, Package, ShieldCheck } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
 const SOURCES = [
@@ -666,7 +666,7 @@ const intoDetails = computed(() => [
 
     <DetailDialog :open="choosingBucket" fit @update:open="(open: boolean) => (choosingBucket = open)">
       <template #header>
-        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Choose bucket</DialogTitle>
+        <DialogTitle :icon="Package" class="font-sans tracking-normal text-base font-semibold text-foreground">Choose bucket</DialogTitle>
         <DialogDescription class="mt-1 text-xs text-muted-foreground">A bucket of {{ groupName }}; the node that holds it reads the files.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" @choose="(chosen) => { bucket = { bucket: chosen.bucket, nodeId: chosen.nodeId }; choosingBucket = false }" />

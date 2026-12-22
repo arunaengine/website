@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Deleting a bucket stored on several nodes. The preview lists datasets that refer to it and says if the list is complete.
+import { Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
@@ -65,7 +66,7 @@ async function remove() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Delete {{ bucket.name }}</DialogTitle>
+        <DialogTitle :icon="Trash2" danger>Delete {{ bucket.name }}</DialogTitle>
         <DialogDescription>
           Every coordinator stops writes first. Then every node deletes its own bucket in pages.
           A node that is offline does this when it returns.

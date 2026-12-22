@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Choosing the run to compare a run with: the other runs of the same workflow, newest first, as
 // the node that holds the run lists them. The older run of the two becomes the first.
+import { GitCompare } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -94,7 +95,7 @@ function choose(other: WorkflowRun) {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Compare with another run</DialogTitle>
+      <DialogTitle :icon="GitCompare" class="font-sans tracking-normal text-base font-semibold text-foreground">Compare with another run</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Other runs of <span class="font-mono">{{ run.workflow_name || run.workflow_id }}</span>.</DialogDescription>
     </template>
     <div class="space-y-3">

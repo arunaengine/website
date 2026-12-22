@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Manage run templates: remove a saved run, export all as a file, or import a file from someone else.
+import { Star } from '@lucide/vue'
 import { ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -58,7 +59,7 @@ async function chosen(event: Event) {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg">
       <DialogHeader>
-        <DialogTitle>Run templates</DialogTitle>
+        <DialogTitle :icon="Star">Run templates</DialogTitle>
         <DialogDescription>Saved only on this computer. Export them as a file to use them elsewhere.</DialogDescription>
       </DialogHeader>
       <Input v-if="saved.runs.value.length > 10" v-model="list.query.value" type="search" class="h-8 text-xs" placeholder="Find a run template" aria-label="Find a run template" />

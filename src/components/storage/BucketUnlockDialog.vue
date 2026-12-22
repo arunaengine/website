@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Unlocks a bucket from this browser: the vault and the sealed copy open here,
 // and only the bucket key and the chosen length go to the bucket's node.
+import { LockKeyhole } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import VaultUnlockForm from '@/components/settings/VaultUnlockForm.vue'
@@ -78,7 +79,7 @@ async function submit() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>Unlock {{ bucket }}</DialogTitle>
+        <DialogTitle :icon="LockKeyhole">Unlock {{ bucket }}</DialogTitle>
         <DialogDescription>
           Your vault opens your copy of key generation {{ generation }} in this browser. Only that key and the unlock
           length go to the node.

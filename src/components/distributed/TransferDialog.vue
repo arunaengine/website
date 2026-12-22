@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Moves the write role of one range to another member. The old coordinator must be reachable,
 // and the new one must already hold a ready copy of the range.
+import { FolderInput } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -72,7 +73,7 @@ async function move() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Move a range to another node</DialogTitle>
+        <DialogTitle :icon="FolderInput">Move a range to another node</DialogTitle>
         <DialogDescription>Only the coordinator of a range writes to it. A move is the only way to change that.</DialogDescription>
       </DialogHeader>
       <div v-if="range" class="grid gap-3 sm:grid-cols-2">

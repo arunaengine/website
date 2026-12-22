@@ -365,7 +365,7 @@ function onPublished(policy: PolicyResponse) {
     <Dialog :open="editorOpen" @update:open="(value: boolean) => (editorOpen = value)">
       <DialogContent class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>New placement policy</DialogTitle>
+          <DialogTitle :icon="ShieldCheck">New placement policy</DialogTitle>
           <DialogDescription>
             Published for {{ ownerLabel }} and attached to this bucket once it is saved.
           </DialogDescription>

@@ -137,7 +137,7 @@ async function confirmRemove() {
     <Dialog :open="adding" @update:open="(open: boolean) => (adding = open)">
       <DialogContent class="max-w-xl">
         <DialogHeader>
-          <DialogTitle>{{ added ? `Set the records of ${added.host}` : 'Add a domain' }}</DialogTitle>
+          <DialogTitle :icon="Globe">{{ added ? `Set the records of ${added.host}` : 'Add a domain' }}</DialogTitle>
           <DialogDescription v-if="added">Add both records where the DNS of {{ added.host }} is kept, then check. It serves once a check passes.</DialogDescription>
           <DialogDescription v-else>A subdomain you control, outside {{ hosting?.applet_domain ?? "the applets' own domain" }}. Sign-in always happens on the applet's own address.</DialogDescription>
         </DialogHeader>

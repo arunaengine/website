@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Makes one access key for one tool. The node keeps no name for a key, so the
 // name stays in this app; the secret is handed up once and kept nowhere.
+import { KeyRound } from '@lucide/vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -95,7 +96,7 @@ async function create(): Promise<void> {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>Create a key</DialogTitle>
+        <DialogTitle :icon="KeyRound">Create a key</DialogTitle>
         <DialogDescription>
           Give it a name you will recognize later, for example the tool it is for.
         </DialogDescription>

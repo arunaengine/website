@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Where a new bucket is stored. The default is this node. Several nodes show the ways
 // to keep copies, and the advanced options hold the per-node settings.
+import { HardDrive } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import CreateSettings from '@/components/distributed/CreateSettings.vue'
 import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
@@ -69,7 +70,7 @@ function apply() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="max-w-3xl">
       <DialogHeader>
-        <DialogTitle>Where should this bucket be stored?</DialogTitle>
+        <DialogTitle :icon="HardDrive">Where should this bucket be stored?</DialogTitle>
         <DialogDescription>
           Each node creates its own bucket, so each can fail.
           <StorageFeatureLink question="nodes" class="ml-1" />

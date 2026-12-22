@@ -2,7 +2,7 @@
 // "Add files to My files": a bucket of the top bar's group or one shared with it, then files and
 // folders in it, listed by the node that holds the bucket. Only links are stored; nothing is copied.
 import { computed, ref, watch } from 'vue'
-import { Database } from '@lucide/vue'
+import { Database, FolderPlus } from '@lucide/vue'
 import RemoteObjectPicker, { type RemotePick } from '@/components/compute/RemoteObjectPicker.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -108,7 +108,7 @@ function wholeBucket() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-5xl" data-files-add>
       <DialogHeader>
-        <DialogTitle>Add files to My files</DialogTitle>
+        <DialogTitle :icon="FolderPlus">Add files to My files</DialogTitle>
         <DialogDescription>Files stay where they are. My files keeps links to them.</DialogDescription>
       </DialogHeader>
       <div class="flex flex-wrap items-end gap-3">

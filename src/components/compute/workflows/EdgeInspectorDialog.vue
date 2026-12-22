@@ -2,6 +2,7 @@
 // One wire of the workflow in the shared centered modal: the ports it joins with their EDAM
 // formats, how the data flows over it, what the check found, and the data conditions the user
 // asserts for it.
+import { Cable } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -97,7 +98,7 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Wire</DialogTitle>
+      <DialogTitle :icon="Cable" class="font-sans tracking-normal text-base font-semibold text-foreground">Wire</DialogTitle>
       <DialogDescription v-if="source && target" class="mt-1 truncate font-mono text-xs text-muted-foreground">{{ source.label }} to {{ target.label }}</DialogDescription>
     </template>
 

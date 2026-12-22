@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The caps of guest submissions, chosen from a few sizes: how often a guest may send, what one run
 // may use, the largest file and how long files stay. The node takes the caps as numbers.
+import { Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -74,7 +75,7 @@ function capital(text: string) {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg">
       <DialogHeader>
-        <DialogTitle>{{ guests ? 'Caps for guests' : 'Let guests send forms' }}</DialogTitle>
+        <DialogTitle :icon="Users">{{ guests ? 'Caps for guests' : 'Let guests send forms' }}</DialogTitle>
         <DialogDescription>People without an account may send the applet's forms and files within these caps. A cap counts uploads, forms and runs together.</DialogDescription>
       </DialogHeader>
       <div class="grid gap-4">

@@ -2,6 +2,7 @@
 // Extracts the steps of a Nextflow, Snakemake, CWL, WDL, Galaxy or Argo workflow as tools: from a
 // saved workflow version, from files, or from a Git repository. Each tool can go onto the
 // canvas, and all of them into the group's tool catalog.
+import { Wrench } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -187,7 +188,7 @@ const pager = usePagedList(tools)
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Extract steps as tools</DialogTitle>
+      <DialogTitle :icon="Wrench" class="font-sans tracking-normal text-base font-semibold text-foreground">Extract steps as tools</DialogTitle>
       <DialogDescription class="mt-1 text-xs text-muted-foreground">Each step of the workflow becomes a tool with typed ports.</DialogDescription>
     </template>
 

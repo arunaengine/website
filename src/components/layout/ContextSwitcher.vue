@@ -24,7 +24,7 @@ import { isDesktop } from '@/lib/desktop'
 import { truncateMiddle } from '@/lib/utils'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, Check, ChevronsUpDown, Globe2, Users } from '@lucide/vue'
+import { ArrowLeftRight, Check, ChevronsUpDown, Globe, Globe2, Users } from '@lucide/vue'
 
 const { currentUser, myGroups } = useAruna()
 const { realm, realmDisplayName, realmId, activeRealmId, accessibleRealms, myMemberships, setRealm } = useRealm()
@@ -194,7 +194,7 @@ function roleOf(id: string) {
   <Dialog v-model:open="pickerOpen">
     <DialogContent class="max-h-[85vh] max-w-xl overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>Switch realm</DialogTitle>
+        <DialogTitle :icon="Globe">Switch realm</DialogTitle>
         <DialogDescription>Each realm opens in its own portal.</DialogDescription>
       </DialogHeader>
       <RealmPicker v-if="pickerOpen" :exclude-realm-id="realmId" @pick="openRealm" />

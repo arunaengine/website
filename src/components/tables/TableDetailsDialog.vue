@@ -27,7 +27,7 @@ import { useTableDetails, type TableRef } from '@/composables/useTableExplorer'
 import type { ExportFormat } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { ChevronDown } from '@lucide/vue'
+import { ChevronDown, Table2 } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; bucket: string; nodeId: string | null; target: TableRef | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
@@ -122,7 +122,7 @@ watch(() => [props.open, props.target], () => {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-4xl">
       <DialogHeader>
-        <DialogTitle class="font-mono">{{ target ? `${target.namespace}.${target.table}` : '' }}</DialogTitle>
+        <DialogTitle :icon="Table2" class="font-mono">{{ target ? `${target.namespace}.${target.table}` : '' }}</DialogTitle>
         <DialogDescription>Iceberg table in {{ bucket }}</DialogDescription>
       </DialogHeader>
 

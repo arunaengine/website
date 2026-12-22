@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Edit one linked bucket: naming, mappings and schedule in Settings, clean-up steps in Organize.
+import { Package } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BucketOrganize from '@/components/groups/BucketOrganize.vue'
 import MappingList from '@/components/groups/MappingList.vue'
@@ -202,7 +203,7 @@ async function save() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-3xl">
       <DialogHeader>
-        <DialogTitle>{{ link.bucket }}</DialogTitle>
+        <DialogTitle :icon="Package">{{ link.bucket }}</DialogTitle>
         <DialogDescription>{{ storage }} / <span class="font-mono">{{ place }}</span></DialogDescription>
       </DialogHeader>
 

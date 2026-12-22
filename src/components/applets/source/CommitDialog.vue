@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One commit of the edits to main with a message. The node writes it for the person; a main that
 // moved meanwhile refuses it and keeps every edit, and nothing is sent again by itself.
+import { GitCommitHorizontal } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -48,7 +49,7 @@ function readAgain() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Commit to main</DialogTitle>
+        <DialogTitle :icon="GitCommitHorizontal">Commit to main</DialogTitle>
         <DialogDescription>The node writes one commit for you. Main must still be at the commit you read.</DialogDescription>
       </DialogHeader>
       <label class="block">

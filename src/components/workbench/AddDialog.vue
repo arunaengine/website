@@ -3,7 +3,7 @@
 // A window goes to the first free place from the top; a tool shows once per layout. An element that
 // shows data asks for its source and what to show in a second step, beside a preview.
 import { computed, nextTick, ref, watch, type Component } from 'vue'
-import { Blocks, LayoutTemplate, Wrench } from '@lucide/vue'
+import { Blocks, LayoutDashboard, LayoutTemplate, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -208,7 +208,7 @@ watch(() => desk.currentId.value, () => {
     </DialogContent>
     <DialogContent v-else class="max-w-3xl" @close-auto-focus="focusLanded">
       <DialogHeader>
-        <DialogTitle>Add to Desk</DialogTitle>
+        <DialogTitle :icon="LayoutDashboard">Add to Desk</DialogTitle>
         <DialogDescription>Choose an element or a tool. Elements that show data ask for their source next. A window goes to the first free place on the Desk, where you can move it.</DialogDescription>
       </DialogHeader>
       <Input v-model="query" placeholder="Find an element" aria-label="Find an element" />

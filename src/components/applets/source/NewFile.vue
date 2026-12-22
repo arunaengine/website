@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Adds an empty file to the edits; it reaches main only with the next commit.
+import { FilePlus } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -36,7 +37,7 @@ function save() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg">
       <DialogHeader>
-        <DialogTitle>New file</DialogTitle>
+        <DialogTitle :icon="FilePlus">New file</DialogTitle>
         <DialogDescription>It starts empty and reaches main with your next commit.</DialogDescription>
       </DialogHeader>
       <label class="block">

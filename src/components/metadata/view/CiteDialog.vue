@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // How to cite the dataset: one line from its authors, year, title, publisher and DOI or address.
+import { Quote } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -18,7 +19,7 @@ const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Cite this dataset</DialogTitle>
+        <DialogTitle :icon="Quote">Cite this dataset</DialogTitle>
         <DialogDescription>Built from the dataset's metadata.</DialogDescription>
       </DialogHeader>
       <div class="flex items-start gap-2 rounded-md bg-muted px-3 py-2">

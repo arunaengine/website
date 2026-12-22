@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Your secrets: named ones the realm keeps for workflows, and the passphrase-sealed vault with
 // provider keys, key pairs and private secrets. Create, unlock, change, lock or reset the vault.
-import { Lock } from '@lucide/vue'
+import { Lock, LockKeyhole, Trash2 } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -167,7 +167,7 @@ async function confirmReset() {
     <Dialog :open="changing" @update:open="(open: boolean) => (changing = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Change passphrase</DialogTitle>
+          <DialogTitle :icon="LockKeyhole">Change passphrase</DialogTitle>
           <DialogDescription>
             The vault on the node is sealed again with the new passphrase. The recovery code stays valid.
           </DialogDescription>
@@ -223,7 +223,7 @@ async function confirmReset() {
     <Dialog :open="resetting" @update:open="(open: boolean) => (resetting = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Reset your vault?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Reset your vault?</DialogTitle>
           <DialogDescription>
             This deletes the sealed vault from this node. Every provider key, key pair and private secret kept there
             is lost, in every browser, and the recovery code stops working. Keys in this browser session and a

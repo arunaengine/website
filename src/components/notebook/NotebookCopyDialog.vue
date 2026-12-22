@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Picks the bucket and folder a kernel file is copied into. The browsed
 // folder is the target, the way the crate transfer dialog picks its prefix.
+import { Copy } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -68,7 +69,7 @@ function confirm() {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Copy to bucket</DialogTitle>
+        <DialogTitle :icon="Copy">Copy to bucket</DialogTitle>
         <DialogDescription>Choose the bucket and folder that receives a copy of {{ label }}.</DialogDescription>
       </DialogHeader>
 

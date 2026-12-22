@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ScrollText } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -170,7 +171,7 @@ watch(
   <DetailDialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <DialogHeader>
-        <DialogTitle>Audit trail</DialogTitle>
+        <DialogTitle :icon="ScrollText">Audit trail</DialogTitle>
         <DialogDescription>
           Immutable records displayed by event time. API pages arrive in stable record-key order.
         </DialogDescription>

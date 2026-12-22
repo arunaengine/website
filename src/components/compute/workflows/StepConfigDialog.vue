@@ -43,7 +43,7 @@ import {
 } from '@/lib/workflows/composedModel'
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { Json, JsonObject } from '@/lib/workflows/yamlText'
-import { Plus, X } from '@lucide/vue'
+import { Plus, Settings2, X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -347,7 +347,7 @@ const title = computed(() => {
 <template>
   <DetailDialog :open="open" :fit="!step" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal truncate text-base font-semibold text-foreground">{{ title }}</DialogTitle>
+      <DialogTitle :icon="Settings2" class="font-sans tracking-normal truncate text-base font-semibold text-foreground">{{ title }}</DialogTitle>
       <DialogDescription v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
         {{ step.tool }}<template v-if="step.version">@{{ step.version }}</template>
         <template v-if="step.card?.language"> · {{ languageLabel(step.card.language) }}</template>

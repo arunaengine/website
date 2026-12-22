@@ -74,7 +74,7 @@ function confirm() {
   <Dialog :open="naming !== null" @update:open="(open: boolean) => !open && (naming = null)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ naming === 'new' ? 'New layout' : 'Rename layout' }}</DialogTitle>
+        <DialogTitle :icon="LayoutDashboard">{{ naming === 'new' ? 'New layout' : 'Rename layout' }}</DialogTitle>
         <DialogDescription>{{ naming === 'new' ? 'A new empty layout for your own windows.' : 'The name shows on the Layout button.' }}</DialogDescription>
       </DialogHeader>
       <div>

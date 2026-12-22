@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Starts the builder on one folder of a branch, tag or commit; the build counts as a draft at once.
+import { Hammer } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -37,7 +38,7 @@ async function save() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Build draft</DialogTitle>
+        <DialogTitle :icon="Hammer">Build draft</DialogTitle>
         <DialogDescription>The builder runs on one folder of a commit, without network or credentials.</DialogDescription>
       </DialogHeader>
       <div class="grid gap-4 sm:grid-cols-2">

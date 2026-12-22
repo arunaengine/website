@@ -2,7 +2,7 @@
 // Private secrets kept only inside the passphrase-sealed vault: the node stores ciphertext and never
 // sees them. Shown values hide again after 30 seconds, on lock and when the panel closes.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Ellipsis, Plus } from '@lucide/vue'
+import { Ellipsis, Key, Plus } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -154,7 +154,7 @@ async function confirmRemove() {
     <Dialog :open="editOpen" @update:open="(open: boolean) => (editOpen = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>{{ editing ? `Edit ${editing.name}` : 'Add private secret' }}</DialogTitle>
+          <DialogTitle :icon="Key">{{ editing ? `Edit ${editing.name}` : 'Add private secret' }}</DialogTitle>
           <DialogDescription>Sealed in your vault with your passphrase. Workflows and plugins cannot use it.</DialogDescription>
         </DialogHeader>
         <form class="space-y-3" @submit.prevent="save">

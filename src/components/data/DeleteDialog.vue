@@ -2,6 +2,7 @@
 // The one delete dialog. It names the target, asks lib/deletion/options which
 // outcomes apply, shows what each one touches, and performs exactly the call
 // the chosen outcome names. Nothing else in the Data views deletes.
+import { Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -703,7 +704,7 @@ onUnmounted(() => {
   <Dialog :open="request !== null" @update:open="(v: boolean) => { if (!v) close() }">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="Trash2" danger>{{ title }}</DialogTitle>
         <DialogDescription v-if="request">
           <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span>
           on {{ nodeName }}.

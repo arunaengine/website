@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Where buckets created from now on keep their files: Aruna storage, one shared S3 bucket,
 // or one S3 bucket per bucket from a template. Existing buckets stay where they are.
+import { HardDrive } from '@lucide/vue'
 import { computed, ref, useId, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -123,7 +124,7 @@ function optionClass(value: 'own' | 'shared') {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>Storage of new buckets</DialogTitle>
+        <DialogTitle :icon="HardDrive">Storage of new buckets</DialogTitle>
         <DialogDescription>Where buckets created from now on keep their files. Existing buckets stay.</DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="save">

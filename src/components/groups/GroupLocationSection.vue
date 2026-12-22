@@ -134,7 +134,7 @@ function saveChoice() {
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
       <DialogContent class="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Change the dataset location</DialogTitle>
+          <DialogTitle :icon="MapPin">Change the dataset location</DialogTitle>
           <DialogDescription>
             New datasets store their files in this bucket and folder, each in its own folder named after the dataset id.
             The bucket must exist on this node, belong to this group and allow writing.

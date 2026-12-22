@@ -2,6 +2,7 @@
 // Where a run writes its results: a bucket of the run's group and a folder, next to the first
 // input unless the user picks another place. The Provenance Run Crate is written by default; a
 // results dataset with a title and a description is optional.
+import { FolderOutput } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -85,7 +86,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
 
     <DetailDialog :open="choosing" fit @update:open="(value: boolean) => (choosing = value)">
       <template #header>
-        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Choose where results go</DialogTitle>
+        <DialogTitle :icon="FolderOutput" class="font-sans tracking-normal text-base font-semibold text-foreground">Choose where results go</DialogTitle>
         <DialogDescription class="mt-0.5 text-xs text-muted-foreground">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" :client="localClient" :node-id="localNode" ordinary @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />

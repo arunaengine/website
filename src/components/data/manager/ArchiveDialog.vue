@@ -19,7 +19,7 @@ import type { FolderEntry, ObjectEntry } from '@/composables/useS3'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { archiveEntries, selectedText } from '@/lib/objectListing'
 import { formatBytes } from '@/lib/utils'
-import { Download } from '@lucide/vue'
+import { Download, FileArchive } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -121,7 +121,7 @@ async function confirm() {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Download as ZIP</DialogTitle>
+        <DialogTitle :icon="FileArchive">Download as ZIP</DialogTitle>
         <DialogDescription><span class="break-all font-mono text-xs">{{ bucket }}/{{ prefix }}</span> on {{ nodeName }}.</DialogDescription>
       </DialogHeader>
       <DetailList :items="details" />

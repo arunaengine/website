@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The settings of the whole bucket. The node replaces them as one object, so the draft starts from
 // the values it reports and a field nobody touched keeps its value.
+import { Settings2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -49,7 +50,7 @@ async function save() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Reads and updates</DialogTitle>
+        <DialogTitle :icon="Settings2">Reads and updates</DialogTitle>
         <DialogDescription>These settings apply to the whole bucket.</DialogDescription>
       </DialogHeader>
       <Notice v-if="!reported" tone="warning">

@@ -40,7 +40,7 @@ import type { InlineFormat, StoredFormat, TableSource } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { SOURCE_FORMATS, aliasProblem, entryOf, jobReadable, located, pinNote, sourceOf, type SourceEntry, type SqlSeed } from '@/lib/sqlSources'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { ChevronDown, X } from '@lucide/vue'
+import { ChevronDown, Database, X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -223,7 +223,7 @@ const storedItems = computed(() => {
     <DialogContent class="max-w-5xl">
       <DialogHeader>
         <div class="flex items-center justify-between gap-2 pr-8">
-          <DialogTitle>SQL query</DialogTitle>
+          <DialogTitle :icon="Database">SQL query</DialogTitle>
           <AskAiButton :prompt="askPrompt" :subject="`SQL over ${bucket}`" label="Ask AI" />
         </div>
         <DialogDescription>One read-only statement over <span class="font-mono">{{ bucket }}</span>, run by the node that holds it.</DialogDescription>

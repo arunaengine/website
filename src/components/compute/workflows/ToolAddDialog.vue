@@ -17,7 +17,7 @@ import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { createTool, type ToolSummary } from '@/lib/api/workflows'
-import { Plus, X } from '@lucide/vue'
+import { Plus, Wrench, X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; groupId: string }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'added', tool: ToolSummary): void }>()
@@ -110,7 +110,7 @@ async function add() {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Add a tool</DialogTitle>
+      <DialogTitle :icon="Wrench" class="font-sans tracking-normal text-base font-semibold text-foreground">Add a tool</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">The tool goes into the catalog of the group and can then be added as a step.</DialogDescription>
     </template>
     <div class="space-y-4 text-sm">

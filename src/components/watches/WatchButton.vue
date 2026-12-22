@@ -364,7 +364,7 @@ const onDelete = () => exclusive(async () => {
     </DialogTrigger>
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="Eye">{{ title }}</DialogTitle>
         <DialogDescription>{{ description }}</DialogDescription>
       </DialogHeader>
 

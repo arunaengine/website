@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Adds a node to a bucket: the node creates its bucket, joins, copies and becomes ready.
+import { Server } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -79,7 +80,7 @@ async function join() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Add a node</DialogTitle>
+        <DialogTitle :icon="Server">Add a node</DialogTitle>
         <DialogDescription>
           The node creates its own bucket named {{ bucket.name }}, then catches up. It serves reads when it is ready.
         </DialogDescription>

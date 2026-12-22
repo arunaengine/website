@@ -263,7 +263,7 @@ async function quit(): Promise<void> {
     <Dialog v-model:open="confirming">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Remove local data and set up again?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Remove local data and set up again?</DialogTitle>
           <DialogDescription>
             This deletes what Aruna keeps on this computer. Data that exists only on this computer is lost, and your
             folder links disappear. The files in your linked folders stay where they are. You set up this computer

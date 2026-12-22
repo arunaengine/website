@@ -15,7 +15,7 @@ import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { stateTone } from '@/lib/stateBadge'
-import { CircleCheck, CircleHelp, ScrollText, Server } from '@lucide/vue'
+import { CircleCheck, CircleHelp, ListTodo, ScrollText, Server } from '@lucide/vue'
 import Switch from '@/components/ui/Switch.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
@@ -193,7 +193,7 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
   <DetailDialog fit :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <div class="flex flex-wrap items-center gap-2">
-        <DialogTitle class="font-sans tracking-normal min-w-0 break-words text-base font-semibold text-foreground">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></DialogTitle>
+        <DialogTitle :icon="ListTodo" class="font-sans tracking-normal min-w-0 break-words text-base font-semibold text-foreground">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></DialogTitle>
         <StatusPill v-if="shown && !shown.cached && stateTone(shown.state ?? '') === 'done'" :state="runStateLabel(shown.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
         <StatusPill v-else-if="shown" :state="shown.cached && shown.state === 'succeeded' ? 'From cache' : runStateLabel(shown.state)" :tone="shown.cached ? 'info' : undefined" />
       </div>

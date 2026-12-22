@@ -32,7 +32,7 @@ import { apiBaseUrl, authToken } from '@/composables/aruna/state'
 import { CENTRAL_PROVIDER_ID, testAssistantProvider, type AssistantProvider } from '@/lib/api'
 import { toneVariant } from '@/lib/stateBadge'
 import { errorMessage } from '@/lib/utils'
-import { Check, HardDrive, Lock, MoreHorizontal, Pencil, Plug2, Plus, Sparkles, Star, Trash2 } from '@lucide/vue'
+import { Check, HardDrive, Lock, MoreHorizontal, Pencil, Plug2, Plus, Server, Sparkles, Star, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ revision?: number }>()
 const { currentUser, sessionEpoch } = useAruna()
@@ -286,7 +286,7 @@ async function confirmRemove() {
     <Dialog :open="dialogOpen" @update:open="setDialog">
       <DialogContent class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{{ editingProvider ? 'Edit provider' : 'Add provider' }}</DialogTitle>
+          <DialogTitle :icon="Sparkles">{{ editingProvider ? 'Edit provider' : 'Add provider' }}</DialogTitle>
           <DialogDescription>
             The assistant talks to this provider from your browser unless the node holds the credential.
           </DialogDescription>
@@ -303,7 +303,7 @@ async function confirmRemove() {
     <Dialog :open="Boolean(removingProvider)" @update:open="(open: boolean) => { if (!open) removingId = '' }">
       <DialogContent class="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Remove {{ removingProvider?.label }}?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Remove {{ removingProvider?.label }}?</DialogTitle>
           <DialogDescription>
             The assistant stops using it. A key is removed from where it is kept; a node sign-in is revoked.
           </DialogDescription>
@@ -318,7 +318,7 @@ async function confirmRemove() {
     <Dialog :open="Boolean(movingProvider)" @update:open="(open: boolean) => { if (!open) movingId = '' }">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Move {{ movingProvider?.label }} to this node</DialogTitle>
+          <DialogTitle :icon="Server">Move {{ movingProvider?.label }} to this node</DialogTitle>
           <DialogDescription>
             The key is sealed with your passphrase before it reaches the node, and follows you to other browsers.
           </DialogDescription>

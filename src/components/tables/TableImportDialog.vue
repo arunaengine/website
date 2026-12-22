@@ -27,7 +27,7 @@ import { IMPORT_LIMIT_BYTES, importTableFile, previewTableImport, type ImportOpt
 import { failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes } from '@/lib/utils'
-import { X } from '@lucide/vue'
+import { Table2, X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; mode: 'file' | 'empty'; bucket: string; nodeId: string | null; namespaces: string[]; tables: TableRef[] }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'done'): void }>()
@@ -258,7 +258,7 @@ const resultItems = computed(() => (result.value ? [
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-4xl">
       <DialogHeader>
-        <DialogTitle>{{ start === 'empty' ? 'New empty table' : 'Import file' }}</DialogTitle>
+        <DialogTitle :icon="Table2">{{ start === 'empty' ? 'New empty table' : 'Import file' }}</DialogTitle>
         <DialogDescription>An Iceberg table in <span class="font-mono">{{ bucket }}</span>, committed once by the node that holds it.</DialogDescription>
       </DialogHeader>
 

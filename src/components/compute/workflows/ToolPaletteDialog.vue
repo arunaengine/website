@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // The tool palette in the shared centered modal, for windows narrower than 1024 px.
+import { Blocks } from '@lucide/vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
@@ -17,7 +18,7 @@ const emit = defineEmits<{
 <template>
   <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Parts and tools</DialogTitle>
+      <DialogTitle :icon="Blocks" class="font-sans tracking-normal text-base font-semibold text-foreground">Parts and tools</DialogTitle>
       <DialogDescription class="mt-1 text-xs text-muted-foreground">Add a part to the workflow.</DialogDescription>
     </template>
     <slot />

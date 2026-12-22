@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Fingerprint } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -129,7 +130,7 @@ async function confirm() {
     <Dialog :open="open" @update:open="(v: boolean) => (open = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Withdraw persistent identifier</DialogTitle>
+          <DialogTitle :icon="Fingerprint" danger>Withdraw persistent identifier</DialogTitle>
           <DialogDescription>
             Withdrawing is permanent and irreversible:
             <span class="font-mono text-xs">{{ view?.value }}</span>

@@ -22,7 +22,7 @@ import { requestApproval, setEmbedding } from '@/lib/api/applets'
 import { addressOf } from '@/lib/applets/access'
 import { askRequest, siteOrigin, waitingSites } from '@/lib/applets/asking'
 import { mayEmbed, mayRequest } from '@/lib/applets/rights'
-import { Frame, Plus, Trash2 } from '@lucide/vue'
+import { Frame, Globe, Plus, Trash2 } from '@lucide/vue'
 import { useWorkspace } from './workspace'
 
 const { applet, access, features, record, change } = useWorkspace()
@@ -124,7 +124,7 @@ async function saveAdd() {
     <Dialog :open="adding" @update:open="(open: boolean) => (adding = open)">
       <DialogContent class="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add a site</DialogTitle>
+          <DialogTitle :icon="Globe">Add a site</DialogTitle>
           <DialogDescription>The site may show {{ applet.name }} in a frame once it is approved.<template v-if="target"> This asks for approval of version {{ target.version }}, with everything else as it is.</template></DialogDescription>
         </DialogHeader>
         <label class="block">

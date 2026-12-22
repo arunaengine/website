@@ -226,7 +226,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
       <div class="flex items-start gap-3">
         <IconTile :icon="NotebookPen" tone="aqua" size="sm" />
         <div class="min-w-0">
-          <DialogTitle class="type-section-title">{{ mode === 'new' ? 'Choose a folder' : 'Open notebook' }}</DialogTitle>
+          <DialogTitle :icon="NotebookPen" class="type-section-title">{{ mode === 'new' ? 'Choose a folder' : 'Open notebook' }}</DialogTitle>
           <DialogDescription class="mt-1 text-[13px] text-muted-foreground">
             {{ mode === 'new' ? 'Where the new notebook is saved.' : 'Only notebooks and the folders that hold them are shown.' }}
           </DialogDescription>

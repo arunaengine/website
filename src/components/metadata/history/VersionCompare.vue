@@ -18,7 +18,7 @@ import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { compareVersions, type VersionComparison } from '@/lib/api'
 import { branchLabel, fileChangeLabel, propertyRow, shortVersion } from '@/lib/versions'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, GitCompare } from '@lucide/vue'
 
 // A title and description name one opened version; picking other sides shows plain Changes.
 const props = defineProps<{ history: DatasetHistoryState; from: string; to: string; title?: string; description?: string }>()
@@ -93,7 +93,7 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
   <Dialog v-model:open="open">
     <DialogContent class="max-w-5xl">
       <DialogHeader>
-        <DialogTitle>{{ named ? title : 'Changes' }}</DialogTitle>
+        <DialogTitle :icon="GitCompare">{{ named ? title : 'Changes' }}</DialogTitle>
         <DialogDescription>{{ named ? description : 'What changed in the metadata between two versions.' }}</DialogDescription>
       </DialogHeader>
 

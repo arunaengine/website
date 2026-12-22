@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TriangleAlert } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -22,7 +23,7 @@ const { uploadRestrictionError, precheck, confirmPrecheckUpload } = props.manage
   <Dialog :open="precheck !== null" @update:open="(v: boolean) => { if (!v) precheck = null }">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>Storage quota warning</DialogTitle>
+        <DialogTitle :icon="TriangleAlert">Storage quota warning</DialogTitle>
         <DialogDescription v-if="precheck?.projected.state === 'over-ceiling'">
           This upload would push the group past its hard cap. The node is likely to reject it.
         </DialogDescription>

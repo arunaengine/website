@@ -26,7 +26,7 @@ import type {
   QuarantineResolveResponse,
 } from '@/lib/placementPolicies'
 import { formatNumber, truncateMiddle } from '@/lib/utils'
-import { RotateCcw, ShieldAlert } from '@lucide/vue'
+import { RotateCcw, ShieldAlert, Unlink } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const props = defineProps<{ ready: boolean; revision?: number }>()
@@ -187,7 +187,7 @@ async function releaseCopy() {
     <Dialog :open="releaseTarget !== null" @update:open="(value: boolean) => { if (!value && !busy) releaseTarget = null }">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Release this copy?</DialogTitle>
+          <DialogTitle :icon="Unlink">Release this copy?</DialogTitle>
           <DialogDescription>
             This node stops holding the exact version below. If it was the last one held back,
             governed data is served again here.

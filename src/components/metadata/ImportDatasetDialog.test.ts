@@ -19,6 +19,7 @@ function panel(name: string) {
 const ImportDatasetDialog = compileClientComponent(new URL('./ImportDatasetDialog.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Dialog.vue': moduleDefault(Slot),
   '@/components/ui/DialogContent.vue': moduleDefault(Slot),
   '@/components/ui/DialogDescription.vue': moduleDefault(Slot),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Radar } from '@lucide/vue'
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -82,7 +83,7 @@ const groups = computed<StatGroup[]>(() => {
   <Dialog :open="open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>Query coverage</DialogTitle>
+        <DialogTitle :icon="Radar">Query coverage</DialogTitle>
         <DialogDescription>What this answer covered, and how long it took.</DialogDescription>
       </DialogHeader>
 

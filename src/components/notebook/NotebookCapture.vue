@@ -10,7 +10,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { injectNotebook } from '@/composables/notebookContext'
 import { errorMessage } from '@/lib/utils'
-import { Camera } from '@lucide/vue'
+import { Archive, Camera } from '@lucide/vue'
 
 const { notebook } = injectNotebook()
 const open = ref(false)
@@ -43,7 +43,7 @@ async function capture() {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-lg">
       <DialogHeader>
-        <DialogTitle>Capture as run-crate</DialogTitle>
+        <DialogTitle :icon="Archive">Capture as run-crate</DialogTitle>
         <DialogDescription>Save a private dataset with an exact snapshot of this notebook, including embedded images and cell outputs. The kernel keeps running.</DialogDescription>
       </DialogHeader>
       <Notice v-if="error" tone="error">{{ error }}</Notice>

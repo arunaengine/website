@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Creating a notebook is the same wherever the data view stands: name it, and
 // the file is written into the folder on screen at the first save.
+import { NotebookPen } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -58,7 +59,7 @@ function create() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>New notebook</DialogTitle>
+        <DialogTitle :icon="NotebookPen">New notebook</DialogTitle>
         <DialogDescription>
           Opens <span class="font-mono text-xs">{{ target }}</span> in
           <span class="font-mono text-xs">{{ bucket }}</span>. The file is written on the first save.

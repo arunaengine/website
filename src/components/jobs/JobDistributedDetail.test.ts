@@ -870,6 +870,7 @@ describe('distributed job detail components', () => {
     const getJobAudit = vi.fn(async () => page)
     const JobAuditTrail = compileClientComponent(new URL('./JobAuditTrail.vue', import.meta.url), {
       vue: VueRuntime,
+      '@lucide/vue': new Proxy({}, { get: () => PassThroughStub }),
       '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
       '@/components/ui/Button.vue': moduleDefault(ButtonStub),
       '@/components/ui/DetailDialog.vue': moduleDefault(OpenPassThroughStub),

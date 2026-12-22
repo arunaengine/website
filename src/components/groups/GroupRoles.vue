@@ -11,7 +11,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import RoleBuilder from './RoleBuilder.vue'
 import { describeTarget, pathProblem } from './permission-paths'
 import { computed, ref } from 'vue'
-import { Globe, Info, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { Globe, Info, Pencil, Plus, ShieldCheck, Trash2 } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
@@ -239,7 +239,7 @@ async function removeRole(role: ApiRole) {
     <Dialog :open="rulesOf !== null" @update:open="(value: boolean) => { if (!value) rulesOf = null }">
       <DialogContent v-if="rulesOf" class="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Custom rules of "{{ rulesOf.name }}"</DialogTitle>
+          <DialogTitle :icon="ShieldCheck">Custom rules of "{{ rulesOf.name }}"</DialogTitle>
           <DialogDescription>Access rules on parts of this group, beside the broad scopes in the table.</DialogDescription>
         </DialogHeader>
         <ul class="divide-y divide-border-subtle rounded-md border border-border/60 text-xs">

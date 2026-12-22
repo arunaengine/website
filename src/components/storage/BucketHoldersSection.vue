@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Who may unlock this bucket, how ready their key copy is, and whether the
 // recovery rule holds. Group admins grant and remove explicit key holders.
+import { Trash2 } from '@lucide/vue'
 import { computed, ref, toRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -211,7 +212,7 @@ function confirmRemoval() {
     <Dialog :open="Boolean(pending)" @update:open="(open: boolean) => !open && (pending = null)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Remove {{ pending ? nameOf(pending.entry) : '' }}?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Remove {{ pending ? nameOf(pending.entry) : '' }}?</DialogTitle>
           <DialogDescription>
             <template v-if="pending?.recovery === 'unmet'">
               After this removal the recovery rule is not met: fewer than two ready key holders remain, and none has a

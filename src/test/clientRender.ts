@@ -26,6 +26,8 @@ const typeFiles = {
   realpath: realpathSync,
 }
 
+const NO_ICONS = new Proxy({}, { get: () => ({ render: () => null }) })
+
 export function compileClientComponent(url: URL, modules: Record<string, unknown>): Component {
   const source = readFileSync(url, 'utf8')
   const { descriptor } = parse(source, { filename: url.pathname })
@@ -36,6 +38,8 @@ export function compileClientComponent(url: URL, modules: Record<string, unknown
   }).outputText
   const cjs = { exports: {} as Record<string, unknown> }
   const localRequire = (id: string) => {
+    // Icons draw nothing a test asks about, so only a test that counts them passes its own.
+    if (id === '@lucide/vue' && !(id in modules)) return NO_ICONS
     if (!(id in modules)) throw new Error(`Missing test module ${id} for ${url.pathname}`)
     return modules[id]
   }

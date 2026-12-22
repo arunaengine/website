@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import { apiErrorMessage, getStorageLocation, setStorageLocation, type DatasetStorageLocation, type StorageLocation } from '@/lib/api'
 import { chosenStorage, folderRoute, groupStorage } from '@/lib/crate/dataIdentity'
 import { truncateMiddle } from '@/lib/utils'
-import { Pencil } from '@lucide/vue'
+import { HardDrive, Pencil } from '@lucide/vue'
 
 const props = defineProps<{ documentId: string; groupId: string; canWrite: boolean }>()
 const emit = defineEmits<{ (e: 'changed', location: DatasetStorageLocation): void }>()
@@ -103,7 +103,7 @@ async function save() {
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
       <DialogContent class="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Change the storage location</DialogTitle>
+          <DialogTitle :icon="HardDrive">Change the storage location</DialogTitle>
           <DialogDescription>
             Files pushed with Git go to this bucket and folder. Existing files stay where they are.
             <template v-if="datasetDefault">

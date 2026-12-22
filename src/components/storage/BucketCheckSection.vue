@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Looks for files whose stored copy is gone and lets a group admin remove their records.
+import { Trash2 } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -196,7 +197,7 @@ function cleanUp() {
     <Dialog :open="confirming" @update:open="(v: boolean) => (confirming = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Clean up broken files?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Clean up broken files?</DialogTitle>
           <DialogDescription>
             The {{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} broken files are removed from this bucket. Their stored copy is already gone.
           </DialogDescription>

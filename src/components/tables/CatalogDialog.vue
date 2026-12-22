@@ -2,6 +2,7 @@
 // How a tool reaches a table bucket's Iceberg REST catalog: the node's catalog address, the
 // bucket as warehouse, a bearer token for the catalog and an S3 key for the table files.
 // No secret is shown here; keys are made in their own dialog and shown once there.
+import { Database } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -96,7 +97,7 @@ ATTACH '${props.bucket}' AS lake (TYPE iceberg, ENDPOINT '${uri}', SECRET aruna_
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>Connect to the catalog</DialogTitle>
+        <DialogTitle :icon="Database">Connect to the catalog</DialogTitle>
         <DialogDescription>Tools create, change and read the tables of {{ bucket }} through this Iceberg REST catalog.</DialogDescription>
       </DialogHeader>
 

@@ -3,7 +3,7 @@
 // A link works only on a node that holds both the Aruna bucket and this storage, so each
 // node is checked for both and the link goes to the chosen node.
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { Server } from '@lucide/vue'
+import { Link2, Server } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
@@ -267,7 +267,7 @@ async function submit() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>{{ folderMode ? 'Link a folder' : 'Link an S3 bucket' }}</DialogTitle>
+        <DialogTitle :icon="Link2">{{ folderMode ? 'Link a folder' : 'Link an S3 bucket' }}</DialogTitle>
         <DialogDescription>
           Files already in it show up in Aruna. Nothing is copied.
           <StorageFeatureLink question="elsewhere" class="ml-1" />

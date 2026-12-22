@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Asks where ticked files go, or for a new name, then copies them on this node.
+import { FolderInput } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
@@ -136,7 +137,7 @@ async function confirm() {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="FolderInput">{{ title }}</DialogTitle>
         <DialogDescription>
           {{ renaming ? 'Give it a new name.' : `Type the bucket and folder to ${mode} to, such as other-bucket/raw/. Files stay on this node.` }}
         </DialogDescription>

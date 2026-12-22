@@ -30,7 +30,7 @@ import { fillTemplate } from '@/lib/bucketNaming'
 import { readFreeSpace } from '@/lib/bucketPlace'
 import { defaultPlacement, type Placement } from '@/lib/distribution'
 import { formatBytes } from '@/lib/utils'
-import { FolderPlus, Link, Network, Server, Table2 } from '@lucide/vue'
+import { FolderPlus, Link, Network, PackagePlus, Server, Table2 } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; groupId: string | null; nodeId: string | null }>()
 const emit = defineEmits<{
@@ -240,7 +240,7 @@ function spreadCreated(outcome: AdmissionResponse) {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>New bucket</DialogTitle>
+        <DialogTitle :icon="PackagePlus">New bucket</DialogTitle>
         <DialogDescription class="sr-only">Name the bucket and choose where its files live.</DialogDescription>
       </DialogHeader>
 

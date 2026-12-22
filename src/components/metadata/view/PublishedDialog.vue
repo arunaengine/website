@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Where this dataset is published: one block per push link with a published record.
+import { Globe } from '@lucide/vue'
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -41,7 +42,7 @@ function host(endpoint: string): string {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="Globe">{{ title }}</DialogTitle>
         <DialogDescription>{{ summary }}</DialogDescription>
       </DialogHeader>
       <div class="max-h-[60vh] space-y-4 overflow-y-auto">
