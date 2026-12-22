@@ -53,7 +53,7 @@ describe('bucket public access', () => {
     const root = await mountTab()
 
     expect(content(root)).toContain('Reef survey')
-    expect(content(root)).toContain('No access')
+    expect(content(root)).toContain('No public access')
   })
 
   it('lists the bucket rules and removes one', async () => {

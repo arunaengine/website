@@ -324,8 +324,9 @@ const browserLink = computed(() => ({
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
             <template #value>{{ formatNumber(usage.objects) }}</template>
-            <!-- Older versions count toward the size too. -->
-            <span>{{ usage.versions > usage.objects ? plural(usage.versions, 'version', 'versions') : 'No older versions' }}</span>
+            <!-- Older versions count toward the size too; a partial count never says there are none. -->
+            <span v-if="!usage.complete">At least {{ plural(usage.versions, 'version', 'versions') }}</span>
+            <span v-else>{{ usage.versions > usage.objects ? plural(usage.versions, 'version', 'versions') : 'No older versions' }}</span>
           </OverviewCell>
           <BucketSafetyCells :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
         </div>

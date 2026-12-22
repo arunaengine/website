@@ -46,7 +46,7 @@ async function removeRule(entry: PublicRule) {
         <GroupMark :id="groupId" :name="access.groupName.value || 'Group'" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="break-words text-sm font-medium text-foreground">{{ access.groupName.value || 'Group' }}</p>
-          <p class="text-[13px] leading-[18px] text-muted-foreground">Members only</p>
+          <p class="text-[13px] leading-[18px] text-muted-foreground">Members, by role</p>
         </div>
         <Button variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'members' } }">Members</RouterLink>
@@ -61,7 +61,7 @@ async function removeRule(entry: PublicRule) {
             The group's roles could not be loaded: {{ access.error.value }}
           </p>
           <p v-else class="text-[13px] leading-[18px]" :class="publicRules.length ? 'text-status-warn' : 'text-muted-foreground'">
-            {{ publicRules.length ? `${publicRules.length} public ${publicRules.length === 1 ? 'rule' : 'rules'}, readable without signing in` : 'No access' }}
+            {{ publicRules.length ? `${publicRules.length} public ${publicRules.length === 1 ? 'rule' : 'rules'}, readable without signing in` : 'No public access' }}
           </p>
         </div>
         <Button v-if="access.canManage.value" variant="outline" size="sm" @click="publicOpen = true">{{ bucketPublic ? 'Manage public access' : 'Make bucket public' }}</Button>
