@@ -339,7 +339,8 @@ try {
     const id = await create.getAttribute('data-window')
     const inner = (await innerScroll(lena.page)).filter((entry) => entry.startsWith(id))
     await shot(lena, 'create-small')
-    return (/\d+ more in the Catalog/.test(more) && !inner.length) || `${more} | ${inner.join(', ')}`
+    const size = await create.evaluate((node) => `${node.style.width} by ${node.style.height}, ${node.querySelectorAll('[data-create]').length} cards`)
+    return (/\d+ more in the Catalog/.test(more) && !inner.length) || `${more} | ${inner.join(', ')} | ${size}`
   })
   await check('the Runs list on a phone fits its rows and its foot without scrolling inside', async () => {
     const small = await signIn(browser, 'Lena Fischer', { width: 390, height: 844 })
