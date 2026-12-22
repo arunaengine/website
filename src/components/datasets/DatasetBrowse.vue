@@ -90,8 +90,14 @@ const VIEWS = [
       :class="browseStale ? 'opacity-40' : ''"
       :aria-busy="browseBusy"
     >
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <OptionToggle :model-value="view" :options="VIEWS" aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
+      <div class="flex items-center justify-between gap-2">
+        <p
+          class="text-xs tabular-nums text-muted-foreground"
+          :title="pageCount !== null && !favouritesOnly ? 'The node estimates this count per group, so the number of pages is approximate.' : undefined"
+        >
+          {{ browseSummary }}
+        </p>
+        <OptionToggle :model-value="view" :options="VIEWS" icon-only aria-label="Show as" @update:model-value="(value: string) => (view = value as typeof view)" />
       </div>
       <DatasetTable
         v-if="view === 'table'"
@@ -101,7 +107,7 @@ const VIEWS = [
         :busy="favBusy"
         @toggle-favourite="toggleFav"
       />
-      <ul v-else-if="view === 'list'" class="space-y-3">
+      <ul v-else-if="view === 'list'" class="surface divide-y divide-border-subtle overflow-hidden">
         <DatasetRow
           v-for="doc in hits"
           :key="doc.ulid"
@@ -159,13 +165,9 @@ const VIEWS = [
     <!-- The page count is derived from an approximate estimate, so it is
          shown as "about"; only a short page ends the listing. -->
     <div v-if="browseSource.length || browsePage > 1 || hasNextPage" class="flex flex-col items-center gap-2">
-      <p
-        class="text-xs text-muted-foreground"
-        :title="pageCount !== null && !favouritesOnly ? 'The node estimates this count per group, so the number of pages is approximate.' : undefined"
-      >
-        {{ browseSummary }}
-      </p>
+      <p v-if="!hits.length" class="text-xs text-muted-foreground">{{ browseSummary }}</p>
       <Pagination
+        v-if="browsePage > 1 || hasNextPage"
         :page="browsePage"
         :page-count="pageCount"
         :has-next="hasNextPage"

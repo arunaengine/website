@@ -104,7 +104,7 @@ function askAi() {
       </template>
     </PageHeader>
 
-    <div class="w-full px-4 sm:px-6 space-y-6 py-8">
+    <div class="w-full px-4 sm:px-6 space-y-4 py-6">
       <SparqlWorkbench v-if="expertMode" :state="sparqlState" />
 
       <template v-else>

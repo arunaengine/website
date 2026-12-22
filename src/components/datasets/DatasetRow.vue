@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// One dataset as a list row: the type and the run outcome keep fixed columns on the right.
+// One dataset as a list row: its title, one line of description and its facts; a type other than
+// a plain dataset is named on the right, with the outcome of a run.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
@@ -18,22 +19,20 @@ const type = computed(() => crateTypeOf(props.doc))
 </script>
 
 <template>
-  <li class="surface relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2 p-4 transition-colors hover:border-primary/40 sm:grid-cols-[auto_minmax(0,1fr)_8rem_1.5rem_auto]">
-    <DatasetTile :doc="doc" size="lg" />
-    <div class="min-w-0 space-y-2">
+  <li class="relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+    <DatasetTile :doc="doc" class="max-sm:hidden" />
+    <div class="min-w-0 flex-1 space-y-1">
       <RouterLink
         :to="{ name: 'dataset', params: { id: doc.ulid } }"
-        class="block text-sm font-semibold text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
+        class="block text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
       >{{ doc.title }}</RouterLink>
-      <p v-if="doc.description" class="line-clamp-2 text-sm text-muted-foreground">{{ doc.description }}</p>
-      <div class="max-w-2xl"><DatasetFactGrid :doc="doc" /></div>
+      <p v-if="doc.description" class="line-clamp-1 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ doc.description }}</p>
+      <DatasetFactGrid :doc="doc" />
     </div>
-    <div class="relative z-10 flex items-center gap-2 max-sm:col-start-2 max-sm:row-start-2 sm:items-start sm:pt-0.5">
-      <CrateTypeBadge :type="type" part="type" />
-      <span class="sm:hidden"><CrateTypeBadge :type="type" :crate="doc.roCrate" part="state" /></span>
-    </div>
-    <div class="relative z-10 pt-1 max-sm:hidden"><CrateTypeBadge :type="type" :crate="doc.roCrate" part="state" /></div>
-    <div class="relative z-10 max-sm:col-start-3 max-sm:row-start-1">
+    <div class="relative z-10 flex h-8 shrink-0 items-center gap-1.5">
+      <!-- A phone keeps the outcome and leaves the type to the dataset's own page. -->
+      <span v-if="type !== 'dataset'" class="max-sm:hidden"><CrateTypeBadge :type="type" part="type" /></span>
+      <CrateTypeBadge v-if="type !== 'dataset'" :type="type" :crate="doc.roCrate" part="state" />
       <FavouriteStar v-if="currentUser" :favourite="Boolean(favourite)" :busy="busy" @toggle="emit('toggle-favourite', doc.ulid)" />
     </div>
   </li>

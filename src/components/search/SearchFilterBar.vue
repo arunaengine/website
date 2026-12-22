@@ -26,8 +26,9 @@ export type FilterModel = Record<string, FacetValue>
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'radix-vue'
+import Button from '@/components/ui/Button.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import { Check, ChevronDown, Filter, X } from '@lucide/vue'
 
@@ -42,15 +43,15 @@ const emit = defineEmits<{ (e: 'update:modelValue', value: FilterModel): void }>
 // option rides a sentinel that maps to/from a cleared (null) facet value.
 const ANY = '__any__'
 
-// Every control shares one surface recipe so the whole row reads as one system
-// and lines up with the search input above it. `bg-background` (not `bg-field`)
-// is deliberate: it keeps the controls visible against the white `.surface`
-// card in the light theme, where `--field` and `--card` are both pure white.
+// A phone folds the controls behind one button; the chips below then name what is set.
+const open = ref(false)
+
+// Every control shares one surface recipe, so the row reads as one with the search input beside it.
 const CONTROL =
-  'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-xs font-medium shadow-sm transition-colors focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring'
-const CONTROL_IDLE = 'border-input bg-background text-foreground'
-const CONTROL_TOGGLE_IDLE = 'border-input bg-background text-muted-foreground hover:text-foreground'
-const SELECT_CLASS = 'h-10 w-auto min-w-[8.5rem] max-w-[14rem] bg-background text-xs font-medium'
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring'
+const CONTROL_IDLE = 'border-border bg-transparent text-foreground'
+const CONTROL_TOGGLE_IDLE = 'border-border bg-transparent text-muted-foreground hover:text-foreground'
+const SELECT_CLASS = 'h-9 w-auto max-w-[14rem] border-border bg-transparent text-xs font-medium shadow-none'
 
 function optionLabel(facet: Facet, value: string): string {
   return facet.options?.find((option) => option.value === value)?.label ?? value
@@ -125,17 +126,17 @@ function resetAll() {
 
 <template>
   <div>
-    <div class="flex flex-wrap items-center gap-2" role="group" :aria-label="ariaLabel ?? 'Filters'">
-      <span class="hidden shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
-        <Filter class="h-3.5 w-3.5" /> Filter
-      </span>
+    <button type="button" :class="[CONTROL, CONTROL_TOGGLE_IDLE, 'sm:hidden']" :aria-expanded="open" @click="open = !open">
+      <Filter class="h-3.5 w-3.5" /> Filters
+    </button>
+    <div class="flex flex-wrap items-center gap-2" :class="open ? 'max-sm:mt-2' : 'max-sm:hidden'" role="group" :aria-label="ariaLabel ?? 'Filters'">
 
       <template v-for="facet in facets" :key="facet.key">
         <!-- Multi select: a popover of checkboxes keeps every option in reach
              without a right-side drawer and stays open across picks. -->
         <PopoverRoot v-if="facet.multi">
           <PopoverTrigger
-            :class="[CONTROL, CONTROL_IDLE, 'w-auto min-w-[8.5rem] max-w-[14rem] justify-between']"
+            :class="[CONTROL, CONTROL_IDLE, 'w-auto max-w-[14rem] justify-between']"
             :aria-label="`Filter by ${facet.label}`"
           >
             <span class="flex min-w-0 items-center gap-1.5">
@@ -195,10 +196,11 @@ function resetAll() {
           @update:model-value="(value: string) => setSelect(facet, value)"
         />
       </template>
+      <Button v-if="hasActive" variant="ghost" size="sm" class="text-muted-foreground" @click="resetAll">Reset</Button>
     </div>
 
-    <!-- Active-filter chips plus a single reset, underneath the control row. -->
-    <div v-if="hasActive" class="mt-2.5 flex flex-wrap items-center gap-1.5">
+    <!-- On a wide screen each control names its own value, so the chips stand in only while they are folded. -->
+    <div v-if="hasActive && !open" class="mt-2 flex flex-wrap items-center gap-1.5 sm:hidden">
       <span
         v-for="chip in chips"
         :key="chip.key"

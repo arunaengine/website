@@ -24,19 +24,19 @@ const type = computed(() => crateTypeOf(props.doc))
 </script>
 
 <template>
-  <div class="surface relative flex h-full min-w-0 flex-col gap-3 p-4 transition-colors hover:border-primary/40">
+  <div class="surface relative flex h-full min-w-0 flex-col gap-2 p-4 transition-colors hover:border-primary/40">
     <div class="flex items-start gap-3">
       <DatasetTile :doc="doc" />
       <RouterLink
         :to="{ name: 'dataset', params: { id: doc.ulid } }"
-        class="line-clamp-3 min-w-0 flex-1 text-sm font-semibold text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
+        class="line-clamp-3 min-w-0 flex-1 text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
       >{{ doc.title }}</RouterLink>
       <div class="relative z-10 flex shrink-0 items-start gap-2">
-        <span class="pt-1"><CrateTypeBadge :type="type" :crate="doc.roCrate" /></span>
+        <span v-if="type !== 'dataset'" class="pt-1.5"><CrateTypeBadge :type="type" :crate="doc.roCrate" /></span>
         <FavouriteStar v-if="currentUser" :favourite="Boolean(favourite)" :busy="busy" @toggle="emit('toggle-favourite', doc.ulid)" />
       </div>
     </div>
-    <p v-if="doc.description" class="line-clamp-2 text-sm text-muted-foreground">{{ doc.description }}</p>
+    <p v-if="doc.description" class="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{{ doc.description }}</p>
     <Badge v-if="score !== undefined" variant="outline" size="sm" class="w-fit">Score {{ score.toFixed(2) }}</Badge>
     <div class="mt-auto"><DatasetFactGrid :doc="doc" /></div>
   </div>

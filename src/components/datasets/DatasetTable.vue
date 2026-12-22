@@ -41,16 +41,16 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
 
 <template>
   <div class="surface overflow-x-auto">
-    <table class="w-full text-left text-sm">
-      <thead class="border-b border-border text-xs text-muted-foreground">
+    <table class="data-table">
+      <thead>
         <tr>
-          <th class="px-3 py-2 font-medium">Name</th>
-          <th class="px-3 py-2 font-medium">Type</th>
-          <th class="px-3 py-2 font-medium">Status</th>
-          <th class="px-3 py-2 font-medium">License</th>
-          <th class="px-3 py-2 font-medium">By</th>
-          <th v-if="showSize" class="px-3 py-2 text-right font-medium">Size</th>
-          <th class="px-3 py-2 font-medium">Updated</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>License</th>
+          <th>By</th>
+          <th v-if="showSize" class="num">Size</th>
+          <th>Updated</th>
           <th v-if="canFavourite" class="px-2 py-2"><span class="sr-only">Favorite</span></th>
         </tr>
       </thead>
@@ -58,21 +58,21 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
         <tr
           v-for="row in rows"
           :key="row.doc.ulid"
-          class="cursor-pointer border-b border-border-subtle align-top last:border-0 hover:bg-muted/40"
+          class="cursor-pointer"
           @click="router.push({ name: 'dataset', params: { id: row.doc.ulid } })"
         >
-          <td class="px-3 py-2.5">
+          <td class="py-2">
             <span class="flex items-start gap-2">
               <component :is="row.icon" class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
             </span>
           </td>
-          <td class="whitespace-nowrap px-3 py-2.5"><CrateTypeBadge :type="row.type" part="type" /></td>
-          <td class="whitespace-nowrap px-3 py-2.5"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
-          <td class="max-w-[12rem] truncate whitespace-nowrap px-3 py-2.5" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
-          <td class="max-w-[12rem] truncate whitespace-nowrap px-3 py-2.5" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
-          <td v-if="showSize" class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
-          <td class="whitespace-nowrap px-3 py-2.5 tabular-nums" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
+          <td class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" part="type" /></td>
+          <td class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
+          <td class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
+          <td class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
+          <td v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
+          <td class="whitespace-nowrap py-2 tabular-nums" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
           <td v-if="canFavourite" class="px-2 py-2" @click.stop>
             <FavouriteStar :favourite="isFavourite(row.doc.ulid)" :busy="busy.has(row.doc.ulid)" @toggle="emit('toggle-favourite', row.doc.ulid)" />
           </td>

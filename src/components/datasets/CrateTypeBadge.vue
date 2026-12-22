@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// A dataset's type as one pill; a run adds a check or a cross for its outcome.
+// A dataset's type in plain words; a run adds a check or a cross for its outcome.
 import { computed } from 'vue'
 import { CircleCheck, CircleX } from '@lucide/vue'
-import Badge from '@/components/ui/Badge.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { crateRunState, crateTypeLabel, type CrateType } from '@/lib/crateType'
 import { STATE_WORDS } from '@/lib/terms'
 
-// `part`: a list shows the pill and the outcome in separate columns.
+// `part`: a table shows the type and the outcome in separate columns.
 const props = withDefaults(defineProps<{ type: CrateType; crate?: unknown; part?: 'both' | 'type' | 'state' }>(), {
   crate: undefined,
   part: 'both',
@@ -18,7 +17,7 @@ const stateLabel = computed(() => (state.value === 'failed' ? STATE_WORDS.failed
 
 <template>
   <span class="inline-flex shrink-0 items-center gap-1.5">
-    <Badge v-if="part !== 'state'">{{ crateTypeLabel(type) }}</Badge>
+    <span v-if="part !== 'state'" class="text-xs font-medium text-muted-foreground">{{ crateTypeLabel(type) }}</span>
     <Tooltip v-if="state && part !== 'type'" :label="stateLabel">
       <span
         role="img"
