@@ -17,7 +17,7 @@ import NewBucketsDialog from '@/components/groups/NewBucketsDialog.vue'
 import StorageBackendDialog from '@/components/groups/StorageBackendDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, ArrowRight, HardDrive, Package, Pencil, Plus, RefreshCw } from '@lucide/vue'
+import { ArrowDown, ArrowLeftRight, ArrowRight, HardDrive, Package, Pencil, Plus } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -377,12 +377,16 @@ const { localNodeId, displayName } = useRealmNodes()
 const here = computed(() => (localNodeId.value ? displayName(localNodeId.value) : 'This node'))
 // The list names the buckets of the node that answers.
 const hereName = computed(() => (localNodeId.value ? here.value : 'Not reported'))
-// Columns on a wide screen; on a phone both ends of a link stand below each other, each with its name.
+// Columns on a wide screen; on a phone a link is three lines: both ends, then its names and its last sync.
 const GRID =
-  'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-2'
-const ROW = 'border-b border-border-subtle py-2 last:border-b-0 sm:min-h-[45px] sm:py-2.5'
+  'grid grid-cols-[1rem_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-x-2 gap-y-1 sm:gap-y-2'
+const HEAD = 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:flex max-sm:gap-x-1.5'
+const ROW = 'border-b border-border-subtle py-2.5 last:border-b-0 sm:min-h-[45px]'
+const END = 'max-sm:col-span-2 min-w-0'
+const ARROW = 'size-3.5 text-muted-foreground max-sm:col-start-1 max-sm:rotate-90'
+// One gray line on a phone, two columns of the grid on a wide screen.
+const NOTES = 'flex flex-wrap gap-x-3 max-sm:col-span-full sm:contents'
 const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-5 py-2.5'
-const END = 'mb-0.5 block type-label sm:hidden'
 </script>
 
 <template>
@@ -422,33 +426,33 @@ const END = 'mb-0.5 block type-label sm:hidden'
         </div>
 
         <div v-if="rowsOf(backend.backend_id).length" class="border-t border-border-subtle px-5 py-1.5 text-[13px]">
-          <div
-            :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']"
-          >
-            <span>Aruna bucket</span><span /><span>{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span><span>Upload names</span><span>Synced</span><span />
+          <div :class="[GRID, HEAD]">
+            <span>Aruna bucket</span><span><ArrowDown class="size-3 sm:hidden" aria-hidden="true" /></span><span>{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span><span class="max-sm:hidden">Upload names</span><span class="max-sm:hidden">Synced</span><span class="max-sm:hidden" />
           </div>
           <template v-for="row in rowsOf(backend.backend_id)" :key="row.kind === 'link' ? row.link.import_id : row.entry.bucket">
             <div v-if="row.kind === 'bucket'" :class="[GRID, ROW]" data-testid="bucket-row">
-              <span class="flex min-w-0 flex-wrap items-center gap-x-2 max-sm:basis-full">
-                <span :class="[END, 'basis-full']">Aruna bucket</span>
+              <span class="flex flex-wrap items-center gap-x-2" :class="END">
                 <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="font-mono text-xs text-primary [overflow-wrap:anywhere] hover:underline">
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
-                <span class="block type-secondary basis-full">Node: {{ hereName }}</span>
+                <span class="block basis-full type-secondary max-sm:hidden">Node: {{ hereName }}</span>
               </span>
-              <ArrowRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Stored in" />
-              <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ bucketPlace(row.entry) }}</span>
-              <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
-              <span class="text-muted-foreground" title="Not linked for syncing">No sync</span><span />
+              <ArrowRight :class="ARROW" aria-label="Stored in" />
+              <span class="font-mono text-xs [overflow-wrap:anywhere]" :class="END">{{ bucketPlace(row.entry) }}</span>
+              <span :class="NOTES">
+                <span class="truncate text-muted-foreground"><span class="sm:hidden">Names: </span>Automatic</span>
+                <span class="text-muted-foreground" title="Not linked for syncing">No sync</span>
+                <span class="text-muted-foreground sm:hidden">Node: {{ hereName }}</span>
+              </span>
+              <span class="max-sm:hidden" />
             </div>
             <div
               v-else
               :class="[GRID, ROW]"
               data-testid="bucket-row"
             >
-              <span class="flex min-w-0 flex-wrap items-center gap-x-2 max-sm:basis-full">
-                <span :class="[END, 'basis-full']">Aruna bucket</span>
+              <span class="flex flex-wrap items-center gap-x-2" :class="END">
                 <RouterLink
                   :to="{ name: 'bucket', params: { bucketId: row.link.bucket } }"
                   class="font-mono text-xs text-primary [overflow-wrap:anywhere] hover:underline"
@@ -456,25 +460,27 @@ const END = 'mb-0.5 block type-label sm:hidden'
                   {{ row.link.key_prefix ? `${row.link.bucket}/${row.link.key_prefix}` : row.link.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry?.job" :job="row.entry.job" />
-                <span class="block type-secondary basis-full">Node: {{ hereName }}</span>
+                <span class="block basis-full type-secondary" :class="canAdmin ? 'max-sm:hidden' : ''">Node: {{ hereName }}</span>
               </span>
-              <ArrowLeftRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Synced with" />
-              <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ place(row.link) }}</span>
-              <span class="truncate max-sm:basis-full" :class="namingChoice(row.link.write_pattern) === 'plain' ? 'text-muted-foreground' : 'font-mono text-xs'"><span class="font-sans text-[13px] text-muted-foreground sm:hidden">Upload names: </span>{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
-              <component
-                :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
-                class="truncate text-left"
-                :class="{
-                  'text-status-warn hover:underline ': syncStatus(row.link.last_run, row.link.schedule).tone === 'warn',
-                  'text-destructive hover:underline': syncStatus(row.link.last_run, row.link.schedule).tone === 'error',
-                  'text-muted-foreground': ['ok', 'muted'].includes(syncStatus(row.link.last_run, row.link.schedule).tone),
-                }"
-                :title="syncStatus(row.link.last_run, row.link.schedule).title"
-                @click="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) && showProblems(row.link)"
-              >
-                <span v-if="syncStatus(row.link.last_run, row.link.schedule).tone === 'ok'" class="sm:hidden">Synced </span>{{ syncStatus(row.link.last_run, row.link.schedule).text }}
-              </component>
-              <span v-if="canAdmin" class="flex justify-end gap-0.5 max-sm:ml-auto">
+              <ArrowLeftRight :class="ARROW" aria-label="Synced with" />
+              <span class="font-mono text-xs [overflow-wrap:anywhere]" :class="END">{{ place(row.link) }}</span>
+              <span :class="NOTES">
+                <span class="truncate" :class="namingChoice(row.link.write_pattern) === 'plain' ? 'text-muted-foreground' : 'font-mono text-xs'"><span class="font-sans text-[13px] text-muted-foreground sm:hidden">Names: </span>{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
+                <component
+                  :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
+                  class="truncate text-left"
+                  :class="{
+                    'text-status-warn hover:underline ': syncStatus(row.link.last_run, row.link.schedule).tone === 'warn',
+                    'text-destructive hover:underline': syncStatus(row.link.last_run, row.link.schedule).tone === 'error',
+                    'text-muted-foreground': ['ok', 'muted'].includes(syncStatus(row.link.last_run, row.link.schedule).tone),
+                  }"
+                  :title="syncStatus(row.link.last_run, row.link.schedule).title"
+                  @click="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) && showProblems(row.link)"
+                >
+                  <span v-if="syncStatus(row.link.last_run, row.link.schedule).tone === 'ok'" class="sm:hidden">Synced </span>{{ syncStatus(row.link.last_run, row.link.schedule).text }}
+                </component>
+              </span>
+              <span v-if="canAdmin" class="flex justify-end gap-0.5 max-sm:col-start-3 max-sm:row-start-1 max-sm:-my-1.5 max-sm:-mr-2">
                 <IconButton
                   label="Sync now"
                   :disabled="writesDisabled || syncing !== null || runActive(row.link.last_run)"
@@ -482,12 +488,12 @@ const END = 'mb-0.5 block type-label sm:hidden'
                   @click="sync(row.link)"
                 >
                   <Spinner v-if="syncing === row.link.import_id" label="Starting the sync" class="text-current" />
-                  <RefreshCw v-else class="size-3.5" />
+                  <ArrowLeftRight v-else class="size-3.5" />
                 </IconButton>
                 <ActionMenu :name="row.link.bucket" :groups="[[{ key: 'edit', label: 'Settings and organize', icon: Pencil }]]" @pick="openEdit(row.link)" />
               </span>
-              <span v-else />
-              <div v-if="problems?.id === row.link.import_id" class="col-span-full py-1 max-sm:basis-full" data-testid="sync-problems">
+              <span v-else class="max-sm:hidden" />
+              <div v-if="problems?.id === row.link.import_id" class="col-span-full py-1" data-testid="sync-problems">
                 <p v-if="!problems.files" class="text-muted-foreground">Loading…</p>
                 <p v-else-if="!problems.files.length" class="text-muted-foreground">The node lists no files for this sync.</p>
                 <ul v-else class="space-y-0.5 text-xs">
@@ -519,8 +525,8 @@ const END = 'mb-0.5 block type-label sm:hidden'
           </p>
         </div>
         <div v-if="rowsOf(null).length" class="border-t border-border-subtle px-5 py-1.5 text-[13px]">
-          <div :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']">
-            <span>Aruna bucket</span><span /><span>Node</span><span>Upload names</span><span /><span />
+          <div :class="[GRID, HEAD]">
+            <span>Aruna bucket</span><span /><span class="max-sm:hidden">Node</span><span class="max-sm:hidden">Upload names</span><span /><span />
           </div>
           <div
             v-for="row in rowsOf(null)"
@@ -529,18 +535,19 @@ const END = 'mb-0.5 block type-label sm:hidden'
             data-testid="bucket-row"
           >
             <template v-if="row.kind === 'bucket'">
-              <span class="flex min-w-0 flex-wrap items-center gap-x-2 max-sm:basis-full">
-                <span :class="[END, 'basis-full']">Aruna bucket</span>
+              <span class="flex flex-wrap items-center gap-x-2" :class="END">
                 <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="font-mono text-xs text-primary [overflow-wrap:anywhere] hover:underline">
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
-                <span class="block basis-full type-secondary sm:hidden">Node: {{ hereName }}</span>
               </span>
               <span class="max-sm:hidden" />
               <span class="min-w-0 max-sm:hidden">{{ hereName }}</span>
-              <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
-              <span /><span />
+              <span :class="NOTES">
+                <span class="truncate text-muted-foreground"><span class="sm:hidden">Names: </span>Automatic</span>
+                <span class="text-muted-foreground sm:hidden">Node: {{ hereName }}</span>
+              </span>
+              <span class="max-sm:hidden" /><span class="max-sm:hidden" />
             </template>
           </div>
         </div>
@@ -583,6 +590,7 @@ const END = 'mb-0.5 block type-label sm:hidden'
       :group-id="groupId"
       :link="editing"
       :storage="backendOf(editing)?.name ?? 'Storage'"
+      :node="hereName"
       :place="place(editing)"
       @saved="reread"
     />

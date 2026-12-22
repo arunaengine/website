@@ -46,6 +46,8 @@ const props = defineProps<{
   /** The storage name and S3 bucket, such as "spire / aruna-spire-genes". */
   storage: string
   place: string
+  /** The name of the node that holds the bucket. */
+  node: string
 }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'saved'): void }>()
 
@@ -204,7 +206,7 @@ async function save() {
     <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Package">{{ link.bucket }}</DialogTitle>
-        <DialogDescription>{{ storage }} / <span class="font-mono">{{ place }}</span></DialogDescription>
+        <DialogDescription class="flex flex-wrap gap-x-4"><span>{{ storage }} / <span class="font-mono">{{ place }}</span></span><span>Node: {{ node }}</span></DialogDescription>
       </DialogHeader>
 
       <Tabs v-model="tab" class="max-h-[70vh] overflow-y-auto px-1 scrollbar-thin">
