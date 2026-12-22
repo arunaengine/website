@@ -51,13 +51,13 @@ async function onClose() {
 <template>
   <!-- The dialog asks how much to delete: an empty bucket only, or every file and version first. -->
   <section class="surface flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-    <IconTile :icon="Trash2" tone="failed" size="sm" />
+    <IconTile :icon="Trash2" size="sm" />
     <div class="min-w-0 flex-1">
       <h2 class="text-sm font-medium text-foreground">Delete bucket</h2>
-      <p class="text-[13px] leading-[18px] text-muted-foreground">Can permanently delete all versions</p>
+      <p class="text-[13px] leading-[18px] text-muted-foreground">With all files and versions</p>
     </div>
     <Button variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="open()">
-      <Trash2 class="size-3.5" /> Delete bucket
+      Delete
     </Button>
     <DeleteDialog :request="request" @close="onClose" @completed="onCompleted" />
   </section>

@@ -149,10 +149,10 @@ async function applyToExisting() {
       <IconTile :icon="ClipboardCheck" size="sm" />
       <div class="min-w-0 flex-1 basis-56">
         <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          Existing file coverage <InfoHint name="About existing file coverage" label="Counts files with rules, not where their copies are. Applying rules copies no files." />
+          Files with rules <InfoHint name="About files with rules" label="Counts files with rules, not where their copies are. Applying rules copies no files." />
         </p>
         <p v-if="count" class="flex flex-wrap items-center gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
-          <span><b class="font-medium text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</b> files with rules</span>
+          <span><b class="font-medium text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</b></span>
           <span v-for="part in parts" :key="part.label"><b class="font-medium text-foreground">{{ formatNumber(part.value) }}</b> {{ part.label.toLowerCase() }}</span>
           <span v-if="count.status !== 'finished'" class="inline-flex items-center gap-1.5"><Spinner label="Counting" /> Counting (partial)</span>
           <span v-else-if="count.finished_at_ms">Counted {{ formatDateTime(count.finished_at_ms) }}</span>
@@ -160,9 +160,9 @@ async function applyToExisting() {
         <Skeleton v-else-if="loading" class="mt-1 h-3.5 w-56" />
       </div>
       <div v-if="count" class="flex flex-wrap items-center gap-2">
-        <Button v-if="count.status === 'finished'" variant="outline" size="sm" :disabled="loading" @click="load(true)">Count again</Button>
+        <Button v-if="count.status === 'finished'" variant="outline" size="sm" :disabled="loading" @click="load(true)">Recount</Button>
         <Button v-if="props.canApply" variant="outline" size="sm" :disabled="bulkBusy" @click="applyToExisting">
-          {{ bulkBusy ? 'Applying…' : bulkProgress ? 'Apply again' : 'Apply to existing files' }}
+          {{ bulkBusy ? 'Applying…' : bulkProgress ? 'Apply again' : 'Apply rules' }}
         </Button>
       </div>
     </div>

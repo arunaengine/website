@@ -17,7 +17,7 @@ const cells = compileClientComponent(new URL('./BucketSafetyCells.vue', import.m
   'vue-router': { useRoute: () => ({ query: {} }) },
   '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('p', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]) })),
   '@/components/ui/Skeleton.vue': moduleDefault({ render: () => 'loading' }),
-  '@/composables/useBucketEncryption': { useBucketEncryption: () => ({ state, status }) },
+  '@/composables/useBucketEncryption': { useBucketEncryption: () => ({ state, status, compression: ref(null) }) },
   '@/composables/usePublicAccess': {
     usePublicAccess: () => ({ role, detail, error: roleError, root: () => ROOT, isPublic: () => Boolean((role.value as { permissions?: object } | null)?.permissions && `${ROOT}/raw/**` in (role.value as { permissions: object }).permissions) }),
   },

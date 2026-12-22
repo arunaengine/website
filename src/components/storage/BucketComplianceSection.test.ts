@@ -63,10 +63,10 @@ describe('bucket compliance section', () => {
     const shown = await text('node-2')
     expect(getCoverageCount).toHaveBeenLastCalledWith('bakrep', 'node-2')
     expect(startCoverageCount).not.toHaveBeenCalled()
-    expect(shown).toContain('Existing file coverage')
+    expect(shown).toContain('Files with rules')
     expect(shown).toContain(`${Utils.formatNumber(44_999_990)} of ${Utils.formatNumber(45_000_000)}`)
     expect(shown).not.toContain('Held back here')
-    expect(shown).toContain('Count again')
+    expect(shown).toContain('Recount')
   })
 
   it('starts the first count of a bucket never counted and shows it running', async () => {
@@ -76,7 +76,7 @@ describe('bucket compliance section', () => {
     expect(startCoverageCount).toHaveBeenCalledOnce()
     expect(shown).toContain('Counting (partial)')
     expect(shown).toContain('of 512')
-    expect(shown).not.toContain('Count again')
+    expect(shown).not.toContain('Recount')
   })
 
   it('says when the rules changed and a node did not answer', async () => {

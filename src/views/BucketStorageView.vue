@@ -15,6 +15,8 @@ import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
+import TabRow from '@/components/data/TabRow.vue'
+import { provideTabActions } from '@/components/data/tabActions'
 import BucketAccessTab from '@/components/storage/BucketAccessTab.vue'
 import BucketBackendTab from '@/components/storage/BucketBackendTab.vue'
 import BucketCheckSection from '@/components/storage/BucketCheckSection.vue'
@@ -199,6 +201,7 @@ const placementTrigger = computed(() => placementVisible.value && shown('placeme
 // Storage holds the backend rules, placement and the file check; old links to their tabs land there.
 const storageVisible = computed(() => backendVisible.value || placementVisible.value)
 const TAB_IDS = ['overview', 'nodes', 'storage', 'backend', 'placement', 'access', 'encryption', 'transfers']
+provideTabActions()
 const routeTab = useRouteTab(TAB_IDS, 'overview')
 const tabs = computed(() => [
   { value: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -231,20 +234,24 @@ const tab = computed({
 
 // The summary line: size, files and the nodes; delete markers and open uploads only when there are any.
 const usage = ref<BucketUsageResponse | null>(null)
+const usageFailed = ref(false)
 let usageRun = 0
 watch([knownBucket, nodeId, sessionEpoch], async ([name, node]) => {
   const run = ++usageRun
   usage.value = null
   if (!name) return
+  usageFailed.value = false
   const counted = await getBucketUsage(name, node).catch(() => null)
-  if (run === usageRun) usage.value = counted
+  if (run !== usageRun) return
+  usage.value = counted
+  usageFailed.value = !counted
 }, { immediate: true })
 const plural = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`
-// The figures stand on the Overview tab, so the header names only the place.
-const summary = computed(() => {
+// Where the bucket is stored, below its size; a bucket without that tile says it in the header.
+const place = computed(() => {
   const where = memberNodes.value.length ? memberNodes.value : [nodeId.value]
   const names = where.map((id) => realmNodes.displayName(id ?? realmNodes.localNodeId.value))
-  return names[0] ? `Stored on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}` : ''
+  return names[0] ? `On ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}` : ''
 })
 
 const browserLink = computed(() => ({
@@ -265,7 +272,7 @@ const browserLink = computed(() => ({
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="DOCS[tab] ?? DOCS.overview"
     >
-      <template v-if="!resolving && !choices && summary" #description>{{ summary }}</template>
+      <template v-if="!resolving && !choices && place && (tableBucket || usageFailed)" #description>Stored {{ place.replace('On', 'on') }}</template>
       <template #actions>
         <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open files</RouterLink></Button>
       </template>
@@ -300,25 +307,25 @@ const browserLink = computed(() => ({
           <Button variant="outline" size="sm" @click="loadGroup">Retry</Button>
         </div>
       </Notice>
-      <div>
+      <TabRow>
         <TabsList aria-label="Bucket settings sections" :picker="tabs">
           <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
         </TabsList>
-      </div>
+      </TabRow>
 
       <TabsContent value="overview" class="mt-0 space-y-8">
         <Notice v-if="readsOnly" tone="info">You may only read the buckets of {{ group?.display_name || 'this group' }}.</Notice>
         <!-- What the bucket holds; each number leads to the section that explains it. -->
         <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
-            <template #value><span class="block text-xl leading-7">{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</span></template>
-            <!-- Older versions count too, which is worth saying only where there are any. -->
+            <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</template>
+            <span>{{ place }}</span>
             <span v-if="usage.referenced_bytes">{{ formatBinary(usage.referenced_bytes) }} referenced</span>
-            <span v-else-if="usage.versions > usage.objects">All versions</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
-            <template #value><span class="block text-xl leading-7">{{ formatNumber(usage.objects) }}</span></template>
-            <span v-if="usage.versions !== usage.objects">{{ plural(usage.versions, 'version', 'versions') }}</span>
+            <template #value>{{ formatNumber(usage.objects) }}</template>
+            <!-- Older versions count toward the size too. -->
+            <span>{{ usage.versions > usage.objects ? plural(usage.versions, 'version', 'versions') : 'No older versions' }}</span>
           </OverviewCell>
           <BucketSafetyCells :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
         </div>
@@ -353,7 +360,7 @@ const browserLink = computed(() => ({
         />
         <!-- A node without these checks shows no row, and without a row the section goes too. -->
         <section class="hidden has-[[data-check]]:block">
-          <SectionHeading title="Checks" :icon="ClipboardCheck" />
+          <SectionHeading title="Existing files" :icon="ClipboardCheck" />
           <div class="surface divide-y divide-border-subtle">
             <!-- The node reports coverage to realm admins only. -->
             <BucketComplianceSection

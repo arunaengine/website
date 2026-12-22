@@ -89,7 +89,9 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   '@/components/storage/BucketSafetyCells.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })),
   vue: VueRuntime,
-  '@/components/dashboard/OverviewCell.vue': moduleDefault({ render: () => null }),
+  '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('section', [props.label, slots.value?.(), slots.default?.()]) })),
+  '@/components/data/TabRow.vue': moduleDefault(Slotted('nav')),
+  '@/components/data/tabActions': { provideTabActions: () => undefined },
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   'vue-router': { RouterLink: Slotted('a'), useRoute: () => route, useRouter: () => ({ replace, push }) },
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
@@ -541,12 +543,12 @@ describe('bucket storage page', () => {
     expect(tabs(await render())).not.toContain('nodes')
   })
 
-  it('sums the bucket up in one line and names markers only when there are any', async () => {
-    usage.value = { ...usage.value, delete_markers: 0 }
+  it('names the node of a bucket below its size, and in the header where the size is not known', async () => {
+    const counted = await render()
+    expect(content(counted)).toContain('On Node B')
+    expect(content(counted)).not.toContain('Stored on Node B')
+    bucketUsage.mockImplementationOnce(() => Promise.reject(new Error('no answer')))
     expect(content(await render())).toContain('Bucket settingsStored on Node B')
-    usage.value = { ...usage.value, delete_markers: 3 }
-    expect(content(await render())).toContain('Node B')
-    usage.value = { ...usage.value, delete_markers: 0 }
   })
 
   it('keeps the usage of the current session only', async () => {

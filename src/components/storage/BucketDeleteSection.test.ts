@@ -41,8 +41,8 @@ beforeEach(() => {
 describe('BucketDeleteSection', () => {
   it('deletes a bucket on another node through that node', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'demo', nodeId: 'node-2', groupId: 'g1' } })
-    expect(button(root, 'Delete bucket').props.disabled).toBeUndefined()
-    ;(button(root, 'Delete bucket').props.onClick as () => void)()
+    expect(button(root, 'Delete').props.disabled).toBeUndefined()
+    ;(button(root, 'Delete').props.onClick as () => void)()
     await VueRuntime.nextTick()
     expect(opened).toEqual({ kind: 'bucket', bucket: 'demo', nodeId: 'node-2', groupId: 'g1' })
     app.unmount()
@@ -51,7 +51,7 @@ describe('BucketDeleteSection', () => {
   it('leaves the rights of a local bucket to the node, with the group on the request', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'local', nodeId: null, groupId: 'g1' } })
     expect(content(root)).not.toContain('This session cannot delete this bucket')
-    ;(button(root, 'Delete bucket').props.onClick as () => void)()
+    ;(button(root, 'Delete').props.onClick as () => void)()
     await VueRuntime.nextTick()
     expect(opened).toEqual({ kind: 'bucket', bucket: 'local', nodeId: null, groupId: 'g1' })
     app.unmount()
@@ -59,7 +59,7 @@ describe('BucketDeleteSection', () => {
 
   it('marks a table bucket so the dialog asks for its namespaces', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'lake', nodeId: null, groupId: 'g1', tableBucket: true } })
-    ;(button(root, 'Delete bucket').props.onClick as () => void)()
+    ;(button(root, 'Delete').props.onClick as () => void)()
     await VueRuntime.nextTick()
     expect(opened).toEqual({ kind: 'bucket', bucket: 'lake', nodeId: null, groupId: 'g1', tableBucket: true })
     app.unmount()
@@ -67,7 +67,7 @@ describe('BucketDeleteSection', () => {
 
   it('leaves the page once the dialog of a finished purge closes', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'local', nodeId: null, groupId: 'g1' } })
-    ;(button(root, 'Delete bucket').props.onClick as () => void)()
+    ;(button(root, 'Delete').props.onClick as () => void)()
     await VueRuntime.nextTick()
     dialogEmit?.('completed', { request: opened, option: {}, committed: ['local'] })
     await flush()
@@ -85,7 +85,7 @@ describe('BucketDeleteSection', () => {
 
   it('stays on the page when the dialog closes without a deleted bucket', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'local', nodeId: null, groupId: 'g1' } })
-    ;(button(root, 'Delete bucket').props.onClick as () => void)()
+    ;(button(root, 'Delete').props.onClick as () => void)()
     await VueRuntime.nextTick()
     dialogEmit?.('completed', { request: opened, option: {}, committed: [] })
     dialogEmit?.('close')

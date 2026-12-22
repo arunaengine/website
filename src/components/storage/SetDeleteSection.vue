@@ -24,15 +24,15 @@ function deleted() {
 
 <template>
   <section class="surface flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-    <IconTile :icon="Trash2" tone="failed" size="sm" />
+    <IconTile :icon="Trash2" size="sm" />
     <div class="min-w-0 flex-1">
       <h2 class="text-sm font-medium text-foreground">Delete bucket</h2>
       <p class="text-[13px] leading-[18px] text-muted-foreground">
-        {{ admin ? 'Removes the bucket and all its files on every node' : 'Only group admins can delete this bucket' }}
+        {{ admin ? 'With all files and versions on every node' : 'Only group admins can delete this bucket' }}
       </p>
     </div>
     <Button v-if="admin && !bucket.live?.deletion && !requested" variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="open = true">
-      <Trash2 class="size-3.5" /> Delete bucket
+      Delete
     </Button>
     <DeletionNotice v-if="bucket.live?.deletion" :deletion="bucket.live.deletion" class="basis-full" />
     <Notice v-else-if="requested" tone="warning" title="Deleting" class="basis-full">Writes have stopped. Every node deletes its bucket, which can take a minute.</Notice>

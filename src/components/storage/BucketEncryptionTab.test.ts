@@ -34,6 +34,7 @@ const load = vi.fn()
 
 const tab = compileClientComponent(new URL('./BucketEncryptionTab.vue', import.meta.url), {
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
+  '@/components/data/TabActions.vue': moduleDefault(Slotted('nav')),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Slotted('i') }),
   '@/components/storage/BucketEncryptionSettings.vue': moduleDefault(

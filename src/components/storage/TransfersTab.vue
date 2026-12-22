@@ -72,13 +72,12 @@ const stagingOpen = ref(false)
 
 <template>
   <section class="space-y-3">
-    <SectionHeading title="Transfers" :icon="ArrowLeftRight" info="Syncs of other people are not listed">
+    <SectionHeading title="My transfers" :icon="ArrowLeftRight" info="Syncs of other people are not listed">
       <template #actions>
         <OptionToggle
           v-if="filterable"
           v-model="kind"
           :options="KINDS"
-          class="p-0 [&>button]:h-7"
           aria-label="Which transfers to show"
         />
         <DropdownMenu v-if="!readsOnly">
@@ -114,7 +113,7 @@ const stagingOpen = ref(false)
       v-if="kind === 'all' && allEmpty"
       compact
       :icon="ArrowLeftRight"
-      title="No transfers by you"
+      title="No transfers"
     />
 
     <SyncsTab

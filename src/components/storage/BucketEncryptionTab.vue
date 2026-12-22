@@ -2,6 +2,7 @@
 // The encryption of one bucket as the node that hosts it reports it: mode, lock
 // state, key fingerprint, format, holders, recovery and any rewrite that runs.
 import { computed, toRef } from 'vue'
+import TabActions from '@/components/data/TabActions.vue'
 import BucketEncryptionSettings from '@/components/storage/BucketEncryptionSettings.vue'
 import BucketHoldersSection from '@/components/storage/BucketHoldersSection.vue'
 import BucketKeyAccess from '@/components/storage/BucketKeyAccess.vue'
@@ -116,11 +117,7 @@ const WARNINGS = [
         <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />
       </Notice>
       <section>
-        <SectionHeading title="Encryption" :icon="Lock">
-          <template #actions>
-            <RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" />
-          </template>
-        </SectionHeading>
+        <TabActions><RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" /></TabActions>
         <!-- The state, the mode and its Save stand in one card. -->
         <div class="surface">
         <div class="space-y-5 p-5">

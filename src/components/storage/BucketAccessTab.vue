@@ -8,13 +8,12 @@ import Button from '@/components/ui/Button.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { usePublicAccess } from '@/composables/usePublicAccess'
 import { rulesInBucket, targetLabel, type PublicRule, type PublicTarget } from '@/lib/publicAccess'
 import { errorMessage } from '@/lib/utils'
-import { Globe, Users } from '@lucide/vue'
+import { Globe } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; groupId: string | null; nodeId: string | null }>()
 
@@ -41,14 +40,13 @@ async function removeRule(entry: PublicRule) {
 </script>
 
 <template>
-  <section>
-    <SectionHeading title="Access" :icon="Users" />
+  <section aria-label="Access">
     <div class="surface divide-y divide-border-subtle">
       <div v-if="groupId" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
         <GroupMark :id="groupId" :name="access.groupName.value || 'Group'" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="break-words text-sm font-medium text-foreground">{{ access.groupName.value || 'Group' }}</p>
-          <p class="text-[13px] leading-[18px] text-muted-foreground">By member role</p>
+          <p class="text-[13px] leading-[18px] text-muted-foreground">Members only</p>
         </div>
         <Button variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'members' } }">Members</RouterLink>
@@ -63,7 +61,7 @@ async function removeRule(entry: PublicRule) {
             The group's roles could not be loaded: {{ access.error.value }}
           </p>
           <p v-else class="text-[13px] leading-[18px]" :class="publicRules.length ? 'text-status-warn' : 'text-muted-foreground'">
-            {{ publicRules.length ? `${publicRules.length} public ${publicRules.length === 1 ? 'rule' : 'rules'}, readable without signing in` : 'No public rules' }}
+            {{ publicRules.length ? `${publicRules.length} public ${publicRules.length === 1 ? 'rule' : 'rules'}, readable without signing in` : 'No access' }}
           </p>
         </div>
         <Button v-if="access.canManage.value" variant="outline" size="sm" @click="publicOpen = true">{{ bucketPublic ? 'Manage public access' : 'Make bucket public' }}</Button>

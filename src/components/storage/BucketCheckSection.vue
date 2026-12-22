@@ -150,7 +150,7 @@ function cleanUp() {
 <template>
   <div v-if="supported" class="space-y-3 px-5 py-4" data-testid="check-files" data-check="files">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <IconTile :icon="FileSearch" :tone="broken > 0 && !running ? 'failed' : 'royal'" size="sm" />
+      <IconTile :icon="FileSearch" :tone="broken > 0 && !running ? 'failed' : undefined" size="sm" />
       <div class="min-w-0 flex-1 basis-56">
         <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">
           Missing copies <InfoHint name="About missing copies" label="Finds files whose stored copy is gone" />
@@ -159,7 +159,7 @@ function cleanUp() {
           <span v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</span>
           <template v-else>
             <span v-if="progress">Checked {{ formatNumber(progress.checked) }} files</span>
-            <span v-else-if="!error">Not checked yet</span>
+            <span v-else-if="!error">Not checked</span>
             <span v-if="failed > 0">Could not check {{ formatNumber(failed) }} files. Check again later.</span>
             <span v-if="broken > 0" class="font-medium text-destructive">{{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} missing</span>
             <span v-else-if="progress && failed === 0">None missing</span>

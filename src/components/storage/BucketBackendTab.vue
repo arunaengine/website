@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BucketRoutingSection from '@/components/data/BucketRoutingSection.vue'
 import Button from '@/components/ui/Button.vue'
-import FactTile from '@/components/ui/FactTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -83,12 +83,14 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
       </template>
     </SectionHeading>
     <div class="surface">
-      <dl class="p-5">
-        <FactTile :icon="HardDrive" label="Group default">
-          <Skeleton v-if="!loaded" class="h-5 w-40" />
-          <template v-else>{{ groupDefault }}</template>
-        </FactTile>
-      </dl>
+      <div class="flex items-center gap-3 px-5 py-4">
+        <IconTile :icon="HardDrive" size="sm" />
+        <div class="min-w-0">
+          <p class="text-sm font-medium text-foreground">Group default</p>
+          <Skeleton v-if="!loaded" class="mt-1 h-3.5 w-40" />
+          <p v-else class="text-[13px] leading-[18px] text-muted-foreground">{{ groupDefault }}</p>
+        </div>
+      </div>
       <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" class="border-t border-border-subtle" />
     </div>
   </section>
