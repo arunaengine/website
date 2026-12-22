@@ -7,7 +7,7 @@ function read(path: string): string {
 }
 
 const source = read('../components/metadata/view/DatasetFiles.vue')
-const view = read('../components/metadata/view/DatasetDetails.vue')
+const actions = read('../components/metadata/view/DatasetActions.vue')
 const list = read('../components/data/ReferencedBy.vue')
 const dialog = read('../components/metadata/DataEntityDialog.vue')
 
@@ -29,6 +29,6 @@ describe('Dataset file discovery presentation', () => {
     expect(dialog).toContain("label: 'Content address'")
     expect(dialog).toContain("label: 'Location'")
     expect(source).toContain("row.contentUrl ?? (contentW3id(row) ? '' : row.id)")
-    expect(view).toContain("query: { expert: '1', document: detailId }")
+    expect(actions).toContain("query: { expert: '1', document: detailId }")
   })
 })
