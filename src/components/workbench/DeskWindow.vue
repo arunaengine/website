@@ -42,6 +42,15 @@ const emit = defineEmits<{
   natural: [px: number | null]
 }>()
 
+// Move and Resize start once the menu has closed: while open it takes the focus back, which ends them.
+let asked: 'move' | 'size' | null = null
+function menuClosed(event: Event) {
+  if (!asked) return
+  event.preventDefault()
+  emit('keys', asked)
+  asked = null
+}
+
 const desk = useDeskLayouts()
 const kind = computed(() => KINDS[props.spec.kind] ?? null)
 // A list of runs wears the icon of a run, one of finished runs that of a result.
@@ -136,7 +145,7 @@ function onTitle(event: PointerEvent) {
         <DropdownMenuTrigger as-child>
           <Button variant="ghost" size="icon-sm" :aria-label="`Menu of ${title}`"><Ellipsis class="size-4" /></Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-56 p-1.5">
+        <DropdownMenuContent align="end" class="w-56 p-1.5" @close-auto-focus="menuClosed">
           <DropdownMenuItem
             v-for="action in context.menu.value"
             :key="action.label"
@@ -148,8 +157,8 @@ function onTitle(event: PointerEvent) {
           </DropdownMenuItem>
           <DropdownMenuSeparator v-if="context.menu.value.length" />
           <template v-if="!focused && !fixed">
-            <DropdownMenuItem class="cursor-pointer gap-2.5" @click="emit('keys', 'move')"><Move class="size-4 text-muted-foreground" />Move</DropdownMenuItem>
-            <DropdownMenuItem class="cursor-pointer gap-2.5" @click="emit('keys', 'size')"><Scaling class="size-4 text-muted-foreground" />Resize</DropdownMenuItem>
+            <DropdownMenuItem class="cursor-pointer gap-2.5" @click="asked = 'move'"><Move class="size-4 text-muted-foreground" />Move</DropdownMenuItem>
+            <DropdownMenuItem class="cursor-pointer gap-2.5" @click="asked = 'size'"><Scaling class="size-4 text-muted-foreground" />Resize</DropdownMenuItem>
           </template>
           <DropdownMenuItem class="cursor-pointer gap-2.5" @click="emit('focus', !focused)">
             <Minimize2 v-if="focused" class="size-4 text-muted-foreground" /><Maximize2 v-else class="size-4 text-muted-foreground" />

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 const props = defineProps<DropdownMenuContentProps & { class?: string }>()
 const emits = defineEmits<{
+  (e: 'closeAutoFocus', event: Event): void
   (e: 'escapeKeyDown', event: KeyboardEvent): void
   (e: 'pointerDownOutside', event: Event): void
   (e: 'focusOutside', event: Event): void
