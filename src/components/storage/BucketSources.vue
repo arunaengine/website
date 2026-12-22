@@ -4,7 +4,7 @@
 // database name it in their own origin, so this list never claims to cover every file.
 import { computed, ref, watch } from 'vue'
 import SettingRow from '@/components/storage/SettingRow.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -17,6 +17,8 @@ import { sourceRows } from '@/lib/bucketSources'
 import { splitPath } from '@/lib/storageRules'
 import { truncateMiddle } from '@/lib/utils'
 import { FolderInput, FolderSync, HardDrive } from '@lucide/vue'
+
+const ABOUT = 'Syncs that copy into this bucket and storage folders linked in it'
 
 // `nodes`: the nodes that own the bucket, null for this node; null while they are not known.
 const props = defineProps<{ bucket: string; nodes: (string | null)[] | null; groupId?: string | null }>()
@@ -58,11 +60,20 @@ const unknown = computed(() => {
   if (listed.state.value === 'failed') return `The sources could not be read: ${listed.error.value}`
   return null
 })
+const none = computed(() => !loading.value && !rows.value.length && !unknown.value && listed.complete.value)
 </script>
 
 <template>
-  <section>
-    <SectionHeading title="File sources" :icon="FolderInput" info="Syncs that copy into this bucket and storage folders linked in it" />
+  <section aria-label="File sources">
+    <!-- Without a source the whole section is one row, like the other settings that are not set. -->
+    <div v-if="none" class="surface">
+      <SettingRow label="File sources" :icon="FolderInput">
+        <template #hint><InfoHint :label="ABOUT" name="About File sources" /></template>
+        No sync or linked folder
+      </SettingRow>
+    </div>
+    <template v-else>
+    <SectionHeading title="File sources" :icon="FolderInput" :info="ABOUT" />
     <div class="surface">
       <div v-if="loading && !rows.length" class="p-5"><Skeleton class="h-8 w-64" /></div>
       <ul v-else-if="rows.length" class="divide-y divide-border-subtle">
@@ -73,10 +84,10 @@ const unknown = computed(() => {
           </SettingRow>
         </li>
       </ul>
-      <EmptyState v-else-if="!unknown && listed.complete.value" compact bare :icon="FolderInput" title="No sync or linked folder" />
       <p v-if="unknown" class="px-5 py-4 text-[13px] text-muted-foreground">{{ unknown }}</p>
       <p v-else-if="!loading && !listed.complete.value" class="border-t border-border-subtle px-5 py-3 text-[13px] text-muted-foreground first:border-t-0">More sources exist than are listed</p>
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
     </div>
+    </template>
   </section>
 </template>

@@ -15,7 +15,7 @@ const EmptyList = defineComponent({
     return () => h('section')
   },
 })
-const TitleStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('p', [props.title, slots.default?.()]) })
+const RowStub = defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('p', [props.label, slots.default?.(), slots.action?.()]) })
 
 const tab = compileClientComponent(new URL('./TransfersTab.vue', import.meta.url), {
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
@@ -23,6 +23,7 @@ const tab = compileClientComponent(new URL('./TransfersTab.vue', import.meta.url
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/data/AddDataDialog.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('div', { 'data-add-node': props.nodeId }) })),
   '@/components/data/SyncBucketDialog.vue': moduleDefault(Slotted('div')),
+  '@/components/storage/SettingRow.vue': moduleDefault(RowStub),
   '@/components/storage/StagingJobRows.vue': moduleDefault(EmptyList),
   '@/components/storage/TransferAdd.vue': moduleDefault(defineComponent({ props: { staging: Boolean }, setup: (props) => () => h('button', props.staging ? 'Add transfer, stage from connector' : 'Add transfer') })),
   '@/components/storage/SyncsTab.vue': moduleDefault(EmptyList),
@@ -31,7 +32,7 @@ const tab = compileClientComponent(new URL('./TransfersTab.vue', import.meta.url
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
-  '@/components/ui/EmptyState.vue': moduleDefault(TitleStub),
+  '@/components/ui/InfoHint.vue': moduleDefault(Slotted('i')),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/OptionToggle.vue': moduleDefault(Slotted('div')),
   '@/components/ui/RefreshButton.vue': moduleDefault(Slotted('button')),
@@ -45,12 +46,12 @@ describe('transfers tab', () => {
     const bucket = ref('reef')
     const host = defineComponent({ setup: () => () => h(tab, { bucket: bucket.value, nodeId: null, groupId: 'g-1' }) })
     const { root } = await mountApp(host)
-    expect(content(root)).toContain('No transfers')
+    expect(content(root)).toContain('My transfers None')
 
     bucket.value = 'archive'
     await flush()
 
-    expect(content(root)).not.toContain('No transfers')
+    expect(content(root)).not.toContain('My transfers None')
   })
 
   it('keeps linked storage out of the transfers and shows no filter for an empty list', async () => {

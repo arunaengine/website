@@ -138,10 +138,9 @@ const WARNINGS = [
               <span>{{ lock.detail }}</span>
             </template>
           </template>
-          <!-- An admin reads the value where the other rows have their select. -->
+          <!-- An admin reads the value where the text of the selects above starts. -->
           <SettingRow label="Compression" :icon="FileArchive">
-            <span v-if="!caller?.admin" class="text-foreground">{{ compressionSummary(compression, encrypted) }}</span>
-            <template v-if="caller?.admin" #action><span class="w-40 px-3 text-sm text-foreground sm:w-60">{{ compressionSummary(compression, encrypted) }}</span></template>
+            <span class="text-foreground" :class="caller?.admin ? 'px-3' : ''">{{ compressionSummary(compression, encrypted) }}</span>
           </SettingRow>
           <div v-if="details.length || encrypted || permitted.length" class="space-y-5 p-5">
             <DetailList v-if="details.length" :items="details" />

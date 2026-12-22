@@ -12,7 +12,7 @@ const Empty = defineComponent(() => () => h('i'))
 
 const component = compileClientComponent(new URL('./BucketSources.vue', import.meta.url), {
   '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
-  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [h('p', props.title), slots.default?.()]) })),
+  '@/components/ui/InfoHint.vue': moduleDefault(Empty),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
