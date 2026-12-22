@@ -623,7 +623,7 @@ async function leave() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-52">
-              <DropdownMenuItem class="sm:hidden" :disabled="refreshBusy" @click="onRefresh"><RefreshCw class="h-3.5 w-3.5" /> Refresh</DropdownMenuItem>
+              <DropdownMenuItem v-if="!refreshBusy" class="sm:hidden" @click="onRefresh"><RefreshCw class="h-3.5 w-3.5" /> Refresh</DropdownMenuItem>
               <DropdownMenuItem v-if="canAdminGroup" class="sm:hidden" @click="renameOpen = true"><Pencil class="h-3.5 w-3.5" /> Rename group</DropdownMenuItem>
               <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
               <DropdownMenuItem
