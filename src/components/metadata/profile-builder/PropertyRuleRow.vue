@@ -4,8 +4,8 @@ import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import PropertyRuleCard from './PropertyRuleCard.vue'
-import { ChevronDown, ChevronUp, CornerDownRight, GripVertical, ListPlus, Lock, Trash2 } from '@lucide/vue'
-import { OBLIGATION_HELP, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
+import { ArrowDown, ArrowUp, ChevronDown, CornerDownRight, GripVertical, ListPlus, Lock, Trash2 } from '@lucide/vue'
+import { OBLIGATION_HELP, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { normalizeTypeUri, sameSchemaOrgType } from '@/lib/profiles/uri'
 import { obligationEditDisabled, obligationOptionsFor, type DraftEntityRule, type DraftPropertyRule, type ProfileBuilder } from './useProfileBuilder'
@@ -87,9 +87,23 @@ const summary = computed(() => {
   return `${PROFILE_VALUE_KIND_LABELS[props.property.kind]}${listSuffix}`
 })
 
-// Reordering: the grip is the only drag source (native HTML5 drag, no library),
-// with the whole row as its drag image and drop target; the arrow buttons do the
-// same move from the keyboard. The owning section performs the move.
+const targetText = computed(() => (targetRule.value ? `${targetLabel.value} rules` : `Add ${targetLabel.value} rules`))
+const targetTitle = computed(() => (targetRule.value ? `Go to the shared ${targetLabel.value} rules` : `Define the rules that apply when a new ${targetLabel.value} is described`))
+
+// Reordering: the grip is the only drag source (native HTML5 drag, no library), with the whole row
+// as its drag image and drop target. The arrow keys on the grip and the buttons of the open row do
+// the same move. The owning section performs it.
+const gripEl = ref<HTMLElement | null>(null)
+async function onGripKey(event: KeyboardEvent) {
+  const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+  if (!step) return
+  event.preventDefault()
+  const to = props.index + step
+  if (to < 0 || to >= props.total) return
+  emit('move', to)
+  await nextTick()
+  gripEl.value?.focus?.()
+}
 function onDragStart(event: DragEvent) {
   // Firefox starts a drag only when data is set; the payload itself is unused.
   event.dataTransfer?.setData('text/plain', String(props.property.uid))
@@ -130,78 +144,54 @@ async function goToTarget() {
     @dragover.prevent
     @drop.prevent="emit('drop')"
   >
-    <div class="flex items-center gap-2 px-5 py-2 max-sm:flex-wrap">
+    <div class="flex min-h-12 items-center gap-2 px-5 py-1.5 sm:pl-3">
+      <button
+        ref="gripEl"
+        type="button"
+        class="cursor-grab rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing max-sm:hidden"
+        draggable="true"
+        :aria-label="`Move ${property.label || 'rule'}`"
+        title="Drag to reorder, or press the up and down arrow keys"
+        aria-keyshortcuts="ArrowUp ArrowDown"
+        @dragstart="onDragStart"
+        @dragend="emit('drop')"
+        @keydown="onGripKey"
+      >
+        <GripVertical class="size-3.5" aria-hidden="true" />
+      </button>
       <button
         type="button"
-        class="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left max-sm:basis-full"
+        class="flex min-w-0 flex-1 items-baseline gap-x-2 py-1 text-left max-sm:flex-col"
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
-        <span class="truncate text-sm font-medium text-foreground">{{ property.label || 'Untitled property' }}</span>
-        <span class="truncate text-xs text-muted-foreground">{{ summary }}</span>
+        <span class="max-w-full truncate text-sm font-medium text-foreground">{{ property.label || 'Untitled property' }}</span>
+        <span class="max-w-full truncate text-xs text-muted-foreground">{{ summary }}</span>
       </button>
       <button
         v-if="isEntityKind && property.entityTypes.length"
         type="button"
         class="hidden shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground sm:flex"
-        :title="targetRule ? `Go to the shared ${targetLabel} rules` : `Define the rules that apply when a new ${targetLabel} is described`"
+        :title="targetTitle"
         @click="goToTarget"
       >
-        <template v-if="targetRule"><CornerDownRight class="size-3" /> {{ targetLabel }} rules</template>
-        <template v-else><ListPlus class="size-3" /> Add {{ targetLabel }} rules</template>
+        <component :is="targetRule ? CornerDownRight : ListPlus" class="size-3" /> {{ targetText }}
       </button>
       <Tooltip :label="OBLIGATION_HELP">
-        <div data-tour="profile-obligation" data-tutorial="profile-obligation" :class="obligationDisabled ? 'opacity-60' : ''">
+        <div data-tour="profile-obligation" data-tutorial="profile-obligation" class="shrink-0">
+          <!-- A level the RO-Crate baseline fixes is no choice, so it is plain text. -->
+          <span v-if="obligationDisabled" class="flex h-7 w-[132px] items-center justify-between px-3 text-xs text-foreground" title="Fixed by the RO-Crate baseline">
+            {{ PROFILE_OBLIGATION_LABELS[property.obligation].label }} <Lock class="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </span>
           <Select
+            v-else
             v-model="obligationModel"
             :options="obligationOptions"
-            :disabled="obligationDisabled"
             class="h-7 w-[132px] text-xs"
             :aria-label="`Obligation for ${property.label || 'untitled property'}`"
           />
         </div>
       </Tooltip>
-      <div class="flex shrink-0 items-center text-muted-foreground">
-        <span
-          class="hidden cursor-grab rounded-md p-1 transition-colors hover:text-foreground active:cursor-grabbing sm:block"
-          draggable="true"
-          :title="`Drag to reorder ${property.label || 'this rule'}`"
-          @dragstart="onDragStart"
-          @dragend="emit('drop')"
-        >
-          <GripVertical class="size-3.5" />
-        </span>
-        <button
-          type="button"
-          class="rounded-md p-0.5 transition-colors hover:text-foreground disabled:opacity-30"
-          :disabled="index === 0"
-          :aria-label="`Move ${property.label || 'rule'} up`"
-          @click="emit('move', index - 1)"
-        >
-          <ChevronUp class="size-3.5" />
-        </button>
-        <button
-          type="button"
-          class="rounded-md p-0.5 transition-colors hover:text-foreground disabled:opacity-30"
-          :disabled="index === total - 1"
-          :aria-label="`Move ${property.label || 'rule'} down`"
-          @click="emit('move', index + 1)"
-        >
-          <ChevronDown class="size-3.5" />
-        </button>
-      </div>
-      <Lock v-if="property.lock" class="size-3.5 shrink-0 text-muted-foreground max-sm:ml-auto" :title="property.lock === 'full' ? 'RO-Crate baseline rule (fixed)' : 'RO-Crate baseline rule (identity fixed)'" />
-      <Button
-        v-if="!property.lock"
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        class="shrink-0 text-muted-foreground hover:text-destructive max-sm:ml-auto"
-        :aria-label="`Remove ${property.label || 'property'}`"
-        @click="emit('remove')"
-      >
-        <Trash2 class="size-3.5" />
-      </Button>
       <button
         type="button"
         class="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
@@ -222,6 +212,16 @@ async function goToTarget() {
         :slug="builder.slug"
         @remove="emit('remove')"
       />
+      <div class="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+        <Button v-if="isEntityKind && property.entityTypes.length" type="button" variant="outline" size="sm" class="sm:hidden" :title="targetTitle" @click="goToTarget">
+          <component :is="targetRule ? CornerDownRight : ListPlus" class="size-3.5" /> {{ targetText }}
+        </Button>
+        <Button v-if="index > 0" type="button" variant="outline" size="sm" @click="emit('move', index - 1)"><ArrowUp class="size-3.5" /> Move up</Button>
+        <Button v-if="index < total - 1" type="button" variant="outline" size="sm" @click="emit('move', index + 1)"><ArrowDown class="size-3.5" /> Move down</Button>
+        <Button v-if="!property.lock" type="button" variant="outline" size="sm" class="sm:ml-auto" :aria-label="`Remove ${property.label || 'property'}`" @click="emit('remove')">
+          <Trash2 class="size-3.5" /> Remove
+        </Button>
+      </div>
     </div>
   </div>
 </template>

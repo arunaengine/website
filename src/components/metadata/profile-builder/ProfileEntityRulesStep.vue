@@ -50,16 +50,17 @@ function scrollToShape(uid: number) {
 </script>
 
 <template>
-  <section class="space-y-4">
+  <!-- The shapes are parts of the one card of the form, divided by lines. -->
+  <section>
     <!-- Imported SHACL the rules below could not fully express, shown here so it
          is obvious which parts of the file have no field. -->
-    <LiftNotesPanel :notes="builder.liftNotes" :attached="Boolean(builder.customShapesText.trim())" />
+    <LiftNotesPanel :notes="builder.liftNotes" :attached="Boolean(builder.customShapesText.trim())" class="m-5" />
 
     <!-- Jump list for a profile with many shapes; it sticks so the outline stays
          reachable from anywhere in a long step. -->
     <nav
       v-if="collapsed"
-      class="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 px-2 py-1.5 backdrop-blur"
+      class="sticky top-0 z-10 m-3 flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 px-2 py-1.5 backdrop-blur"
     >
       <span class="px-1 text-xs font-medium text-muted-foreground">{{ orderedEntities.length }} shapes</span>
       <button
@@ -81,13 +82,13 @@ function scrollToShape(uid: number) {
       :default-open="!collapsed || entity.lock === 'full'"
     />
 
-    <div class="space-y-1">
+    <div class="px-5 py-4">
       <!-- Choosing a type first prevents the old trap of every new shape
            silently starting as a Person. Picking an existing shape's type
            simply navigates to it (addEntityRuleForType dedupes). -->
       <EntityTypePicker
         :builder="builder"
-        button-label="Add entity shape"
+        button-label="Add entity type"
         @pick="(choice) => builder.addEntityRuleForType(choice.uri, choice.label)"
       />
     </div>

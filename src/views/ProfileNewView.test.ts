@@ -326,7 +326,7 @@ describe('ProfileNewView create', () => {
     await click(button(mounted.root, 'Add entity rule'))
     expect(content(mounted.root)).toContain('Entity rules 2')
     await click(button(mounted.root, 'Next'))
-    await click(button(mounted.root, 'Create profile'))
+    await click(button(mounted.root, 'Publish profile'))
     await flush()
 
     const request = createMetadata.mock.calls[0]?.[0]
@@ -379,9 +379,25 @@ describe('ProfileNewView create', () => {
       const text = content(mounted.root)
       expect(text, scenario.name).toContain('Fix before creating')
       expect(text, scenario.name).toContain(scenario.blocker)
-      expect(button(mounted.root, 'Create profile').props.disabled, scenario.name).toBe(true)
+      expect(button(mounted.root, 'Publish profile').props.disabled, scenario.name).toBe(true)
       mounted.app.unmount()
     }
+  })
+
+  it('names what becomes public: the own bucket as a whole, any other place by its folder', async () => {
+    s3Endpoint.value = 'https://s3.test'
+    profiles.value = []
+    const mounted = await mountApp(ProfileNewView)
+    await fillBasics(mounted.root)
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    expect(content(mounted.root)).toContain('Everything in this bucket becomes public')
+    expect(content(mounted.root)).toContain('profiles-group-1/profiles/example-profile/')
+
+    await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), '/shared//rules/')
+    expect(content(mounted.root)).toContain('Everything in this folder becomes public')
+    expect(content(mounted.root)).toContain('profiles-group-1/shared/rules/')
+    mounted.app.unmount()
   })
 
   it('creates a group profile without a storage session', async () => {
@@ -734,7 +750,7 @@ describe('ProfileNewView draft guard', () => {
 
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
-    await click(button(mounted.root, 'Create profile'))
+    await click(button(mounted.root, 'Publish profile'))
     await flush()
 
     await expect(leaveGuard?.()).resolves.toBe(true)

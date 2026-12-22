@@ -106,7 +106,7 @@ function changeType(choice: { uri: string; label: string }) {
 </script>
 
 <template>
-  <section :id="`shape-${entity.uid}`" class="surface scroll-mt-20 overflow-hidden">
+  <section :id="`shape-${entity.uid}`" class="scroll-mt-20 border-b border-border-subtle">
     <header class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-5 py-3">
       <button
         type="button"

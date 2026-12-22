@@ -128,7 +128,7 @@ describe('ProfilesView', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Group only')
-    expect(text).toContain('This group’s datasets only')
+    expect(text).toContain('This group’s datasets')
 
     await click(button(mounted.root, 'Make public'))
     expect(routerPush).toHaveBeenCalledWith({

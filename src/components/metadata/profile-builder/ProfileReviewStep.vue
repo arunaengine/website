@@ -12,7 +12,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileControlField from '@/components/metadata/ProfileControlField.vue'
 import LiftNotesPanel from './LiftNotesPanel.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
-import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Globe, Lightbulb, ListChecks } from '@lucide/vue'
+import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Lightbulb, ListChecks } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
 import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_LEVEL_TEXT, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
@@ -154,12 +154,14 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
 </script>
 
 <template>
-  <section class="space-y-6">
+  <!-- The parts of the review stand in the one card of the form, divided by lines. -->
+  <section class="divide-y divide-border-subtle">
+    <div class="space-y-3 p-5">
     <!-- Everything that keeps the Create button disabled, from the same list the
          button reads, each with the next step where one exists. -->
     <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
-        <AlertTriangle class="h-4 w-4" /> {{ onlyFields ? 'Missing fields' : 'Fix before creating' }}
+        <AlertTriangle class="h-4 w-4" /> {{ onlyFields ? 'Missing fields' : `Fix before ${builder.isPublic ? 'publishing' : 'creating'}` }}
       </div>
       <!-- Missing fields are links by name; anything else says what is wrong and where to fix it. -->
       <ul class="mt-1.5" :class="onlyFields ? 'flex flex-wrap gap-x-4 gap-y-1' : 'space-y-1'">
@@ -168,7 +170,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
           <button
             v-if="blocker.action?.step"
             type="button"
-            class="font-medium text-primary hover:underline"
+            class="font-medium underline underline-offset-2 hover:no-underline"
             :title="blocker.action.label"
             @click="emit('step', blocker.action.step)"
           >{{ blocker.action.direct ? (onlyFields ? blocker.message.replace(FIELD, '') : blocker.message) : blocker.action.label }}</button>
@@ -176,7 +178,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
       </ul>
     </Notice>
     <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok-edge bg-status-ok-ground p-3 text-sm font-medium text-status-ok">
-      <CheckCircle2 class="h-4 w-4" /> Ready to create
+      <CheckCircle2 class="h-4 w-4" /> Ready to {{ builder.isPublic ? 'publish' : 'create' }}
     </div>
 
     <!-- What saving changes for someone else, in the same shape as the blockers
@@ -186,12 +188,6 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         <AlertTriangle class="h-4 w-4" /> Check before saving
       </div>
     </Notice>
-
-    <!-- Visibility is chosen once, on the basics step; here it is only stated. -->
-    <section aria-labelledby="review-visibility-heading">
-      <SectionHeading id="review-visibility-heading" title="Visibility" :icon="Globe" :level="3" />
-      <div class="surface px-5 py-4"><ProfileVisibility :builder="builder" readonly @change="emit('step', 1)" /></div>
-    </section>
 
     <!-- Non-blocking authoring suggestions (e.g. prefer a schema.org term). -->
     <Notice v-if="builder.rulesHints.length" tone="warning" :lines="builder.rulesHints" class="rounded-lg p-3">
@@ -203,16 +199,20 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
     <!-- Imported SHACL that no rule below represents. Repeated from the Rules
          step so it is still in view at the point of committing. -->
     <LiftNotesPanel :notes="builder.liftNotes" :attached="Boolean(builder.customShapesText.trim())" />
+    </div>
+
+    <!-- Visibility is chosen once, on the basics step; here it is only stated. -->
+    <div class="px-5 py-4"><ProfileVisibility :builder="builder" readonly @change="emit('step', 1)" /></div>
 
     <!-- What the profile requires, per entity. -->
-    <section aria-labelledby="review-rules-heading">
+    <section aria-labelledby="review-rules-heading" class="p-5">
       <SectionHeading id="review-rules-heading" title="Rules" :icon="ListChecks" :level="3" />
-      <div class="surface divide-y divide-border-subtle">
-        <div v-for="entity in ruleSentences" :key="entity.key" class="py-3">
-          <p class="px-5 pb-1 text-sm font-medium text-foreground">{{ entity.label }}</p>
-          <p v-if="!entity.rules.length" class="px-5 text-[13px] text-muted-foreground">No property rules</p>
+      <div class="-mb-3 divide-y divide-border-subtle">
+        <div v-for="entity in ruleSentences" :key="entity.key" class="py-3 first:pt-0">
+          <p class="pb-1 text-sm font-medium text-foreground">{{ entity.label }}</p>
+          <p v-if="!entity.rules.length" class="text-[13px] text-muted-foreground">No property rules</p>
           <ul v-else>
-            <li v-for="rule in entity.rules" :key="rule.key" class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-5 py-1 text-[13px] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.5rem]">
+            <li v-for="rule in entity.rules" :key="rule.key" class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-1 text-[13px] sm:grid-cols-[minmax(0,16rem)_minmax(0,16rem)_7.5rem]">
               <span class="min-w-0 truncate text-foreground">{{ rule.label }}</span>
               <span class="flex min-w-0 flex-wrap gap-x-3 text-muted-foreground max-sm:order-last max-sm:col-span-2">
                 {{ rule.target }}
@@ -227,9 +227,9 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
 
     <!-- Human summary of the constraints the raw artifacts express tersely:
          allowed URL sets, list cardinality, reference mode, required contents. -->
-    <section v-if="constraintSummary.length" aria-labelledby="review-constraints-heading">
+    <section v-if="constraintSummary.length" aria-labelledby="review-constraints-heading" class="p-5">
       <SectionHeading id="review-constraints-heading" title="Constraints" :icon="ListChecks" :level="3" />
-      <div class="surface px-5 pb-4 pt-2">
+      <div class="-mt-2">
       <div v-for="entity in constraintSummary" :key="entity.label" class="mt-2">
         <div class="text-xs font-medium text-muted-foreground">{{ entity.label }}</div>
         <ul class="mt-1 space-y-1">
@@ -248,7 +248,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
     </section>
 
     <!-- What stays closed until someone asks: the form the rules make and the files they write. -->
-    <div class="surface overflow-hidden">
+    <div>
     <details class="group/form">
       <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 text-sm font-medium text-foreground hover:bg-muted/40">
         <Eye class="size-4 text-muted-foreground" aria-hidden="true" /><span class="flex-1">Form preview</span>

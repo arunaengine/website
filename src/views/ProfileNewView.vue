@@ -35,7 +35,7 @@ import type { MetadataProfile } from '@/data/types'
 import { buildProfileArtifactTexts, buildProfileCrate, updateProfileCrate } from '@/lib/profiles/rocrate'
 import { entityRulesToMode } from '@/lib/profiles/mode'
 import { parseS3Url } from '@/lib/tes'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, urlSegments } from '@/lib/utils'
 import { readStored, storeValue } from '@/composables/aruna/state'
 
 const route = useRoute()
@@ -91,7 +91,7 @@ const selectedDestBucket = computed(() => destBucket.value || defaultDestBucket.
 
 const destBucketOptions = computed(() => {
   const def = defaultDestBucket.value
-  const options = [{ value: def, label: `${def} (default)` }]
+  const options = [{ value: def, label: def }]
   // The current override is listed even before the bucket listing arrives, so
   // an edited profile's remembered destination renders immediately.
   for (const name of [...(destBucket.value ? [destBucket.value] : []), ...destBuckets.value]) {
@@ -100,14 +100,11 @@ const destBucketOptions = computed(() => {
   return options
 })
 
-// A best-effort preview of the written key path, cleaned the way the publish
-// flow sanitizes the prefix (leading/trailing and doubled slashes removed).
-const destExamplePath = computed(() => {
-  const prefix = (destPrefix.value.trim() || defaultDestPrefix.value)
-    .replace(/\/{2,}/g, '/')
-    .replace(/^\/+|\/+$/g, '')
-  return `${selectedDestBucket.value}/${prefix || defaultDestPrefix.value}/shapes.ttl`
-})
+// The bucket and folder the files go to, cleaned the way the publish flow cleans the prefix.
+const cleanPrefix = (prefix: string) => prefix.replace(/\/{2,}/g, '/').replace(/^[/\s]+|[/\s]+$/g, '')
+const destFolder = computed(() => cleanPrefix(destPrefix.value) || cleanPrefix(defaultDestPrefix.value))
+// Only the group's own profiles bucket at its default folder becomes public as a whole.
+const wholeBucketPublic = computed(() => selectedDestBucket.value === defaultDestBucket.value && destFolder.value === cleanPrefix(defaultDestPrefix.value))
 
 function onDestBucketChange(value: string) {
   destBucket.value = value === defaultDestBucket.value ? '' : value
@@ -440,11 +437,10 @@ async function submit() {
 
     <div class="w-full page-x space-y-5 py-6">
       <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
-      <!-- The basics are one form in one card with the steps and the buttons. The other steps bring
-           cards of their own, so there the steps are a card and the buttons stand on the page. -->
-      <section :class="step === 1 ? 'surface overflow-clip' : 'space-y-6'" aria-label="Profile">
-      <div class="px-5 py-4" :class="step === 1 ? 'border-b border-border-subtle' : 'surface'"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" /></div>
-      <div :class="step === 1 ? 'space-y-4 p-5' : 'space-y-6'">
+      <!-- One card in every step: the steps on top, the form, the buttons at the bottom. -->
+      <section class="surface overflow-clip" aria-label="Profile">
+      <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" pickable @pick="(index: number) => goStep(index + 1)" /></div>
+      <div :class="step === 1 ? 'space-y-4 p-5' : ''">
         <ProfileBasicsStep
           v-if="step === 1 && isEditing"
           :builder="builder"
@@ -478,22 +474,20 @@ async function submit() {
           @step="goStep"
         />
 
-        <Notice v-if="builder.submitError" tone="error">{{ builder.submitError }}</Notice>
-
-      <Notice
-        v-if="step < 3 && currentStepCallout.length"
-        tone="warning"
-        title="To continue:"
-        :lines="currentStepCallout"
-      />
+        <Notice
+          v-if="step < 3 && currentStepCallout.length"
+          tone="warning"
+          title="To continue:"
+          :lines="currentStepCallout"
+          :class="step === 2 ? 'mx-5 mb-5' : ''"
+        />
 
       <!-- Publish destination. Always rendered on the review step, including when
            the profile is private or publishing is blocked: an author who came
            looking for "which bucket does this go to" must find an answer rather
            than an absent control. -->
-      <section v-if="step === 3" aria-labelledby="destination-heading">
-        <SectionHeading id="destination-heading" title="Publish destination" :icon="FolderOutput" />
-        <div class="surface p-5">
+      <section v-if="step === 3" class="border-t border-border-subtle p-5" aria-labelledby="destination-heading">
+        <SectionHeading id="destination-heading" title="Publish destination" :icon="FolderOutput" :level="3" />
 
         <!-- Group only: nothing is uploaded, so there is no bucket to choose. -->
         <p v-if="!builder.isPublic" class="flex items-center gap-3 text-sm text-foreground">
@@ -507,7 +501,7 @@ async function submit() {
 
         <div v-else class="grid gap-4 sm:grid-cols-2">
           <div class="min-w-0">
-            <label class="text-xs font-medium text-foreground">Bucket</label>
+            <label class="text-xs font-medium text-foreground">Bucket <span v-if="!destBucket" class="font-normal text-muted-foreground">Default</span></label>
             <Select
               class="mt-1"
               :options="destBucketOptions"
@@ -527,33 +521,32 @@ async function submit() {
             />
           </div>
         </div>
-        <template v-if="builder.isPublic && !publishBlocked">
-          <p class="mt-3 text-[13px] text-status-warn" :title="destExamplePath">
-            Everything in this {{ destPrefix.trim() ? 'folder' : 'bucket' }} becomes public.
-          </p>
-        </template>
-        </div>
+        <Notice v-if="builder.isPublic && !publishBlocked" tone="warning" class="mt-4">
+          <p class="font-medium">Everything in this {{ wholeBucketPublic ? 'bucket' : 'folder' }} becomes public</p>
+          <p class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${selectedDestBucket}/${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
+        </Notice>
       </section>
 
+        <Notice v-if="builder.submitError" tone="error" :class="step > 1 ? 'mx-5 mb-5' : ''">{{ builder.submitError }}</Notice>
       </div>
-      <div class="flex items-center justify-between gap-2" :class="step === 1 ? 'border-t border-border-subtle px-5 py-3' : ''">
-        <Button variant="outline" @click="cancel">Cancel</Button>
-        <div class="flex items-center gap-2">
-          <Button v-if="step > 1" variant="outline" @click="goBack">
-            <ArrowLeft class="h-3.5 w-3.5" /> Back
-          </Button>
-          <Button v-if="step < 3" :disabled="currentStepErrors.length > 0" @click="goNext">
-            Next <ArrowRight class="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            v-else-if="!readOnly"
-            data-tour="profile-create" data-tutorial="profile-create"
-            :disabled="blockers.length > 0 || publishing"
-            @click="submit"
-          >
-            {{ publishing ? 'Publishing…' : isEditing ? 'Save profile' : 'Create profile' }}
-          </Button>
-        </div>
+      <!-- On a phone the last button takes its own row, the way back stands above it. -->
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-3">
+        <Button variant="outline" class="max-sm:flex-1" @click="cancel">Cancel</Button>
+        <Button v-if="step > 1" variant="outline" class="max-sm:flex-1" @click="goBack">
+          <ArrowLeft class="h-3.5 w-3.5" /> Back
+        </Button>
+        <Button v-if="step < 3" class="max-sm:flex-1" :disabled="currentStepErrors.length > 0" @click="goNext">
+          Next <ArrowRight class="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          v-else-if="!readOnly"
+          data-tour="profile-create" data-tutorial="profile-create"
+          class="max-sm:basis-full"
+          :disabled="blockers.length > 0 || publishing"
+          @click="submit"
+        >
+          {{ publishing ? 'Publishing…' : isEditing ? 'Save profile' : builder.isPublic ? 'Publish profile' : 'Create profile' }}
+        </Button>
       </div>
       </section>
     </div>

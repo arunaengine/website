@@ -27,7 +27,7 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const PUBLIC_HINT = 'For all datasets of the realm. Files become public.'
+const PUBLIC_HINT = 'All datasets in the realm. Files become public.'
 const OPTIONS = [
   { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
   { value: true, label: 'Public', hint: PUBLIC_HINT, icon: Globe },
@@ -44,6 +44,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
     <div v-else class="flex flex-wrap items-center gap-3">
       <IconTile :icon="builder.isPublic ? Globe : Users" size="sm" />
       <div class="min-w-0 flex-1">
+        <p class="type-label">Visibility</p>
         <p class="text-sm font-medium text-foreground">{{ builder.isPublic ? 'Public' : 'Group only' }}</p>
         <p class="text-[13px] leading-[18px] text-muted-foreground">{{ builder.isPublic ? PUBLIC_HINT : GROUP_PROFILE_HINT }}</p>
       </div>

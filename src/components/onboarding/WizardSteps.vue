@@ -7,11 +7,13 @@ import PathSign from '@/components/ui/PathSign.vue'
 import { Check, TriangleAlert } from '@lucide/vue'
 
 // `missing`: earlier steps, by index, that still lack something; they show a warning instead of a check.
-defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
+// `pickable`: an earlier step opens on a click.
+defineProps<{ steps: string[]; current: number; missing?: readonly number[]; pickable?: boolean }>()
+const emit = defineEmits<{ (e: 'pick', index: number): void }>()
 </script>
 
 <template>
-  <!-- On a phone the numbers stay and only the current step says its name. -->
+  <!-- On a phone the numbers stay; only the current step and one that lacks something say their name. -->
   <ol class="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3" aria-label="Progress">
     <li
       v-for="(label, index) in steps"
@@ -19,14 +21,20 @@ defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
       class="flex items-center gap-2 sm:gap-3"
       :aria-current="index === current ? 'step' : undefined"
     >
-      <div class="flex items-center gap-2">
+      <component
+        :is="pickable && index < current ? 'button' : 'div'"
+        :type="pickable && index < current ? 'button' : undefined"
+        class="flex items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        :class="pickable && index < current ? 'hover:underline' : ''"
+        @click="pickable && index < current && emit('pick', index)"
+      >
         <span
           :class="[
             'grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors',
             index < current && missing?.includes(index)
               ? 'bg-status-warn-ground text-status-warn ring-1 ring-inset ring-status-warn-edge'
               : index < current
-              ? 'bg-aruna-royal text-white'
+              ? 'bg-status-ok-ground text-status-ok ring-1 ring-inset ring-status-ok-edge'
               : index === current
                 ? 'bg-chosen text-primary ring-2 ring-inset ring-chosen-edge'
                 : 'bg-muted text-muted-foreground',
@@ -39,12 +47,12 @@ defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
         <span
           :class="[
             'whitespace-nowrap text-xs font-medium',
-            index === current ? 'text-foreground' : 'text-muted-foreground max-sm:sr-only',
+            index === current ? 'text-foreground' : ['text-muted-foreground', index < current && missing?.includes(index) ? '' : 'max-sm:sr-only'],
           ]"
         >
           {{ label }}
         </span>
-      </div>
+      </component>
       <PathSign v-if="index < steps.length - 1" class="text-muted-foreground max-sm:hidden" />
     </li>
   </ol>

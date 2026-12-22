@@ -160,8 +160,8 @@ watch(
       Add a bearer token in Settings before creating profiles.
     </Notice>
 
-    <!-- The top bar chooses the group. -->
-    <p class="text-sm"><span class="mr-3 text-muted-foreground">Group</span><span class="font-medium text-foreground">{{ groupName }}</span></p>
+    <!-- The top bar names the group of a new profile; a stored one may belong to another. -->
+    <p v-if="locked" class="text-sm"><span class="mr-3 text-muted-foreground">Group</span><span class="font-medium text-foreground">{{ groupName }}</span></p>
     <p v-if="fieldError('group')" class="text-xs text-destructive">{{ fieldError('group') }}</p>
 
     <div data-tour="profile-basics" data-tutorial="profile-basics" class="grid gap-4 sm:grid-cols-6">
@@ -198,7 +198,7 @@ watch(
         <p v-if="fieldError('datePublished')" class="mt-1 text-xs text-destructive">{{ fieldError('datePublished') }}</p>
       </div>
       <div class="sm:col-span-2">
-        <label class="text-xs font-medium text-foreground">License URL</label>
+        <label class="text-xs font-medium text-foreground">License URL <span v-if="builder.licenseName" class="font-normal text-muted-foreground">{{ builder.licenseName }}</span></label>
         <Input v-model="builder.license" class="mt-1" :invalid="fieldError('license') ? 'error' : undefined" />
         <p v-if="fieldError('license')" class="mt-1 text-xs text-destructive">{{ fieldError('license') }}</p>
       </div>
