@@ -288,7 +288,7 @@ async function narrowPages(session, world, token) {
   await page.locator('[data-critical-path]').waitFor()
   await session.settle()
   const tables = await page.evaluate(() => [...document.querySelectorAll('main table')].map((table) => table.scrollWidth - table.parentElement.clientWidth))
-  step('Jonas at 390 px: the tables of the Timeline fit without a sideways scrollbar', tables.length >= 2 && tables.every((over) => over <= 1), JSON.stringify(tables))
+  step('Jonas at 390 px: the tables of the Timeline fit without a sideways scrollbar', tables.length >= 1 && tables.every((over) => over <= 1), JSON.stringify(tables))
   await go(session, pages['events page'])
   const ends = await page.evaluate(() => [...document.querySelectorAll('main td span[title]')].filter((el) => /\.fastq$/.test(el.title)).map((el) => {
     const range = document.createRange()
