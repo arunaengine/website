@@ -45,7 +45,7 @@ describe('the problems bar', () => {
     await flush()
     await click(button(mounted.root, 'Problems'))
 
-    const row = button(mounted.root, 'error')
+    const row = button(mounted.root, 'Error')
     expect(content(row)).toContain('line 12')
     await click(row)
     expect(jumped).toEqual([entry])

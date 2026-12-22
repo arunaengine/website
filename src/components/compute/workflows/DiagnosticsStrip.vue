@@ -38,8 +38,8 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
         <ChevronDown v-else class="size-3.5" />
         Problems
       </Button>
-      <Badge v-if="errors" variant="destructive" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
-      <Badge v-if="warnings" variant="warn" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
+      <Badge v-if="errors" state variant="destructive" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
+      <Badge v-if="warnings" state variant="warn" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
       <span v-if="!diagnostics.length" class="text-muted-foreground" data-no-problems>None found</span>
       <span class="ml-auto flex items-center gap-1.5 text-muted-foreground">
         <template v-if="validating"><Spinner class="size-3" /> Checking on the node</template>
@@ -49,7 +49,7 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
     </div>
     <div v-if="open" class="border-t border-border-subtle">
       <p v-if="!diagnostics.length" class="px-3 py-2 text-xs text-muted-foreground">No problems found.</p>
-      <ul v-else class="max-h-48 divide-y divide-border-subtle overflow-y-auto">
+      <ul v-else class="divide-y divide-border-subtle">
         <li v-for="entry in pager.shown.value" :key="entry.key">
           <component
             :is="jumpable(entry) ? 'button' : 'div'"
@@ -58,8 +58,8 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
             :class="jumpable(entry) ? 'hover:bg-muted/50' : ''"
             @click="jumpable(entry) && emit('jump', entry)"
           >
-            <Badge :variant="entry.severity === 'error' ? 'destructive' : entry.severity === 'warning' ? 'warn' : 'outline'" size="sm" class="shrink-0">
-              {{ entry.severity }}
+            <Badge state :variant="entry.severity === 'error' ? 'destructive' : entry.severity === 'warning' ? 'warn' : 'outline'" size="sm" class="shrink-0">
+              {{ entry.severity === 'error' ? 'Error' : entry.severity === 'warning' ? 'Warning' : 'Note' }}
             </Badge>
             <span class="min-w-0 flex-1 text-foreground">{{ entry.message }}</span>
             <span v-if="where(entry)" class="shrink-0 font-mono text-[11px] text-muted-foreground">{{ where(entry) }}</span>
