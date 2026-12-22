@@ -47,7 +47,6 @@ const GroupApprovals = compileClientComponent(new URL('./GroupApprovals.vue', im
   '@/components/ui/FilterChips.vue': moduleDefault(ChipsStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/ListPager.vue': moduleDefault(PagerStub),
-  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { info: String }, setup: (props) => () => h('p', props.info) })),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(SkeletonStub),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),

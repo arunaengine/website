@@ -168,7 +168,6 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                   <span class="inline-flex max-md:self-start"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></span>
                   <div class="min-w-0">
                     <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
-                    <p class="type-secondary max-md:hidden">{{ single(row.kind) }}</p>
                     <p class="text-[13px] leading-[18px] text-foreground md:hidden">{{ request(row).what }}</p>
                     <p v-if="request(row).effect" class="type-secondary md:hidden">{{ request(row).effect }}</p>
                     <p class="flex flex-wrap gap-x-3 tabular-nums type-secondary lg:hidden"><span>{{ asker(row) }}</span><span v-if="row.at" class="whitespace-nowrap">{{ formatDateTime(row.at) }}</span></p>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import SectionBar from '@/components/settings/SectionBar.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
@@ -193,13 +193,13 @@ onBeforeUnmount(() => {
     </template>
   </SectionRow>
   <section v-else aria-label="Data sources">
-    <SectionBar name="data sources">
+    <SectionHeading title="Data sources" :icon="Cable" :level="3" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
       <template v-if="canWrite && connectors && !hidden" #actions>
         <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
         </Button>
       </template>
-    </SectionBar>
+    </SectionHeading>
     <div v-if="hidden" class="text-xs text-muted-foreground">
       Data sources are only visible with read access to the group's data.
     </div>
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
               <span class="uppercase">{{ connector.kind }}</span>
-              <span class="max-w-full truncate font-mono text-xs leading-[18px]" :title="endpointOf(connector)">{{ endpointOf(connector) }}</span>
+              <span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]" :title="endpointOf(connector)">{{ endpointOf(connector) }}</span>
               <span v-if="connector.has_secret_config" title="Stored credentials; write-only, never displayed">With credentials</span>
               <span>Changed {{ relativeTime(connector.updated_at) }}</span>
             </p>
