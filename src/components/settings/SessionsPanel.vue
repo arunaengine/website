@@ -2,10 +2,11 @@
 // Every bearer this account holds, listed by the session it is bound to. A session lives on the
 // node that made it, so each node lists and revokes its own. Revoking this browser's session ends the sign-in.
 import { computed, ref, watch } from 'vue'
-import { Ban, LogIn, RotateCw } from '@lucide/vue'
+import { LogIn, RotateCw } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -168,11 +169,16 @@ function tryAgain() {
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)">
               <td class="px-5! text-sm text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
+                <span class="flex items-center gap-3">
+                <IconTile :icon="LogIn" size="sm" />
+                <span class="min-w-0">
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                 <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
                 <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>
-                <span class="mt-0.5 flex flex-wrap gap-x-3 text-[13px] leading-[18px] text-muted-foreground sm:hidden [&>span]:whitespace-nowrap"><span>{{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ formatDateTime(row.session.created_at) }}</span></span>
+                <span class="flex flex-col type-secondary sm:hidden"><span>Node: {{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ formatDateTime(row.session.created_at) }}</span></span>
+                </span>
+                </span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="relativeTime(row.session.created_at)">
@@ -195,10 +201,10 @@ function tryAgain() {
                       size="sm"
                       :disabled="busy(row)"
                       @click="confirmRevoke(row)"
-                    ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
+                    >Revoke</Button>
                     <Button variant="ghost" size="sm" @click="confirming = ''">Cancel</Button>
                   </div>
-                  <Button v-else variant="outline" size="sm" @click="confirming = rowKey(row)"><Ban class="h-3.5 w-3.5" /> Revoke</Button>
+                  <Button v-else variant="outline" size="sm" @click="confirming = rowKey(row)">Revoke</Button>
                 </template>
               </td>
             </tr>

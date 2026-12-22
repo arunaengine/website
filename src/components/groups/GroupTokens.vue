@@ -5,6 +5,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { computed, ref, watch } from 'vue'
@@ -107,16 +108,21 @@ function statusLabel(token: GroupToken): string {
       <tbody>
         <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`">
           <td class="px-5! text-foreground">
+            <span class="flex items-center gap-3">
+            <IconTile :icon="KeyRound" size="sm" />
+            <span class="min-w-0">
             <span class="flex flex-wrap items-center gap-x-2" :title="`ID ${token.id}`">{{ KIND_LABELS[token.kind] }}<span class="font-mono text-xs text-muted-foreground">{{ ending(token) }}</span><Badge v-if="token.status !== 'active'" state size="sm" :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></span>
             <!-- A phone keeps two lines; the question before a revoke names the other times. -->
-            <span class="mt-0.5 flex flex-wrap gap-x-3 type-secondary sm:hidden"><span>{{ owner(token) }}</span><span class="whitespace-nowrap">Expires {{ when(token.expires_at) }}</span></span>
+            <span class="flex flex-col type-secondary sm:hidden"><span>Owner: {{ owner(token) }}</span><span>Expires {{ when(token.expires_at) }}</span></span>
+            </span>
+            </span>
           </td>
           <td class="text-muted-foreground max-sm:hidden">{{ owner(token) }}</td>
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.created_at) }}</td>
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.last_used_at) }}</td>
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.expires_at) }}</td>
           <td class="px-5! text-right">
-            <Button v-if="token.status === 'active'" variant="outline" size="sm" class="h-7 px-2.5 text-xs" :disabled="busy" @click="target = token; revokeError = null">Revoke</Button>
+            <Button v-if="token.status === 'active'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">Revoke</Button>
           </td>
         </tr>
       </tbody>

@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
@@ -28,7 +29,7 @@ import { listDeviceCredentials, revokeDeviceCredential } from '@/lib/deviceApi'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { keyNames } from '@/lib/keyNames'
 import { RouterLink } from 'vue-router'
-import { Ban, Eye, EyeOff, KeyRound, Plus, RotateCw } from '@lucide/vue'
+import { Eye, EyeOff, KeyRound, Plus, RotateCw } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 /** `keys`: also list and create the long-lived keys (the desktop lists them elsewhere). */
@@ -228,9 +229,14 @@ async function revoke(row: KeyRow) {
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)">
               <td class="px-5! text-[13px] text-foreground" :title="row.id">
+                <span class="flex items-center gap-3">
+                <IconTile :icon="KeyRound" size="sm" />
+                <span class="min-w-0">
                 <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
                 <span v-else class="break-all font-mono">{{ row.id }}</span>
-                <span class="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground sm:hidden [&>span]:whitespace-nowrap"><span>{{ row.group }}</span><span>{{ row.node.label }}</span><span>{{ row.kind }}</span><span v-if="row.status !== 'active'">{{ row.status }}</span><span v-else-if="row.expires">Expires {{ relativeTime(row.expires) }}</span></span>
+                <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ row.group }}</span><span>Node: {{ row.node.label }}</span><span class="flex flex-wrap gap-x-4 [&>span]:whitespace-nowrap"><span>{{ row.kind }}</span><span v-if="row.status !== 'active'">{{ row.status }}</span><span v-else-if="row.expires">Expires {{ relativeTime(row.expires) }}</span></span></span>
+                </span>
+                </span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>
@@ -242,7 +248,7 @@ async function revoke(row: KeyRow) {
                 <Badge state v-if="row.status !== 'active'" size="sm" :variant="row.status === 'revoked' ? 'destructive' : 'secondary'" class="ml-1.5">{{ row.status }}</Badge>
               </td>
               <td class="max-sm:hidden px-5! text-[13px]" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
-                {{ !row.expires ? '-' : expired(row.expires) ? `Expired ${relativeTime(row.expires)}` : relativeTime(row.expires) }}
+                {{ !row.expires ? 'Never' : expired(row.expires) ? `Expired ${relativeTime(row.expires)}` : relativeTime(row.expires) }}
               </td>
               <td class="px-5! text-right">
                 <Button
@@ -251,7 +257,7 @@ async function revoke(row: KeyRow) {
                   size="sm"
                   :disabled="busyIds.includes(rowKey(row))"
                   @click="askRevoke(row)"
-                ><Ban class="h-3.5 w-3.5" /> Revoke</Button>
+                >Revoke</Button>
               </td>
             </tr>
           </tbody>

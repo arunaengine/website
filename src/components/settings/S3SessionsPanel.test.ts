@@ -167,8 +167,8 @@ describe('S3SessionsPanel', () => {
     await vi.waitFor(() => expect(content(root)).toContain('AK1'))
     const text = content(root)
 
-    expect(text).toMatch(/LONG1\s*Genomics\s*Giessen main\s*Key/)
-    expect(text).toMatch(/AK1\s*Genomics\s*Giessen main\s*Temporary/)
+    expect(text).toMatch(/LONG1\s*Group: Genomics\s*Node: Giessen main\s*Key/)
+    expect(text).toMatch(/AK1\s*Group: Genomics\s*Node: Giessen main\s*Temporary/)
     // A long-lived key is revoked only once the confirmation is accepted.
     await click(button(root, 'Revoke'))
     expect(aruna.revokeS3Credential).not.toHaveBeenCalled()
@@ -217,7 +217,7 @@ describe('S3SessionsPanel', () => {
     const { root } = await mountApp(S3SessionsPanel)
     await flush()
 
-    expect(content(root)).toMatch(/FAR1\s*Genomics\s*Marburg storage\s*Key/)
+    expect(content(root)).toMatch(/FAR1\s*Group: Genomics\s*Node: Marburg storage\s*Key/)
     expect(content(root)).toContain('Frankfurt compute did not answer. Your keys there are unknown.')
     await click(button(root, 'Revoke'))
     await click(button(root, 'Confirm revoke'))
