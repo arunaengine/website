@@ -333,7 +333,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Storage locations',
         icon: 'MapPin',
         paragraphs: [
-          'The copies of one version, as far as the node you asked could find out.',
+          'The copies of one version that the node you asked could find.',
         ],
         steps: [
           'In [Data](page:buckets), open the file and select Storage to see the copies of that version.',
@@ -370,13 +370,13 @@ export const docsTopics: DocsTopic[] = [
       {
         title: 'Placement policies',
         icon: 'MapPinCheck',
-        paragraphs: [
-          'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Any other place is excluded. A policy cannot forbid one place, prefer one, or demand a number of copies.',
-          'A published policy never changes. A change is a new policy, and buckets keep the old one until the new one is attached.',
-          'With several policies on one bucket, a copy must be allowed by all of them. A copy also keeps the rules of the version it came from.',
-          'Attaching a policy governs the files written afterwards. "Apply rules" attaches the same rules to the files that were already there; it copies nothing.',
-          'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.',
-          'Files with rules counts the files that carry the rules, until you recount. It does not prove that every copy sits in an allowed place.',
+        terms: [
+          { term: 'Allowed locations', text: 'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Any other place is excluded. A policy cannot forbid one place, prefer one, or demand a number of copies.' },
+          { term: 'Several policies', text: 'With several policies on one bucket, a copy must be allowed by all of them. A copy also keeps the rules of the version it came from.' },
+          { term: 'Who can publish', text: 'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.' },
+          { term: 'Changes', text: 'A published policy never changes. A change is a new policy, and buckets keep the old one until the new one is attached.' },
+          { term: 'Existing files', text: 'Attaching a policy governs the files written afterwards. "Apply rules" attaches the same rules to the files that were already there; it copies nothing.' },
+          { term: 'Files with rules', text: 'Counts the files that carry the rules, until you recount. It does not prove that every copy sits in an allowed place.' },
         ],
       },
       {
@@ -399,7 +399,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Versions and deletion',
         icon: 'History',
         paragraphs: [
-          'Every write makes a new version, and a plain delete leaves a marker with the history behind it. [Versions and deletion](concept:data-and-deletion) explains what each action removes and what stays recoverable.',
+          'Every write makes a new version, and a plain delete leaves a marker with the history behind it. See [what each action removes](concept:data-and-deletion).',
           'Deleting a sync relationship removes no data on either side: the target keeps what it already wrote. Deleting a bucket is a separate, permanent action on one node.',
           'A placement policy never deletes anything either. A copy that stops matching its rules is held back on the node that has it until an admin revalidates or releases it.',
         ],
@@ -650,11 +650,11 @@ export const docsTopics: DocsTopic[] = [
     tutorial: 'compute',
     sections: [
       {
-        title: 'Start from a template',
+        title: 'Start a run',
         icon: 'Play',
         paragraphs: [
-          'Choose a template in the Catalog of the [Workbench](page:compute): your own run templates, or a Python, JavaScript or Bash script. Every field stays editable.',
-          'For a blank run choose Add, then New run.',
+          'In the [Workbench](page:compute), choose New run for a blank run. Add, then New run, in the top bar opens the same page.',
+          'The Catalog of the Workbench holds templates: your own run templates, or a Python, JavaScript or Bash script. Every field stays editable.',
         ],
       },
       {
@@ -697,7 +697,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Follow the run',
         icon: 'Activity',
         paragraphs: [
-          'Choose the run in the Monitor of the [Workbench](page:compute). It shows its steps, inputs, results and attempts.',
+          'Open the run in the [Workbench](page:compute) under Monitor. It shows its steps, inputs, results and attempts.',
           'A finished run leaves a run record: a [dataset](concept:datasets) with the tool, inputs, outputs and status. Open it from the run or find it in [Datasets](page:datasets).',
         ],
         image: {
