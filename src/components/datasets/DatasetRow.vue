@@ -26,12 +26,13 @@ const summary = computed(() => firstSentence(props.doc.description))
   <li class="relative col-span-full grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-muted/40 lg:grid-cols-subgrid lg:gap-x-4">
     <DatasetTile :doc="doc" class="max-lg:row-span-3 lg:self-center" />
     <div class="min-w-0 self-center">
-      <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+      <!-- On a phone the mark of a run follows the last word of its title. -->
+      <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 max-sm:block">
         <RouterLink
           :to="{ name: 'dataset', params: { id: doc.ulid } }"
           class="text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"
         >{{ doc.title }}</RouterLink>
-        <span v-if="type !== 'dataset'" class="relative z-10 inline-flex"><CrateTypeBadge list :type="type" :crate="doc.roCrate" /></span>
+        <span v-if="type !== 'dataset'" class="relative z-10 inline-flex max-sm:ml-2 max-sm:align-[-0.2em]"><CrateTypeBadge list :type="type" :crate="doc.roCrate" /></span>
       </p>
       <p v-if="summary" class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>
     </div>

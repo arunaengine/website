@@ -34,6 +34,6 @@ defineExpose({ focus: () => searchBox.value?.focus() })
       <Spinner v-if="busy" label="Searching…" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary" />
     </div>
     <DatasetFilters v-model="filterModel" :group-options="groupOptions" />
-    <div v-if="$slots.tools" class="flex min-h-9 items-center gap-3 max-sm:w-full max-sm:justify-between"><slot name="tools" /></div>
+    <div v-if="$slots.tools" class="flex min-h-9 items-center gap-2 max-sm:w-full max-sm:justify-between sm:ml-2"><slot name="tools" /></div>
   </div>
 </template>

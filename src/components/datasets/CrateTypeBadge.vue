@@ -17,7 +17,7 @@ const stateLabel = computed(() => (props.mark ? `${crateTypeLabel(props.type)}: 
 
 <template>
   <span class="inline-flex shrink-0 items-center gap-1.5">
-    <span v-if="!mark" class="text-xs font-medium text-muted-foreground" :title="crateTypeLabel(type)">{{ word }}</span>
+    <span v-if="!mark" :class="list ? 'max-sm:sr-only' : ''" class="text-xs font-medium text-muted-foreground" :title="crateTypeLabel(type)">{{ word }}</span>
     <Tooltip v-if="state" :label="stateLabel">
       <span
         role="img"
