@@ -134,6 +134,8 @@ async function startByHand(session, label, world) {
   const field = page.locator('[data-value="greeting"]')
   step(`${label} sees the value the steps take, labeled by the input it fills`, (await text(field)).includes('Required') && (await text(field)).includes('Used by the step greet'), (await text(field)).replace(/\s+/g, ' '))
   step(`${label} reads the input name plainly where the schema repeats it as its title`, (await text(page.locator('label[for="value-greeting"]'))).startsWith('Message'))
+  // The field opens with the default of the input; emptied, it holds the start back.
+  await page.locator('#value-greeting').fill('')
   await page.locator('[data-start]').click()
   step(`${label} is asked to fill in the value first`, (await page.locator('[data-fill]').count()) === 1 && page.url().includes('/run'))
   await page.locator('#value-greeting').fill('Good morning')

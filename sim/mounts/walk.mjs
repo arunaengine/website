@@ -190,6 +190,7 @@ async function accessAsMember(session, bucket) {
     if (!session.keyId || !(await seen(keys.getByRole('columnheader', { name: 'Node' }))) || !(await seen(row))) return false
     const before = session.calls.length
     await row.getByRole('button', { name: /Revoke/ }).click()
+    await dialog(session, /Revoke the key/).getByRole('button', { name: /^Revoke$/ }).click()
     await session.settle()
     return session.calls.slice(before).some((call) => call.startsWith(`DELETE /__sim/nodes/${bucket.node}/api/v1/access/credentials/`))
   })
@@ -240,6 +241,8 @@ async function blockedAsMember(session, distributed, locked) {
   const label = 'soil-member'
   await act(session, label, 'is told why a distributed bucket cannot be mounted', async () => {
     const mount = await openMount(session, distributed)
+    // Windows reaches such a bucket with aruna-cli; the ways over the file server do not.
+    await mount.getByRole('button', { name: 'macOS', exact: true }).click()
     const said = await seen(mount.getByText(/is spread over several nodes/))
     await session.page.keyboard.press('Escape')
     return said && (await mount.getByRole('button', { name: /^Create mount$/ }).count()) === 0

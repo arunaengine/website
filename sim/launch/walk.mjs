@@ -91,6 +91,12 @@ async function choose(page, select, name) {
   await page.getByRole('option', { name, exact: true }).click()
 }
 
+// The groups of a workflow's settings are folded; a person opens the one they want to change.
+async function openSettings(page) {
+  const closed = page.locator('[data-settings] details:not([open]) > summary')
+  while (await closed.count()) await closed.first().click()
+}
+
 const text = async (locator) => ((await locator.count()) ? (await locator.first().innerText()).replace(/\s+/g, ' ').trim() : '')
 
 async function launchPage(session, label, workflows) {
@@ -99,6 +105,7 @@ async function launchPage(session, label, workflows) {
   await visit(session, `/app/compute/workflows/${rnaseq.workflow_id}/run`, `${label}-launch`)
   const about = await text(page.locator('[data-about]'))
   step(`${label} sees what the workflow is and its newest version`, about.includes('Version 2, newest') && about.includes('Nextflow'), about.slice(0, 120))
+  await openSettings(page)
   const settings = await text(page.locator('[data-settings]'))
   step(`${label} sees the settings apart from the inputs`, settings.includes('Strandedness'), settings.slice(0, 120))
   const earlier = page.getByRole('combobox', { name: 'Use the settings of an earlier run' })
@@ -109,12 +116,13 @@ async function launchPage(session, label, workflows) {
     await session.idle()
     step(`${label} fills the settings of an earlier run`, (await text(page.locator('[data-carry]'))).startsWith('Settings of the run of'))
   }
+  await openSettings(page)
   await choose(page, page.getByRole('combobox', { name: 'Strandedness' }), 'forward')
   await choose(page, page.getByRole('combobox', { name: 'Version' }), 'Version 1')
   await session.idle()
   await page.locator('[data-about]').getByText('Version 1').first().waitFor()
   await shot(session, `${label}-launch-version-1`)
-  step(`${label} changes the version and the settings that version lacks are named`, !(await page.locator('[data-settings]').count()) && (await text(page.locator('[data-version-note]'))).includes('Strandedness'))
+  step(`${label} changes the version and the settings that version lacks are named`, !(await text(page.locator('[data-settings]'))).includes('Strandedness') && (await text(page.locator('[data-version-note], [data-lost]'))).includes('Strandedness'))
   step(`${label} sees no scheduler words`, !(await page.locator('main').innerText()).match(/Auto locality|Pin to a node|Compute to data/))
   if (label === 'member') await sheetReads(session, label)
 }
@@ -122,7 +130,7 @@ async function launchPage(session, label, workflows) {
 // A sample sheet input takes every FASTQ file of a folder at once, and the sheet opens from them.
 async function sheetReads(session, label) {
   const { page } = session
-  await page.getByRole('button', { name: 'Browse data' }).first().click()
+  await page.locator('main button', { hasText: 'Browse data' }).first().click()
   const browse = page.getByRole('dialog')
   await browse.getByRole('button', { name: /plant-genomics-raw/ }).first().click()
   await session.idle()

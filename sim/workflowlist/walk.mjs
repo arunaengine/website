@@ -176,10 +176,12 @@ async function studioAsAdmin(session) {
   await page.goto(`${base}/app/compute/workflows/new`)
   await session.idle()
   await page.getByRole('button', { name: 'Add input' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Add fastp' }).click()
   await page.getByRole('button', { name: 'Add FastQC' }).click()
   await page.getByRole('button', { name: 'Add output' }).click()
   await session.idle()
+  if (await page.getByRole('dialog').count()) await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Auto layout' }).click()
   await session.idle()
   await page.getByRole('button', { name: 'Fit view' }).click()
@@ -200,7 +202,7 @@ async function studioAsAdmin(session) {
   const problems = await page.locator('section[aria-label="Problems"]').innerText()
   await shot(session, 'admin-studio-formats')
   step('the check knows HTML and FASTQ and refuses one for the other', problems.includes('neither is a kind of the other') && !problems.includes('not a term this check knows'), problems.replace(/\s+/g, ' ').slice(0, 300))
-  step('an output without a wire is named before saving', (await page.locator('body').innerText()).includes('Output output is not wired to a step. Saving leaves it out.'))
+  step('an output without a wire is named before saving', (await page.locator('body').innerText()).includes('Output output is not wired to a step. Wire it or remove it before you save.'))
 
 }
 

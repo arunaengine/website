@@ -90,7 +90,7 @@ async function openAssistant(session, label) {
   step(`${label} sees no assistant button without a provider`, launcher === 0 && found.length === 0, found.slice(0, 6).join(' | '))
 }
 
-// Creates the vault with a made-up passphrase; after a reload the node holds it, locked.
+// Creates the vault with a made-up passphrase; it stays open over a reload until the person locks it.
 async function createVault(session, label) {
   const { page } = session
   const before = session.problems.length
@@ -104,10 +104,12 @@ async function createVault(session, label) {
   const unlocked = await page.getByText('Unlocked').first().waitFor().then(() => true, () => false)
   await shot(session, label, 'vault-created')
   await page.reload()
+  const kept = await page.getByText('Unlocked').first().waitFor().then(() => true, () => false)
+  await page.getByRole('button', { name: 'Lock', exact: true }).click()
   const locked = await page.getByText('Locked', { exact: true }).first().waitFor().then(() => true, () => false)
   await shot(session, label, 'vault-locked')
   const found = session.problems.slice(before)
-  step(`${label} creates a vault and finds it locked after a reload`, unlocked && locked && found.length === 0, found.slice(0, 6).join(' | '))
+  step(`${label} creates a vault, finds it open after a reload and locks it`, unlocked && kept && locked && found.length === 0, found.slice(0, 6).join(' | '))
 }
 
 // Creates a link to a bucket on the Data page, then opens it in a browser that is not signed in.

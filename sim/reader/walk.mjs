@@ -139,7 +139,7 @@ async function asReader(session) {
   })
   await act(session, label, 'finds no New dataset or Import in Datasets', async () => {
     await open(session, '/app/datasets')
-    return offers(session, [/^Presets$/], [/^New dataset$/, /^Import$/])
+    return offers(session, [/^More actions$/], [/^New dataset$/, /^Import$/])
   })
   await act(session, label, 'reads a group profile without Edit, Make public, Delete or New profile', async () => {
     await open(session, '/app/profiles')
@@ -160,16 +160,18 @@ async function asReader(session) {
   await act(session, label, 'plans a run without being offered to start it', async () => {
     await open(session, '/app/compute?tab=workflows')
     const links = [...new Set(await main(session).locator('a[href*="/compute/workflows/"]').evaluateAll((all) => all.map((link) => link.getAttribute('href'))))].filter((href) => !href.endsWith('/run'))
+    let read = false
     for (const href of links) {
       await page.goto(`${base}${href}/run`)
       // A workflow without required values is planned at once; the others ask for values first.
       const planned = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/compute/workflow-runs/plan')).then((response) => response.status() === 200, () => false)
       const waits = main(session).getByText('Fill in the required values to see where the run would go.').waitFor().then(() => false, () => false)
-      if (!(await Promise.race([planned, waits]))) continue
+      const ready = await Promise.race([planned, waits])
       await session.settle()
-      return (await seen(main(session).getByText(/You may read this workflow but not start runs/))) && (await absent(main(session).getByRole('button', { name: /^Run$/ }))) && (await absent(page.getByText('Ready to start')))
+      read = (await seen(main(session).getByText(/You may read this workflow but not start runs/))) && (await absent(main(session).getByRole('button', { name: /^Run$/ }))) && (await absent(page.getByText('Ready to start')))
+      if (ready || !read) return read
     }
-    return false
+    return read
   })
   await act(session, label, 'sees the group with the role Viewer and the tabs a viewer may read', async () => {
     await open(session, `/app/groups/${plant.group}`)

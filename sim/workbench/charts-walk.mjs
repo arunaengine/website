@@ -257,7 +257,9 @@ try {
   await page.locator('[data-add-step="2"]').waitFor()
   await calm(lena)
   // The file is chosen in the form, as a person does, so the window keeps the node that holds it.
-  await choose(page, 'Source', `Files in the bucket ${resultsBucket}`)
+  await choose(page, 'Source', 'Files in bucket')
+  await calm(lena)
+  await choose(page, 'Bucket', resultsBucket)
   await calm(lena)
   const bucketBars = await page.locator('[data-preview] [data-bars]').count()
   for (const place of ['runs/', 'deseq2/', 'Rows of results.tsv']) {

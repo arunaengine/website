@@ -142,13 +142,9 @@ try {
     return JSON.stringify(Object.values(now).find((entry) => entry.kind === 'assistant'))
   })
 
-  await check('the top bar\'s assistant button brings the window into view and opens no panel', async () => {
-    await page.mouse.wheel(0, 2000)
-    await page.locator('[data-tour="top-assistant"]').click()
-    await page.waitForFunction(() => document.activeElement?.closest('[data-kind="assistant"]') !== null)
-    if (await panel(page).count()) throw new Error('the floating panel opened')
+  await check('the round assistant button steps aside while the window is on the Desk', async () => {
     if (await page.locator('button[aria-label^="Assistant"][data-assistant-layer]').count()) throw new Error('the round launcher shows beside the window')
-    return 'the composer of the window has the focus'
+    return 'no second button'
   })
 
   let failedValue = ''

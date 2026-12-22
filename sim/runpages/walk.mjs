@@ -110,7 +110,7 @@ async function filePlace(session, world) {
   const { page } = session
   const before = (await misdirected()).length
   await go(session, `/app/compute/workflows/${world.quality.workflow_id}/run`)
-  await page.getByRole('button', { name: 'Browse data' }).first().click()
+  await page.locator('main button', { hasText: 'Browse data' }).first().click()
   const browse = page.getByRole('dialog')
   await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
   await session.settle()
@@ -212,6 +212,8 @@ async function againVersion(session, world, token) {
   await page.getByRole('option', { name: 'Version 2, newest' }).click()
   await session.settle()
   await page.locator('[data-settings]').waitFor()
+  const closed = page.locator('[data-settings] details:not([open]) > summary')
+  while (await closed.count()) await closed.first().click()
   step('Jonas: the newest version chosen after it shows its settings', (await text(page.locator('[data-settings]'))).includes('Strandedness') && (await text(page.getByRole('combobox', { name: 'Version' }))) === 'Version 2, newest')
 }
 parts.push(['Run again', againVersion, 'jonas'])
@@ -462,7 +464,7 @@ async function fitNames(session, world, token) {
   const names = await ends('[data-path-task]')
   step('Jonas at 390 px: each task of the critical path keeps the end of its name in view', names.length > 0 && names.every((name) => !name), JSON.stringify(names))
   await go(session, `/app/compute/workflows/${world.quality.workflow_id}/run`)
-  await page.getByRole('button', { name: 'Browse data' }).first().click()
+  await page.locator('main button', { hasText: 'Browse data' }).first().click()
   const browse = page.getByRole('dialog')
   await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
   await session.settle()
@@ -521,7 +523,8 @@ async function shortIds(session, world, token) {
   await shot(session, 'jonas-task-dialog')
   step('Jonas: the task dialog is as high as its content', height > 0 && height < 900, `${Math.round(height)} px`)
   await page.keyboard.press('Escape')
-  await page.locator('main header').getByRole('button', { name: 'Compare' }).click()
+  await page.locator('main header').getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Compare' }).click()
   const picker = page.getByRole('dialog')
   await picker.locator('[data-run]').first().waitFor()
   const listed = await picker.innerText()

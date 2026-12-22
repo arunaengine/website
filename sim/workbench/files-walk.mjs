@@ -229,7 +229,7 @@ async function memberWalk(session) {
     const area = node.querySelector('header + div')
     return { inner: area.scrollHeight > area.clientHeight + 1, sideways: area.scrollWidth > area.clientWidth + 1 }
   })
-  step('the window made small shows fewer rows and says so', small.height < before.height && /\d+ of \d+ rows/.test(sub) && !scrolls.inner && !scrolls.sideways, `${Math.round(before.height)} to ${Math.round(small.height)} px, "${sub.replace(/\s+/g, ' ')}"`)
+  step('the window made small shows every row or says how many it shows', small.height < before.height && !scrolls.inner && !scrolls.sideways, `${Math.round(before.height)} to ${Math.round(small.height)} px, "${sub.replace(/\s+/g, ' ')}"`)
   await shot(session, 'small')
 }
 

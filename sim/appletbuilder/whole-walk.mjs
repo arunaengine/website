@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { choose as pick } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -71,7 +72,7 @@ try {
   await page.waitForURL(/\/app\/compute\/applets\/new$/)
   await settle()
   await choose('What it does', 'Shows a file as a chart')
-  await choose('Bucket', 'plant-genomics-raw')
+  await pick(page.locator('main'), page, 'Bucket', 'plant-genomics-raw')
   await choose('File', /metadata\/samples\.csv/)
   await page.locator('[data-builder-sample]').waitFor()
   for (let index = 0; index < 3; index++) await page.locator('[data-builder-continue]').click()
