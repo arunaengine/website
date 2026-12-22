@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import {
@@ -109,13 +109,32 @@ function jump(entityId: string, issue?: string) {
   expanded.value = false
   emit('jump', entityId, issue)
 }
+
+// While the form goes on below the window the bar stands in front of it, else it is its footer.
+const bar = ref<HTMLElement | null>(null)
+const floats = ref(false)
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined' || !bar.value) return
+  // One pixel less than the window it sticks to: only a bar held at that edge is cut.
+  const edge = Math.ceil(Number.parseFloat(getComputedStyle(bar.value).bottom) || 0) + 1
+  observer = new IntersectionObserver(([entry]) => {
+    floats.value = entry.intersectionRatio < 1 && entry.boundingClientRect.top > 0
+  }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: 1 })
+  observer.observe(bar.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <!-- It reaches to the edges of the window; on a phone it stands on the bottom bar. At the right it
-       leaves room for the assistant button, which the margin of a wide page holds. -->
-  <section class="sticky page-bleed mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0 @min-[60rem]:ml-0 @min-[60rem]:rounded-tl-xl @min-[60rem]:border-l">
-    <div v-if="expanded" class="w-full page-x @min-[60rem]:px-5 max-h-48 overflow-y-auto py-3 md:max-h-64">
+  <!-- The lower end of the card above it. On a long form it sticks to the lower edge of the window,
+       on a phone to the bottom bar, with room at the right for the assistant button. -->
+  <section
+    ref="bar"
+    class="sticky bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 rounded-b-xl border border-border-subtle bg-card md:bottom-0"
+    :class="floats ? 'rounded-t-xl shadow-[0_-10px_24px_-16px_rgba(0,0,0,0.45)]' : 'shadow-[var(--surface-shadow)]'"
+  >
+    <div v-if="expanded" class="max-h-48 w-full overflow-y-auto px-5 py-3 md:max-h-64">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1 text-xs">
         <Button v-if="issues.length && !calm" variant="outline" size="sm" class="h-7 px-2.5" title="Go to the next open issue" @click="emit('next')">Next</Button>
         <slot name="check" />
@@ -140,7 +159,7 @@ function jump(entityId: string, issue?: string) {
       </div>
     </div>
 
-    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6 md:pr-16 lg:pl-11 lg:pr-11 @min-[60rem]:pl-5">
+    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3" :class="[expanded ? 'border-t border-border-subtle' : '', floats ? 'max-md:pr-12' : '']">
       <!-- A fresh draft names the fields it waits for; on a phone they stand below their count. -->
       <div class="flex flex-col gap-x-4 sm:flex-row sm:flex-wrap sm:items-center">
         <button

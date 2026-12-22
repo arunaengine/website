@@ -175,7 +175,7 @@ function addKeyword() {
       <details class="group/more" :open="moreOpen" @toggle="toggled = ($event.target as HTMLDetailsElement).open">
         <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm hover:bg-muted/40" :class="tried ? 'hidden' : ''">
           <span class="font-medium text-foreground">More fields</span>
-          <span class="min-w-0 flex-1 truncate text-muted-foreground">License, Keywords</span>
+          <span class="min-w-0 flex-1 truncate text-muted-foreground">License, Keywords<span v-if="$slots.path" class="sm:hidden">, Path</span></span>
           <ChevronDown class="size-4 shrink-0 transition-transform group-open/more:rotate-180" aria-hidden="true" />
         </summary>
         <div class="divide-y divide-border-subtle" :class="tried ? '' : 'border-t border-border-subtle'">
@@ -220,6 +220,11 @@ function addKeyword() {
             />
             <IssueMark :issues="issuesFor('keywords')" />
           </div>
+        </div>
+        <!-- On a phone the path stands here and not in the header of the page. -->
+        <div v-if="$slots.path" class="sm:hidden" :class="ROW_GRID">
+          <span :class="ROW_LABEL">Path</span>
+          <div class="min-w-0 text-sm"><slot name="path" /></div>
         </div>
         </div>
       </details>

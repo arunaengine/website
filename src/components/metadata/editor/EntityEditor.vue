@@ -100,7 +100,8 @@ function addOptional() {
       @select="(id) => emit('select', id)"
     />
 
-    <div class="surface">
+    <!-- The save bar of the page closes the card. -->
+    <div class="surface rounded-b-none border-b-0">
     <div v-if="loose.length" class="border-b border-border-subtle px-5 py-2.5"><IssueMark :issues="loose" /></div>
 
     <RootForm
@@ -116,7 +117,9 @@ function addOptional() {
       @select="(id) => emit('select', id)"
       @profile="(id) => emit('profile', id)"
       @more="(open) => (moreOpen = open)"
-    />
+    >
+      <template v-if="$slots.path" #path><slot name="path" /></template>
+    </RootForm>
     <PropertyEditor
       v-else
       :draft="draft"

@@ -948,8 +948,7 @@ async function save(anyway = false) {
 </script>
 
 <template>
-  <!-- The save bar stands at the bottom of the window also under a short form. -->
-  <div class="relative flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-3.5rem)]">
+  <div class="relative">
     <PageHeader
       :title="mode === 'edit' ? 'Edit dataset' : title"
       :icon="ofRun ? Workflow : undefined"
@@ -957,34 +956,35 @@ async function save(anyway = false) {
       :docs="{ topic: 'first-dataset', section: 'Describe the dataset' }"
     >
       <template #description>
-        <!-- On a phone it takes no width of its own, so the menu stays in the row of the title. -->
-        <span class="inline-flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 max-sm:w-0 max-sm:min-w-full">
-          <span class="min-w-0">
-            <span class="text-muted-foreground">Group</span>
+        <!-- On a phone it takes no width of its own, so the menu stays in the row of the title. The
+             group and the visibility share one row there, the path waits with the other fields. -->
+        <span class="inline-flex min-w-0 items-center gap-x-5 gap-y-1 max-sm:w-0 max-sm:min-w-full max-sm:gap-x-3 sm:flex-wrap">
+          <span class="inline-flex min-w-0">
+            <span class="text-muted-foreground max-sm:sr-only">Group</span>
             <RouterLink
               v-if="groupName"
               :to="{ name: 'group', params: { id: draft.groupId } }"
-              class="ml-1.5 text-primary hover:underline"
+              class="ml-1.5 truncate text-primary hover:underline max-sm:ml-0"
             >{{ groupName }}</RouterLink>
             <Button
               v-else
               variant="link"
               size="sm"
-              class="ml-1.5 h-auto p-0 text-sm"
+              class="ml-1.5 h-auto p-0 text-sm max-sm:ml-0"
               @click="locationOpen = true"
             >
               Choose a group
             </Button>
           </span>
-          <span class="min-w-0">
+          <span class="min-w-0 max-sm:hidden">
             <span class="text-muted-foreground">Path</span>
             <span v-if="location.slug" class="ml-1.5 font-mono text-xs text-foreground" :title="locationPath">{{ truncateMiddle(locationPath, 14, 14) }}</span>
-            <span v-else class="ml-1.5 text-foreground">From name</span>
+            <span v-else class="ml-1.5 text-foreground">From dataset name</span>
             <span v-if="pathTaken" class="ml-1.5 text-destructive">already in use</span>
           </span>
-          <span class="min-w-0">
-            <span class="text-muted-foreground">Visibility</span>
-            <span class="ml-1.5 text-foreground">{{ visibilityText }}</span>
+          <span class="shrink-0">
+            <span class="text-muted-foreground max-sm:sr-only">Visibility</span>
+            <span class="ml-1.5 text-foreground max-sm:ml-0">{{ visibilityText }}</span>
             <Button variant="link" size="sm" class="ml-3 h-auto p-0 text-sm" aria-label="Change group, path or visibility" @click="locationOpen = true">Change</Button>
           </span>
         </span>
@@ -1017,10 +1017,10 @@ async function save(anyway = false) {
       <div v-if="readOnly" class="w-full page-x pt-6">
         <Notice tone="info">You may only read datasets of {{ groupName || 'this group' }}.</Notice>
       </div>
-      <div class="@container flex flex-1 flex-col">
+      <div class="@container">
         <!-- Every field is locked while the draft is written, so no edit is dropped after the save. -->
         <fieldset :disabled="writing" class="contents">
-        <div class="flex w-full flex-1 flex-col gap-4 page-x pt-6 @min-[60rem]:flex-row @min-[60rem]:gap-5">
+        <div class="flex w-full flex-col gap-4 page-x pt-6 @min-[60rem]:flex-row @min-[60rem]:gap-5">
           <EntityBrowser
             :draft="draft"
             :vocab="vocab"
@@ -1033,7 +1033,6 @@ async function save(anyway = false) {
             @select="(id) => (selected = id)"
             @update="update"
           />
-          <!-- The save bar ends this column, so it never covers the list beside it. -->
           <div class="flex min-w-0 flex-1 flex-col gap-6">
             <div class="flex items-center gap-x-5 border-b border-border-subtle text-muted-foreground" role="tablist">
               <button
@@ -1052,7 +1051,9 @@ async function save(anyway = false) {
             </div>
 
             <template v-if="tab === 'editor'">
+              <!-- A field that takes the focus stops above the save bar. -->
               <EntityEditor
+                class="[&_:is(input,textarea,button)]:scroll-mb-32"
                 :draft="draft"
                 :selected="selected"
                 :vocab="vocab"
@@ -1064,18 +1065,25 @@ async function save(anyway = false) {
                 @update="update"
                 @select="(id) => (selected = id)"
                 @profile="pickProfile"
-              />
-              <PidWithdraw v-if="mode === 'edit'" :document-id="documentId" />
+              >
+                <!-- On wider screens the header of the page names it. -->
+                <template #path>
+                  <span v-if="location.slug" class="min-w-0 break-all font-mono text-xs text-foreground">{{ locationPath }}</span>
+                  <span v-else class="text-foreground">From dataset name</span>
+                </template>
+              </EntityEditor>
             </template>
             <JsonLdPane
               v-else-if="tab === 'json'"
               ref="jsonPane"
+              class="rounded-b-none border-b-0"
               :rocrate="crate"
               @apply="applyJson"
               @changed="(value: boolean) => (jsonChanged = value)"
             />
             <CrateGraph
               v-else
+              class="rounded-b-none border-b-0"
               :source="draft"
               mode="edit"
               :vocab="vocab"
@@ -1084,6 +1092,24 @@ async function save(anyway = false) {
               @open="open"
               @update="update"
             />
+            <!-- The footer of the card above it, in every tab. -->
+            <IssueDrawer class="-mt-6" :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" :vocab="vocab" @jump="openIssue" @next="nextIssue">
+              <template #status>
+                <NodeCheckPanel brief :blocked="blockers.length > 0" v-bind="nodeCheck" />
+              </template>
+              <template #check>
+                <NodeCheckPanel v-bind="nodeCheck" @preview="preview.previewNow(crate)" @retry-profile="retryProfileRules" />
+              </template>
+              <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
+              <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
+              <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
+              <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-0 min-w-32 max-w-64 flex-1 max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
+              <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
+                <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
+                <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />
+                {{ saving || submitting ? (mode === 'edit' ? 'Saving' : 'Creating') : (mode === 'edit' ? 'Save changes' : 'Create dataset') }}
+              </Button>
+            </IssueDrawer>
             <div v-if="restrictedFiles.length || publicUnchecked" ref="publicWarning">
               <Notice tone="warning" :title="restrictedFiles.length ? 'Not everyone can read these files' : 'Some file access could not be checked'">
                 <p v-if="restrictedFiles.length">Files listed publicly. Downloads still require permission.</p>
@@ -1116,23 +1142,7 @@ async function save(anyway = false) {
                 </span>
               </Notice>
             </div>
-            <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" :vocab="vocab" @jump="openIssue" @next="nextIssue">
-              <template #status>
-                <NodeCheckPanel brief :blocked="blockers.length > 0" v-bind="nodeCheck" />
-              </template>
-              <template #check>
-                <NodeCheckPanel v-bind="nodeCheck" @preview="preview.previewNow(crate)" @retry-profile="retryProfileRules" />
-              </template>
-              <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
-              <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
-              <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
-              <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-0 min-w-32 max-w-64 flex-1 max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
-              <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
-                <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
-                <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />
-                {{ saving || submitting ? (mode === 'edit' ? 'Saving' : 'Creating') : (mode === 'edit' ? 'Save changes' : 'Create dataset') }}
-              </Button>
-            </IssueDrawer>
+            <PidWithdraw v-if="tab === 'editor' && mode === 'edit'" :document-id="documentId" />
           </div>
         </div>
         </fieldset>
