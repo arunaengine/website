@@ -2,7 +2,7 @@ import type { MetadataDoc } from '@/data/types'
 import { crateActions, crateTypeOf } from '@/lib/crateType'
 import { bylineOf } from '@/lib/datasetAbout'
 import { licenseLabelOf } from '@/lib/licenses'
-import { formatBinary, formatDate, formatDuration } from '@/lib/utils'
+import { formatBinary, formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
 
 export interface ListFact {
   label: string
@@ -75,7 +75,7 @@ export function datasetFacts(doc: MetadataDoc, names: Names): ListFact[] {
     { label: 'License', value: licenseOf(doc), title: doc.license },
     { label: 'By', value: people.join(', ') || group },
     { label: 'Size', value: sizeOf(doc) },
-    { label: 'Updated', value: doc.updatedAt ? formatDate(doc.updatedAt) : '', title: doc.updatedAt },
+    { label: 'Updated', value: doc.updatedAt ? relativeTime(doc.updatedAt) : '', title: doc.updatedAt && formatDateTime(doc.updatedAt) },
   ]
 }
 

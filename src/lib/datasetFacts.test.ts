@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MetadataDoc } from '@/data/types'
 import { datasetFacts, firstSentence, licenseOf } from './datasetFacts'
-import { formatDate } from './utils'
+import { formatDateTime } from './utils'
 
 const REALM = 'Q0iiGwoTikaR1gx2t9n6V5yqcDbN0FGLVvxnOYRdsB4'
 const USER = `01M63KXP71RJ4MJAEDT9ZJ1VXP@${REALM}`
@@ -16,15 +16,23 @@ function doc(extra: Partial<MetadataDoc>): MetadataDoc {
 }
 
 describe('datasetFacts', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-10-31T12:00:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
   it('gives a dataset its license, authors or else group, binary size and date, leaving unknown size empty', () => {
     const crate = { '@graph': [{ '@id': 'ro-crate-metadata.json', about: { '@id': './' } }, { '@id': './', contentSize: '3758096384' }] }
     expect(datasetFacts(doc({ license: 'https://creativecommons.org/licenses/by/4.0/', roCrate: crate }), names)).toEqual([
       { label: 'License', value: 'CC BY 4.0', title: 'https://creativecommons.org/licenses/by/4.0/' },
       { label: 'By', value: 'group g1' },
       { label: 'Size', value: '3.5\u00a0GiB' },
-      { label: 'Updated', value: formatDate('2026-10-29T12:00:00Z'), title: '2026-10-29T12:00:00Z' },
+      { label: 'Updated', value: '2 days ago', title: formatDateTime('2026-10-29T12:00:00Z') },
     ])
     expect(datasetFacts(doc({}), names)[2]).toEqual({ label: 'Size', value: '' })
+    // Older than a week the date itself stands there.
+    expect(datasetFacts(doc({ updatedAt: '2026-09-14T12:00:00Z' }), names)[3]?.value).toBe('14\u00a0Sep\u00a02026')
     const authored = { '@graph': [{ '@id': './', author: { '@id': '#ada' } }, { '@id': '#ada', '@type': 'Person', name: 'Ada Byron' }] }
     expect(datasetFacts(doc({ roCrate: authored }), names)[1]).toEqual({ label: 'By', value: 'Ada Byron' })
   })
@@ -39,7 +47,7 @@ describe('datasetFacts', () => {
       ['License', 'CC BY 4.0'],
       ['By', 'Ana Lima'],
       ['Size', ''],
-      ['Updated', formatDate('2026-10-29T12:00:00Z')],
+      ['Updated', '2 days ago'],
     ])
     const unknown = [{ ...graph[0], agent: { '@id': `#agent-01M63KXP71RJ4MJAEDT9ZJ1VXQ@${REALM}` } }, { ...graph[1], identifier: `01M63KXP71RJ4MJAEDT9ZJ1VXQ@${REALM}`, '@id': `#agent-01M63KXP71RJ4MJAEDT9ZJ1VXQ@${REALM}` }]
     expect(datasetFacts(run({ '@graph': unknown }), names)[1]).toEqual({ label: 'By', value: '' })
