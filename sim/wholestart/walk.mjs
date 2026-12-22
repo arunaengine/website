@@ -144,7 +144,7 @@ async function startByHand(session, label, world) {
   await session.idle()
   await shot(session, `${label}-whole-started`)
   world.started = page.url()
-  step(`${label} starts once and lands on the run page of the new start`, page.url().includes(`node=${world.n3}`) && (await text(page.locator('section[aria-label="Summary"]'))).includes('started it with the Run button'))
+  step(`${label} starts once and lands on the run page of the new start`, page.url().includes(`node=${world.n3}`) && /Started by (?!someone)\S/.test(await text(page.locator('section[aria-label="Summary"]'))))
   const given = await text(page.locator('section[aria-label="Summary"] [data-value="greeting"]'))
   step(`${label} reads the value the start was given in its summary, labeled as on the launch page`, given.replace(/\s+/g, ' ') === 'Message Good morning', given)
 }
@@ -239,7 +239,7 @@ async function goneEvent(session, label, world, token) {
   await page.locator('[data-start-kept]').click()
   await page.getByText('1 run started.').waitFor()
   await session.idle()
-  await page.locator('tr[data-event-row="started"]').getByRole('link', { name: 'Open run' }).first().click()
+  await page.locator('tr[data-event-row="started"]').getByRole('link', { name: /^Open (the )?run$/ }).first().click()
   await page.waitForURL(/workflow-starts\//)
   await session.idle()
   await page.getByRole('button', { name: 'Cancel run' }).click()
