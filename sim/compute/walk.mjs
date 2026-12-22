@@ -84,9 +84,9 @@ async function startToolRun(session, name, command) {
   const { page } = session
   await page.goto(`${base}/app/compute/new`)
   await session.settle()
-  await page.getByPlaceholder('align-and-count').fill(name)
-  await page.getByPlaceholder('ubuntu:22.04').fill('docker.io/library/alpine:3.20')
-  await page.getByLabel('Command line').fill(command)
+  await page.locator('#run-name').fill(name)
+  await page.locator('#run-image').fill('docker.io/library/alpine:3.20')
+  await page.getByRole('textbox', { name: 'Command line' }).fill(command)
   await page.getByRole('button', { name: /^Run$/ }).last().click()
   return page.waitForURL(/run=[0-9A-Z]{26}/).then(() => true, () => false)
 }
@@ -120,7 +120,7 @@ async function memberWalk(session) {
 
   await page.goto(`${base}/app/compute/new`)
   await session.settle()
-  await page.getByPlaceholder('align-and-count').fill('walk script run')
+  await page.locator('#run-name').fill('walk script run')
   await page.getByRole('button', { name: 'Script runtime' }).click()
   await session.settle()
   await page.locator('.cm-content').first().click()
