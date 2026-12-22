@@ -26,7 +26,7 @@ function select(value: string) {
           ? 'border-chosen-edge bg-chosen text-foreground'
           : 'border-transparent text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
         // Only the choices that hold something.
-        option.count === 0 && option.value !== modelValue ? 'hidden' : '',
+        option.count === 0 && option.value !== modelValue ? 'hidden!' : '',
       ]"
       @click="select(option.value)"
     >
