@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { compileClientComponent, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as ComputeAdmin from '@/lib/computeAdmin'
+import * as Utils from '@/lib/utils'
 import type { ComputeQuotaDraft } from '@/lib/computeAdmin'
 
 // Each control renders its value and hands a typed value back up.
@@ -22,6 +23,7 @@ const ComputeQuotaFields = compileClientComponent(new URL('./ComputeQuotaFields.
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/lib/computeAdmin': ComputeAdmin,
+  '@/lib/utils': Utils,
 })
 
 // The fields bound to a draft the way a parent binds them with v-model.

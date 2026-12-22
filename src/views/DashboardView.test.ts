@@ -931,10 +931,10 @@ describe('realm nodes in the overview', () => {
     groupsAggregate.value = { datasets: 0, processRuns: 3 }
     const run = (state: string) => ({ task: { id: state + Math.random(), state }, nodeId: null })
     recentRunList.value = [run('COMPLETE'), run('COMPLETE'), run('EXECUTOR_ERROR')]
-    expect(await renderedText()).toContain('Run records 3 2/3 recent completed')
+    expect(await renderedText()).toContain('Run records 3 2 of 3 recent runs completed')
 
     runningRuns.value = { count: 1, atLeast: true }
-    expect(await renderedText()).toContain('Run records 3 at least 1 running')
+    expect(await renderedText()).toContain('Run records 3 at least 1 run in progress')
 
     runningRuns.value = { count: 0, atLeast: true }
     expect(await renderedText()).not.toContain('completed')

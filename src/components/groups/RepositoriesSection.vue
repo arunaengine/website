@@ -125,6 +125,7 @@ async function confirmDelete(connector: RepositoryConnector) {
     >
       <Button
         v-if="canWrite"
+        variant="outline"
         size="sm"
         :disabled="writesDisabled"
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"

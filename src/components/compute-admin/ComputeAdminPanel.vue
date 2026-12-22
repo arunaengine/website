@@ -304,7 +304,7 @@ watch(
                           <Input v-model="link.from" list="compute-locations" :aria-label="`From location for link ${index + 1}`" />
                         </td>
                         <td class="px-1 py-2 text-muted-foreground max-sm:hidden!"><ArrowRight class="h-4 w-4" /></td>
-                        <td data-label="To location" class="px-3 py-2">
+                        <td data-label="To location" class="px-3 py-2 max-sm:col-span-full">
                           <Input v-model="link.to" list="compute-locations" :aria-label="`To location for link ${index + 1}`" />
                         </td>
                         <td data-label="Bandwidth" class="px-3 py-2 max-sm:col-span-full">

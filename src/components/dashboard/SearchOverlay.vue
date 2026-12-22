@@ -442,6 +442,7 @@ onBeforeUnmount(() => {
         ref="panelEl"
         :role="isNarrowSearch ? 'dialog' : undefined"
         :aria-modal="isNarrowSearch ? 'true' : undefined"
+        :data-state="isNarrowSearch ? 'open' : undefined"
         :aria-label="isNarrowSearch ? 'Global search' : undefined"
         :class="
           isNarrowSearch

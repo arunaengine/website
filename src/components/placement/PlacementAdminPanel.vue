@@ -368,7 +368,7 @@ watch(
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
             <p v-if="otherBindingCount || config?.overrides.length" class="text-xs text-muted-foreground">
-              Set through the API and kept as they are: {{ otherBindingCount }} other {{ otherBindingCount === 1 ? 'binding' : 'bindings' }}, {{ config?.overrides.length ?? 0 }} node {{ config?.overrides.length === 1 ? 'pin' : 'pins' }}.
+              Kept as they are: {{ [otherBindingCount ? `${otherBindingCount} other ${otherBindingCount === 1 ? 'binding' : 'bindings'}` : '', config?.overrides.length ? `${config.overrides.length} node ${config.overrides.length === 1 ? 'pin' : 'pins'}` : ''].filter(Boolean).join(', ') }}. This page does not change them.
             </p>
             <EmptyState v-if="config && !groupBindings.length" compact title="No group uses a rule of its own." description="Every group follows the realm default until a binding is added here." />
             <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">

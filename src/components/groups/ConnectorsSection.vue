@@ -188,6 +188,7 @@ onBeforeUnmount(() => {
     >
       <Button
         v-if="canWrite"
+        variant="outline"
         size="sm"
         :disabled="writesDisabled"
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
@@ -209,7 +210,7 @@ onBeforeUnmount(() => {
           <span class="text-xs text-muted-foreground">{{ connector.kind }}</span>
           <span v-if="connector.has_secret_config" class="text-xs text-muted-foreground" title="Stored credentials; write-only, never displayed">with credentials</span>
           <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:basis-full">{{ endpointOf(connector) }}</span>
-          <span class="shrink-0 text-xs text-muted-foreground">Changed {{ relativeTime(connector.updated_at) }}</span>
+          <span class="shrink-0 text-xs text-muted-foreground max-sm:basis-full">Changed {{ relativeTime(connector.updated_at) }}</span>
           <template v-if="checkResults[connector.connector_id]">
             <Badge size="sm"
               v-if="checkResults[connector.connector_id].ok"

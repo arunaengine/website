@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
-import { Pin } from '@lucide/vue'
 import { isLocationPin, locationPins, setLocationPins } from '@/lib/placement'
 import type { RealmPlacementStrategy } from '@/lib/api'
 
@@ -158,7 +157,6 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
           @click="togglePin(location)"
         >
           <Badge :variant="pinned.has(location) ? 'default' : 'outline'" :class="badgeClass(location)">
-            <Pin class="h-3 w-3" />
             {{ location }}
           </Badge>
         </button>

@@ -677,7 +677,7 @@ async function leave() {
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                        <FileJson2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <component :is="kindWord(doc) === 'Run record' ? Workflow : FileJson2" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span class="min-w-0 flex-1">
                           <span class="block truncate text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
                           <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', `updated ${relativeTime(doc.updated_at)}`].filter(Boolean).join(', ') }}</span>

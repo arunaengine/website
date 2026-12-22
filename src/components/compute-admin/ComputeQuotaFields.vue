@@ -3,6 +3,7 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import { BYTE_UNITS } from '@/lib/computeAdmin'
 import type { ByteInputDraft, ComputeQuotaDraft } from '@/lib/computeAdmin'
+import { formatDuration } from '@/lib/utils'
 
 const props = defineProps<{ modelValue: ComputeQuotaDraft; disabled?: boolean }>()
 const emit = defineEmits<{ (event: 'update:modelValue', value: ComputeQuotaDraft): void }>()
@@ -164,6 +165,7 @@ function updateBytes(
         :disabled="disabled"
         @update:model-value="updateScalar('max_job_walltime_ms', $event)"
       />
+      <p v-if="Number(modelValue.max_job_walltime_ms) >= 1000" class="mt-1 text-xs text-muted-foreground">{{ formatDuration(Number(modelValue.max_job_walltime_ms)) }}</p>
     </div>
   </div>
 </template>

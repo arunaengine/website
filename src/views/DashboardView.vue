@@ -404,9 +404,8 @@ const pageDescription = computed(() =>
               info="Records that finished runs wrote as datasets of your groups."
             >
               <template #value>{{ groupsUsage.processRuns != null ? formatCount(groupsUsage.processRuns) : 'Unknown' }}</template>
-              <span v-if="runsLine?.running"><b>{{ runsLine.atLeast ? 'at least ' : '' }}{{ formatCount(runsLine.running) }}</b> running</span>
-              <span v-else-if="runsLine"><b>{{ formatCount(runsLine.completed) }}/{{ formatCount(runsLine.total) }}</b> recent completed
-              </span>
+              <span v-if="runsLine?.running"><b>{{ runsLine.atLeast ? 'at least ' : '' }}{{ formatCount(runsLine.running) }}</b> {{ runsLine.running === 1 ? 'run' : 'runs' }} in progress</span>
+              <span v-else-if="runsLine"><b>{{ formatCount(runsLine.completed) }}</b> of {{ formatCount(runsLine.total) }} recent runs completed</span>
             </OverviewCell>
           </template>
           <OverviewCell v-else label="Datasets" :icon="FileJson2" tone="ok" :to="{ name: 'datasets' }">
