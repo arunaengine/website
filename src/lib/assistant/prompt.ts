@@ -204,6 +204,9 @@ const APPLET = [
   + 'next question.',
   'To change an earlier part, read the draft, name what the part is now, ask its question again and propose '
   + 'that part; the other parts stay as they are unless the builder says otherwise.',
+  'A whole web app is kind app. While app_starter is true ask what people do with it and what they get back, then write its files with '
+  + 'set_applet_files, a working first version before any detail, and improve it with the person. Read a file with '
+  + 'read_applet_file before changing it.',
   'A chart or table ships the rows of its file as they are now; say so when the data is chosen. Who may open '
   + 'it takes effect with the first approval.',
   'Name only buckets, files, columns, workflows, Datasets and nodes a tool answered; never invent one. Never '
@@ -235,7 +238,7 @@ const WORKBENCH_GUIDE = [
   + 'run_script or the run form; work a person tries and changes step by step is a notebook (create_notebook); '
   + 'several steps that must run again the same way are a workflow in the Workflow Studio (create_workflow, '
   + 'list_workflow_tools); work that starts on new data or on a schedule is an automation (automation_list); a '
-  + 'dashboard, table or upload page for other people is an applet (applet_list); a quick question over files or '
+  + 'web app, dashboard, table or upload page for other people is an applet (applet_list); a quick question over files or '
   + 'Iceberg tables is SQL (list_tables, describe_table, query_sql, and the SQL tools while the SQL dialog is open); '
   + 'a number, chart, table, list, note, file or folder that stays in view is a window on the Desk.',
   'Read what exists before proposing something new: list_workflow_runs, list_sessions, list_notebooks, applet_list, '

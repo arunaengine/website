@@ -4,6 +4,7 @@ import { draftView, nameInput } from '../../src/lib/applets/draft'
 import { newSpec } from '../../src/lib/applets/spec'
 import { accessWords, changed, changeLines, FORM_FIELDS, KIND_CHOICES, NEW_DATASET, type BuilderState, type ChangeContext, type ChangePart, type PartNames } from '../../src/lib/applets/steps'
 import { readTable, type FileTable } from '../../src/lib/applets/table'
+import { starterFiles } from '../../src/lib/applets/web'
 import { answersOf, appletStep, appletTurn, STAGES, type Answer, type Stage } from './applet'
 import type { Done, Turn } from './script'
 
@@ -30,7 +31,7 @@ const CHOICES: AppletChoicesView = {
   datasets: [{ dataset_id: 'd1', name: 'Applet source' }, { dataset_id: 'd2', name: 'Field notes' }],
   nodes: [{ node_id: 'peer-1', name: 'Giessen main', applet_domain: 'apps.example.org' }, { node_id: 'peer-2', name: 'Marburg storage', applet_domain: 'apps.marburg.example.org' }],
 }
-const PARTS: Record<string, ChangePart> = { set_applet_data: 'data', set_applet_look: 'look', set_applet_access: 'access', set_applet_name: 'name' }
+const PARTS: Record<string, ChangePart> = { set_applet_data: 'data', set_applet_files: 'files', set_applet_look: 'look', set_applet_access: 'access', set_applet_name: 'name' }
 
 const tableOf = (state: BuilderState) => (state.spec.source?.type === 'file' ? TABLES[state.spec.source.key] ?? null : null)
 const view = (state: BuilderState) => draftView(state, { table: tableOf(state), reading: 'ready', problem: null, names: NAMES, host: { peer: 'peer-1', name: 'Giessen main' }, undoable: 0, problems: [] })
@@ -53,10 +54,18 @@ function raw(state: BuilderState): Record<string, unknown> {
   return out
 }
 
+/** The files of a web app that differ, each a place of its own once both states are apps. */
+function differingFiles(before: BuilderState, after: BuilderState): string[] {
+  if (after.spec.kind !== 'app' && before.spec.kind !== 'app') return []
+  if (after.spec.kind !== before.spec.kind) return ['Files']
+  const [left, right] = [before, after].map((state) => state.files ?? starterFiles(after.name)) as [Record<string, string>, Record<string, string>]
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].filter((path) => left[path] !== right[path])
+}
+
 function differing(before: BuilderState, after: BuilderState): string[] {
   const left = raw(before)
   const right = raw(after)
-  return [...new Set([...Object.keys(left), ...Object.keys(right)])].filter((place) => JSON.stringify(left[place] ?? null) !== JSON.stringify(right[place] ?? null)).sort()
+  return [...differingFiles(before, after), ...new Set([...Object.keys(left), ...Object.keys(right)])].filter((place) => !(place in left || place in right) || JSON.stringify(left[place] ?? null) !== JSON.stringify(right[place] ?? null)).sort()
 }
 
 function context(state: BuilderState, read: ChangeContext['read'] = null): ChangeContext {
@@ -87,17 +96,17 @@ function checked(state: BuilderState, stage: Stage, seen: string[]): BuilderStat
   }))
 }
 
-const start: BuilderState = { spec: newSpec(), name: '', slug: '', dataset: null, node: null }
+const start: BuilderState = { spec: newSpec(), name: '', slug: '', dataset: null, node: null, files: null }
 
 describe('what the person reads before applying a part is exactly what applying changes', () => {
-  for (const path of ['chart', 'table', 'form'] as const) {
+  for (const path of ['app', 'chart', 'table', 'form'] as const) {
     it(`holds for every answer of every step of a ${path}, and for every later change of an earlier step`, () => {
       const seen: string[] = []
       let state = start
       const asked: Stage[] = []
       for (const stage of STAGES.filter((entry) => entry !== 'done')) {
         const offered = answersOf(stage, view(state), CHOICES, FILES)
-        if (!offered.length || (stage === 'file' && path === 'form') || ((stage === 'bucket' || stage === 'starts') && path !== 'form')) continue
+        if (!offered.length || (stage === 'file' && (path === 'form' || path === 'app')) || ((stage === 'bucket' || stage === 'starts') && path !== 'form')) continue
         const nexts = checked(state, stage, seen)
         asked.push(stage)
         // Forward with the kind of this path, else the first answer.
@@ -123,7 +132,7 @@ describe('where the files are kept', () => {
 })
 
 function turn(asked: string, done: Done[], previous = ''): Turn {
-  return { asked, done, first: false, previous, tools: new Set(['read_applet_draft', 'list_applet_choices', 'find_applet_files', 'set_applet_data', 'set_applet_look', 'set_applet_access', 'set_applet_name', 'undo_applet_change', 'ask_question']), now: 0 }
+  return { asked, done, first: false, previous, tools: new Set(['read_applet_draft', 'list_applet_choices', 'find_applet_files', 'set_applet_data', 'set_applet_files', 'set_applet_look', 'set_applet_access', 'set_applet_name', 'undo_applet_change', 'ask_question']), now: 0 }
 }
 
 describe('the scripted assistant of the applet builder', () => {

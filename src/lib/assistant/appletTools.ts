@@ -11,8 +11,12 @@ import { denied, type ApprovalGate } from './types'
 export interface AppletDraftView {
   group: string
   parts: Array<{ part: 'type' | 'data' | 'who' | 'name'; title: string; done: boolean; line: string }>
-  /** chart, table or form; null before it is chosen. */
+  /** app, chart, table or form; null before it is chosen. */
   kind: string | null
+  /** The files of a web app; read_applet_file reads one. */
+  app_files: Array<{ path: string; bytes: number }>
+  /** The web app is still the untouched starter app. */
+  app_starter: boolean
   file: { bucket: string; key: string; state: 'reading' | 'ready' | 'failed'; problem: string | null } | null
   /** The file's columns with their kind and how many values each holds, once it is read. */
   columns: Array<{ name: string; kind: string; values: number }>
@@ -59,19 +63,22 @@ export interface AppletOffer {
   apply: () => string | null
 }
 
-export type AppletPart = 'data' | 'look' | 'access' | 'name' | 'undo'
+export type AppletPart = 'data' | 'files' | 'look' | 'access' | 'name' | 'undo'
 
 /** The small API the applet builder lends the assistant while it is open. */
 export interface AppletBridge {
   summary: () => AppletDraftView
   choices: () => AppletChoicesView
   findFiles: (bucket: string, text: string) => Promise<{ files: Array<{ key: string; size: string }>; more: boolean } | string>
+  /** One text file of the web app being built, or why it cannot be read. */
+  readFile: (path: string) => { path: string; content: string } | string
   /** Measures a change; a string says why it cannot be offered. */
   propose: (part: AppletPart, input: Record<string, unknown>) => Promise<AppletOffer | string>
 }
 
 const TITLES: Record<AppletPart, string> = {
   data: 'The data',
+  files: 'The files of the app',
   look: 'What people see',
   access: 'Access',
   name: 'Name',
@@ -142,15 +149,38 @@ export function appletTools(bridge: AppletBridge, gate: ApprovalGate): ToolSet {
 
     set_applet_data: tool({
       description:
-        'Proposes what the applet does and its data. kind chart or table with bucket and key of a CSV or '
+        'Proposes what the applet does and its data. kind app is a whole web app with files of its own: '
+        + 'it starts from a small starter app, and set_applet_files writes its files. kind chart or table with bucket and key of a CSV or '
         + 'TSV file: the builder reads the file and starts the look from it. kind form with bucket, folder '
         + 'and starts (a workflow_id with an Applet trigger, or null for none): uploads go there, each '
         + `visitor below its own folder. kind alone switches between chart and table for the same file. ${ASK}`,
       inputSchema: schema<{ kind: string; bucket?: string; key?: string; folder?: string; starts?: string | null }>(
-        { kind: { type: 'string', enum: ['chart', 'table', 'form'] }, bucket: STRING, key: STRING, folder: STRING, starts: { type: ['string', 'null'] } },
+        { kind: { type: 'string', enum: ['app', 'chart', 'table', 'form'] }, bucket: STRING, key: STRING, folder: STRING, starts: { type: ['string', 'null'] } },
         ['kind'],
       ),
       execute: (input, { toolCallId }) => change('set_applet_data', toolCallId, 'data', input),
+    }),
+
+    read_applet_file: tool({
+      description: 'Reads one text file of the web app being built, by its path in app_files. Read a file before changing it.',
+      inputSchema: schema<{ path: string }>({ path: STRING }, ['path']),
+      execute: (input) => {
+        const read = bridge.readFile(input.path)
+        return typeof read === 'string' ? { error: refused(read) } : read
+      },
+    }),
+
+    set_applet_files: tool({
+      description:
+        'Proposes files of a web app (kind app): set writes whole text files by path, remove takes paths '
+        + 'away. The files are served as they are, without a build: index.html at the top, relative '
+        + 'addresses, every script and style in a file of its own, never inline, and nothing loaded from '
+        + `another site. The person sees each file that changes. ${ASK}`,
+      inputSchema: schema<{ set?: Array<{ path: string; content: string }>; remove?: string[] }>({
+        set: { type: 'array', items: { type: 'object', properties: { path: STRING, content: STRING }, required: ['path', 'content'] } },
+        remove: STRINGS,
+      }),
+      execute: (input, { toolCallId }) => change('set_applet_files', toolCallId, 'files', input),
     }),
 
     set_applet_look: tool({

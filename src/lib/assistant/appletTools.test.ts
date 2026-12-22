@@ -9,6 +9,7 @@ function bridge(offer: AppletOffer | string = { lines: ['Access: Members of Plan
     summary: vi.fn(() => DRAFT),
     choices: vi.fn(),
     findFiles: vi.fn(async () => ({ files: [{ key: 'metadata/samples.csv', size: '12 KiB' }], more: false })),
+    readFile: vi.fn((path: string) => (path === 'index.html' ? { path, content: '<h1>Map</h1>' } : `${path} is no file of this app.`)),
     propose: vi.fn(async () => offer),
   } satisfies AppletBridge
 }
@@ -31,8 +32,10 @@ describe('applet builder tools', () => {
       'find_applet_files',
       'list_applet_choices',
       'read_applet_draft',
+      'read_applet_file',
       'set_applet_access',
       'set_applet_data',
+      'set_applet_files',
       'set_applet_look',
       'set_applet_name',
       'undo_applet_change',
@@ -55,6 +58,12 @@ describe('applet builder tools', () => {
     expect(approvals.asked).toHaveLength(0)
     expect(offer.apply).toHaveBeenCalledOnce()
     expect(result).toEqual({ applied: offer.lines, draft: DRAFT })
+  })
+
+  it('reads a file of the web app, and answers a path it does not have as data', async () => {
+    const tools = appletTools(bridge(), gate().value)
+    expect(await call(tools, 'read_applet_file', { path: 'index.html' })).toEqual({ path: 'index.html', content: '<h1>Map</h1>' })
+    expect(JSON.stringify(await call(tools, 'read_applet_file', { path: 'map.js' }))).toContain('is no file of this app')
   })
 
   it('applies nothing when the person declines, and answers the denial', async () => {

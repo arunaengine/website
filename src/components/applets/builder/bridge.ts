@@ -4,7 +4,8 @@
 import type { AppletBridge, AppletChoicesView, AppletDraftView, AppletPart } from '@/lib/assistant/appletTools'
 import { draftView, nameInput } from '@/lib/applets/draft'
 import { CHART_WORDS } from '@/lib/applets/table'
-import { accessWords, changeLines, FORM_FIELDS, KIND_CHOICES } from '@/lib/applets/steps'
+import { contentText } from '@/lib/applets/web'
+import { accessWords, appFiles, changeLines, FORM_FIELDS, KIND_CHOICES } from '@/lib/applets/steps'
 import type { ChangePart } from '@/lib/applets/steps'
 import { formatBinary } from '@/lib/utils'
 import { NOTHING, stateOf, type BuilderPage } from './page'
@@ -57,6 +58,13 @@ export function appletBridge(page: BuilderPage): AppletBridge {
     }
   }
 
+  function readFile(path: string) {
+    const content = builder.draft.spec.kind === 'app' ? appFiles(builder.draft)[path] : undefined
+    if (content === undefined) return `${path} is no file of this app.`
+    const text = contentText(content)
+    return text === null ? `${path} is no text file.` : { path, content: text }
+  }
+
   async function propose(part: AppletPart, input: Record<string, unknown>) {
     if (part === 'undo') {
       const last = builder.draft.undo[builder.draft.undo.length - 1]
@@ -72,5 +80,5 @@ export function appletBridge(page: BuilderPage): AppletBridge {
     return { lines: offer.lines, apply: () => page.take(offer, 'assistant') }
   }
 
-  return { summary, choices: choicesView, findFiles, propose }
+  return { summary, choices: choicesView, findFiles, readFile, propose }
 }

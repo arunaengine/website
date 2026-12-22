@@ -5,6 +5,7 @@ import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
 import type { AppletChoicesView, AppletDraftView } from '../../src/lib/assistant/appletTools'
 import { NEW_DATASET, NEW_DATASET_WORDS } from '../../src/lib/applets/steps'
 import { chartProposals, type ColumnKind, type FileTable } from '../../src/lib/applets/table'
+import { gcPlot, starterPage } from './webapp'
 import type { Done, Step, Turn } from './script'
 
 type Input = Record<string, unknown>
@@ -32,9 +33,14 @@ const RESUME = /Then I go on with ([a-z ]+)\./
 const MARKS = [...Object.values(QUESTIONS), 'Applied:', 'You declined the change', 'Then I go on with']
 const START = /\b(build this applet|help me build (this|an|my) applet)\b/i
 const GO_ON = /^\s*(go on|continue|next)\b/i
-const WRITES = new Set(['set_applet_data', 'set_applet_look', 'set_applet_access', 'set_applet_name', 'undo_applet_change'])
+const WRITES = new Set(['set_applet_data', 'set_applet_files', 'set_applet_look', 'set_applet_access', 'set_applet_name', 'undo_applet_change'])
 const MAX_ANSWERS = 5
 const ASK = 'ask_question'
+/** The two web apps the example writes, each as whole files. */
+const WEB_APPS: Array<[string, Array<{ path: string; content: string }>]> = [
+  ['Count the bases of a sequence', [{ path: 'index.html', content: starterPage('Sequence counter') }]],
+  ['Draw the GC content along a sequence', gcPlot()],
+]
 const FORM_FIELDS: Array<[string, string[]]> = [
   ['Sample name', ['Sample name']],
   ['Sample name and notes', ['Sample name', 'Notes']],
@@ -123,6 +129,7 @@ function has(stage: Stage, draft: AppletDraftView): boolean {
   if (stage === 'kind') return Boolean(draft.kind)
   if (stage === 'file') return Boolean(draft.file)
   if (stage === 'bucket') return Boolean(draft.form?.bucket)
+  if (stage === 'look') return !draft.app_starter
   if (stage === 'dataset') return Boolean(draft.dataset)
   if (stage === 'name') return Boolean(draft.name)
   return false
@@ -139,7 +146,7 @@ function after(from: Stage, draft: AppletDraftView): Stage {
 
 /** The first part the draft lacks, when nothing says where the conversation stands. */
 function firstOpen(draft: AppletDraftView): Stage {
-  return STAGES.find((stage) => stage === 'done' || (applies(stage, draft) && ['kind', 'file', 'bucket', 'dataset', 'name'].includes(stage) && !has(stage, draft))) ?? 'done'
+  return STAGES.find((stage) => stage === 'done' || (applies(stage, draft) && ['kind', 'file', 'bucket', 'look', 'dataset', 'name'].includes(stage) && !has(stage, draft))) ?? 'done'
 }
 
 function tableOf(draft: AppletDraftView): FileTable {
@@ -152,6 +159,7 @@ function names(draft: AppletDraftView): string[] {
   const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
   if (draft.chart) return [cap(`${words(draft.chart.y)} per ${words(draft.chart.x)}`), cap(`${words(draft.chart.y)} chart`)]
   if (draft.kind === 'table' && draft.file) return [cap(`${words(draft.file.key.split('/').pop()!.replace(/\.[^.]+$/, ''))} table`), 'Sample table']
+  if (draft.kind === 'app') return ['Sequence tools', 'Sequence counter']
   if (draft.form?.bucket) return [`Upload to ${draft.form.bucket}`, draft.form.files === 2 ? 'Read pair upload' : 'File upload']
   return ['New applet']
 }
@@ -162,7 +170,7 @@ export function answersOf(stage: Stage, draft: AppletDraftView, choices: AppletC
     case 'kind':
       return choices.kinds.map((entry) => ({
         label: entry.words,
-        call: entry.kind === 'form' || draft.file ? { name: 'set_applet_data', input: { kind: entry.kind } } : { ask: 'file' as const, kind: entry.kind as 'chart' | 'table' },
+        call: entry.kind === 'form' || entry.kind === 'app' || draft.file ? { name: 'set_applet_data', input: { kind: entry.kind } } : { ask: 'file' as const, kind: entry.kind as 'chart' | 'table' },
       }))
     case 'file':
       return files.map((file) => ({ label: `${file.key} in ${file.bucket}`, call: { name: 'set_applet_data', input: { kind: draft.kind === 'table' ? 'table' : 'chart', bucket: file.bucket, key: file.key } } }))
@@ -174,6 +182,7 @@ export function answersOf(stage: Stage, draft: AppletDraftView, choices: AppletC
         { label: 'Start nothing', call: { name: 'set_applet_data', input: { kind: 'form', starts: null } } },
       ]
     case 'look': {
+      if (draft.kind === 'app') return WEB_APPS.map(([label, set]) => ({ label, call: { name: 'set_applet_files', input: { set } } }))
       if (draft.kind === 'form') return FORM_FIELDS.map(([label, fields]) => ({ label, call: { name: 'set_applet_look', input: { fields } } }))
       const columns = draft.columns.map((column) => column.name)
       if (draft.kind === 'table') {
@@ -203,7 +212,7 @@ export function answersOf(stage: Stage, draft: AppletDraftView, choices: AppletC
 function typedAnswer(stage: Stage, given: string, draft: AppletDraftView, choices: AppletChoicesView, files: Array<{ key: string; bucket: string }>): Answer | null {
   const text = given.trim().replace(/[.!]+$/, '')
   if (stage === 'kind') {
-    const kind = /\b(upload|form)/i.test(text) ? 'form' : /\btable\b/i.test(text) ? 'table' : /\b(chart|plot|graph)\b/i.test(text) ? 'chart' : null
+    const kind = /\b(upload|form)/i.test(text) ? 'form' : /\btable\b/i.test(text) ? 'table' : /\b(chart|plot|graph)\b/i.test(text) ? 'chart' : /\b(app|web ?site|site)\b/i.test(text) ? 'app' : null
     return kind ? answersOf('kind', draft, choices, files).find((entry) => 'name' in entry.call ? entry.call.input.kind === kind : entry.call.kind === kind) ?? null : null
   }
   if (stage === 'file') {
