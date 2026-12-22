@@ -79,6 +79,7 @@ function tabindexFor(index: number): number {
         @click="select(option.value)"
         @keydown="onKey($event, index)"
       >
+        <input type="radio" :checked="option.value === modelValue" :disabled="disabled" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
         <IconTile v-if="option.icon" :icon="option.icon" />
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
@@ -87,7 +88,6 @@ function tabindexFor(index: number): number {
           </span>
           <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ option.description }}</span>
         </span>
-        <input type="radio" :checked="option.value === modelValue" :disabled="disabled" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
       </button>
       <Notice v-if="option.warning" tone="warning" class="mt-1.5 flex items-start gap-2 text-xs" :icon="false">
         <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
