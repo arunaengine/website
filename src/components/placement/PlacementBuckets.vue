@@ -108,7 +108,7 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
                 <IconTile :icon="Package" size="sm" />
                 <span class="min-w-0">
                   <button type="button" class="block text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{{ row.bucket }}</button>
-                  <span class="flex flex-wrap gap-x-4 type-secondary sm:hidden"><span>Group: {{ groupName(row.group_id) }}</span><span>Node: {{ nodeNames(row) }}</span><span>Policy: {{ policyText(row) }}</span></span>
+                  <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ groupName(row.group_id) }}</span><span>Node: {{ nodeNames(row) }}</span><span>Policy: {{ policyText(row) }}</span></span>
                 </span>
               </div>
             </td>
