@@ -64,7 +64,7 @@ async function onDrop(event: DragEvent) {
   >
     <IconTile :icon="Upload" />
     <!-- A phone has nothing to drop. -->
-    <p class="type-card-title"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Upload files</span></p>
+    <p class="type-card-title max-sm:hidden">Drop files or folders</p>
     <input ref="fileInput" type="file" multiple class="hidden" @change="onBrowse" />
     <input
       v-if="folderInputSupported"

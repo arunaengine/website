@@ -2,7 +2,7 @@
 // Settings, Access: the NFS mounts and enrolled computers of one node. Each node keeps its own,
 // so the person picks the node; every change goes to that node and is sent once.
 import { computed, ref, watch } from 'vue'
-import { ArchiveRestore, Ban, Eye, EyeOff, HardDrive, KeyRound, Monitor, MoreHorizontal, Plus, RotateCw, SquareTerminal, Trash2 } from '@lucide/vue'
+import { ArchiveRestore, Ban, HardDrive, KeyRound, Monitor, MoreHorizontal, Plus, RotateCw, SquareTerminal, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -231,7 +231,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
 
   <SectionRow v-if="currentUser && !error && hosts && !shownHosts.length" id="computers-heading" title="Enrolled computers" :icon="Monitor" :info="`Linux computers that may mount from ${node?.label} over NFS. Each proves its key with a client certificate.`">
     <template #actions>
-      <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked"><Eye class="h-3.5 w-3.5" /> Show revoked ({{ revokedCount }})</Button>
+      <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked">Show revoked ({{ revokedCount }})</Button>
       <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll computer</Button>
     </template>
   </SectionRow>
@@ -239,7 +239,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
     <SectionHeading id="computers-heading" title="Enrolled computers" :icon="Monitor" :level="3" :info="`Linux computers that may mount from ${node?.label} over NFS. Each proves its key with a client certificate.`">
       <template #actions>
         <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked">
-          <component :is="showRevoked ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})` }}
+          {{ showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})` }}
         </Button>
         <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll computer</Button>
       </template>

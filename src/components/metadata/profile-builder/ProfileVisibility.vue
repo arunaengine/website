@@ -59,7 +59,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
         type="button"
         role="radio"
         :aria-checked="builder.isPublic === option.value"
-        class="flex items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors hover:bg-muted/50"
+        class="flex items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-muted/50"
         :class="builder.isPublic === option.value ? 'border-chosen-edge bg-chosen' : 'border-border'"
         @click="builder.isPublic = option.value"
       >

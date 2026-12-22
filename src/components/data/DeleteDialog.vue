@@ -733,7 +733,7 @@ onUnmounted(() => {
           <label
             v-for="option in offered"
             :key="option.id"
-            class="flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3"
+            class="flex cursor-pointer gap-3 rounded-lg border px-4 py-3"
             :class="option.disabledReason ? 'border-border bg-muted/40' : selected?.id === option.id ? 'border-chosen-edge bg-chosen' : 'border-border bg-card hover:bg-muted/40'"
           >
             <input
