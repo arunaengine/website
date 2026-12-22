@@ -70,6 +70,7 @@ const {
 } = injectCustomRun()
 const { localNodeId } = useRealmNodes()
 
+const scriptNode = computed(() => (buckets.value.includes(stagingBucket.value.trim()) ? stagingNode.value ?? localNodeId.value : null))
 const newBucket = ref('')
 // The node's own bucket rule, checked before the request leaves the browser.
 const newBucketProblem = computed(() => {
@@ -200,7 +201,7 @@ const checkLabel = computed(() => {
         </p>
         <p v-else-if="!stagingBucketValid" class="mt-1 text-xs text-destructive">Pick a bucket</p>
         <!-- Two nodes may hold a bucket of the same name. -->
-        <p v-else-if="bucketsLoaded && stagingBucket && stagingNode" class="mt-1 text-xs text-muted-foreground">Node: <NodeLabel :node-id="stagingNode" /></p>
+        <p v-else-if="bucketsLoaded && scriptNode" class="mt-1 text-xs text-muted-foreground">Node: <NodeLabel :node-id="scriptNode" /></p>
       </div>
       <div class="min-w-0">
         <label for="run-script-key" class="flex items-center gap-1.5 text-xs font-medium text-foreground">

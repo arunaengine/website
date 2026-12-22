@@ -40,8 +40,9 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
       </Button>
       <Badge v-if="errors" state variant="destructive" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
       <Badge v-if="warnings" state variant="warn" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
-      <span v-if="!diagnostics.length" class="inline-flex items-center gap-1.5 text-muted-foreground" data-no-problems><CircleCheck v-if="checked" class="size-3.5 text-status-ok" aria-hidden="true" />{{ checked ? 'Node check passed' : 'Not checked' }}</span>
-      <span class="ml-auto flex items-center gap-1.5 text-muted-foreground">
+      <span v-if="!diagnostics.length && !validating && !validateError" class="inline-flex items-center gap-1.5 text-muted-foreground" data-no-problems><CircleCheck v-if="checked" class="size-3.5 text-status-ok" aria-hidden="true" />{{ checked ? 'Node check passed' : 'Not checked' }}</span>
+      <!-- One state at a time: what the node does now, else what it found. -->
+      <span class="flex items-center gap-1.5 text-muted-foreground" :class="diagnostics.length ? 'ml-auto' : ''">
         <template v-if="validating"><Spinner class="size-3" /> Checking on the node</template>
         <span v-else-if="validateError" class="text-status-warn">Node check failed: {{ validateError }}</span>
         <template v-else-if="checked && diagnostics.length">Checked on the node</template>

@@ -451,7 +451,7 @@ async function mount(component: Component, path?: string) {
 
 /** Everything a realm run needs, filled through the page's own controls. */
 async function fillValidRun(root: HostNode) {
-  await typeValue(input(root, 'placeholder', 'e.g. ubuntu:22.04'), 'alpine:3.20')
+  await typeValue(input(root, 'placeholder', 'e.g. python:3.12'), 'alpine:3.20')
   await typeValue(input(root, 'aria-label', 'Command line'), 'echo hello')
   await click(button(root, 'Add output'))
   await typeValue(input(root, 'aria-label', 'Container path to capture'), '/work/out/result.txt')
@@ -1052,7 +1052,7 @@ describe('run page', () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python')
 
     // The runtime prefills the executor and brings the script section with it.
-    expect((input(mounted.root, 'placeholder', 'e.g. ubuntu:22.04') as unknown as { value: string }).value).toBe('ghcr.io/astral-sh/uv:python3.13-bookworm-slim')
+    expect((input(mounted.root, 'placeholder', 'e.g. python:3.12') as unknown as { value: string }).value).toBe('ghcr.io/astral-sh/uv:python3.13-bookworm-slim')
     expect(content(mounted.root)).toContain('script.py')
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -1061,7 +1061,7 @@ describe('run page', () => {
   it('prefills a Bakta run from its template', async () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=bakta')
 
-    expect((input(mounted.root, 'placeholder', 'e.g. ubuntu:22.04') as unknown as { value: string }).value).toContain('/aruna/bakta-rs@sha256:2bf286e6')
+    expect((input(mounted.root, 'placeholder', 'e.g. python:3.12') as unknown as { value: string }).value).toContain('/aruna/bakta-rs@sha256:2bf286e6')
     expect(content(mounted.root)).toContain('/work/in/db')
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
