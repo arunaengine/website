@@ -353,7 +353,6 @@ function remove(row: SyncRow) {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                class="text-destructive hover:text-destructive"
                 title="Delete this sync relationship"
                 aria-label="Delete this sync relationship"
                 :disabled="busyId !== null"

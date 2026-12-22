@@ -17,6 +17,7 @@ const EmptyList = defineComponent({
 const TitleStub = defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })
 
 const tab = compileClientComponent(new URL('./TransfersTab.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/data/AddDataDialog.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('div', { 'data-add-node': props.nodeId }) })),
@@ -42,12 +43,12 @@ describe('transfers tab', () => {
     const bucket = ref('reef')
     const host = defineComponent({ setup: () => () => h(tab, { bucket: bucket.value, nodeId: null, groupId: 'g-1' }) })
     const { root } = await mountApp(host)
-    expect(content(root)).toContain('No transfers listed')
+    expect(content(root)).toContain('No transfers of yours')
 
     bucket.value = 'archive'
     await flush()
 
-    expect(content(root)).not.toContain('No transfers listed')
+    expect(content(root)).not.toContain('No transfers of yours')
   })
 
   it('keeps linked storage out of the transfers and filters only between syncs and staging', async () => {

@@ -16,7 +16,7 @@ describe('bucket sources', () => {
   it('lists a storage folder registered in place with the name of its backend', () => {
     const rows = sourceRows([storage], (id) => id, (id) => `Lab share ${id}`)
 
-    expect(rows[0]).toMatchObject({ question: 'elsewhere', label: 'Storage folder Lab share b1/lab/2026', value: 'Registered in place under raw/, not copied' })
+    expect(rows[0]).toMatchObject({ question: 'elsewhere', label: 'Lab share b1/lab/2026', value: 'Storage folder linked in place under raw/' })
   })
 
   it('lists nothing for a bucket that has no known source', () => {

@@ -11,6 +11,10 @@ const complete = ref(true)
 const Empty = defineComponent(() => () => h('i'))
 
 const component = compileClientComponent(new URL('./BucketSources.vue', import.meta.url), {
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [h('p', props.title), slots.default?.()]) })),
+  '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
+  '@/composables/usePagedList': await import('@/composables/usePagedList'),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/distributed/RowList.vue': moduleDefault(defineComponent({ props: { rows: Array }, setup: (props) => () => h('ul', `${props.rows?.length} rows`) })),
@@ -32,10 +36,10 @@ describe('bucket sources', () => {
     state.value = 'ready'
     sources.value = []
     complete.value = true
-    expect(await text()).toContain('No sync or storage folder feeds this bucket')
+    expect(await text()).toContain('No sync or linked folder')
 
     complete.value = false
-    expect(await text()).not.toContain('No sync or storage folder')
+    expect(await text()).not.toContain('No sync or linked folder')
     expect(await text()).toContain('More sources exist than are listed')
     complete.value = true
   })
@@ -50,7 +54,7 @@ describe('bucket sources', () => {
     expect(await text(['n2'])).not.toContain('on another node')
     for (const value of ['missing', 'failed']) {
       state.value = value
-      expect(await text()).not.toContain('No sync or storage folder')
+      expect(await text()).not.toContain('No sync or linked folder')
     }
   })
 })

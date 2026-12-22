@@ -3,15 +3,19 @@
 // sync copies from and storage folders registered in place. Files from an external source or a
 // database name it in their own origin, so this list never claims to cover every file.
 import { computed, ref, watch } from 'vue'
-import RowList from '@/components/distributed/RowList.vue'
 import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import ListPager from '@/components/ui/ListPager.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useBucketSources } from '@/composables/useBucketSources'
+import { usePagedList } from '@/composables/usePagedList'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { sourceRows } from '@/lib/bucketSources'
 import { truncateMiddle } from '@/lib/utils'
-import { Waypoints } from '@lucide/vue'
+import { FolderInput, FolderOpen, FolderSync } from '@lucide/vue'
 
 // `nodes`: the nodes that own the bucket, null for this node; null while they are not known.
 const props = defineProps<{ bucket: string; nodes: (string | null)[] | null; groupId?: string | null }>()
@@ -39,6 +43,7 @@ watch(
 )
 
 const rows = computed(() => sourceRows(listed.sources.value, displayName, (id) => backends.value[id] ?? truncateMiddle(id, 8, 4)))
+const { page, pageSize, shown, total, paged } = usePagedList(rows)
 const loading = computed(() => listed.state.value === 'loading')
 // A failed read or a node without the list says so; it never reads as "no sources".
 const unknown = computed(() => {
@@ -49,26 +54,24 @@ const unknown = computed(() => {
 </script>
 
 <template>
-  <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <Waypoints class="size-4 text-primary" />
-      <div>
-        <h2 class="font-display text-sm font-semibold text-foreground">File sources</h2>
-      </div>
-    </header>
-    <div class="space-y-2 px-5 py-4">
-      <Skeleton v-if="loading && !rows.length" class="h-4 w-48" />
-      <RowList v-else-if="rows.length" :rows="rows">
-        <template v-for="row in rows" :key="row.key" #[row.key]>
-          {{ row.value }}
-          <StorageFeatureLink icon :question="row.question" class="ml-1" />
-        </template>
-      </RowList>
-      <p v-else-if="!unknown && listed.complete.value" class="text-xs text-muted-foreground">No sync or storage folder feeds this bucket.</p>
-      <p v-if="unknown" class="text-xs text-muted-foreground">{{ unknown }}</p>
-      <template v-else-if="!loading">
-        <p v-if="!listed.complete.value" class="text-xs text-muted-foreground">More sources exist than are listed.</p>
-      </template>
+  <section>
+    <SectionHeading title="File sources" :icon="FolderInput" info="Syncs that copy into this bucket and storage folders linked in it" />
+    <div class="surface">
+      <div v-if="loading && !rows.length" class="p-5"><Skeleton class="h-8 w-64" /></div>
+      <ul v-else-if="rows.length" class="divide-y divide-border-subtle">
+        <li v-for="row in shown" :key="row.key" class="flex items-center gap-3 px-5 py-3.5">
+          <IconTile :icon="row.question === 'sync' ? FolderSync : FolderOpen" size="sm" />
+          <div class="min-w-0 flex-1">
+            <p class="break-words text-sm font-medium text-foreground">{{ row.label }}</p>
+            <p class="break-words text-[13px] leading-[18px] text-muted-foreground">{{ row.value }}</p>
+          </div>
+          <StorageFeatureLink icon :question="row.question" />
+        </li>
+      </ul>
+      <EmptyState v-else-if="!unknown && listed.complete.value" compact bare :icon="FolderInput" title="No sync or linked folder" />
+      <p v-if="unknown" class="px-5 py-4 text-[13px] text-muted-foreground">{{ unknown }}</p>
+      <p v-else-if="!loading && !listed.complete.value" class="border-t border-border-subtle px-5 py-3 text-[13px] text-muted-foreground first:border-t-0">More sources exist than are listed</p>
+      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
     </div>
   </section>
 </template>

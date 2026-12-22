@@ -14,6 +14,7 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { featureEnabled } from '@/lib/config'
 import { ArrowLeftRight, ChevronDown, CloudDownload, Plus } from '@lucide/vue'
@@ -70,12 +71,9 @@ const stagingOpen = ref(false)
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="text-xs text-muted-foreground">
-        Only your syncs are listed
-      </p>
-      <div class="flex flex-wrap items-center gap-2">
+  <section class="space-y-3">
+    <SectionHeading title="Transfers" :icon="ArrowLeftRight" info="Syncs of other people are not listed">
+      <template #actions>
         <OptionToggle
           v-if="filterable"
           v-model="kind"
@@ -109,12 +107,14 @@ const stagingOpen = ref(false)
           </DropdownMenuContent>
         </DropdownMenu>
         <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
-      </div>
-    </div>
+      </template>
+    </SectionHeading>
 
     <EmptyState
       v-if="kind === 'all' && allEmpty"
-      title="No transfers listed"
+      compact
+      :icon="ArrowLeftRight"
+      title="No transfers of yours"
     />
 
     <SyncsTab
@@ -154,5 +154,5 @@ const stagingOpen = ref(false)
       tab="connector"
       @staged="reload"
     />
-  </div>
+  </section>
 </template>

@@ -20,8 +20,8 @@ export function sourceRows(
       const folder = [backendName(source.backend_id), source.backend_prefix.replace(/^\/+|\/+$/g, '')].filter(Boolean).join('/')
       return {
         key: `storage:${source.import_id}`,
-        label: `Storage folder ${folder}`,
-        value: `Registered in place${source.key_prefix ? ` under ${source.key_prefix}` : ''}, not copied`,
+        label: folder,
+        value: `Storage folder linked in place${source.key_prefix ? ` under ${source.key_prefix}` : ''}`,
         question: 'elsewhere',
       }
     }
