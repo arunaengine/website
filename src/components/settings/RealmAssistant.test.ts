@@ -126,6 +126,22 @@ describe('RealmAssistant', () => {
     })
   })
 
+  it('reads the setup again on a refresh, but never over changes that are not saved', async () => {
+    const revision = ref(0)
+    const { root } = await mountApp(defineComponent({ setup: () => () => h(RealmAssistant, { revision: revision.value }) }))
+    await flush()
+    getCentralAssistant.mockClear()
+    revision.value++
+    await flush()
+    expect(getCentralAssistant).toHaveBeenCalledOnce()
+
+    await typeValue(field(root, 'Address'), 'https://new.example.org')
+    revision.value++
+    await flush()
+    expect(getCentralAssistant).toHaveBeenCalledOnce()
+    expect(field(root, 'Address').props.value).toBe('https://new.example.org')
+  })
+
   it('asks for a first save before models can load', async () => {
     getCentralAssistant.mockResolvedValueOnce(null)
     const { root } = await mountApp(RealmAssistant)

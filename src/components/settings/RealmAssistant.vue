@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The realm assistant an admin sets up for every member: the provider, its key,
 // the models members may pick and how many calls each member gets per day.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import Input from '@/components/ui/Input.vue'
@@ -29,6 +29,8 @@ import { CircleCheck, CircleX, PlugZap, RefreshCw, Save, Trash2 } from '@lucide/
 
 const USER_HEADER = 'x-user-id'
 
+/** `revision`: the refresh in the page header reads the setup again; changes not saved stay. */
+const props = defineProps<{ revision?: number }>()
 const providers = useAssistantProviders()
 const { resolveUsers, cachedUser } = useUserDirectory()
 
@@ -144,6 +146,11 @@ async function remove() {
     void providers.centralChanged()
   })
 }
+
+watch(() => props.revision, () => {
+  if (loading.value || busy.value || dirty.value) return
+  void run(async () => fill(await getCentralAssistant(client())))
+})
 
 onMounted(async () => {
   try {

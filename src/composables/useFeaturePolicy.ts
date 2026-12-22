@@ -71,7 +71,8 @@ async function load() {
   const turn = ++readCount
   const { epoch, client } = refreshContext()
   const current = () => turn === readCount && epoch === sessionEpoch.value
-  read.value = 'loading'
+  // The policy on screen stays while it is read again.
+  if (read.value !== 'ready') read.value = 'loading'
   readError.value = null
   const [policy, portal, groups] = await Promise.allSettled([getFeaturePolicy(client), getPortalFeatures(client), listGroupStatistics(client)])
   if (!current()) return

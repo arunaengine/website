@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Admin, Features: the realm feature policy (GET and PUT /system/realm/features). Each row says
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
-import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { ChevronDown, Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -30,7 +30,8 @@ import type { FeatureKey } from '@/lib/api'
 import { describeSetting, differingGroups, realmSentence, settingOf, switchNote, switchOn } from '@/lib/featurePolicy'
 import { FEATURE_GROUPS, FEATURE_KEEPS, featureInfo, nodeFeature, type FeatureInfo, type PortalFeature } from '@/lib/features'
 
-const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false })
+/** `revision`: the refresh in the page header reads the policy again; changes not saved stay. */
+const props = withDefaults(defineProps<{ readOnly?: boolean; revision?: number }>(), { readOnly: false, revision: 0 })
 
 const policy = useFeaturePolicy()
 const { stored, current, draft, changed, legacyCompute, read, readError, older } = policy
@@ -44,6 +45,9 @@ const discarding = ref(false)
 onMounted(() => {
   if (!draft.value) void policy.load()
   if (typeof window !== 'undefined') window.addEventListener('beforeunload', warnUnload)
+})
+watch(() => props.revision, () => {
+  if (!draft.value) void policy.load()
 })
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') window.removeEventListener('beforeunload', warnUnload)

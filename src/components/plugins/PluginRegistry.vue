@@ -30,6 +30,8 @@ const props = defineProps<{
   isAdmin?: boolean
   /** The plugins the group has installed; null while not known. */
   installed?: string[] | null
+  /** The refresh in the page header reads the list again. */
+  revision?: number
 }>()
 const emit = defineEmits<{ (e: 'installed-list'): void; (e: 'install', name: string): void }>()
 const personName = usePersonName()
@@ -37,7 +39,7 @@ const personName = usePersonName()
 watch(() => props.mode, () => void (props.mode === 'admin' && loadFeatures(null)), { immediate: true })
 const realmOff = computed(() => props.mode === 'admin' && featureAnswer(null)?.features?.plugins?.state === 'off')
 const round = ref(0)
-const registry = useLoaded(() => [props.mode, round.value] as const, (_key, client) => listPlugins(client), (key) => key[0])
+const registry = useLoaded(() => [props.mode, round.value, props.revision] as const, (_key, client) => listPlugins(client), (key) => key[0])
 const grouped = computed(() => byPlugin(registry.value.value ?? []))
 const text = ref('')
 const page = ref(1)

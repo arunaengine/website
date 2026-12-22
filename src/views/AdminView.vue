@@ -316,7 +316,7 @@ async function save() {
 
       <TabsContent value="compute" class="mt-0"><ComputeAdminPanel :revision="panelRevision" /></TabsContent>
 
-      <TabsContent value="assistant" class="mt-0 w-full page-x py-6"><RealmAssistant /></TabsContent>
+      <TabsContent value="assistant" class="mt-0 w-full page-x py-6"><RealmAssistant :revision="panelRevision" /></TabsContent>
 
       <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full page-x py-6"><JobsPanel in-place :refresh-revision="panelRevision" /></TabsContent>
 
@@ -335,9 +335,9 @@ async function save() {
 
       <TabsContent value="federation" class="w-full page-x mt-0 py-6"><FederationSettings /></TabsContent>
 
-      <TabsContent value="portal-features" class="w-full page-x mt-0 py-6"><FeatureDefaults /></TabsContent>
+      <TabsContent value="portal-features" class="w-full page-x mt-0 py-6"><FeatureDefaults :revision="panelRevision" /></TabsContent>
 
-      <TabsContent value="plugins" class="w-full page-x mt-0 py-6"><PluginRegistry mode="admin" /></TabsContent>
+      <TabsContent value="plugins" class="w-full page-x mt-0 py-6"><PluginRegistry mode="admin" :revision="panelRevision" /></TabsContent>
 
       <TabsContent value="realm" class="w-full page-x mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-label="Realm usage">
