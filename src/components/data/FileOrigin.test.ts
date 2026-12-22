@@ -35,6 +35,7 @@ const component = compileClientComponent(new URL('./FileOrigin.vue', import.meta
     defineComponent({ props: { start: Object }, setup: (props) => () => h('section', `provenance ${(props.start as { id: string }).id}`) }),
   ),
   '@/components/ui/Button.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })),
+  '@/components/ui/DialogTitle.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.default?.()))),
   '@/components/ui/DetailDialog.vue': moduleDefault(
     defineComponent({ props: { open: Boolean }, setup: (props, { slots }) => () => (props.open ? h('dialog', [slots.header?.(), slots.default?.()]) : null) }),
   ),
@@ -94,6 +95,18 @@ describe('file origin', () => {
 
     expect(content(root)).not.toContain('global id')
     expect(content(root)).toContain('Not recorded for this version')
+  })
+
+  it('keeps the technical details of the caller in its one closed row, also without an origin', async () => {
+    const withDetails = () => mountApp(defineComponent(() => () => h(component, { target: { bucket: 'spire', key: 'a.tsv', versionId: null } }, { technical: () => 'the checksum' })))
+    state.value = 'ready'
+    origin.value = response({ global_id: 'https://w3id.org/aruna/data/k3V9/01K8Y2', origin: { kind: 'upload', node_id: 'n1' } })
+    const both = content((await withDetails()).root)
+    expect(both).toContain('the checksum')
+    expect(both).toContain('global id')
+    state.value = 'missing'
+    origin.value = null
+    expect(content((await withDetails()).root)).toContain('the checksum')
   })
 
   it('shows nothing when the node has no origin route', async () => {

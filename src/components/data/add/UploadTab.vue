@@ -12,7 +12,7 @@ import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { collectDropFiles } from '@/lib/upload/dropEntries'
 import { pickFiles, pickFolder, pickersSupported } from '@/lib/upload/pickers'
 import { ref } from 'vue'
-import { ChevronDown, Files, FolderInput, UploadCloud } from '@lucide/vue'
+import { ChevronDown, Files, FolderInput, Upload } from '@lucide/vue'
 
 const emit = defineEmits<{ (e: 'add', files: File[]): void }>()
 
@@ -60,7 +60,7 @@ async function onDrop(event: DragEvent) {
     @dragleave="dragActive = false"
     @drop.prevent="onDrop"
   >
-    <IconTile :icon="UploadCloud" size="xl" class="mx-auto" />
+    <IconTile :icon="Upload" size="xl" class="mx-auto" />
     <p class="type-card-title mt-4 max-sm:mt-3"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Choose files or folders</span></p>
     <input ref="fileInput" type="file" multiple class="hidden" @change="onBrowse" />
     <input

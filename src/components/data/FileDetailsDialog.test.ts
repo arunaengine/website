@@ -60,9 +60,9 @@ const getFileOrigin = vi.fn()
 const originAnswer = ref<Record<string, unknown> | null>(null)
 const OriginStub = defineComponent({
   emits: ['origin'],
-  setup: (_, { emit }) => {
+  setup: (_, { emit, slots }) => {
     emit('origin', originAnswer.value)
-    return () => h('section', 'origin of this version')
+    return () => h('section', ['origin of this version', slots.technical?.()])
   },
 })
 let afterReset: (() => void) | null = null

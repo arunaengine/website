@@ -11,6 +11,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { writeMessage } from '@/lib/versions'
+import { History } from '@lucide/vue'
 
 const props = defineProps<{
   title: string
@@ -47,7 +48,7 @@ async function confirm() {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="History" danger>{{ title }}</DialogTitle>
         <DialogDescription>{{ description }}</DialogDescription>
       </DialogHeader>
       <Notice v-if="error" tone="error">{{ error }}</Notice>

@@ -4,7 +4,6 @@
 // A folder shows the same general details; it has no versions, copies or preview.
 // The open tab lives in the route (`?object=&tab=`), so a details view is a
 // link a person can share or reload; `tab=preview` is that mode.
-import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import { useLockedBucket } from '@/composables/useLockedBucket'
 import Notice from '@/components/ui/Notice.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
@@ -445,7 +444,7 @@ const generalItems = computed<Detail[]>(() => [
 
       <TabsContent value="general" class="mt-5">
         <div class="surface p-5">
-        <DetailList :items="generalItems">
+        <DetailList :items="generalItems" class="grid-cols-2 max-sm:[&>:has(button)]:col-span-2">
           <template #version>
             <span class="flex min-w-0 items-center gap-1">
               <Spinner v-if="headBusy" label="Loading the file details" />
@@ -472,13 +471,13 @@ const generalItems = computed<Detail[]>(() => [
             </span>
           </template>
           <template #access>
-            <span class="flex flex-wrap items-center gap-2">
+            <span class="flex items-center justify-between gap-2">
               <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
               <span v-else-if="!accessKnown">Unknown</span>
               <span v-else class="inline-flex items-center gap-1.5">
                 {{ filePublic ? 'Public' : 'Private' }}
               </span>
-              <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Manage access</Button>
+              <Button variant="outline" size="sm" class="-my-2" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Manage access</Button>
             </span>
             <span v-if="fileUrl" class="mt-1 flex min-w-0 items-center gap-1">
               <a :href="fileUrl" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="fileUrl">{{ fileUrl }}</a>
@@ -507,29 +506,31 @@ const generalItems = computed<Detail[]>(() => [
           v-if="props.open && !props.folder"
           class="mt-4"
           :target="{ bucket: props.bucket, key: props.objectKey, versionId: pinnedVersion, node: props.nodeId ?? null }"
+          :modified="props.lastModified"
           @origin="(value) => (origin = value)"
-        />
-        <TechnicalDetails v-if="!props.folder && (checksums.length || currentVersion)" label="Version and checksum" class="surface mt-4 !border-t">
-          <div v-if="currentVersion && !pinnedVersion" class="text-xs">
-            <p class="type-label">Current version</p>
-            <span class="mt-1 flex min-w-0 items-center gap-1"><span class="hash min-w-0 break-all">{{ currentVersion }}</span><CopyButton :value="currentVersion" label="Copy version id" /></span>
-          </div>
-        <div v-if="checksums.length" class="text-xs">
-          <p class="type-label">Checksums</p>
-          <div class="mt-1 space-y-1">
-            <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
-              <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
-              <span class="flex min-w-0 items-center gap-1">
-                <span class="hash min-w-0 break-all">{{ checksum.value }}</span>
-                <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
-              </span>
+        >
+          <template v-if="checksums.length || currentVersion" #technical>
+            <div v-if="currentVersion && !pinnedVersion" class="text-xs">
+              <p class="type-label">Current version</p>
+              <span class="mt-1 flex min-w-0 items-center gap-1"><span class="hash min-w-0 break-all">{{ currentVersion }}</span><CopyButton :value="currentVersion" label="Copy version id" /></span>
             </div>
-            <button v-if="checksums.length > 1" type="button" class="text-primary hover:underline" @click="allChecksums = !allChecksums">
-              {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
-            </button>
+          <div v-if="checksums.length" class="text-xs">
+            <p class="type-label">Checksums</p>
+            <div class="mt-1 space-y-1">
+              <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
+                <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
+                <span class="flex min-w-0 items-center gap-1">
+                  <span class="hash min-w-0 break-all">{{ checksum.value }}</span>
+                  <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
+                </span>
+              </div>
+              <button v-if="checksums.length > 1" type="button" class="text-primary hover:underline" @click="allChecksums = !allChecksums">
+                {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
+              </button>
+            </div>
           </div>
-        </div>
-        </TechnicalDetails>
+          </template>
+        </FileOrigin>
         <FilePartOf
           v-if="props.open && !props.folder"
           class="mt-4"

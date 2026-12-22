@@ -109,6 +109,7 @@ const AddEntityDialog = compileClientComponent(new URL('./AddEntityDialog.vue', 
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/CommandPane.vue': moduleDefault(CommandPaneStub),
+  './icons': { typeIcon: () => Passthrough },
   '@/components/ui/Dialog.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogContent.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogHeader.vue': moduleDefault(Passthrough),
@@ -390,7 +391,7 @@ describe('AddEntityDialog', () => {
 
     await typeValue(field(mounted.root, 'Search entities and types'), 'person')
 
-    expect(content(mounted.root)).toContain('Add an entity')
+    expect(content(mounted.root)).toContain('Add item')
     expect(content(mounted.root)).toContain('Ada Lovelace')
     mounted.app.unmount()
   })

@@ -13,6 +13,7 @@ import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import LookupBox from '@/components/metadata/LookupBox.vue'
 import TypeBrowser from './TypeBrowser.vue'
+import { typeIcon } from './icons'
 import {
   type TypeOption,
   addEntity,
@@ -44,6 +45,7 @@ import { fetchRorRecord, matchRorByName, normalizeRorId } from '@/lib/lookup/ror
 import type { ContextEntity, LookupHit, RegistryRecord } from '@/lib/lookup/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
 import { errorMessage, spaced } from '@/lib/utils'
+import { Shapes } from '@lucide/vue'
 
 // Two steps in one dialog: search the type, then name the entity. A link from
 // the dataset is offered, never assumed.
@@ -488,10 +490,10 @@ async function create() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent v-if="!type" class="max-w-lg gap-0 overflow-hidden p-0">
       <div class="min-w-0 border-b border-border-subtle px-4 py-3 pr-10">
-        <DialogTitle class="text-sm">Add an entity</DialogTitle>
-        <DialogDescription class="mt-0.5 text-xs">
-          Search this node’s RDF index for entities in this group or public datasets, or choose a type.
-        </DialogDescription>
+        <div class="dialog-head flex flex-col">
+          <DialogTitle :icon="Shapes">Add item</DialogTitle>
+          <DialogDescription>Reuse one of this group or a public dataset, or choose a type</DialogDescription>
+        </div>
       </div>
       <label v-if="query.trim()" class="flex items-center gap-2 px-4 py-2 text-xs"><input v-model="searchDetails" type="checkbox" />Search full datasets for titles, types and identifiers</label>
       <CommandPane v-model="query" placeholder="Search saved entities or types" aria-label="Search entities and types" :busy="recentState === 'loading'">
@@ -535,11 +537,13 @@ async function create() {
 
     <DialogContent v-else class="max-w-lg gap-0 overflow-hidden p-0">
       <div class="min-w-0 border-b border-border-subtle px-4 py-3 pr-10">
-        <DialogTitle class="text-sm">
-          Add {{ /^[aeiou]/i.test(typeLabel(type)) ? 'an' : 'a' }} {{ typeLabel(type) }}
-        </DialogTitle>
-        <DialogDescription v-if="typeAbout" class="mt-0.5 break-words text-xs">{{ typeAbout }}</DialogDescription>
-        <DialogDescription v-else class="sr-only">Reuse an existing {{ typeLabel(type) }} or describe a new one.</DialogDescription>
+        <div class="dialog-head flex flex-col">
+          <DialogTitle :icon="typeIcon([type])">
+            Add {{ /^[aeiou]/i.test(typeLabel(type)) ? 'an' : 'a' }} {{ typeLabel(type) }}
+          </DialogTitle>
+          <DialogDescription v-if="typeAbout" class="break-words">{{ typeAbout }}</DialogDescription>
+          <DialogDescription v-else class="sr-only">Reuse an existing {{ typeLabel(type) }} or describe a new one.</DialogDescription>
+        </div>
       </div>
 
       <div class="scrollbar-thin max-h-[60vh] min-w-0 space-y-4 overflow-y-auto p-4">

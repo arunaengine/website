@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Where a file version came from, as the node recorded it when the version was made. A sync adds
-// the version it copied from. The ids and what a dataset may say about the file wait in Details.
+// the version it copied from. The ids and what a dataset may say about the file wait in the one
+// closed row of the file, which also takes the technical details of the caller (`technical`).
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import OriginLine from '@/components/data/OriginLine.vue'
 import ProvenanceView from '@/components/data/ProvenanceView.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import GlobalId from '@/components/distributed/GlobalId.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -25,7 +27,8 @@ import type { OriginResponse } from '@/lib/api'
 import type { ProvenanceStart } from '@/lib/provenance'
 import { formatDate, shortUserId, truncateMiddle } from '@/lib/utils'
 
-const props = defineProps<{ target: OriginTarget }>()
+// `modified`: the date the details above show, so an upload on that day does not say it again.
+const props = defineProps<{ target: OriginTarget; modified?: Date | string | number }>()
 // The answer goes to the details above, which show the identifiers in it.
 const emit = defineEmits<{ (e: 'origin', value: OriginResponse | null): void }>()
 
@@ -129,13 +132,16 @@ const way = computed(() => {
 })
 // A version minted without a record is said so, never guessed.
 const recorded = computed(() => Boolean(origin.value || hop.value))
+// What this section itself adds to the technical details.
+const own = computed(() => found.state.value === 'ready' && (recorded.value || Boolean(found.origin.value?.global_id)))
 const facts = computed<Detail[]>(() => {
   const from = origin.value
   const list: Detail[] = []
   if (from?.kind === 'upload') {
     list.push({ label: 'Uploaded by', value: from.user, icon: UserRound })
-    if (way.value) list.push({ label: 'Through', value: way.value, icon: Upload })
-    list.push({ label: 'Uploaded', value: formatDate(from.time) || 'Unknown', icon: CalendarDays })
+    if (way.value) list.push({ label: 'Source', value: way.value, icon: Upload })
+    const day = formatDate(from.time)
+    if (!day || !props.modified || day !== formatDate(props.modified)) list.push({ label: 'Uploaded', value: day || 'Unknown', icon: CalendarDays })
   } else if (from?.kind === 'job') {
     list.push({ key: 'run', label: 'Written by', value: from.run, icon: Workflow })
     if (from.startedBy) list.push({ label: 'Started by', value: from.startedBy, icon: UserRound })
@@ -156,7 +162,7 @@ const facts = computed<Detail[]>(() => {
       </div>
       <Spinner v-if="found.state.value === 'loading'" label="Reading the origin" />
       <p v-else-if="found.state.value === 'failed'" class="text-sm text-muted-foreground">The origin could not be read: {{ found.error.value }}</p>
-      <DetailList v-else-if="recorded" :items="facts" class="lg:grid-cols-3">
+      <DetailList v-else-if="recorded" :items="facts" class="grid-cols-2">
         <template #run>
           <RouterLink v-if="run" :to="{ name: 'task', params: { taskId: run.taskId } }" class="inline-flex items-center gap-1.5 text-primary hover:underline">
             <component :is="runMark.icon" v-if="runMark" :class="['size-4 shrink-0', runMark.color]" role="img" :aria-label="runMark.label" />
@@ -169,15 +175,16 @@ const facts = computed<Detail[]>(() => {
       </DetailList>
       <p v-else class="text-sm text-muted-foreground">Not recorded for this version</p>
     </div>
-    <TechnicalDetails v-if="found.state.value === 'ready' && (recorded || found.origin.value?.global_id)" label="Details">
-      <div v-if="found.origin.value?.global_id" class="space-y-1.5 text-xs">
+    <TechnicalDetails v-if="$slots.technical || own">
+      <slot name="technical" />
+      <div v-if="found.state.value === 'ready' && found.origin.value?.global_id" class="space-y-1.5 text-xs">
         <p class="type-label">Link to this version</p>
         <GlobalId :global-url="found.origin.value.global_id" />
         <p class="text-muted-foreground">Needs your token unless the file is public.</p>
         <button type="button" class="text-primary hover:underline" @click="download">Download this version</button>
         <p v-if="downloadError" class="text-destructive">{{ downloadError }}</p>
       </div>
-      <div v-if="recorded" class="text-xs">
+      <div v-if="found.state.value === 'ready' && recorded" class="text-xs">
         <p class="type-label mb-1">Added to datasets as</p>
         <ul v-if="rows.length" class="space-y-1">
           <li v-for="row in rows" :key="row.key" class="flex items-center gap-2">
@@ -200,10 +207,11 @@ const facts = computed<Detail[]>(() => {
     </TechnicalDetails>
     <DetailDialog v-if="start" :open="showing" @update:open="(open) => (showing = open)">
       <template #header>
-        <h2 class="font-display text-lg font-semibold text-foreground">Provenance</h2>
+        <DialogTitle :icon="Waypoints">Provenance</DialogTitle>
         <p class="text-xs text-muted-foreground">{{ fileName }}</p>
       </template>
       <ProvenanceView v-if="showing" :start="start" />
     </DetailDialog>
   </section>
+  <TechnicalDetails v-else-if="$slots.technical" class="surface !border-t"><slot name="technical" /></TechnicalDetails>
 </template>

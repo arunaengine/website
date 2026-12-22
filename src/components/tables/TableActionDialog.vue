@@ -2,7 +2,7 @@
 // One maintenance step on an Iceberg table, sent once to the table's node: ingest tabular files,
 // compact the current snapshot, collect unreferenced files or publish a release. Ingest and
 // compact run as jobs whose files wait in an ordinary bucket of the group on the same node.
-import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList from '@/components/ui/DetailList.vue'
@@ -25,10 +25,12 @@ import { runTableAction, stepFailure, type TableAction, type TableActionAnswer, 
 import type { QueryJobAccepted, SourceFormat, TableCollectReport, TableReleaseResponse } from '@/lib/api/tables'
 import { SOURCE_FORMATS } from '@/lib/sqlSources'
 import { formatCount } from '@/lib/formatCount'
+import { Eraser, FileInput, Shrink, Tag } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; kind: TableActionKind; bucket: string; nodeId: string | null; groupId: string | null; target: TableRef | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'done'): void }>()
 
+const ICONS: Record<TableActionKind, Component> = { ingest: FileInput, compact: Shrink, collect: Eraser, release: Tag }
 const TITLES: Record<TableActionKind, string> = {
   ingest: 'Ingest files',
   compact: 'Compact the table',
@@ -203,7 +205,7 @@ const releaseItems = computed(() => (released.value ? [
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>{{ TITLES[kind] }}</DialogTitle>
+        <DialogTitle :icon="ICONS[kind]" :danger="kind === 'collect'">{{ TITLES[kind] }}</DialogTitle>
         <DialogDescription>
           <span class="font-mono">{{ target ? `${target.namespace}.${target.table}` : '' }}</span>. {{ LINES[kind] }}
         </DialogDescription>

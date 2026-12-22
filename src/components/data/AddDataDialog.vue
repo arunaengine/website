@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CloudDownload, Library, Upload, Package, List } from '@lucide/vue'
+import { CloudDownload, Database, Upload, Package, List } from '@lucide/vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -76,9 +76,9 @@ const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !
 const tab = ref(firstTab())
 const tabs = computed(() => [
   { value: 'local', label: 'Local files', icon: Upload },
-  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: CloudDownload }, { value: 'list', label: 'List', icon: List }] : []),
+  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: CloudDownload }, { value: 'list', label: 'File list', icon: List }] : []),
   { value: 'other', label: 'Other buckets', icon: Package },
-  { value: 'databases', label: 'Databases', icon: Library },
+  { value: 'databases', label: 'Databases', icon: Database },
 ])
 // Each opening starts on the tab asked for, as the dialog stays mounted.
 watch(() => props.open, (open) => {
@@ -118,7 +118,7 @@ function onImportsCreated() {
         <TabsList aria-label="Where the files come from" :picker="tabs">
           <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
         </TabsList>
-        <span class="absolute right-0 top-3 text-[13px] max-lg:static max-lg:mt-2 max-lg:block"><StorageFeatureLink question="elsewhere" /></span>
+        <span class="absolute right-0 top-1.5 max-sm:hidden"><StorageFeatureLink button question="elsewhere" /></span>
       </div>
 
       <TabsContent value="local" class="space-y-3">

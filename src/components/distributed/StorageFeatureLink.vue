@@ -3,7 +3,7 @@
 import DocsLink from '@/components/ui/DocsLink.vue'
 import { STORAGE_QUESTIONS, type StorageQuestion } from '@/lib/distribution'
 
-defineProps<{ question: StorageQuestion; icon?: boolean }>()
+defineProps<{ question: StorageQuestion; icon?: boolean; button?: boolean }>()
 </script>
 
 <template>
@@ -11,6 +11,7 @@ defineProps<{ question: StorageQuestion; icon?: boolean }>()
     topic="storage-features"
     :section="STORAGE_QUESTIONS[question]"
     :icon="icon"
+    :button="button"
     :label="icon ? undefined : 'Storage guide'"
   />
 </template>

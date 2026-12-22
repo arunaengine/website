@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // The RO-Crate derived from one version, read only.
+import { FileJson2 } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -41,7 +42,7 @@ watch(open, async (isOpen) => {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>RO-Crate of <span class="font-mono">{{ shortVersion(version) }}</span></DialogTitle>
+        <DialogTitle :icon="FileJson2">RO-Crate of <span class="font-mono">{{ shortVersion(version) }}</span></DialogTitle>
         <DialogDescription>The metadata as it was in this version.</DialogDescription>
       </DialogHeader>
       <Notice v-if="error" tone="error">{{ error }}</Notice>
