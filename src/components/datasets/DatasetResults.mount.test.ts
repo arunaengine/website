@@ -14,6 +14,7 @@ const searchBuckets = vi.fn(async () => bucketAnswer.value)
 const searchAllUsers = vi.fn(async () => [{ user_id: 'u2', name: 'Bakta Keeper' }])
 const getMetadataItem = vi.fn()
 const empty = () => ref([])
+const tablesAsked = vi.fn()
 
 const aruna = {
   metadata: empty(),
@@ -65,6 +66,7 @@ const DatasetResults = compileClientComponent(new URL('./DatasetResults.vue', im
   '@/components/datasets/DatasetHits.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/datasets/DatasetObjectResults.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/useAruna': { useAruna: () => aruna },
+  '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensure: tablesAsked, kindOf: (name: string) => (name === 'lake' ? 'table' : 'ordinary') }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id, isLocalNode: () => true }) },
   '@/composables/useDatasetSearch': SearchState,
   '@/lib/utils': Utils,
@@ -116,6 +118,7 @@ describe('search page results', () => {
     await vi.waitFor(() => expect(text(root)).toContain('bakta-db'))
     await vi.waitFor(() => expect(text(root)).toContain('Bakta Keeper'))
     expect(searchBuckets).toHaveBeenCalledWith('bakta', { limit: 50, cursor: undefined })
+    expect(tablesAsked).toHaveBeenCalledWith('g1', 'n1')
     expect(searchAllUsers).toHaveBeenCalledWith('bakta', expect.any(Function))
   })
 

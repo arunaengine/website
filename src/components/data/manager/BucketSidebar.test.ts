@@ -411,7 +411,7 @@ describe('Buckets on the start page', () => {
     for (const node of ['home', 'null']) tableNames.set(`g1|${node}`, new Set(['lake']))
     allBuckets.hits.value = ['small', 'lake'].map((name) => ({ bucket: name, node_id: 'home', group_id: 'g1', nodes: ['home'] }))
     nodeChoice.value = null
-    const { root, errors } = await mountApp(BucketSidebar, { props: { manager: manager({ bucket: ref('') }) } })
+    const { root, errors } = await mountApp(BucketSidebar, { props: { manager: manager() } })
     tableNames.clear()
     expect(errors).toEqual([])
     expect(content(root)).toContain('Total 1\u00a0GiB')

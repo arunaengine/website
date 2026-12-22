@@ -7,6 +7,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { MIN_CHARS } from '@/composables/useBucketSearch'
 import { useAruna } from '@/composables/useAruna'
 import { useRemotePicker } from '@/composables/usePicker'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useBucketShortcuts } from '@/composables/useBucketShortcuts'
 import { syncBucketKey } from '@/lib/sync'
@@ -120,6 +121,11 @@ const visibleHits = computed<ListedBucket[]>(() =>
 const open = ref(false)
 const activeIndex = ref(-1)
 watch(visibleHits, () => (activeIndex.value = -1))
+// A table bucket wears the table icon once its node named it as one; a spread bucket is never one.
+const tableBuckets = useTableBuckets()
+watch(visibleHits, (hits) => {
+  for (const hit of hits) if (!hit.set_id) tableBuckets.ensure(hit.group_id, hit.node_id)
+}, { immediate: true })
 watch(query, () => (activeIndex.value = -1))
 const dropdownVisible = computed(() => open.value && active.value)
 let hideTimer: number | undefined
@@ -233,6 +239,7 @@ function pinNodeId(hit: BucketSearchHit): string | null {
             :bucket="hit.bucket"
             :node-id="hit.nodes.length > 1 ? null : pinNodeId(hit)"
             :node-count="hit.nodes.length > 1 ? hit.nodes.length : 0"
+            :table="!hit.set_id && tableBuckets.kindOf(hit.bucket, hit.group_id, hit.node_id) === 'table'"
             :pinned="shortcuts.isPinned(hit.bucket, pinNodeId(hit))"
             :synced="hitSynced(hit)"
             :subtitle="hit.group_name || null"

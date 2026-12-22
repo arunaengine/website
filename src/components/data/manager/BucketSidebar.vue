@@ -87,6 +87,7 @@ const {
   linkedFolderFor,
 } = props.manager
 
+const tableBuckets = useTableBuckets()
 // Steps running on the group's buckets, from the node of each shown row. They are read
 // again whenever a list was read, in either mode (not on each typed letter).
 const listings = ref(0)
@@ -172,6 +173,9 @@ watch([bucketNameFilter, selectedGroupId], () => {
 const otherHits = computed(() =>
   mergeSets(search.items.value.filter(otherGroup), realmNodes.isLocalNode).filter((hit) => !(hideDatabases.value && databaseOf(hit.bucket, hit.node_id))),
 )
+watch(otherHits, (hits) => {
+  for (const hit of hits) if (!hit.set_id) tableBuckets.ensure(hit.group_id, hit.node_id)
+})
 // Hover text of a row; a row without a node is on this node.
 function rowNode(nodeId: string | null): string {
   return `On ${realmNodes.displayName(nodeId ?? realmNodes.localNodeId.value)}`
@@ -271,7 +275,6 @@ const allRows = computed<AllRow[]>(() => {
 })
 // A table bucket shows the table icon: the node of each row names the group's table buckets.
 // A table bucket is never distributed, so a merged row is none.
-const tableBuckets = useTableBuckets()
 const rowGroup = (row: AllRow) => row.hit?.group_id ?? selectedGroupId.value
 const rowTable = (row: AllRow) => !row.hit?.set_id && tableBuckets.kindOf(row.bucket, rowGroup(row), row.hit?.node_id ?? row.nodeId) === 'table'
 watch(allRows, (rows) => {
@@ -935,6 +938,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               :highlighted="groupOpeners.length + index === activeIndex"
               :node-id="realmNodes.isLocalNode(hit.node_id) || hit.set_id ? null : hit.node_id"
               :node-count="spread(hit)"
+              :table="!hit.set_id && tableBuckets.kindOf(hit.bucket, hit.group_id, hit.node_id) === 'table'"
               :subtitle="hit.group_name || null"
               :pinnable="false"
               v-bind="rowPlace(hit.node_id)"

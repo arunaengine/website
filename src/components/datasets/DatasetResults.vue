@@ -2,6 +2,7 @@
 // Server-backed full-text search (aruna#258): active whenever q is non-empty.
 // Datasets stay the primary result set; objects, groups, buckets and users
 // render as extra sections like the top-bar quick search.
+import { watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -14,10 +15,11 @@ import DatasetHits from '@/components/datasets/DatasetHits.vue'
 import DatasetObjectResults from '@/components/datasets/DatasetObjectResults.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { KIND_OPTIONS, type DatasetSearchState } from '@/composables/useDatasetSearch'
 import { shortUserId, truncateMiddle } from '@/lib/utils'
 import type { BucketSearchHit } from '@/lib/api'
-import { AlertTriangle, UserRound, Users, Package } from '@lucide/vue'
+import { AlertTriangle, Table2, UserRound, Users, Package } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetSearchState }>()
 const {
@@ -41,6 +43,13 @@ const { retrySearch, retryPeople, showKind } = props.state
 
 const { realm, currentUser } = useAruna()
 const { displayName: nodeDisplayName, isLocalNode } = useRealmNodes()
+
+// A table bucket wears the table icon once its node named it as one; a guest may not ask.
+const tableBuckets = useTableBuckets()
+watch(bucketResults, (hits) => {
+  if (currentUser.value) for (const hit of hits) tableBuckets.ensure(hit.group_id, hit.node_id)
+}, { immediate: true })
+const bucketIcon = (hit: BucketSearchHit) => (tableBuckets.kindOf(hit.bucket, hit.group_id, hit.node_id) === 'table' ? Table2 : Package)
 
 function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   return {
@@ -118,7 +127,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         :to="bucketHitRoute(hit)"
         class="surface surface-link inline-flex items-center gap-2 px-3 py-2 text-sm"
       >
-        <Package class="h-3.5 w-3.5 text-tone-neutral" />
+        <component :is="bucketIcon(hit)" class="h-3.5 w-3.5 text-tone-neutral" aria-hidden="true" />
         <span class="font-mono text-xs font-medium text-foreground">{{ hit.bucket }}</span>
         <Badge :variant="isLocalNode(hit.node_id) ? 'accent' : 'outline'" size="sm" :title="hit.node_id">
           {{ isLocalNode(hit.node_id) ? 'this node' : nodeDisplayName(hit.node_id) }}

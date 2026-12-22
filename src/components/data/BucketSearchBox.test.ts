@@ -26,6 +26,7 @@ const component = compileClientComponent(new URL('./BucketSearchBox.vue', import
     useRealmNodes: () => ({ displayName: (id: string) => id, isLocalNode: () => false, isTarget: (id: string) => id !== 'device-1', localNodeId: ref('node-1') }),
   },
   '@/composables/useBucketShortcuts': { useBucketShortcuts: () => ({ isPinned: () => false, togglePin: () => {} }) },
+  '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensure: () => {}, kindOf: () => null }) },
   '@/lib/sync': { syncBucketKey: () => '' },
   '@/lib/workspaces': { isHiddenBucket: () => false },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
