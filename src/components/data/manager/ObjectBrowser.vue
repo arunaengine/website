@@ -1191,7 +1191,7 @@ async function onDrop(event: DragEvent) {
               <td class="px-2 @max-[600px]:block">
                 <div class="flex items-center justify-end gap-1">
                   <IconButton label="Preview" variant="outline" size="icon" class="h-8 w-8 @max-[600px]:hidden" @click.stop="openDetails(object, 'preview')"><Eye class="size-3.5" /></IconButton>
-                  <IconButton label="Download" variant="outline" size="icon" class="h-8 w-8 @max-[600px]:hidden" @click.stop="locked.download(object)"><Download class="size-3.5" /></IconButton>
+                  <IconButton label="Download" variant="outline" size="icon" class="h-8 w-8 @max-[340px]:hidden" @click.stop="locked.download(object)"><Download class="size-3.5" /></IconButton>
                   <RowMenu
                     :name="object.name"
                     :change-reason="objectReason(object.key)"
