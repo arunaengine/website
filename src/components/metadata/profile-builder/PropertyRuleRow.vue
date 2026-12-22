@@ -4,7 +4,7 @@ import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import PropertyRuleCard from './PropertyRuleCard.vue'
-import { ArrowDown, ArrowUp, ChevronDown, CornerDownRight, GripVertical, ListPlus, Lock, Trash2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ChevronDown, CornerDownRight, GripVertical, ListPlus, Trash2 } from '@lucide/vue'
 import { OBLIGATION_HELP, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { normalizeTypeUri, sameSchemaOrgType } from '@/lib/profiles/uri'
@@ -180,8 +180,8 @@ async function goToTarget() {
       <Tooltip :label="OBLIGATION_HELP">
         <div data-tour="profile-obligation" data-tutorial="profile-obligation" class="shrink-0">
           <!-- A level the RO-Crate baseline fixes is no choice, so it is plain text. -->
-          <span v-if="obligationDisabled" class="flex h-7 w-[132px] items-center justify-between px-3 text-xs text-foreground" title="Fixed by the RO-Crate baseline">
-            {{ PROFILE_OBLIGATION_LABELS[property.obligation].label }} <Lock class="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <span v-if="obligationDisabled" class="flex h-7 w-[132px] items-center px-3 text-xs text-foreground" title="Fixed by the RO-Crate baseline">
+            {{ PROFILE_OBLIGATION_LABELS[property.obligation].label }}
           </span>
           <Select
             v-else

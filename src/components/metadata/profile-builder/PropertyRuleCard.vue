@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
-import { ChevronDown, ChevronRight, Lock } from '@lucide/vue'
+import { ChevronDown, ChevronRight } from '@lucide/vue'
 import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
 import {
   isSchemaOrgUri,
@@ -367,9 +367,7 @@ watch(advancedNeedsAttention, (needsAttention) => {
 
 <template>
   <div class="rounded-lg border border-border bg-card p-3">
-    <div v-if="anyLock" class="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-      <Lock class="h-3 w-3" /> RO-Crate baseline
-    </div>
+    <p v-if="anyLock" class="mb-2 text-xs font-medium text-muted-foreground">Fixed by the RO-Crate baseline</p>
 
     <!-- Preserved import summary: SelectObject rules are not authorable in the
          builder; label and description stay editable, the option list is edited
