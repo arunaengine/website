@@ -151,7 +151,10 @@ async function exportCrate(session) {
   const id = list.documents.find((entry) => !entry.document_path.startsWith('profiles/')).document_id
   await page.goto(`${base}/app/datasets/${id}`)
   await session.settle()
-  const [provenance] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Export$/ }).first().click()])
+  const [provenance] = await Promise.all([page.waitForEvent('download'), (async () => {
+    await page.locator('main').getByRole('button', { name: /^More/ }).first().click()
+    await page.getByRole('menuitem', { name: /^Dataset with provenance/ }).click()
+  })()])
   if (!(await provenance.suggestedFilename()).endsWith('.zip')) return false
   await page.getByRole('button', { name: /^More$/ }).first().click()
   await page.getByRole('menuitem', { name: /Dataset ZIP/ }).click()

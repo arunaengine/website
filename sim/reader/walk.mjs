@@ -86,7 +86,7 @@ async function asReader(session) {
   const dataset = await datasetLink(session)
   await act(session, label, 'reads a dataset without Edit or Change, with the Git commands to clone', async () => {
     await open(session, dataset)
-    if (!(await offers(session, ['Watch', 'Export'], [/^Edit( dataset)?$/, /^Change$/]))) return false
+    if (!(await offers(session, ['Watch', /^More/], [/^Edit( dataset)?$/, /^Change$/]))) return false
     await page.getByText('Git commands').click()
     if (!(await seen(main(session).getByRole('button', { name: /^Copy the Git commands$/ })))) return false
     const git = await main(session).locator('pre, code').allInnerTexts()
