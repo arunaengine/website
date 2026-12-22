@@ -142,7 +142,7 @@ function changeType(choice: { uri: string; label: string }) {
       </span>
       <span class="flex-1"></span>
       <Button v-if="expanded" type="button" variant="ghost" size="sm" class="text-muted-foreground" :aria-expanded="showDetails" @click="showDetails = !showDetails">
-        <Settings2 class="size-3.5" /> <span class="max-sm:sr-only">Details</span>
+        <Settings2 class="size-3.5 max-sm:hidden" /> Details
       </Button>
       <Button
         v-if="!isRoot"

@@ -194,7 +194,7 @@ async function goToTarget() {
       </Tooltip>
       <button
         type="button"
-        class="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+        class="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground sm:ml-1"
         :aria-expanded="expanded"
         :aria-label="expanded ? 'Collapse details' : 'Edit details'"
         @click="expanded = !expanded"
