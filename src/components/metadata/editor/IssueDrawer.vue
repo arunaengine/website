@@ -73,19 +73,22 @@ const summary = computed(() => {
   const total = entries.value.length
   if (!total) return 'No open issues'
   // A fresh draft has fields to fill in, not issues; its suggestions wait in the list.
-  if (props.calm && counts.value.error) return `${counts.value.error} ${counts.value.error === 1 ? 'field' : 'fields'} missing`
+  if (props.calm && counts.value.error) return `${counts.value.error} missing`
   // Nothing here blocks the save, so it is advice and not an issue.
   if (!counts.value.error && !counts.value.rejected) return total === 1 ? '1 suggestion' : `${total} suggestions`
   return total === 1 ? '1 open issue' : `${total} open issues`
 })
 
-// The next required field of a fresh draft, by its name.
+// The required fields of a fresh dataset by their names, the first three as links in the bar.
 const missing = computed(() => {
-  const next = props.calm ? props.issues.find((issue) => issue.severity === 'error' && issue.property) : undefined
-  if (!next) return null
-  // "datePublished" reads as "Date published", like the label of its field.
-  const words = propertyLabel(props.vocab ?? null, next.property!).replace(/([a-z])([A-Z])/g, (_, end: string, start: string) => `${end} ${start.toLowerCase()}`)
-  return { key: next.key, entityId: next.entityId, label: words.charAt(0).toUpperCase() + words.slice(1) }
+  const fields = new Map<string, { key: string; entityId: string; label: string }>()
+  for (const issue of props.calm ? props.issues : []) {
+    if (issue.severity !== 'error' || !issue.property || issue.entityId !== rootId(props.draft) || fields.has(issue.property)) continue
+    // "datePublished" reads as "Date published", like the label of its field.
+    const words = propertyLabel(props.vocab ?? null, issue.property).replace(/([a-z])([A-Z])/g, (_, end: string, start: string) => `${end} ${start.toLowerCase()}`)
+    fields.set(issue.property, { key: issue.key, entityId: issue.entityId, label: words.charAt(0).toUpperCase() + words.slice(1) })
+  }
+  return [...fields.values()].slice(0, 3)
 })
 
 const groups = computed(() => {
@@ -114,9 +117,7 @@ function jump(entityId: string, issue?: string) {
   <section class="sticky page-bleed mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0 @min-[60rem]:ml-0 @min-[60rem]:rounded-tl-xl @min-[60rem]:border-l">
     <div v-if="expanded" class="w-full page-x @min-[60rem]:px-5 max-h-48 overflow-y-auto py-3 md:max-h-64">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1 text-xs">
-        <!-- A fresh draft names the next field to fill in; later Next goes through every issue. -->
-        <Button v-if="missing" variant="outline" size="sm" class="h-7 px-2.5" @click="jump(missing.entityId, missing.key)">Go to {{ missing.label }}</Button>
-        <Button v-else-if="issues.length && !calm" variant="outline" size="sm" class="h-7 px-2.5" title="Go to the next open issue" @click="emit('next')">Next</Button>
+        <Button v-if="issues.length && !calm" variant="outline" size="sm" class="h-7 px-2.5" title="Go to the next open issue" @click="emit('next')">Next</Button>
         <slot name="check" />
       </div>
       <div v-for="group in groups" :key="group.entityId" class="border-b border-border-subtle py-2 last:border-0">
@@ -140,15 +141,21 @@ function jump(entityId: string, issue?: string) {
     </div>
 
     <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6 md:pr-16 lg:pl-11 lg:pr-11 @min-[60rem]:pl-5">
-      <button
-        type="button"
-        class="flex items-center gap-2 rounded-md text-left text-[13px] font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
-      >
-        <component :is="expanded ? ChevronDown : ChevronUp" class="size-3.5 text-muted-foreground" aria-hidden="true" />
-        {{ summary }}
-      </button>
+      <!-- A fresh draft names the fields it waits for; on a phone they stand below their count. -->
+      <div class="flex flex-col gap-x-4 sm:flex-row sm:flex-wrap sm:items-center">
+        <button
+          type="button"
+          class="flex items-center gap-2 rounded-md text-left text-[13px] font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          <component :is="expanded ? ChevronDown : ChevronUp" class="size-3.5 text-muted-foreground" aria-hidden="true" />
+          {{ summary }}
+        </button>
+        <ul v-if="missing.length" class="flex flex-wrap gap-x-4 text-[13px] max-sm:pl-[1.375rem] max-sm:gap-x-3">
+          <li v-for="field in missing" :key="field.key"><button type="button" class="font-medium text-primary hover:underline" @click="jump(field.entityId, field.key)">{{ field.label }}</button></li>
+        </ul>
+      </div>
       <slot name="status" />
       <span class="ml-auto flex min-w-0 flex-1 basis-72 flex-wrap max-sm:basis-auto items-center justify-end gap-2"><slot /></span>
     </div>
