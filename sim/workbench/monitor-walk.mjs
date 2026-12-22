@@ -74,6 +74,13 @@ async function openMonitor(session) {
   await session.settle()
 }
 
+// One list of the Monitor stands open; the cards above it, or the row on a phone, switch it.
+async function showList(session, key) {
+  await session.page.locator(`[data-monitor-cell="${key}"]:visible, [data-monitor-pick="${key}"]:visible`).click()
+  await session.page.locator(`#monitor-${key}`).waitFor()
+  await session.settle()
+}
+
 const cellValue = (page, kind) => page.locator(`[data-monitor-cell="${kind}"] .type-number`).innerText()
 // The total a list says in its footer: "1-10 of 16" from the pager, else "7 of 8 applets" (the rows shown).
 async function footerCount(page, section) {
@@ -115,12 +122,13 @@ try {
     await shot(lena, 'monitor')
     const cells = await lena.page.locator('[data-monitor-cell]').evaluateAll((nodes) => nodes.map((node) => node.dataset.monitorCell))
     const sections = await lena.page.locator('[data-monitor] > section[id]').evaluateAll((nodes) => nodes.map((node) => node.id))
-    return (cells.join() === 'runs,notebooks,applets,workflows' && sections.join() === 'monitor-runs,monitor-notebooks,monitor-applets,monitor-workflows,monitor-jobs') || `${cells} | ${sections}`
+    return (cells.join() === 'runs,notebooks,applets,workflows,jobs' && sections.join() === 'monitor-runs,monitor-notebooks,monitor-applets,monitor-workflows,monitor-jobs') || `${cells} | ${sections}`
   })
 
   await check('each overview count equals the rows of its section', async () => {
     const wrong = []
     for (const [kind, section] of [['runs', 'monitor-runs'], ['notebooks', 'monitor-notebooks'], ['applets', 'monitor-applets'], ['workflows', 'monitor-workflows']]) {
+      await showList(lena, kind)
       const value = (await cellValue(lena.page, kind)).replace(/,/g, '')
       const rows = await footerCount(lena.page, section)
       if (value !== rows) wrong.push(`${kind} ${value} against ${rows}`)
@@ -136,6 +144,7 @@ try {
   })
 
   await check('a failed run opens with its details in a centered dialog, and closes again', async () => {
+    await showList(lena, 'runs')
     const failed = lena.page.locator('#monitor-runs tbody tr').filter({ has: lena.page.getByText('Failed', { exact: true }) }).first()
     await failed.getByRole('link').first().click()
     const dialog = lena.page.getByRole('dialog')
@@ -151,6 +160,8 @@ try {
   })
 
   await check('a run opened from below the fold keeps the place on the page, open and closed', async () => {
+    // One list is short, so a lower window puts its last row below the fold.
+    await lena.page.setViewportSize({ width: 1440, height: 700 })
     const last = lena.page.locator('#monitor-runs tbody tr').filter({ has: lena.page.getByRole('link') }).last()
     await last.evaluate((node) => node.scrollIntoView({ block: 'center' }))
     const before = await lena.page.evaluate(() => window.scrollY)
@@ -163,11 +174,12 @@ try {
     await dialog.waitFor({ state: 'hidden' })
     await lena.settle()
     const closed = await lena.page.evaluate(() => window.scrollY)
+    await lena.page.setViewportSize({ width: 1440, height: 1200 })
     return (before > 400 && Math.abs(open - before) < 2 && Math.abs(closed - before) < 2) || `before ${before}, open ${open}, closed ${closed}`
   })
 
   await check('a queued tool run is canceled from its details', async () => {
-    const queued = lena.page.locator('#monitor-runs tbody tr').filter({ hasText: 'Tool run' }).filter({ has: lena.page.getByText('Queued', { exact: true }) }).first()
+    const queued = lena.page.locator('#monitor-runs tbody tr').filter({ has: lena.page.getByRole('img', { name: 'Tool run' }) }).filter({ has: lena.page.getByText('Queued', { exact: true }) }).first()
     const name = await queued.getByRole('link').first().innerText()
     await queued.getByRole('link').first().click()
     const dialog = lena.page.getByRole('dialog')
@@ -177,13 +189,15 @@ try {
     await lena.page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await lena.settle()
-    const state = await row(lena.page, 'monitor-runs', name).locator('td').nth(2).innerText()
+    const column = (await lena.page.locator('#monitor-runs thead th').allTextContents()).findIndex((head) => head.trim() === 'State')
+    const state = await row(lena.page, 'monitor-runs', name).locator('td').nth(column).innerText()
     return /Cancel/.test(state) || `${name} is ${state}`
   })
 
   await check('a notebook session is stopped and the count on the tab, which counts runs only, stays', async () => {
     await openMonitor(lena)
     const before = await badge(lena.page)
+    await showList(lena, 'notebooks')
     const running = lena.page.locator('#monitor-notebooks tbody tr').filter({ hasText: 'Running' }).first()
     const name = await running.getAttribute('data-session-row')
     await running.locator('[data-session-menu]').click()
@@ -203,6 +217,7 @@ try {
 
   await check('Jonas pauses a live applet and resumes it', async () => {
     await openMonitor(jonas)
+    await showList(jonas, 'applets')
     const live = jonas.page.locator('#monitor-applets tbody tr').filter({ has: jonas.page.getByText('Live', { exact: true }) }).first()
     const name = await live.getAttribute('data-applet-row')
     await live.locator('[data-applet-menu]').click()
@@ -218,15 +233,29 @@ try {
   })
 
   await check('Jonas pauses a workflow that is on', async () => {
-    const on = jonas.page.locator('#monitor-workflows tbody tr').filter({ has: jonas.page.getByRole('button', { name: 'Pause', exact: true }) }).first()
-    const name = await on.getAttribute('data-workflow-row')
-    await on.getByRole('button', { name: 'Pause', exact: true }).click()
-    await jonas.page.locator('[data-workflow-said]').filter({ hasText: 'is paused' }).waitFor()
-    await jonas.settle()
-    return (await jonas.page.locator(`[data-workflow-row="${name}"]`).innerText()).includes('Paused') || `${name} is not paused`
+    await showList(jonas, 'workflows')
+    // Pause stands in the menu of a row; the first row that offers it is paused.
+    const rows = jonas.page.locator('#monitor-workflows tbody tr')
+    await rows.first().waitFor()
+    for (let index = 0; index < await rows.count(); index += 1) {
+      const name = await rows.nth(index).getAttribute('data-workflow-row')
+      await rows.nth(index).getByRole('button', { name: `Actions for ${name}` }).click()
+      await jonas.page.getByRole('menuitem').first().waitFor()
+      const pause = jonas.page.getByRole('menuitem', { name: 'Pause', exact: true })
+      if (!(await pause.count())) {
+        await jonas.page.keyboard.press('Escape')
+        continue
+      }
+      await pause.click()
+      await jonas.page.locator('[data-workflow-said]').filter({ hasText: 'is paused' }).waitFor()
+      await jonas.settle()
+      return (await jonas.page.locator(`[data-workflow-row="${name}"]`).innerText()).includes('Paused') || `${name} is not paused`
+    }
+    return 'no workflow offers Pause'
   })
 
   await check('Review on a waiting workflow opens the review of that workflow', async () => {
+    await showList(jonas, 'workflows')
     const waiting = jonas.page.locator('#monitor-workflows tbody tr').filter({ has: jonas.page.getByRole('button', { name: 'Review', exact: true }) }).first()
     const name = await waiting.getAttribute('data-workflow-row')
     await waiting.getByRole('button', { name: 'Review', exact: true }).click()
@@ -241,6 +270,7 @@ try {
   })
 
   await check('Review on a waiting applet opens the review of that applet', async () => {
+    await showList(jonas, 'applets')
     const waiting = jonas.page.locator('#monitor-applets tbody tr').filter({ hasText: 'Waiting for approval' }).first()
     const name = await waiting.getAttribute('data-applet-row')
     await waiting.getByRole('button', { name: `Review ${name}` }).click()
@@ -255,6 +285,7 @@ try {
   })
 
   await check('Run on a workflow opens its launch page', async () => {
+    await showList(jonas, 'workflows')
     const runnable = jonas.page.locator('#monitor-workflows tbody tr').filter({ has: jonas.page.getByRole('link', { name: 'Run', exact: true }) }).first()
     await runnable.getByRole('link', { name: 'Run', exact: true }).click()
     await jonas.page.waitForURL(/\/run(\?|$)/)
@@ -269,12 +300,21 @@ try {
     await shot(tom, 'monitor')
     const words = await tom.page.locator('[data-monitor]').innerText()
     if (words.includes('Plant genomics')) return 'the Monitor of his group names Plant genomics'
+    await showList(tom, 'workflows')
     await tom.page.locator('#monitor-workflows').getByRole('radio', { name: 'With public' }).or(tom.page.locator('#monitor-workflows').getByRole('button', { name: 'With public' })).first().click()
     await tom.settle()
     const foreign = tom.page.locator('#monitor-workflows tbody tr').filter({ hasText: 'Plant genomics' })
     const count = await foreign.count()
     for (let index = 0; index < count; index += 1) {
       const actions = await foreign.nth(index).getByRole('button').or(foreign.nth(index).getByRole('link')).allInnerTexts()
+      const menu = foreign.nth(index).getByRole('button', { name: /^Actions for / })
+      if (await menu.count()) {
+        await menu.click()
+        await tom.page.getByRole('menuitem').first().waitFor()
+        actions.push(...(await tom.page.getByRole('menuitem').allInnerTexts()))
+        await tom.page.keyboard.press('Escape')
+        await tom.page.getByRole('menu').waitFor({ state: 'detached' })
+      }
       const wrong = actions.filter((label) => /Edit|Delete|Pause|Resume|Review/.test(label))
       if (wrong.length) return `${await foreign.nth(index).getAttribute('data-workflow-row')} offers ${wrong.join(', ')}`
     }
@@ -315,14 +355,19 @@ try {
     await openMonitor(phone)
     await shot(phone, 'monitor')
     const missing = []
+    let sideways = 0
+    const inner = []
     for (const id of ['monitor-runs', 'monitor-notebooks', 'monitor-applets', 'monitor-workflows', 'monitor-jobs']) {
-      const section = phone.page.locator(`#${id}`)
-      await section.scrollIntoViewIfNeeded()
-      if (!(await section.isVisible())) missing.push(id)
+      const key = id.slice('monitor-'.length)
+      if (!(await phone.page.locator(`[data-monitor-pick="${key}"]`).count())) {
+        missing.push(id)
+        continue
+      }
+      await showList(phone, key)
+      sideways = Math.max(sideways, await phone.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+      // Reported, not checked: the reused Applets and Workflows tables are wider than a phone today.
+      inner.push(...(await phone.page.locator(`#${id} .overflow-x-auto`).evaluateAll((nodes, id) => nodes.filter((node) => node.scrollWidth > node.clientWidth).map((node) => `${id} ${node.scrollWidth - node.clientWidth} px`), id)))
     }
-    const sideways = await phone.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    // Reported, not checked: the reused Applets and Workflows tables are wider than a phone today.
-    const inner = await phone.page.evaluate(() => [...document.querySelectorAll('[data-monitor] .overflow-x-auto')].filter((node) => node.scrollWidth > node.clientWidth).map((node) => `${node.closest('section[id]')?.id} ${node.scrollWidth - node.clientWidth} px`))
     if (inner.length) console.log(`note: tables that scroll inside at 390 px: ${inner.join(', ')}`)
     return (!missing.length && sideways <= 0) || `missing ${missing.join(', ')}, sideways ${sideways}`
   })
