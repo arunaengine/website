@@ -2,8 +2,9 @@
 // A state that needs attention, as an icon and a word in a 22 px pill; never a dot. Running work
 // is blue, a warning amber, a failure red, a finished thing green, anything else neutral.
 import { computed, type Component } from 'vue'
-import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { CircleCheck, CircleX, Clock, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { stateTone, type StateTone } from '@/lib/stateBadge'
+import { stateIcon } from '@/lib/stateIcon'
 import { cn } from '@/lib/utils'
 
 const props = withDefaults(
@@ -18,7 +19,7 @@ const look = computed<{ icon: Component; color: string; spin?: boolean }>(() => 
   if (tone.value === 'attention') return { icon: /^waiting\b/i.test(props.state) ? Clock : TriangleAlert, color: 'text-status-warn bg-status-warn-ground border-status-warn-edge' }
   if (tone.value === 'done') return { icon: CircleCheck, color: 'text-status-ok bg-status-ok-ground border-status-ok-edge' }
   if (tone.value === 'failed') return { icon: CircleX, color: 'text-status-failed bg-status-failed-ground border-status-failed-edge' }
-  return { icon: CircleAlert, color: 'text-muted-foreground bg-muted border-border-subtle' }
+  return { icon: stateIcon(props.state), color: 'text-muted-foreground bg-muted border-border-subtle' }
 })
 </script>
 

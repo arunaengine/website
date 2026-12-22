@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
-import { CircleAlert, CircleCheck, CircleX, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { computed, useSlots, type Component } from 'vue'
+import { CircleCheck, CircleX, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
+import { stateIcon } from '@/lib/stateIcon'
 
 const badgeVariants = cva(
   'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -54,8 +55,10 @@ const STATE_LOOKS: Partial<Record<NonNullable<Variant>, { icon: Component; color
   destructive: { icon: CircleX, color: 'border-status-failed-edge bg-status-failed-ground text-status-failed' },
   sky: { icon: LoaderCircle, color: 'border-status-running-edge bg-status-running-ground text-status-running' },
 }
-const NEUTRAL = { icon: CircleAlert, color: 'border-border-subtle bg-muted text-muted-foreground' }
-const look = computed(() => (props.state ? STATE_LOOKS[props.variant ?? 'default'] ?? NEUTRAL : null))
+const slots = useSlots()
+// Any other state is neutral, with the icon of its word.
+const neutral = () => ({ icon: stateIcon(String(slots.default?.()[0]?.children ?? '')), color: 'border-border-subtle bg-muted text-muted-foreground' })
+const look = computed(() => (props.state ? STATE_LOOKS[props.variant ?? 'default'] ?? neutral() : null))
 // Badges read in sentence case: an uppercase or letter spacing a caller still passes is dropped.
 const SHOUTING = /^(uppercase|tracking-\S+)$/
 const classes = computed(() =>
