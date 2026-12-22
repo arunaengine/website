@@ -4,14 +4,17 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BucketRoutingSection from '@/components/data/BucketRoutingSection.vue'
+import Button from '@/components/ui/Button.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import FactTile from '@/components/ui/FactTile.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { GroupBackendResponse, RoutingTarget } from '@/lib/api'
 import { targetLabel } from '@/lib/storage'
-import { Route } from '@lucide/vue'
+import { HardDrive, Upload } from '@lucide/vue'
 
 // `nodeId`: the bucket's node, null for this one. `members`: the nodes of a distributed bucket.
 const props = defineProps<{ bucket: string; groupId: string | null; nodeId?: string | null; members?: string[] | null }>()
@@ -71,42 +74,24 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
 </script>
 
 <template>
-  <div class="space-y-5">
-    <section v-if="choices.length" class="surface space-y-2 px-5 py-4">
-      <p class="text-xs text-muted-foreground">
-        This bucket is stored on {{ choices.length }} nodes. Each node keeps its own copy, so each node has its own storage rules.
-      </p>
-      <Select v-model="chosen" :options="choices" aria-label="Node whose storage rules are shown" class="max-w-xs" />
-    </section>
-    <section class="surface">
-      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-        <Route class="size-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-foreground">Group default</h2>
-      </header>
-      <div class="px-5 py-4">
-        <Skeleton v-if="!loaded" class="h-4 w-40" />
-        <p v-else class="text-sm text-foreground">{{ groupDefault }}</p>
-        <p class="mt-0.5 text-xs text-muted-foreground">
-          New uploads unless overridden
-          <RouterLink
-            v-if="props.groupId"
-            :to="{ name: 'group', params: { id: props.groupId }, query: { tab: 'storage' } }"
-            class="font-medium text-primary hover:underline"
-          >
-            Group storage
-          </RouterLink>
-          <DocsLink icon topic="where-data-lives" section="Storage backend" class="ml-0.5" />
-        </p>
-      </div>
-    </section>
-
-    <section class="surface">
-      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-        <h2 class="font-display text-sm font-semibold text-foreground">Bucket rules</h2>
-      </header>
-      <div class="px-5 py-4">
-        <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" />
-      </div>
-    </section>
-  </div>
+  <section>
+    <SectionHeading title="New uploads" :icon="Upload" info="A rule of this bucket comes first, else the group default applies. Each node of a bucket has its own rules.">
+      <template #actions>
+        <Select v-if="choices.length" v-model="chosen" :options="choices" aria-label="Node whose storage rules are shown" class="h-8 w-48 text-xs" />
+        <DocsLink button topic="where-data-lives" section="Storage backend" />
+        <Button v-if="props.groupId" variant="outline" size="sm" as-child>
+          <RouterLink :to="{ name: 'group', params: { id: props.groupId }, query: { tab: 'storage' } }">Group storage</RouterLink>
+        </Button>
+      </template>
+    </SectionHeading>
+    <div class="surface">
+      <dl class="p-5">
+        <FactTile :icon="HardDrive" label="Group default">
+          <Skeleton v-if="!loaded" class="h-5 w-40" />
+          <template v-else>{{ groupDefault }}</template>
+        </FactTile>
+      </dl>
+      <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" class="border-t border-border-subtle" />
+    </div>
+  </section>
 </template>

@@ -36,6 +36,8 @@ const getNodeInfo = vi.fn()
 const nodeInfo = ref<InfoResponse | null>(null)
 
 const section = compileClientComponent(new URL('./BucketRoutingSection.vue', import.meta.url), {
+  '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
+  '@/composables/usePagedList': await import('@/composables/usePagedList'),
   vue: VueRuntime,
   'vue-router': { RouterLink: Slotted('a') },
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
@@ -110,12 +112,12 @@ describe('bucket routing rules', () => {
   it('keeps stored rules visible and removable while blocked', async () => {
     const root = await render({ rules: [{ key_prefix: 'raw/', exact: false, target: { class: 'cold' } }] })
 
-    expect(element(root, (node) => node.props['aria-label'] === 'Key prefix of rule 1').props['model-value']).toBe('raw/')
+    expect(element(root, (node) => node.props['aria-label'] === 'Folder of rule 1').props['model-value']).toBe('raw/')
     expect(button(root, 'Add rule').props.disabled).toBe(true)
 
     await click(element(root, (node) => node.props['aria-label'] === 'Remove rule 1'))
 
-    expect(content(root)).toContain('No rules')
+    expect(content(root)).toContain('No bucket rules')
   })
 
   it('offers a new rule once an enabled group backend exists', async () => {
@@ -150,6 +152,6 @@ describe('bucket routing rules', () => {
     expect(button(root, 'Save rules').props.disabled).toBe(false)
     await click(button(root, 'Save rules'))
     expect(putBucketRouting).toHaveBeenCalledWith('reef-survey', [], 'node-far')
-    expect(button(root, 'Save rules').props.disabled).toBe(true)
+    expect(() => button(root, 'Save rules')).toThrow()
   })
 })

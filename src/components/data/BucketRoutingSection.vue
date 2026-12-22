@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -10,8 +10,9 @@ import Notice from '@/components/ui/Notice.vue'
 import RoutingTargetPicker from '@/components/groups/RoutingTargetPicker.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Plus, TriangleAlert, Trash2 } from '@lucide/vue'
+import { Plus, Route, TriangleAlert, Trash2 } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { tenantClasses } from '@/lib/storage'
 import { errorMessage } from '@/lib/utils'
@@ -29,6 +30,9 @@ const { getBucketRouting, putBucketRouting, listGroupBackends, getNodeInfo, node
 const { writesDisabled } = useConnectivity()
 
 const rules = ref<StorageRoutingRule[]>([])
+const { page, pageSize, pageCount, shown, total, paged } = usePagedList(rules)
+// Where the shown page starts, so an edit reaches the right rule.
+const first = computed(() => (page.value - 1) * pageSize.value)
 // The rules as the node stored them, so Save rules is offered only for a change.
 const storedRules = ref('[]')
 const changed = computed(() => JSON.stringify(rules.value) !== storedRules.value)
@@ -102,6 +106,7 @@ watch(
 function addRule() {
   if (noTarget.value) return
   rules.value = [...rules.value, { key_prefix: '', exact: false, target: {} }]
+  page.value = pageCount.value
 }
 
 function removeRule(index: number) {
@@ -134,75 +139,53 @@ async function save() {
 </script>
 
 <template>
-  <section class="space-y-3">
+  <div>
     <EmptyState
       v-if="hidden"
       compact
-      title="The rules for this bucket are only visible to admins of the group that owns it."
+      bare
+      title="Only admins of the group that owns this bucket see its rules"
     />
-    <Skeleton v-else-if="loading && !rules.length" class="h-24" />
-    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
+    <div v-else-if="loading && !rules.length" class="p-5"><Skeleton class="h-8" /></div>
+    <ErrorPanel v-else-if="loadError" :message="loadError" class="m-5" @retry="load" />
     <template v-else>
-      <div class="max-h-[40vh] space-y-2 overflow-y-auto px-1 scrollbar-thin">
-        <div
-          v-for="(rule, index) in rules"
-          :key="index"
-          class="flex flex-wrap items-center gap-2 rounded-md border border-border px-2 py-2"
-        >
+      <EmptyState v-if="!rules.length" compact bare :icon="Route" title="No bucket rules">
+        <Button variant="outline" size="sm" :disabled="noTarget" @click="addRule"><Plus class="h-3.5 w-3.5" /> Add rule</Button>
+      </EmptyState>
+      <ul v-else class="divide-y divide-border-subtle">
+        <li v-for="(rule, position) in shown" :key="first + position" class="flex flex-wrap items-center gap-3 px-5 py-3">
           <Input
             :model-value="rule.key_prefix"
-            class="h-8 min-w-[10rem] flex-1 font-mono text-xs"
+            class="h-9 min-w-[10rem] flex-1 font-mono text-xs"
             :placeholder="rule.exact ? 'reads/sample.fastq' : 'raw/ (empty matches everything)'"
-            :aria-label="`Key ${rule.exact ? 'match' : 'prefix'} of rule ${index + 1}`"
-            @update:model-value="(v: string | number) => patchRule(index, { key_prefix: String(v) })"
+            :aria-label="`${rule.exact ? 'File' : 'Folder'} of rule ${first + position + 1}`"
+            @update:model-value="(v: string | number) => patchRule(first + position, { key_prefix: String(v) })"
           />
           <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Switch
               :checked="rule.exact"
-              :aria-label="`Match the exact key for rule ${index + 1}`"
-              @update:checked="(v: boolean) => patchRule(index, { exact: v })"
+              :aria-label="`Rule ${first + position + 1} is for one file only`"
+              @update:checked="(v: boolean) => patchRule(first + position, { exact: v })"
             />
-            exact key
+            One file
           </label>
           <div class="min-w-[12rem] flex-1">
             <RoutingTargetPicker
               :model-value="rule.target.backend_id || rule.target.class ? rule.target : null"
               :backends="backends"
               :classes="classes"
-              :aria-label="`Target of rule ${index + 1}`"
-              @update:model-value="(v: RoutingTarget | null) => setTarget(index, v)"
+              :aria-label="`Target of rule ${first + position + 1}`"
+              @update:model-value="(v: RoutingTarget | null) => setTarget(first + position, v)"
             />
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            class="text-destructive hover:text-destructive"
-            :aria-label="`Remove rule ${index + 1}`"
-            @click="removeRule(index)"
-          >
+          <Button variant="ghost" size="icon-sm" :aria-label="`Remove rule ${first + position + 1}`" @click="removeRule(first + position)">
             <Trash2 class="h-3.5 w-3.5" />
           </Button>
-        </div>
-        <EmptyState
-          v-if="!rules.length"
-          compact
-          class="rounded-none border-0 bg-transparent p-0 shadow-none"
-          title="No rules"
-        />
-      </div>
+        </li>
+      </ul>
+      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
 
-      <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" :disabled="noTarget" @click="addRule">
-          <Plus class="h-3.5 w-3.5" /> Add rule
-        </Button>
-        <Button
-          size="sm"
-          :disabled="saving || writesDisabled || duplicate || incomplete || !changed"
-          :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-          @click="save"
-        >
-          {{ saving ? 'Saving…' : 'Save rules' }}
-        </Button>
+      <div class="space-y-2 px-5 pb-4 empty:hidden">
         <p v-if="noTarget" class="text-xs text-muted-foreground">
           Add a storage backend on the
           <RouterLink
@@ -215,24 +198,27 @@ async function save() {
           <span v-else>group Storage tab</span>
           first.
         </p>
+        <p v-if="writesDisabled" class="text-xs text-muted-foreground">{{ OFFLINE_WRITE_HINT }}</p>
+        <p v-if="duplicate" class="text-xs text-destructive">Two rules cover the same folder or file; the node rejects that.</p>
+        <p v-if="incomplete" class="text-xs text-destructive">Every rule needs a target.</p>
+        <p v-if="saveError" class="text-xs text-destructive">{{ saveError }}</p>
+        <Notice v-for="warning in warnings" :key="warning" tone="warning" class="flex items-start gap-2" :icon="false">
+          <TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{{ warning }}</span>
+        </Notice>
       </div>
 
-      <p v-if="writesDisabled" class="text-xs text-muted-foreground">{{ OFFLINE_WRITE_HINT }}</p>
-      <p v-if="duplicate" class="text-xs text-destructive">
-        Two rules use the same key and match type; the node rejects that.
-      </p>
-      <p v-if="incomplete" class="text-xs text-destructive">Every rule needs a target.</p>
-      <p v-if="saveError" class="text-xs text-destructive">{{ saveError }}</p>
-      <Notice
-        v-for="warning in warnings"
-        :key="warning"
-        tone="warning"
-        class="flex items-start gap-2"
-       :icon="false">
-        <TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>{{ warning }}</span>
-      </Notice>
-
+      <div v-if="rules.length || changed" class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-3">
+        <Button v-if="rules.length" variant="outline" size="sm" class="mr-auto" :disabled="noTarget" @click="addRule"><Plus class="h-3.5 w-3.5" /> Add rule</Button>
+        <Button
+          size="sm"
+          :disabled="saving || writesDisabled || duplicate || incomplete || !changed"
+          :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
+          @click="save"
+        >
+          {{ saving ? 'Saving…' : 'Save rules' }}
+        </Button>
+      </div>
     </template>
-  </section>
+  </div>
 </template>
