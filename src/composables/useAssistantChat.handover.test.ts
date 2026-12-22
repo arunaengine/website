@@ -101,12 +101,17 @@ const IconButtonStub = defineComponent({
   props: { label: { type: String, required: true } },
   setup: (props, { attrs, slots }) => () => h('button', { ...attrs, 'aria-label': props.label }, slots.default?.()),
 })
+const MenuItemStub = defineComponent({ emits: ['select'], setup: (_, { emit, slots }) => () => h('button', { onClick: () => emit('select') }, slots.default?.()) })
 const AssistantChatTabs = compileClientComponent(new URL('../components/assistant/AssistantChatTabs.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': icons,
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(PassthroughStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(PassthroughStub),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/Popover.vue': moduleDefault(PassthroughStub),
   '@/components/ui/Spinner.vue': moduleDefault(PassthroughStub),
@@ -119,8 +124,10 @@ const shared = {
   '@lucide/vue': icons,
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
   '@/components/assistant/AssistantChatTabs.vue': moduleDefault(AssistantChatTabs),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),
+  '@/components/assistant/AssistantStarts.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/ChatComposer.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
   '@/composables/useAssistantChat': { ...assistant, ensureKnownBuckets: () => {} },
@@ -201,7 +208,7 @@ describe('panel and full page', () => {
   it('keep the chat on screen when the full page opens', async () => {
     const panel = await panelOnOldChat()
 
-    await click(control(panel.root, 'Open the full view'))
+    await click(button(panel.root, 'Open the full view'))
     expect(chat.activeChatId.value).toBe('c-old')
     const page = await mountApp(AssistantView)
 
@@ -219,7 +226,7 @@ describe('panel and full page', () => {
     // A watcher's answer or the node's clock can date an older chat later.
     for (const entry of chat.chats.value) if (entry.id !== fresh) entry.updatedAt = Date.now() + 60_000
 
-    await click(control(panel.root, 'Open the full view'))
+    await click(button(panel.root, 'Open the full view'))
     const page = await mountApp(AssistantView)
 
     expect(chat.activeChatId.value).toBe(fresh)
@@ -235,7 +242,7 @@ describe('panel and full page', () => {
     const running = chat.send('a question', { route: '/' })
     await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'))
 
-    await click(control(panel.root, 'Open the full view'))
+    await click(button(panel.root, 'Open the full view'))
     const page = await mountApp(AssistantView)
     expect(chat.activeChatId.value).toBe('c-old')
     expect(content(page.root)).toContain('assistant: first half')
@@ -256,7 +263,7 @@ describe('panel and full page', () => {
 
   it('show a new chat started on the page in the panel', async () => {
     const panel = await panelOnOldChat()
-    await click(control(panel.root, 'Open the full view'))
+    await click(button(panel.root, 'Open the full view'))
     const page = await mountApp(AssistantView)
 
     await click(button(page.root, 'New chat'))
