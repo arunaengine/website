@@ -121,12 +121,12 @@ const WARNINGS = [
         <div class="space-y-5 p-5">
           <div class="flex items-start gap-3">
             <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-5 max-sm:grid-cols-[minmax(0,1fr)_auto]">
-              <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="Reported">
+              <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="Encryption">
                 <!-- "Not encrypted" is a plain value; every other state tells what it means here. -->
                 <span v-if="lock.label === 'Not encrypted'" data-lock-state>{{ lock.label }}</span>
                 <Badge v-else state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
                 <span v-if="lock.label !== 'Not encrypted'" class="mt-1 block text-xs font-normal text-muted-foreground">{{ lock.detail }}</span>
-                <span v-if="encryption.nodeId.value" class="block text-xs font-normal leading-[18px] text-muted-foreground">by <NodeLabel :node-id="encryption.nodeId.value" class="[&>span]:text-xs" /></span>
+                <span v-if="encryption.nodeId.value" class="block text-xs font-normal leading-[18px] text-muted-foreground">Reported by <NodeLabel :node-id="encryption.nodeId.value" class="[&>span]:text-xs" /></span>
               </FactTile>
               <FactTile :icon="FileArchive" label="Compression">{{ compressionSummary(compression, encrypted) }}</FactTile>
             </dl>

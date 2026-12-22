@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Group-admin controls: the encryption mode and format of new writes, the
 // longest unlock, and key rotation. Each change is confirmed with its notes.
-import { LockKeyhole } from '@lucide/vue'
+import { LockKeyhole, Save } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -136,7 +136,7 @@ async function confirm() {
       <div class="space-y-3 p-5">
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="text-xs font-medium text-foreground">
-          New setting
+          Change encryption
           <Select v-model="mode" class="mt-1.5" :options="options(MODE_LABEL)" aria-label="Encryption mode" />
         </label>
         <!-- An unlock only means something where people hold the key. -->
@@ -162,7 +162,7 @@ async function confirm() {
         <p v-if="status.mode !== 'off' && locked" class="text-xs text-muted-foreground">Rotation needs the bucket unlocked</p>
         <span class="flex-1" />
         <Button v-if="changed" size="sm" variant="outline" :disabled="busy" @click="reset">Discard</Button>
-        <Button size="sm" :disabled="!changed || blockedByLock || busy" @click="ask('save')">Save</Button>
+        <Button size="sm" :disabled="!changed || blockedByLock || busy" @click="ask('save')"><Save class="size-3.5" /> Save</Button>
       </div>
 
     <Dialog :open="pending !== null" @update:open="(open: boolean) => !open && (pending = null)">
