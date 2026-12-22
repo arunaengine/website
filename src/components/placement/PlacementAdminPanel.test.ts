@@ -1,3 +1,4 @@
+import * as Utils from '@/lib/utils'
 import { readFileSync } from 'node:fs'
 import { compile } from '@vue/compiler-dom'
 import { compileScript, parse } from '@vue/compiler-sfc'
@@ -162,6 +163,7 @@ const PlacementAdminPanel = compileClientComponent(
         discoverableGroups: ref([]),
       }),
     },
+    '@/lib/utils': Utils,
     '@/lib/api': { ApiError, apiErrorMessage },
     '@/composables/usePlacement': {
       isPlacementUnsupported: () => false,

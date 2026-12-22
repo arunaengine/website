@@ -78,7 +78,8 @@ try {
     step('placement admin view renders strategies and group bindings', placeBody.includes('Strategies') && placeBody.includes('Group bindings'))
     step('unsupported transitions are not advertised', !placeBody.includes('Transitions'))
 
-    // Toggle an existing strategy and save through PATCH /info/realm/placement.
+    // Open an existing strategy, toggle it and save through PATCH /info/realm/placement.
+    await page.locator('#strategies').getByRole('button', { expanded: false }).first().click().catch(() => {})
     await page.getByText('Spread over different locations').click().catch(() => {})
     await page.locator('button[aria-pressed]').first().click().catch(() => {})
     await page.locator('#strategies').getByRole('button', { name: 'Save', exact: true }).click().catch(() => {})
@@ -91,7 +92,7 @@ try {
     await page.waitForTimeout(2000)
     const dataBody = await page.textContent('body')
     step('data placement holds the library, the editor and the enforcement surface',
-      dataBody.includes('Policies')
+      dataBody.includes('Placement policies')
         && dataBody.includes('New policy')
         && dataBody.includes('Local enforcement'))
     step('the editor offers no operator the backend lacks',

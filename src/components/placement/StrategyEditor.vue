@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import Input from '@/components/ui/Input.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { isLocationPin, locationPins, setLocationPins } from '@/lib/placement'
 import type { RealmPlacementStrategy } from '@/lib/api'
-import { Check } from '@lucide/vue'
+import { Check, Plus } from '@lucide/vue'
 
 // Presentational only: no API calls, no flag checks. Emits a fresh config on
 // every change and never mutates the prop, so the parent owns dirty tracking.
@@ -67,9 +66,6 @@ const chipLocations = computed(() =>
   ),
 )
 const knownSet = computed(() => new Set(props.knownLocations))
-function badgeClass(location: string): string {
-  return knownSet.value.has(location) ? 'gap-1' : 'gap-1 border-mark-warn opacity-70'
-}
 
 const pinned = computed(() => new Set(locationPins(props.modelValue.affinity)))
 function togglePin(location: string) {
@@ -148,7 +144,8 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
 
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
       <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">Pinned locations <InfoHint label="Records stay in the pinned locations. Without a pin every location counts." name="About pinned locations" /></span>
-      <span v-if="chipLocations.length" class="flex flex-wrap gap-1.5">
+      <span v-if="chipLocations.length" class="flex flex-wrap items-center gap-1.5">
+        <span v-if="!pinned.size" class="mr-1 type-secondary">None</span>
         <button
           v-for="location in chipLocations"
           :key="location"
@@ -156,12 +153,11 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
           :disabled="disabled"
           :aria-pressed="pinned.has(location)"
           :title="knownSet.has(location) ? undefined : 'Location not currently reported by the realm'"
-          class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+          class="inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+          :class="[pinned.has(location) ? 'border-chosen-edge bg-chosen text-foreground' : 'border-border bg-control text-muted-foreground hover:text-foreground', knownSet.has(location) ? '' : 'border-mark-warn']"
           @click="togglePin(location)"
         >
-          <Badge :variant="pinned.has(location) ? 'default' : 'outline'" :class="badgeClass(location)">
-            <Check v-if="pinned.has(location)" class="size-3" aria-hidden="true" />{{ location }}
-          </Badge>
+          <component :is="pinned.has(location) ? Check : Plus" class="size-3.5" aria-hidden="true" />{{ location }}
         </button>
       </span>
       <span v-else class="text-[13px] text-muted-foreground">No locations reported</span>

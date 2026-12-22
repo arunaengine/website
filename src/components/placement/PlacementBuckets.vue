@@ -113,9 +113,9 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
                 </span>
               </div>
             </td>
-            <td class="text-[13px] max-sm:hidden">{{ groupName(row.group_id) }}</td>
-            <td class="text-[13px] max-sm:hidden">{{ nodeNames(row) }}</td>
-            <td class="text-[13px] max-sm:hidden" :class="governed(row) ? 'font-medium text-foreground' : 'text-muted-foreground'">{{ policyText(row) }}</td>
+            <td class="text-muted-foreground max-sm:hidden">{{ groupName(row.group_id) }}</td>
+            <td class="text-muted-foreground max-sm:hidden">{{ nodeNames(row) }}</td>
+            <td class="max-sm:hidden" :class="governed(row) ? 'font-medium text-foreground' : 'text-muted-foreground'">{{ policyText(row) }}</td>
             <td class="pr-5! text-right"><ChevronRight class="inline size-4 text-muted-foreground" aria-hidden="true" /></td>
           </tr>
         </tbody>

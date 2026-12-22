@@ -7,12 +7,9 @@ import NodeAttributesSection from '@/components/storage/NodeAttributesSection.vu
 import GroupMark from '@/components/groups/GroupMark.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
-import DropdownMenu from '@/components/ui/DropdownMenu.vue'
-import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
-import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
-import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
@@ -26,9 +23,11 @@ import {
 import { apiErrorMessage, type RealmPlacementBinding, type RealmPlacementStrategy } from '@/lib/api'
 import {
   knownLocations as computeKnownLocations,
+  locationPins,
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
-import { CircleCheck, Layers, Link2, MapPinned, MoreHorizontal, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
+import { spaced } from '@/lib/utils'
+import { ChevronDown, Layers, Link2, MapPinned, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -139,7 +138,30 @@ watch(() => props.revision, () => {
   if (!strategyDirty.value) void loadPlacement()
 })
 
+// The rule whose form is open. One with unsaved edits stays open until they are saved or reset.
+const formOpen = ref(false)
+const rules = computed(() => [...(creatingStrategy.value && strategyDraft.value ? [{ ...strategyDraft.value, strategy_id: '' }] : []), ...(config.value?.strategies ?? [])])
+const isOpen = (rule: RealmPlacementStrategy) => formOpen.value && rule.strategy_id === (creatingStrategy.value ? '' : selectedStrategyId.value)
+function toggleRule(strategyId: string) {
+  const same = !creatingStrategy.value && strategyId === selectedStrategyId.value
+  if (strategyDirty.value) {
+    if (!same) saveError.value = 'Save or reset this rule first.'
+    return
+  }
+  formOpen.value = same ? !formOpen.value : true
+  if (!same) selectedStrategyId.value = strategyId
+}
+function ruleSummary(rule: RealmPlacementStrategy): string {
+  const pins = locationPins(rule.affinity)
+  return spaced([
+    rule.replica_count === null ? 'All eligible nodes' : `${rule.replica_count} ${rule.replica_count === 1 ? 'copy' : 'copies'} per record`,
+    rule.distinct_locations && 'Different locations',
+    pins.length > 0 && `Pinned: ${pins.join(', ')}`,
+  ])
+}
+
 function createStrategy() {
+  formOpen.value = true
   creatingStrategy.value = true
   selectedStrategyId.value = ''
   strategyDraft.value = {
@@ -157,6 +179,7 @@ function createStrategy() {
 function resetStrategy() {
   if (creatingStrategy.value && config.value) {
     creatingStrategy.value = false
+    formOpen.value = false
     applyConfig(config.value)
   }
   else if (storedStrategy.value) strategyDraft.value = cloneStrategy(storedStrategy.value)
@@ -212,7 +235,7 @@ async function removeStrategy() {
   }
 }
 
-// The menu holds only what is possible now: an unsaved rule is saved or reset first.
+// The foot offers only what is possible now: an unsaved rule is saved or reset first.
 const settled = computed(() => Boolean(strategyDraft.value) && !creatingStrategy.value && !strategyDirty.value && !busy.value)
 const canSetDefault = computed(() => settled.value && !selectedIsDefault.value)
 const canRemove = computed(() => settled.value && !selectedIsJobFamily.value)
@@ -328,53 +351,54 @@ watch(
         </div>
         <EmptyState v-else-if="unsupported" compact :icon="SlidersHorizontal" title="This node does not serve record placement" />
         <ErrorPanel v-else-if="loadError" :message="loadError" @retry="loadPlacement" />
-        <div v-else-if="config" class="surface divide-y divide-border-subtle">
-          <div class="flex items-center gap-3 px-5 py-3">
-            <Select v-if="strategyOptions.length && !creatingStrategy" v-model="selectedStrategyId" :options="strategyOptions" class="min-w-0 max-w-sm" :disabled="busy" aria-label="Record placement rule" />
-            <Input v-else-if="strategyDraft" v-model="strategyDraft.strategy_id" class="max-w-sm font-mono" placeholder="Rule ID" aria-label="Rule ID" :disabled="busy" />
-            <span v-if="!creatingStrategy && (selectedIsDefault || selectedIsJobFamily)" class="flex flex-wrap gap-x-3 text-[13px] text-muted-foreground">
-              <span v-if="selectedIsDefault" class="whitespace-nowrap">Realm default</span>
-              <span v-if="selectedIsJobFamily" class="whitespace-nowrap">Run family</span>
-            </span>
-            <DropdownMenu v-if="canSetDefault || canRemove">
-              <DropdownMenuTrigger as-child>
-                <Button variant="ghost" size="icon-sm" class="ml-auto" :aria-label="`Actions for ${strategyDraft?.name || 'this rule'}`"><MoreHorizontal class="size-4" /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem v-if="canSetDefault" @click="setDefaultStrategy"><CircleCheck class="size-4" /> Set as realm default</DropdownMenuItem>
-                <DropdownMenuItem v-if="canRemove" class="text-destructive focus:text-destructive" @click="removing = true"><Trash2 class="size-4" /> Remove rule</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+        <!-- Each rule is a row with what it does now; its form opens below it. -->
+        <ul v-else-if="config" class="surface divide-y divide-border-subtle">
+          <li v-for="rule in rules" :key="rule.strategy_id">
+            <div v-if="creatingStrategy && !rule.strategy_id" class="flex items-center gap-3 px-5 py-3">
+              <IconTile :icon="SlidersHorizontal" size="sm" />
+              <Input v-model="strategyDraft!.strategy_id" class="max-w-sm font-mono" placeholder="Rule ID" aria-label="Rule ID" :disabled="busy" />
+            </div>
+            <button v-else type="button" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(rule)" @click="toggleRule(rule.strategy_id)">
+              <IconTile :icon="SlidersHorizontal" size="sm" />
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-x-3"><span class="break-all text-sm font-medium text-foreground">{{ rule.name }}</span>
+                  <span v-if="rule.strategy_id === config.default_strategy_id" class="whitespace-nowrap type-secondary">Realm default</span>
+                  <span v-if="rule.strategy_id === config.job_family_strategy_id" class="whitespace-nowrap type-secondary">Run family</span>
+                </span>
+                <span class="block type-secondary">{{ ruleSummary(rule) }}</span>
+              </span>
+              <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(rule) ? 'rotate-180' : ''" aria-hidden="true" />
+            </button>
 
-          <template v-if="strategyDraft">
-            <p v-if="selectedIsJobFamily" class="px-5 py-3 type-secondary">
-              Places run family records. It cannot be removed, and its shard count is frozen.
-            </p>
-            <StrategyEditor
-              v-model="strategyDraft"
-              :known-locations="knownLocations"
-              :disabled="busy"
-              :shard-count-locked="selectedIsJobFamily"
-            />
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3">
-              <p class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] empty:hidden" :class="saveError ? 'text-destructive' : 'text-status-ok'" role="status">{{ saveError ?? saveMessage }}</p>
-              <div class="ml-auto flex items-center gap-2">
+            <div v-if="strategyDraft && rule.strategy_id === (creatingStrategy ? '' : selectedStrategyId)" class="border-t border-border-subtle" :class="isOpen(rule) ? '' : 'hidden'">
+              <p v-if="selectedIsJobFamily" class="border-b border-border-subtle px-5 py-3 type-secondary">
+                Places run family records. It cannot be removed, and its shard count is frozen.
+              </p>
+              <StrategyEditor
+                v-model="strategyDraft"
+                :known-locations="knownLocations"
+                :disabled="busy"
+                :shard-count-locked="selectedIsJobFamily"
+              />
+              <div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3">
+                <Button v-if="canRemove" variant="ghost" size="sm" class="-ml-3 text-destructive hover:text-destructive" @click="removing = true"><Trash2 class="size-3.5" /> Remove rule</Button>
+                <Button v-if="canSetDefault" variant="outline" size="sm" @click="setDefaultStrategy">Set as realm default</Button>
+                <p class="ml-auto min-w-0 text-[13px] leading-[18px] empty:hidden" :class="saveError ? 'text-destructive' : 'text-status-ok'" role="status">{{ saveError ?? saveMessage }}</p>
                 <Button v-if="strategyDirty || creatingStrategy" variant="outline" size="sm" :disabled="busy" @click="resetStrategy">{{ creatingStrategy ? 'Cancel' : 'Reset' }}</Button>
                 <Button size="sm" :disabled="!strategyDirty || busy" @click="saveStrategy"><Save class="h-3.5 w-3.5" /> Save</Button>
               </div>
             </div>
-          </template>
-        </div>
+          </li>
+        </ul>
       </section>
 
       <section id="group-bindings" class="scroll-mt-24">
         <SectionHeading title="Group bindings" :icon="Link2" :level="3" :info="bindingsInfo" />
         <div class="surface divide-y divide-border-subtle">
           <div class="space-y-3 px-5 py-4">
-            <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-              <SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" />
-              <Select v-model="bindingStrategyId" :options="strategyOptions" aria-label="Rule of the group" :disabled="busy || !config" />
+            <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+              <label class="min-w-0"><span class="mb-1 block type-label">Group</span><SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" /></label>
+              <label class="min-w-0"><span class="mb-1 block type-label">Rule</span><Select v-model="bindingStrategyId" :options="strategyOptions" aria-label="Rule of the group" :disabled="busy || !config" /></label>
               <Button variant="outline" class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Set binding</Button>
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
@@ -384,7 +408,7 @@ watch(
             <GroupMark :id="binding.scope.group_id" :name="groupName(binding.scope.group_id)" size="sm" />
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-foreground" :title="binding.scope.group_id">{{ groupName(binding.scope.group_id) }}</div>
-              <div class="type-secondary">{{ config?.strategies.find((strategy) => strategy.strategy_id === binding.strategy_id)?.name || binding.strategy_id }}</div>
+              <div class="break-all type-secondary">Rule: {{ config?.strategies.find((strategy) => strategy.strategy_id === binding.strategy_id)?.name || binding.strategy_id }}</div>
             </div>
             <Button variant="outline" size="sm" :disabled="busy" @click="removeGroupBinding(binding)">Remove</Button>
           </div>
