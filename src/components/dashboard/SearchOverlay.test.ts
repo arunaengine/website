@@ -669,7 +669,7 @@ describe('narrow TopBar search panel', () => {
     mounted.app.unmount()
   })
 
-  it('flattens typed results with kind tags and puts coverage in the footer', async () => {
+  it('lists typed results under their kinds and puts coverage in the footer', async () => {
     search.documents.value = [{
       document_id: 'doc-1',
       document_path: 'datasets/one',
@@ -723,10 +723,9 @@ describe('narrow TopBar search panel', () => {
     expect(content(options[2])).toContain('Group')
     expect(content(options[3])).toContain('User')
     const text = content(element(mounted.root, (node) => node.props.role === 'dialog'))
-    expect(text.replace('in Datasets', '')).not.toContain('Datasets')
-    expect(text).not.toContain('Files')
-    expect(text).not.toContain('Groups')
-    expect(text).not.toContain('Users')
+    // Each kind stands once above its results; a kind without a result has no heading.
+    const headings = allNodes(mounted.root).filter((node) => node.tag === 'p' && node.props.role === 'presentation').map(content)
+    expect(headings).toEqual(['Datasets', 'Objects', 'Groups', 'Users'])
     expect(text).not.toContain('Partial file search')
     expect(text).toContain('1 dataset, 1 object, 1 group, 1 user')
     expect(text).toContain('Distributed best-effort\u2003Node: Storage node B\u2003Group: Plant lab\u2003Bucket: raw-data')

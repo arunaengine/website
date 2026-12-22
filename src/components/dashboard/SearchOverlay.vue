@@ -184,7 +184,9 @@ const items = computed<QuickItem[]>(() => uniqueByKey([
 
 function uniqueByKey(list: QuickItem[]): QuickItem[] {
   const seen = new Set<string>()
-  return list.filter((item) => !seen.has(item.key) && Boolean(seen.add(item.key)))
+  // By kind, each kind in the order it was found, as every kind has one heading.
+  const kinds = Object.keys(QUICK_KIND_LABELS)
+  return list.filter((item) => !seen.has(item.key) && Boolean(seen.add(item.key))).sort((a, b) => kinds.indexOf(a.section) - kinds.indexOf(b.section))
 }
 
 // The previous matches stay listed while a new request runs, so they are dimmed
@@ -548,8 +550,8 @@ onBeforeUnmount(() => {
           >
             <p
               v-if="quickSummary"
-              class="border-b border-border/70 px-3 py-1.5 text-xs text-muted-foreground transition-opacity"
-              :class="quickStale ? 'opacity-40' : ''"
+              class="sr-only"
+              role="status"
             >
               {{ quickSummary }}
             </p>
@@ -560,10 +562,11 @@ onBeforeUnmount(() => {
               class="transition-opacity"
               :class="quickStale ? 'opacity-40' : ''"
             >
+              <template v-for="(item, index) in items" :key="item.key">
+              <!-- The kind stands above its first result, so the icons need no legend. -->
+              <p v-if="item.section !== items[index - 1]?.section" role="presentation" class="px-3 pb-1 pt-3 type-label">{{ QUICK_KIND_LABELS[item.section] }}s</p>
               <button
-                v-for="item in items"
                 :id="'qs-' + item.key"
-                :key="item.key"
                 role="option"
                 :aria-selected="activeKey === item.key"
                 :class="[
@@ -573,10 +576,11 @@ onBeforeUnmount(() => {
                 @mousedown.prevent
                 @click="openItem(item)"
               >
-                <IconTile :icon="KIND_LOOKS[item.section].icon" :tone="KIND_LOOKS[item.section].tone" size="sm" />
+                <GroupMark v-if="item.section === 'groups'" :id="item.routeParams.id ?? item.key" :name="item.title" size="sm" />
+                <IconTile v-else :icon="KIND_LOOKS[item.section].icon" :tone="KIND_LOOKS[item.section].tone" size="sm" />
                 <div class="flex-1 overflow-hidden">
                   <div class="flex min-w-0 items-center gap-2">
-                    <div class="min-w-0 flex-1 truncate font-medium text-foreground">
+                    <div class="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere] line-clamp-2">
                       {{ item.title }}
                     </div>
                     <span class="sr-only">{{ QUICK_KIND_LABELS[item.section] }}</span>
@@ -586,6 +590,7 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
               </button>
+              </template>
             </div>
             <div v-if="quickPending && !items.length" class="px-3 py-2.5 text-xs text-muted-foreground">
               Searching…
