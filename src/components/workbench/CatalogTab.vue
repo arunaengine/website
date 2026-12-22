@@ -243,15 +243,16 @@ onBeforeUnmount(stopWake)
 
       <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="catalog.reload()">
         <template #filters>
-          <Input v-model="text" type="search" placeholder="Search catalog" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-72" />
-          <FilterChips :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
-        </template>
-        <template #tools>
+          <Input v-model="text" type="search" placeholder="Search catalog" aria-label="Find in the Catalog" class="h-8 min-w-0 flex-1 basis-40 text-xs sm:max-w-72" />
+          <FilterChips class="max-sm:order-last max-sm:w-full" :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
+          <!-- On a phone the filters stand beside the search, and the kinds below both. -->
+          <div class="flex flex-wrap items-center gap-2 max-sm:contents lg:ml-auto">
           <FilterFold :active="[from, levels].filter((picked) => picked.length).length">
             <FilterMenu v-model="from" label="From" :options="fromOptions" />
             <FilterMenu v-if="levelOptions.length" v-model="levels" label="Checked by" :options="levelOptions" />
           </FilterFold>
           <Button v-if="filtered && rows.length" variant="ghost" size="sm" @click="clearFilters">Clear filters</Button>
+          </div>
         </template>
 
         <div v-if="!rows.length" class="px-5 py-8">
@@ -268,7 +269,6 @@ onBeforeUnmount(stopWake)
             <tr>
               <th class="w-12 pl-5 pr-0">Kind</th>
               <th class="pl-5">Name</th>
-              <th class="hidden md:table-cell">From</th>
               <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Checked by</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
@@ -281,9 +281,9 @@ onBeforeUnmount(stopWake)
                   <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline sm:line-clamp-1" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
                   <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
                 </span>
-                <p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground" :title="item.about">{{ item.about }}</p>
+                <!-- The top bar names the group, so only what comes from elsewhere says so. -->
+                <p class="mt-0.5 flex gap-x-4 text-xs text-muted-foreground max-sm:hidden"><span class="min-w-0 truncate" :title="item.about">{{ item.about }}</span><span v-if="item.from !== catalog.groupName.value" class="shrink-0" data-from>{{ item.from }}</span></p>
               </td>
-              <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
               <td class="whitespace-nowrap pr-4 text-right max-sm:pl-0 max-sm:pr-3">
                 <div class="inline-flex items-center gap-1.5 max-sm:gap-0.5">

@@ -93,7 +93,7 @@ const CatalogTab = compileClientComponent(new URL('./CatalogTab.vue', import.met
   '@/lib/utils': { errorMessage: (cause: unknown) => String(cause) },
   './CatalogDetails.vue': moduleDefault(Empty),
   './CreateCards.vue': moduleDefault(Empty),
-  './catalog': { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog: () => ({ items, parts, kinds, reload }) },
+  './catalog': { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog: () => ({ items, parts, kinds, groupName: ref('Reef lab'), reload }) },
   './layouts': { useDeskLayouts: () => ({ ready: ref(false), current: ref(null), add: vi.fn() }) },
   './pins': { usePins: () => pins },
   './switched': { useOffWords: () => ref(null) },
