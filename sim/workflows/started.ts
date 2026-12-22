@@ -29,6 +29,7 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
   const raw = state.world.buckets.find((bucket) => bucket.groupId === group.id && bucket.nodeSlug === 'n1')
   if (!quality || !results || !raw) return
   const host = state.node('n3')
+  const reads = state.store.list(raw, 'raw/', '', '', 2).objects.map((entry) => `aruna://${state.node(raw.nodeSlug).id}@${raw.name}/${entry.key}`)
   const data = (bucket: string, slug: string, prefix: string) => `/${state.world.realmId}/g/${group.id}/data/${state.node(slug).id}/${bucket}/${prefix}**`
   const admin = group.admins[0]!
   const author = writersOf(group).at(-1) ?? admin
@@ -37,7 +38,7 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
     triggers: [{ kind: 'manual' }],
     conditions: { mode: 'all', items: [] },
     stages: [
-      { name: 'check', kind: 'run', workflow_id: quality.id, version: 3, values_json: JSON.stringify({ reads: [`s3://${raw.name}/raw/S01_R1.fastq`, `s3://${raw.name}/raw/S01_R2.fastq`] }), output_bucket: results.name, output_prefix: 'checked/', secrets: {}, provenance_crate: false },
+      { name: 'check', kind: 'run', workflow_id: quality.id, version: 3, values_json: JSON.stringify({ reads }), output_bucket: results.name, output_prefix: 'checked/', secrets: {}, provenance_crate: false },
       { name: 'review', kind: 'approval', message: 'Look at the quality report before the reads are shared.', timeout_ms: 2 * DAY_MS },
       { name: 'share', kind: 'copy', needs: ['check', 'review'], from_stage: 'check', dest_bucket: results.name, dest_template: 'shared/{date}/{filename}' },
       { name: 'tell', kind: 'notify', audience: 'group_members', message: 'Checked reads are shared.' },

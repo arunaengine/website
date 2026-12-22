@@ -41,8 +41,10 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const data = (bucket: string, prefix: string) => `/${state.world.realmId}/g/${group.id}/data/${state.node(state.world.buckets.find((entry) => entry.name === bucket)!.nodeSlug).id}/${bucket}/${prefix}**`
   const run = (name: string, workflow: WorkflowEntry, version: number, prefix: string, values: object = {}) => ({ name, kind: 'run', workflow_id: workflow.id, version, values_json: JSON.stringify(values), output_bucket: results.name, output_prefix: prefix, secrets: {}, provenance_crate: false })
   // Every required input is set, as the Studio saves no step that leaves one open.
-  const pairOfReads = { reads: [`s3://${raw.name}/raw/S01_R1.fastq`, `s3://${raw.name}/raw/S01_R2.fastq`] }
-  const countInputs = { input: `s3://${raw.name}/metadata/samples.csv`, genome_index: `s3://${raw.name}/archive/`, annotation: `s3://${raw.name}/metadata/genes.gtf` }
+  // The files lie on another node than the runs, so each address names their node.
+  const file = (key: string) => `aruna://${state.node(raw.nodeSlug).id}@${raw.name}/${key}`
+  const pairOfReads = { reads: state.store.list(raw, 'raw/', '', '', 2).objects.map((entry) => file(entry.key)) }
+  const countInputs = { input: file('metadata/samples.csv'), genome_index: file('archive/'), annotation: file('metadata/genes.gtf') }
   const scope = (workflow: WorkflowEntry, version: number, prefix: string, extra: Partial<Spec['scope']> = {}) => ({ read: [data(raw.name, 'raw/')], write: [data(results.name, prefix)], metadata: [], workflows: [{ workflow_id: workflow.id, version }], audiences: ['group_admins'], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: {}, ...extra })
   const admin = group.admins[0]!
   const author = writersOf(group).at(-1) ?? admin
