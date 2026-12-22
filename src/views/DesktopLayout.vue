@@ -169,7 +169,7 @@ watch(
           <div v-else class="page-body"><FeatureHidden><RouterView /></FeatureHidden></div>
         </template>
         <!-- Its least height is the room that `main` keeps free, so a tall page ends where it did. -->
-        <div class="page-ground -mb-20 min-h-20 max-md:hidden" aria-hidden="true"><div class="empty-ground" /></div>
+        <div class="page-ground -mb-20 min-h-20" aria-hidden="true"><div class="empty-ground" /></div>
       </main>
     </div>
     <TransfersPanel v-if="uploadQueueItems.length" />

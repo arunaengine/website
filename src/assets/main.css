@@ -671,6 +671,11 @@
   main:has(.page-body .empty-ground) > .page-ground {
     display: none;
   }
+  @media (width < 48rem) {
+    .page-ground {
+      display: none;
+    }
+  }
   .grid-faint {
     background-image:
       linear-gradient(to right, rgba(15, 19, 34, 0.045) 1px, transparent 1px),

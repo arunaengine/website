@@ -134,7 +134,7 @@ watch(
           <div v-else class="page-body"><FeatureHidden><RouterView /></FeatureHidden></div>
         </template>
         <!-- Its least height is the room that `main` keeps free, so a tall page ends where it did. -->
-        <div class="page-ground max-md:hidden" :class="legal.length ? '' : '-mb-20 min-h-20'" aria-hidden="true"><div class="empty-ground" /></div>
+        <div class="page-ground" :class="legal.length ? '' : '-mb-20 min-h-20'" aria-hidden="true"><div class="empty-ground" /></div>
       </main>
       <!-- One quiet line at the end of every page. The room below the content keeps every control
            clear of the assistant button and, on mobile, of the bottom bar. -->
