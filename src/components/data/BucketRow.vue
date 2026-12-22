@@ -5,7 +5,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketJob } from '@/lib/api'
 import type { UsageParts } from '@/composables/useBucketUsage'
-import { Database, Files, FolderSync, Globe, HardDrive, Link2, Network, Package, Pin, Server, Table2, TriangleAlert } from '@lucide/vue'
+import { Database, Files, FolderSync, Globe, Network, Package, Pin, Table2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { splitName } from '@/lib/objectListing'
@@ -92,9 +92,9 @@ const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 const realmNodes = useRealmNodes()
 
 // Buckets of one group start alike, so a cut falls in the middle and the end stays, from the
-// start of a word where one begins in the last ten characters.
+// start of a word where one begins in the last twelve characters.
 const nameParts = computed(() => {
-  const [head, tail] = splitName(props.bucket, 10, 16)
+  const [head, tail] = splitName(props.bucket, 12, 16)
   const word = tail.search(/[-_.][^-_.]{3,}/) + 1
   return [head + tail.slice(0, word), tail.slice(word)]
 })
@@ -125,13 +125,17 @@ const marks = computed<Mark[]>(() => {
     list.push({ id: 'spread', icon: Network, tooltip: `Spread over ${names(props.nodes.map((id) => realmNodes.displayName(id)))}`, heading: 'Spread over', links: props.nodes })
   } else if (props.nodeCount) {
     list.push({ id: 'spread', icon: Network, tooltip: `Spread over ${props.nodeCount} nodes`, heading: 'Spread over', links: [], note: `${props.nodeCount} nodes` })
-  } else {
-    const id = props.placeNode ?? props.nodeId
-    const name = props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)
-    if (name) list.push({ id: 'place', icon: Server, tooltip: `Stored on ${name}`, heading: 'Stored on', links: id ? [id] : [], note: id ? undefined : name })
   }
   return list
 })
+// The one node of an ordinary bucket ends its line of facts.
+const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
+const line = computed(() => [
+  ...(props.parts
+    ? [`${props.parts.files} ${props.parts.files === '1' ? 'file' : 'files'}`, props.parts.stored, props.parts.referenced && `${props.parts.referenced} referenced`]
+    : []),
+  placeName.value,
+].filter(Boolean).join(', '))
 const linkName = (id: string) => (id === (props.placeNode ?? props.nodeId) && props.place ? props.place : realmNodes.displayName(id))
 
 // The open bucket's row scrolls into view when it is opened or listed.
@@ -228,7 +232,7 @@ function onClick() {
           <p class="text-xs font-medium text-foreground">{{ mark.heading }}</p>
           <ul v-if="mark.links.length" class="mt-1 space-y-1 text-sm">
             <li v-for="id in mark.links" :key="id">
-              <RouterLink :to="{ name: 'node', params: { nodeId: id } }" class="text-primary hover:underline" :title="mark.id === 'place' ? placeTitle ?? undefined : undefined">{{ linkName(id) }}</RouterLink>
+              <RouterLink :to="{ name: 'node', params: { nodeId: id } }" class="text-primary hover:underline">{{ linkName(id) }}</RouterLink>
             </li>
           </ul>
           <p v-if="mark.note" class="mt-1 text-sm text-muted-foreground">{{ mark.note }}</p>
@@ -252,10 +256,6 @@ function onClick() {
       </button>
       <slot name="handle" />
     </div>
-    <p v-if="parts" class="flex min-w-0 items-center gap-2.5 [grid-column:2/-1] overflow-hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-      <span class="inline-flex shrink-0 items-center gap-1" :title="`${parts.files} ${parts.files === '1' ? 'file' : 'files'}`"><Files class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Files: </span>{{ parts.files }}</span>
-      <span v-if="parts.stored" class="inline-flex shrink-0 items-center gap-1" :title="`${parts.stored} stored`"><HardDrive class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Stored: </span>{{ parts.stored }}</span>
-      <span v-if="parts.referenced" class="inline-flex shrink-0 items-center gap-1" :title="`${parts.referenced} referenced`"><Link2 class="h-3 w-3" aria-hidden="true" /><span class="sr-only">Referenced: </span>{{ parts.referenced }}</span>
-    </p>
+    <p v-if="parts || placeName" class="min-w-0 truncate [grid-column:2/-1] text-xs tabular-nums text-muted-foreground" :title="placeTitle ?? undefined">{{ line }}</p>
   </div>
 </template>

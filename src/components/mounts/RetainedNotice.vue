@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The count of writes the file server kept for a bucket, shown to its admins on the bucket page.
 // It shows only when the bucket's node named a count above zero; a refusal or silence shows nothing.
+// Without a long-lived key there the count cannot be read, and the page is told the node's name.
 import { computed, ref, watch } from 'vue'
 import { ArchiveRestore } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -14,6 +15,7 @@ import { ownRolesWrite } from '@/lib/groupAdmin'
 import { bucketKeys, type MountTarget } from '@/lib/mounts/rules'
 
 const props = defineProps<{ target: MountTarget }>()
+const emit = defineEmits<{ (e: 'unknown', node: string): void }>()
 
 const { userInfo } = useAruna()
 const listNodes = useListNodes()
@@ -51,6 +53,7 @@ async function load(): Promise<void> {
 }
 
 watch(() => [props.target.bucket, props.target.nodeId, props.target.groupId, node.value?.nodeId, bucketAdmin.value] as const, load, { immediate: true })
+watch(noKey, (value) => emit('unknown', value ? node.value?.label ?? 'its node' : ''), { immediate: true })
 // What was published or discarded in the dialog leaves the count.
 watch(open, (value) => {
   if (!value) void load()
@@ -64,6 +67,5 @@ watch(open, (value) => {
       <Button variant="outline" size="sm" @click="open = true"><ArchiveRestore class="h-3.5 w-3.5" /> Retained writes</Button>
     </div>
   </Notice>
-  <p v-else-if="noKey" class="text-xs text-muted-foreground" data-retained-unknown>Retained writes show here once you have a long-lived S3 key on {{ node?.label }}.</p>
   <RetainedDialog v-model:open="open" :target="props.target" />
 </template>

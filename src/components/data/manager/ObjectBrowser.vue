@@ -65,38 +65,7 @@ import { isWorkspaceBucket } from '@/lib/workspaces'
 import { parseArunaArn } from '@/lib/sync'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowUp,
-  ArrowUpDown,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CloudOff,
-  Download,
-  Eye,
-  FolderOpen,
-  FolderPlus,
-  FolderSync,
-  Globe,
-  Info,
-  KeyRound,
-  Laptop,
-  Link2,
-  ListFilter,
-  Lock,
-  NotebookPen,
-  Plus,
-  Search,
-  Settings,
-  Share2,
-  Upload,
-  Users,
-  Trash2,
-  Undo2,
-} from '@lucide/vue'
+import { ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, CloudOff, Download, Eye, FolderOpen, FolderPlus, FolderSync, Globe, Info, KeyRound, Laptop, Link2, ListFilter, Lock, NotebookPen, Plus, Search, Settings, Share2, Upload, Trash2, Undo2 } from '@lucide/vue'
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
 // `workflows`: rows and ticked rows can start a workflow run.
@@ -230,6 +199,8 @@ const lastSync = computed(() =>
   syncsForKey('').map(({ relationship }) => relationship.status?.last_synced_at ?? '').filter(Boolean).sort().at(-1) ?? null)
 // The group that owns the open bucket, read from the realm's bucket search. The session group
 // may only read it, so it is never shown as the owner; an unknown owner shows nothing.
+// The node whose missing long-lived key keeps the retained writes of this bucket unknown.
+const retainedUnknown = ref('')
 const ownerGroup = ref<{ id: string; name: string } | null>(null)
 let ownerRun = 0
 watch([bucket, remoteNodeId, activeGroupId], async ([name, node]) => {
@@ -704,7 +675,7 @@ async function onDrop(event: DragEvent) {
     <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
 
     <template v-else>
-      <SectionHeading title="Files" :icon="FolderOpen">
+      <SectionHeading title="Files" :icon="FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
         <template #actions>
           <WatchButton
             surface="bucket"
@@ -719,7 +690,7 @@ async function onDrop(event: DragEvent) {
           </span>
           <Tooltip v-else-if="linksShown" label="Share this bucket with a link">
             <span class="inline-flex">
-              <Button variant="outline" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
+              <Button variant="ghost" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
                 <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share bucket</span>
               </Button>
             </span>
@@ -727,14 +698,14 @@ async function onDrop(event: DragEvent) {
           <MountButton v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" />
           <!-- The count of syncs and placement policies; the settings page names them. -->
           <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
-            <Button variant="outline" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
+            <Button variant="ghost" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
               <Settings class="h-4 w-4" /><span :class="toolbarLabel">Settings</span>
               <span v-if="storageCount" class="tabular-nums text-muted-foreground">{{ storageCount }}</span>
             </Button>
           </span>
         </template>
       </SectionHeading>
-      <!-- One card for every bucket: its source, sync and size; the slot adds what is wrong. -->
+      <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
           <StatusPill v-if="syncProblem" :state="syncProblem" />
@@ -748,9 +719,9 @@ async function onDrop(event: DragEvent) {
           <RouterLink v-if="referencedLink" :to="referencedLink" class="text-primary hover:underline">{{ referencedSource }}</RouterLink>
           <template v-else>{{ referencedSource }}</template>
         </span>
-        <span v-if="ownerGroup" class="inline-flex items-center gap-1.5">
-          <Users class="h-3.5 w-3.5" aria-hidden="true" />
-          <RouterLink :to="{ name: 'group', params: { id: ownerGroup.id } }" class="text-primary hover:underline">{{ ownerGroup.name }}</RouterLink>
+        <!-- The top bar names the active group, so only a bucket of another group says whose it is. -->
+        <span v-if="ownerGroup && ownerGroup.id !== activeGroupId">
+          Group <RouterLink :to="{ name: 'group', params: { id: ownerGroup.id } }" class="text-primary hover:underline">{{ ownerGroup.name }}</RouterLink>
         </span>
         <StatusPill v-if="lockedOnNode" state="Locked on the node" tone="attention" :icon="Lock" />
         <span v-if="availableToYou" class="inline-flex items-center gap-1.5"><StatusMark label="Available to you" size="sm" />Available to you</span>
@@ -814,7 +785,7 @@ async function onDrop(event: DragEvent) {
           </template>
         </Popover>
       </DatabaseHeader>
-      <RetainedNotice v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: '', distributed: Boolean(setId), locked: lockedOnNode }" />
+      <RetainedNotice v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: '', distributed: Boolean(setId), locked: lockedOnNode }" @unknown="(where) => (retainedUnknown = where)" />
       <slot name="header" />
       <div v-if="deletedLoading || (showDeleted && deletedTruncated)" class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Spinner v-if="deletedLoading" label="Loading deleted files" />
@@ -857,7 +828,7 @@ async function onDrop(event: DragEvent) {
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-2 pt-2.5 @max-[600px]:px-3">
           <div class="flex min-w-0 max-w-full items-center gap-2">
-            <Breadcrumbs :bucket="bucket" :path="prefix" single-line @navigate="openCrumb" />
+            <Breadcrumbs v-if="s3Prefix" :bucket="bucket" :path="prefix" single-line @navigate="openCrumb" />
             <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
             <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
           </div>
@@ -885,7 +856,7 @@ async function onDrop(event: DragEvent) {
               </DropdownMenuContent>
             </DropdownMenu>
             <input ref="filePicker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="onPicked" />
-            <Button v-if="!groupReads && !tableBucket" variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
+            <Button v-if="!groupReads && !tableBucket" variant="ghost" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
             <Tooltip v-if="addReason && !groupReads && !tableBucket" :label="addReason">
               <button type="button" class="inline-flex shrink-0 rounded-full text-muted-foreground hover:text-foreground" :aria-label="addReason"><Info class="size-4" /></button>
             </Tooltip>
@@ -972,7 +943,7 @@ async function onDrop(event: DragEvent) {
           </colgroup>
           <thead class="text-xs text-muted-foreground @max-[600px]:hidden">
             <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 1" :locked="zipBlocked" :started="zipStarted" :workflows="workflows" @action="onBarAction" />
-            <tr v-else class="border-b border-border">
+            <tr v-else class="border-b border-border-subtle">
               <th class="p-0">
                 <label class="flex h-11 w-11 items-center justify-center">
                   <input
@@ -1010,7 +981,7 @@ async function onDrop(event: DragEvent) {
             <tr
               v-for="folder in folderRows"
               :key="folder.prefix"
-              class="group cursor-pointer border-b border-border hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none @max-[600px]:flex @max-[600px]:items-center"
+              class="group cursor-pointer border-b border-border-subtle hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none @max-[600px]:flex @max-[600px]:items-center"
               tabindex="0"
               @click="openFolder(folder)"
               @keydown.enter.self="openFolder(folder)"
@@ -1077,7 +1048,7 @@ async function onDrop(event: DragEvent) {
             >
             <tr
               v-if="!deleted"
-              class="group cursor-pointer border-b border-border hover:bg-muted/30 @max-[600px]:flex @max-[600px]:items-center"
+              class="group cursor-pointer border-b border-border-subtle hover:bg-muted/30 @max-[600px]:flex @max-[600px]:items-center"
               :class="isNotebook(object) ? 'bg-primary/5' : ''"
               @click="openObject(object)"
             >
@@ -1159,7 +1130,7 @@ async function onDrop(event: DragEvent) {
                  here so a restore never leaves the browser. -->
             <tr
               v-else
-              class="border-b border-border bg-muted/20 text-muted-foreground @max-[600px]:flex @max-[600px]:items-center"
+              class="border-b border-border-subtle bg-muted/20 text-muted-foreground @max-[600px]:flex @max-[600px]:items-center"
             >
               <td class="w-11 p-0 @max-[600px]:block"></td>
               <td class="px-3 py-2 @max-[600px]:block @max-[600px]:min-w-0 @max-[600px]:flex-1 @max-[600px]:px-1">

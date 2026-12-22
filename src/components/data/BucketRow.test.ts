@@ -74,11 +74,11 @@ describe('BucketRow lines and marks', () => {
     expect(await parts('short-name')).toEqual(['short-name', ''])
   })
 
-  it('names the node in a server icon whose popover links to the node', async () => {
-    const root = await mount({ facts: '16 files, 50.2 MB', place: 'Giessen storage 1', placeNode: 'node-1' })
-    expect(marks(root)).toEqual(['Stored on Giessen storage 1'])
-    expect(links(root)).toEqual([{ name: 'node', params: { nodeId: 'node-1' } }])
-    expect(content(root)).toContain('Giessen storage 1')
+  it('ends the line of facts with the one node of an ordinary bucket', async () => {
+    const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: null }, place: 'Giessen storage 1', placeNode: 'node-1' })
+    expect(marks(root)).toEqual([])
+    expect(content(root)).toContain('16 files, 50.2 MiB, Giessen storage 1')
+    expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1 file, 2 GiB referenced, node-2')
   })
 
   it('names the nodes of a distributed bucket in one network icon instead', async () => {
@@ -90,9 +90,9 @@ describe('BucketRow lines and marks', () => {
     ])
   })
 
-  it('names the partners of a synced bucket before its place', async () => {
+  it('names the partners of a synced bucket in its icon', async () => {
     const root = await mount({ synced: true, syncedWith: ['laptop', 'office'], nodeId: 'node-2' })
-    expect(marks(root)).toEqual(['Synced with laptop and office', 'Stored on node-2'])
+    expect(marks(root)).toEqual(['Synced with laptop and office'])
     const same = await mount({ synced: true })
     expect(marks(same)).toEqual(['Synced with another bucket'])
   })
@@ -108,11 +108,11 @@ describe('BucketRow lines and marks', () => {
     expect(nodes(unlinked).some((node) => node.props['aria-label'] === 'Link a local folder')).toBe(true)
   })
 
-  it('marks a public bucket with its own icon before the place', async () => {
+  it('marks a public bucket with its own icon', async () => {
     const root = await mount({ isPublic: true, nodeId: 'node-2' })
-    expect(marks(root)).toEqual(['Public', 'Stored on node-2'])
+    expect(marks(root)).toEqual(['Public'])
     expect(content(root)).toContain('Everyone can read this bucket')
-    expect(marks(await mount({ nodeId: 'node-2' }))).toEqual(['Stored on node-2'])
+    expect(marks(await mount({ nodeId: 'node-2' }))).toEqual([])
   })
 
   it('keeps the pin with the row actions, always visible', async () => {

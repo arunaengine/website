@@ -18,7 +18,7 @@ function onKeydown(event: KeyboardEvent) {
   <button
     type="button"
     draggable="true"
-    class="cursor-grab rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+    class="max-md:hidden cursor-grab rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
     :aria-label="`Move ${bucket}`"
     title="Drag to reorder, or press the up and down arrow keys"
     aria-keyshortcuts="ArrowUp ArrowDown"

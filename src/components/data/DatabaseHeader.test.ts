@@ -44,13 +44,13 @@ describe('database header', () => {
     }
   })
 
-  it('heads a synced bucket with its partners and any other bucket with its name', async () => {
+  it('heads a synced bucket with its partners and leaves the name of any other bucket to the page title', async () => {
     found = undefined
     try {
       const synced = await renderToString(createSSRApp(DatabaseHeader, { bucket: 'laptop', nodeId: null, syncedWith: [{ id: 'n2', name: 'Microbiology laptop' }] }))
       expect(synced.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('Synced with Microbiology laptop')
       const plain = await renderToString(createSSRApp(DatabaseHeader, { bucket: 'indexes', nodeId: null }))
-      expect(plain.replace(/<[^>]+>/g, ' ')).toContain('indexes')
+      expect(plain.replace(/<[^>]+>/g, ' ')).not.toContain('indexes')
       expect(plain).not.toContain('Open the license')
       expect(plain.replace(/<[^>]+>/g, ' ')).not.toContain('Public')
       const open = await renderToString(createSSRApp(DatabaseHeader, { bucket: 'indexes', nodeId: null, isPublic: true }))

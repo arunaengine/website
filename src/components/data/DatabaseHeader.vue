@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The card above the files of every bucket: a database names its dataset's title, version,
-// description, license and identifiers; a synced bucket its partners, any other bucket its name.
+// description, license and identifiers; a synced bucket its partners, any other bucket only its facts.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
@@ -11,7 +11,7 @@ import { useDatabases } from '@/composables/useDatabases'
 import { identifierUrl } from '@/lib/databases'
 import { licenseText, licenseUrl } from '@/lib/licenses'
 import { cn, isHttpUrl } from '@/lib/utils'
-import { Database, FileText, FolderSync, Globe, Package, Scale } from '@lucide/vue'
+import { Database, FileText, FolderSync, Globe, Scale } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{
@@ -32,6 +32,7 @@ const databases = useDatabases()
 onMounted(() => databases.ensure())
 
 const entry = computed(() => databases.find(props.bucket, props.nodeId, props.setId))
+const plain = computed(() => !entry.value && !props.syncedWith.length)
 const shownPublic = computed(() => Boolean(entry.value?.public || props.isPublic))
 // Everything but the flag, the rules and the dataset link comes from the linked dataset.
 const described = computed(() => entry.value?.description ?? null)
@@ -59,16 +60,16 @@ const identifiers = computed(() => (described.value?.identifiers ?? []).map((ite
 </script>
 
 <template>
-  <section :class="cn('flex flex-wrap items-center gap-x-4 gap-y-2', bare ? '' : 'surface p-4')">
-    <IconTile :icon="entry ? Database : syncedWith.length ? FolderSync : Package" :tone="entry ? 'royal' : syncedWith.length ? 'aqua' : 'muted'" />
+  <!-- An ordinary bucket has only its facts to say: the page title names it already. -->
+  <section :class="cn('flex flex-wrap items-center gap-x-4 gap-y-2', bare || plain ? '' : 'surface p-4')">
+    <IconTile v-if="!plain" :icon="entry ? Database : FolderSync" :tone="entry ? 'royal' : 'aqua'" />
     <div class="min-w-[min(100%,14rem)] flex-1">
-      <p class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
+      <p v-if="!plain" class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
         <template v-if="entry">{{ title }}</template>
-        <template v-else-if="syncedWith.length">
+        <template v-else>
           Synced with
           <template v-for="(partner, index) in syncedWith" :key="partner.id"><template v-if="index">, </template><RouterLink :to="{ name: 'node', params: { nodeId: partner.id } }" class="text-primary hover:underline">{{ partner.name }}</RouterLink></template>
         </template>
-        <template v-else>{{ bucket }}</template>
       </p>
       <!-- One line; More opens the whole description in place. -->
       <p v-if="description" class="flex min-w-0 items-baseline gap-1.5 text-sm text-muted-foreground">
