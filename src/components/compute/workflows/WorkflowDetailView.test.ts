@@ -68,8 +68,10 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/SearchableSelect.vue': moduleDefault(Empty),
   '@/components/compute/workflows/InputSummary.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/WorkflowCode.vue': moduleDefault(Empty),
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Empty),
-  '@/components/compute/workflows/nodeData': { previewGraph: () => ({ nodes: [], edges: [] }) },
+  '@/components/ui/FactTile.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('dd', slots.default?.()) })),
+  '@/components/compute/workflows/nodeData': { previewGraph: () => ({ nodes: [], edges: [] }), cardRoom: () => ({}) },
   '@/composables/aruna/state': { nodeClientReady },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch }) },
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
@@ -80,7 +82,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true }) }) },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), canWrite: () => false }) },
-  '@/composables/useWorkflowStudio': { autoLayout: () => new Map() },
+  '@/composables/useWorkflowStudio': { autoLayout: () => ({}), foldLayout: (placed: unknown) => placed },
   '@/lib/api': await import('@/lib/api'),
   '@/lib/api/workflows': {
     checkWorkflowVersion,
@@ -93,7 +95,6 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
     everyPage: async () => ({ items: [{ version: '1' }] }),
     listWorkflowVersions: async () => ({ items: [], next_cursor: null }),
   },
-  '@/lib/chunk-recovery': { asyncChunkError: () => undefined },
   '@/lib/utils': await import('@/lib/utils'),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
 })

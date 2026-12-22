@@ -106,6 +106,11 @@ export async function languageExtension(language?: string): Promise<Extension | 
       const { StreamLanguage } = await import('@codemirror/language')
       return StreamLanguage.define((await import('@codemirror/legacy-modes/mode/diff')).diff)
     }
+    case 'groovy': {
+      const { StreamLanguage } = await import('@codemirror/language')
+      const { groovy } = await import('@codemirror/legacy-modes/mode/groovy')
+      return StreamLanguage.define(groovy)
+    }
     default:
       return null
   }

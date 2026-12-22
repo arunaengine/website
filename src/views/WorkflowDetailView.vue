@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One workflow: what it is, its versions, whether the chosen version checks, its graph and its code.
 // Run starts it; Edit opens the studio for a composed workflow the caller may write.
-import { computed, defineAsyncComponent, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -14,13 +14,15 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import InputSummary from '@/components/compute/workflows/InputSummary.vue'
+import WorkflowCode from '@/components/compute/workflows/WorkflowCode.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
-import { previewGraph } from '@/components/compute/workflows/nodeData'
+import { cardRoom, previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
@@ -30,7 +32,7 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useWorkflowDeleteCheck } from '@/composables/useWorkflowDeleteCheck'
-import { autoLayout } from '@/composables/useWorkflowStudio'
+import { autoLayout, foldLayout } from '@/composables/useWorkflowStudio'
 import { ApiError, failureText } from '@/lib/api'
 import {
   checkWorkflowVersion,
@@ -48,16 +50,9 @@ import {
   type VersionFiles,
   type WorkflowVersion,
 } from '@/lib/api/workflows'
-import { asyncChunkError } from '@/lib/chunk-recovery'
 import { isDesktop } from '@/lib/desktop'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { Ellipsis, FileCode, FileInput, GitBranch, Play, Trash2 } from '@lucide/vue'
-
-// CodeMirror loads on its own chunk, only when a file is shown.
-const WorkflowCodeEditor = defineAsyncComponent({
-  loader: () => import('@/components/compute/workflows/WorkflowCodeEditor.vue'),
-  onError: asyncChunkError,
-})
+import { Calendar, Code, Ellipsis, FileCode, FileInput, GitBranch, History, ListChecks, Pencil, Play, Trash2, Users } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -167,10 +162,13 @@ function chooseVersion(next: string) {
   void router.replace({ query: { ...route.query, version: next === workflow.value?.latest_version ? undefined : next } })
 }
 
+// The width the canvas shows at a readable zoom; a wider graph folds into rows.
+const room = ref(0)
 const canvas = computed(() => {
   const shape = graph.value
   if (!shape) return { nodes: [], edges: [] }
-  return previewGraph(shape, autoLayout(shape.nodes.map((node) => node.id), shape.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node }))))
+  const heights = cardRoom(previewGraph(shape, {}).nodes)
+  return previewGraph(shape, foldLayout(autoLayout(shape.nodes.map((node) => node.id), shape.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node })), heights), heights, room.value))
 })
 const errors = computed(() => check.value?.diagnostics.filter((entry) => entry.severity === 'error') ?? [])
 const warnings = computed(() => check.value?.diagnostics.filter((entry) => entry.severity !== 'error') ?? [])
@@ -220,7 +218,7 @@ async function confirmDelete() {
     <PageHeader :icon="GitBranch" :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: workflow?.name ?? 'Workflow' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="workflow" #actions>
         <Button v-if="editable" variant="outline" size="sm" as-child>
-          <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }">Edit</RouterLink>
+          <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }"><Pencil class="size-3.5" /> Edit</RouterLink>
         </Button>
         <Button v-if="canWrite && workflow.language !== 'uwe'" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-import', query: { into: workflowId } }">Import a newer version</RouterLink>
@@ -246,35 +244,26 @@ async function confirmDelete() {
       </EmptyState>
       <ErrorPanel v-else-if="state === 'error'" :message="error || 'Workflow unavailable'" @retry="load" />
       <template v-else-if="workflow">
-        <section class="surface space-y-4 p-5">
-          <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-sm">{{ workflow.description }}</p>
-          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5">
-            <div>
-              <dt>Version</dt>
-              <dd>
-                <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-72 max-w-full text-xs" @update:model-value="chooseVersion" />
-                <span v-else>{{ version || '-' }}</span>
-              </dd>
-            </div>
-            <div><dt>Language</dt><dd>{{ languageLabel(workflow.language) }}</dd></div>
+        <section class="surface space-y-5 p-5">
+          <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6">{{ workflow.description }}</p>
+          <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:flex lg:flex-wrap lg:gap-x-12">
+            <FactTile :icon="History" label="Version" class="max-lg:col-span-2">
+              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-72 max-w-full text-[13px]" @update:model-value="chooseVersion" />
+              <template v-else>{{ version || '-' }}</template>
+            </FactTile>
+            <FactTile :icon="Code" label="Language">{{ languageLabel(workflow.language) }}</FactTile>
             <!-- The top bar names the active group, so only another group or a public workflow says whose it is. -->
-            <div v-if="workflow.group_id !== activeGroupId || workflow.visibility === 'public'">
-              <dt>Group</dt>
-              <dd>{{ groupName(workflow.group_id) }}<template v-if="workflow.visibility === 'public'">, public</template></dd>
-            </div>
-            <div>
-              <dt>Check</dt>
-              <dd>
-                <template v-if="!check && checkError">
-                  <span class="text-xs text-destructive" data-check-error>The check could not run: {{ checkError }}</span>
-                  <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
-                </template>
-                <span v-else-if="!check" class="text-muted-foreground">Not checked</span>
-                <span v-else-if="check.ok" class="text-status-ok">No problems</span>
-                <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
-              </dd>
-            </div>
-            <div><dt>Updated</dt><dd class="tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</dd></div>
+            <FactTile v-if="workflow.group_id !== activeGroupId || workflow.visibility === 'public'" :icon="Users" label="Group">{{ groupName(workflow.group_id) }}<template v-if="workflow.visibility === 'public'">, public</template></FactTile>
+            <FactTile :icon="ListChecks" tone="navy" label="Check">
+              <template v-if="!check && checkError">
+                <span class="text-[13px] text-destructive" data-check-error>The check could not run: {{ checkError }}</span>
+                <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
+              </template>
+              <span v-else-if="!check" class="text-muted-foreground">Not checked</span>
+              <span v-else-if="check.ok" class="text-status-ok">No problems</span>
+              <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
+            </FactTile>
+            <FactTile :icon="Calendar" label="Updated" class="max-sm:col-span-2"><span class="tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</span></FactTile>
           </dl>
           <details v-if="check?.ok && (errors.length || warnings.length)" class="text-xs text-muted-foreground" data-check-notes>
             <summary class="cursor-pointer font-medium">Notes from the check ({{ errors.length + warnings.length }})</summary>
@@ -286,7 +275,7 @@ async function confirmDelete() {
         </section>
 
         <section v-if="version" class="space-y-3" data-inputs>
-          <SectionHeading title="Inputs &amp; parameters" :icon="FileInput" />
+          <SectionHeading title="Inputs and parameters" :icon="FileInput" />
           <Notice v-if="schemaError" tone="warning">The inputs could not be read: {{ schemaError }}</Notice>
           <SectionSkeleton v-else-if="!schema" />
           <div v-else class="surface px-5 py-3"><InputSummary :schema="schema" /></div>
@@ -296,7 +285,7 @@ async function confirmDelete() {
           <SectionHeading title="Graph" :icon="GitBranch" />
           <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
           <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
-          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="min(400px, 90vw)" />
+          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" grow height="min(400px, 90vw)" @room="(width: number) => (room = width)" />
         </section>
 
         <section v-if="version" class="space-y-3" data-version-files>
@@ -319,9 +308,7 @@ async function confirmDelete() {
               </li>
             </ul>
             <ListPager v-if="filePager.paged.value" v-model:page="filePager.page.value" v-model:page-size="filePager.pageSize.value" :total="filePager.total.value" class="border-t border-border-subtle" />
-            <div v-if="shown" class="h-[480px] border-t border-border-subtle">
-              <WorkflowCodeEditor :files="[{ path: shown.path, content: shown.content }]" :active="shown.path" read-only />
-            </div>
+            <WorkflowCode v-if="shown" :path="shown.path" :content="shown.content" class="border-t border-border-subtle" />
           </div>
         </section>
       </template>
