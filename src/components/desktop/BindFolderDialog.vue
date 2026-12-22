@@ -309,7 +309,7 @@ async function submit(): Promise<void> {
       </div>
 
       <DialogFooter>
-        <DialogClose as-child><Button variant="ghost">Cancel</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
         <Button :disabled="!canSubmit" @click="submit">
           <Spinner v-if="busy || submitting" label="Linking the folder…" />
           <Link v-else class="h-4 w-4" />

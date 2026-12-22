@@ -329,7 +329,7 @@ async function submit() {
       </div>
 
       <DialogFooter>
-        <DialogClose as-child><Button variant="ghost">Cancel</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
         <Button :disabled="!canCreate" @click="submit">
           <Spinner v-if="creating" label="Creating the bucket…" />
           <Plus v-else class="h-4 w-4" />

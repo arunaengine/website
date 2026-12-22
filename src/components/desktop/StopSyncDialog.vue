@@ -32,7 +32,7 @@ const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'confirm'):
         <li>You can sync the folder again later.</li>
       </ul>
       <DialogFooter>
-        <DialogClose as-child><Button variant="ghost">Keep syncing</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">Keep syncing</Button></DialogClose>
         <Button variant="destructive" :disabled="busy" @click="emit('confirm')">
           <Spinner v-if="busy" label="Stopping the sync…" /> Stop syncing
         </Button>

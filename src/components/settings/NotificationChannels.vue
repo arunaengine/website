@@ -336,7 +336,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         <SectionRow id="notify-email-heading" title="Email" :note="optInReadError ? 'Unknown' : !realm.configured ? 'Off for this realm' : optIn ? 'On' : 'Off'" :icon="Mail">
           <template #actions>
             <Button v-if="realm.configured && !optInReadError" size="sm" variant="outline" :aria-expanded="emailOpen" @click="emailOpen = !emailOpen">{{ emailOpen ? 'Close' : optIn ? 'Edit' : 'Set up' }}</Button>
-            <Button v-else-if="!realm.configured && isRealmAdmin" size="sm" variant="outline" aria-label="Set up realm email" @click="openRealmEmail">Set up</Button>
+            <Button v-else-if="!realm.configured && isRealmAdmin" size="sm" variant="outline" @click="openRealmEmail">Set up realm email</Button>
           </template>
           <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
           <!-- A kept opt-in can be turned off while the realm sends no email. -->
@@ -393,7 +393,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
               <p class="min-w-0 text-xs text-destructive">{{ hookError }}</p>
               <div class="flex gap-2">
-                <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
+                <Button v-if="hook" size="sm" variant="outline" class="text-destructive hover:text-destructive" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
                 <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook"><Save class="size-3.5" /> Save</Button>
               </div>
             </div>
@@ -446,7 +446,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
             {{ realmError ?? (portInvalid ? 'Port must be 1 to 65535' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : '') }}
           </p>
           <div class="flex gap-2">
-            <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>
+            <Button v-if="realm.configured" size="sm" variant="outline" class="text-destructive hover:text-destructive" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>
             <Button size="sm" :disabled="!canSaveRealm" @click="saveRealm"><Save class="size-3.5" /> Save</Button>
           </div>
         </div>

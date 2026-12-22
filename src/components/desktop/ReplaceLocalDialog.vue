@@ -200,7 +200,7 @@ async function apply(): Promise<void> {
       </div>
 
       <DialogFooter>
-        <DialogClose as-child><Button variant="ghost">Keep my copy</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">Keep my copy</Button></DialogClose>
         <Button variant="destructive" :disabled="!canApply" @click="apply">
           <Spinner v-if="busy" label="Applying…" />
           {{ applyLabel }}

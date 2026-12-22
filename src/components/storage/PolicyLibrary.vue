@@ -241,7 +241,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
           <p v-else-if="lookupMessage" class="text-[13px] text-status-ok">{{ lookupMessage }}</p>
         </div>
         <DialogFooter>
-          <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
+          <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
           <Button :disabled="lookupBusy || !lookupReady" @click="look()">{{ lookupBusy ? 'Looking up…' : 'Look up' }}</Button>
         </DialogFooter>
       </DialogContent>

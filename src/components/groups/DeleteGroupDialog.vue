@@ -253,7 +253,7 @@ function bucketRoute(nodeId: string, bucket: string) {
       <DialogFooter>
         <p v-if="hint" class="mr-auto self-center text-xs text-muted-foreground">{{ hint }}</p>
         <RefreshButton v-if="!unavailable" :busy="checking" label="Check again" @click="runCheck" />
-        <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
         <Button
           variant="destructive"
           :disabled="!canDelete || !nameConfirmed || checking || deleting || saving || writesDisabled"

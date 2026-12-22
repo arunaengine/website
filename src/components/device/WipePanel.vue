@@ -67,7 +67,7 @@ async function wipe(): Promise<void> {
       this computer is lost, and your folder links disappear. Files in your linked folders stay on disk. To use
       another realm, remove this computer first.
     </p>
-    <Button v-if="!armed" variant="outline" size="sm" @click="armed = true">
+    <Button v-if="!armed" variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="armed = true">
       <Trash2 class="h-3.5 w-3.5" /> Remove this computer…
     </Button>
     <template v-else>

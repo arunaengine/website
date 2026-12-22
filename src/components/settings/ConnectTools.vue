@@ -311,9 +311,9 @@ function made(iso: string): string {
           </div>
           <template v-if="removing === key.access_key_id">
             <Button variant="destructive" size="sm" @click="remove(key.access_key_id, owner)">
-              <Check class="h-3.5 w-3.5" /> Yes, remove it
+              <Check class="h-3.5 w-3.5" /> Remove
             </Button>
-            <Button variant="ghost" size="sm" @click="removing = null">Keep it</Button>
+            <Button variant="ghost" size="sm" @click="removing = null">Cancel</Button>
           </template>
           <Button v-else variant="ghost" size="sm" @click="removing = key.access_key_id">
             <Trash2 class="h-3.5 w-3.5" /> Remove

@@ -123,7 +123,7 @@ onBeforeUnmount(() => flow.reset())
     </div>
 
     <DialogFooter class="-bottom-5 -mx-5 -mb-5 border-t border-border-subtle px-5 py-3 shadow-none sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
-      <Button variant="outline" @click="emit('close')">Close</Button>
+      <Button variant="outline" @click="emit('close')">{{ phase === 'started' ? 'Close' : 'Cancel' }}</Button>
       <template v-if="phase === 'failed' && canRetry">
         <Button variant="outline" @click="start">Import metadata only</Button>
         <Button variant="outline" @click="flow.retry()"><RefreshCw class="h-4 w-4" /> Retry file copy</Button>

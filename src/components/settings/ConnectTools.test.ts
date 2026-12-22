@@ -179,7 +179,7 @@ describe('connect your tools in the desktop settings', () => {
     await flush()
 
     await click(element(keyRow(mounted.root, 'Lab server backup'), (node) => node.tag === 'button'))
-    await click(button(mounted.root, 'Yes, remove it'))
+    await click(button(keyRow(mounted.root, 'Lab server backup'), 'Remove'))
     expect(revokeKey).toHaveBeenCalledWith('ARKNODE', { baseUrl: 'https://node-1.example/api/v1', token: 'token' })
     expect(removeDeviceKey).not.toHaveBeenCalled()
     mounted.app.unmount()

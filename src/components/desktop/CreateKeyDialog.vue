@@ -119,7 +119,7 @@ async function create(): Promise<void> {
       </div>
 
       <DialogFooter>
-        <DialogClose as-child><Button variant="ghost">Cancel</Button></DialogClose>
+        <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
         <Button :disabled="!canCreate" @click="create">
           <Spinner v-if="busy" label="Creating the key…" /> Create key
         </Button>

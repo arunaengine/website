@@ -198,7 +198,7 @@ function onDeleted() {
         <DialogDescription class="mt-1 font-mono text-xs text-muted-foreground">{{ details?.group_id }}</DialogDescription>
       </template>
       <template #actions>
-        <Button variant="outline" size="sm" @click="deleteOpen = true"><Trash2 class="h-3.5 w-3.5" /> Delete group</Button>
+        <Button variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="deleteOpen = true"><Trash2 class="h-3.5 w-3.5" /> Delete group</Button>
       </template>
       <GroupStatsGrid v-if="details" :stats="details" />
     </DetailDialog>

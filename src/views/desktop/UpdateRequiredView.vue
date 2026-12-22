@@ -248,7 +248,7 @@ async function quit(): Promise<void> {
           exists only on this computer is lost, and your folder links disappear. The files in your linked folders stay
           where they are.
         </p>
-        <Button variant="outline" size="sm" @click="confirming = true">
+        <Button variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="confirming = true">
           <Trash2 class="h-3.5 w-3.5" /> Remove local data and set up again
         </Button>
       </div>
