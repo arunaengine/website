@@ -101,6 +101,22 @@ async function useBuiltIn(session, label) {
   await dialog.getByRole('button', { name: 'Apply' }).click()
 }
 
+// The draft lives in the page, so Admin and the group tab are reached by links and Back, not reloads.
+const groupRow = (session, label) => session.page.getByRole('listitem').filter({ has: session.page.getByRole('button', { name: label, exact: true }) })
+const groupSwitch = (session, label) => session.page.getByRole('switch', { name: `${label} on for Plant genomics` })
+const rowMenu = async (session, label, item) => {
+  await session.page.getByRole('button', { name: `More for ${label}` }).click()
+  await session.page.getByRole('menuitem', { name: item }).click()
+}
+// The switch sets the group's own value; "Use realm value" in the row menu takes it away again.
+const groupSetting = async (session, label, option) => {
+  if (option === 'Inherit') return rowMenu(session, label, 'Use realm value')
+  const control = groupSwitch(session, label)
+  await control.waitFor()
+  if ((await control.getAttribute('aria-checked')) !== String(option === 'On')) await control.click()
+  else await rowMenu(session, label, 'Set for this group')
+}
+const perNode = (session, label) => rowMenu(session, label, 'Per node')
 const realmSwitch = (session, label) => session.page.getByRole('switch', { name: `${label} on for the realm` })
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 const maria = await signIn(browser, 'Maria Keller')
@@ -121,15 +137,13 @@ await check('a realm switch flipped off and on again leaves nothing to save', as
   return (!(await has(maria, 'not saved')) && discard === 0) || 'a change stays after flipping back'
 })
 
-// The Features heading of a page: the class of the icon in front of it, to compare across pages.
-const headingIcon = (session, id) => session.page.locator(`#${id}`).evaluate((heading) => heading.previousElementSibling?.getAttribute('class') ?? 'no icon')
-
-await check('Admin, Features shows icons on Save and Discard', async () => {
+await check('Admin, Features offers Discard beside Save with its icon', async () => {
   await realmSwitch(maria, 'Vault').click()
-  const header = maria.page.locator('#features-heading').locator('xpath=../..')
-  const icons = await Promise.all(['Save', 'Discard'].map((name) => header.getByRole('button', { name, exact: true }).locator('svg').count()))
+  const list = maria.page.getByRole('main')
+  const icons = await list.getByRole('button', { name: 'Save', exact: true }).locator('svg').count()
+  const discard = await list.getByRole('button', { name: 'Discard', exact: true }).count()
   await realmSwitch(maria, 'Vault').click()
-  return icons.join() === '1,1' || `icons on Save and Discard: ${icons.join()}`
+  return (icons === 1 && discard === 1) || `icon on Save: ${icons}, Discard buttons: ${discard}`
 })
 
 await check('Maria turns Workflows off and sees what follows for its dependents', async () => {
@@ -166,17 +180,6 @@ await check('Maria sets Workflows on for Plant genomics on the group page', asyn
   await shot(maria, 'group-features-draft')
   return savePolicy(maria, 'Plant genomics')
 })
-
-// The draft lives in the page, so Admin and the group tab are reached by links and Back, not reloads.
-const groupRow = (session, label) => session.page.getByRole('listitem').filter({ has: session.page.getByRole('button', { name: label, exact: true }) })
-const groupSetting = async (session, label, option) => {
-  await session.page.getByRole('combobox', { name: `Setting of Plant genomics for ${label}` }).click()
-  await session.page.getByRole('option', { name: new RegExp(`^${option}\\b`) }).click()
-}
-const perNode = async (session, label) => {
-  await session.page.getByRole('button', { name: `More for ${label}` }).click()
-  await session.page.getByRole('menuitem', { name: 'Per node' }).click()
-}
 
 await check('on the group tab Off and then Inherit leaves nothing to save', async () => {
   await open(maria, `/app/groups/${plant}?tab=features`)
@@ -277,19 +280,24 @@ await check('Lena opens the realm settings and sees her group read-only', async 
   await lena.page.getByRole('link', { name: /Features of / }).click()
   await lena.settle()
   await shot(lena, 'group-features-member')
-  const selects = await lena.page.getByRole('combobox', { name: /^Setting of / }).count()
+  const switches = await lena.page.getByRole('switch', { name: / on for Plant genomics$/ }).count()
   const saves = await lena.page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).count()
-  return (selects === 0 && saves === 0 && (await has(lena, 'Inherit (on)'))) || `selects ${selects}, saves ${saves}`
+  // Each row says what holds; only the value the group set itself is marked.
+  const realm = (await groupRow(lena, 'Vault').innerText()).replace(/\s+/g, ' ')
+  const own = (await groupRow(lena, 'Workflows').innerText()).replace(/\s+/g, ' ')
+  const said = /\bOn\b/.test(realm) && !realm.includes('Set here') && /\bOn\b/.test(own) && own.includes('Set here')
+  return (switches === 0 && saves === 0 && said) || `switches ${switches}, saves ${saves}, ${realm} | ${own}`
 })
 
-await check('the three Features headings share one icon, and the system theme says what it follows', async () => {
+await check('each Features page names itself, and the system theme says what it follows', async () => {
+  // The tab names the admin and group pages; the personal list has its own heading.
   await open(maria, '/app/admin?tab=portal-features')
-  const admin = await headingIcon(maria, 'features-heading')
+  const admin = await maria.page.getByRole('tab', { name: 'Features', selected: true }).count()
   await open(maria, `/app/groups/${plant}?tab=features`)
-  const group = await headingIcon(maria, 'group-features-heading')
+  const group = await maria.page.getByRole('tab', { name: 'Features', selected: true }).count()
   await open(lena, '/app/settings?tab=appearance')
-  const mine = await headingIcon(lena, 'features-heading')
-  if (!(admin === group && group === mine && admin.includes('place-items-center'))) return `admin ${admin}, group ${group}, settings ${mine}`
+  const mine = await lena.page.getByRole('heading', { name: 'My features' }).count()
+  if (!(admin === 1 && group === 1 && mine === 1)) return `admin tab ${admin}, group tab ${group}, settings heading ${mine}`
   await lena.page.getByRole('button', { name: /^System/ }).click()
   const line = await has(lena, 'Follows your system setting, now light.')
   await shot(lena, 'settings-system-theme')
