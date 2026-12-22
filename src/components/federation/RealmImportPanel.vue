@@ -95,18 +95,17 @@ onBeforeUnmount(() => flow.reset())
           </div>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label class="flex h-5 items-center text-xs font-medium text-foreground" for="realm-import-path">Dataset path</label>
+            <Input id="realm-import-path" v-model="documentPath" placeholder="datasets/my-dataset" class="mt-1" />
+          </div>
           <TransferTarget
             v-model:group-id="groupId"
             v-model:bucket="bucket"
             v-model:prefix="prefix"
             v-model:node-id="nodeId"
             :active="props.active"
-          >
-            <div>
-              <label class="flex h-5 items-center text-xs font-medium text-foreground" for="realm-import-path">Dataset path</label>
-              <Input id="realm-import-path" v-model="documentPath" placeholder="datasets/my-dataset" class="mt-1" />
-            </div>
-          </TransferTarget>
+          />
         </div>
         <Spinner v-if="busy" show-label :label="phaseLabel" class="text-xs" />
         <Notice v-if="failure" tone="error">{{ failure }}</Notice>
@@ -123,7 +122,7 @@ onBeforeUnmount(() => flow.reset())
     </div>
 
     <DialogFooter class="-bottom-5 -mx-5 -mb-5 border-t border-border-subtle px-5 py-3 shadow-none sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
-      <Button variant="outline" @click="emit('close')">{{ phase === 'started' ? 'Close' : 'Cancel' }}</Button>
+      <Button variant="outline" @click="emit('close')">{{ phase === 'started' || busy ? 'Close' : 'Cancel' }}</Button>
       <template v-if="phase === 'failed' && canRetry">
         <Button variant="outline" @click="start">Import metadata only</Button>
         <Button variant="outline" @click="flow.retry()"><RefreshCw class="h-4 w-4" /> Retry file copy</Button>

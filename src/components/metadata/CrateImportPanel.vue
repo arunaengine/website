@@ -2,7 +2,7 @@
 // Uploads a .zip or .eln RO-Crate and imports it as a new dataset. The import is
 // a durable job, so progress and the report come from the shared job machinery.
 import IconTile from '@/components/ui/IconTile.vue'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
@@ -27,6 +27,7 @@ import { FolderOpen, Import, Upload } from '@lucide/vue'
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
+const uid = useId()
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
 const { bumpDashboard } = useNotifications()
 function client() {
@@ -210,22 +211,22 @@ function reset() {
           </p>
           <p v-else class="type-card-title"><span class="max-sm:hidden">Drop</span><span class="sm:hidden">Upload</span> .zip or .eln</p>
           <input ref="fileInput" type="file" :accept="ARCHIVE_FILE_ACCEPT" class="hidden" @change="onBrowse" />
-          <Button variant="outline" size="sm" @click="fileInput?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
+          <!-- The first step of the dialog leads until an archive is chosen. -->
+          <Button :variant="file ? 'outline' : 'default'" size="sm" @click="fileInput?.click()"><FolderOpen class="size-3.5" /> Choose archive</Button>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label :for="`${uid}-path`" class="flex h-5 items-center text-xs font-medium text-foreground">Dataset path</label>
+            <Input :id="`${uid}-path`" v-model="documentPath" placeholder="datasets/my-dataset" class="mt-1" />
+          </div>
           <TransferTarget
             v-model:group-id="groupId"
             v-model:bucket="bucket"
             v-model:prefix="prefix"
             v-model:node-id="nodeId"
             :active="props.active"
-          >
-            <div>
-              <label class="flex h-5 items-center text-xs font-medium text-foreground">Dataset path</label>
-              <Input v-model="documentPath" placeholder="datasets/my-dataset" class="mt-1" />
-            </div>
-          </TransferTarget>
+          />
         </div>
         <div class="flex items-center gap-2">
           <Switch :checked="isPublic" aria-label="Publish the imported dataset" @update:checked="isPublic = $event" />
@@ -249,7 +250,8 @@ function reset() {
     </div>
 
     <DialogFooter class="-bottom-5 -mx-5 -mb-5 border-t border-border-subtle px-5 py-3 shadow-none sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
-      <Button variant="outline" @click="emit('close')">Close</Button>
+      <!-- A running upload goes on behind the closed dialog, so nothing is canceled then. -->
+      <Button variant="outline" @click="emit('close')">{{ activeJobId || busy ? 'Close' : 'Cancel' }}</Button>
       <Button v-if="activeJobId && terminal" variant="outline" @click="reset">Import another</Button>
       <Button v-if="!activeJobId" :disabled="!importReady || Boolean(busy)" @click="startImport">
         <Spinner v-if="busy" class="text-current" aria-hidden="true" />

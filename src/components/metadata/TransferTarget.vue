@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Bucket and key prefix of a transfer target in the group of the top bar. The fields render as
-// siblings inside the host's grid; the default slot sits before the folder.
+// Bucket and key prefix of a transfer target in the group of the top bar: the bucket with its node,
+// and the folder for the files directly below it. Both span the host's grid.
 import { computed, ref, useId, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -166,13 +166,12 @@ watch(
     </div>
     <p v-else class="mt-1 text-xs text-muted-foreground">Choose a group in the top bar</p>
   </div>
-  <slot />
-  <div>
-    <label :for="`${uid}-prefix`" class="flex h-5 items-center text-xs font-medium text-foreground">Bucket folder</label>
+  <div class="sm:col-span-2">
+    <label :for="`${uid}-prefix`" class="flex h-5 items-center text-xs font-medium text-foreground">Files folder</label>
     <div class="mt-1 flex items-center gap-2">
       <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="Bucket root" class="min-w-0 flex-1" />
-      <Button v-if="canBrowse && !authRejected && bucket" variant="outline" class="px-3" :aria-expanded="browserOpen" aria-label="Browse folders" @click="browserOpen = !browserOpen">
-        <FolderOpen class="size-4" /> Browse
+      <Button v-if="canBrowse && !authRejected && bucket" variant="outline" class="px-3" :aria-expanded="browserOpen" @click="browserOpen = !browserOpen">
+        <FolderOpen class="size-4" /> Choose folder
       </Button>
     </div>
   </div>
