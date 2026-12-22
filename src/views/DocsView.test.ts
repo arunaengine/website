@@ -101,11 +101,11 @@ describe('versioned in-portal Docs', () => {
     // Home: intro, the tour as entry point, the inline SVG map, group cards.
     const html = await renderTopic('')
 
-    expect(html).toContain('Portal tour')
+    expect(html).toContain('Take the tour')
     expect(html).toContain('Data plus metadata become a dataset')
     expect(html).toContain('One RO-Crate bundle')
     expect(html).toContain('Query, validate, share')
-    expect(html.indexOf('Search the docs')).toBeLessThan(html.indexOf('Portal tour'))
+    expect(html.indexOf('Search the docs')).toBeLessThan(html.indexOf('Take the tour'))
     expect(html).not.toContain('Docs home')
     // Ten guides a page, so the later ones wait behind the pager.
     expect(html).toMatch(/1-10 of \d+/)

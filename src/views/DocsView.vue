@@ -187,11 +187,11 @@ const listed = (group: TopicGroup) =>
   paged(group) ? group.topics.slice((pageOf(group) - 1) * PAGE_MIN, pageOf(group) * PAGE_MIN) : group.topics.filter(matchesQuery)
 // The usual ways in; the tour leads and takes a row of its own on a phone.
 const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
-  { slug: 'portal-tour', title: 'Portal tour', icon: Compass },
+  { slug: 'portal-tour', title: 'Take the tour', icon: Compass },
   { slug: 'upload-data', title: 'Upload files', icon: Upload },
   { slug: 'first-dataset', title: 'Describe a dataset', icon: FileJson2 },
   { slug: 'compute-run', title: 'Run an analysis', icon: Workflow },
-  { slug: 'first-group', title: 'Groups', icon: Users },
+  { slug: 'first-group', title: 'Create a group', icon: Users },
 ]
 const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title }))))
 </script>

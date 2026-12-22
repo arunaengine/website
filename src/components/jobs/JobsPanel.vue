@@ -224,7 +224,7 @@ onMounted(() => void list.load())
                 <span class="block text-xs text-muted-foreground sm:hidden">Created {{ relativeTime(job.created_at) }}</span>
                 <!-- A phone has no column for the progress, so it stands in the row. -->
                 <span v-if="jobProgressPercent(job.progress) !== null" class="mt-1.5 block max-w-40 space-y-1 sm:hidden">
-                  <Progress :value="jobProgressPercent(job.progress)!" :label="`Progress: ${formatJobProgress(job.progress)}`" class="h-1.5" />
+                  <Progress :value="jobProgressPercent(job.progress)!" :label="`Progress: ${formatJobProgress(job.progress)}`" :bar-class="job.state === 'succeeded' ? 'bg-mark-ok' : undefined" class="h-1.5" />
                   <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>
                 </span>
                 <span v-if="job.workspace_bucket" class="block truncate text-xs text-muted-foreground" :title="job.workspace_bucket">In {{ job.workspace_bucket }}</span>
@@ -242,6 +242,7 @@ onMounted(() => void list.load())
                   v-if="jobProgressPercent(job.progress) !== null"
                   :value="jobProgressPercent(job.progress)!"
                   :label="`Progress: ${formatJobProgress(job.progress)}`"
+                  :bar-class="job.state === 'succeeded' ? 'bg-mark-ok' : undefined"
                   class="h-1.5"
                 />
                 <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>

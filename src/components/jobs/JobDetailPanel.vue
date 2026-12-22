@@ -117,6 +117,7 @@ async function confirmCancel() {
             v-if="progressPercent !== null"
             :value="progressPercent"
             :label="`Progress: ${progressText}`"
+            :bar-class="job.state === 'succeeded' ? 'bg-mark-ok' : undefined"
           />
           <p class="text-xs text-foreground">{{ progressText }}</p>
           <p v-if="lastPollError" class="text-xs text-muted-foreground">Auto-refresh failed: {{ lastPollError }}</p>
