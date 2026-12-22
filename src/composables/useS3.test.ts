@@ -90,7 +90,7 @@ beforeAll(async () => {
   })
   vi.stubGlobal('fetch', fetchMock)
   vi.doMock('./useAruna', () => ({
-    useAruna: () => ({ nodeInfo, realmInfo, authToken, apiBaseUrl, currentUser, userInfo }),
+    useAruna: () => ({ nodeInfo, realmInfo, authToken, apiBaseUrl, currentUser, userInfo, myGroups: ref([]) }),
   }))
   vi.doMock('@/lib/api', () => ({ apiRequest, defaultApiBaseUrl: () => '' }))
   sessionModule = await import('./useS3')
