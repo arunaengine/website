@@ -83,7 +83,6 @@ function askAi() {
     <PageHeader
       :title="expertMode ? 'SPARQL query' : 'Datasets'"
       :icon="expertMode ? SearchCode : undefined"
-      :tone="expertMode ? 'aqua' : undefined"
       :crumbs="expertMode ? [{ label: 'SPARQL query' }] : []"
       :docs="{ topic: 'datasets' }"
     >

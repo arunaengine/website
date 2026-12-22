@@ -56,13 +56,11 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
 <template>
   <section class="surface overflow-hidden" aria-label="Query">
     <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
-      <Select
-        v-model="sparqlMode"
-        :options="sparqlModeOptions"
-        aria-label="SPARQL execution mode"
-        class="h-8 w-auto text-xs"
-      />
-      <InfoHint v-if="!documentScope && sparqlMode === 'distributed-strict'" name="About this mode" label="Asks every node and fails when one does not answer. Takes ASK or SELECT DISTINCT with one pattern, or two that share a variable." />
+      <!-- On a phone the mode has a line of its own above the two buttons. -->
+      <div class="flex items-center gap-2 max-sm:w-full">
+        <Select v-model="sparqlMode" :options="sparqlModeOptions" label="Mode" aria-label="SPARQL execution mode" class="h-8 w-auto text-xs max-sm:flex-1" />
+        <InfoHint v-if="!documentScope && sparqlMode === 'distributed-strict'" name="About this mode" label="Asks every node and fails when one does not answer. Takes ASK or SELECT DISTINCT with one pattern, or two that share a variable." />
+      </div>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="sm">Examples <ChevronDown class="size-3.5" /></Button>
@@ -89,7 +87,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
     <div v-if="sparqlError && !sparqlFailure" class="border-t border-border-subtle px-5 py-3 text-xs text-destructive">{{ sparqlError }}</div>
   </section>
 
-  <EmptyState v-if="!sparqlResult && !sparqlFailure" compact :icon="Table2" title="No results yet" />
+  <EmptyState v-if="!sparqlResult && !sparqlFailure" :icon="Table2" title="No results yet" />
 
   <section v-if="sparqlFailure" class="surface overflow-hidden">
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
@@ -132,15 +130,15 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
       <p v-if="sparqlResult.failedPartitions.length" class="break-all">Failed partitions: {{ sparqlResult.failedPartitions.join(', ') }}</p>
     </Notice>
     <div class="overflow-x-auto scrollbar-thin">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border-subtle text-xs text-muted-foreground">
-          <tr><th v-for="column in sparqlResult.columns" :key="column" class="px-3 py-2 text-left font-semibold">{{ column }}</th></tr>
+      <table class="data-table">
+        <thead>
+          <tr><th v-for="column in sparqlResult.columns" :key="column">{{ column }}</th></tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in shown" :key="index" class="border-t border-border-subtle">
-            <td v-for="column in sparqlResult.columns" :key="column" class="px-3 py-2 font-mono text-[11.5px] text-foreground/80">{{ row[column] }}</td>
+          <tr v-for="(row, index) in shown" :key="index">
+            <td v-for="column in sparqlResult.columns" :key="column" class="font-mono text-xs">{{ row[column] }}</td>
           </tr>
-          <tr v-if="!sparqlResult.rows.length"><td :colspan="Math.max(1, sparqlResult.columns.length)" class="px-3 py-6 text-center text-xs text-muted-foreground">No rows returned.</td></tr>
+          <tr v-if="!sparqlResult.rows.length"><td :colspan="Math.max(1, sparqlResult.columns.length)" class="text-center text-xs text-muted-foreground">No rows</td></tr>
         </tbody>
       </table>
     </div>
