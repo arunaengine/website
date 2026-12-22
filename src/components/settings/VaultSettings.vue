@@ -4,7 +4,6 @@
 import { Lock, LockKeyhole, Trash2 } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -35,6 +34,13 @@ watch(() => props.revision, () => void load())
 const locks = ref(0)
 watch(state, (now, before) => {
   if (before === 'unlocked' && now !== 'unlocked') locks.value++
+})
+
+// The state beside the heading; a vault that could not be read has none that is known.
+const stateWord = computed(() => {
+  if (error.value) return 'Unknown'
+  if (!loaded.value) return undefined
+  return { absent: 'Not created', locked: 'Locked', unlocked: 'Unlocked', unsupported: 'Not available' }[state.value]
 })
 
 const changing = ref(false)
@@ -106,7 +112,7 @@ async function confirmReset() {
     title="My secrets"
   />
   <section data-tour="vault-settings" aria-labelledby="vault-heading">
-    <SectionHeading id="vault-heading" :title="state === 'absent' ? 'Passphrase and recovery' : 'My vault'" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and vault secrets. Lock the vault after use." />
+    <SectionHeading id="vault-heading" :title="state === 'absent' ? 'Passphrase and recovery' : 'My vault'" :count="stateWord" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and vault secrets. Lock the vault after use." />
     <div class="surface overflow-hidden">
     <div class="px-5 py-4">
       <VaultRecoveryCode class="mb-4" />
@@ -119,8 +125,7 @@ async function confirmReset() {
         <VaultCreateForm />
       </template>
       <template v-else-if="state === 'locked'">
-        <p class="text-sm font-medium text-foreground">Locked</p>
-        <p class="mt-0.5 text-xs text-muted-foreground">
+        <p class="text-xs text-muted-foreground">
           Unlock to use saved keys and secrets
         </p>
         <VaultUnlockForm class="mt-3" />
@@ -128,13 +133,8 @@ async function confirmReset() {
       <template v-else>
       <div class="flex flex-wrap items-center gap-3">
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2">
-            <span class="text-sm font-medium text-foreground">Vault on this node</span>
-            <Badge state size="sm" variant="success">Unlocked</Badge>
-          </div>
-          <p class="mt-0.5 text-xs text-muted-foreground">
-            Unlocked until lock or sign-out
-          </p>
+          <p class="text-sm font-medium text-foreground">Vault on this node</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">Locks when you sign out</p>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" @click="openChange">Change passphrase</Button>

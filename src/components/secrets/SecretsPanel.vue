@@ -241,7 +241,7 @@ async function confirmDelete() {
                 </div>
               </div>
             </td>
-            <td data-label="Type" class="text-muted-foreground max-sm:pl-16!">{{ kindLabel(row.kind) }}<span v-if="scope === 'user' && row.readable" class="block type-secondary">Readable</span></td>
+            <td data-label="Type" class="text-muted-foreground max-sm:pl-16!">{{ kindLabel(row.kind) }}<span v-if="scope === 'user'" class="block type-secondary">Sealed to the realm</span></td>
             <td data-label="Fields" class="break-words font-mono text-xs text-muted-foreground">{{ row.fields.join(', ') }}</td>
             <td data-label="Updated" class="tabular-nums text-muted-foreground max-sm:col-span-2 max-sm:pl-16! sm:whitespace-nowrap" :title="formatDateTime(row.updated_at_ms)">{{ relativeTime(new Date(row.updated_at_ms).toISOString()) }}</td>
             <td class="pr-3! max-sm:col-span-full! max-sm:pl-16!">

@@ -69,8 +69,7 @@ const PanelStub = defineComponent({
 const NoteStub = defineComponent({ props: { action: String }, setup: (props) => () => h('p', `realm note ${props.action}`) })
 const VaultSettings = compileClientComponent(new URL('./VaultSettings.vue', import.meta.url), {
   vue: VueRuntime,
-  '@/components/ui/Badge.vue': moduleDefault(Passthrough),
-  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.actions?.()))),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String, count: String }, setup: (props) => () => h('h3', { 'data-state': props.count ?? 'none' }, `${props.title} ${props.count ?? ''}`) })),
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
@@ -99,6 +98,8 @@ function field(root: Parameters<typeof content>[0], id: string) {
   return element(root, (node) => node.tag === 'input' && node.props.id === id)
 }
 
+const stateWord = (root: Parameters<typeof content>[0]) => element(root, (node) => node.props['data-state'] !== undefined).props['data-state']
+
 function dialog(root: Parameters<typeof content>[0]) {
   return element(root, (node) => node.props['data-dialog'] !== undefined)
 }
@@ -125,13 +126,14 @@ describe('VaultSettings', () => {
 
     expect(load).toHaveBeenCalledOnce()
     expect(content(root)).toContain('Reading your vault')
+    expect(stateWord(root)).toBe('none')
 
     state.value = 'locked'
     loaded.value = true
     loading.value = false
     await flush()
     expect(content(root)).not.toContain('Reading your vault')
-    expect(content(root)).toContain('Locked')
+    expect(stateWord(root)).toBe('Locked')
   })
 
   it('shows the recovery code of keys just set up until it was stored', async () => {
@@ -153,6 +155,7 @@ describe('VaultSettings', () => {
     state.value = 'absent'
     const { root } = await mountApp(VaultSettings)
 
+    expect(stateWord(root)).toBe('Not created')
     expect(element(root, (node) => node.props['data-create'] !== undefined)).toBeDefined()
     expect(() => button(root, 'Lock')).toThrow()
   })
@@ -232,6 +235,7 @@ describe('VaultSettings', () => {
     const { root } = await mountApp(VaultSettings)
 
     expect(content(root)).toContain('could not be read: The node is offline.')
+    expect(stateWord(root)).toBe('Unknown')
   })
 
   it('shows My secrets beside the vault and reads both again on refresh', async () => {
