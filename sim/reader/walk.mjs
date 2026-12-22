@@ -87,7 +87,7 @@ async function asReader(session) {
   await act(session, label, 'reads a dataset without Edit or Change, with the Git commands to clone', async () => {
     await open(session, dataset)
     if (!(await offers(session, ['Watch', /^More/], [/^Edit( dataset)?$/, /^Change$/]))) return false
-    await page.getByText('Git commands').click()
+    await page.locator('summary', { hasText: 'Git repository' }).click()
     if (!(await seen(main(session).getByRole('button', { name: /^Copy the Git commands$/ })))) return false
     const git = await main(session).locator('pre, code').allInnerTexts()
     return git.some((text) => text.includes('git clone')) && !git.some((text) => text.includes('git push'))
@@ -198,7 +198,7 @@ async function asWriter(session, label) {
   await act(session, label, 'keeps Edit on a dataset and the Git commands to push', async () => {
     await open(session, dataset)
     if (!(await offers(session, [/^Edit$/], []))) return false
-    await page.getByText('Git commands').click()
+    await page.locator('summary', { hasText: 'Git repository' }).click()
     return (await main(session).locator('pre, code').allInnerTexts()).some((text) => text.includes('git push'))
   })
   await act(session, label, 'keeps Upload, New folder, Bucket settings and New bucket', async () => {
