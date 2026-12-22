@@ -1,7 +1,7 @@
 // The icon of each kind of trigger, condition and step, shared by the cards, the parts and the forms.
 import type { Component } from 'vue'
 import type { AutomationStage, CheckKind, TriggerKind } from '@/lib/api/automations'
-import { AppWindow, Bell, CalendarClock, CalendarDays, ClipboardCheck, Clock, Copy, Database, FileCheck, Flag, Hand, Repeat, Upload, Workflow, Layers } from '@lucide/vue'
+import { AppWindow, Bell, CalendarClock, CalendarDays, ClipboardCheck, Clock, Copy, FileCheck, FileJson2, Flag, GitBranch, Hand, Layers, Repeat, Upload } from '@lucide/vue'
 
 export const TRIGGER_ICONS: Record<TriggerKind, Component> = {
   manual: Hand,
@@ -20,9 +20,9 @@ export const CONDITION_ICONS: Record<CheckKind, Component> = {
 }
 
 export const STEP_ICONS: Record<AutomationStage['kind'], Component> = {
-  run: Workflow,
+  run: GitBranch,
   approval: ClipboardCheck,
   copy: Copy,
-  dataset: Database,
+  dataset: FileJson2,
   notify: Bell,
 }

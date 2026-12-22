@@ -440,7 +440,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
         <component
           :is="row.markers.some((m) => m.kind === 'script') ? FileCode2 : row.isDir ? Folder : FileText"
           class="h-3.5 w-3.5 shrink-0"
-          :class="row.isDir ? 'text-primary/70' : 'text-muted-foreground'"
+          :class="row.isDir ? 'text-tone-royal' : 'text-muted-foreground'"
         />
 
         <template v-if="editing && !editing.marker && editing.path === row.path">
@@ -618,7 +618,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
         <component
           :is="creating.kind === 'folder' ? Folder : FileText"
           class="h-3.5 w-3.5 shrink-0"
-          :class="creating.kind === 'folder' ? 'text-primary/70' : 'text-muted-foreground'"
+          :class="creating.kind === 'folder' ? 'text-tone-royal' : 'text-muted-foreground'"
         />
         <Input
           v-model="newName"

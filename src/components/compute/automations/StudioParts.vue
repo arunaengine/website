@@ -51,14 +51,14 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
 <template>
   <div class="divide-y divide-border-subtle" aria-label="Parts" data-studio-parts>
     <section v-for="section in SECTIONS" :key="section.key">
-      <button type="button" class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-accent/40" :aria-expanded="open.has(section.key)" @click="toggle(section.key)">
+      <button type="button" class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted" :aria-expanded="open.has(section.key)" @click="toggle(section.key)">
         <IconTile :icon="section.icon" tone="indigo" size="xs" />
         <span class="flex-1">{{ section.title }}</span>
         <component :is="open.has(section.key) ? ChevronDown : ChevronRight" class="size-4 text-muted-foreground" aria-hidden="true" />
       </button>
       <ul v-if="open.has(section.key) && section.key === 'triggers'" class="px-1 pb-2">
         <li v-for="kind in triggers" :key="kind">
-          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" :title="TRIGGER_LINES[kind]" @click="emit('trigger', kind)">
+          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" :title="TRIGGER_LINES[kind]" @click="emit('trigger', kind)">
             <component :is="TRIGGER_ICONS[kind]" class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span>
           </button>
@@ -66,7 +66,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
       </ul>
       <ul v-else-if="open.has(section.key) && section.key === 'conditions'" class="px-1 pb-2">
         <li v-for="kind in CONDITION_KINDS" :key="kind">
-          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${CONDITION_NAMES[kind]}`" :title="CONDITION_LINES[kind]" @click="emit('condition', kind)">
+          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${CONDITION_NAMES[kind]}`" :title="CONDITION_LINES[kind]" @click="emit('condition', kind)">
             <component :is="CONDITION_ICONS[kind]" class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span>
           </button>
@@ -87,7 +87,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
       </div>
       <ul v-else-if="open.has(section.key) && section.key === 'follow'" class="px-1 pb-2">
         <li v-for="kind in FOLLOW_KINDS" :key="kind">
-          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${STEP_NAMES[kind]}`" @click="emit('stage', kind)">
+          <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted" :aria-label="`Add ${STEP_NAMES[kind]}`" @click="emit('stage', kind)">
             <component :is="STEP_ICONS[kind]" class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
             <span class="min-w-0 text-[13px] font-medium text-foreground">{{ STEP_NAMES[kind] }}</span>
           </button>

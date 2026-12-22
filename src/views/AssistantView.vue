@@ -181,7 +181,7 @@ function continueInPanel() {
     <Dialog :open="drawerOpen && !wide" @update:open="(value: boolean) => (drawerOpen = value)">
       <DialogContent class="flex h-[80dvh] flex-col gap-0 overflow-hidden p-0">
         <div class="flex h-14 shrink-0 items-center border-b border-border-subtle px-4 pr-12">
-          <DialogTitle class="text-base">Chats</DialogTitle>
+          <DialogTitle class="text-base" :icon="MessageSquare">Chats</DialogTitle>
           <DialogDescription class="sr-only">Your chats with the assistant.</DialogDescription>
         </div>
         <AssistantHistory v-if="historyReady" :read-only="!available" class="min-h-0 flex-1" />

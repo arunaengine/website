@@ -281,7 +281,7 @@ watch(() => props.fresh, async (id) => {
       @focusout="(event: FocusEvent) => keyed && !(event.relatedTarget as Element | null)?.closest?.(`[data-window='${keyed.id}']`) && endKeys()"
     >
       <div v-if="held?.hint" class="desk-room pointer-events-none absolute rounded-xl border border-dashed border-chosen-edge bg-chosen" :style="px(held.hint)" data-room aria-hidden="true" />
-      <div v-if="slot" class="pointer-events-none absolute z-[1] rounded-xl border-2 border-dashed border-chosen-edge bg-chosen/60 transition-all duration-100" :style="px(slot)" data-slot aria-hidden="true" />
+      <div v-if="slot" class="pointer-events-none absolute z-[1] rounded-xl border-2 border-dashed border-chosen-edge bg-chosen transition-all duration-100" :style="px(slot)" data-slot aria-hidden="true" />
       <div v-for="at in lines.columns" :key="`c${at}`" class="pointer-events-none absolute top-0 z-[5] h-full w-px bg-primary" :style="{ left: `${at * STEP}px` }" data-guide aria-hidden="true" />
       <div v-for="at in lines.rows" :key="`r${at}`" class="pointer-events-none absolute left-0 z-[5] h-px w-full bg-primary" :style="{ top: `${at * STEP}px` }" data-guide aria-hidden="true" />
       <template v-for="spec in layout.windows" :key="spec.id">

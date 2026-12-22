@@ -92,8 +92,8 @@ const frameClass = computed(() =>
       : 'absolute transition-[left,top,box-shadow] duration-150 ease-out',
     (props.state || snap.value || props.follow) && 'transition-shadow',
     props.state === 'held' && 'z-[4] opacity-[.97] shadow-xl',
-    props.state === 'sizing' && 'z-[3] outline outline-2 -outline-offset-1 outline-primary/55',
-    props.fresh && 'outline outline-2 outline-offset-2 outline-primary/70',
+    props.state === 'sizing' && 'z-[3] outline outline-2 -outline-offset-1 outline-chosen-edge',
+    props.fresh && 'outline outline-2 outline-offset-2 outline-chosen-edge',
   ),
 )
 

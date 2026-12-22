@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
   <div ref="root" class="flex min-h-full min-w-0 flex-col" data-start>
     <p v-if="!group" class="px-4 py-4 text-sm text-muted-foreground">Choose a group above</p>
     <template v-else>
-      <div class="px-3 pt-3">
+      <div class="px-3 pt-3" :class="line && !tight ? '' : 'pb-1.5'">
         <Input v-model="text" type="search" class="h-9" placeholder="Search catalog" aria-label="Find something to start" data-start-find />
       </div>
       <p v-if="readOnly" class="px-4 pt-2 text-xs text-muted-foreground" data-start-readonly>You have read-only access in {{ groupName }}, so you cannot start runs.</p>

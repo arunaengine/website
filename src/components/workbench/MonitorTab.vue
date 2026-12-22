@@ -175,7 +175,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
       <ul class="divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 sm:py-3">
           <IconTile :icon="item.key === 'failed-runs' ? CircleX : GitBranch" :tone="item.key === 'failed-runs' ? 'failed' : 'warn'" size="sm" class="max-sm:hidden" />
-          <span class="min-w-0 flex-1 basis-56">
+          <span class="min-w-0 flex-1 basis-32">
             <span class="block text-sm font-medium text-foreground">{{ item.title }}</span>
             <span v-if="item.text" class="block text-xs text-muted-foreground">{{ item.text }}</span>
           </span>

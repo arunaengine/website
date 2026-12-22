@@ -3,6 +3,7 @@
 // what the person found at the target and needs a note on what they checked.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { ClipboardCheck } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -46,7 +47,7 @@ function submit() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ words.title }} {{ stage }}</DialogTitle>
+        <DialogTitle :icon="ClipboardCheck">{{ words.title }} {{ stage }}</DialogTitle>
         <DialogDescription>{{ words.text }}</DialogDescription>
       </DialogHeader>
       <p v-if="ask === 'resolve' && target" class="text-sm">
