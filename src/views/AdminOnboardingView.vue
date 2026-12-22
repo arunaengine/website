@@ -76,8 +76,8 @@ watch(
 // Step 0 picks the lane; the realm lane runs 1..4 and the device lane 1..3.
 type WizardAudience = 'realm' | 'device'
 
-const SERVER_STEPS = ['Node owner', 'Kind', 'Create secret', 'Configure node', 'Watch it join']
-const DEVICE_STEPS = ['Node owner', 'Device', 'Hand off', 'Watch it join']
+const SERVER_STEPS = ['Ownership', 'Node type', 'Create secret', 'Configure node', 'Connection']
+const DEVICE_STEPS = ['Ownership', 'Device', 'Hand off', 'Connection']
 
 const audience = ref<WizardAudience | null>(null)
 const currentStep = ref(0)
@@ -360,7 +360,7 @@ const secretRows = computed<SecretRow[]>(() =>
     <!-- Gated content: wizard + outstanding secrets -->
     <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
       <section aria-labelledby="onboarding-wizard-heading">
-        <SectionHeading id="onboarding-wizard-heading" title="Add node" :icon="ServerCog" />
+        <h2 id="onboarding-wizard-heading" class="sr-only">Add node</h2>
         <div class="surface">
         <div class="border-b border-border-subtle px-5 py-4">
           <WizardSteps :steps="wizardSteps" :current="currentStep" />
@@ -561,18 +561,17 @@ const secretRows = computed<SecretRow[]>(() =>
       <section aria-labelledby="onboarding-secrets-heading">
         <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" info="Secrets that no node has used yet. Revoke one you no longer need.">
           <template #actions>
-            <RefreshButton :busy="spinning" @click="onRefresh" />
+            <RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" />
           </template>
         </SectionHeading>
-        <div :class="secretRows.length ? 'surface overflow-hidden p-5' : ''">
+        <div :class="secretRows.length ? 'surface overflow-hidden' : ''">
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
           <EmptyState
             v-else-if="!secretRows.length"
             compact
             :icon="KeyRound"
             title="No outstanding secrets"
-          >
-          </EmptyState>
+          />
           <SecretsTable
             v-else
             :rows="secretRows"

@@ -95,7 +95,7 @@ describe('the table of onboarding secrets', () => {
       row('ENROLL-CLAIMED-02', { status: 'claimed', claimedBy: 'NODE-PEER-ID-0000000002', statusLabel: 'offline', statusVariant: 'secondary' }),
     ]
     const { root, app } = await shown({ rows, showOwner: true })
-    expect(nodes(root).filter((node) => node.tag === 'th').map((node) => content(node).trim())).toEqual(['Kind', 'Owner', 'Enrollment id', 'Expires', 'Status', ''])
+    expect(nodes(root).filter((node) => node.tag === 'th').map((node) => content(node).trim())).toEqual(['Kind', 'Owner', 'Enrollment ID', 'Expires', 'Status', ''])
     expect(cells(root, 'ENROLL-CLAIMED-01')[1]).toBe('Jonas Weber')
     expect(cells(root, 'ENROLL-CLAIMED-02')[1]).toBe('n/a')
     const link = element(root, (node) => node.tag === 'a')

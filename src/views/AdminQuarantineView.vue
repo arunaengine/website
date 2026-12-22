@@ -36,7 +36,7 @@ import {
   type QuarantineRecord,
   type QuarantineUsage,
 } from '@/lib/quarantine'
-import { errorMessage, formatBytes, formatNumber, relativeTime } from '@/lib/utils'
+import { errorMessage, formatBytes, formatNumber, relativeTime, spaced } from '@/lib/utils'
 import { useDebounceFn } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, ShieldAlert, ShieldCheck, Trash2 } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -45,6 +45,12 @@ const { bootstrapped, currentUser, canManageQuarantine, apiBaseUrl, authToken } 
 const { isAuthenticated } = useAuth()
 
 const ready = computed(() => bootstrapped.value && !!currentUser.value && canManageQuarantine.value)
+
+// How full the quarantine is, beside its heading.
+const capacity = computed(() => {
+  const now = usage.value
+  return now ? spaced([`${formatNumber(now.records)} of ${formatNumber(now.max_records)} records`, `${formatBytes(now.bytes)} of ${formatBytes(now.max_bytes)}`]) : undefined
+})
 
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
@@ -244,7 +250,7 @@ async function runPrunePass() {
   <div>
     <PageHeader
       title="Sync quarantine"
-      :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Sync quarantine' }]"
+      :crumbs="[{ label: 'Sync quarantine' }]"
       :icon="ShieldAlert"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
@@ -271,12 +277,8 @@ async function runPrunePass() {
 
     <div v-else class="w-full px-4 py-6 sm:px-6">
       <section aria-labelledby="quarantine-heading">
-        <SectionHeading id="quarantine-heading" title="Quarantined events" :icon="ShieldAlert">
-          <template #actions>
-            <span v-if="usage" class="flex flex-wrap items-center gap-x-4 text-sm tabular-nums text-muted-foreground">
-              <span><b class="font-medium text-foreground">{{ formatNumber(usage.records) }}</b> of {{ formatNumber(usage.max_records) }} records</span>
-              <span><b class="font-medium text-foreground">{{ formatBytes(usage.bytes) }}</b> of {{ formatBytes(usage.max_bytes) }}</span>
-            </span>
+        <SectionHeading id="quarantine-heading" title="Quarantined events" :icon="ShieldAlert" :count="capacity">
+          <template v-if="records.length || topicDraft" #actions>
           <div class="w-full sm:w-64">
             <label for="quarantine-topic-filter" class="sr-only">Filter by hex sync topic</label>
             <Input
@@ -308,16 +310,10 @@ async function runPrunePass() {
 
         <EmptyState
           v-else-if="!records.length"
-          title="No quarantined events"
-          :description="
-            topic
-              ? 'No events for this topic'
-              : undefined
-          "
-          class="border-0"
-        >
-          <template #icon><ShieldCheck class="h-8 w-8" /></template>
-        </EmptyState>
+          bare
+          :icon="ShieldCheck"
+          :title="topic ? 'No events for this topic' : 'No quarantined events'"
+        />
 
         <div v-else class="overflow-x-auto">
           <table class="data-table">

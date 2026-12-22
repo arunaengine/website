@@ -110,39 +110,39 @@ onUnmounted(() => window.clearTimeout(confirmTimer))
 
 <template>
   <div class="overflow-x-auto">
-    <table class="w-full text-left text-sm">
+    <table class="data-table data-table-stack [&_:is(th,td):first-child]:pl-5! [&_:is(th,td):last-child]:pr-5! max-sm:[&_td]:px-5!">
       <thead>
-        <tr class="border-b border-border-subtle text-xs text-muted-foreground">
-          <th class="px-3 py-2 font-medium">{{ props.kindHeader }}</th>
-          <th v-if="props.showOwner" class="px-3 py-2 font-medium">Owner</th>
-          <th class="px-3 py-2 font-medium">Enrollment id</th>
-          <th class="px-3 py-2 font-medium">Expires</th>
-          <th class="px-3 py-2 font-medium">Status</th>
-          <th class="px-3 py-2" />
+        <tr>
+          <th>{{ props.kindHeader }}</th>
+          <th v-if="props.showOwner">Owner</th>
+          <th>Enrollment ID</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th />
         </tr>
       </thead>
-      <tbody class="divide-y divide-border-subtle">
-        <tr v-for="row in rows" :key="row.id" class="align-middle">
-          <td class="px-3 py-2.5">
+      <tbody>
+        <tr v-for="row in rows" :key="row.id">
+          <td>
             <Badge size="sm" :variant="row.kindVariant">{{ row.kindLabel }}</Badge>
           </td>
-          <td v-if="props.showOwner" class="px-3 py-2.5">
-            <span v-if="row.owner" class="text-xs text-foreground/90" :title="row.owner">
+          <td v-if="props.showOwner" data-label="Owner">
+            <span v-if="row.owner" class="text-[13px] text-foreground" :title="row.owner">
               {{ row.ownerLabel ?? row.owner }}
             </span>
             <span v-else class="text-xs text-muted-foreground">n/a</span>
           </td>
-          <td class="px-3 py-2.5">
+          <td data-label="Enrollment ID">
             <div class="flex items-center gap-1.5">
-              <code class="font-mono text-xs text-foreground/90" :title="row.id">{{ truncateMiddle(row.id, 8, 6) }}</code>
+              <code class="font-mono text-[13px] text-foreground" :title="row.id">{{ truncateMiddle(row.id, 8, 6) }}</code>
               <CopyButton :value="row.id" label="Copy enrollment id" />
             </div>
           </td>
-          <td class="px-3 py-2.5">
-            <div class="tabular-nums text-xs text-foreground/90">{{ expiresLabel(row) }}</div>
+          <td data-label="Expires">
+            <div class="tabular-nums text-[13px] text-foreground">{{ expiresLabel(row) }}</div>
             <div v-if="row.expiresHint" class="text-xs text-muted-foreground">{{ row.expiresHint }}</div>
           </td>
-          <td class="px-3 py-2.5">
+          <td data-label="Status">
             <div class="flex flex-col items-start gap-0.5">
               <Badge state size="sm" :variant="row.statusVariant ?? STATUS_VARIANT[row.status]">{{ row.statusLabel ?? row.status }}</Badge>
               <RouterLink
@@ -162,7 +162,7 @@ onUnmounted(() => window.clearTimeout(confirmTimer))
               </span>
             </div>
           </td>
-          <td class="px-3 py-2.5 text-right">
+          <td class="text-right">
             <template v-if="canRevoke">
               <span v-if="busy.has(row.id)" class="text-xs text-muted-foreground">{{ props.busyLabel }}</span>
               <Button
@@ -175,9 +175,8 @@ onUnmounted(() => window.clearTimeout(confirmTimer))
               </Button>
               <Button
                 v-else
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                class="text-destructive hover:text-destructive"
                 @click="requestRevoke(row.id)"
               >
                 {{ props.revokeLabel }}
