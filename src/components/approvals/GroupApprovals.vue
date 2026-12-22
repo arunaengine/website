@@ -173,6 +173,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                 <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <p class="text-xs text-muted-foreground">{{ single(row.kind) }}</p>
                 <p class="mt-1 text-xs text-muted-foreground md:hidden">{{ row.what }}</p>
+                <p class="mt-1 text-xs tabular-nums text-muted-foreground lg:hidden">{{ asker(row) }}{{ row.at ? `, ${formatDateTime(row.at)}` : '' }}</p>
               </td>
               <td class="hidden min-w-64 text-[13px] md:table-cell">{{ row.what }}</td>
               <td class="hidden text-xs lg:table-cell">{{ asker(row) }}</td>

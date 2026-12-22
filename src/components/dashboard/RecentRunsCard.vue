@@ -3,10 +3,9 @@
 // any other state, the name as a link and a line of facts: tool, node, how long it took and when.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { History } from '@lucide/vue'
+import { CircleCheck, History } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import type { RecentRun } from '@/composables/useRecentRuns'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -66,12 +65,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
               <span v-if="run.task.creation_time">{{ relativeTime(run.task.creation_time) }}</span>
             </p>
           </div>
-          <StatusMark
-            v-if="run.task.state === 'COMPLETE' || run.task.state === 'EXECUTOR_ERROR' || run.task.state === 'SYSTEM_ERROR'"
-            :failed="run.task.state !== 'COMPLETE'"
-            :label="stateLabel(run)"
-            class="mt-0.5"
-          />
+          <StatusPill v-if="run.task.state === 'COMPLETE'" :state="stateLabel(run)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
           <StatusPill v-else :state="stateLabel(run)" />
         </li>
       </ul>

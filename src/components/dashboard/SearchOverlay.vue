@@ -590,13 +590,12 @@ onBeforeUnmount(() => {
                   See all results for "{{ q }}" in Datasets <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
                 </button>
                 <div
-                  v-if="quickCoverageShown"
+                  v-if="quickCoverageShown && !coverageComplete"
                   role="status"
                   class="ml-auto flex shrink-0 items-center gap-1"
                 >
                   <CoverageIcon compact :complete="coverageComplete" @mousedown.prevent @click="openSearchPage" />
                   <Button
-                    v-if="!coverageComplete"
                     variant="ghost"
                     size="sm"
                     class="h-8 shrink-0 px-2 text-xs"

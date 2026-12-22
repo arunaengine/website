@@ -36,17 +36,15 @@ const run = (id: string, name: string, state: string, nodeId: string | null, min
 })
 
 describe('recent runs', () => {
-  it('lists at most five runs: a check when completed, a cross when failed, the name a link and icon facts', async () => {
+  it('lists at most five runs: each with its state, the name a link and its facts', async () => {
     const runs = Array.from({ length: 7 }, (_, index) => run(`t${index}`, `Annotate genome ${index}`, index === 1 ? 'EXECUTOR_ERROR' : 'COMPLETE', index ? 'store-1' : null))
     const mounted = await mountApp(RecentRunsCard, { props: { runs, state: 'ready' } })
     const rows = nodes(mounted.root).filter((node) => node.tag === 'li')
 
     expect(rows).toHaveLength(5)
-    expect(nodes(rows[0]).some((node) => node.props['data-mark'] === 'Completed')).toBe(true)
-    expect(nodes(rows[0]).some((node) => node.props['data-mark'] === 'Completed' && node.props['data-failed'] === false)).toBe(true)
-    expect(nodes(rows[1]).some((node) => node.props['data-mark'] === 'Failed' && node.props['data-failed'] === true)).toBe(true)
-    expect(nodes(rows[1]).some((node) => node.props['data-pill'])).toBe(false)
-    expect(content(rows[0]).replace(/\s+/g, '')).toMatch(/^Annotategenome0bakta-rsGiessenmanagement21m00s.+ago$/)
+    expect(nodes(rows[0]).some((node) => node.props['data-pill'] === 'Completed')).toBe(true)
+    expect(nodes(rows[1]).some((node) => node.props['data-pill'] === 'Failed')).toBe(true)
+    expect(content(rows[0]).replace(/\s+/g, '')).toMatch(/^Annotategenome0bakta-rsGiessenmanagement21m00s.+agoCompleted$/)
     const name = element(rows[0], (node) => node.tag === 'a' && content(node).includes('Annotate genome 0'))
     expect(JSON.parse(String(name.props['data-to']))).toEqual({ name: 'task', params: { taskId: 't0' } })
     expect(String(name.props.class)).toContain('line-clamp-2')

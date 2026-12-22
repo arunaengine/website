@@ -191,21 +191,21 @@ onMounted(() => void list.load())
         :title="`No ${emptyGroupLabel}system jobs in the loaded list.`"
       />
 
-      <table v-else class="w-full text-sm">
-        <thead class="bg-muted/20 text-xs text-muted-foreground">
+      <table v-else class="data-table">
+        <thead>
           <tr>
-            <th class="px-5 py-2 text-left font-semibold">Kind</th>
-            <th class="px-5 py-2 text-left font-semibold">State</th>
-            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Progress</th>
-            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Attempts</th>
-            <th class="hidden px-5 py-2 text-left font-semibold sm:table-cell">Created</th>
-            <th class="hidden px-5 py-2 text-left font-semibold md:table-cell">Updated</th>
-            <th class="px-5 py-2"></th>
+            <th class="px-5">Kind</th>
+            <th class="px-5">State</th>
+            <th class="hidden px-5 sm:table-cell">Progress</th>
+            <th class="hidden px-5 sm:table-cell">Attempts</th>
+            <th class="hidden px-5 sm:table-cell">Created</th>
+            <th class="hidden px-5 md:table-cell">Updated</th>
+            <th class="px-5"></th>
           </tr>
         </thead>
         <tbody>
           <!-- The whole row opens the details with the pointer; the button in the first cell is for the keyboard. -->
-          <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer border-t border-border-subtle hover:bg-muted/40" data-job-row @click="openJob(job)">
+          <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer" data-job-row @click="openJob(job)">
             <td class="px-5 py-2.5">
               <button
                 type="button"
@@ -215,6 +215,7 @@ onMounted(() => void list.load())
               >
                 <span class="font-medium text-foreground">{{ jobLabel(job) }}</span>
                 <!-- What it works on, where the record names it; the ID is in the details. -->
+                <span class="block text-xs text-muted-foreground sm:hidden">{{ relativeTime(job.created_at) }}</span>
                 <span v-if="job.workspace_bucket" class="block truncate text-xs text-muted-foreground" :title="job.workspace_bucket">In {{ job.workspace_bucket }}</span>
               </button>
             </td>

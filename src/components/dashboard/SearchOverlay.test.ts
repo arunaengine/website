@@ -882,7 +882,7 @@ describe('narrow TopBar search panel', () => {
     mounted.app.unmount()
   })
 
-  it('shows the coverage icon alone and opens the full search page', async () => {
+  it('says nothing of a complete search and opens the full search page', async () => {
     search.objects.value = [{
       kind: 'object',
       mode: 'distributed_best_effort',
@@ -914,7 +914,8 @@ describe('narrow TopBar search panel', () => {
     expect(content(dialog)).not.toContain('Freshness source')
     expect(content(dialog)).toContain('See all results for "sample" in Datasets')
 
-    await click(element(mounted.root, (node) => node.props['aria-label'] === 'Search coverage: complete'))
+    expect(nodes(dialog).some((node) => node.props['aria-label'] === 'Search coverage: complete')).toBe(false)
+    await click(element(dialog, (node) => node.tag === 'button' && content(node).includes('See all results')))
     expect(routerPush).toHaveBeenCalledWith({ name: 'datasets', query: { q: 'sample' } })
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
