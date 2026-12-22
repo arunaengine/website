@@ -975,7 +975,7 @@ async function save(anyway = false) {
           <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
           {{ issueCountText }}
         </Button>
-        <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" icon-only />
+        <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button v-if="mode === 'create'" variant="ghost" size="sm" class="max-sm:hidden" @click="importOpen = true">
           <FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate
         </Button>
@@ -1019,14 +1019,14 @@ async function save(anyway = false) {
             @update="update"
           />
           <div class="min-w-0 flex-1 space-y-5">
-            <div class="inline-flex items-center rounded-md border border-border p-0.5" role="tablist">
+            <div class="inline-flex gap-0.5 rounded-lg border border-border-subtle bg-muted p-0.5" role="tablist">
               <button
                 v-for="pane in (['editor', 'graph', 'json'] as const)"
                 :key="pane"
                 type="button"
                 role="tab"
-                class="rounded-[3px] px-3 py-1 text-xs font-medium"
-                :class="tab === pane ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:text-foreground'"
+                class="h-[26px] rounded-md px-3 text-xs font-medium"
+                :class="tab === pane ? 'bg-card text-foreground shadow-sm dark:shadow-none' : 'text-muted-foreground hover:text-foreground'"
                 :aria-selected="tab === pane"
                 @click="void switchTab(pane)"
               >

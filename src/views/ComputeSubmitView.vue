@@ -377,7 +377,7 @@ async function run() {
   <div>
     <PageHeader title="New run" :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
       <template #actions>
-        <AskAiButton prompt="Help me set up this run." subject="the run form" icon-only />
+        <AskAiButton prompt="Help me set up this run." subject="the run form" />
       </template>
     </PageHeader>
 

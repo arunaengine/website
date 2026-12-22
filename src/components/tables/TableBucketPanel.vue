@@ -199,7 +199,7 @@ async function confirmDrop() {
         <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
         <Button v-if="canImport" size="sm" @click="openImport('file')">Import</Button>
         <Button variant="ghost" size="sm" @click="openQuery(null)">Query</Button>
-        <AskAiButton icon-only :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
+        <AskAiButton variant="ghost" :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
         <Button variant="ghost" size="sm" @click="catalogOpen = true">Connect</Button>
       </div>
     </div>

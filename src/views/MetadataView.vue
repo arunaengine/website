@@ -214,6 +214,8 @@ const hasEntities = computed(() => {
 })
 const software = computed(() => presentation.value.entities.filter((entity) => entity.kind === 'software'))
 const otherEntities = computed(() => presentation.value.entities.filter((entity) => entity.kind !== 'places' && entity.kind !== 'software'))
+// People and places stand in their own cards; the list below names only the rest.
+const listed = computed(() => Boolean(subcrateIris.value.size + software.value.length + otherEntities.value.length + presentation.value.comments.length))
 // Short sections pair up on wide screens as equal-height cards; an empty cell takes no room.
 const cell = 'flex min-w-0 flex-col empty:hidden [&>section]:flex [&>section]:flex-1 [&>section]:flex-col [&>section>.surface]:flex-1'
 // A card whose partner cell is empty spans both columns, so no card stands alone at half width.
@@ -434,6 +436,7 @@ function jumpTo(entityId: string) {
                 />
               </template>
             </SectionHeading>
+            <p v-if="hasEntities && entityView === 'list' && !listed" class="mb-6 text-sm text-muted-foreground">All of them are shown above.</p>
             <div class="grid gap-6 lg:grid-cols-2">
               <template v-if="entityView === 'list'">
                 <div :class="[cell, first]">

@@ -217,9 +217,6 @@ function glossaryLink(anchor: string) {
     >
       <template #actions>
         <Button v-if="topic" size="sm" variant="outline" as-child>
-          <RouterLink :to="{ name: 'docs' }"><ChevronLeft class="h-4 w-4" /> All topics</RouterLink>
-        </Button>
-        <Button v-if="topic" size="sm" variant="outline" as-child>
           <RouterLink :to="{ name: 'api-reference' }"><Braces class="h-4 w-4" /> API reference</RouterLink>
         </Button>
       </template>
@@ -350,7 +347,8 @@ function glossaryLink(anchor: string) {
                     </tbody>
                   </table>
                 </div>
-                <figure v-if="section.image" class="mt-4">
+                <!-- A drawing needs the width of a tablet; a phone leaves it out with its caption. -->
+                <figure v-if="section.image" class="mt-4" :class="section.image.figure ? 'max-sm:hidden' : ''">
                   <component
                     :is="docsFigures[section.image.figure]"
                     v-if="section.image.figure"

@@ -1981,7 +1981,7 @@ describe('DatasetEditorView draft guard', () => {
   })
 
   it('offers the assistant once a provider is configured', async () => {
-    const asks = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.props.label === 'Ask AI about this')
+    const asks = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.props['aria-label'] === 'Ask AI about this')
     const without = await mountApp(DatasetEditorView)
     expect(asks(without.root)).toHaveLength(0)
     without.app.unmount()

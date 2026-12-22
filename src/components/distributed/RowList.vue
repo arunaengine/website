@@ -12,9 +12,9 @@ defineProps<{ rows: readonly Row[] }>()
 
 <template>
   <dl class="space-y-2 text-xs">
-    <div v-for="row in rows" :key="row.key ?? row.label" class="flex items-baseline justify-between gap-4">
+    <div v-for="row in rows" :key="row.key ?? row.label" class="flex items-baseline justify-between gap-x-4 max-sm:flex-wrap">
       <dt class="shrink-0 text-muted-foreground">{{ row.label }}</dt>
-      <dd :class="['min-w-0 break-all text-right text-foreground', row.mono ? 'font-mono' : '']">
+      <dd :class="['min-w-0 grow text-right text-foreground', row.mono ? 'break-all font-mono' : '[overflow-wrap:anywhere]']">
         <slot :name="row.key ?? row.label" :row="row">{{ row.value }}</slot>
       </dd>
     </div>

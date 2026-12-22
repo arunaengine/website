@@ -44,7 +44,7 @@ describe('deletion options', () => {
     // The file itself names no version, so this outcome has to ask for one.
     const single = deletionOptions(target()).find((option) => option.id === 'delete-version')
     expect(single?.label).toBe('Delete one version permanently')
-    expect(single?.description).toContain('Choose it below')
+    expect(single?.description).toContain('You choose which one')
   })
 
   it('offers restore instead of delete once the head is a marker', () => {

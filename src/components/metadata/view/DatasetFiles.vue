@@ -181,7 +181,9 @@ function formatsOf(row: DataEntityNode): string {
 }
 const storedOn = (row: DataEntityNode) => partOf(row)?.nodes ?? []
 const storedShown = computed(() => shown.value.some((row) => storedOn(row).length))
-const columns = computed(() => (storedShown.value ? 6 : 5))
+// A flat list of files has no folder whose files could be counted.
+const foldersShown = computed(() => !dataEntities.value.length || dataEntities.value.some((row) => row.directory))
+const columns = computed(() => 4 + Number(foldersShown.value) + Number(storedShown.value))
 
 function identityOf(row: DataEntity) {
   return parseDataIdentity(row, s3Endpoint.value)
@@ -284,7 +286,7 @@ function openPreview(row: DataEntity) {
           <tr>
             <th class="py-2 pl-[3.25rem] pr-3 text-left font-medium">Name</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Format</th>
-            <th class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
+            <th v-if="foldersShown" class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
             <th v-if="storedShown" class="px-3 py-2 text-left font-medium max-md:hidden">Stored on</th>
             <th class="w-px px-3 py-2"><span class="sr-only">Actions</span></th>
@@ -335,7 +337,7 @@ function openPreview(row: DataEntity) {
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>
                 </td>
                 <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ formatsOf(row) }}</td>
-                <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
+                <td v-if="foldersShown" class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
                 <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>
                 <td class="px-3 py-1.5">

@@ -68,7 +68,7 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
             </span>
           </td>
           <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" part="type" /></td>
-          <td data-label="Status" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
+          <td data-label="Status" class="whitespace-nowrap py-2" :class="row.type.endsWith('-run') ? '' : 'max-sm:hidden!'"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
           <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
           <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
           <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
