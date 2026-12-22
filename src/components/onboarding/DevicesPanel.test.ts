@@ -107,8 +107,9 @@ describe('devices panel', () => {
 
     expect(rendered).toContain('Name Enrollment ID Status Last seen')
     // The id stays in its own column; the name column never falls back to it.
-    expect(rendered).toContain('Microbiology laptop 73ea340a1234 Online 2 min ago')
-    expect(rendered).toContain('enr-9abc enr-9abcdef12 Pending -')
+    expect(rendered).toContain('Microbiology laptop Online Seen 2 min ago 73ea340a1234')
+    expect(rendered).toContain('73ea340a1234 Online 2 min ago')
+    expect(rendered).toContain('enr-9abc Pending enr-9abcdef12 enr-9abcdef12 Pending -')
   })
 
   it('lists the enrollment id of each device with a copy button', async () => {
@@ -121,7 +122,8 @@ describe('devices panel', () => {
     expect(html).toContain('Enrollment ID')
     expect(html).toContain('title="node-1234567890abcdef"')
     expect(html).toContain('enr-1')
-    expect(html.match(/aria-label="Copy enrollment id"/g)?.length).toBe(2)
+    // Once in the column and once in the line a phone shows instead.
+    expect(html.match(/aria-label="Copy enrollment id"/g)?.length).toBe(4)
   })
 
   it('reads a device the realm has seen as online, and one without contact as offline', async () => {
@@ -144,7 +146,7 @@ describe('devices panel', () => {
     devices.value = [device({ id: '73ea340a1234', node_id: '73ea340a1234' })]
     const rendered = await text()
 
-    expect(rendered).toContain('Lab laptop 73ea340a1234 Online')
+    expect(rendered).toMatch(/Lab laptop Online .*73ea340a1234 Online/)
     expect(rendered).not.toContain('Microbiology laptop')
   })
 
@@ -162,9 +164,9 @@ describe('devices panel', () => {
     devices.value = [device({ id: '73ea340a1234', node_id: '73ea340a1234' }), device({ id: '5b1c9d2e7777', node_id: '5b1c9d2e7777' })]
     const rendered = await text()
 
-    expect(rendered).toContain('Device 73ea340a1234 Online')
+    expect(rendered).toMatch(/Device Online .*73ea340a1234 Online/)
     // Not listed by the realm yet: still a device, never a bare id.
-    expect(rendered).toContain('Device 5b1c9d2e7777 Unknown')
+    expect(rendered).toMatch(/Device Unknown .*5b1c9d2e7777 Unknown/)
   })
 
   it('says the realm caps nothing when it does not', async () => {

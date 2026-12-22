@@ -148,8 +148,8 @@ function remove(id: string) {
       <template v-else>
         <RefusalNote v-if="devicesError" :message="devicesError" class="m-5" />
         <ListSkeleton v-if="loadingDevices && !rows.length" bare :rows="2" label="Reading devices" />
-        <table v-else-if="rows.length" class="data-table data-table-tall data-table-stack [&_:is(th,td)]:px-5!">
-          <thead>
+        <table v-else-if="rows.length" class="data-table data-table-tall [&_:is(th,td)]:px-5!">
+          <thead class="max-sm:hidden">
             <tr>
               <th>Name</th>
               <th>Enrollment ID</th>
@@ -170,18 +170,24 @@ function remove(id: string) {
                   <span v-if="row.name" class="text-foreground">{{ row.name }}</span>
                   <span v-else class="font-mono text-xs text-muted-foreground">{{ row.shortId }}</span>
                 </span>
+                <!-- The columns as one line on a phone. -->
+                <span class="flex flex-wrap items-center gap-x-3 type-secondary sm:hidden">
+                  <span :class="row.status === 'online' ? 'text-status-ok' : ''">{{ row.status.charAt(0).toUpperCase() + row.status.slice(1) }}</span>
+                  <span v-if="row.lastSeen">Seen {{ row.lastSeen }}</span>
+                  <span class="inline-flex items-center gap-1"><code class="font-mono text-xs" :title="row.enrollmentId">{{ truncateMiddle(row.enrollmentId) }}</code><CopyButton :value="row.enrollmentId" label="Copy enrollment id" class="-my-1" /></span>
+                </span>
               </td>
-              <td data-label="Enrollment ID">
+              <td class="max-sm:hidden">
                 <span class="inline-flex items-center gap-1">
                   <code class="font-mono text-xs text-muted-foreground" :title="row.enrollmentId">{{ truncateMiddle(row.enrollmentId) }}</code>
                   <CopyButton :value="row.enrollmentId" label="Copy enrollment id" />
                 </span>
               </td>
-              <td data-label="Status">
+              <td class="max-sm:hidden">
                 <span v-if="row.status === 'online'" class="text-status-ok">Online</span>
                 <span v-else class="text-muted-foreground">{{ row.status.charAt(0).toUpperCase() + row.status.slice(1) }}</span>
               </td>
-              <td data-label="Last seen" class="text-muted-foreground">{{ row.lastSeen || '-' }}</td>
+              <td class="text-muted-foreground max-sm:hidden">{{ row.lastSeen || '-' }}</td>
               <td class="text-right">
                 <div v-if="confirming === row.id" class="flex items-center justify-end gap-2">
                   <span class="text-xs text-muted-foreground">{{ row.status === 'pending' ? 'Its code stops working.' : 'It has to be enrolled again.' }}</span>

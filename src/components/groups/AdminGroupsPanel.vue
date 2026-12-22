@@ -2,6 +2,8 @@
 // Every group of the realm with counts and sizes only, for realm administrators.
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
@@ -15,7 +17,7 @@ import { ArrowDown, ArrowUp, Trash2, Users } from '@lucide/vue'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { getGroupStatistics, listGroupStatistics, type GroupStatistics } from '@/lib/api'
 import { quotaCountedBytes } from '@/lib/quota'
-import { errorMessage, formatBytes, formatNumber } from '@/lib/utils'
+import { errorMessage, formatBytes, formatNumber, spaced } from '@/lib/utils'
 
 type SortKey = 'display_name' | 'members' | 'admins' | 'buckets' | 'logical_bytes' | 'referenced_bytes' | 'objects' | 'quota' | 'jobs'
 
@@ -102,6 +104,8 @@ function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
   return ascending.value ? 'ascending' : 'descending'
 }
 
+const counted = (count: number, one: string, many: string) => `${formatNumber(count)}\u00a0${count === 1 ? one : many}`
+
 // The details dialog adds the token count, which only the single group route has.
 async function open(group: GroupStatistics) {
   selected.value = group
@@ -133,8 +137,8 @@ function onDeleted() {
     <ErrorPanel v-if="loadError" :message="loadError" @retry="load" />
     <Skeleton v-else-if="groups === null" class="h-40" />
     <div v-else class="surface overflow-x-auto">
-      <table class="data-table data-table-tall data-table-stack">
-        <thead>
+      <table class="data-table data-table-tall">
+        <thead class="max-sm:hidden">
           <tr>
             <th
               v-for="column in COLUMNS"
@@ -153,21 +157,28 @@ function onDeleted() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in rows" :key="group.group_id" >
+          <tr v-for="group in rows" :key="group.group_id" class="relative">
             <td class="pl-5! font-medium text-foreground">
-              <span class="flex items-center gap-3"><GroupMark :id="group.group_id" :name="group.display_name" size="sm" /><button type="button" class="text-left hover:underline" @click="open(group)">{{ group.display_name }}</button></span>
+              <span class="flex items-center gap-3">
+                <GroupMark :id="group.group_id" :name="group.display_name" size="sm" />
+                <span class="min-w-0">
+                  <button type="button" class="text-left hover:underline max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
+                  <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
+                  <span class="block font-normal type-secondary sm:hidden">{{ spaced([counted(group.members, 'member', 'members'), counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets'), formatBytes(group.logical_bytes)]) }}</span>
+                </span>
+              </span>
             </td>
-            <td data-label="Members" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.members) }}</td>
-            <td data-label="Admins" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.admins) }}</td>
-            <td data-label="Buckets" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
-            <td data-label="Stored" class="num last:pr-5! max-sm:px-5!">{{ formatBytes(group.logical_bytes) }}</td>
-            <td data-label="Referenced" class="num last:pr-5! max-sm:px-5!">{{ formatBytes(group.referenced_bytes) }}</td>
-            <td data-label="Files" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.objects) }}</td>
-            <td data-label="Quota use" class="text-[13px] max-sm:px-5! sm:min-w-32">
+            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.members) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.admins) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatBytes(group.logical_bytes) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatBytes(group.referenced_bytes) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.objects) }}</td>
+            <td class="text-[13px] max-sm:hidden sm:min-w-32">
               <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaCountedBytes(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
               <span v-else class="block text-muted-foreground sm:text-right">{{ quotaLabel(group) }}</span>
             </td>
-            <td data-label="Jobs" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.running_jobs) }} running</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.running_jobs) }} running</td>
           </tr>
           <tr v-if="!rows.length">
             <td :colspan="COLUMNS.length" class="p-0!"><EmptyState compact bare :icon="Users" title="No groups" /></td>
@@ -178,8 +189,8 @@ function onDeleted() {
 
     <DetailDialog :open="selected !== null" fit @update:open="(open) => { if (!open) selected = null }">
       <template #header>
-        <h2 class="truncate text-base font-semibold text-foreground">{{ details?.display_name }}</h2>
-        <p class="font-mono text-[11px] text-muted-foreground">{{ details?.group_id }}</p>
+        <DialogTitle class="flex items-center gap-3"><GroupMark v-if="details" :id="details.group_id" :name="details.display_name" /> {{ details?.display_name }}</DialogTitle>
+        <DialogDescription class="mt-1 font-mono text-xs text-muted-foreground">{{ details?.group_id }}</DialogDescription>
       </template>
       <template #actions>
         <Button variant="outline" size="sm" @click="deleteOpen = true"><Trash2 class="h-3.5 w-3.5" /> Delete group</Button>

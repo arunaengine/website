@@ -39,6 +39,8 @@ const Panel = compileClientComponent(new URL('./AdminGroupsPanel.vue', import.me
   '@/composables/aruna/state': { refreshContext: () => ({ epoch: 1, client: {} }), sessionEpoch: ref(1) },
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))),
   '@/components/ui/DetailDialog.vue': moduleDefault(DialogStub),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', slots.default?.()))),
+  '@/components/ui/DialogTitle.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.default?.()))),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/groups/GroupMark.vue': moduleDefault(defineComponent(() => () => null)),
