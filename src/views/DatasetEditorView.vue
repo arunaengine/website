@@ -1102,8 +1102,8 @@ async function save(anyway = false) {
                   </Notice>
                 </div>
                 <label class="grid gap-1.5 text-sm">
-                  <span class="font-medium text-foreground">Version note</span>
-                  <Input v-model="versionMessage" aria-label="Version note" />
+                  <span class="font-medium text-foreground">Version message</span>
+                  <Input v-model="versionMessage" aria-label="Version message" />
                 </label>
               </NodeCheckPanel>
               <PidWithdraw v-if="mode === 'edit'" :document-id="documentId" />

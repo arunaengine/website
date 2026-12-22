@@ -922,7 +922,7 @@ describe('DatasetEditorView', () => {
     verify.mockResolvedValueOnce(false)
     const mounted = await mountApp(DatasetEditorView)
     await click(button(mounted.root, 'Seed dataset'))
-    const message = () => element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version note')
+    const message = () => element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version message')
     await typeValue(message(), '  Add the run 42 files ')
     await click(button(mounted.root, 'Create dataset'))
     await flush()
@@ -1248,7 +1248,7 @@ describe('DatasetEditorView', () => {
     route.params = { id: 'dataset-1' }
     const mounted = await mountApp(DatasetEditorView)
     await flush()
-    await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version note'), 'Fix the license')
+    await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version message'), 'Fix the license')
     await click(button(mounted.root, 'Save changes'))
     await flush()
 
