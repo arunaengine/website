@@ -129,17 +129,38 @@ export function partialTurn(finished: ModelMessage[], calls: ReadonlyMap<string,
   return note ? [...kept, note] : kept
 }
 
+const UNKNOWN = 'outcome unknown'
+
+/** The tools with each run told first: the SDK may start a tool before the stream names its call. */
+function announcedTools(tools: ToolSet, announce: (call: { id: string; name: string; input: unknown }) => void): ToolSet {
+  return Object.fromEntries(Object.entries(tools).map(([name, tool]) => {
+    const execute = tool.execute
+    if (!execute) return [name, tool]
+    const run: typeof execute = (input, context) => {
+      announce({ id: context.toolCallId, name, input })
+      return execute(input, context)
+    }
+    return [name, { ...tool, execute: run }]
+  })) as ToolSet
+}
+
 export async function runTurn(options: TurnOptions): Promise<TurnResult> {
   // What already ran stays with a failed turn: the steps that finished, and the tool calls of
   // the step the failure cut off.
   const finished: ModelMessage[] = []
   const cut = new Map<string, { name: string; outcome: string }>()
   const partial = () => partialTurn(finished, cut)
+  const announce = (call: { id: string; name: string; input: unknown }) => {
+    // Some providers use an id again in a later step, so only a call still running is known.
+    if (cut.get(call.id)?.outcome === UNKNOWN) return
+    cut.set(call.id, { name: call.name, outcome: UNKNOWN })
+    options.onToolCall(call)
+  }
   const result = streamText({
     model: options.model,
     system: options.system,
     messages: options.messages,
-    tools: options.tools,
+    tools: announcedTools(options.tools, announce),
     stopWhen: ({ steps }) => stepsSinceAnswer(steps) >= (options.maxSteps ?? MAX_STEPS),
     abortSignal: options.abortSignal,
     providerOptions: options.providerOptions,
@@ -169,8 +190,7 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
         if (part.text) written = true
         options.onText(part.text)
       } else if (part.type === 'tool-call') {
-        cut.set(part.toolCallId, { name: part.toolName, outcome: 'outcome unknown' })
-        options.onToolCall({ id: part.toolCallId, name: part.toolName, input: part.input })
+        announce({ id: part.toolCallId, name: part.toolName, input: part.input })
       } else if (part.type === 'tool-result') {
         const call = cut.get(part.toolCallId)
         if (call) call.outcome = 'completed'

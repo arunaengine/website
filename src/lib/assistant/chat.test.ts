@@ -149,6 +149,47 @@ describe('runTurn', () => {
     expect(result.error).toBeUndefined()
   })
 
+  it('announces each call once and before its tool runs, also when a reply arrives in one piece', async () => {
+    const order: string[] = []
+    const call = (id: string) => ({ type: 'tool-call' as const, toolCallId: id, toolName: 'ask', input: '{"q":"when"}' })
+    let step = 0
+    const model = new MockLanguageModelV4({
+      doStream: async () => (step++ > 0 ? textStream('done') : {
+        stream: simulateReadableStream({
+          initialDelayInMs: null,
+          chunkDelayInMs: null,
+          chunks: [
+            { type: 'stream-start' as const, warnings: [] },
+            call('a'),
+            call('b'),
+            { type: 'finish' as const, finishReason: { unified: 'tool-calls' as const, raw: undefined }, usage: USAGE },
+          ],
+        }),
+      }),
+    })
+    const ask = dynamicTool({
+      description: 'asks',
+      inputSchema: jsonSchema({ type: 'object' }),
+      execute: async (_input, { toolCallId }) => {
+        order.push(`run ${toolCallId}`)
+        return 'answer'
+      },
+    })
+    const sink = handlers()
+
+    await runTurn({
+      ...options(model, { ask }, sink),
+      onToolCall: ({ id, name, input }) => order.push(`call ${id} ${name} ${JSON.stringify(input)}`),
+    })
+
+    for (const id of ['a', 'b']) {
+      const announced = order.indexOf(`call ${id} ask {"q":"when"}`)
+      expect(announced).toBeGreaterThanOrEqual(0)
+      expect(announced).toBeLessThan(order.indexOf(`run ${id}`))
+    }
+    expect(order).toHaveLength(4)
+  })
+
   it('reports a denial as a plain tool result the model can read', async () => {
     // A denied write must not look like a transport failure to the model.
     const sink = handlers()
