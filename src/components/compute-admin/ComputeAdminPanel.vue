@@ -332,7 +332,7 @@ watch(
               <tr v-for="node in snapshots.nodes" :key="node.node_id">
                 <td class="font-medium max-sm:pr-5!">
                   <div class="flex items-center gap-3">
-                    <IconTile :icon="Server" size="sm" />
+                    <IconTile :icon="Server" size="sm" class="max-sm:self-start" />
                     <div class="min-w-0 max-sm:flex-1">
                       <div class="flex flex-wrap items-center justify-between gap-x-2">
                         <NodeLabel :node-id="node.node_id" class="[&_span]:text-sm" />

@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
           class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-shadow hover:bg-muted/40"
           :class="highlightedId === connector.connector_id ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : ''"
         >
-          <IconTile :icon="Cable" size="sm" />
+          <IconTile :icon="Cable" size="sm" class="max-sm:self-start" />
           <div class="min-w-0 flex-1 basis-52">
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
