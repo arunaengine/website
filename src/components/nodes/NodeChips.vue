@@ -17,7 +17,7 @@ const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap hover:text-f
 
 <template>
   <span v-if="nodes.length" class="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground" aria-label="Stored on">
-    on
+    <template v-if="nodes.length <= 2">{{ nodes.length === 1 ? 'Node:' : 'Nodes:' }}</template>
     <template v-if="nodes.length <= 2">
       <RouterLink
         v-for="id in nodes"

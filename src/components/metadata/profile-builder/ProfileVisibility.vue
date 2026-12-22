@@ -29,10 +29,9 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const PUBLIC_HINT = 'For datasets across the realm'
 const OPTIONS = [
   { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
-  { value: true, label: 'Public', hint: PUBLIC_HINT, icon: Globe },
+  { value: true, label: 'Public', hint: '', icon: Globe },
 ] as const
 
 const TOOLTIP = 'Public profiles are registered so any dataset can be validated against them. A group-only profile stays with its group.'
@@ -48,7 +47,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
       <div class="min-w-0 flex-1">
         <p class="type-label">Visibility</p>
         <p class="text-sm font-medium text-foreground">{{ builder.isPublic ? 'Public' : 'Group only' }}</p>
-        <p class="text-[13px] leading-[18px] text-muted-foreground">{{ builder.isPublic ? PUBLIC_HINT : GROUP_PROFILE_HINT }}</p>
+        <p v-if="!builder.isPublic" class="text-[13px] leading-[18px] text-muted-foreground">{{ GROUP_PROFILE_HINT }}</p>
       </div>
       <Button variant="outline" size="sm" @click="emit('change')">Change</Button>
     </div>
@@ -68,7 +67,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
         <IconTile :icon="option.icon" size="sm" />
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
-          <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
+          <span v-if="option.hint" class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
           <span v-if="option.value" class="mt-0.5 block text-xs" :class="builder.isPublic ? 'font-medium text-status-warn' : 'text-foreground'">Every file in its {{ opens ?? 'bucket' }} becomes public</span>
         </span>
       </button>

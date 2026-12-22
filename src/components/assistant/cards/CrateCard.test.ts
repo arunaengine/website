@@ -65,7 +65,7 @@ describe('CrateCard', () => {
     })
     const bare = await render({ title: 'Pictures', crate: sized, summary: { public: true, groupId: 'g-1' } })
 
-    expect(markup).toContain('Private')
+    expect(markup).toContain('Group only')
     expect(markup).toContain('2\u00a0KiB in 1\u00a0file')
     expect(markup).toContain('href="/app/groups/g-1"')
     expect(markup).toContain('29 Oct 2026')

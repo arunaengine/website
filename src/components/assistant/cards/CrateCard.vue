@@ -52,7 +52,7 @@ const graphShown = ref(false)
       <span v-else class="min-w-0 flex-1 truncate font-medium text-foreground">{{ title }}</span>
       <Badge state v-if="run?.state" size="sm" :variant="stateVariant(run.state)">{{ stateWord(run.state) }}</Badge>
       <Badge v-else-if="!run && summary?.public !== undefined" size="sm" variant="secondary">
-        {{ summary.public ? 'Public' : 'Private' }}
+        {{ summary.public ? 'Public' : 'Group only' }}
       </Badge>
     </div>
     <div class="space-y-2.5 px-3 py-2.5">

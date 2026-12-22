@@ -38,7 +38,7 @@ describe('cardNote', () => {
     const crate = { '@graph': [{ '@id': 'ro-crate-metadata.json', about: { '@id': './' } }, { '@id': './', '@type': 'Dataset' }] }
 
     expect(cardNote({ kind: 'crate', title: 'Lahn', crate, summary: { public: false, groupId: 'g-1' } }))
-      .toBe('Shown to the user as a card: dataset "Lahn", private.')
+      .toBe('Shown to the user as a card: dataset "Lahn", group only.')
   })
 
   it('says a preview of the content is shown', () => {

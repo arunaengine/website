@@ -47,7 +47,7 @@ function datasetFacts(title: string, crate: unknown, summary?: DatasetSummary): 
   const size = sizeRow(dataset)
   return [
     `dataset ${q(title)}`,
-    summary?.public !== undefined ? (summary.public ? 'public' : 'private') : '',
+    summary?.public !== undefined ? (summary.public ? 'public' : 'group only') : '',
     dataset.description ? 'its description' : '',
     size ? `${size.label.toLowerCase()} ${size.value}` : '',
     summary?.groupName && summary.groupId ? `owner ${q(summary.groupName)}` : '',
