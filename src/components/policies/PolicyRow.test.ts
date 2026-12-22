@@ -118,7 +118,7 @@ describe('a policy row', () => {
     const { root, app } = await mountApp(host(true, true))
     const text = content(root)
     expect(text).toContain('Unnamed policy')
-    expect(text).toContain('incomplete')
+    expect(text).toContain('Incomplete')
     expect(text).toContain('A policy needs a name; denials quote it.')
     expect(text).toContain('An expression is required.')
     expect(button(root, 'Check syntax').props.disabled).toBe(true)

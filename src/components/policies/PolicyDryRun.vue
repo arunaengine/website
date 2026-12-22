@@ -127,10 +127,7 @@ async function run() {
 </script>
 
 <template>
-  <!-- A tool for admins who write rules, folded until it is wanted. -->
-  <details class="surface px-4 py-3">
-    <summary class="cursor-pointer text-sm font-medium text-foreground">Test a request</summary>
-    <div class="mt-3 space-y-3">
+  <div class="space-y-3">
     <p class="text-sm text-muted-foreground">Simulation only. Nothing is recorded.</p>
 
     <div class="grid gap-3 sm:grid-cols-2">
@@ -155,9 +152,9 @@ async function run() {
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-muted-foreground">
-          User <span class="font-normal">(empty = anonymous)</span>
+          User
         </span>
-        <Input v-model="user" placeholder="01J…@realm" class="font-mono" />
+        <Input v-model="user" placeholder="Anonymous" class="font-mono" />
       </label>
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-muted-foreground">Operation</span>
@@ -184,7 +181,7 @@ async function run() {
 
     <label class="block">
       <span class="mb-1 block text-xs font-medium text-muted-foreground">
-        Request body <span class="font-normal">(JSON, optional)</span>
+        Request body <span class="font-normal">JSON</span>
       </span>
       <Textarea v-model="bodyText" rows="3" placeholder='{"visibility": "public"}' />
     </label>
@@ -263,6 +260,5 @@ async function run() {
         </ul>
       </div>
     </div>
-    </div>
-  </details>
+  </div>
 </template>

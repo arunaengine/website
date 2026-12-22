@@ -6,10 +6,11 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
+import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
 import { computed, ref, toRaw, watch } from 'vue'
-import { ChevronRight, Plus, Save, ShieldAlert } from '@lucide/vue'
+import { Plus, Save, ShieldAlert } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
@@ -23,7 +24,8 @@ import {
   type Policy,
 } from '@/lib/policies'
 
-const props = defineProps<{ scope: 'realm' | 'group'; groupId?: string; canAdmin: boolean }>()
+/** `revision`: the page header reloads this section, which then shows no reload button of its own. */
+const props = defineProps<{ scope: 'realm' | 'group'; groupId?: string; canAdmin: boolean; revision?: number }>()
 
 const { getRealmPolicies, getGroupPolicies, setRealmPolicies, setGroupPolicies, saving } =
   usePolicies()
@@ -38,7 +40,6 @@ const saveError = ref<string | null>(null)
 const staleWrite = ref(false)
 const hidden = ref(false)
 const unsupported = ref(false)
-const showVariables = ref(false)
 // Rows added in this session open expanded; loaded ones start collapsed.
 const openIds = ref<string[]>([])
 
@@ -100,6 +101,10 @@ const { busy: reloadBusy, refresh: onReload } = useRefresh(load)
 const spinning = computed(() => reloadBusy.value || loading.value)
 
 watch(() => [props.scope, props.groupId], () => void load(), { immediate: true })
+// Unsaved edits stay when the page is refreshed.
+watch(() => props.revision, () => {
+  if (!dirty.value) void load()
+})
 
 function addPolicy() {
   const policy = emptyPolicy()
@@ -165,7 +170,7 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 </script>
 
 <template>
-  <section v-if="!hidden" class="space-y-3">
+  <section v-if="!hidden">
     <SectionHeading
       title="Request policies"
       :icon="ShieldAlert"
@@ -173,38 +178,26 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
       :info="`CEL rules that narrow what an already authorized caller may do in this ${scopeNoun}. They only deny and never grant access; a rule that fails to evaluate denies the request.`"
     >
       <template #actions>
-        <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />
-        <Button v-if="canAdmin && !atCap && draft.length" variant="outline" size="sm" @click="addPolicy">
+        <RefreshButton v-if="revision === undefined" :busy="spinning" sr-label="Reload the policies" @click="onReload" />
+        <Button v-if="canAdmin && !atCap && !unsupported && !loadError" variant="outline" size="sm" @click="addPolicy">
           <Plus class="h-3.5 w-3.5" /> Add policy
         </Button>
       </template>
     </SectionHeading>
 
-    <p v-if="atCap" class="text-xs text-status-warn">
+    <p v-if="atCap" class="mb-3 text-[13px] text-status-warn">
       This scope holds the maximum of {{ MAX_POLICIES_PER_SCOPE }} policies.
     </p>
 
-    <EmptyState v-if="unsupported" compact title="This node does not serve the policy API yet." />
+    <EmptyState v-if="unsupported" compact :icon="ShieldAlert" title="This node does not serve request policies" />
+    <div v-else-if="loading && !draft.length" class="space-y-2">
+      <Skeleton v-for="n in 3" :key="n" class="h-14 w-full" />
+    </div>
+    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
-    <template v-else>
-      <div v-if="loading && !draft.length" class="space-y-2">
-        <Skeleton v-for="n in 3" :key="n" class="h-14 w-full" />
-      </div>
-
-      <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-
-      <EmptyState
-        v-else-if="!draft.length"
-        title="No policies"
-       
-      >
-        <template #icon><ShieldAlert class="h-5 w-5" /></template>
-        <Button v-if="canAdmin" variant="outline" size="sm" @click="addPolicy">
-          <Plus class="h-3.5 w-3.5" /> Add policy
-        </Button>
-      </EmptyState>
-
-      <div v-else class="space-y-2">
+    <div v-else class="surface overflow-hidden">
+      <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" :title="`No ${scopeNoun} policies`" />
+      <div v-else class="divide-y divide-border-subtle">
         <PolicyRow
           v-for="(policy, index) in draft"
           :key="rowKey(policy)"
@@ -216,50 +209,33 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
         />
       </div>
 
-      <Notice v-if="staleWrite" tone="warning" title="Someone else changed this policy set." class="text-sm">
-        <p class="mt-1">
-          Reload keeps your edits over their changes.
-        </p>
+      <Notice v-if="staleWrite" tone="warning" title="Someone else changed this policy set." class="mx-5 my-4">
+        <p class="mt-1">Reload keeps your edits over their changes.</p>
         <Button variant="outline" size="sm" class="mt-2" @click="reloadKeepingEdits">Reload</Button>
       </Notice>
 
-      <p v-if="saveError" class="text-sm text-destructive">{{ saveError }}</p>
-      <p v-else-if="canAdmin && writesDisabled" class="text-sm text-muted-foreground">
-        {{ OFFLINE_WRITE_HINT }}
-      </p>
-      <p v-else-if="incomplete" class="text-sm text-muted-foreground">
-        Finish the incomplete policies before saving.
-      </p>
-
-      <div v-if="canAdmin" class="flex flex-wrap items-center gap-2">
-        <Button v-if="dirty || saving" size="sm" :disabled="!canSave" @click="save">
-          <Save class="h-4 w-4" /> {{ saving ? 'Saving…' : 'Save policies' }}
-        </Button>
-        <Button v-if="dirty" variant="ghost" size="sm" @click="revert">Discard changes</Button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-          :aria-expanded="showVariables"
-          @click="showVariables = !showVariables"
-        >
-          <ChevronRight class="size-3.5 transition-transform" :class="showVariables ? 'rotate-90' : ''" aria-hidden="true" /> Variables
-        </button>
+      <div v-if="canAdmin && (dirty || saving || saveError)" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
+        <p class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px]" :class="saveError ? 'text-destructive' : 'text-muted-foreground'" role="status">
+          {{ saveError ?? (writesDisabled ? OFFLINE_WRITE_HINT : incomplete ? 'Finish the incomplete policies before saving' : 'Unsaved changes') }}
+        </p>
+        <div class="flex items-center gap-2">
+          <Button v-if="dirty" variant="outline" size="sm" @click="revert">Discard changes</Button>
+          <Button size="sm" :disabled="!canSave" @click="save"><Save class="h-4 w-4" /> {{ saving ? 'Saving…' : 'Save policies' }}</Button>
+        </div>
       </div>
 
-      <dl v-if="showVariables" class="surface-muted grid gap-x-4 gap-y-1.5 p-3 text-xs sm:grid-cols-2">
-        <div v-for="variable in POLICY_VARIABLES" :key="variable.name" class="flex gap-2">
-          <dt class="font-mono font-medium text-foreground">{{ variable.name }}</dt>
-          <dd class="text-muted-foreground">{{ variable.description }}</dd>
-        </div>
-      </dl>
-
-      <PolicyDryRun
-        :scope="scope"
-        :group-id="groupId"
-        :draft="draft"
-        :dirty="dirty"
-        class="pt-2"
-      />
-    </template>
+      <TechnicalDetails v-if="canAdmin" label="Variables">
+        <dl class="grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
+          <div v-for="variable in POLICY_VARIABLES" :key="variable.name" class="flex gap-2">
+            <dt class="font-mono font-medium text-foreground">{{ variable.name }}</dt>
+            <dd class="text-muted-foreground">{{ variable.description }}</dd>
+          </div>
+        </dl>
+      </TechnicalDetails>
+      <!-- A tool for admins who write rules, folded until it is wanted. -->
+      <TechnicalDetails label="Test a request">
+        <PolicyDryRun :scope="scope" :group-id="groupId" :draft="draft" :dirty="dirty" />
+      </TechnicalDetails>
+    </div>
   </section>
 </template>

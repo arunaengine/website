@@ -299,7 +299,7 @@ async function save() {
       <TabsContent v-if="placementAdminEnabled" value="data-placement" class="mt-0"><DataPlacementPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
-        <PoliciesSection scope="realm" :can-admin="isRealmAdmin" />
+        <PoliciesSection scope="realm" :can-admin="isRealmAdmin" :revision="panelRevision" />
       </TabsContent>
 
       <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">

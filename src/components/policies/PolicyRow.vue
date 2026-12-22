@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { computed, ref, watch } from 'vue'
-import { CheckCircle2, ChevronDown, ChevronRight, Trash2, XCircle } from '@lucide/vue'
+import { CheckCircle2, ChevronDown, ShieldAlert, Trash2, XCircle } from '@lucide/vue'
 import { usePolicies } from '@/composables/usePolicies'
 import { errorMessage } from '@/lib/utils'
 import {
@@ -77,29 +78,16 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
 </script>
 
 <template>
-  <div class="surface p-3">
-    <div class="flex items-start gap-2">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        class="mt-0.5 shrink-0"
-        :aria-expanded="open"
-        :aria-label="open ? 'Collapse policy' : 'Expand policy'"
-        @click="open = !open"
-      >
-        <ChevronDown v-if="open" class="h-4 w-4" />
-        <ChevronRight v-else class="h-4 w-4" />
-      </Button>
-
+  <div class="px-5 py-3">
+    <div class="flex items-center gap-3">
+      <IconTile :icon="ShieldAlert" size="sm" class="self-start" />
       <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="truncate text-sm font-medium text-foreground">
-            {{ policy.name || 'Unnamed policy' }}
-          </span>
-          <span class="text-xs" :class="policy.kind === 'require' ? 'text-status-warn' : 'text-status-failed'">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
-          <Badge v-if="problems.length" variant="warn" size="sm">incomplete</Badge>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name || 'Unnamed policy' }}</span>
+          <span class="text-[13px] text-muted-foreground">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
+          <Badge v-if="problems.length" state variant="warn" size="sm">Incomplete</Badge>
         </div>
-        <p v-if="!open" class="mt-1 truncate font-mono text-xs text-muted-foreground">{{ summary }}</p>
+        <p v-if="!open" class="mt-0.5 truncate font-mono text-xs leading-[18px] text-muted-foreground">{{ summary }}</p>
       </div>
 
       <Switch
@@ -108,15 +96,11 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
         :aria-label="`Enable ${policy.name || 'policy'}`"
         @update:checked="patch({ enabled: $event })"
       />
-      <Button
-        v-if="canAdmin"
-        variant="ghost"
-        size="icon-sm"
-        class="text-destructive hover:text-destructive"
-        :aria-label="`Remove ${policy.name || 'policy'}`"
-        @click="emit('remove')"
-      >
+      <Button v-if="canAdmin" variant="ghost" size="icon-sm" class="text-muted-foreground max-sm:-mx-1" :aria-label="`Remove ${policy.name || 'policy'}`" @click="emit('remove')">
         <Trash2 class="h-4 w-4" />
+      </Button>
+      <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-expanded="open" :aria-label="open ? 'Collapse policy' : 'Expand policy'" @click="open = !open">
+        <ChevronDown class="h-4 w-4 transition-transform" :class="open ? 'rotate-180' : ''" />
       </Button>
     </div>
 
@@ -150,7 +134,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
 
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-muted-foreground">
-          Guard <span class="font-normal">(optional condition)</span>
+          Guard
         </span>
         <Textarea
           :model-value="policy.when ?? ''"

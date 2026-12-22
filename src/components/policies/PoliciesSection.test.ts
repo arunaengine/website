@@ -83,7 +83,7 @@ describe('the request policies of a scope', () => {
     await click(button(root, 'Add policy'))
     expect(rows(root)).toEqual([''])
     expect(button(root, 'Save policies').props.disabled).toBe(true)
-    expect(content(root)).toContain('Finish the incomplete policies before saving.')
+    expect(content(root)).toContain('Finish the incomplete policies before saving')
     app.unmount()
   })
 
@@ -174,7 +174,7 @@ describe('the request policies of a scope', () => {
 
     getRealmPolicies.mockRejectedValueOnce(new ApiError(404, 'missing'))
     const old = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: false } })
-    expect(content(old.root)).toContain('This node does not serve the policy API yet.')
+    expect(content(old.root)).toContain('This node does not serve request policies')
     old.app.unmount()
   })
 
