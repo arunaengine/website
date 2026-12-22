@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The Files window: My files with its collections, folders that open inside the window, a preview in
 // a centered dialog, Upload where the person may write, and the selection that the Start window reads.
-import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, ChevronDown, ChevronRight, Database, FileText, Folder, FolderPlus, Folders, Plus, RefreshCw } from '@lucide/vue'
+import { RouterLink } from 'vue-router'
+import { ArrowLeft, ChevronDown, ChevronRight, Database, FileText, Folder, FolderPlus, Folders, Link2, Plus, RefreshCw } from '@lucide/vue'
 import PreviewPane from '@/components/preview/PreviewPane.vue'
 import Button from '@/components/ui/Button.vue'
+import EmptyHint from '@/components/ui/EmptyHint.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
@@ -20,6 +22,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import { useAllBuckets } from '@/composables/useAllBuckets'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
@@ -32,6 +35,7 @@ import { useBranches, useFolder, useLinkStates } from '../files/reads'
 import { folderRows, leafOf, linkRows, noteOf, parentOf, pickOf, selectedRefs, selectionLine, treeEntries, type Branch, type Picked, type Row, type TreeEntry } from '../files/rows'
 import UploadDialog, { type UploadTarget } from '../files/UploadDialog.vue'
 import { useDeskWindow } from '../frame'
+import { naturalHeight } from '../measure'
 import { linkId, useMyFiles, type FileLink } from '../myfiles'
 import { useDeskSelection } from '../selection'
 
@@ -290,9 +294,18 @@ function startNaming() {
 
 const adding = ref(false)
 const status = files.status
-// The empty window offers the same button in its middle, so the title bar shows it once there are files.
 const holds = computed(() => files.links.value.length > 0 || files.collections.value.length > 0)
-watch(holds, (some) => (win.header.value = some ? [{ label: 'Add files', icon: Plus, run: () => (adding.value = true) }] : []), { immediate: true })
+// Before anything is linked the window offers the buckets of the group, to open or to link whole.
+const unlinked = computed(() => files.ready.value && !holds.value && !inFolder.value)
+const buckets = useAllBuckets(ref(''), computed(() => win.groupId.value ?? ''), computed(() => unlinked.value && Boolean(win.groupId.value)), { groupOnly: true })
+const offered = computed(() => (unlinked.value ? buckets.hits.value.slice(0, narrow.value ? 3 : 5) : []))
+const mayLink = computed(() => Boolean(win.groupId.value) && !files.unreadable.value)
+function linkBucket(hit: (typeof offered.value)[number]) {
+  const result = files.add([{ nodeId: hit.node_id, groupId: hit.group_id, bucket: hit.bucket, key: '' }], null)
+  failure.value = 'refused' in result ? result.refused : null
+}
+// The empty window with no bucket to offer has the button in its middle instead.
+watch([holds, () => offered.value.length, mayLink], ([some, count, may]) => (win.header.value = some || (count && may) ? [{ label: 'Link files', icon: Plus, run: () => (adding.value = true) }] : []), { immediate: true })
 win.menu.value = [
   { label: 'Make a collection', icon: FolderPlus, run: startNaming },
   {
@@ -312,6 +325,15 @@ onBeforeUnmount(() => {
   stopWake()
   observer?.disconnect()
 })
+// As high as its rows until a person sizes it.
+watch(
+  [pageRows, offered, buckets.loading, buckets.error, narrow, failure, said, placeLine, () => picked.value.size, () => status.value.state, files.ready, () => targets.value.length],
+  async () => {
+    await nextTick()
+    if (!win.focused.value) win.natural.value = naturalHeight(box.value)
+  },
+  { immediate: true, flush: 'post' },
+)
 const icons = { collection: Folders, bucket: Database, folder: Folder, file: FileText }
 // Long paths and names shorten in the middle and wrap after a slash, so nothing is cut at its end.
 const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
@@ -344,9 +366,24 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <Notice v-if="failure" tone="error" class="mx-3 mt-2">{{ failure }}</Notice>
       <Notice v-if="said" tone="success" role="status" class="mx-3 mt-2" data-files-said>{{ said }}</Notice>
 
-      <div v-if="!files.links.value.length && !files.collections.value.length && !inFolder" data-files-empty>
-        <EmptyHint :icon="FolderPlus" title="No linked files">
-          <Button v-if="win.groupId.value && !files.unreadable.value" variant="outline" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Link files</Button>
+      <div v-if="offered.length" data-files-offered>
+        <p class="px-4 pb-1.5 pt-3 text-xs text-muted-foreground">Buckets</p>
+        <ul>
+          <li v-for="hit in offered" :key="`${hit.node_id}/${hit.bucket}`" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-files-offer="hit.bucket">
+            <IconTile :icon="Database" size="sm" />
+            <span class="min-w-0 flex-1">
+              <RouterLink :to="{ name: 'bucket', params: { bucketId: hit.bucket }, query: { node: hit.node_id } }" class="text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline">{{ hit.bucket }}</RouterLink>
+              <span class="block text-xs text-muted-foreground">{{ displayName(hit.node_id) }}</span>
+            </span>
+            <Button v-if="mayLink" variant="outline" size="sm" :aria-label="`Link ${hit.bucket}`" @click="linkBucket(hit)"><Link2 class="size-3.5" aria-hidden="true" />Link</Button>
+          </li>
+        </ul>
+        <div class="border-t border-border-subtle px-4 py-2 text-xs"><RouterLink :to="{ name: 'buckets' }" class="text-primary hover:underline">All buckets</RouterLink></div>
+      </div>
+      <div v-else-if="unlinked && buckets.loading.value" class="px-4 py-4"><Spinner label="Loading buckets" show-label /></div>
+      <div v-else-if="unlinked" data-files-empty>
+        <EmptyHint :icon="FolderPlus" :title="buckets.error.value ? 'Buckets unavailable' : 'No linked files'">
+          <Button v-if="mayLink" variant="outline" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Link files</Button>
           <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group above</p>
         </EmptyHint>
       </div>
@@ -355,7 +392,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
         {{ folder.state.value.state === 'denied' ? 'Folder access denied' : folder.state.value.state === 'gone' ? 'Bucket deleted' : folder.state.value.state === 'offline' ? `${root ? displayName(root.nodeId) : 'The node'} did not answer.` : 'Folder unavailable' }}
       </p>
       <p v-else-if="!rows.length" class="px-4 py-3 text-sm font-medium" data-files-none>{{ find ? 'No matches' : inside ? 'Empty collection' : 'Empty folder' }}</p>
-      <div v-else class="mt-2 min-h-0 flex-1 overflow-y-auto" data-files-list>
+      <div v-else class="mt-2 min-h-0 flex-1 overflow-y-auto" data-scroll data-files-list>
         <table class="w-full table-fixed text-sm">
           <thead>
             <tr class="border-b text-left text-xs text-muted-foreground">
@@ -426,7 +463,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
         <Button variant="outline" size="sm" class="h-7" data-files-folder-more @click="folder.load(true)">Load more</Button>
       </div>
 
-      <div v-if="picked.size" class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-files-foot>
+      <div v-if="picked.size" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-files-foot>
           <span class="font-medium" data-files-picked>{{ pickedLine }}</span>
           <button type="button" class="text-primary hover:underline" data-files-clear @click="clear">Clear</button>
           <DropdownMenu v-if="pickedLinks.ids.length && !files.unreadable.value">

@@ -28,11 +28,16 @@ const props = defineProps<{
   state?: 'held' | 'sizing' | null
   focused: boolean
   fresh?: boolean
+  /** On a phone the window fills the width and is neither moved nor sized. */
+  fixed?: boolean
+  /** Counts the refreshes of the page; each one runs the window's own Refresh. */
+  refreshRevision?: number
 }>()
 const emit = defineEmits<{
   grab: [event: PointerEvent, mode: 'move' | Edges]
   keys: [mode: 'move' | 'size']
   focus: [on: boolean]
+  natural: [px: number | null]
 }>()
 
 const desk = useDeskLayouts()
@@ -54,6 +59,11 @@ const context = provideDeskWindow({
   focused: computed(() => props.focused),
 })
 
+// The title row, its line and the borders stand around the content.
+const FRAME = 50
+watch(() => context.natural.value, (px) => emit('natural', px === null ? null : px + FRAME), { immediate: true })
+watch(() => props.refreshRevision, () => context.menu.value.find((action) => action.label === 'Refresh')?.run())
+
 // A window that changes its size does so at once: an eased move with a sudden new width would tear.
 const snap = ref(false)
 watch(
@@ -70,6 +80,7 @@ const style = computed(() => {
   const height = props.place.h * STEP - 2 * INSET
   const left = props.follow ? props.follow.left : props.place.x * STEP + INSET
   const top = props.follow ? props.follow.top : props.place.y * STEP + INSET
+  if (props.fixed) return { left: '0', top: `${top}px`, width: '100%', height: `${height}px` }
   return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }
 })
 
@@ -88,7 +99,7 @@ const frameClass = computed(() =>
 
 // The title row drags the window, except where a control sits.
 function onTitle(event: PointerEvent) {
-  if (event.button || props.focused) return
+  if (event.button || props.focused || props.fixed) return
   if ((event.target as Element).closest('button, a, input, textarea, select, [role="menuitem"]')) return
   emit('grab', event, 'move')
 }
@@ -106,10 +117,10 @@ function onTitle(event: PointerEvent) {
   >
     <header
       class="flex h-12 shrink-0 select-none items-center gap-2.5 overflow-hidden rounded-t-xl border-b border-border-subtle pl-3 pr-2"
-      :class="focused ? 'cursor-default' : state === 'held' ? 'cursor-grabbing touch-none' : 'cursor-grab touch-none'"
+      :class="focused || fixed ? 'cursor-default' : state === 'held' ? 'cursor-grabbing touch-none' : 'cursor-grab touch-none'"
       @pointerdown="onTitle"
     >
-      <IconTile v-if="kind" :icon="icon ?? kind.icon" :tone="icon === CircleCheck ? 'ok' : undefined" size="xs" />
+      <IconTile v-if="kind" :icon="icon ?? kind.icon" :tone="icon === CircleCheck ? 'indigo' : undefined" size="xs" />
       <h2 class="line-clamp-2 min-w-0 font-display text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" :title="title">{{ title }}</h2>
       <span v-if="context.subtitle.value" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ context.subtitle.value }}</span>
       <span class="grow" />
@@ -134,7 +145,7 @@ function onTitle(event: PointerEvent) {
             <component :is="action.icon" class="size-4" />{{ action.label }}
           </DropdownMenuItem>
           <DropdownMenuSeparator v-if="context.menu.value.length" />
-          <template v-if="!focused">
+          <template v-if="!focused && !fixed">
             <DropdownMenuItem class="cursor-pointer gap-2.5" @click="emit('keys', 'move')"><Move class="size-4 text-muted-foreground" />Move</DropdownMenuItem>
             <DropdownMenuItem class="cursor-pointer gap-2.5" @click="emit('keys', 'size')"><Scaling class="size-4 text-muted-foreground" />Resize</DropdownMenuItem>
           </template>
@@ -150,7 +161,7 @@ function onTitle(event: PointerEvent) {
       <component :is="kind.component" v-if="kind" />
       <p v-else class="px-4 py-3 text-sm text-muted-foreground">This window comes from a newer portal.</p>
     </div>
-    <template v-if="!focused">
+    <template v-if="!focused && !fixed">
       <span
         v-for="edge in EDGES"
         :key="edge"

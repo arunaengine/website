@@ -104,6 +104,9 @@ const cut = computed(() => !win.focused.value && fitted.value !== null && fitted
 const root = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 const ROOMY = 420
+/** The rows a window shows that nobody sized, and the height of the line that then says how many there are. */
+const OWN_ROWS = 8
+const MORE = 20
 const roomy = ref(true)
 /** The line over the list leaves when even one row has no room beside it. */
 const tight = ref(false)
@@ -125,6 +128,11 @@ async function measure() {
     const inner = box.getBoundingClientRect()
     const room = area.clientHeight - (inner.top - outer.top) - (outer.bottom - inner.bottom)
     const bottoms = [...box.querySelectorAll<HTMLElement>('[data-start-row]')].map((row) => row.getBoundingClientRect().bottom - inner.top)
+    if (!tight.value) {
+      const all = [...box.children].reduce((sum, part) => sum + (part as HTMLElement).offsetHeight, 0)
+      const own = area.clientHeight - room + (bottoms.length > OWN_ROWS ? bottoms[OWN_ROWS - 1]! + MORE : all)
+      win.natural.value = Number.isFinite(own) ? Math.ceil(own) : null
+    }
     const fit = rowsThatFit(room, bottoms)
     fitted.value = fit.rows
     if (!fit.scroll || tight.value || !line.value) return

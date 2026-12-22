@@ -57,7 +57,7 @@ watch([() => route.query.group, myGroups], ([group]) => {
 // A small green count of what is in progress; nothing while that is none or not known.
 const inProgress = useInProgress(computed(() => activeGroupId.value ?? ''))
 
-// One refresh in the header reads the Catalog or the Monitor again; the Desk's windows read their own.
+// One refresh in the header reads what the open tab shows again.
 const revision = ref(0)
 const { busy: refreshBusy, refresh: onRefresh } = useRefresh(async () => {
   revision.value++
@@ -77,7 +77,7 @@ useDeskBridge({
 <template>
   <div>
     <PageHeader title="Workbench" :docs="{ topic: 'workbench', section: 'The Desk' }">
-      <template v-if="currentUser && tab !== 'desk'" #actions>
+      <template v-if="currentUser" #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
       </template>
     </PageHeader>
@@ -100,7 +100,7 @@ useDeskBridge({
             <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
             <div id="workbench-tools" class="empty:hidden flex flex-wrap items-center gap-2 pb-2" />
           </div>
-          <TabsContent value="desk" class="mt-6"><DeskTab /></TabsContent>
+          <TabsContent value="desk" class="mt-6"><DeskTab :refresh-revision="revision" /></TabsContent>
           <TabsContent value="catalog" class="mt-6"><CatalogTab :refresh-revision="revision" /></TabsContent>
           <TabsContent value="monitor" class="mt-6">
             <LocalCompute v-if="desktop" class="mb-5" />

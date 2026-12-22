@@ -721,6 +721,9 @@ const LIVE_TOPICS: PortalEventTopic[] = ['runs', 'workflows', 'automations', 'ap
 onPortalEvent(LIVE_TOPICS, (topics) => store.refreshWhere((key) => touchedBy(topics, key.from)), { delay: PORTAL_EVENT_DELAY_MS })
 watch(useNotifications().dashboardRevision, () => store.refreshWhere((key) => touchedBy(['runs', 'notebooks', 'datasets'], key.from)))
 
+/** Reads every source a window shows again, as the refresh of the page asks. */
+export const refreshSources = () => store.refreshWhere(() => true)
+
 // The parts of a read context that come from the composables of the page.
 let contextFor: (key: SourceKey) => Omit<ReadContext, 'signal'> = () => {
   throw new Error('A source is read only through useSourceRows.')

@@ -29,6 +29,8 @@ export interface WindowContext {
   menu: Ref<WindowAction[]>
   /** Buttons beside the title, such as "Add files". Keep them to one or two. */
   header: Ref<WindowAction[]>
+  /** The height in px its content needs to show whole; the Desk uses it until a person sizes the window. */
+  natural: Ref<number | null>
   /** True while the window shows on the full screen, where its content may show more. */
   focused: Readonly<Ref<boolean>>
 }
@@ -40,7 +42,7 @@ const KEY: InjectionKey<WindowContext> = Symbol('desk window')
 
 /** Called by the Desk's window frame: gives its content the window and returns what the content sets. */
 export function provideDeskWindow(frame: WindowFrame): WindowContext {
-  const context: WindowContext = { ...frame, subtitle: ref(null), fallback: ref(null), menu: ref([]), header: ref([]) }
+  const context: WindowContext = { ...frame, subtitle: ref(null), fallback: ref(null), menu: ref([]), header: ref([]), natural: ref(null) }
   provide(KEY, context)
   return context
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aim, arrange, columnsFor, firstFree, fitColumns, guides, isValid, keyStep, overlaps, pressKey, pullEdges, room, settle, tidy, type Box } from './grid'
+import { aim, arrange, columnsFor, firstFree, fitColumns, fitHeights, guides, isValid, keyStep, overlaps, pressKey, pullEdges, room, settle, stack, tidy, type Box } from './grid'
 
 const box = (id: string, x: number, y: number, w: number, h: number, minW = 4, minH = 3): Box => ({ id, x, y, w, h, minW, minH })
 const at = (list: Box[], id: string) => list.find((entry) => entry.id === id)!
@@ -40,6 +40,21 @@ describe('arrange on a narrow Desk', () => {
     const shown = arrange(overview, 16)
     expect(shown.map((entry) => entry.id)).toEqual(['files', 'start', 'runs', 'latest'])
     expect(shown.map(place)).toEqual([[0, 0, 16, 15], [0, 15, 16, 15], [0, 30, 16, 13], [0, 43, 16, 13]])
+  })
+})
+
+describe('windows as high as their content', () => {
+  const overview = [box('files', 0, 0, 28, 14, 14, 11), box('start', 28, 0, 20, 14, 12, 8), box('runs', 0, 15, 28, 17, 14, 6), box('latest', 28, 14, 20, 17, 14, 6)]
+
+  it('lets the windows below follow and keeps the free rows between two windows', () => {
+    const shown = fitHeights(overview, new Map([['files', 8], ['start', 18], ['latest', 5]]))
+    expect(shown.map(place)).toEqual([[0, 0, 28, 8], [28, 0, 20, 18], [0, 9, 28, 17], [28, 18, 20, 5]])
+    expect(isValid(shown, 48)).toBe(true)
+  })
+
+  it('stacks every window over the whole width of a phone', () => {
+    const shown = fitHeights(stack(overview, 15), new Map([['files', 6]]))
+    expect(shown.map(place)).toEqual([[0, 0, 15, 6], [0, 6, 15, 14], [0, 20, 15, 17], [0, 37, 15, 17]])
   })
 })
 

@@ -14,8 +14,10 @@ import AddDialog from './AddDialog.vue'
 import DeskGrid from './DeskGrid.vue'
 import LayoutMenu from './LayoutMenu.vue'
 import { useDeskLayouts } from './layouts'
+import { refreshSources } from './sources'
 import { clearHostSettings } from './windows/applet'
 
+const props = defineProps<{ refreshRevision?: number }>()
 const route = useRoute()
 const router = useRouter()
 const desk = useDeskLayouts()
@@ -48,6 +50,8 @@ function added(id: string) {
   if (freshTimer) clearTimeout(freshTimer)
   freshTimer = setTimeout(() => (fresh.value = null), 1600)
 }
+
+watch(() => props.refreshRevision, refreshSources)
 
 // Another tab's saved change of the layouts shows here at once, unless this tab has unsaved changes.
 onPortalEvent('workbench', (_topics, _detail, peer) => {
@@ -88,7 +92,7 @@ onBeforeUnmount(() => {
     <EmptyState v-if="desk.current.value && !desk.current.value.windows.length" title="Empty layout">
       <Button @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add to Desk</Button>
     </EmptyState>
-    <DeskGrid v-else-if="desk.current.value" :layout="desk.current.value" :fresh="fresh" />
+    <DeskGrid v-else-if="desk.current.value" :layout="desk.current.value" :fresh="fresh" :refresh-revision="refreshRevision" />
   </template>
 
   <AddDialog v-model:open="adding" @added="added" />

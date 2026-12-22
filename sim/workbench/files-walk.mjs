@@ -83,11 +83,11 @@ async function memberWalk(session) {
   const { page } = session
   await openDesk(session)
   const files = filesWindow(page)
-  const empty = await files.locator('[data-files-empty]').innerText().catch(() => '')
-  step('the Files window of the default Desk shows My files empty with a way to add', empty.includes('My files is empty') && (await files.locator('[data-files-add-first]').count()) === 1)
+  const offered = await files.locator('[data-files-offer]').count()
+  step('the Files window of the default Desk offers the buckets of the group and a way to link files', offered > 0 && (await files.getByRole('button', { name: 'Link files' }).count()) === 1)
   await shot(session, 'empty')
 
-  await files.locator('[data-files-add-first]').click()
+  await files.getByRole('button', { name: 'Link files' }).first().click()
   await session.settle()
   const dialog = page.locator('[data-files-add]')
   const folderSaid = await link(session, 'plant-genomics-raw', [], ['processed'])
@@ -237,7 +237,7 @@ async function viewerWalk(session) {
   const { page } = session
   await openDesk(session)
   const files = filesWindow(page)
-  await files.locator('[data-files-add-first]').click()
+  await files.getByRole('button', { name: 'Link files' }).first().click()
   await session.settle()
   const said = await link(session, 'plant-genomics-raw', [], ['processed'])
   await page.locator('[data-files-add]').getByRole('button', { name: 'Done' }).click()
@@ -262,7 +262,7 @@ async function otherWalk(session) {
   await openDesk(session)
   const files = filesWindow(page)
   step('Tom sees none of Lena\'s links', (await files.locator('[data-files-empty]').count()) === 1 && (await files.locator('[data-files-row]').count()) === 0)
-  await files.locator('[data-files-add-first]').click()
+  await files.getByRole('button', { name: 'Link files' }).first().click()
   await session.settle()
   const offered = await page.locator('[data-files-add] [data-files-bucket]').evaluateAll((nodes) => nodes.map((node) => node.dataset.filesBucket))
   step('Tom is offered no bucket of Plant genomics', offered.length > 0 && !offered.some((name) => name.startsWith('plant-genomics')), offered.slice(0, 4).join(', '))

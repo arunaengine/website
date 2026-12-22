@@ -245,7 +245,7 @@ try {
       await choose(lena.page, lena.page, label, option)
       await lena.settle()
     }
-    await pickOption('Action', 'Takes uploads')
+    await lena.page.getByRole('radio', { name: 'Upload form' }).click()
     await pickOption('Uploads go to', 'plant-genomics-raw')
     for (let index = 0; index < 3; index++) await lena.page.locator('[data-builder-continue]').click()
     await lena.page.getByRole('textbox', { name: 'Name', exact: true }).fill('Field upload review')

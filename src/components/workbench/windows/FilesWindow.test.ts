@@ -23,12 +23,19 @@ const read = vi.fn(async (id: string, at: { prefix: string }) => {
 })
 
 const subtitle = ref<string | null>(null)
+const header = ref<Array<{ label: string }>>([])
+const buckets = ref<Array<{ bucket: string; node_id: string; group_id: string }>>([])
+const add = vi.fn(() => ({ added: 1, already: 0 }))
 
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 const FilesWindow = compileClientComponent(new URL('./FilesWindow.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/preview/PreviewPane.vue': moduleDefault(Empty),
+  'vue-router': { RouterLink: Slotted('a') },
+  '@/components/ui/IconTile.vue': moduleDefault(Empty),
+  '@/composables/useAllBuckets': { useAllBuckets: () => ({ hits: buckets, loading: ref(false), error: ref(null) }) },
+  '../measure': { naturalHeight: () => null },
   '@/components/ui/EmptyHint.vue': moduleDefault(Slotted('div')),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   ...Object.fromEntries(['Dialog', 'DialogContent', 'DialogFooter', 'DialogHeader', 'DialogTitle', 'DropdownMenu', 'DropdownMenuContent', 'DropdownMenuItem', 'DropdownMenuTrigger', 'Notice', 'Spinner', 'Input', 'IconButton']
@@ -50,11 +57,11 @@ const FilesWindow = compileClientComponent(new URL('./FilesWindow.vue', import.m
   },
   '../files/rows': Rows,
   '../frame': {
-    useDeskWindow: () => ({ spec: ref({ settings: {} }), setSettings: vi.fn(), groupId: ref('g1'), subtitle, header: ref([]), menu: ref([]) }),
+    useDeskWindow: () => ({ spec: ref({ settings: {} }), setSettings: vi.fn(), groupId: ref('g1'), subtitle, header, menu: ref([]), natural: ref(null), focused: ref(false) }),
   },
   '../myfiles': {
     linkId: (link: { nodeId: string; bucket: string; key: string }) => `${link.nodeId}|${link.bucket}|${link.key}`,
-    useMyFiles: () => ({ links, collections: ref([]), ready: ref(true), unreadable: ref(false), status: reactive({ state: 'saved' }), refresh: vi.fn() }),
+    useMyFiles: () => ({ add, links, collections: ref([]), ready: ref(true), unreadable: ref(false), status: reactive({ state: 'saved' }), refresh: vi.fn() }),
   },
   '../selection': { useDeskSelection: () => ({ set: vi.fn(), files: ref([]) }) },
 })
@@ -63,6 +70,21 @@ const rowNames = (root: HostNode) => nodes(root).filter((node) => node.tag === '
 const expander = (root: HostNode, label: string) => nodes(root).find((node) => node.props['aria-label'] === label)!
 
 describe('My files in the Desk', () => {
+  it('offers the buckets of the group before anything is linked', async () => {
+    const kept = links.value
+    links.value = []
+    buckets.value = [{ bucket: 'reef-raw', node_id: 'n2', group_id: 'g1' }]
+    const { root } = await mountApp(FilesWindow)
+    await flush()
+    expect(content(root)).toContain('reef-raw')
+    expect(content(root)).toContain('Node n2')
+    expect(header.value.map((action) => action.label)).toEqual(['Link files'])
+    await click(expander(root, 'Link reef-raw'))
+    expect(add).toHaveBeenCalledWith([{ nodeId: 'n2', groupId: 'g1', bucket: 'reef-raw', key: '' }], null)
+    links.value = kept
+    buckets.value = []
+  })
+
   it('opens a folder in place with its chevron, closes it again and pages the rows', async () => {
     const { root } = await mountApp(FilesWindow)
     await flush()

@@ -21,7 +21,7 @@ import { replacing, useElementWindow } from '../element'
 import { evaluate, printExpression, type Row } from '../expression'
 import { CHIPS, RUN_SOURCES, chipCounts, chipOf, pickedChip, withChip, withoutState, type ChipKey } from '../elements/list'
 import { rowsThatFit, rowsWithFoot } from '../elements/fit'
-import { useBoxSize } from '../measure'
+import { naturalHeight, useBoxSize } from '../measure'
 import { thingOf, useSourceRows, type RowThing } from '../sources'
 import ElementTools from '../elements/ElementTools.vue'
 import StageNote from '../elements/StageNote.vue'
@@ -75,7 +75,10 @@ function pick(key: string) {
 // ---- As many rows as fit ----
 const preview = computed(() => win.spec.value.id === 'preview')
 const bounded = computed(() => !preview.value && !win.focused.value)
+const root = ref<HTMLElement | null>(null)
 const area = ref<HTMLElement | null>(null)
+/** The rows a window shows that nobody sized. */
+const OWN_ROWS = 10
 const box = useBoxSize(area)
 /** Rows drawn at most while the window measures them; a window never holds more. */
 const MEASURED = 60
@@ -86,7 +89,7 @@ const measuring = ref(false)
 // A window too low for one row under the chips leaves the chips out first.
 const chipsLeft = ref(false)
 let measure = 0
-watch([() => rows.value.length, box.width, box.height, bounded, () => settings.value.steps, chipsShown], async () => {
+watch([() => rows.value.length, box.width, box.height, bounded, () => settings.value.steps, chipsShown, result], async () => {
   if (!bounded.value) return
   const run = ++measure
   measuring.value = true
@@ -101,6 +104,11 @@ watch([() => rows.value.length, box.width, box.height, bounded, () => settings.v
     return items.map((item) => item.offsetTop - top + item.offsetHeight)
   }
   let found = await heights()
+  if (found?.length) {
+    const rest = found.length > OWN_ROWS ? FOOT : 0
+    const own = root.value!.clientHeight - area.value!.clientHeight + found[Math.min(found.length, OWN_ROWS) - 1]! + rest
+    win.natural.value = Number.isFinite(own) ? own : null
+  } else if (run === measure && result.value) win.natural.value = naturalHeight(root.value)
   if (found && chipsShown.value && found.length && rowsThatFit(area.value!.clientHeight, found).scroll) {
     chipsLeft.value = true
     found = await heights()
@@ -186,7 +194,7 @@ async function openRecord(id: string) {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 min-w-0 flex-col" data-list>
+  <div ref="root" class="flex h-full min-h-0 min-w-0 flex-col" data-list>
     <template v-if="result">
       <Notice v-if="partial" tone="warning" class="m-3 mb-0 shrink-0" data-partial>{{ partialLine }}</Notice>
       <div v-if="chipsShown && counts && !chipsLeft" class="shrink-0 px-3 pt-2.5" data-chips>

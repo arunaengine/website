@@ -2,12 +2,12 @@
 // The Desk of one layout: windows stay where they are put, a held window makes the ones in its way give
 // way, and the page grows downward. Pointer and keyboard both drive the rules of grid.ts.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { arrange, aim, columnsFor, DWELL, guides as edgeGuides, INSET, plainAt, pressKey, pullEdges, settle, STEP, type Box, type Edges, type KeySession, type Placement, type Rect } from './grid'
-import { boxOf, useDeskLayouts } from './layouts'
+import { arrange, aim, columnsFor, DWELL, fitHeights, guides as edgeGuides, INSET, plainAt, pressKey, pullEdges, settle, SIDE_BY_SIDE, stack, STEP, type Box, type Edges, type KeySession, type Placement, type Rect } from './grid'
+import { boxOf, unsized, useDeskLayouts } from './layouts'
 import DeskWindow from './DeskWindow.vue'
 import type { LayoutSpec } from './types'
 
-const props = defineProps<{ layout: LayoutSpec; fresh?: string | null }>()
+const props = defineProps<{ layout: LayoutSpec; fresh?: string | null; refreshRevision?: number }>()
 
 // The pointer rests when it stays within a few px; moving on further ends a rest.
 const STILL = 6
@@ -47,12 +47,30 @@ const held = shallowRef<Held | null>(null)
 let drags = 0
 const keyed = shallowRef<Keyed | null>(null)
 
-const arranged = computed(() => (cols.value ? arrange(props.layout.windows.map(boxOf), cols.value) : []))
+// A window that nobody sized is as high as its content; on a phone every window is, one below the other.
+const phone = computed(() => cols.value > 0 && cols.value < SIDE_BY_SIDE)
+const natural = ref(new Map<string, number>())
+function setNatural(id: string, px: number | null) {
+  if (natural.value.get(id) === (px ?? undefined)) return
+  const next = new Map(natural.value)
+  if (px === null) next.delete(id)
+  else next.set(id, px)
+  natural.value = next
+}
+const heights = computed(() => new Map(props.layout.windows.flatMap((spec): Array<[string, number]> => {
+  const px = natural.value.get(spec.id)
+  return px !== undefined && (phone.value || unsized(spec)) ? [[spec.id, Math.ceil((px + 2 * INSET) / STEP)]] : []
+})))
+const arranged = computed(() => {
+  if (!cols.value) return []
+  const boxes = props.layout.windows.map(boxOf)
+  return fitHeights(phone.value ? stack(boxes, cols.value) : arrange(boxes, cols.value), heights.value)
+})
 const shown = computed<Box[]>(() => held.value?.result?.list ?? keyed.value?.result?.list ?? arranged.value)
 const placeOf = (id: string) => shown.value.find((box) => box.id === id)
 const height = computed(() => {
   const bottom = shown.value.reduce((low, box) => Math.max(low, box.y + box.h), 0)
-  return (bottom + 8) * STEP
+  return (bottom + (phone.value ? 0 : 8)) * STEP
 })
 const slot = computed(() => (held.value?.mode === 'move' && held.value.moved ? held.value.result?.placed ?? null : null))
 const lines = computed(() => {
@@ -248,7 +266,7 @@ watch(() => props.fresh, async (id) => {
       ref="surface"
       class="relative"
       :class="held ? 'select-none' : ''"
-      :style="{ width: `${cols * STEP}px`, height: `${height}px`, marginLeft: `${offset}px` }"
+      :style="phone ? { height: `${height}px` } : { width: `${cols * STEP}px`, height: `${height}px`, marginLeft: `${offset}px` }"
       data-desk
       :data-columns="cols"
       :data-holding="held?.full ? 'room' : undefined"
@@ -267,6 +285,9 @@ watch(() => props.fresh, async (id) => {
           :state="held?.id === spec.id && held.moved ? (held.mode === 'move' ? 'held' : 'sizing') : keyed?.id === spec.id ? (keyed.mode === 'move' ? 'held' : 'sizing') : null"
           :focused="focusedId === spec.id"
           :fresh="fresh === spec.id"
+          :fixed="phone"
+          :refresh-revision="refreshRevision"
+          @natural="(px) => setNatural(spec.id, px)"
           @grab="(event, mode) => grab(event, spec.id, mode)"
           @keys="(mode) => startKeys(spec.id, mode)"
           @focus="(on) => (focusedId = on ? spec.id : null)"

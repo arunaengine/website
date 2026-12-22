@@ -166,7 +166,7 @@ async function deskPlace(session) {
   const files = desk.locator('[data-window][data-kind="files"]')
   const start = desk.locator('[data-window][data-kind="start"]')
   await start.locator('[data-start-find]').waitFor()
-  await files.locator('[data-files-add-first]').click()
+  await files.getByRole('button', { name: 'Link files' }).first().click()
   await session.settle()
   const add = page.locator('[data-files-add]')
   await add.locator('[data-files-bucket="plant-genomics-images-2"]').click()

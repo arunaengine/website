@@ -100,7 +100,7 @@ async function memberWalk(session) {
   const pinned = await startRows(page)
   step('a workflow pinned in the Catalog comes first in the Start window', pinned[0]?.name === 'Archive quality reports' && pinned[0]?.act === 'Run', pinned.map((row) => row.name).join(', '))
 
-  await filesWindow(page).locator('[data-files-add-first]').click()
+  await filesWindow(page).getByRole('button', { name: 'Link files' }).first().click()
   await session.settle()
   await link(session, 'plant-genomics-raw', ['raw'])
   await filesWindow(page).locator('[data-files-row="raw/"]').getByRole('button', { name: 'raw/', exact: true }).click()

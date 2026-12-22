@@ -98,6 +98,35 @@ function freeFrom(list: Rect[], w: number, h: number, cols: number, top: number)
   }
 }
 
+/** The narrowest Desk that places windows side by side; below it, as on a phone, each takes the whole width. */
+export const SIDE_BY_SIDE = 20
+
+/** One window per row in their order from the top, each as wide as the Desk. */
+export function stack(list: Box[], cols: number): Box[] {
+  let y = 0
+  return [...list].sort((a, b) => a.y - b.y || a.x - b.x).map((box) => {
+    const placed = { ...copy(box), x: 0, y, w: cols }
+    y += box.h
+    return placed
+  })
+}
+
+/**
+ * Gives the windows of `heights` that height and lets the windows below them follow, with the free rows
+ * between two windows kept. The stored places stay as they are; this is only how they show.
+ */
+export function fitHeights(list: Box[], heights: ReadonlyMap<string, number>): Box[] {
+  const placed: Box[] = []
+  const stored: Box[] = []
+  for (const box of [...list].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const above = stored.flatMap((other, index) => (other.y + other.h <= box.y && other.x < box.x + box.w && box.x < other.x + other.w ? [placed[index]!.y + placed[index]!.h + box.y - other.y - other.h] : []))
+    const h = heights.get(box.id) ?? box.h
+    stored.push(box)
+    placed.push({ ...copy(box), y: above.length ? Math.max(...above) : box.y, h, minH: Math.min(box.minH, h) })
+  }
+  return list.map((box) => placed.find((entry) => entry.id === box.id)!)
+}
+
 /** The first free place from the top that is large enough, for a window that is added. */
 export function firstFree(list: Rect[], w: number, h: number, cols: number): Rect {
   return freeFrom(list, w, h, cols, 0)

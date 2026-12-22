@@ -29,6 +29,7 @@ const DeskGrid = compileClientComponent(new URL('./DeskGrid.vue', import.meta.ur
   './grid': Grid,
   './layouts': {
     boxOf: (spec: { id: string; x: number; y: number; w: number; h: number }) => ({ id: spec.id, x: spec.x, y: spec.y, w: spec.w, h: spec.h, minW: 2, minH: 2 }),
+    unsized: (spec: { h: number }) => spec.h === 6,
     useDeskLayouts: () => desk,
   },
   './DeskWindow.vue': moduleDefault(Window),

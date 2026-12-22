@@ -26,7 +26,9 @@ export type SaveState =
   | { state: 'failed' | 'too-large'; message: string }
   | { state: 'conflict'; message: string; theirs: Record<string, string> }
 
-function overview(height = 14, lists = 17): WindowSpec[] {
+const TOOL_ROWS = 14
+const LIST_ROWS = 17
+function overview(height = TOOL_ROWS, lists = LIST_ROWS): WindowSpec[] {
   return [
     { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: height, settings: {} },
     { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: height, settings: {} },
@@ -162,6 +164,10 @@ export function boxOf(spec: WindowSpec): Box {
   const size = KINDS[spec.kind]?.size
   return { id: spec.id, x: spec.x, y: spec.y, w: spec.w, h: spec.h, minW: size?.[2] ?? 8, minH: size?.[3] ?? 4 }
 }
+
+const OVERVIEW_ROWS: Record<string, number> = { files: TOOL_ROWS, start: TOOL_ROWS, runs: LIST_ROWS, latest: LIST_ROWS }
+/** True while a window has the height it started with, so its content may decide it. */
+export const unsized = (spec: WindowSpec): boolean => spec.h === (OVERVIEW_ROWS[spec.id] ?? KINDS[spec.kind]?.size[1])
 
 function newId(prefix: string): string {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`

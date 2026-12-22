@@ -50,7 +50,7 @@ const view = {
   stage: computed(() => ({ stage: 'shown', result: evaluate(model.value, runs, FIELDS), partial: partial.value })),
 }
 const settings = computed(() => ({ expr: expr.value, counts: counts.value }))
-const win = { fallback: ref(''), focused, subtitle: ref<string | null>(null), spec: computed(() => ({ id: windowId.value, settings: settings.value })), setSettings, groupId: ref('g1') }
+const win = { natural: ref<number | null>(null), fallback: ref(''), focused, subtitle: ref<string | null>(null), spec: computed(() => ({ id: windowId.value, settings: settings.value })), setSettings, groupId: ref('g1') }
 const element = { win, view, settings, panel: ref(false), change: vi.fn() }
 const push = vi.fn()
 const metadataAtPath = vi.fn()
@@ -76,7 +76,7 @@ const ListWindow = compileClientComponent(new URL('./ListWindow.vue', import.met
   '../expression': await import('../expression'),
   '../elements/list': await import('../elements/list'),
   '../elements/fit': await import('../elements/fit'),
-  '../measure': { useBoxSize: () => ({ width: ref(300), height: ref(400) }) },
+  '../measure': { naturalHeight: () => null, useBoxSize: () => ({ width: ref(300), height: ref(400) }) },
   '../sources': { thingOf: () => null, useSourceRows: () => ({ rows: computed(() => runs) }) },
   '../elements/ElementTools.vue': moduleDefault(Empty),
   '../elements/StageNote.vue': moduleDefault(Empty),
