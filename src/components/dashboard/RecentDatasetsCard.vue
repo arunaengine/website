@@ -7,15 +7,18 @@ import { RouterLink } from 'vue-router'
 import { FileJson2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DatasetTile from '@/components/datasets/DatasetTile.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { MetadataDoc } from '@/data/types'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
+import { crateTypeOf } from '@/lib/crateType'
 import { licenseOf } from '@/lib/datasetFacts'
 import { relativeTime } from '@/lib/utils'
 
-const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
-const SHOWN = 4
+/** `limit`: how many rows, so the card ends with the list beside it. */
+const props = withDefaults(defineProps<{ refreshRevision?: number; limit?: number }>(), { refreshRevision: 0, limit: 4 })
+const READ = 5
 
 const { currentUser, metadata, myGroups, listRecentMetadata, sessionEpoch } = useAruna()
 const { writable } = useWorkflowGroups()
@@ -26,7 +29,7 @@ let round = 0
 async function load() {
   const mine = ++round
   const epoch = sessionEpoch.value
-  const answer = await listRecentMetadata(SHOWN).catch(() => null)
+  const answer = await listRecentMetadata(READ).catch(() => null)
   if (mine !== round || epoch !== sessionEpoch.value) return
   if (answer || !settled.value) recent.value = answer
   settled.value = true
@@ -38,10 +41,11 @@ watch(sessionEpoch, () => {
 }, { flush: 'sync' })
 
 const shown = computed(() =>
-  (recent.value?.documents ?? [...metadata.value].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))).slice(0, SHOWN),
+  (recent.value?.documents ?? [...metadata.value].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))).slice(0, props.limit),
 )
 const knownNone = computed(() => recent.value?.complete === true)
 const groupName = (doc: MetadataDoc) => myGroups.value.find((group) => group.id === doc.realmId)?.name ?? null
+const isRun = (doc: MetadataDoc) => crateTypeOf(doc).endsWith('-run')
 const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
 </script>
 
@@ -55,11 +59,9 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
     <div class="surface flex flex-1 flex-col overflow-hidden">
       <p v-if="!settled" class="px-5 py-4 text-xs text-muted-foreground">Loading…</p>
       <!-- The walk stopped early or only the loaded window was read: older datasets may exist. -->
-      <p v-else-if="!shown.length && !knownNone" class="px-5 py-4 text-xs text-muted-foreground">No recent datasets.</p>
-      <div v-else-if="!shown.length" class="flex items-center justify-between gap-3 px-5 py-4 text-xs text-muted-foreground">
-        <span>No visible datasets</span>
-        <RouterLink v-if="currentUser && writable.length" :to="{ name: 'dataset-new' }" class="font-medium text-primary hover:underline">New dataset</RouterLink>
-      </div>
+      <EmptyState v-else-if="!shown.length" compact bare :icon="FileJson2" :title="knownNone ? 'No visible datasets' : 'No recent datasets'">
+        <RouterLink v-if="knownNone && currentUser && writable.length" :to="{ name: 'dataset-new' }" class="text-sm font-medium text-primary hover:underline">New dataset</RouterLink>
+      </EmptyState>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
           <DatasetTile :doc="doc" />
@@ -68,6 +70,7 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
               {{ doc.title }}
             </RouterLink>
             <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+              <span v-if="isRun(doc)">Run record</span>
               <span v-if="files(doc)" >{{ files(doc) }} {{ files(doc) === 1 ? 'file' : 'files' }}</span>
               <span v-if="groupName(doc)" >{{ groupName(doc) }}</span>
               <span v-if="doc.license" >{{ licenseOf(doc) }}</span>

@@ -15,6 +15,7 @@ const RecentRunsCard = compileClientComponent(new URL('./RecentRunsCard.vue', im
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(Pass),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
   '@/components/ui/StatusPill.vue': moduleDefault(PillStub),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => (id === 'store-1' ? 'Giessen storage 1' : 'Giessen management'), localNodeId: ref('mgmt') }) },

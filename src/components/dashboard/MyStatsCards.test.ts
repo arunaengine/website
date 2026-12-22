@@ -96,7 +96,7 @@ describe('personal statistics tiles', () => {
     // The same figures as the Groups cards: 1000 B stored and 1 B referenced in each group.
     expect(text).toContain('Storage 2 KiB total 2 KiB stored 2 B referenced')
     expect(await renderToString(createSSRApp(MyStatsCards))).toContain('aria-label="Stored data counts against quotas. Referenced data stays at its source."')
-    expect(text).toContain('Files 10 3 buckets')
+    expect(text).toMatch(/Files 10 in 3 buckets A\S* ?Alpha 5/)
     expect(text).not.toContain('at least')
   })
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The first thing a new person sees: what Aruna is for, the four usual ways to start, and the docs,
-// the tour and the tutorials. It leaves for good with Not now.
+// The first thing a new person sees: what Aruna is for, the four usual ways to start, and the tour
+// and the tutorials. It leaves for good with Not now.
 import { computed } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
-import { ArrowRight, BookOpen, ChevronDown, Compass, FileJson2, ListChecks, Upload, Users, Workflow, X } from '@lucide/vue'
+import { ArrowRight, ChevronDown, Compass, FileJson2, ListChecks, Upload, Users, Workflow, X } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -50,9 +50,6 @@ const starts = computed<Start[]>(() => [
         <h2 id="welcome-heading" class="font-display text-xl font-semibold leading-7">Get started</h2>
         <div class="flex flex-wrap items-center gap-2">
           <Button size="sm" @click="$emit('tour')"><Compass class="h-3.5 w-3.5" /> Take the tour</Button>
-          <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }"><BookOpen class="h-3.5 w-3.5" /> Docs</RouterLink>
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="sm" class="max-sm:hidden">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>

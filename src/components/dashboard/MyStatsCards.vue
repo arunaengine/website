@@ -6,6 +6,7 @@ import { computed, watch } from 'vue'
 import { Files, HardDrive } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
+import type { Share } from '@/components/ui/ShareBar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useDatabases } from '@/composables/useDatabases'
@@ -121,6 +122,8 @@ const fileShares = computed(() => {
     return entry ? [{ ...share, value: entry.objects ?? 0, text: formatCount(entry.objects ?? 0) }] : []
   })
 })
+// The groups behind "+2", by name.
+const others = (parts: Share[]) => parts.slice(2).map((share) => `${share.label}: ${share.text}`).join(', ')
 const onlyStored = computed(() => figures.value.referenced === formatBytes(0))
 // The databases of my groups, once the realm's database list was read.
 const databaseText = computed(() => {
@@ -149,13 +152,19 @@ const databaseText = computed(() => {
         </template>
         <!-- The initials and colors of the group cards below name the parts of the bar. -->
         <template v-else-if="shares.length">
-          <span v-for="share in shares.slice(0, 3)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
-          <span v-if="shares.length > 3">and {{ shares.length - 3 }} more</span>
+          <span v-for="share in shares.slice(0, 2)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
+          <span v-if="shares.length > 2" :title="others(shares)">+{{ shares.length - 2 }}</span>
         </template>
       </OverviewCell>
       <OverviewCell label="Files" :icon="Files" :parts="fileShares" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>
-        <span v-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
+        <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
+        <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
+        <template v-if="fileShares.length">
+          <span v-for="share in fileShares.slice(0, 2)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
+          <span v-if="fileShares.length > 2" :title="others(fileShares)">+{{ fileShares.length - 2 }}</span>
+        </template>
+        <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
         <span v-if="databaseText && databaseText.value !== '0'"><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>
       </OverviewCell>
     </template>

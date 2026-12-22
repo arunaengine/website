@@ -508,13 +508,13 @@ describe('authenticated dashboard scope', () => {
 
     const text = await renderedText()
     const overview = text.indexOf('Overview')
-    const realmCard = text.indexOf('Realm 2 nodes')
+    const realmCard = text.indexOf('Realm 1/2 nodes')
 
     expect(overview).toBeGreaterThanOrEqual(0)
     expect(text.indexOf('my stats cards')).toBeGreaterThan(overview)
     expect(text.indexOf('Run records Unknown')).toBeGreaterThan(text.indexOf('my stats cards'))
     // One state signal: an offline node turns the online count into a warning.
-    expect(text.indexOf('Realm 2 nodes 1/2 online')).toBeGreaterThan(text.indexOf('Run records Unknown'))
+    expect(text.indexOf('Realm 1/2 nodes online 1 offline')).toBeGreaterThan(text.indexOf('Run records Unknown'))
     expect(text.indexOf('Groups A bucket on several nodes counts once. New group')).toBeGreaterThan(realmCard)
     expect(text).toContain('scope toggle personal')
     expect(text).not.toContain('topology')
@@ -644,7 +644,7 @@ describe('authenticated dashboard scope', () => {
     const text = await renderedText()
 
     // The device is never counted or listed among the realm nodes.
-    expect(text).toContain('Realm 1 node 1/1 online')
+    expect(text).toContain('Realm 1/1 node online')
     expect(text).toContain('row server-node')
     expect(text).not.toContain('row owned-device')
   })
@@ -661,14 +661,14 @@ describe('authenticated dashboard scope', () => {
 })
 
 describe('welcome card', () => {
-  it('greets a new user on the web with the docs, the tour and the tutorials', async () => {
+  it('greets a new user on the web with the tour and the tutorials', async () => {
     vi.stubGlobal('window', {})
     currentUser.value = { id: 'user-id', name: 'Ada Lovelace' }
     isNewUser.value = true
 
     const mounted = await mountApp(DashboardClient)
     const text = content(mounted.root)
-    for (const shown of ['Get started', 'Docs', 'Take the tour', 'Tutorials', 'Compute tutorial', 'Profile tutorial']) {
+    for (const shown of ['Get started', 'Take the tour', 'Tutorials', 'Compute tutorial', 'Profile tutorial']) {
       expect(text).toContain(shown)
     }
     await click(button(mounted.root, 'Take the tour'))
@@ -806,7 +806,7 @@ describe('realm nodes in the overview', () => {
 
     expect(text).toContain('mgmt-node beat 9000')
     expect(text).toContain('server-node beat 8000')
-    expect(text).toMatch(/Realm\s*2\s*nodes/)
+    expect(text).toMatch(/Realm\s*\d\/2\s*nodes/)
     expect(text).not.toContain('beat 1000')
     mounted.app.unmount()
   })
@@ -886,7 +886,7 @@ describe('realm nodes in the overview', () => {
     })
     let mounted = await mountApp(DashboardClient)
     await flush()
-    expect(content(mounted.root).replace(/\s+/g, ' ')).toContain('Realm2 nodes 16 importing')
+    expect(content(mounted.root).replace(/\s+/g, ' ')).toContain('Realm2/2 nodes online 16 importing')
     mounted.app.unmount()
 
     // One node has no heartbeat count: the known imports are a lower bound.
@@ -908,7 +908,7 @@ describe('realm nodes in the overview', () => {
     await flush()
     await flush()
     expect(content(mounted.root)).not.toContain('importing')
-    expect(content(mounted.root)).toContain('1/1 online')
+    expect(content(mounted.root)).toContain('1/1')
     mounted.app.unmount()
 
     // One node says 0 and another has no count yet: nothing known, so the online count.

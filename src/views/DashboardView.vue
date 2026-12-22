@@ -21,7 +21,7 @@ import Notice from '@/components/ui/Notice.vue'
 import type { RealmView } from '@/composables/aruna/realm'
 import type { RealmNodeInfo } from '@/lib/api'
 import { givenName, nodeOnline } from '@/components/nodes/node-display'
-import { Activity, FileJson2, Files, Gauge, HardDrive, Network, Plus, TriangleAlert, Users, Workflow } from '@lucide/vue'
+import { Activity, FileJson2, Files, Gauge, HardDrive, Network, Plus, Users, Workflow } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
@@ -208,6 +208,12 @@ const activity = computed(() => {
 
 // The visible runs, newest first: the Runs card counts the running ones.
 const recentRuns = useRecentRuns()
+// As many datasets as the runs beside them have rows, so both lists end together.
+const datasetRows = computed(() => {
+  if (!currentUser.value || recentRuns.state.value === 'off') return 4
+  const runs = Math.min(5, recentRuns.runs.value.length)
+  return Math.max(3, runs + (runs < 5 && !desktop ? 1 : 0))
+})
 // The Runs card's line: the running runs, else how many of the listed runs completed, but only
 // when the list holds every run.
 const runsLine = computed(() => {
@@ -402,16 +408,12 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
           <OverviewCell label="Realm" :icon="Network" :parts="nodeShares" :to="currentUser ? { name: 'status' } : undefined">
-            <template #value>{{ realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
-            <template v-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
-            <!-- One state signal: the online count, a warning when nodes are offline; the realm scope
-                 shows what the nodes import instead when every node reports it. -->
-            <template v-if="infraNodes.length">
-              <span v-if="offlineNodes" class="text-status-warn"><TriangleAlert /><b>{{ onlineNodes }}/{{ infraNodes.length }}</b> online</span>
-              <span v-else-if="scope === 'realm' && currentUser && (activity.running || activity.reported)"><b>{{ activity.atLeast ? 'at least ' : '' }}{{ formatCount(activity.running) }}</b> importing
-              </span>
-              <span v-else><b>{{ onlineNodes }}/{{ infraNodes.length }}</b> online</span>
-            </template>
+            <template #value>{{ infraNodes.length ? `${onlineNodes}/${infraNodes.length}` : realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
+            <template v-if="infraNodes.length" #unit>{{ plural(infraNodes.length, 'node', 'nodes') }} online</template>
+            <template v-else-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
+            <!-- A warning when nodes are offline; the realm scope shows what the nodes import when every node reports it. -->
+            <span v-if="offlineNodes" class="text-status-warn"><b>{{ offlineNodes }}</b> offline</span>
+            <span v-else-if="infraNodes.length && scope === 'realm' && currentUser && (activity.running || activity.reported)"><b>{{ activity.atLeast ? 'at least ' : '' }}{{ formatCount(activity.running) }}</b> importing</span>
             <span v-if="metadataCopies">{{ metadataCopies }}</span>
           </OverviewCell>
         </div>
@@ -458,9 +460,9 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
         </div>
       </section>
 
-      <div class="grid items-start gap-6" :class="currentUser && recentRuns.state.value !== 'off' ? 'lg:grid-cols-2' : ''">
+      <div class="grid gap-6" :class="currentUser && recentRuns.state.value !== 'off' ? 'lg:grid-cols-2' : ''">
         <RecentRunsCard v-if="currentUser && recentRuns.state.value !== 'off'" :runs="recentRuns.runs.value" :state="recentRuns.state.value" :local="desktop" />
-        <RecentDatasetsCard :refresh-revision="quotaRevision" />
+        <RecentDatasetsCard :refresh-revision="quotaRevision" :limit="datasetRows" />
       </div>
       </template>
     </div>
