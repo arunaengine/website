@@ -162,7 +162,7 @@ function confirmDiscard() {
           <template #control="{ info }">
             <span v-if="admin && ownValue(info, current) === null" class="whitespace-nowrap text-[13px] text-muted-foreground">Off for all groups</span>
             <!-- An inherited setting is quiet text, so the ones of this group stand out. -->
-            <Select v-else-if="admin" class="h-8 w-32 max-sm:w-28 max-sm:px-2" :class="ownValue(info, current) === 'realm' ? 'border-transparent bg-transparent text-muted-foreground shadow-none' : ''" :model-value="ownValue(info, current)!" :options="choices(info)" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
+            <Select v-else-if="admin" class="h-8 w-32 max-sm:w-[7.75rem] max-sm:px-2 max-sm:text-[13px]" :class="ownValue(info, current) === 'realm' ? 'border-transparent bg-transparent text-muted-foreground shadow-none' : ''" :model-value="ownValue(info, current)!" :options="choices(info)" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
             <span v-else-if="settingWord(info)" class="whitespace-nowrap text-[13px] text-muted-foreground">{{ settingWord(info) }}</span>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>

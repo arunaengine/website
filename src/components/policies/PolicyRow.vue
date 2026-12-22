@@ -87,7 +87,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
           <span class="text-[13px] text-muted-foreground">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
           <Badge v-if="problems.length" state variant="warn" size="sm">Incomplete</Badge>
         </div>
-        <p v-if="!open" class="mt-0.5 font-mono text-xs leading-[18px] text-muted-foreground [overflow-wrap:anywhere] sm:truncate">{{ summary }}</p>
+        <p v-if="!open" class="mt-0.5 truncate font-mono text-xs leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>
       </div>
 
       <Switch
@@ -103,6 +103,8 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
         <ChevronDown class="h-4 w-4 transition-transform" :class="open ? 'rotate-180' : ''" />
       </Button>
     </div>
+    <!-- On a phone the expression takes the whole width below the controls. -->
+    <p v-if="!open" class="mt-1 pl-11 font-mono text-xs leading-[18px] text-muted-foreground [overflow-wrap:anywhere] sm:hidden">{{ summary }}</p>
 
     <div v-if="open" class="mt-3 space-y-3 border-t border-border-subtle pt-3">
       <div class="grid gap-3 sm:grid-cols-2">

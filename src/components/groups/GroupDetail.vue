@@ -48,7 +48,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -552,7 +552,7 @@ async function leave() {
             <Inbox class="h-3.5 w-3.5 shrink-0" />
             {{ formatCount(joinRequestCount) }} join {{ joinRequestCount === 1 ? 'request' : 'requests' }}
           </Button>
-          <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" />
+          <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
           <DropdownMenu v-if="isMember || canAdminGroup">
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="icon-sm" aria-label="More group actions" title="More actions" :disabled="saving || leaving" :aria-busy="leaving">

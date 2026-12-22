@@ -17,7 +17,8 @@ import { useAruna } from '@/composables/useAruna'
 import { reportGlobalError } from '@/composables/useGlobalErrors'
 import { errorMessage } from '@/lib/utils'
 
-const props = defineProps<{ groupId: string; groupName?: string }>()
+/** `primary`: on the page of the group it is the one thing to do; in a list it stays quiet. */
+const props = defineProps<{ groupId: string; groupName?: string; primary?: boolean }>()
 
 const { joinRequestsEnabled, pendingByGroup, ensureOwnRequestsLoaded, requestJoin, withdrawRequest, busy } =
   useJoinRequests()
@@ -101,7 +102,7 @@ async function withdraw() {
       </Button>
     </div>
     <template v-else>
-      <Button variant="outline" size="sm" :disabled="busy" @click="open = true">
+      <Button :variant="primary ? 'default' : 'outline'" size="sm" :disabled="busy" @click="open = true">
         <UserPlus class="h-3.5 w-3.5" /> Request access
       </Button>
       <Dialog :open="open" @update:open="(v: boolean) => (open = v)">
