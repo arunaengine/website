@@ -3,7 +3,6 @@
 // Git repository and storage location.
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import FactTile from '@/components/ui/FactTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import PersistentIdSection from '@/components/metadata/PersistentIdSection.vue'
 import DatasetGitRow from '@/components/metadata/view/DatasetGitRow.vue'
@@ -14,7 +13,7 @@ import type { RepositoryLink } from '@/lib/api'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
 import { formatCount } from '@/lib/formatCount'
 import { formatDateTime } from '@/lib/utils'
-import { CalendarPlus, List, Waypoints, History, CalendarDays } from '@lucide/vue'
+import { List, Waypoints } from '@lucide/vue'
 
 // `graph`: the page has no list of entities, so this card offers their graph.
 const props = defineProps<{ state: DatasetViewState; links: RepositoryLink[] | null; graph?: boolean }>()
@@ -28,6 +27,16 @@ const version = computed(() => {
   const root = graph.find((entity) => entity['@id'] === crateRootId(currentCrate.value))
   return stringProp(root?.version) ?? ''
 })
+const dates = computed(() => {
+  const saved = fetchedSummary.value
+  const [created, updated] = saved ? [formatDateTime(saved.created_at), formatDateTime(saved.updated_at)] : ['', '']
+  return [
+    { label: 'Created', value: created },
+    // A record nobody changed says its date once.
+    { label: 'Updated', value: updated === created ? '' : updated },
+    { label: 'Version', value: version.value },
+  ].filter((fact) => fact.value)
+})
 const pidSection = ref<InstanceType<typeof PersistentIdSection> | null>(null)
 defineExpose({ reload: () => pidSection.value?.reload() })
 </script>
@@ -36,13 +45,11 @@ defineExpose({ reload: () => pidSection.value?.reload() })
   <section aria-labelledby="details-heading">
     <SectionHeading id="details-heading" title="Record" :icon="List" />
     <div class="surface overflow-hidden">
-      <dl class="grid grid-cols-2 gap-x-4 gap-y-5 p-5 lg:grid-cols-4">
-        <FactTile v-if="version" :icon="History" label="Version">{{ version }}</FactTile>
-        <template v-if="fetchedSummary">
-          <FactTile :icon="CalendarPlus" label="Created"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.created_at) }}</span></FactTile>
-          <!-- A record nobody changed says its date once. -->
-          <FactTile v-if="formatDateTime(fetchedSummary.updated_at) !== formatDateTime(fetchedSummary.created_at)" :icon="CalendarDays" label="Updated"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.updated_at) }}</span></FactTile>
-        </template>
+      <dl v-if="dates.length" class="flex flex-wrap gap-x-10 gap-y-2 px-5 py-4">
+        <div v-for="fact in dates" :key="fact.label" class="flex items-baseline gap-2 text-sm">
+          <dt class="font-medium text-foreground">{{ fact.label }}</dt>
+          <dd class="text-xs tabular-nums text-muted-foreground">{{ fact.value }}</dd>
+        </div>
       </dl>
       <div v-if="graph" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
         <h3 class="flex items-baseline gap-2 text-sm font-medium text-foreground">

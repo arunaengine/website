@@ -16,7 +16,7 @@ import { isArunaUserId } from '@/lib/identifiers'
 import type { DatasetVersion } from '@/lib/api'
 import { shortVersion } from '@/lib/versions'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { FileJson, FilePen, FileText, GitCompare, GitMerge, MoreHorizontal, Tag, FileJson2, X, GitFork } from '@lucide/vue'
+import { FileJson, FilePen, FileText, GitCompare, GitMerge, MoreHorizontal, Tag, X, GitFork } from '@lucide/vue'
 
 const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean }>()
 const emit = defineEmits<{
@@ -43,18 +43,16 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
     <div class="min-w-0 max-sm:col-start-2 max-sm:row-start-1">
       <button
         type="button"
-        class="flex min-w-0 max-w-full items-center gap-2 text-left text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        class="block max-w-full text-left text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         @click="emit('open')"
       >
-        <span class="min-w-0 [overflow-wrap:anywhere]">{{ version.message || 'No message' }}</span>
-        <Tooltip v-if="version.metadata_event_id" label="Saved as a metadata edit">
-          <span class="shrink-0 text-muted-foreground" aria-label="Saved as a metadata edit"><FileJson2 class="h-3.5 w-3.5" /></span>
-        </Tooltip>
+        <span class="[overflow-wrap:anywhere]">{{ version.message || 'No message' }}</span>
       </button>
       <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
         <RouterLink v-if="isArunaUserId(version.author.user_id)" :to="{ name: 'user', params: { id: version.author.user_id } }" class="hover:text-foreground hover:underline">{{ author }}</RouterLink>
         <span v-else>{{ author }}</span>
         <span v-if="merge">{{ mergeTitle }}</span>
+        <span v-if="version.metadata_event_id">Metadata edit</span>
         <span>Version <span class="font-mono">{{ shortVersion(version.version) }}</span></span>
         <Badge v-for="name in version.tags" :key="name" variant="outline" size="sm" class="font-mono">{{ name }}</Badge>
         <span v-if="version.signed">Signed, not verified</span>

@@ -248,6 +248,8 @@ const columns = computed(() => 3 + Number(foldersShown.value) + Number(formatSho
 
 // Where the text of a row starts, so a line below its name keeps the same edge.
 const textInset = (row: DataEntityNode) => `${(flat.value ? 1.25 : 2.5) + row.depth * 1.5 + 1.625}rem`
+// On a phone a second line holds the facts, and the icon stands in the middle of both.
+const lowered = (row: RunRow) => (sizeOf(row) || filesOf(row) || storedOn(row).length ? 'max-sm:relative max-sm:top-2' : '')
 // DOI links read as "DOI 10.5281/...", other links by their address.
 function linkLabel(href: string): string {
   const doi = /^https?:\/\/(?:dx\.)?doi\.org\/(.+)$/i.exec(href)
@@ -362,7 +364,7 @@ function openPreview(row: DataEntity) {
     <div class="surface overflow-hidden">
       <EmptyState v-if="run && !loadingCrate && !crateNotReady && !dataEntities.length" compact bare :icon="Files" :title="role === 'inputs' ? 'No inputs recorded' : role === 'results' ? 'No results recorded' : 'No files recorded'" />
       <table v-if="loadingCrate || dataEntities.length" class="w-full text-sm">
-        <thead class="border-b border-border-subtle text-xs text-muted-foreground">
+        <thead class="border-b border-border-subtle text-xs text-muted-foreground max-sm:hidden">
           <tr>
             <th class="w-full py-2 pr-3 text-left font-medium" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
             <th v-if="formatShown" class="min-w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
@@ -386,7 +388,7 @@ function openPreview(row: DataEntity) {
               <tr class="border-t border-border-subtle first:border-t-0">
                 <td class="max-w-0 py-1.5 pr-3" :title="row.folder ? undefined : row.id">
                   <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${(flat ? 1.25 : 0.5) + row.depth * 1.5}rem` }">
-                    <span v-if="!flat" class="flex w-6 shrink-0 justify-center">
+                    <span v-if="!flat" class="flex w-6 shrink-0 justify-center" :class="lowered(row)">
                       <IconButton
                         v-if="row.directory && (row.childIds.length || entriesOf(row).length)"
                         :label="isOpen(row) ? `Close ${row.name}` : `Open ${row.name}`"
@@ -397,7 +399,7 @@ function openPreview(row: DataEntity) {
                         <component :is="isOpen(row) ? ChevronDown : ChevronRight" class="size-3.5" />
                       </IconButton>
                     </span>
-                    <ObjectIcon :name="row.name" :folder="row.directory" class="size-[18px]" />
+                    <ObjectIcon :name="row.name" :folder="row.directory" class="size-[18px]" :class="lowered(row)" />
                     <span v-if="row.folder" class="flex min-w-0 flex-wrap items-baseline gap-x-3 py-1.5">
                       <button type="button" class="font-medium hover:text-primary" :aria-expanded="isOpen(row)" @click="toggle(row)">{{ row.name }}</button>
                       <span v-if="folderNote(row.folder.group).name">{{ folderNote(row.folder.group).name }}</span>
