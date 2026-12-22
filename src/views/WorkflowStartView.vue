@@ -159,20 +159,27 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
       <template v-else-if="run && pill">
         <Notice v-if="said" :tone="said.ok ? 'success' : 'error'" role="status" data-start-said>{{ said.text }}</Notice>
 
-        <section class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-sm" aria-label="Summary">
-          <StatusPill v-if="pill.tone === 'done'" :state="pill.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
-          <StatusPill v-else :state="pill.label" :tone="pill.tone" />
-          <span v-if="automation" class="flex items-center gap-1.5">
-            <span class="text-muted-foreground">Workflow</span>
-            <RouterLink :to="studioTo(automation.automation_id, automation.host_node ?? nodeId)" class="text-primary hover:underline">{{ automation.name }}</RouterLink>
-          </span>
-          <span class="flex flex-wrap items-center gap-1.5"><span class="text-muted-foreground">Started because</span> {{ started }}</span>
-          <span v-for="value in given" :key="value.key" class="flex items-center gap-1.5" :data-value="value.key"><span class="text-muted-foreground">{{ value.label }}</span> <span :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</span></span>
-          <span class="flex items-center gap-1.5"><span class="text-muted-foreground">Trigger</span> {{ TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated' }}</span>
-          <span class="flex items-center gap-1.5"><span class="text-muted-foreground">Created</span> {{ formatDateTime(run.created_at) }}</span>
-          <span v-if="run.state !== 'skipped'" class="flex items-center gap-1.5"><span class="text-muted-foreground">Ended</span> {{ run.finished_at ? formatDateTime(run.finished_at) : 'Not yet' }}</span>
-          <span v-if="run.attempt > 1" class="flex items-center gap-1.5"><span class="text-muted-foreground">Attempt</span> <span class="tabular-nums">{{ run.attempt }}</span></span>
-          <span class="flex items-center gap-1.5"><span class="text-muted-foreground">Run ID</span> <span class="font-mono text-xs" :title="run.firing_id">{{ shortId }}</span><CopyButton :value="run.firing_id" label="Copy the run ID" /></span>
+        <section class="surface px-5 py-4" aria-label="Summary">
+          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5 [&_dd]:min-w-0">
+            <div>
+              <dt>State</dt>
+              <dd>
+                <StatusPill v-if="pill.tone === 'done'" :state="pill.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-else :state="pill.label" :tone="pill.tone" />
+              </dd>
+            </div>
+            <div v-if="automation">
+              <dt>Workflow</dt>
+              <dd><RouterLink :to="studioTo(automation.automation_id, automation.host_node ?? nodeId)" class="text-primary hover:underline">{{ automation.name }}</RouterLink></dd>
+            </div>
+            <div class="max-sm:col-span-2"><dt>Started because</dt><dd>{{ started }}</dd></div>
+            <div v-for="value in given" :key="value.key" :data-value="value.key"><dt>{{ value.label }}</dt><dd :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</dd></div>
+            <div><dt>Trigger</dt><dd>{{ TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated' }}</dd></div>
+            <div><dt>Created</dt><dd>{{ formatDateTime(run.created_at) }}</dd></div>
+            <div v-if="run.state !== 'skipped'"><dt>Ended</dt><dd>{{ run.finished_at ? formatDateTime(run.finished_at) : 'Not yet' }}</dd></div>
+            <div v-if="run.attempt > 1"><dt>Attempt</dt><dd class="tabular-nums">{{ run.attempt }}</dd></div>
+            <div><dt>Run ID</dt><dd class="flex items-center gap-1.5"><span class="font-mono text-xs" :title="run.firing_id">{{ shortId }}</span><CopyButton :value="run.firing_id" label="Copy the run ID" /></dd></div>
+          </dl>
         </section>
 
         <Notice v-if="run.state === 'skipped'">{{ SKIPPED_NOTE }}</Notice>

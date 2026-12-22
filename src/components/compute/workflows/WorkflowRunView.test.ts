@@ -395,7 +395,7 @@ describe('the live run page', () => {
     const mounted = await mountApp(view)
     await flush()
 
-    const item = nodes(mounted.root).find((node) => node.props.role === 'menuitem' && content(node).includes('Report'))!
+    const item = nodes(mounted.root).find((node) => node.props.role === 'menuitem' && content(node).includes('Export report'))!
     await (item.props.onClick as () => Promise<void>)()
     await flush()
     expect(fake.report).toHaveBeenCalled()
@@ -412,7 +412,7 @@ describe('the live run page', () => {
     const mounted = await mountApp(view)
     await flush()
 
-    const item = nodes(mounted.root).find((node) => node.props.role === 'menuitem' && content(node).includes('Report'))!
+    const item = nodes(mounted.root).find((node) => node.props.role === 'menuitem' && content(node).includes('Export report'))!
     await (item.props.onClick as () => Promise<void>)()
     await flush()
     expect(saveBlob).not.toHaveBeenCalled()

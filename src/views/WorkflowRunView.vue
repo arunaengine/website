@@ -56,7 +56,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
-import { ChevronDown, CircleCheck, Download, Ellipsis, Trash2 } from '@lucide/vue'
+import { CircleCheck, Ellipsis, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -280,27 +280,16 @@ async function publish() {
           <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true">Cancel</Button>
           <Button v-if="resumable" variant="outline" size="sm" :disabled="Boolean(run.acting.value)" @click="resume">Resume</Button>
           <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain">Run again</Button>
-          <!-- Delete sits in the "..." menu, as on the dataset page; on a phone Compare and the exports join it. -->
-          <Button v-if="!local" variant="outline" size="sm" class="hidden sm:inline-flex" @click="comparing = true">Compare</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="sm" class="hidden sm:inline-flex"><Download class="size-3.5" /> Export <ChevronDown class="size-3.5" /></Button>
+              <IconButton label="More actions" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-64 p-1.5">
-              <DropdownMenuItem class="cursor-pointer" @click="saveCrate">RO-Crate metadata (JSON-LD)</DropdownMenuItem>
-              <DropdownMenuItem class="cursor-pointer" @click="saveReport">Report (.html file)</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <IconButton label="More actions" variant="outline" size="icon-sm" :class="finished && mayAct ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-64 p-1.5">
-              <DropdownMenuItem v-if="!local" class="cursor-pointer sm:hidden" @click="comparing = true">Compare</DropdownMenuItem>
-              <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveCrate">Export RO-Crate metadata (JSON-LD)</DropdownMenuItem>
-              <DropdownMenuItem class="cursor-pointer sm:hidden" @click="saveReport">Export report (.html file)</DropdownMenuItem>
+              <DropdownMenuItem v-if="!local" class="cursor-pointer" @click="comparing = true">Compare</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer" @click="saveCrate">Export RO-Crate metadata (JSON-LD)</DropdownMenuItem>
+              <DropdownMenuItem class="cursor-pointer" @click="saveReport">Export report (.html file)</DropdownMenuItem>
               <template v-if="finished && mayAct">
-                <DropdownMenuSeparator class="sm:hidden" />
+                <DropdownMenuSeparator />
                 <DropdownMenuItem class="cursor-pointer gap-2 text-destructive focus:text-destructive" @click="forget('delete'); deleting = true"><Trash2 class="size-3.5" /> Delete run</DropdownMenuItem>
               </template>
             </DropdownMenuContent>
@@ -317,38 +306,45 @@ async function publish() {
         <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
-        <section class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-sm" aria-label="Summary">
-          <span class="flex items-center gap-2">
-            <StatusPill v-if="stateTone(state ?? '') === 'done'" :state="runStateLabel(state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
-            <StatusPill v-else :state="runStateLabel(state)" />
-            <span v-if="active && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
-          </span>
-          <span class="flex items-center gap-1.5">
-            <span class="text-muted-foreground">Workflow</span>
-            <RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}, version {{ snapshot.version }}</RouterLink>
-          </span>
-          <span v-if="outputFolder" class="flex min-w-0 items-center gap-1.5">
-            <span class="text-muted-foreground">Results</span>
-            <RouterLink :to="outputFolder.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ outputFolder.text }}</RouterLink>
-          </span>
-          <span v-if="snapshot.created_at" class="flex items-center gap-1.5" :title="formatDateTime(snapshot.created_at)">
-            <span class="text-muted-foreground">Created</span> {{ relativeTime(snapshot.created_at) }}
-          </span>
-          <span v-if="duration" class="flex items-center gap-1.5"><span class="text-muted-foreground">Took</span> <span class="tabular-nums">{{ duration }}</span></span>
-          <span class="flex flex-wrap items-center gap-1.5">
-            <span class="text-muted-foreground">Placement</span>
-            <span v-if="local">This computer</span>
-            <template v-else>
-              <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-sm" data-placement-node />
-              <span v-if="!nodes.length" class="text-muted-foreground">Not placed yet</span>
-              <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
-            </template>
-          </span>
-          <span class="flex items-center gap-1.5">
-            <span class="text-muted-foreground">Provenance</span>
-            <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
-            <span v-else class="text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Written when the run ends' : 'Not written yet' }}</span>
-          </span>
+        <section class="surface px-5 py-4" aria-label="Summary">
+          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5 [&_dd]:min-w-0">
+            <div>
+              <dt>State</dt>
+              <dd class="flex items-center gap-2">
+                <StatusPill v-if="stateTone(state ?? '') === 'done'" :state="runStateLabel(state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-else :state="runStateLabel(state)" />
+                <span v-if="active && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Workflow</dt>
+              <dd><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}, version {{ snapshot.version }}</RouterLink></dd>
+            </div>
+            <div v-if="outputFolder" class="min-w-0 max-sm:col-span-2">
+              <dt>Results</dt>
+              <dd class="truncate"><RouterLink :to="outputFolder.to" class="font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ outputFolder.text }}</RouterLink></dd>
+            </div>
+            <div v-if="snapshot.created_at"><dt>Created</dt><dd :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</dd></div>
+            <div v-if="duration"><dt>Took</dt><dd class="tabular-nums">{{ duration }}</dd></div>
+            <div>
+              <dt>Placement</dt>
+              <dd class="flex flex-wrap items-center gap-1.5">
+                <span v-if="local">This computer</span>
+                <template v-else>
+                  <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-sm" data-placement-node />
+                  <span v-if="!nodes.length" class="text-muted-foreground">Not placed yet</span>
+                  <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
+                </template>
+              </dd>
+            </div>
+            <div>
+              <dt>Provenance</dt>
+              <dd>
+                <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
+                <span v-else class="text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Written when the run ends' : 'Not written yet' }}</span>
+              </dd>
+            </div>
+          </dl>
         </section>
         <Notice v-if="snapshot.error" tone="error">{{ snapshot.error }}</Notice>
         <p v-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
