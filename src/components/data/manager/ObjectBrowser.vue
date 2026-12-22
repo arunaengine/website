@@ -70,6 +70,7 @@ import {
   ArrowLeftRight,
   ArrowUp,
   ArrowUpDown,
+  ArchiveRestore,
   Bell,
   Check,
   ChevronDown,
@@ -85,6 +86,7 @@ import {
   FolderPlus,
   FolderSync,
   Globe,
+  HardDrive,
   Info,
   KeyRound,
   Laptop,
@@ -92,6 +94,7 @@ import {
     Lock,
   NotebookPen,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Share2,
@@ -102,9 +105,10 @@ import {
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
 // `workflows`: rows and ticked rows can start a workflow run.
+// `phone`: the menu of the bucket also holds what a phone's header has no room for.
 // `actionsHost`, `factsHost`: the places in the page header for the bucket's actions and for what the
 // whole bucket holds, null until they are there.
-const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null; factsHost?: HTMLElement | null }>()
+const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null; factsHost?: HTMLElement | null; phone?: boolean; refreshing?: boolean }>()
 const emit = defineEmits<{
   (e: 'add-data'): void
   (e: 'new-folder'): void
@@ -113,6 +117,7 @@ const emit = defineEmits<{
   (e: 'public-access', targets: PublicTarget[]): void
   (e: 'share-link', target: ShareTarget): void
   (e: 'new-bucket'): void
+  (e: 'refresh'): void
   (e: 'open-hit', hit: ObjectSearchHit): void
   (e: 'run-workflow', sources: TransferSource[]): void
 }>()
@@ -242,7 +247,7 @@ const lastSync = computed(() =>
 // may only read it, so it is never shown as the owner; an unknown owner shows nothing.
 // The node whose missing long-lived key keeps the retained writes of this bucket unknown.
 const retainedUnknown = ref('')
-const retainedInfo = computed(() => (retainedUnknown.value ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown.value}.` : undefined))
+const mountButton = ref<InstanceType<typeof MountButton> | null>(null)
 // On a phone the menu opens the watch dialog.
 const phoneWatch = ref<InstanceType<typeof WatchButton> | null>(null)
 const ownerGroup = ref<{ id: string; name: string } | null>(null)
@@ -739,28 +744,31 @@ async function onDrop(event: DragEvent) {
             label-class="sr-only"
           />
         </span>
-        <!-- A phone cannot mount a bucket. -->
-        <span v-if="!onThisComputer" class="inline-flex @max-[600px]:hidden"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" label="Mount" /></span>
         <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex @max-[600px]:hidden">
           <Button variant="outline" size="sm" aria-label="Bucket settings" @click="openBucketSettings"><Settings class="size-4" /> Settings</Button>
         </span>
-        <span class="hidden @max-[600px]:inline-flex">
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="icon" class="h-8 w-8" aria-label="More for this bucket" title="More for this bucket"><Ellipsis class="h-4 w-4" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="icon" class="h-8 w-8" aria-label="More for this bucket" title="More for this bucket"><Ellipsis class="h-4 w-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <template v-if="phone">
               <DropdownMenuItem v-if="phoneWatch?.available" @click="phoneWatch.show()"><Bell class="h-4 w-4" /> Watch</DropdownMenuItem>
               <DropdownMenuItem v-if="showStorageButton" @click="openBucketSettings"><Settings class="h-4 w-4" /> Bucket settings <span v-if="storageCount" class="ml-auto pl-3 tabular-nums text-muted-foreground">{{ storageCount }}</span></DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
-        </span>
+            </template>
+            <!-- A phone cannot mount a bucket. -->
+            <DropdownMenuItem v-else-if="!onThisComputer" @click="mountButton?.show()"><HardDrive class="h-4 w-4" /> Mount as folder</DropdownMenuItem>
+            <DropdownMenuItem v-if="retainedUnknown" :title="`Needs a long-lived S3 key on ${retainedUnknown}`" @click="mountButton?.showRetained()"><ArchiveRestore class="h-4 w-4" /> Retained writes</DropdownMenuItem>
+            <DropdownMenuItem :disabled="refreshing" @click="emit('refresh')"><RefreshCw class="h-4 w-4" :class="refreshing ? 'animate-spin' : ''" /> Refresh</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <WatchButton v-if="phone" ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
+        <MountButton v-if="!onThisComputer" ref="mountButton" hide-trigger :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" />
       </Teleport>
       <Teleport v-if="factsHost && totals.length" :to="factsHost">
         <span v-for="total in totals" :key="total" class="tabular-nums">{{ total }}</span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
+      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -872,7 +880,7 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
-      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
+      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" />
       <div
         v-if="!tablesOnly"
         data-tour="bucket-dropzone"
@@ -1079,8 +1087,8 @@ async function onDrop(event: DragEvent) {
                 </span>
               </td>
               <!-- A folder has no size or date of its own. -->
-              <td class="px-3 py-2 text-right text-muted-foreground/60 @max-[600px]:hidden"><span aria-hidden="true">-</span></td>
-              <td class="px-3 py-2 text-muted-foreground/60 @max-[600px]:hidden"><span aria-hidden="true">-</span></td>
+              <td class="px-3 py-2 @max-[600px]:hidden"><span class="sr-only">No size for a folder</span></td>
+              <td class="px-3 py-2 @max-[600px]:hidden"><span class="sr-only">No date for a folder</span></td>
               <td class="hidden @min-[1280px]:table-cell"></td>
               <td class="px-2 @max-[600px]:block">
                 <div class="flex items-center justify-end gap-1">

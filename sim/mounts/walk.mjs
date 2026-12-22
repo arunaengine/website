@@ -86,7 +86,8 @@ async function openBucket(session, bucket) {
 
 async function openMount(session, bucket) {
   await openBucket(session, bucket)
-  await session.page.getByRole('button', { name: 'Mount as folder' }).click()
+  await session.page.getByRole('button', { name: 'More for this bucket' }).click()
+  await session.page.getByRole('menuitem', { name: 'Mount as folder' }).click()
   await session.settle()
   return dialog(session, /Mount as folder/)
 }

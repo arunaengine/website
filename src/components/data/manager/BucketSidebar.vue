@@ -526,7 +526,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
       <Button v-if="mayCreate" variant="outline" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><PackagePlus class="h-4 w-4" /> New bucket</Button>
     </div>
     <div data-tour="bucket-list" :class="sheet ? '' : 'surface'" :aria-busy="bucketsRefreshing">
-      <div class="flex items-center gap-2" :class="wide ? 'border-b border-border-subtle px-5 py-2.5' : ['sticky top-0 z-10 px-3 pb-2 pt-3', sheet ? 'bg-background' : '']">
+      <div class="page-actions flex items-center gap-2" :class="wide ? 'border-b border-border-subtle px-5 py-2.5' : ['sticky top-0 z-10 px-3 pb-2 pt-3', sheet ? 'bg-background' : '']">
         <Input
           v-model="bucketNameFilter"
           placeholder="Find a bucket"

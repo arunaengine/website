@@ -245,13 +245,16 @@ describe('Data view width', () => {
     view.done()
   })
 
-  it('closes the picker once a bucket opens, and keeps only the refresh icon on a phone', async () => {
+  it('closes the picker once a bucket opens, whose menu holds the refresh on a phone', async () => {
     const view = await open(390)
     await click(view.picker()!)
     ;(manager as Record<string, { value: string }>).bucket.value = 'other'
     await flush()
     expect(view.sheet().props.open).toBe(false)
-    expect(element(view.root, (node) => node.props['data-stub'] === 'RefreshButton').props['sr-label']).toBe('Refresh')
+    expect(nodes(view.root).some((node) => node.props['data-stub'] === 'RefreshButton')).toBe(false)
+    const browser = element(view.root, (node) => node.props['data-stub'] === 'ObjectBrowser')
+    expect(browser.props.phone).toBe(true)
+    expect(browser.props.onRefresh).toBeTypeOf('function')
     view.done()
   })
 })

@@ -98,7 +98,7 @@ async function asReader(session) {
   })
   await act(session, label, 'reads a bucket with Mount as folder and Share bucket, without Upload, New folder and Settings', async () => {
     await open(session, `/app/buckets/${plant.name}?group=${plant.group}`)
-    return offers(session, [/^Mount as folder$/, /^Share bucket$/, /^Watch$/], [/^Upload$/, /^New folder$/, /^Bucket settings$/, /^New bucket$/])
+    return offers(session, [/^More for this bucket$/, /^Share bucket$/, /^Watch$/], [/^Upload$/, /^New folder$/, /^Bucket settings$/, /^New bucket$/])
   })
   await act(session, label, 'gets a file menu without Rename, Move, Copy, Delete', async () => {
     await main(session).getByRole('button', { name: 'Actions for README.txt' }).click()
@@ -121,7 +121,8 @@ async function asReader(session) {
   })
   await page.keyboard.press('Escape')
   await act(session, label, 'opens Mount as folder', async () => {
-    await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+    await main(session).getByRole('button', { name: /^More for this bucket$/ }).click()
+    await page.getByRole('menuitem', { name: /^Mount as folder$/ }).click()
     return seen(page.getByRole('dialog', { name: /Mount as folder/ }))
   })
   await page.keyboard.press('Escape')
@@ -202,7 +203,7 @@ async function asWriter(session, label) {
   })
   await act(session, label, 'keeps Upload, New folder, Bucket settings and New bucket', async () => {
     await open(session, `/app/buckets/${plant.name}?group=${plant.group}`)
-    return offers(session, [/^Upload$/, /^New folder$/, /^Bucket settings$/, /^New bucket$/, /^Mount as folder$/], [])
+    return offers(session, [/^Upload$/, /^New folder$/, /^Bucket settings$/, /^New bucket$/, /^More for this bucket$/], [])
   })
   await act(session, label, 'keeps Rename, Copy to and Delete in a file menu', async () => {
     await main(session).getByRole('button', { name: 'Actions for README.txt' }).click()

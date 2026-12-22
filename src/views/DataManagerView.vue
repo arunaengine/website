@@ -357,6 +357,8 @@ function refreshAll() {
   tablesRevision.value++
   void tableBuckets.reloadAll()
 }
+// The menu of an open bucket holds its refresh.
+const browserOpen = computed(() => Boolean(bucket.value) && viewReady.value && !contextBusy.value && !bucketMissing.value)
 const NODE_LINK = 'inline-flex items-center gap-1 whitespace-nowrap text-foreground hover:underline'
 const bucketSetId = computed(() => distribution.view.value?.live?.setId ?? (distribution.state.value === 'ordinary' ? null : undefined))
 // The picker stands in for the list wherever the list itself would show.
@@ -545,7 +547,7 @@ async function createFolder() {
       <template #actions>
         <!-- The open bucket puts its own actions here. -->
         <span ref="actionsHost" class="contents" />
-        <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="refreshAll" />
+        <RefreshButton v-if="contextReady && !browserOpen" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="refreshAll" />
       </template>
     </PageHeader>
 
@@ -644,6 +646,8 @@ async function createFolder() {
         <ObjectBrowser
           v-else-if="bucket"
           :manager="manager"
+          :phone="phone"
+          :refreshing="refreshSpinning"
           :set-id="bucketSetId"
           :notebooks="notebooksView"
           :workflows="shown('workflows')"
@@ -657,6 +661,7 @@ async function createFolder() {
           @run-workflow="runWorkflow"
           @share-link="openShareLink"
           @new-bucket="newBucketOpen = true"
+          @refresh="refreshAll"
           @open-hit="openFound"
         >
           <template #header>
