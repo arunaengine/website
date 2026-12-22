@@ -68,7 +68,7 @@ beforeEach(() => {
 describe('items of the Catalog', () => {
   it('lists a workflow that starts by itself only when it has a Manual trigger, and says a state that is not on', () => {
     const items = catalog.workflowItems([], [automation('Nightly', false), automation('On demand', true), automation('Later', true, 'paused')], true, 'Plant genomics', () => null)
-    expect(items.map((item) => [item.name, item.state, item.about])).toEqual([['Later', 'Paused', 'A workflow of this group'], ['On demand', undefined, 'A workflow of this group']])
+    expect(items.map((item) => [item.name, item.state, item.about])).toEqual([['Later', 'Paused', ''], ['On demand', undefined, '']])
   })
 
   it('offers Run of a workflow only to a person who may write in its group', () => {

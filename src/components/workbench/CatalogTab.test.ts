@@ -1,5 +1,5 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, ref, shallowRef } from 'vue'
+import { computed, defineComponent, h, ref, shallowRef } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
 import type { CatalogItem, CatalogKind, CatalogPart } from './catalog'
@@ -14,6 +14,7 @@ const items = shallowRef<CatalogItem[]>([])
 const parts = shallowRef<CatalogPart[]>([])
 const kinds = ref<Record<CatalogKind, boolean>>({ workflow: true, tool: true, notebook: true, applet: true, template: true })
 const reload = vi.fn()
+const lastRuns = ref<Record<string, string | null | undefined>>({})
 const pinned = ref<string[]>([])
 const pins = {
   pins: pinned,
@@ -89,11 +90,12 @@ const CatalogTab = compileClientComponent(new URL('./CatalogTab.vue', import.met
   '@/composables/useSavedRuns': { useSavedRuns: () => saved },
   '@/lib/formatCount': { formatCount: (value: number) => String(value) },
   '@/lib/poll': { onWake: () => () => {} },
-  '@/lib/utils': { errorMessage: (cause: unknown) => String(cause) },
+  '@/lib/utils': { errorMessage: (cause: unknown) => String(cause), formatDateTime: (at: string) => at, relativeTime: (at: string) => `since ${at}` },
   './CatalogDetails.vue': moduleDefault(Empty),
   './CatalogMenu.vue': moduleDefault(Empty),
   './CreateCards.vue': moduleDefault(Empty),
   './catalog': { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog: () => ({ items, parts, kinds, groupName: ref('Reef lab'), reload }) },
+  './lastRuns': { useLastRuns: () => ({ of: computed(() => (entry: CatalogItem) => lastRuns.value[entry.key]), reload: vi.fn() }) },
   './layouts': { useDeskLayouts: () => ({ ready: ref(false), current: ref(null), add: vi.fn() }) },
   './pins': { usePins: () => pins },
   './switched': { useOffWords: () => ref(null) },
@@ -109,6 +111,7 @@ beforeEach(() => {
   groupId.value = 'g1'
   kind.value = 'all'
   pinned.value = []
+  lastRuns.value = {}
   items.value = [
     item('workflow:W1', 'workflow', 'Trim reads', { launch: { to: { name: 'workflow-launch', params: { workflowId: 'W1' } } } }),
     item('tool:T1@1', 'tool', 'Align', { curation: 'curated', from: 'Tool library' }),
@@ -169,6 +172,28 @@ describe('the Catalog tab', () => {
     expect(pins.toggle).toHaveBeenCalledWith('tool:T1@1')
     expect(names(mounted.root)[0]).toBe('Align')
     expect(() => button(mounted.root, 'Unpin Align')).not.toThrow()
+    mounted.app.unmount()
+  })
+
+  it('says when a workflow last ran, and unknown where a node did not answer', async () => {
+    items.value = [...items.value, item('workflow:W2', 'workflow', 'Merge'), item('workflow:W3', 'workflow', 'Sort')]
+    const mounted = await mountApp(CatalogTab)
+    const column = () => nodes(mounted.root).filter((node) => node.props['data-last-run'] !== undefined).map(content)
+    expect(column()).toEqual([])
+    lastRuns.value = { 'workflow:W1': '2026-12-20', 'workflow:W2': null, 'workflow:W3': 'never' }
+    await flush()
+    // Merge, Sort, Trim reads, then the tool, the applet and the template, which keep no runs.
+    expect(column()).toEqual(['Unknown', 'Never', 'since 2026-12-20', '', '', ''])
+    mounted.app.unmount()
+  })
+
+  it('shows the kinds only on a page that mixes them', async () => {
+    const mounted = await mountApp(CatalogTab)
+    const heads = () => nodes(mounted.root).filter((node) => node.tag === 'th').map(content)
+    expect(heads()).toContain('Kind')
+    await click(element(mounted.root, (node) => node.props['data-chip'] === 'tool'))
+    expect(heads()).not.toContain('Kind')
+    expect(heads()).toContain('Description')
     mounted.app.unmount()
   })
 

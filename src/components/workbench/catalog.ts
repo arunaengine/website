@@ -51,7 +51,7 @@ interface ItemBase {
   /** The item's pin key: `workflow:<id>`, `automation:<id>`, `tool:<id>@<version>`, `notebook:<node>/<bucket>/<key>`, `applet:<id>` or `template:<id>`. */
   key: string
   name: string
-  /** One short line under the name. */
+  /** One short line beside the name; empty where nobody wrote one. */
   about: string
   /** The state of a thing that is not on, such as "Waiting for approval". */
   state?: string
@@ -106,7 +106,7 @@ export function workflowItems(workflows: GroupWorkflow[], automations: Automatio
       kind: 'workflow',
       key: row.automation ? `automation:${row.automation.automation_id}` : `workflow:${row.workflow!.workflow_id}`,
       name: row.name,
-      about: (row.automation?.description || row.workflow?.description || '').trim() || 'A workflow of this group',
+      about: (row.automation?.description || row.workflow?.description || '').trim(),
       // A workflow that is not on says so, so nobody wonders where its Run went.
       ...(row.state && row.state !== 'on' ? { state: LIST_STATES.find((entry) => entry.value === row.state)!.label } : {}),
       from: group,

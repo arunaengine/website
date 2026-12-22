@@ -26,10 +26,15 @@ const KIND_ICONS: Record<CatalogKind, Component> = { workflow: GitBranch, tool: 
 /** The icon of a fact by its label; a fact without one wears that of its kind. */
 const FACT_ICONS: Record<string, Component> = {
   From: Library, Group: Users, Language: Code, Version: History, 'Latest version': History, Trigger: CalendarClock, 'Checked by': ShieldCheck, Image: Box, Takes: FileInput, Gives: FileOutput,
-  Node: Server, Size: HardDrive, 'Last saved': Calendar, Saved: Calendar, State: Activity, Address: Globe, 'Who can open it': Users, 'Runs with': Box,
+  Node: Server, Size: HardDrive, 'Last saved': Calendar, Saved: Calendar, State: Activity, 'Last run': Calendar, Address: Globe, 'Who can open it': Users, 'Runs with': Box,
 }
 
-const props = defineProps<{ open: boolean; item: CatalogItem | null }>()
+const props = defineProps<{
+  open: boolean
+  item: CatalogItem | null
+  /** When it last ran, in words; only a list that read the runs hands it over. */
+  lastRun?: string
+}>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
 const pins = usePins()
@@ -50,6 +55,7 @@ const facts = computed<Array<[string, string]>>(() => {
   if (item.kind === 'workflow') {
     if (item.workflow) list.push(['Language', languageLabel(item.workflow.language)], ['Latest version', item.workflow.latest_version ?? 'Not stated'])
     if (item.automation) list.push(['Trigger', item.automation.spec.triggers.map((trigger) => triggerSummary(trigger, new Date())).join('. ')])
+    if (props.lastRun) list.push(['Last run', props.lastRun])
   }
   if (item.kind === 'tool') {
     list.push(['Checked by', CURATION_WORDS[item.tool.curation ?? 'unchecked']], ['Version', item.tool.version])

@@ -29,12 +29,13 @@ import { useSavedRuns } from '@/composables/useSavedRuns'
 import { formatCount } from '@/lib/formatCount'
 import { onWake } from '@/lib/poll'
 import type { SavedRun } from '@/lib/savedRuns'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, formatDateTime, relativeTime } from '@/lib/utils'
 import type { PortalFeature } from '@/lib/features'
 import CatalogDetails from './CatalogDetails.vue'
 import CatalogMenu from './CatalogMenu.vue'
 import CreateCards from './CreateCards.vue'
 import { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog, type CatalogItem, type CatalogKind } from './catalog'
+import { useLastRuns, type LastRun } from './lastRuns'
 import { useDeskLayouts } from './layouts'
 import { usePins } from './pins'
 import { useOffWords } from './switched'
@@ -46,7 +47,12 @@ const route = useRoute()
 const router = useRouter()
 const groupId = computed(() => activeGroupId.value || null)
 const catalog = useCatalog(groupId)
-watch(() => props.refreshRevision, () => catalog.reload())
+const lastRuns = useLastRuns(computed(() => (catalog.kinds.value.workflow ? groupId.value ?? '' : '')))
+function reload() {
+  catalog.reload()
+  lastRuns.reload()
+}
+watch(() => props.refreshRevision, reload)
 const pins = usePins()
 const desk = useDeskLayouts()
 const creates = ref(0)
@@ -81,6 +87,11 @@ const shown = computed(() => rows.value.slice((page.value - 1) * pageSize.value,
 const levelsShown = computed(() => shown.value.some((item) => item.curation))
 // The top bar names the group, so the origin shows on a page that holds something from elsewhere.
 const originsShown = computed(() => shown.value.some((item) => item.from !== catalog.groupName.value))
+// A column of one repeated kind says nothing the tile does not.
+const kindsShown = computed(() => new Set(shown.value.map((item) => item.kind)).size > 1)
+const runsShown = computed(() => shown.value.some((item) => lastRuns.of.value(item)))
+const lastRunText = (value: LastRun | undefined) => (value === undefined ? '' : value === null ? 'Unknown' : value === 'never' ? 'Never' : relativeTime(value))
+const lastRunTitle = (value: LastRun | undefined) => (value && value !== 'never' ? formatDateTime(value) : undefined)
 watch([kind, text, from, levels, groupId], () => (page.value = 1))
 watch(() => rows.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = Math.max(1, Math.ceil(count / pageSize.value))
@@ -220,7 +231,7 @@ onBeforeUnmount(stopWake)
       <p v-else-if="done" role="status" class="mb-3 text-xs text-muted-foreground">{{ done }}</p>
       <Notice v-if="missing" tone="warning" class="mb-3 flex flex-wrap items-center gap-3" data-catalog-missing>
         <span class="flex-1">{{ missing }}</span>
-        <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
+        <Button variant="outline" size="sm" @click="reload">Try again</Button>
       </Notice>
       <Notice v-if="pins.status.value.state === 'failed'" tone="error" class="mb-3 flex flex-wrap items-center gap-3">
         <span class="flex-1">{{ pins.status.value.message }}</span>
@@ -228,7 +239,7 @@ onBeforeUnmount(stopWake)
       </Notice>
       <Notice v-else-if="pins.status.value.state === 'too-large'" tone="error" class="mb-3">{{ pins.status.value.message }}</Notice>
 
-      <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="catalog.reload()">
+      <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="reload">
         <template #filters>
           <Input v-model="text" type="search" placeholder="Search catalog" aria-label="Find in the Catalog" class="h-8 min-w-0 flex-1 basis-40 text-xs sm:max-w-72" />
           <FilterChips class="max-sm:order-last max-sm:w-full" :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
@@ -245,7 +256,7 @@ onBeforeUnmount(stopWake)
         <div v-if="!rows.length" class="py-2">
           <p v-if="emptyLoading" class="px-5 py-4 text-center text-sm text-muted-foreground">Loading the Catalog</p>
           <EmptyState v-else-if="emptyUnknown" compact class="rounded-none border-0 shadow-none" title="Catalog status unknown" description="Node unavailable">
-            <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
+            <Button variant="outline" size="sm" @click="reload">Try again</Button>
           </EmptyState>
           <EmptyState v-else compact class="rounded-none border-0 shadow-none" :title="filtered ? 'No matches' : 'No items'">
             <Button v-if="filtered" variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
@@ -255,31 +266,34 @@ onBeforeUnmount(stopWake)
           <thead class="max-sm:hidden">
             <tr>
               <th class="pl-5">Name</th>
-              <th v-if="kindShown === 'all'" class="hidden md:table-cell">Kind</th>
+              <th class="hidden lg:table-cell">Description</th>
+              <th v-if="kindsShown" class="hidden md:table-cell">Kind</th>
               <th v-if="originsShown" class="hidden md:table-cell">From</th>
               <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Checked by</th>
+              <th v-if="runsShown" class="hidden whitespace-nowrap text-right md:table-cell">Last run</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in shown" :key="item.key" :data-catalog-row="item.name" :data-kind="item.kind">
-              <td class="w-full max-w-0 pl-5 max-sm:pl-4 max-sm:pr-2">
+              <td class="w-full max-w-0 pl-5 max-sm:pl-4 max-sm:pr-2 lg:w-[38%]">
                 <div class="flex items-center gap-3">
                   <KindTile :icon="LOOK[item.kind]" :label="kindWord(item.kind)" />
                   <div class="min-w-0">
-                    <span class="flex min-w-0 gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start sm:items-center">
-                      <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline sm:line-clamp-1" :title="item.about || item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
+                    <span class="flex min-w-0 gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start sm:flex-wrap sm:items-center">
+                      <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
                       <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
                     </span>
-                    <p v-if="kindShown === 'all' || originsShown" class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground md:hidden"><span v-if="kindShown === 'all'">{{ kindWord(item.kind) }}</span> <span v-if="item.from !== catalog.groupName.value">{{ item.from }}</span></p>
-                    <!-- A search also finds words of the description, so it shows then; else it stands in the details. -->
-                    <p v-if="text.trim() && item.about" class="mt-0.5 text-xs text-muted-foreground max-sm:hidden">{{ item.about }}</p>
+                    <p v-if="item.about" class="mt-0.5 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1 lg:hidden">{{ item.about }}</p>
+                    <p v-if="kindsShown || originsShown" class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground md:hidden"><span v-if="kindsShown">{{ kindWord(item.kind) }}</span> <span v-if="item.from !== catalog.groupName.value">{{ item.from }}</span></p>
                   </div>
                 </div>
               </td>
-              <td v-if="kindShown === 'all'" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell">{{ kindWord(item.kind) }}</td>
+              <td class="hidden w-[62%] max-w-0 text-[13px] text-muted-foreground lg:table-cell"><span class="line-clamp-1" :title="item.about">{{ item.about }}</span></td>
+              <td v-if="kindsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell">{{ kindWord(item.kind) }}</td>
               <td v-if="originsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell" data-from>{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
+              <td v-if="runsShown" class="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground md:table-cell" :title="lastRunTitle(lastRuns.of.value(item))" data-last-run>{{ lastRunText(lastRuns.of.value(item)) }}</td>
               <td class="whitespace-nowrap pr-4 text-right max-sm:pl-0 max-sm:pr-3">
                 <div class="inline-flex items-center gap-1.5 max-sm:gap-0.5">
                   <template v-if="launchRoute(item)">
@@ -324,7 +338,7 @@ onBeforeUnmount(stopWake)
     </section>
   </template>
 
-  <CatalogDetails v-model:open="detailsOpen" :item="details" />
+  <CatalogDetails v-model:open="detailsOpen" :item="details" :last-run="details ? lastRunText(lastRuns.of.value(details)) : ''" />
   <input ref="picker" type="file" accept="application/json,.json" class="hidden" aria-label="Import run templates" @change="chosen" />
   <NotebookPicker v-model:open="opening" />
   <ConfirmDialog
