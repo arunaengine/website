@@ -53,8 +53,6 @@ export interface InputNodeData {
   port: PortView
   editable: boolean
   flow?: boolean
-  /** The names of inputs that share this card, as no step on the graph reads them. */
-  others?: string[]
 }
 
 export interface OutputNodeData {
@@ -336,7 +334,7 @@ export function runGraph(graph: WorkflowGraph, steps: readonly WorkflowStepSumma
   // The canvas ids each graph node becomes: a step of a small scatter becomes its tasks.
   const ids = new Map<string, string[]>()
   const nodes: CanvasNode[] = []
-  // Inputs that feed no step the graph shows stand in one card, so they never spread the picture.
+  // Several inputs that feed no step the graph shows would look like lost steps; the Inputs tab has them.
   const loose = graph.nodes.filter((node) => node.kind === 'input' && !graph.edges.some((edge) => edge.from.node === node.id))
   for (const node of graph.nodes) {
     if (loose.length > 1 && loose.includes(node)) continue
@@ -387,10 +385,6 @@ export function runGraph(graph: WorkflowGraph, steps: readonly WorkflowStepSumma
         index: null,
       },
     })
-  }
-  if (loose.length > 1) {
-    const drawn = previewGraph({ nodes: [loose[0]], edges: [], complete: true }).nodes[0]
-    nodes.push({ ...drawn, id: 'other-inputs', data: { ...drawn.data, id: 'other-inputs', name: 'Other inputs', others: loose.map((node) => node.label) } as InputNodeData })
   }
   const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]))
   const edges: CanvasEdge[] = []
