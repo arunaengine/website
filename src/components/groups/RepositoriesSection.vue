@@ -8,6 +8,7 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue'
+import MiddleText from '@/components/groups/MiddleText.vue'
 import RepositoryDialog from '@/components/groups/RepositoryDialog.vue'
 import { computed, ref, watch } from 'vue'
 import { BookMarked, Pencil, Plus, Trash2 } from '@lucide/vue'
@@ -139,10 +140,10 @@ const actions = computed<MenuAction[][]>(() => [writesDisabled.value ? [] : [{ k
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
               <span>{{ connector.kind === 'invenio' ? 'Invenio' : 'OAI-PMH' }}</span>
-              <span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]" :title="connector.endpoint">{{ connector.endpoint }}</span>
+              <MiddleText :text="connector.endpoint" class="font-mono text-xs leading-[18px]" />
               <span v-if="connector.community">{{ connector.community }}</span>
               <span v-if="connector.has_secret_config" title="A stored read token; write-only, never displayed">With a read token</span>
-              <span>Changed {{ relativeTime(connector.updated_at) }}</span>
+              <span>Updated {{ relativeTime(connector.updated_at) }}</span>
             </p>
           </div>
           <template v-if="canWrite">

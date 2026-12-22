@@ -19,10 +19,11 @@ const ButtonStub = defineComponent({
 const Section = compileClientComponent(new URL('./ConnectorsSection.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/plugins/ActionMenu.vue': { __esModule: true, default: defineComponent({ props: { name: String, groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as Array<Array<{ key: string; label: string }>>).flat().map((action) => h('button', { 'aria-label': `${action.label} ${props.name}`, onClick: () => emit('pick', action.key) }))) }) },
-  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('header', slots.actions?.()) })),
+  '@/components/groups/MiddleText.vue': moduleDefault(defineComponent({ props: { text: String }, setup: (props) => () => h('span', props.text) })),
+  '@/components/ui/InfoHint.vue': moduleDefault(Empty),
   'vue-router': { useRoute: () => ({ query: {} }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
-  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/EmptyState.vue': moduleDefault(Slot),

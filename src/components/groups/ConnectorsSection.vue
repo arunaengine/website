@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import SectionRow from '@/components/settings/SectionRow.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
+import MiddleText from '@/components/groups/MiddleText.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -187,24 +189,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <SectionRow v-if="!hidden && !loadError && connectors && !connectors.length" title="Data sources" :icon="Cable" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
-    <template v-if="canWrite" #actions>
-      <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate"><Plus class="h-3.5 w-3.5" /> Add data source</Button>
-    </template>
-  </SectionRow>
-  <section v-else aria-label="Data sources">
-    <SectionHeading title="Data sources" :icon="Cable" :level="3" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
-      <template v-if="canWrite && connectors && !hidden" #actions>
-        <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
+  <section aria-label="Data sources">
+    <!-- The open tab names the section; its action stands at the end of the row of tabs. -->
+    <SectionBar v-if="connectors && !hidden" name="data sources">
+      <template #actions>
+        <InfoHint label="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from." name="About data sources" />
+        <Button v-if="canWrite" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
         </Button>
       </template>
-    </SectionHeading>
+    </SectionBar>
     <div v-if="hidden" class="text-xs text-muted-foreground">
       Data sources are only visible with read access to the group's data.
     </div>
     <Skeleton v-else-if="loading && !connectors" class="h-16" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
+    <EmptyState v-else-if="connectors && !connectors.length" compact :icon="Cable" title="No data sources" />
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
@@ -219,9 +219,9 @@ onBeforeUnmount(() => {
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
               <span class="uppercase">{{ connector.kind }}</span>
-              <span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]" :title="endpointOf(connector)">{{ endpointOf(connector) }}</span>
+              <MiddleText v-if="endpointOf(connector)" :text="endpointOf(connector)" class="font-mono text-xs leading-[18px]" />
               <span v-if="connector.has_secret_config" title="Stored credentials; write-only, never displayed">With credentials</span>
-              <span>Changed {{ relativeTime(connector.updated_at) }}</span>
+              <span>Updated {{ relativeTime(connector.updated_at) }}</span>
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-1">
