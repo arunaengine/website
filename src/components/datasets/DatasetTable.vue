@@ -4,13 +4,13 @@
 import { computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
+import DatasetTile from '@/components/datasets/DatasetTile.vue'
 import FavouriteStar from '@/components/datasets/FavouriteStar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { crateTypeOf } from '@/lib/crateType'
 import { datasetFacts, makersOf } from '@/lib/datasetFacts'
 import type { MetadataDoc } from '@/data/types'
-import { FileJson2, ListChecks, Play } from '@lucide/vue'
 
 const props = defineProps<{
   docs: MetadataDoc[]
@@ -33,7 +33,7 @@ const rows = computed(() =>
   props.docs.map((doc) => {
     const type = crateTypeOf(doc)
     const facts = Object.fromEntries(datasetFacts(doc, { group: groupName, person: personName }).map((fact) => [fact.label, fact]))
-    return { doc, type, icon: type === 'profile' ? ListChecks : type.endsWith('-run') ? Play : FileJson2, facts }
+    return { doc, type, facts }
   }),
 )
 const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
@@ -62,13 +62,13 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
           @click="router.push({ name: 'dataset', params: { id: row.doc.ulid } })"
         >
           <td class="py-2 max-sm:row-start-1! max-sm:pr-12!">
-            <span class="flex items-start gap-2">
-              <component :is="row.icon" class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
+            <span class="flex items-start gap-2.5">
+              <DatasetTile :doc="row.doc" size="xs" class="size-6! rounded-md! [&>svg]:size-3.5!" />
+              <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="pt-0.5 font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
             </span>
           </td>
           <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" part="type" /></td>
-          <td data-label="Status" class="whitespace-nowrap py-2" :class="row.type.endsWith('-run') ? '' : 'max-sm:hidden!'"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
+          <td data-label="Status" class="whitespace-nowrap py-2 [&>span]:align-middle" :class="row.type.endsWith('-run') ? '' : 'max-sm:hidden!'"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
           <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
           <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
           <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>

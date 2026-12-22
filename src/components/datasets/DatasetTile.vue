@@ -7,7 +7,7 @@ import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import { crateRunState, crateTypeOf } from '@/lib/crateType'
 import type { MetadataDoc } from '@/data/types'
 
-const props = withDefaults(defineProps<{ doc: MetadataDoc; size?: 'sm' | 'lg' | 'xl' }>(), { size: 'sm' })
+const props = withDefaults(defineProps<{ doc: MetadataDoc; size?: 'xs' | 'sm' | 'lg' | 'xl' }>(), { size: 'sm' })
 const type = computed(() => crateTypeOf(props.doc))
 const icon = computed(() => (type.value === 'profile' ? ListChecks : type.value.endsWith('-run') ? Workflow : FileJson2))
 const tone = computed<TileTone>(() => {

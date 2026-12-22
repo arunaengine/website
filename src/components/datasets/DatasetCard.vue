@@ -18,7 +18,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'toggle-favourite', id: string): void }>()
 
-const { currentUser } = useAruna()
+const { currentUser, myGroups } = useAruna()
+const groupName = computed(() => myGroups.value.find((group) => group.id === props.doc.realmId)?.name ?? '')
 const type = computed(() => crateTypeOf(props.doc))
 </script>
 
@@ -37,6 +38,6 @@ const type = computed(() => crateTypeOf(props.doc))
     </div>
     <p v-if="doc.description" class="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{{ doc.description }}</p>
     <span v-if="score !== undefined" class="w-fit text-xs font-normal text-muted-foreground">Score {{ score.toFixed(2) }}</span>
-    <div class="mt-auto"><DatasetFactGrid :doc="doc" /></div>
+    <div class="mt-auto"><DatasetFactGrid :doc="doc" :group="groupName" /></div>
   </div>
 </template>

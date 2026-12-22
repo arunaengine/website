@@ -51,7 +51,7 @@ describe('Datasets page layout', () => {
     expect(actions).toContain('Import an RO-Crate, a repository record or a dataset from another realm')
     expect(actions).toContain('<RefreshButton')
     expect(actions).toContain('aria-label="More actions"')
-    expect(actions).toContain('SPARQL workbench')
+    expect(actions).toContain('SPARQL query')
   })
 
   it('shows run records in the one list and turns their old tab into a type filter', () => {

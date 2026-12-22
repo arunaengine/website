@@ -3,11 +3,16 @@
 // fixes a scope. Distributed modes never merge graphs from other datasets.
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import { sparqlCoverageStatus, useAruna } from '@/composables/useAruna'
 import { SPARQL_MODE_LABELS, type SparqlWorkbenchState } from '@/composables/useSparqlWorkbench'
-import { Code2, Download, Play } from '@lucide/vue'
+import { usePagedList } from '@/composables/usePagedList'
+import { spaced } from '@/lib/utils'
+import { Download, Play } from '@lucide/vue'
+import { computed } from 'vue'
 
 const props = defineProps<{ state: SparqlWorkbenchState }>()
 const {
@@ -25,39 +30,31 @@ const { runQuery, downloadSparqlResult } = props.state
 
 const { realm } = useAruna()
 const sparqlModeLabels = SPARQL_MODE_LABELS
+const { page, pageSize, shown, total, paged } = usePagedList(computed(() => sparqlResult.value?.rows ?? []))
 const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]) => ({ value, label }))
 </script>
 
 <template>
-  <section class="surface p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <Code2 class="h-4 w-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-foreground">SPARQL workbench</h2>
+  <section class="surface" aria-label="Query">
+    <div class="p-4">
+      <div v-if="documentScope" class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span class="text-muted-foreground">Fixed dataset scope</span>
+        <span class="break-all font-mono text-foreground">{{ documentScope }}</span>
+        <InfoHint name="About the scope" label="A 404 means absent or not readable. A 503 can mean the graph is still being prepared, so retry." />
       </div>
-      <div class="flex items-center gap-3">
-        <Select
-          v-model="sparqlMode"
-          :options="sparqlModeOptions"
-          aria-label="SPARQL execution mode"
-          class="h-8 w-auto text-xs"
-        />
-        <Button size="sm" :disabled="running" @click="runQuery"><Play class="h-3.5 w-3.5" /> {{ running ? 'Running…' : 'Run query' }}</Button>
-      </div>
+      <textarea v-model="sparql" rows="14" aria-label="SPARQL query" class="block w-full rounded-md border border-input bg-field p-3 font-mono text-[12.5px] leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      <div v-if="sparqlError && !sparqlFailure" class="mt-3 text-xs text-destructive">{{ sparqlError }}</div>
     </div>
-    <div v-if="documentScope" class="mt-3 rounded-md border border-primary/25 bg-primary/5 px-3 py-2.5 text-xs text-foreground/80">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-normal text-muted-foreground">Fixed dataset scope</span>
-        <span class="break-all font-mono">{{ documentScope }}</span>
-      </div>
-      <p class="mt-2 leading-relaxed">
-        A 404 means absent or not readable. A 503 can mean the graph is still being prepared, so retry.
-      </p>
+    <div class="flex flex-wrap items-center gap-3 border-t border-border-subtle px-4 py-3">
+      <Select
+        v-model="sparqlMode"
+        :options="sparqlModeOptions"
+        aria-label="SPARQL execution mode"
+        class="h-8 w-auto text-xs"
+      />
+      <p v-if="!documentScope && sparqlMode === 'distributed-strict'" class="text-xs text-muted-foreground">One pattern, ASK or SELECT DISTINCT</p>
+      <Button size="sm" class="ml-auto" :disabled="running" @click="runQuery"><Play class="h-3.5 w-3.5" /> {{ running ? 'Running…' : 'Run query' }}</Button>
     </div>
-    <textarea v-model="sparql" rows="14" class="mt-3 w-full rounded-md border border-input bg-muted/20 p-3 font-mono text-[12px] leading-relaxed text-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-    <p v-if="documentScope" class="mt-2 text-xs text-muted-foreground">SELECT or ASK within this dataset</p>
-    <p v-else class="mt-2 text-xs text-muted-foreground">SELECT or ASK. Distributed mode requires ASK or SELECT DISTINCT on one pattern.</p>
-    <div v-if="sparqlError && !sparqlFailure" class="mt-3 text-xs text-destructive">{{ sparqlError }}</div>
   </section>
 
   <section v-if="sparqlFailure" class="surface overflow-hidden">
@@ -79,11 +76,10 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
       <Badge
         :variant="sparqlCoverageStatus(sparqlResult) === 'Complete' ? 'success' : sparqlCoverageStatus(sparqlResult) === 'Partial' ? 'warn' : 'destructive'"
         size="sm"
-       
       >
         {{ sparqlCoverageStatus(sparqlResult) }}
       </Badge>
-      <span>{{ sparqlResult.totalRows }} rows · {{ sparqlResult.tookMs }} ms</span>
+      <span class="tabular-nums">{{ spaced([`${sparqlResult.totalRows} rows`, `${sparqlResult.tookMs}\u00a0ms`]) }}</span>
       <span>Mode: {{ sparqlModeLabels[sparqlResult.mode] }}</span>
       <span class="font-mono">scope: {{ documentScope ? `Dataset ${documentScope}` : realm.shortName }}</span>
       <div class="ml-auto flex items-center gap-2">
@@ -101,18 +97,19 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
       <p>{{ sparqlResult.nodesFailed }} of {{ sparqlResult.nodesQueried }} node partitions failed.</p>
       <p v-if="sparqlResult.failedPartitions.length" class="break-all">Failed partitions: {{ sparqlResult.failedPartitions.join(', ') }}</p>
     </Notice>
-    <div class="max-h-[480px] overflow-auto scrollbar-thin">
+    <div class="overflow-x-auto scrollbar-thin">
       <table class="w-full text-sm">
-        <thead class="sticky top-0 bg-background text-xs text-muted-foreground">
+        <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr><th v-for="column in sparqlResult.columns" :key="column" class="px-3 py-2 text-left font-semibold">{{ column }}</th></tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in sparqlResult.rows" :key="index" class="border-t border-border-subtle">
+          <tr v-for="(row, index) in shown" :key="index" class="border-t border-border-subtle">
             <td v-for="column in sparqlResult.columns" :key="column" class="px-3 py-2 font-mono text-[11.5px] text-foreground/80">{{ row[column] }}</td>
           </tr>
           <tr v-if="!sparqlResult.rows.length"><td :colspan="Math.max(1, sparqlResult.columns.length)" class="px-3 py-6 text-center text-xs text-muted-foreground">No rows returned.</td></tr>
         </tbody>
       </table>
     </div>
+    <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
   </section>
 </template>

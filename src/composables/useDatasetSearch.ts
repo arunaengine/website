@@ -438,10 +438,11 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     if (shown < browseSource.value.length) {
       return `${formatNumber(shown)} ${shown === 1 ? 'dataset' : 'datasets'} on page ${formatNumber(browsePage.value)}${pages}`
     }
+    // Everything on one page needs no range.
+    if (browsePage.value === 1 && !hasNextPage.value) return `${formatNumber(shown)} ${shown === 1 ? 'dataset' : 'datasets'}`
     const range = pageRange(browsePage.value, BROWSE_PAGE_SIZE, shown, !hasNextPage.value)
-    const noun = shown === 1 && !hasNextPage.value && browsePage.value === 1 ? 'dataset' : 'datasets'
-    if (pageCount.value === null || !hasNextPage.value) return `${range} ${noun}`
-    return `${range} ${noun}, page ${formatNumber(browsePage.value)}${pages}`
+    if (pageCount.value === null || !hasNextPage.value) return `${range} datasets`
+    return `${range} datasets, page ${formatNumber(browsePage.value)}${pages}`
   })
 
   function goToPage(page: number) {
