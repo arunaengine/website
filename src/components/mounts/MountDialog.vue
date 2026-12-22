@@ -315,7 +315,7 @@ const createError = ref<string | null>(null)
 const unconfirmed = ref<{ host: string; key: string } | null>(null)
 
 watch(
-  () => [props.open, target.value?.bucket, node.value?.nodeId, target.value?.prefix, target.value?.groupId, node.value?.client.baseUrl, sessionEpoch.value] as const,
+  [() => props.open, () => target.value?.bucket, () => node.value?.nodeId, () => target.value?.prefix, () => target.value?.groupId, () => node.value?.client.baseUrl, sessionEpoch] as const,
   ([open, , nodeId, , groupId, baseUrl, epoch], before) => {
     // A secret is shown only for the account, node and group it was made in.
     if (before && (before[2] !== nodeId || before[4] !== groupId || before[5] !== baseUrl || before[6] !== epoch)) {

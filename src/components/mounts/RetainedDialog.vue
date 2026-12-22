@@ -111,7 +111,7 @@ async function loadList(): Promise<void> {
   }
 }
 
-watch(() => [props.open, props.target?.bucket, props.target?.nodeId] as const, ([open]) => {
+watch([() => props.open, () => props.target?.bucket, () => props.target?.nodeId], ([open]) => {
   note.value = null
   find.value = ''
   reason.value = ''

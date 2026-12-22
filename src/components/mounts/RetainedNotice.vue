@@ -52,7 +52,8 @@ async function load(): Promise<void> {
   }
 }
 
-watch(() => [props.target.bucket, props.target.nodeId, props.target.groupId, node.value?.nodeId, bucketAdmin.value] as const, load, { immediate: true })
+// Each source is compared on its own: the page hands over a new target object on every render.
+watch([() => props.target.bucket, () => props.target.nodeId, () => props.target.groupId, () => node.value?.nodeId, bucketAdmin], load, { immediate: true })
 watch(noKey, (value) => emit('unknown', value ? node.value?.label ?? 'its node' : ''), { immediate: true })
 // What was published or discarded in the dialog leaves the count.
 watch(open, (value) => {
