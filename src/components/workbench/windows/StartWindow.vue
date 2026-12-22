@@ -6,7 +6,7 @@ import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
-import { AppWindow, Ellipsis, GitBranch, Info, Library, NotebookPen, Pin, RefreshCw, SearchX, Star, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, Ellipsis, GitBranch, Info, Library, NotebookPen, Pin, Play, RefreshCw, SearchX, Star, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -251,10 +251,10 @@ onBeforeUnmount(() => {
                 </Button>
                 <Button v-else-if="handsFiles(item)" variant="outline" size="sm" :disabled="Boolean(busy)" :aria-label="`Run ${item.name} with the selected files`" data-start-act @click="run(item)">
                   <Spinner v-if="busy === item.key" label="Reading the selected files" class="text-current" />
-                  Run
+                  <Play v-else class="size-3.5" /> Run
                 </Button>
                 <Button v-else variant="outline" size="sm" as-child>
-                  <RouterLink :to="routeOf(item)!" :aria-label="`${actionWord(item)} ${item.name}`" data-start-act>{{ actionWord(item) }}</RouterLink>
+                  <RouterLink :to="routeOf(item)!" :aria-label="`${actionWord(item)} ${item.name}`" data-start-act><Play v-if="actionWord(item) === 'Run'" class="size-3.5" />{{ actionWord(item) }}</RouterLink>
                 </Button>
               </template>
               <DropdownMenu>
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="listed.length" />
       <div v-if="listed.length || mode === 'search'" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-4 py-2 text-xs" data-start-foot>
         <span v-if="cut && !aside" class="text-muted-foreground" data-start-rows>{{ rowsLine }}</span>
-        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>All items</RouterLink>
+        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Open catalog</RouterLink>
       </div>
     </template>
   </div>

@@ -3,7 +3,7 @@
 // A window goes to the first free place from the top; a tool shows once per layout. An element that
 // shows data asks for its source and what to show in a second step, beside a preview.
 import { computed, nextTick, ref, watch, type Component } from 'vue'
-import { Check, LayoutDashboard, Plus } from '@lucide/vue'
+import { Check, LayoutDashboard, Package, Plus } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -22,6 +22,7 @@ import ElementSettings from './ElementSettings.vue'
 import PreviewFrame from './elements/PreviewFrame.vue'
 import { KINDS } from './kinds'
 import { useDeskLayouts } from './layouts'
+import { useMyFiles } from './myfiles'
 import { addLabel, READY_ENTRIES, type ReadyEntry, type Sketch } from './ready'
 import { placeOf } from './sources'
 import type { WindowKind } from './types'
@@ -73,11 +74,14 @@ const picked = ref<Record<string, unknown> | null>(null)
 // The assistant only where it is on and can answer; an applet only where applets are on.
 const offered = (kind: WindowKind) => (kind !== 'assistant' || (shown('assistant') && assistantAvailable.value)) && (kind !== 'applet' || shown('applets'))
 const onLayout = (kind: WindowKind) => Boolean(desk.current.value?.windows.some((spec) => spec.kind === kind))
+// Until files are linked the Files window lists the group's buckets, so it goes by that name here too.
+const files = useMyFiles()
+const listsBuckets = computed(() => files.ready.value && !files.links.value.length && !files.collections.value.length)
 const kindEntry = (kind: WindowKind): Entry => ({
   key: `kind:${kind}`,
-  name: KINDS[kind].name,
+  name: kind === 'files' && listsBuckets.value ? 'Buckets' : KINDS[kind].name,
   description: ABOUT[kind] ?? '',
-  icon: KINDS[kind].icon,
+  icon: kind === 'files' && listsBuckets.value ? Package : KINDS[kind].icon,
   there: KINDS[kind].tool && onLayout(kind),
   label: kind === 'start' ? `Add ${KINDS[kind].name}` : undefined,
   add: () => {
