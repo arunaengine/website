@@ -244,7 +244,7 @@ describe('StorageSection', () => {
     const { root } = await mount()
     const storage = byTestId(root, 'storage-s1')[0]
     const rows = byTestId(storage, 'bucket-row')
-    expect(rows.map((row) => content(row.children.find((child) => child.kind === 'element')!).replace('Aruna bucket', '').trim())).toEqual(['genes', 'samples', 'raw'])
+    expect(rows.map((row) => content(row.children.find((child) => child.kind === 'element')!).replace('Aruna bucket', '').trim())).toEqual(['genes', 'samples', 'raw'].map((name) => `${name}Node: Giessen main`))
     expect(content(rows[0])).toContain('3\u00a0days ago')
     expect(content(rows[1])).toContain('aruna-spire-default (shared)')
     expect(content(rows[1])).toContain('Automatic')

@@ -375,6 +375,8 @@ const offline = computed(() => (writesDisabled.value ? OFFLINE_WRITE_HINT : unde
 // The built-in storage is the disk of the node that answers; it goes by name where that is known.
 const { localNodeId, displayName } = useRealmNodes()
 const here = computed(() => (localNodeId.value ? displayName(localNodeId.value) : 'This node'))
+// The list names the buckets of the node that answers.
+const hereName = computed(() => (localNodeId.value ? here.value : 'Not reported'))
 // Columns on a wide screen; on a phone both ends of a link stand below each other, each with its name.
 const GRID =
   'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-2'
@@ -433,6 +435,7 @@ const END = 'mb-0.5 block type-label sm:hidden'
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
+                <span class="block type-secondary basis-full">Node: {{ hereName }}</span>
               </span>
               <ArrowRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Stored in" />
               <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ bucketPlace(row.entry) }}</span>
@@ -453,6 +456,7 @@ const END = 'mb-0.5 block type-label sm:hidden'
                   {{ row.link.key_prefix ? `${row.link.bucket}/${row.link.key_prefix}` : row.link.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry?.job" :job="row.entry.job" />
+                <span class="block type-secondary basis-full">Node: {{ hereName }}</span>
               </span>
               <ArrowLeftRight class="size-3.5 text-muted-foreground" aria-label="Synced with" />
               <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ place(row.link) }}</span>
@@ -511,12 +515,12 @@ const END = 'mb-0.5 block type-label sm:hidden'
           <IconTile :icon="HardDrive" size="sm" />
           <p class="flex flex-wrap items-center gap-x-3">
             <span class="text-sm font-medium text-foreground">Aruna storage</span>
-            <span class="text-[13px] text-muted-foreground">Built in</span>
+            <span class="text-[13px] text-muted-foreground">Built-in</span>
           </p>
         </div>
         <div v-if="rowsOf(null).length" class="border-t border-border-subtle px-5 py-1.5 text-[13px]">
           <div :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']">
-            <span>Aruna bucket</span><span /><span>Stored on</span><span>Upload names</span><span /><span />
+            <span>Aruna bucket</span><span /><span>Node</span><span>Upload names</span><span /><span />
           </div>
           <div
             v-for="row in rowsOf(null)"
@@ -533,7 +537,7 @@ const END = 'mb-0.5 block type-label sm:hidden'
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
               </span>
               <span class="max-sm:hidden" />
-              <span class="min-w-0 max-sm:flex-1"><span :class="END">Stored on</span>{{ here }}</span>
+              <span class="min-w-0 max-sm:flex-1"><span :class="END">Node</span>{{ hereName }}</span>
               <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span /><span />
             </template>
