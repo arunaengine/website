@@ -93,7 +93,7 @@ describe('activity', () => {
     transfers.value = [transfer('a', 'transferring', { bytes_done: 95 })]
     const html = await render()
 
-    expect(html).toContain('bg-aruna-gradient')
+    expect(html).toContain('bg-mark-royal')
     expect(html).not.toContain('bg-rose-500')
     expect(html).not.toContain('bg-status-warn')
   })

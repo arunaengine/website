@@ -38,9 +38,9 @@ const ui = (name: string, component = Empty) => [`@/components/ui/${name}.vue`, 
 const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent({
-    props: { page: Number, pageSize: Number, total: Number, partial: Boolean },
+    props: { page: Number, pageSize: Number, total: Number, more: Boolean },
     emits: ['update:page'],
-    setup: (props, { emit }) => () => h('footer', [`page ${props.page}, ${props.total} ${props.partial ? 'or more' : 'in all'}`, h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', props.page! + 1) })]),
+    setup: (props, { emit }) => () => h('footer', [`page ${props.page}, ${props.total} ${props.more ? 'or more' : 'in all'}`, h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', props.page! + 1) })]),
   })),
   'vue-router': { RouterLink: Pass },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),

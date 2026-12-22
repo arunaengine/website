@@ -393,6 +393,7 @@ const AdminOnboardingView = compileClientComponent(new URL('./AdminOnboardingVie
   ...sharedUi,
   '@/components/ui/ErrorPanel.vue': moduleDefault(GenericStub),
   '@/components/ui/SectionHeading.vue': moduleDefault(GenericStub),
+  '@/components/settings/SectionRow.vue': moduleDefault(GenericStub),
   '@/components/onboarding/KindSelectStep.vue': moduleDefault(KindSelectStub),
   '@/components/onboarding/SecretPanel.vue': moduleDefault(SecretPanelStub),
   '@/components/onboarding/CodeSnippet.vue': moduleDefault(CodeSnippetStub),

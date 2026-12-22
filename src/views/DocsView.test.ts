@@ -174,6 +174,8 @@ describe('versioned in-portal Docs', () => {
       }
       expect(image.src).toMatch(/^\/docs\/v1\/[a-z0-9-]+\.jpg$/)
       expect(existsSync(join(publicRoot, image.src)), image.src).toBe(true)
+      const light = image.src!.replace('.jpg', '-light.jpg')
+      expect(existsSync(join(publicRoot, light)), light).toBe(true)
     }
 
     const tourHtml = await renderTopic('portal-tour')
