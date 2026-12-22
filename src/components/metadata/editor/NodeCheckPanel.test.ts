@@ -50,6 +50,22 @@ function mount(props: Record<string, unknown>) {
 }
 
 describe('NodeCheckPanel', () => {
+  it('says the verdict in a word in the bar, without a button', async () => {
+    const word = async (props: Record<string, unknown>) => {
+      const mounted = await mount({ brief: true, ...props })
+      expect(() => button(mounted.root, 'Recheck')).toThrow()
+      const text = content(mounted.root).trim()
+      mounted.app.unmount()
+      return text
+    }
+    expect(await word({})).toBe('Not checked')
+    expect(await word({ blocked: true })).toBe('')
+    expect(await word({ previewResult: verdict({ profile_iri: 'https://example.test/profile' }), profileName: 'Genomics profile' })).toBe('Valid for Genomics profile')
+    expect(await word({ previewError: 'Validator unavailable.' })).toContain('Not validated')
+    expect(await word({ previewResult: verdict({ accepted: false, state: 'invalid' }) })).toContain('1 problem')
+    expect(await word({ profileName: 'Process Run Crate', previewResult: verdict({ state: 'not_profiled' }) })).toContain('Structure only')
+  })
+
   it('waits for an explicit run before it says anything', async () => {
     const mounted = await mount({})
 

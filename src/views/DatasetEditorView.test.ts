@@ -268,7 +268,7 @@ const DrawerStub = defineComponent({
   },
   emits: ['next'],
   setup: (props, { emit, slots }) => () => h('div', [
-    slots.status?.(),
+    slots.check?.(),
     slots.default?.(),
     h('button', { onClick: () => emit('next') }, 'Next issue'),
     h('p', `Drawer issues ${(props.issues as unknown[]).length}`),
@@ -544,7 +544,7 @@ describe('DatasetEditorView', () => {
     expect(link.props.to).toEqual({ name: 'group', params: { id: 'group-1' } })
     expect(content(link)).toBe('Research group')
     expect(content(mounted.root)).toContain('datasets/reads-2026')
-    expect(content(mounted.root)).toContain('VisibilityGroup')
+    expect(content(mounted.root)).toContain('VisibilityGroup only')
 
     await click(button(mounted.root, 'Change'))
     expect(content(mounted.root)).toContain('Location create')

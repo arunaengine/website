@@ -153,7 +153,7 @@ const groupName = computed(() => groups.value.find((group) => group.id === draft
 const writableGroups = useWorkflowGroups()
 const readOnly = computed(() => writableGroups.groups.value.some((group) => group.group_id === draft.value.groupId) && !writableGroups.canWrite(draft.value.groupId))
 const visibilityText = computed(() =>
-  draft.value.visibility === 'public' ? 'Public' : 'Group')
+  draft.value.visibility === 'public' ? 'Public' : 'Group only')
 const selectableProfiles = computed(() =>
   profiles.value.filter((profile) => isAssignableProfile(profile, draft.value.groupId)))
 const profileOptions = computed(() =>
@@ -380,6 +380,21 @@ const saveHint = computed(() => {
   if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset' : 'Name required'
   return checkFailed.value ? 'Saving needs validation' : null
 })
+
+// The bar says the node's verdict in a word and its opened list in full, both from the same facts.
+const nodeCheck = computed(() => ({
+  draft: draft.value,
+  rocrate: crate.value,
+  profileName: selectedProfile.value?.name,
+  profileLoading: profileRulesLoading.value,
+  profileError: profileRulesError.value,
+  previewResult: preview.result.value,
+  previewRunning: preview.running.value,
+  previewWaiting: preview.waiting.value,
+  previewError: preview.error.value,
+  previewUnavailable: preview.unavailable.value,
+  writeIssues: writeIssues.value,
+}))
 
 // Every edit and every profile change re-checks the draft with the node, and
 // drops what the last refused write said about a draft that no longer exists.
@@ -934,7 +949,8 @@ async function save(anyway = false) {
       :docs="{ topic: 'first-dataset', section: 'Describe the dataset' }"
     >
       <template #description>
-        <span class="inline-flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
+        <!-- On a phone it takes no width of its own, so the menu stays in the row of the title. -->
+        <span class="inline-flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 max-sm:w-0 max-sm:min-w-full">
           <span class="min-w-0">
             <span class="text-muted-foreground">Group</span>
             <RouterLink
@@ -1092,21 +1108,10 @@ async function save(anyway = false) {
             </div>
             <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" :vocab="vocab" @jump="openIssue" @next="nextIssue">
               <template #status>
-                <NodeCheckPanel
-                  :draft="draft"
-                  :rocrate="crate"
-                  :profile-name="selectedProfile?.name"
-                  :profile-loading="profileRulesLoading"
-                  :profile-error="profileRulesError"
-                  :preview-result="preview.result.value"
-                  :preview-running="preview.running.value"
-                  :preview-waiting="preview.waiting.value"
-                  :preview-error="preview.error.value"
-                  :preview-unavailable="preview.unavailable.value"
-                  :write-issues="writeIssues"
-                  @preview="preview.previewNow(crate)"
-                  @retry-profile="retryProfileRules"
-                />
+                <NodeCheckPanel brief :blocked="blockers.length > 0" v-bind="nodeCheck" />
+              </template>
+              <template #check>
+                <NodeCheckPanel v-bind="nodeCheck" @preview="preview.previewNow(crate)" @retry-profile="retryProfileRules" />
               </template>
               <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
               <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->

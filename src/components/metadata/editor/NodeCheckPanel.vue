@@ -8,7 +8,8 @@ import type { CrateDraft } from '@/lib/crate/editor'
 import { CircleCheck, CircleX, RefreshCw, TriangleAlert } from '@lucide/vue'
 
 // The node validates the draft exactly as a save would, without saving. It runs on demand and once
-// more before every save. This is its verdict in one line of the save bar; the bar lists what it found.
+// more before every save. `brief` is its verdict as an icon and a word in the save bar; the opened
+// list of the bar says it in full, with the button that checks again.
 const props = defineProps<{
   draft: CrateDraft
   /** The crate the check sends. */
@@ -25,6 +26,9 @@ const props = defineProps<{
   previewError?: string | null
   previewUnavailable?: boolean
   writeIssues?: WriteIssue[]
+  brief?: boolean
+  /** Required fields are open, so nothing was sent and the bar counts them instead. */
+  blocked?: boolean
 }>()
 const emit = defineEmits<{ (e: 'preview'): void; (e: 'retry-profile'): void }>()
 
@@ -42,25 +46,35 @@ const outcome = computed<'waiting' | 'checking' | 'rejected' | 'failed' | 'accep
 
 // A node that does not know the picked profile checked the crate's structure only; saying "valid
 // for" it would claim a check that never ran.
-const line = computed<{ text: string; rest?: string; tone: string; icon: Component | null }>(() => {
+const line = computed<{ text: string; word?: string; rest?: string; tone: string; icon: Component | null }>(() => {
   const referenced = props.previewResult?.profile_iri || props.previewResult?.profile_id
   if (outcome.value === 'none') return { text: 'Not checked', tone: 'text-muted-foreground', icon: null }
   if (outcome.value === 'failed') {
-    return { text: `Could not validate: ${props.previewUnavailable ? 'Draft validation unavailable here' : props.previewError}`, tone: 'text-status-warn', icon: TriangleAlert }
+    return { word: 'Not validated', text: `Could not validate: ${props.previewUnavailable ? 'Draft validation unavailable here' : props.previewError}`, tone: 'text-status-warn', icon: TriangleAlert }
   }
   if (outcome.value === 'rejected') {
     const count = Math.max(violations.value.length, 1)
-    return { text: `The node would reject this dataset: ${count} ${count === 1 ? 'problem' : 'problems'}`, tone: 'text-status-failed', icon: CircleX }
+    return { word: `${count} ${count === 1 ? 'problem' : 'problems'}`, text: `The node would reject this dataset: ${count} ${count === 1 ? 'problem' : 'problems'}`, tone: 'text-status-failed', icon: CircleX }
   }
   if (props.profileName && (props.previewResult?.state === 'not_profiled' || !referenced)) {
-    return { text: `Structure checked only. ${props.profileName} unchecked.`, tone: 'text-status-warn', icon: TriangleAlert }
+    return { word: 'Structure only', text: `Structure checked only. ${props.profileName} unchecked.`, tone: 'text-status-warn', icon: TriangleAlert }
   }
   return { text: referenced ? 'Valid' : 'Structure valid', rest: referenced ? ` for ${props.profileName || referenced}` : '', tone: 'text-status-ok', icon: CircleCheck }
 })
 </script>
 
 <template>
-  <div data-tour="editor-validation" data-tutorial="dataset-check" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+  <span v-if="brief" data-tour="editor-validation" data-tutorial="dataset-check" class="inline-flex min-w-0 items-center text-xs font-medium empty:hidden">
+    <span v-if="profileLoading || outcome === 'waiting' || outcome === 'checking'" class="inline-flex items-center gap-1.5 font-normal text-muted-foreground">
+      <Spinner aria-hidden="true" /> {{ outcome === 'waiting' ? 'Awaiting validation…' : outcome === 'checking' ? 'Validating…' : 'Loading rules…' }}
+    </span>
+    <span v-else-if="profileError" class="inline-flex items-center gap-1.5 text-status-failed" :title="profileError"><CircleX class="size-3.5 shrink-0" aria-hidden="true" /> Rules not loaded</span>
+    <span v-else-if="outcome !== 'none' || !blocked" class="inline-flex min-w-0 items-center gap-1.5" :class="line.tone" :title="`${line.text}${line.rest ?? ''}`">
+      <component :is="line.icon" v-if="line.icon" class="size-3.5 shrink-0" aria-hidden="true" />
+      <span>{{ line.word ?? line.text }}<span class="sr-only">{{ line.word ? `. ${line.text}` : line.rest }}</span></span>
+    </span>
+  </span>
+  <div v-else class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     <span v-if="profileLoading" class="inline-flex items-center gap-1.5 text-muted-foreground"><Spinner aria-hidden="true" /> Loading rules…</span>
     <span v-else-if="profileError" class="text-destructive">
       {{ profileError }}
@@ -70,10 +84,9 @@ const line = computed<{ text: string; rest?: string; tone: string; icon: Compone
     <span v-if="outcome === 'waiting' || outcome === 'checking'" class="inline-flex items-center gap-1.5 text-muted-foreground">
       <Spinner aria-hidden="true" /> {{ outcome === 'waiting' ? 'Awaiting validation…' : 'Validating…' }}
     </span>
-    <span v-else class="inline-flex min-w-0 items-center gap-1.5 font-medium" :class="[line.tone, outcome === 'none' ? 'max-sm:hidden' : '']">
+    <span v-else class="inline-flex min-w-0 items-center gap-1.5 font-medium" :class="line.tone">
       <component :is="line.icon" v-if="line.icon" class="size-3.5 shrink-0" aria-hidden="true" />
-      <!-- The form above names the profile, so a phone keeps the one word. -->
-      <span>{{ line.text }}<span v-if="line.rest" class="max-sm:sr-only">{{ line.rest }}</span></span>
+      <span>{{ line.text }}{{ line.rest }}</span>
     </span>
 
     <Button
@@ -85,7 +98,7 @@ const line = computed<{ text: string; rest?: string; tone: string; icon: Compone
       title="Check the draft without saving it"
       @click="emit('preview')"
     >
-      <RefreshCw class="size-3.5" /> <span :class="outcome === 'none' ? '' : 'max-sm:sr-only'">{{ outcome === 'none' ? 'Validate' : 'Recheck' }}</span>
+      <RefreshCw class="size-3.5" /> {{ outcome === 'none' ? 'Validate' : 'Recheck' }}
     </Button>
   </div>
 </template>

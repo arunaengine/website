@@ -90,13 +90,26 @@ describe('IssueDrawer', () => {
   it('steps to the next open issue, which a fresh draft does not offer', async () => {
     const steps = vi.fn()
     const issues = Editor.liveIssues(seeded())
+    const open = (root: Parameters<typeof content>[0]) => click(element(root, (node) => node.props['aria-expanded'] !== undefined))
     const mounted = await mountApp(IssueDrawer, { props: { draft: seeded(), issues, onNext: steps } })
+    await open(mounted.root)
     await click(button(mounted.root, 'Next'))
     expect(steps).toHaveBeenCalledTimes(1)
     mounted.app.unmount()
     const fresh = await mountApp(IssueDrawer, { props: { draft: seeded(), issues, calm: true } })
+    await open(fresh.root)
     expect(() => button(fresh.root, 'Next')).toThrow()
     fresh.app.unmount()
+  })
+
+  it('keeps the check of the node in reach while nothing is open', async () => {
+    const mounted = await mountApp(defineComponent(() => () => h(IssueDrawer, { draft: seeded(), issues: [] }, { check: () => h('button', 'Recheck'), status: () => 'Valid' })))
+    expect(content(mounted.root)).toContain('No open issues')
+    expect(content(mounted.root)).toContain('Valid')
+    expect(() => button(mounted.root, 'Recheck')).toThrow()
+    await click(button(mounted.root, 'No open issues'))
+    expect(button(mounted.root, 'Recheck')).toBeTruthy()
+    mounted.app.unmount()
   })
 
   it('says so when a dataset has no issues', async () => {
@@ -121,11 +134,12 @@ describe('IssueDrawer', () => {
       { key: 'root:license', severity: 'warning' as const, message: 'State a license.', entityId: './', property: 'license' },
     ]
     const mounted = await mountApp(IssueDrawer, { props: { draft: Editor.newDraft(), issues, calm: true, onJump: (...args: unknown[]) => jumps.push(args) } })
-    await click(button(mounted.root, 'Name'))
+    await click(button(mounted.root, '1 required'))
+    expect(content(mounted.root)).toContain('State a license.')
+    await click(button(mounted.root, 'Go to Name'))
     expect(jumps.splice(0)).toEqual([['./', 'root:name']])
 
-    const summary = button(mounted.root, '1 required field left\u20031 suggestion')
-    await click(summary)
+    await click(button(mounted.root, '1 required'))
     await click(nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('The dataset needs a name.'))!)
 
     expect(jumps).toEqual([['./', 'root:name']])
