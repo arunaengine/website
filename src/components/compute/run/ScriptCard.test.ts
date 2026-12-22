@@ -106,6 +106,7 @@ const ScriptCard = compileClientComponent(new URL('./ScriptCard.vue', import.met
   '@/components/ui/Select.vue': moduleDefault(EmptyStub),
   '@/components/compute/workflows/BucketField.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/NodeLabel.vue': moduleDefault(EmptyStub),
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), isLocalNode: () => true, displayName: (id: string) => id, targets: ref([]) }) },
   '@/components/ui/OptionToggle.vue': moduleDefault(EmptyStub),
   '@/components/ui/DocsLink.vue': moduleDefault(EmptyStub),
   '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),

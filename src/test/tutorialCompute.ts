@@ -195,6 +195,7 @@ const ui = {
 }
 
 const cardModules = {
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), isLocalNode: () => true, displayName: (id: string) => id, targets: ref([]) }) },
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,

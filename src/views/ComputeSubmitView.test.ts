@@ -294,6 +294,7 @@ const sharedUi = {
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuStub),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(MenuStub),
   '@/components/ui/NodeLabel.vue': moduleDefault(GenericStub),
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), isLocalNode: () => true, displayName: (id: string) => id, targets: ref([]) }) },
   '@/components/ui/OptionToggle.vue': moduleDefault(SegmentedStub),
 }
 const cardModules = {

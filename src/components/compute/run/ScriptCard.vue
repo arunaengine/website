@@ -21,6 +21,7 @@ import DependenciesTab from '@/components/compute/run/DependenciesTab.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { bucketNameProblem } from '@/lib/bucketName'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { Ellipsis, FileCode2, FolderOpen, FolderPlus, Trash2 } from '@lucide/vue'
 
 // CodeMirror lands on its own async chunk, mounted only with a script.
@@ -67,6 +68,7 @@ const {
   hasAi,
   clearAi,
 } = injectCustomRun()
+const { localNodeId } = useRealmNodes()
 
 const newBucket = ref('')
 // The node's own bucket rule, checked before the request leaves the browser.
