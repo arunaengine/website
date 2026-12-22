@@ -153,8 +153,10 @@ async function realmAdmin(browser) {
   await sim('offline', slugOf(refused))
   await page.reload()
   await session.settle()
-  const offline = await seen(card(session, refused), 'Offline')
+  // The card does not know of an outage; the node's details, which check its address, say offline.
+  const unconfirmed = await seen(card(session, refused), 'Not confirmed')
   await openNode(session, refused)
+  const offline = unconfirmed && (await seen(dialog(session), 'The node is offline'))
   const lastSeen = await seen(dialog(session), 'Last seen')
   await shot(session, label, 'offline')
   const nothing = !(await offers(session, 'Repeat the promotion')) && !(await offers(session, 'Promote to management node'))
