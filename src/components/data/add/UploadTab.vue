@@ -54,7 +54,7 @@ async function onDrop(event: DragEvent) {
 
 <template>
   <div
-    class="rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors"
+    class="rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors"
     :class="dragActive ? 'border-primary bg-primary/5 ring-2 ring-primary ring-offset-2' : 'border-aruna-sky/40 bg-aruna-sky/5 dark:border-aruna-aqua/30'"
     @dragover.prevent="dragActive = true"
     @dragleave="dragActive = false"

@@ -183,7 +183,7 @@ describe('provenance view', () => {
     getJob.mockClear()
     const root = await render({ origin: { kind: 'job', run_id: 'r1', started_by: 'u' } })
     await vi.waitFor(() => expect(content(root)).toContain('Data source: Lab archive'))
-    expect(content(root)).toContain('System jobHideImport RO-Crate')
+    expect(content(root)).toContain('System jobHide inputsImport RO-Crate')
     // A download is an arrow from its source, so its job is not drawn or asked for.
     expect(getJob).toHaveBeenCalledWith('j1')
     expect(getJob).not.toHaveBeenCalledWith('j0')
@@ -213,7 +213,7 @@ describe('provenance view', () => {
 
     // The closed input still shows the run that made it, closed with its inputs unread.
     await vi.waitFor(() => expect(content(root)).toContain('UpstreamMoreDownload'))
-    expect(content(root)).toContain('UpstreamHideTrimming')
+    expect(content(root)).toContain('UpstreamHide inputsTrimming')
     expect(content(root)).toContain('Upstreamy.fa')
     expect(content(root)).not.toContain('Reading')
     expect(aruna.getVersionOrigin).not.toHaveBeenCalledWith(z)
@@ -221,7 +221,7 @@ describe('provenance view', () => {
     await click(button(root, 'Show full graph'))
     await vi.waitFor(() => expect(content(root)).toContain('Show direct steps'))
     expect(aruna.getVersionOrigin).toHaveBeenCalledWith(z)
-    expect(content(root)).toContain('UpstreamHideDownload')
+    expect(content(root)).toContain('UpstreamHide inputsDownload')
     expect(content(root)).toContain('z.fa')
 
     await click(button(root, 'Show direct steps'))
@@ -352,7 +352,7 @@ describe('provenance view', () => {
     await vi.waitFor(() => expect(content(root)).toContain('Prepare Bakta DB 6.0 light'))
     expect(content(root)).toContain('66 filesShow the files')
     expect(content(root)).not.toContain('Release 6.0 light')
-    expect(content(root)).toContain('UpstreamHidePrepare Bakta DB 6.0 light')
+    expect(content(root)).toContain('UpstreamHide inputsPrepare Bakta DB 6.0 light')
     // The archive the run unpacked is closed but shows the source it was downloaded from.
     await vi.waitFor(() => expect(content(root)).toContain('External sourcezenodo.org'))
     expect(content(root)).not.toContain('System job')

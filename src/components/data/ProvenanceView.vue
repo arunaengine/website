@@ -341,7 +341,7 @@ function earlierOf(card: ChainCard): Shown['earlier'] {
   if (!card.into || card.node.repeat) return undefined
   const { count, unread } = before(card.node, true)
   if (!count && !unread) return undefined
-  if (card.open) return { open: true, text: 'Hide', label: 'Hide earlier steps' }
+  if (card.open) return { open: true, text: 'Hide inputs', label: 'Hide earlier steps' }
   const steps = `${count}${unread ? '+' : ''} ${count === 1 && !unread ? 'step' : 'steps'}`
   return { open: false, text: count ? steps : 'More', label: count ? `Show ${steps} before this` : 'Show earlier steps' }
 }
@@ -359,7 +359,7 @@ function shown(card: ChainCard): Shown {
   const base = { identifiers: [], me, muted: false, action, earlier: earlierOf(card) }
   if (me && props.record && props.start.kind === 'dataset') {
     const files = props.record.files
-    return { ...base, icon: Files, role: 'Files', title: `${files} result ${files === 1 ? 'file' : 'files'}`, detail: props.record.path, mono: true, to: props.record.to ?? undefined }
+    return { ...base, icon: Files, role: 'Results', title: `${files} result ${files === 1 ? 'file' : 'files'}`, detail: props.record.path, mono: true, to: props.record.to ?? undefined }
   }
   if (items.length > 1) {
     // The frame around the files names their database.
@@ -502,7 +502,7 @@ const CardView = defineComponent({
         'data-box': cardProps.card.node.key,
       }, [
         h('span', { class: 'flex items-center gap-1.5 text-xs text-muted-foreground' }, head),
-        h('span', { class: 'mt-0.5 text-[13px] font-medium leading-[18px] text-foreground' }, [title]),
+        h('span', { class: 'mt-0.5 text-sm font-medium leading-[18px] text-foreground' }, [title]),
         detail.length ? h('span', { class: 'mt-0.5 truncate text-xs text-muted-foreground [&>*+*]:ml-2', title: view.detail || undefined }, detail) : null,
       ])
     }
@@ -618,9 +618,9 @@ const legend = computed(() => {
               class="overflow-visible"
               aria-hidden="true"
             >
-              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-aruna-aqua' : 'stroke-border'">
+              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-aruna-aqua' : 'stroke-muted-foreground/45'">
                 <path :d="edge.line" />
-                <path :d="edge.head" :class="edge.me ? '' : 'stroke-muted-foreground'" />
+                <path :d="edge.head" :class="edge.me ? '' : 'stroke-muted-foreground/70'" />
               </g>
             </svg>
             <CardView

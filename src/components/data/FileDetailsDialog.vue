@@ -4,6 +4,7 @@
 // A folder shows the same general details; it has no versions, copies or preview.
 // The open tab lives in the route (`?object=&tab=`), so a details view is a
 // link a person can share or reload; `tab=preview` is that mode.
+import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import { useLockedBucket } from '@/composables/useLockedBucket'
 import Notice from '@/components/ui/Notice.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
@@ -356,8 +357,8 @@ const identifierRows = computed(() => {
 const generalItems = computed<Detail[]>(() => [
   ...details.value.filter((detail) => detail.value),
   ...identifierRows.value.map((row) => ({ key: row.key, label: row.label, value: '' })),
-  ...(!props.folder && (headBusy.value || currentVersion.value) ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
-  ...(props.groupId ? [{ key: 'access', label: 'Public access', value: '' }] : []),
+  ...(!props.folder && pinnedVersion.value ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
+  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '' }] : []),
 ])
 </script>
 
@@ -484,21 +485,6 @@ const generalItems = computed<Detail[]>(() => [
             </span>
           </template>
         </DetailList>
-        <div v-if="checksums.length" class="mt-4 border-t border-border-subtle pt-4 text-xs">
-          <p class="type-label">Checksums</p>
-          <div class="mt-1 space-y-1">
-            <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
-              <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
-              <span class="flex min-w-0 items-center gap-1">
-                <span class="hash min-w-0 break-all">{{ checksum.value }}</span>
-                <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
-              </span>
-            </div>
-            <button v-if="checksums.length > 1" type="button" class="text-primary hover:underline" @click="allChecksums = !allChecksums">
-              {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
-            </button>
-          </div>
-        </div>
         </div>
         <div v-if="syncRows.length" class="mt-4 border-t border-border-subtle pt-3 text-xs">
           <div class="flex items-center gap-2">
@@ -522,6 +508,27 @@ const generalItems = computed<Detail[]>(() => [
           :target="{ bucket: props.bucket, key: props.objectKey, versionId: pinnedVersion, node: props.nodeId ?? null }"
           @origin="(value) => (origin = value)"
         />
+        <TechnicalDetails v-if="!props.folder && (checksums.length || currentVersion)" label="Version and checksum" class="surface mt-4 !border-t">
+          <div v-if="currentVersion && !pinnedVersion" class="text-xs">
+            <p class="type-label">Current version</p>
+            <span class="mt-1 flex min-w-0 items-center gap-1"><span class="hash min-w-0 break-all">{{ currentVersion }}</span><CopyButton :value="currentVersion" label="Copy version id" /></span>
+          </div>
+        <div v-if="checksums.length" class="text-xs">
+          <p class="type-label">Checksums</p>
+          <div class="mt-1 space-y-1">
+            <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
+              <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
+              <span class="flex min-w-0 items-center gap-1">
+                <span class="hash min-w-0 break-all">{{ checksum.value }}</span>
+                <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
+              </span>
+            </div>
+            <button v-if="checksums.length > 1" type="button" class="text-primary hover:underline" @click="allChecksums = !allChecksums">
+              {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
+            </button>
+          </div>
+        </div>
+        </TechnicalDetails>
         <FilePartOf
           v-if="props.open && !props.folder"
           class="mt-4"

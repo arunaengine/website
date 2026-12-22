@@ -142,14 +142,7 @@ function linked(answer: BucketMetadataAnswer) {
 
 <template>
   <section>
-    <SectionHeading title="Description" :icon="FileJson2">
-      <template v-if="canAdmin && state === 'ready'" #actions>
-        <label class="flex items-center gap-2 text-sm" :title="datasetId ? undefined : 'Describe the bucket as a dataset first.'">
-          <Switch v-model:checked="draftDatabase" :disabled="!datasetId" aria-label="Show as database" />
-          Show as database
-        </label>
-      </template>
-    </SectionHeading>
+    <SectionHeading title="Description" :icon="FileJson2" />
     <div class="surface space-y-4 p-5">
     <Spinner v-if="state === 'loading'" show-label label="Reading the description…" />
     <Notice v-else-if="state === 'failed'" tone="error">The description could not be read: {{ failure }}</Notice>
@@ -212,6 +205,13 @@ function linked(answer: BucketMetadataAnswer) {
           <Link2 class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add a link rule' }}
         </Button>
       </div>
+      <label v-if="canAdmin && state === 'ready'" class="flex items-center gap-4 border-t border-border-subtle pt-4 text-sm">
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium text-foreground">Show as database</span>
+          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ datasetId ? 'Lists the bucket under Databases, with its releases.' : 'Lists the bucket under Databases. Describe it as a dataset first.' }}</span>
+        </span>
+        <Switch v-model:checked="draftDatabase" :disabled="!datasetId" aria-label="Show as database" />
+      </label>
       <IdentifierLinksEditor
         v-if="canAdmin && editingRules"
         :parser="ruleParser"

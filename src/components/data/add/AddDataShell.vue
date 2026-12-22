@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import IconTile from '@/components/ui/IconTile.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
-import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
@@ -10,7 +9,6 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Badge from '@/components/ui/Badge.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Progress from '@/components/ui/Progress.vue'
@@ -129,25 +127,25 @@ function rowEditable(row: BuilderRow): boolean {
 <template>
   <DetailDialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
-      <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Upload class="h-4 w-4" /> Add data
-        </DialogTitle>
-        <DialogDescription>
-          Into <span class="font-mono text-xs">{{ bucket }}/{{ prefix }}</span>
-        </DialogDescription>
-      </DialogHeader>
+      <div class="flex items-center gap-3">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-aruna-royal/20 bg-aruna-royal/10 text-primary dark:border-aruna-tagline/30 dark:bg-aruna-royal/20"><Upload class="size-5" aria-hidden="true" /></span>
+        <div class="min-w-0">
+          <DialogTitle class="text-base font-semibold">Add data</DialogTitle>
+          <DialogDescription class="mt-0.5">Into <span class="font-mono text-xs">{{ bucket }}/{{ prefix }}</span></DialogDescription>
+        </div>
+      </div>
     </template>
 
     <div class="flex min-h-full flex-col gap-5">
       <slot />
 
       <!-- Basket -->
-      <section v-if="basketShown" class="surface flex min-h-40 flex-1 flex-col overflow-hidden">
-        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5">
+      <section v-if="basketShown" class="surface flex flex-col overflow-hidden">
+        <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" :class="basket.rows.value.length ? 'border-b border-border-subtle' : ''">
           <div class="flex items-center gap-2">
             <IconTile :icon="ShoppingBasket" tone="aqua" size="xs" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
+            <span v-if="!basket.rows.value.length" class="text-[13px] text-muted-foreground">No files selected yet</span>
             <Badge v-if="basket.summary.value.total" variant="outline" size="count">{{ basket.summary.value.total }}</Badge>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
@@ -159,14 +157,7 @@ function rowEditable(row: BuilderRow): boolean {
             <Button v-if="basket.summary.value.done" variant="ghost" size="sm" @click="basket.clearDone">Clear done</Button>
           </div>
         </header>
-        <EmptyState :icon="ShoppingBasket"
-          v-if="!basket.rows.value.length"
-          bare
-          class="flex-1 justify-center !py-6"
-          title="The basket is empty"
-          description="What you add above waits here until you start the upload."
-        />
-        <table v-else class="w-full text-sm">
+        <table v-if="basket.rows.value.length" class="w-full text-sm">
           <thead class="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th class="px-3 py-1.5 text-left font-semibold">Source</th>

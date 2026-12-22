@@ -87,6 +87,7 @@ const Marker = (text: string) => defineComponent({ setup: () => () => h('section
 
 const view = compileClientComponent(new URL('./BucketStorageView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/dashboard/OverviewCell.vue': moduleDefault({ render: () => null }),
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   'vue-router': { RouterLink: Slotted('a'), useRoute: () => route, useRouter: () => ({ replace, push }) },
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),

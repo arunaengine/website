@@ -2,8 +2,9 @@
 // One settings page per bucket: a summary line, the description and releases, where its data
 // goes (Storage), who may read it, its encryption and how files got in. Policy parts are gated
 // by what the node will let this viewer write.
+import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import { ArrowLeftRight, ChevronDown, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Trash2, Users } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, Files, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Trash2, Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -261,12 +262,12 @@ const browserLink = computed(() => ({
 <template>
   <div>
     <PageHeader
-      :title="bucket"
+      title="Bucket settings"
       :icon="Package"
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
     >
-      <template v-if="!resolving && !choices && summary" #description>Bucket settings: {{ summary }}</template>
+      <template v-if="!resolving && !choices && summary" #description>{{ summary.replace(/^./, (first) => first.toUpperCase()) }}</template>
       <template #actions>
         <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open the files</RouterLink></Button>
       </template>
@@ -309,6 +310,25 @@ const browserLink = computed(() => ({
 
       <TabsContent value="overview" class="mt-0 space-y-8">
         <Notice v-if="readsOnly" tone="info">You may only read the buckets of {{ group?.display_name || 'this group' }}.</Notice>
+        <!-- What the bucket holds; each number leads to the section that explains it. -->
+        <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
+            <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBytes(usage.logical_bytes) }}</template>
+            <span>{{ usage.referenced_bytes ? `${formatBytes(usage.referenced_bytes)} referenced` : 'All versions together' }}</span>
+          </OverviewCell>
+          <OverviewCell label="Files" :icon="Files" :to="browserLink" tone="sky">
+            <template #value>{{ formatNumber(usage.objects) }}</template>
+            <span>{{ plural(usage.versions, 'version', 'versions') }}</span>
+          </OverviewCell>
+          <OverviewCell v-if="tabs.some((entry) => entry.value === 'access')" label="Access" :icon="Users" tone="sky" :to="{ query: { ...route.query, tab: 'access' } }">
+            <template #value><span class="text-lg">Who may read it</span></template>
+            <span>Group, public folders and links</span>
+          </OverviewCell>
+          <OverviewCell label="Encryption" :icon="Lock" tone="warn" :to="{ query: { ...route.query, tab: 'encryption' } }">
+            <template #value><span class="text-lg">Keys and locks</span></template>
+            <span>Who can open the files</span>
+          </OverviewCell>
+        </div>
         <BucketLinkNote v-if="!nodeId" :bucket="bucket" :group-id="groupId" />
         <DistributionOverview v-if="live" :bucket="live" />
         <BucketMetadataSection :bucket="bucket" :node-id="nodeId" :can-admin="canAdminGroup" />
