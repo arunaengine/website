@@ -56,7 +56,7 @@ export default {
         /* The icon of a thing, its tile and the edge (main.css). */
         tone: { neutral: { DEFAULT: 'var(--tone-neutral)', ground: 'var(--tone-neutral-ground)', edge: 'var(--tone-neutral-edge)', line: 'var(--tone-neutral-line)' } },
         graph: { DEFAULT: 'var(--graph)', line: 'var(--graph-line)' },
-        mark: Object.fromEntries(['royal', 'aqua', 'indigo', 'navy', 'sky', 'idle', 'ok', 'warn', 'failed'].map((name) => [name, `var(--mark-${name})`])),
+        mark: Object.fromEntries(['royal', 'aqua', 'indigo', 'navy', 'sky', 'idle', 'track', 'ok', 'warn', 'failed'].map((name) => [name, `var(--mark-${name})`])),
         chosen: { DEFAULT: 'var(--chosen)', edge: 'var(--chosen-edge)' },
         guide: { DEFAULT: 'var(--guide)', edge: 'var(--guide-edge)' },
         control: 'var(--control)',

@@ -455,7 +455,7 @@ async function publish() {
                         <button type="button" class="block text-left font-mono text-xs text-foreground [overflow-wrap:anywhere] hover:underline" @click.stop="openTask(task.task_id)">
                           {{ task.step }}<template v-if="task.index !== null && task.index !== undefined"> #{{ task.index + 1 }}</template>
                         </button>
-                        <span class="bar-cut mx-1 mb-1 mt-2 block h-1.5 overflow-hidden bg-muted sm:hidden" aria-hidden="true"><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
+                        <span class="bar-cut mx-1 mb-1 mt-2 block h-1.5 overflow-hidden bg-mark-track sm:hidden" aria-hidden="true"><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
                       </td>
                       <td class="whitespace-nowrap">
                         <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" tone="done" />
@@ -463,7 +463,7 @@ async function publish() {
                       </td>
                       <td class="hidden whitespace-nowrap text-muted-foreground md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ startedText(task) }}</td>
-                      <td class="w-2/5 max-sm:hidden"><span class="bar-cut mx-1 block h-2 overflow-hidden bg-muted" aria-hidden="true" data-task-bar><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span></td>
+                      <td class="w-2/5 max-sm:hidden"><span class="bar-cut mx-1 block h-2 overflow-hidden bg-mark-track" aria-hidden="true" data-task-bar><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span></td>
                       <td class="num whitespace-nowrap text-[13px] font-medium max-sm:pr-5">{{ taskTime(task) }}</td>
                       <td class="whitespace-nowrap pr-5 text-xs text-muted-foreground max-sm:hidden">{{ cacheText(task) }}</td>
                     </tr>

@@ -75,7 +75,7 @@ const tone = computed(() => {
     <!-- Only a quota gives the bar a meaning; without one the values above say it all. -->
     <div
       v-if="!unlimited"
-      :class="['bar-cut relative w-full bg-muted', compact ? 'h-1' : 'h-2']"
+      :class="['bar-cut relative w-full bg-mark-track', compact ? 'h-1' : 'h-2']"
       role="meter"
       :aria-label="label ?? 'Storage'"
       :aria-valuenow="used"

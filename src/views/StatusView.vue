@@ -290,7 +290,7 @@ const stored = computed(() => {
 })
 const jobs = computed(() => {
   const reported = cardNodes.value.filter((node) => node.info?.utilization?.jobs_running !== undefined)
-  const parts = fixedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running!, text: `${formatNumber(node.info!.utilization.jobs_running!)} running` })))
+  const parts = fixedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running!, text: formatNumber(node.info!.utilization.jobs_running!) })))
   return { parts, known: reported.length > 0, total: parts.reduce((sum, part) => sum + part.value, 0), busy: parts.filter((part) => part.value).length, atLeast: reported.length < cardNodes.value.length }
 })
 // The node named in the query opens in a dialog; links from elsewhere and the old node pages name it.

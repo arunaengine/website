@@ -30,7 +30,7 @@ const shown = computed(() => props.parts.filter((part) => part.value > 0))
 </script>
 
 <template>
-  <div class="flex h-1.5 gap-[3px] px-0.5" :class="shown.length ? '' : 'bar-cut mx-0.5 bg-muted'" aria-hidden="true">
+  <div class="flex h-2 gap-[3px] px-0.5" :class="shown.length ? '' : 'bar-cut mx-0.5 bg-mark-track'" aria-hidden="true">
     <span
       v-for="part in shown"
       :key="part.label"

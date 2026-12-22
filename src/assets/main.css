@@ -101,8 +101,10 @@
     --tone-neutral: #33415f; --tone-neutral-ground: #f1f3f7; --tone-neutral-edge: #dfe3eb; --tone-neutral-line: #c3cddf;
     /* Every graph: its ground, the dots on it and its lines. */
     --graph: #eef2f9; --graph-dot: #c6d0e0; --graph-line: #8791a3;
+    /* The outline of the logo on an empty place. */
+    --outline: #cbd2e0;
     /* Bars and lines: royal leads, indigo and aqua are its lighter steps for the second and third part. */
-    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #a9beec; --mark-navy: #8b95a7; --mark-idle: #b9c1cf;
+    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #a9beec; --mark-navy: #8b95a7; --mark-idle: #b9c1cf; --mark-track: #e1e5ed;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     /* Words in code. */
     --code-keyword: #335dc6; --code-string: #4f6b3a; --code-number: #8a4b14; --code-name: #33415f;
@@ -169,7 +171,8 @@
 
     --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c; --tone-neutral-line: #454b5a;
     --graph: #08090c; --graph-dot: #2c303a; --graph-line: #666e80;
-    --mark-royal: #4e86d7; --mark-sky: #4e86d7; --mark-indigo: #3b66b3; --mark-aqua: #335894; --mark-navy: #7a8499; --mark-idle: #4d5667;
+    --outline: #3e3e46;
+    --mark-royal: #7ca0e9; --mark-sky: #7ca0e9; --mark-indigo: #4474c4; --mark-aqua: #2f5291; --mark-navy: #7a8499; --mark-idle: #4d5667; --mark-track: #2f323a;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
     --guide: #141f34; --guide-edge: #2b416f; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -332,15 +335,15 @@
     box-shadow: var(--guide-shadow);
   }
   .dark .surface-guide .surface {
-    border-color: var(--guide-edge);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: #34353c;
+    background: #1b1c20;
   }
   /* The one of several cards that is chosen now. */
   .surface-chosen {
     border-color: var(--chosen-edge);
     background: var(--chosen);
   }
-  /* On a blue ground a gray tile or button would look dirty: white in light, blue in dark. */
+  /* On a blue ground a gray tile or button would look dirty: white in light. */
   :is(.surface-guide, .surface-chosen, .bg-guide, .bg-chosen) {
     --tone-neutral-ground: #ffffff;
     --tone-neutral-edge: #c9d6f3;
@@ -349,7 +352,16 @@
     --tone-neutral-ground: #f1f3f7;
     --tone-neutral-edge: #dfe3eb;
   }
-  .dark :is(.surface-guide, .surface-guide .surface, .surface-chosen, .bg-guide, .bg-chosen) {
+  /* In dark the panel is blue and what stands on it is neutral, as in light. */
+  .dark :is(.surface-guide, .bg-guide) {
+    --tone-neutral-ground: #26272d;
+    --tone-neutral-edge: #3d3f49;
+  }
+  .dark .surface-guide .surface {
+    --tone-neutral-ground: #212227;
+    --tone-neutral-edge: #34353c;
+  }
+  .dark :is(.surface-chosen, .bg-chosen) {
     --tone-neutral-ground: #223253;
     --tone-neutral-edge: #34487a;
     --control: #223253;
@@ -383,6 +395,10 @@
   [data-dialog-panel] > .dialog-head .dialog-tile {
     left: 1.5rem;
     top: 1rem;
+  }
+  /* The close button stands in the middle of the tile. */
+  [data-dialog-panel]:has(> .dialog-head .dialog-tile) > [aria-label='Close'] {
+    top: 1.375rem;
   }
   /* A question without more to say has one line, above its buttons. */
   [data-dialog-panel] > .dialog-head:has(+ :empty) {
@@ -590,6 +606,10 @@
     box-shadow: var(--control-shadow);
     color: hsl(var(--foreground));
   }
+  /* What floats over a dark page needs a deeper shadow to stand off from it. */
+  .dark .bg-popover.border {
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  }
   /* Subtle brand gradient: hero, splash and page-header accents only */
   .wash-primary {
     background-image: radial-gradient(
@@ -617,7 +637,7 @@
   }
   /* The outline of the logo, growing out of the lower edge of an empty place. */
   .empty-ground {
-    background-color: hsl(var(--border));
+    background-color: var(--outline);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='17.8 32.8 94.4 54.6' fill='none' stroke='black' stroke-width='.5'%3E%3Cpath d='M18.3 86.9H25.8C32.4 86.9 36.6 84 39.9 79.2L61.2 48.6C65 43.2 68.6 40.7 72 40.7C73.7 40.7 75 41 76.2 41.5C73.2 36.6 70.3 33.3 65.2 33.3C60.6 33.3 56.9 36.7 53.4 41.7L31.4 73.8C27.4 79.6 23.4 84.4 18.3 86.9Z'/%3E%3Cpath d='M37.3 86.9H44.8C51.4 86.9 55.6 84 58.9 79.2L70.7 61C74.4 55.6 77.9 53.2 81.3 53.2C83 53.2 84.2 53.4 85.3 53.9C82.3 49.1 79.6 45.9 74.6 45.9C70 45.9 66.4 49.2 62.9 54.2L50.4 73.8C46.4 79.6 42.4 84.4 37.3 86.9Z'/%3E%3Cpath d='M55.7 86.9H63.2C69.8 86.9 73.6 83.6 76.6 79.2L80.6 73C83.8 68 86.8 65.7 90.2 65.6C91.9 65.6 93.2 65.8 94.5 66.3C91.6 61.7 88.8 58.4 83.8 58.4C79.2 58.4 75.8 61.6 72.6 66.5L68.2 73.8C64.6 79.6 60.8 84.4 55.7 86.9Z'/%3E%3Cpath d='M87.9 73.7C89.4 72 91.2 71.1 93.4 71.1C96.4 71.1 98.6 72.6 100.4 75.4L103.6 80.2C105.8 83.4 108.2 85.4 111.7 86.9H103.9C99.4 86.9 96.4 84.8 93.8 81.5C91.6 78.7 89.8 76.3 87.9 73.7Z'/%3E%3C/svg%3E") right 2rem bottom / 15rem auto no-repeat;
   }
   @container (width < 46rem) {
@@ -628,8 +648,8 @@
   }
   @container (width < 30rem) {
     .empty-ground {
-      mask-position: right 0.75rem bottom;
-      mask-size: 6rem auto;
+      mask-position: right -1.75rem bottom;
+      mask-size: 9rem auto;
     }
   }
   .grid-faint {

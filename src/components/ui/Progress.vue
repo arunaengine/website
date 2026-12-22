@@ -33,7 +33,7 @@ const tone = computed(() => {
     :aria-valuemax="max"
     :aria-valuenow="props.indeterminate ? undefined : clamped"
     :aria-label="label"
-    :class="cn('bar-cut relative h-2 w-full overflow-hidden bg-muted', props.class)"
+    :class="cn('bar-cut relative h-2 w-full overflow-hidden bg-mark-track', props.class)"
   >
     <div
       class="h-full transition-[width] duration-700"
