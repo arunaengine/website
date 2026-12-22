@@ -2,21 +2,23 @@
 // The encryption of one bucket as the node that hosts it reports it: mode, lock
 // state, key fingerprint, format, holders, recovery and any rewrite that runs.
 import { computed, toRef } from 'vue'
+import BucketEncryptionReader from '@/components/storage/BucketEncryptionReader.vue'
 import BucketEncryptionSettings from '@/components/storage/BucketEncryptionSettings.vue'
 import BucketHoldersSection from '@/components/storage/BucketHoldersSection.vue'
 import BucketKeyAccess from '@/components/storage/BucketKeyAccess.vue'
 import BucketRequestsSection from '@/components/storage/BucketRequestsSection.vue'
 import BucketRekeySection from '@/components/storage/BucketRekeySection.vue'
 import BucketTokensSection from '@/components/storage/BucketTokensSection.vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
-import FactTile from '@/components/ui/FactTile.vue'
-import NodeLabel from '@/components/ui/NodeLabel.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import { useBucketEncryption } from '@/composables/useBucketEncryption'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import {
   blockKeysLabel,
   cipherLabel,
@@ -30,12 +32,16 @@ import {
   transitionView,
 } from '@/lib/bucketEncryption'
 import { stateVariant } from '@/lib/stateBadge'
-import { FileArchive, Lock, LockOpen, RefreshCcw } from '@lucide/vue'
+import { FileArchive, RefreshCcw } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
 const encryption = useBucketEncryption(toRef(props, 'bucket'), toRef(props, 'nodeId'), toRef(props, 'groupId'))
 const { status, compression, state, error, refreshing, busy, outcomeUnknown } = encryption
+const { displayName } = useRealmNodes()
+const reporter = computed(() => (encryption.nodeId.value ? displayName(encryption.nodeId.value) : ''))
+// The page header holds the reload of the open section.
+defineExpose({ refreshing, reload: () => encryption.load() })
 
 const encrypted = computed(() => Boolean(status.value && status.value.mode !== 'off'))
 const stale = computed(() => state.value === 'stale')
@@ -116,39 +122,33 @@ const WARNINGS = [
         <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />
       </Notice>
       <section>
-        <!-- What the node reported, the setting an admin asks for and its Save stand in one card. -->
-        <div class="surface">
-        <div class="space-y-5 p-5">
-          <div class="flex items-start gap-3">
-            <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-5 max-sm:grid-cols-[minmax(0,1fr)_auto]">
-              <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="Status">
-                <!-- "Not encrypted" is a plain value; every other state tells what it means here. -->
-                <span v-if="lock.label === 'Not encrypted'" data-lock-state>{{ lock.label }}</span>
-                <Badge v-else state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
-                <span v-if="lock.label !== 'Not encrypted'" class="mt-1 block text-xs font-normal text-muted-foreground">{{ lock.detail }}</span>
-                <span v-if="encryption.nodeId.value" class="block text-xs font-normal leading-[18px] text-muted-foreground">Reported by <NodeLabel :node-id="encryption.nodeId.value" class="[&>span]:text-xs" /></span>
-              </FactTile>
-              <FactTile :icon="FileArchive" label="Compression">{{ compressionSummary(compression, encrypted) }}</FactTile>
-            </dl>
-            <span class="page-actions shrink-0"><RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" /></span>
-          </div>
-          <DetailList v-if="details.length" :items="details" />
-          <div v-if="encrypted" class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="text-muted-foreground">Recovery</span>
-            <Badge state :variant="stateVariant(recovery.label)" data-recovery>{{ recovery.label }}</Badge>
-            <span class="text-muted-foreground">{{ recovery.detail }}</span>
-          </div>
-          <p v-for="line in permitted" :key="line" class="text-xs text-muted-foreground">{{ line }}</p>
-        </div>
-        <BucketEncryptionSettings
-          v-if="caller?.admin"
+        <!-- What the node reported, the settings an admin changes and their Save stand in one card. -->
+        <component
+          :is="caller?.admin ? BucketEncryptionSettings : BucketEncryptionReader"
+          class="surface"
           :status="status"
-          :busy="Boolean(busy) || stale"
-          :save="encryption.save"
-          :rotate="encryption.rotate"
-          class="border-t border-border-subtle"
-        />
-        </div>
+          v-bind="caller?.admin ? { busy: Boolean(busy) || stale, save: encryption.save, rotate: encryption.rotate } : {}"
+        >
+          <template #hint><InfoHint v-if="reporter" name="About the encryption state" :label="`Reported by ${reporter}`" /></template>
+          <template #state>
+            <!-- "Not encrypted" is a plain value, and an admin reads it as "Off" in the select. -->
+            <template v-if="lock?.label === 'Not encrypted'"><span v-if="!caller?.admin" class="text-foreground" data-lock-state>{{ lock.label }}</span></template>
+            <template v-else-if="lock">
+              <Badge state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
+              <span>{{ lock.detail }}</span>
+            </template>
+          </template>
+          <SettingRow label="Compression" :icon="FileArchive"><span class="text-foreground">{{ compressionSummary(compression, encrypted) }}</span></SettingRow>
+          <div v-if="details.length || encrypted || permitted.length" class="space-y-5 p-5">
+            <DetailList v-if="details.length" :items="details" />
+            <div v-if="encrypted" class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-muted-foreground">Recovery</span>
+              <Badge state :variant="stateVariant(recovery.label)" data-recovery>{{ recovery.label }}</Badge>
+              <span class="text-muted-foreground">{{ recovery.detail }}</span>
+            </div>
+            <p v-for="line in permitted" :key="line" class="text-xs text-muted-foreground">{{ line }}</p>
+          </div>
+        </component>
       </section>
 
       <section v-if="transition" data-transition>

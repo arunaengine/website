@@ -21,9 +21,15 @@ const DialogStub = defineComponent({
   setup: (props, { slots }) => () => (props.open ? h('div', { 'data-dialog': true }, slots.default?.()) : null),
 })
 
+const RowStub = defineComponent({
+  props: { label: String },
+  setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]),
+})
+
 const settings = compileClientComponent(new URL('./BucketEncryptionSettings.vue', import.meta.url), {
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
+  '@/components/storage/SettingRow.vue': moduleDefault(RowStub),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),

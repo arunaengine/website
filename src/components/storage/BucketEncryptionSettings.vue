@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// Group-admin controls: the encryption mode and format of new writes, the
-// longest unlock, and key rotation. Each change is confirmed with its notes.
-import { LockKeyhole, Save } from '@lucide/vue'
+// The rows a group admin changes: the encryption mode and format of new writes, the longest unlock,
+// and key rotation. Each change is confirmed with its notes. The reported state stands in the first
+// row (`hint`, `state`), the rows of other facts come before the footer.
+import { Binary, Blocks, Lock, LockKeyhole, LockOpen, Save, Timer } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -132,32 +134,31 @@ async function confirm() {
 </script>
 
 <template>
-  <div data-encryption-settings>
-      <div class="space-y-3 p-5">
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label class="text-xs font-medium text-foreground">
-          Mode
-          <Select v-model="mode" class="mt-1.5" :options="options(MODE_LABEL)" aria-label="Encryption mode" />
-        </label>
-        <!-- An unlock only means something where people hold the key. -->
-        <label v-if="mode !== 'node_managed' && mode !== 'off'" class="text-xs font-medium text-foreground">
-          Longest unlock
-          <Select v-model="maxUnlock" class="mt-1.5" :options="maxUnlockOptions(status.max_unlock_ms)" aria-label="Longest unlock" />
-        </label>
-        <label v-if="mode !== 'off'" class="text-xs font-medium text-foreground">
-          Cipher
-          <Select v-model="cipher" class="mt-1.5" :options="options(CIPHER_LABEL)" aria-label="Cipher" />
-        </label>
-        <label v-if="mode !== 'off'" class="text-xs font-medium text-foreground">
-          Block keys
-          <Select v-model="blockKeys" class="mt-1.5" :options="options(BLOCK_KEYS_LABEL)" aria-label="Block keys" />
-        </label>
+  <div class="divide-y divide-border-subtle" data-encryption-settings>
+      <SettingRow label="Encryption" :icon="status.mode === 'off' ? LockOpen : Lock">
+        <template #hint><slot name="hint" /></template>
+        <slot name="state" />
+        <template #action><Select v-model="mode" class="w-40 sm:w-60" :options="options(MODE_LABEL)" aria-label="Encryption mode" /></template>
+      </SettingRow>
+      <!-- An unlock only means something where people hold the key. -->
+      <SettingRow v-if="mode !== 'node_managed' && mode !== 'off'" label="Longest unlock" :icon="Timer">
+        <template #action><Select v-model="maxUnlock" class="w-60" :options="maxUnlockOptions(status.max_unlock_ms)" aria-label="Longest unlock" /></template>
+      </SettingRow>
+      <template v-if="mode !== 'off'">
+        <SettingRow label="Cipher" :icon="Binary">
+          <template #action><Select v-model="cipher" class="w-60" :options="options(CIPHER_LABEL)" aria-label="Cipher" /></template>
+        </SettingRow>
+        <SettingRow label="Block keys" :icon="Blocks">
+          <template #action><Select v-model="blockKeys" class="w-60" :options="options(BLOCK_KEYS_LABEL)" aria-label="Block keys" /></template>
+        </SettingRow>
+      </template>
+      <slot />
+      <div v-if="(changed && (notes.length || blockedByLock)) || (failure && !pending)" class="space-y-3 p-5">
+        <Notice v-if="changed && notes.length" tone="info" :lines="notes" />
+        <Notice v-if="changed && blockedByLock" tone="warning">Unlock the bucket first; this change reads the stored data.</Notice>
+        <Notice v-if="failure && !pending" tone="error">{{ failure }}</Notice>
       </div>
-      <Notice v-if="changed && notes.length" tone="info" :lines="notes" />
-      <Notice v-if="changed && blockedByLock" tone="warning">Unlock the bucket first; this change reads the stored data.</Notice>
-      <Notice v-if="failure && !pending" tone="error">{{ failure }}</Notice>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3">
+      <div v-if="changed || status.mode !== 'off'" class="flex flex-wrap items-center gap-2 px-5 py-3">
         <Button v-if="status.mode !== 'off'" size="sm" variant="outline" :disabled="!canRotate || busy" @click="ask('rotate')">Rotate key</Button>
         <p v-if="status.mode !== 'off' && locked" class="text-xs text-muted-foreground">Rotation needs the bucket unlocked</p>
         <span class="flex-1" />

@@ -25,6 +25,11 @@ const DetailStub = defineComponent({
     h('dl', (props.items as { label: string; value: string }[]).map((item) => h('p', `${item.label}: ${item.value}`))),
 })
 
+const RowStub = defineComponent({
+  props: { label: String },
+  setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]),
+})
+
 const KeyAccessStub = defineComponent({
   props: { status: Object },
   setup: (props) => () => h('section', `key access for ${(props.status as BucketEncryptionResponse).bucket}`),
@@ -38,8 +43,12 @@ const tab = compileClientComponent(new URL('./BucketEncryptionTab.vue', import.m
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Slotted('i') }),
   '@/components/storage/BucketEncryptionSettings.vue': moduleDefault(
-    defineComponent({ props: { busy: Boolean }, setup: (props) => () => h('section', `mode settings, busy ${props.busy}`) }),
+    defineComponent({ props: { busy: Boolean }, setup: (props, { slots }) => () => h('section', [`mode settings, busy ${props.busy}`, slots.hint?.(), slots.state?.(), slots.default?.()]) }),
   ),
+  '@/components/storage/BucketEncryptionReader.vue': moduleDefault(
+    compileClientComponent(new URL('./BucketEncryptionReader.vue', import.meta.url), { vue: VueRuntime, '@/components/storage/SettingRow.vue': moduleDefault(RowStub) }),
+  ),
+  '@/components/storage/SettingRow.vue': moduleDefault(RowStub),
   '@/components/storage/BucketHoldersSection.vue': moduleDefault(defineComponent(() => () => h('section', 'holder list'))),
   '@/components/storage/BucketKeyAccess.vue': moduleDefault(KeyAccessStub),
   '@/components/storage/BucketRequestsSection.vue': moduleDefault(defineComponent(() => () => h('section', 'request list'))),
@@ -48,7 +57,7 @@ const tab = compileClientComponent(new URL('./BucketEncryptionTab.vue', import.m
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),
   '@/components/ui/DetailList.vue': moduleDefault(DetailStub),
   '@/components/ui/DocsLink.vue': moduleDefault(Slotted('a')),
-  '@/components/ui/NodeLabel.vue': moduleDefault(Slotted('span')),
+  '@/components/ui/InfoHint.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('i', props.label) })),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(defineComponent(() => () => h('section', 'loading placeholder'))),
@@ -65,6 +74,7 @@ const tab = compileClientComponent(new URL('./BucketEncryptionTab.vue', import.m
       load,
     }),
   },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => `Name of ${id}` }) },
   '@/lib/bucketEncryption': Wording,
   '@/lib/stateBadge': StateBadge,
 })
@@ -192,6 +202,7 @@ describe('bucket encryption tab', () => {
     const text = await render('ready', encrypted(plain))
 
     expect(text).toContain('Not encrypted')
+    expect(text).toContain('Reported by Name of node-b')
     expect(text).not.toContain('Mode: Off')
     expect(text).not.toContain('key access')
     expect(text).not.toContain('Key fingerprint')

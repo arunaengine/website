@@ -9,6 +9,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
+import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -232,6 +233,8 @@ const tab = computed({
   },
 })
 
+const encryptionTab = ref<InstanceType<typeof BucketEncryptionTab> | null>(null)
+
 // The summary line: size, files and the nodes; delete markers and open uploads only when there are any.
 const usage = ref<BucketUsageResponse | null>(null)
 const usageFailed = ref(false)
@@ -274,6 +277,7 @@ const browserLink = computed(() => ({
     >
       <template v-if="!resolving && !choices && place && (tab !== 'overview' || tableBucket || usageFailed)" #description>Stored {{ place.replace('On', 'on') }}</template>
       <template #actions>
+        <RefreshButton v-if="encryptionTab" :busy="encryptionTab.refreshing" label="Read the encryption state again" @click="encryptionTab.reload()" />
         <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open files</RouterLink></Button>
       </template>
     </PageHeader>
@@ -383,7 +387,7 @@ const browserLink = computed(() => ({
       </TabsContent>
 
       <TabsContent value="encryption" class="mt-0">
-        <BucketEncryptionTab :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
+        <BucketEncryptionTab ref="encryptionTab" :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
       </TabsContent>
 
       <TabsContent value="transfers" class="mt-0 space-y-8">

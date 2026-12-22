@@ -100,6 +100,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DocsLink.vue': moduleDefault(Slotted('a')),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
+  '@/components/ui/RefreshButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Spinner.vue': moduleDefault(Marker('finding the node')),
   '@/components/ui/Tabs.vue': moduleDefault(TabsStub),
   '@/components/ui/TabsContent.vue': moduleDefault(TabsContentStub),
