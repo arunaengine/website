@@ -27,9 +27,9 @@ const main = page.locator('main')
 const dialog = page.getByRole('dialog').first()
 
 /** Opens an address at the height its picture gets. */
-async function open(path, height = 660) {
+async function open(path, height = 660, phoneHeight = 1900) {
   // A phone stacks what stands side by side, so its window is taller.
-  await page.setViewportSize({ width: WIDTH, height: phone ? Math.max(height, 1900) : height })
+  await page.setViewportSize({ width: WIDTH, height: phone ? phoneHeight : height })
   await page.goto(`${base}${path}`)
   await settle()
 }
@@ -87,7 +87,10 @@ const pictures = {
   },
   'quick-run-review': async () => {
     await openRun()
-    return [main.locator('aside').filter({ has: page.getByRole('button', { name: 'Show request' }) })]
+    const summary = main.locator('aside').filter({ has: page.getByRole('button', { name: 'Show request' }) })
+    // On a phone it stands at the end of a long page.
+    await summary.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    return [summary]
   },
   'run-detail': async () => {
     await open('/app', 1100)
@@ -116,7 +119,7 @@ const pictures = {
     return [main.getByRole('heading', { name: 'MCP client' }).locator('xpath=..'), main.getByText('MCP endpoint').first().locator('xpath=../..')]
   },
   'assistant-chat': async () => {
-    await open('/app/assistant', 760)
+    await open('/app/assistant', 760, 844)
     await page.getByRole('textbox', { name: 'Message' }).fill('What is in my group?')
     await page.getByRole('button', { name: 'Send' }).click()
     await page.getByRole('button', { name: 'Send' }).waitFor()
