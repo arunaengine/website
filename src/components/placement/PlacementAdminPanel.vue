@@ -319,9 +319,9 @@ watch(
                 </div>
                 <div v-else>
                   <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span class="font-mono">{{ strategyDraft.strategy_id }}</span>
-                    <span v-if="selectedIsDefault" class="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">realm default</span>
-                    <span v-if="selectedIsJobFamily" class="text-xs font-normal text-muted-foreground">Run family</span>
+                    <span v-if="!strategyDraft.name" class="font-mono">{{ strategyDraft.strategy_id }}</span>
+                    <span v-if="selectedIsDefault">Default of the realm</span>
+                    <span v-if="selectedIsJobFamily">Run family</span>
                   </div>
                   <p v-if="selectedIsJobFamily" class="mt-1 text-xs text-muted-foreground">
                     Places run family records. It cannot be removed, and its shard count is frozen.
@@ -368,8 +368,7 @@ watch(
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
             <p v-if="otherBindingCount || config?.overrides.length" class="text-xs text-muted-foreground">
-              {{ otherBindingCount }} binding(s) that are not per group and
-              {{ config?.overrides.length ?? 0 }} node pin(s) are kept and stay readable through the API.
+              Set through the API and kept as they are: {{ otherBindingCount }} other {{ otherBindingCount === 1 ? 'binding' : 'bindings' }}, {{ config?.overrides.length ?? 0 }} node {{ config?.overrides.length === 1 ? 'pin' : 'pins' }}.
             </p>
             <EmptyState v-if="config && !groupBindings.length" compact title="No group uses a rule of its own." description="Every group follows the realm default until a binding is added here." />
             <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">

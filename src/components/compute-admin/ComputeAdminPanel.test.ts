@@ -108,7 +108,6 @@ describe('the compute administration', () => {
     const { root, app } = await mountApp(ComputeAdminPanel)
     expect(labelled(root, 'From location for link 1').props.value).toBe('eu-de')
     expect(labelled(root, 'Bandwidth for link 1').props.value).toBe('100')
-    expect(content(root)).toContain('membership 3, publisher 7')
     await click(button(root, 'Add link'))
     await type(labelled(root, 'From location for link 2'), 'eu-de')
     await type(labelled(root, 'To location for link 2'), 'eu-fr')

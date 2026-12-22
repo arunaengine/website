@@ -71,7 +71,7 @@ function restart() {
 }
 
 const capLabel = computed(() =>
-  deviceLimit.value == null ? `${deviceCount.value}` : `${deviceCount.value} of ${deviceLimit.value}`,
+  deviceLimit.value == null ? (deviceCount.value ? `${deviceCount.value}` : undefined) : `${deviceCount.value} of ${deviceLimit.value}`,
 )
 
 // An enrolled device is a realm member addressed by its node id; the others are an enrollment

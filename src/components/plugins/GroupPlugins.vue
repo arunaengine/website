@@ -267,7 +267,7 @@ function openReview(id: string) {
         {{ say.text }}
         <Button v-if="say.review" variant="link" size="sm" class="h-auto p-0 text-xs" @click="openReview(say.review)">Review the update</Button>
       </Notice>
-      <SectionHeading id="plugins-installed-heading" title="Installed plugins" :icon="Plug" :count="installs.value.value ? String(all.length) : undefined">
+      <SectionHeading id="plugins-installed-heading" title="Installed plugins" :icon="Plug" :count="installs.value.value && all.length ? String(all.length) : undefined">
         <template #actions>
           <Button variant="outline" size="sm" @click="shown = 'published'"><Blocks class="size-3.5" /> Published plugins</Button>
           <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install a plugin</Button>

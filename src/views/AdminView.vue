@@ -229,7 +229,8 @@ async function save() {
   <div>
     <PageHeader title="Realm administration" :docs="TAB_DOCS[tab]">
       <template #actions>
-        <RefreshButton :busy="refreshBusy" @click="onRefresh" />
+        <!-- These two tabs hold a draft and reload it with a button of their own. -->
+        <RefreshButton v-if="tab !== 'compute' && tab !== 'placement'" :busy="refreshBusy" @click="onRefresh" />
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
         <DropdownMenu v-if="isRealmAdmin && (canInspectUsers || canManageOnboarding || canManageQuarantine)">
           <DropdownMenuTrigger as-child>

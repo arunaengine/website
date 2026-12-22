@@ -220,7 +220,7 @@ async function publish() {
         <div>
           <h4 class="text-sm font-semibold text-foreground">Copies may be stored on</h4>
           <p class="mt-1 text-xs text-muted-foreground">
-            Nodes that fit any card below; anything not listed is excluded.
+            Nodes that fit any rule below; anything not listed is excluded.
           </p>
         </div>
         <Button size="sm" variant="outline" @click="addCard">

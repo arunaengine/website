@@ -453,7 +453,6 @@ watch(
                           <div class="mt-0.5 text-xs text-muted-foreground" :title="observedAt(node.observed_at_ms)">
                             observed {{ observedAt(node.observed_at_ms) }}
                           </div>
-                          <div class="text-xs text-muted-foreground">membership {{ node.membership_generation }}, publisher {{ node.publisher_generation }}</div>
                         </td>
                         <td data-label="Reserved runs" class="px-3 py-2 font-mono">{{ formatNumber(node.reserved.count) }}</td>
                         <td data-label="Reserved CPU" class="px-3 py-2 font-mono">{{ formatNumber(node.reserved.cpu_cores) }}</td>

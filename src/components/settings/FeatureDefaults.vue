@@ -120,10 +120,11 @@ function moved(info: FeatureInfo) {
     && realmSentence(current.value, info.node, views.value, legacyCompute.value) !== realmSentence(stored.value, info.node, views.value, legacyCompute.value)
 }
 
+/** Names an older switch as the source; the built-in default is the usual case and says nothing. */
 function sourceWord(info: FeatureInfo) {
   if (settingOf(current.value, info.node)) return ''
   const older = info.node === 'runs' ? typeof legacyCompute.value === 'boolean' : olderNote(info) !== ''
-  return older ? 'Older portal switch' : 'Built-in default'
+  return older ? 'Older portal switch' : ''
 }
 
 function neededBy(info: FeatureInfo) {
