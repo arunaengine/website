@@ -1,6 +1,8 @@
 // Takes the pictures of the docs from `npm run sim`, 1200 px wide, so they always show the portal as
-// it is now: once dark as <name>.jpg and once with THEME=light as <name>-light.jpg. Reset the example
-// data first. Usage: CHROME=<path> THEME=light node sim/pictures.mjs http://127.0.0.1:<port> [folder] [names]
+// it is now: once dark as <name>.jpg and once with THEME=light as <name>-light.jpg. With PHONE=1 it takes the
+// cut a phone shows instead, one card of the portal at 390 px, as <name>-phone.jpg and <name>-phone-light.jpg.
+// Reset the example data first.
+// Usage: CHROME=<path> THEME=light PHONE=1 node sim/pictures.mjs http://127.0.0.1:<port> [folder] [names]
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -11,10 +13,12 @@ const require = createRequire(new URL('../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
 const [base = 'http://127.0.0.1:5173', folder = fileURLToPath(new URL('../public/docs/v1', import.meta.url)), only = ''] = process.argv.slice(2)
 const theme = process.env.THEME === 'light' ? 'light' : 'dark'
+const phone = process.env.PHONE === '1'
+const WIDTH = phone ? 390 : 1200
 mkdirSync(folder, { recursive: true })
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true })
-const context = await browser.newContext({ viewport: { width: 1200, height: 660 }, colorScheme: theme })
+const context = await browser.newContext({ viewport: { width: WIDTH, height: 660 }, deviceScaleFactor: phone ? 2 : 1, colorScheme: theme })
 await context.addInitScript((value) => localStorage.setItem('aruna.theme', value), theme)
 const page = await context.newPage()
 page.setDefaultTimeout(20_000)
@@ -24,7 +28,8 @@ const dialog = page.getByRole('dialog').first()
 
 /** Opens an address at the height its picture gets. */
 async function open(path, height = 660) {
-  await page.setViewportSize({ width: 1200, height })
+  // A phone stacks what stands side by side, so its window is taller.
+  await page.setViewportSize({ width: WIDTH, height: phone ? Math.max(height, 1900) : height })
   await page.goto(`${base}${path}`)
   await settle()
 }
@@ -33,7 +38,7 @@ async function open(path, height = 660) {
  *  at its own edge, so none of the dimmed page shows. A part outside the window fails the picture. */
 async function area(parts) {
   if (!parts.length) return undefined
-  const pad = parts.includes(dialog) ? 0 : 16
+  const pad = parts.includes(dialog) ? 0 : phone ? 12 : 16
   const boxes = await Promise.all(parts.map((part) => part.boundingBox()))
   const { width, height } = page.viewportSize()
   if (boxes.some((box) => !box || box.y < 0 || box.y + box.height > height)) throw new Error('the window cuts what the picture shows')
@@ -62,7 +67,7 @@ const pictures = {
   'data-browser': () => open('/app/buckets/soil-microbiome-raw', 640),
   'dataset-editor': async () => {
     await openDataset(700)
-    await main.getByRole('button', { name: 'Edit', exact: true }).or(main.getByRole('link', { name: 'Edit', exact: true })).first().click()
+    await open(`${new URL(page.url()).pathname}/edit`, 700)
   },
   'dataset-addfiles': async () => {
     await pictures['dataset-editor']()
@@ -88,7 +93,8 @@ const pictures = {
     await open('/app', 1100)
     await main.getByText('Segment root images').first().click()
     await dialog.getByText('Finished').first().waitFor()
-    return [dialog]
+    // From the name to the results: what the guide explains, without the logs and the technical parts below.
+    return [dialog.getByText('Segment root images').first(), dialogPart('Progress'), dialogPart('Inputs'), dialogPart('Results')]
   },
   'group-storage': async () => {
     await pictures['group-detail']()
@@ -120,9 +126,32 @@ const pictures = {
   profiles: () => open('/app/profiles/process-run-crate', 700),
 }
 
+// The part of each page a phone shows; a picture without one keeps its own parts, and a name left out
+// (null) has no phone version, so a phone shows the whole picture.
+const cuts = {
+  dashboard: () => [main.locator('.surface-guide').first()],
+  'quick-search': null,
+  'group-detail': () => [part('Buckets')],
+  'data-browser': () => [main.getByRole('heading', { name: 'Files', exact: true }), main.locator('[data-tour="bucket-dropzone"]')],
+  'dataset-editor': () => [main.getByRole('heading', { name: 'General', exact: true }), main.locator('[data-tutorial="dataset-name"]'), main.locator('[data-tutorial="dataset-profile"]')],
+  'dataset-detail': () => [part('About')],
+  'datasets-catalog': () => [main.getByRole('link', { name: 'Taxonomy assignment of the survey' }).locator('xpath=ancestor::li[1]'), main.getByRole('link', { name: 'Root imaging time series' }).locator('xpath=ancestor::li[1]')],
+  'run-detail': () => [dialogPart('Progress')],
+  'group-storage': () => [main.locator('.surface').filter({ hasText: 'Soil lab storage' }).first()],
+  'settings-access': () => [part('S3 access keys')],
+  status: () => [main.locator('.surface').nth(0), main.locator('.surface').nth(2)],
+  profiles: () => [main.locator('.surface').first()],
+}
+
+/** The section of the page, or of the open dialog, under a heading. */
+const under = (place, title) => place.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).last()
+const part = (title) => under(main, title)
+const dialogPart = (title) => under(dialog, title)
+
 async function openDataset(height) {
   await open('/app/datasets', height)
   await main.getByText('Soil carbon reference set').first().click()
+  await page.waitForURL(/datasets\/\w+/)
   await settle()
 }
 
@@ -143,11 +172,13 @@ await settle()
 let failed = 0
 for (const [name, take] of Object.entries(pictures)) {
   if (only && !only.split(',').includes(name)) continue
+  if (phone && cuts[name] === null) continue
   try {
-    const parts = (await take()) ?? []
+    const own = await take()
     await settle()
+    const parts = (phone ? cuts[name]?.() : undefined) ?? own ?? []
     await page.mouse.move(0, 0)
-    await page.screenshot({ path: resolve(folder, `${name}${theme === 'light' ? '-light' : ''}.jpg`), type: 'jpeg', quality: 86, animations: 'disabled', clip: await area(parts) })
+    await page.screenshot({ path: resolve(folder, `${name}${phone ? '-phone' : ''}${theme === 'light' ? '-light' : ''}.jpg`), type: 'jpeg', quality: 86, animations: 'disabled', clip: await area(parts) })
     console.log(`ok: ${name}`)
   } catch (error) {
     failed += 1

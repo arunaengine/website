@@ -10,7 +10,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import DocsPicture from '@/components/docs/DocsPicture.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import { Activity, ArrowLeftRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpenCheck, BookText } from '@lucide/vue'
+import { Activity, ArrowLeftRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, List, ListChecks, MapPin, MapPinCheck, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpen, BookOpenCheck, BookText } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -88,6 +88,7 @@ const sectionIcons: Record<string, Component> = {
   Link2,
   ListChecks,
   MapPin,
+  MapPinCheck,
   NotebookPen,
   Package,
   PanelLeft,
@@ -197,7 +198,10 @@ const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
   { slug: 'compute-run', title: 'Run an analysis', icon: Workflow },
   { slug: 'first-group', title: 'Create a group', icon: Users },
 ]
-const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title }))))
+const CHOOSER = 'h-11 rounded-xl border-border-subtle bg-card px-2 font-medium shadow-[var(--surface-shadow)]'
+const topicOptions = computed(() => [{ value: '', label: 'All topics', icon: BookOpen }, ...topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title })))])
+// The two choosers of a topic wear the look of the section chooser of the other pages.
+const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon: List }, ...outline.value])
 </script>
 
 <template>
@@ -221,15 +225,9 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
         <IconTile :icon="tutorial ? Play : Compass" />
         <div class="min-w-0 flex-1 basis-48">
           <p class="font-display text-sm font-medium text-foreground">
-            {{ tutorial ? 'Tutorial' : 'Guided tour' }}
+            {{ tutorial ? 'No data created' : 'Guided tour' }}
           </p>
-          <p class="text-xs text-muted-foreground">
-            {{
-              tutorial
-                ? 'No data created'
-                : `${tour.length} steps`
-            }}
-          </p>
+          <p v-if="!tutorial" class="text-xs text-muted-foreground">{{ tour.length }} steps</p>
         </div>
         <Button v-if="tutorial" as-child>
           <RouterLink :to="{ name: `tutorial-${tutorial}` }"><Play class="h-4 w-4" /> Start tutorial</RouterLink>
@@ -279,8 +277,10 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
         <main class="min-w-0 max-lg:order-3">
           <template v-if="topic">
             <!-- Below 1024 px the list of topics is a menu above the page. -->
-            <Select model-value="" :options="topicOptions" placeholder="All topics" aria-label="All topics" class="mb-3 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
-            <Select v-if="outline.length" model-value="" :options="outline" placeholder="On this page" aria-label="On this page" class="mb-4" :class="beside ? 'xl:hidden' : 'max-w-sm'" @update:model-value="(id: string) => router.push({ name: 'docs', params: { topic: topicSlug }, hash: `#${id}` })" />
+            <div class="mb-5 grid gap-3 sm:grid-cols-2" :class="!outline.length ? 'lg:hidden' : beside ? 'xl:hidden' : ''">
+              <Select model-value="" :options="topicOptions" aria-label="All topics" :class="`${CHOOSER} lg:hidden`" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
+              <Select v-if="outline.length" model-value="" :options="outlineOptions" aria-label="On this page" :class="CHOOSER" @update:model-value="(id: string) => router.push({ name: 'docs', params: { topic: topicSlug }, hash: id ? `#${id}` : '' })" />
+            </div>
             <div :class="beside ? 'grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_12rem]' : ''">
             <article class="surface overflow-hidden">
               <section
@@ -337,6 +337,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 <DocsPicture
                   v-if="section.image?.src && !missing.has(section.image.src)"
                   :src="picture(section.image.src)"
+                  :phone="picture(section.image.src).replace(/(-light)?\.jpg$/, '-phone$1.jpg')"
                   :alt="section.image.alt"
                   :title="section.title"
                   :caption="section.image.caption"

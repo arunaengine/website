@@ -181,6 +181,8 @@ describe('versioned in-portal Docs', () => {
     const tourHtml = await renderTopic('portal-tour')
     expect(tourHtml).toContain('<figure')
     expect(tourHtml).toContain('/docs/v1/dashboard.jpg')
+    // A phone asks for the cut of one card first.
+    expect(tourHtml).toMatch(/<source media="\(max-width: 639px\)" srcset="\/docs\/v1\/dashboard-phone(-light)?\.jpg"/)
   })
 
   it('draws the where-data-lives figure inline in theme colours', async () => {
