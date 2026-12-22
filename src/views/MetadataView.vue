@@ -68,7 +68,7 @@ import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
-import { ArrowLeft, Braces, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Trash2, Waypoints, Wrench } from '@lucide/vue'
+import { ArrowLeft, Braces, ChartNetwork, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Trash2, Waypoints, Wrench } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -212,7 +212,7 @@ const entityView = computed({
 })
 const entityOptions = [
   { value: 'list', label: 'List', icon: List },
-  { value: 'graph', label: 'Graph', icon: Waypoints },
+  { value: 'graph', label: 'Graph', icon: ChartNetwork },
 ]
 // Without a list of entities above, Details offers the graph and the page goes to it.
 async function showGraph() {

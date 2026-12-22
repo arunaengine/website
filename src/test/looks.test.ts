@@ -13,7 +13,7 @@ const ICONS: Record<string, string> = {
   Bucket: 'Package', Buckets: 'Package', Files: 'Files', Dataset: 'FileJson2', Datasets: 'FileJson2',
   Profile: 'ListChecks', Profiles: 'ListChecks', Runs: 'Workflow', 'Recent runs': 'Workflow', 'Run records': 'Workflow',
   Workflow: 'GitBranch', Workflows: 'GitBranch', 'Tool run': 'Wrench', Notebook: 'NotebookPen', Notebooks: 'NotebookPen',
-  Applet: 'AppWindow', Applets: 'AppWindow', 'System jobs': 'ListTodo', Provenance: 'Waypoints', Graph: 'Waypoints',
+  Applet: 'AppWindow', Applets: 'AppWindow', 'System jobs': 'ListTodo', Provenance: 'Waypoints',
   Inputs: 'FileInput', Results: 'FileOutput', Storage: 'HardDrive', Group: 'Users', Groups: 'Users', Members: 'Users',
   Repositories: 'BookMarked', Node: 'Server', Nodes: 'Server', Realm: 'Network', Published: 'CalendarDays', Started: 'CalendarDays', Updated: 'CalendarDays',
 }
