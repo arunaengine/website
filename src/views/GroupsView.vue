@@ -159,8 +159,8 @@ providePageContext((): PageContext => (selectedGroupId.value
 
 const emptyGroupsMessage = computed(() =>
   currentUser.value
-    ? 'You are not a member of any group yet, create one to get started.'
-    : 'Sign in to see the groups you belong to.',
+    ? 'No group memberships'
+    : 'Sign in to view your groups',
 )
 
 </script>
@@ -181,7 +181,7 @@ const emptyGroupsMessage = computed(() =>
     />
 
     <template v-else>
-      <PageHeader title="Groups" description="A group shares storage, datasets and runs among its members." :docs="{ topic: 'first-group', section: 'Groups own your work' }">
+      <PageHeader title="Groups" :docs="{ topic: 'first-group', section: 'Groups own your work' }">
         <template #actions>
           <RefreshButton :busy="spinning" @click="onRefresh" />
           <Button size="sm" data-tour="groups-create" :disabled="!currentUser" @click="createGroupOpen = true">
@@ -258,14 +258,13 @@ const emptyGroupsMessage = computed(() =>
             </template>
           </SectionHeading>
           <div class="surface overflow-hidden">
-            <p v-if="!matchingGroups.length" class="px-5 py-4 text-sm text-muted-foreground">No groups match your search.</p>
+            <p v-if="!matchingGroups.length" class="px-5 py-4 text-sm text-muted-foreground">No matching groups</p>
             <ul v-else class="divide-y divide-border-subtle">
               <li v-for="group in matchingGroups" :key="group.id" class="flex items-center gap-3 px-5 py-3">
                 <RouterLink :to="{ name: 'group', params: { id: group.id } }" class="flex min-w-0 flex-1 items-center gap-3 hover:underline">
                   <GroupMark :id="group.id" :name="group.name" size="sm" />
                   <span class="min-w-0">
                     <span class="block truncate text-sm font-medium text-foreground" :title="group.id">{{ group.name }}</span>
-                    <span class="block text-xs text-muted-foreground">Its admins decide who joins</span>
                   </span>
                 </RouterLink>
                 <JoinRequestButton v-if="joinRequestsEnabled" :group-id="group.id" :group-name="group.name" />

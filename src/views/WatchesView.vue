@@ -94,13 +94,12 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
 
       <EmptyState
         v-else-if="!currentUser"
-        title="Sign in to manage your watches"
-        description="Watches belong to your account and follow you across devices."
+        title="Sign in to manage watches"
       />
 
       <EmptyState
         v-else-if="!available"
-        title="Watches are not available"
+        title="Watches unavailable here"
         description="This node does not serve watch subscriptions for your session."
       />
 
@@ -109,7 +108,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
           id="watches-heading"
           title="Your watches"
           :icon="Eye"
-          info="A data watch covers a bucket folder on one node and everything uploaded below it. A dataset watch tells you when a new dataset appears under a catalog path. Up to 50 per account."
+          info="Watch node folders for uploads or catalog paths for new datasets. Maximum 50 per account."
         >
           <template #actions>
             <span v-if="watches.length" class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ watches.length }}</b> of 50</span>
@@ -119,8 +118,8 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
           :state="shellState"
           :error="listError || undefined"
           :rows="2"
-          empty-title="No watches yet"
-          empty-description="Use the Watch button on a dataset or on a bucket folder under Data to follow it."
+          empty-title="No watches"
+          empty-description="Watch a dataset or bucket folder"
           @retry="loadWatches"
         >
           <template #icon><Eye class="h-6 w-6" /></template>
@@ -131,11 +130,11 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
               <IconTile :icon="!authorized ? EyeOff : info?.namespace === 'meta' ? FileJson2 : Folder" :tone="authorized ? 'muted' : 'warn'" size="sm" />
               <div v-if="!authorized" class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="truncate text-sm font-medium text-foreground">No longer delivering: read access was removed</span>
+                  <span class="truncate text-sm font-medium text-foreground">Delivery stopped. Read access revoked.</span>
                   <StatusPill state="Stopped" tone="attention" />
                 </div>
                 <p class="mt-0.5 text-xs text-muted-foreground">
-                  Delete it to free one of your 50 watches.
+                  Remove to free a slot
                 </p>
               </div>
               <div v-else class="min-w-0 flex-1">

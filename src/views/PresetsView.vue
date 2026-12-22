@@ -12,9 +12,8 @@ const rows = Object.entries(VALUE_PRESETS).flatMap(([property, presets]) =>
 
 <template>
   <div>
-    <PageHeader title="Presets" description="Values you fill in often, ready for the next dataset." :crumbs="[{ label: 'Presets' }]" :docs="{ topic: 'datasets' }" />
+    <PageHeader title="Presets" :crumbs="[{ label: 'Presets' }]" :docs="{ topic: 'datasets' }" />
     <div class="w-full space-y-4 px-4 py-6 sm:px-6">
-      <p class="text-sm text-muted-foreground">Ready-made values the dataset editor offers. Datasets refer to them by their @id.</p>
       <div class="surface overflow-x-auto">
         <table class="w-full table-fixed text-left text-sm">
           <thead class="border-b border-border-subtle text-xs text-muted-foreground">

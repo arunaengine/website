@@ -559,7 +559,7 @@ describe('authenticated dashboard scope', () => {
     const text = await renderedText()
 
     expect(text).toContain('Groups A bucket on several nodes counts once.')
-    expect(text).toContain('You are not a member of any group yet, create one to get started. New group')
+    expect(text).toContain('No group memberships New group')
     expect(text).not.toContain('group quota cards')
     // The link opens the create dialog of the Groups page.
     expect(html).toContain(`data-to="${JSON.stringify({ name: 'groups', query: { create: 'group' } }).replace(/"/g, '&quot;')}"`)
@@ -668,7 +668,7 @@ describe('welcome card', () => {
 
     const mounted = await mountApp(DashboardClient)
     const text = content(mounted.root)
-    for (const shown of ['New here? Start with the basics.', 'Open the docs', 'Take the tour', 'Tutorials', 'Compute tutorial', 'Profile tutorial']) {
+    for (const shown of ['Get started', 'Docs', 'Take the tour', 'Tutorials', 'Compute tutorial', 'Profile tutorial']) {
       expect(text).toContain(shown)
     }
     await click(button(mounted.root, 'Take the tour'))
@@ -707,7 +707,6 @@ describe('desktop home', () => {
     await flush()
 
     expect(content(mounted.root)).toContain('desktop-home-cards')
-    expect(content(mounted.root)).toContain('Your realm and this computer at a glance.')
     mounted.app.unmount()
   })
 

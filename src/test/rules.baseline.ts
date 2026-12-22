@@ -6,9 +6,7 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
   words: {
     'src/components/assistant/cards/ObjectCard.vue': 1,
     'src/components/compute/TesDataRefDialog.vue': 1,
-    'src/components/compute/run/ScriptPickerDialog.vue': 1,
     'src/components/compute/workflows/OutputTargetCard.vue': 1,
-    'src/components/dashboard/SearchOverlay.vue': 1,
     'src/components/data/add/AddDataShell.vue': 1,
     'src/components/distributed/RangeTable.vue': 1,
     'src/components/landing/PortalBucket.vue': 1,
@@ -24,7 +22,6 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/metadata/view/DatasetGitRow.vue': 1,
     'src/components/notebook/NotebookCapture.vue': 3,
     'src/components/notebook/NotebookPipelineCell.vue': 1,
-    'src/views/ProfileNewView.vue': 1,
     'src/views/ProfilesView.vue': 1,
     'src/views/WorkflowRunView.vue': 3,
   },

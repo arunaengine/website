@@ -363,7 +363,7 @@ const notebooksView = computed(() => route.name === 'notebooks' || route.query.n
 const headerTitle = computed(() => (notebooksView.value ? 'Notebooks' : route.name === 'bucket' ? bucket.value : 'Data'))
 const headerDescription = computed(() =>
   notebooksView.value
-    ? 'Pick a notebook to open, or create one in the folder you are browsing.'
+    ? 'Open or create a notebook here'
     : '',
 )
 // The Add data browser may open another node or group; the view takes its
@@ -437,12 +437,12 @@ async function createFolder() {
   const targetKey = `${target.prefix}${target.name}/`
   // A folder is a file write: only a bucket its node names as ordinary takes one.
   if (bucketKind.value !== 'ordinary') {
-    newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
+    newFolderError.value = kindWriteReason.value ?? 'Read-only bucket'
     newFolderBusy.value = false
     return
   }
   if (!s3.canWrite(target.bucket, targetKey, target.node)) {
-    newFolderError.value = 'This session does not allow creating that folder.'
+    newFolderError.value = 'Folder creation unavailable in this session'
     newFolderBusy.value = false
     return
   }
@@ -451,7 +451,7 @@ async function createFolder() {
     const confirmed = await reloadBucketKind()
     if (!same()) return
     if (confirmed !== 'ordinary') {
-      newFolderError.value = kindWriteReason.value ?? 'Files cannot be changed in this bucket.'
+      newFolderError.value = kindWriteReason.value ?? 'Read-only bucket'
       return
     }
     await s3.createFolder(target.bucket, target.prefix, target.name, target.node)
@@ -472,7 +472,6 @@ async function createFolder() {
     <PageHeader
       :title="headerTitle"
       :icon="route.name === 'bucket' && !notebooksView ? Package : undefined"
-      description="Files live in buckets, on the nodes of the realm you choose."
       :crumbs="route.name === 'bucket' && !notebooksView && bucket ? [{ label: bucket }] : []"
       :docs="{ topic: 'upload-data', section: 'Create a bucket and upload' }"
     >
@@ -567,12 +566,9 @@ async function createFolder() {
         <div class="flex items-start gap-3">
           <KeyRound class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div>
-            <h2 class="font-display text-base font-semibold text-foreground">Join a group to browse data</h2>
-            <p class="mt-2 text-sm text-muted-foreground">
-              Buckets belong to a group. The portal opens a temporary S3 session for the selected group on {{ requiredNodeName }} and keeps it in memory only.
-            </p>
+            <h2 class="font-display text-base font-semibold text-foreground">Group required</h2>
             <Button variant="outline" size="sm" class="mt-3" as-child>
-              <RouterLink :to="{ name: 'groups' }">Create or join a group</RouterLink>
+              <RouterLink :to="{ name: 'groups' }">Create or join group</RouterLink>
             </Button>
           </div>
         </div>
@@ -586,7 +582,7 @@ async function createFolder() {
           {{ sessionWarning }}
         </Notice>
         <Notice v-if="uploadPending && !bucket" :class="narrow ? '' : 'col-span-2'">
-          Choose a bucket to upload files to.
+          Choose upload destination
         </Notice>
         <Notice v-if="workflowBusy || workflowError" :tone="workflowError ? 'error' : 'info'" :class="narrow ? '' : 'col-span-2'">
           {{ workflowError ?? 'Reading the exact versions of the picked files…' }}
@@ -605,7 +601,7 @@ async function createFolder() {
         <EmptyState
           v-else-if="bucket && bucketMissing"
           title="Bucket not found"
-          description="The node did not find a bucket with this name."
+          description="Bucket not found on this node"
         >
           <Button variant="outline" as-child>
             <RouterLink :to="{ name: 'buckets', query: selectedGroupId ? { group: selectedGroupId } : {} }">
@@ -757,7 +753,7 @@ async function createFolder() {
         <div class="space-y-2">
           <Input
             v-model="newFolderName"
-            placeholder="folder-name"
+            placeholder="Name"
             class="font-mono text-xs"
             :invalid="newFolderName.trim() && newFolderProblem ? 'error' : undefined"
             @keyup.enter="createFolder"
@@ -767,7 +763,7 @@ async function createFolder() {
             v-else-if="newFolderName.trim() && !s3.canWrite(bucket, `${s3Prefix}${newFolderName.trim()}/`, remoteNodeId)"
             class="text-xs text-muted-foreground"
           >
-            This session does not allow creating a folder here.
+            Folder creation unavailable in this session
           </p>
           <Notice v-if="newFolderError" tone="error">{{ newFolderError }}</Notice>
         </div>

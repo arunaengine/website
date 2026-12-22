@@ -201,7 +201,7 @@ describe('Data view new folder', () => {
   async function askFolder(root: HostNode, name: string) {
     await (stubOf(root, 'ObjectBrowser').props.onNewFolder as () => void)()
     await flush()
-    const field = element(root, (node) => node.tag === 'input' && node.props.placeholder === 'folder-name')
+    const field = element(root, (node) => node.tag === 'input' && node.props.placeholder === 'Name')
     ;(field.props['onUpdate:modelValue'] as (value: string) => void)(name)
     await flush()
     return element(root, (node) => node.tag === 'button' && content(node).trim() === 'Create')

@@ -120,7 +120,7 @@ describe('the events of a workflow', () => {
     expect(content(element(mounted.root, (node) => node.props['data-chip'] === 'started'))).toBe('Started a run 0')
 
     await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Find an event'), 'nothing like this')
-    expect(content(element(mounted.root, (node) => node.props['data-empty'] !== undefined))).toContain('No event matches these filters.')
+    expect(content(element(mounted.root, (node) => node.props['data-empty'] !== undefined))).toContain('No matching events')
     mounted.app.unmount()
   })
 
@@ -164,7 +164,7 @@ describe('the events of a workflow', () => {
 
     events.loadState.value = 'missing'
     const gone = await mountApp(view)
-    expect(content(gone.root)).toContain('No workflow with this ID')
+    expect(content(gone.root)).toContain('Workflow unavailable')
     gone.app.unmount()
   })
 })

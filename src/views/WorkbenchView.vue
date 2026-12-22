@@ -76,7 +76,7 @@ useDeskBridge({
 
 <template>
   <div>
-    <PageHeader title="Workbench" description="Open your files, start tools and workflows, and watch what runs." :docs="{ topic: 'workbench', section: 'The Desk' }">
+    <PageHeader title="Workbench" :docs="{ topic: 'workbench', section: 'The Desk' }">
       <template v-if="currentUser && tab !== 'desk'" #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
       </template>

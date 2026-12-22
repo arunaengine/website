@@ -127,17 +127,15 @@ const tour = computed(() => topic.value?.tour ?? [])
 const tutorial = computed(() => topic.value?.tutorial ?? null)
 const topicGroups = computed(() => {
   // Guides lead: they are the way in. The concept wiki sits below them.
-  const groups: Array<{ kind: DocsTopicKind; label: string; blurb: string; topics: typeof docsTopics }> = [
+  const groups: Array<{ kind: DocsTopicKind; label: string; topics: typeof docsTopics }> = [
     {
       kind: 'Guide',
       label: 'How-to guides',
-      blurb: 'Step-by-step walkthroughs: create a group, upload data, build a dataset, and run compute next to it.',
       topics: docsTopics.filter((entry) => entry.kind === 'Guide'),
     },
     {
       kind: 'Concept',
       label: 'Concepts & glossary',
-      blurb: 'How datasets, storage, replication, and compute placement work, with a glossary that defines every term.',
       topics: docsTopics.filter((entry) => entry.kind === 'Concept'),
     },
   ]
@@ -159,11 +157,11 @@ function matchesQuery(entry: (typeof docsTopics)[number]): boolean {
   return docsQuery.value.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 // The usual ways in, in the colors of the welcome panel on the dashboard.
-const STARTS: Array<{ slug: string; title: string; text: string; icon: Component }> = [
-  { slug: 'upload-data', title: 'Upload files', text: 'Create a bucket and bring your files in.', icon: Upload },
-  { slug: 'first-dataset', title: 'Describe a dataset', text: 'Say what the files are and publish it.', icon: FileJson2 },
-  { slug: 'compute-run', title: 'Run an analysis', text: 'Start a tool or workflow and follow it.', icon: Workflow },
-  { slug: 'first-group', title: 'Work as a group', text: 'Invite people and share the storage.', icon: Users },
+const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
+  { slug: 'upload-data', title: 'Upload files', icon: Upload },
+  { slug: 'first-dataset', title: 'Describe a dataset', icon: FileJson2 },
+  { slug: 'compute-run', title: 'Run an analysis', icon: Workflow },
+  { slug: 'first-group', title: 'Groups', icon: Users },
 ]
 const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title }))))
 
@@ -178,7 +176,6 @@ function glossaryLink(anchor: string) {
     <PageHeader
       :title="topic?.title ?? 'Docs'"
       :crumbs="topic ? [{ label: topic.title }] : []"
-      :description="topic?.summary ?? 'Guides for the common workflows and a wiki for every term the portal uses.'"
     >
       <template #actions>
         <Button v-if="topic" size="sm" variant="outline" as-child>
@@ -202,15 +199,15 @@ function glossaryLink(anchor: string) {
           <p class="text-xs text-muted-foreground">
             {{
               tutorial
-                ? 'You drive the real screens against made-up data. Nothing is created.'
-                : `${tour.length} steps, highlighted on the real controls. Esc ends the tour.`
+                ? 'Practice only. Nothing created.'
+                : `${tour.length} steps. Esc exits.`
             }}
           </p>
         </div>
         <Button v-if="tutorial" as-child>
-          <RouterLink :to="{ name: `tutorial-${tutorial}` }"><Play class="h-4 w-4" /> Show me in the portal</RouterLink>
+          <RouterLink :to="{ name: `tutorial-${tutorial}` }"><Play class="h-4 w-4" /> Start tutorial</RouterLink>
         </Button>
-        <Button v-else @click="startTour(tour)"><Play class="h-4 w-4" /> Show me in the portal</Button>
+        <Button v-else @click="startTour(tour)"><Play class="h-4 w-4" /> Start tour</Button>
       </div>
     </div>
 
@@ -341,17 +338,11 @@ function glossaryLink(anchor: string) {
           <EmptyState
             v-else-if="topicSlug"
             title="Docs topic not found"
-            description="This topic is not part of the current versioned guide."
           >
             <Button variant="outline" as-child><RouterLink :to="{ name: 'docs' }">Browse Docs</RouterLink></Button>
           </EmptyState>
 
           <template v-else>
-            <p class="max-w-prose text-sm leading-relaxed text-foreground/85">
-              The Aruna portal is where your research data lives: upload files, describe them as
-              datasets, and run compute next to them. These docs get you working quickly and define
-              every term the portal uses.
-            </p>
 
             <RouterLink
               :to="{ name: 'docs', params: { topic: 'portal-tour' } }"
@@ -359,20 +350,17 @@ function glossaryLink(anchor: string) {
             >
               <IconTile :icon="Compass" tone="royal" />
               <span class="min-w-0 flex-1">
-                <span class="block font-display text-base font-semibold text-foreground">Find your way around</span>
-                <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">
-                  New here? Start with the tour: the dashboard, the top bar, the sidebar, and search.
-                </span>
+                <span class="block font-display text-base font-semibold text-foreground">Portal tour</span>
               </span>
               <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
             </RouterLink>
 
             <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <li v-for="start in STARTS" :key="start.slug">
-                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full flex-col p-4">
-                  <span class="flex items-start justify-between"><IconTile :icon="start.icon" :tone="iconTone(start.icon)" /><ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" /></span>
-                  <span class="mt-3 block text-sm font-medium text-foreground">{{ start.title }}</span>
-                  <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ start.text }}</span>
+                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-center gap-3 p-4">
+                  <IconTile :icon="start.icon" />
+                  <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ start.title }}</span>
+                  <ArrowRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </RouterLink>
               </li>
             </ul>
@@ -472,9 +460,6 @@ function glossaryLink(anchor: string) {
                   </svg>
                 </div>
               </div>
-              <p class="border-t border-border-subtle px-6 py-2.5 text-center text-xs text-muted-foreground">
-                Select any step to open its glossary entry.
-              </p>
             </section>
 
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -491,7 +476,6 @@ function glossaryLink(anchor: string) {
                     class="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary"
                   />
                 </div>
-                <p class="text-sm leading-relaxed text-muted-foreground">{{ group.blurb }}</p>
                 <span class="text-xs font-medium text-primary">
                   {{ group.topics.length }} {{ group.kind === 'Guide' ? 'guides' : 'topics' }}
                 </span>
@@ -505,9 +489,6 @@ function glossaryLink(anchor: string) {
               <IconTile :icon="Braces" />
               <span class="min-w-0 flex-1">
                 <span class="block font-display text-base font-semibold text-foreground">API reference</span>
-                <span class="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  Every REST endpoint of this node, styled and searchable, straight from its OpenAPI document.
-                </span>
               </span>
               <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
             </RouterLink>

@@ -137,14 +137,6 @@ async function loadDestBuckets() {
 const steps = ['Basics', 'Rules', 'Review']
 
 // The intro is for the first profile someone writes; the dismissal sticks.
-const INTRO_KEY = 'aruna.profileIntroDismissed'
-const introDismissed = ref(readStored(INTRO_KEY) === 'true')
-const showIntro = computed(() => !isEditing.value && !introDismissed.value)
-
-function dismissIntro() {
-  introDismissed.value = true
-  storeValue(INTRO_KEY, 'true')
-}
 
 const STEP_COUNT = 3
 // The step lives in ?step=N so browser back/forward walks the wizard, and a
@@ -165,7 +157,7 @@ const duplicateNameError = computed(() => {
   if (isEditing.value) return ''
   const name = builder.name.trim().toLowerCase()
   return name && profiles.value.some((profile) => profile.name.trim().toLowerCase() === name)
-    ? 'A profile with this name already exists.'
+    ? 'Profile name already used'
     : ''
 })
 // One list behind both the review summary and the Create button, so the page
@@ -246,7 +238,7 @@ const currentStepCallout = computed(() => {
     const unanchored = builder.basicsFieldErrors.filter((error) => !error.fieldId).map((error) => error.message)
     if (duplicateNameError.value) unanchored.push(duplicateNameError.value)
     if (startTab.value === 'import' && builder.basicsFieldErrors.some((error) => error.fieldId && error.fieldId !== 'token')) {
-      return [...unanchored, 'Finish the profile details in the Create tab, importing prefills them.']
+      return [...unanchored, 'Review imported fields under Create']
     }
     return unanchored
   }
@@ -429,9 +421,7 @@ async function submit() {
     <PageHeader
       :title="isEditing ? 'Edit profile' : 'New profile'"
       :crumbs="[{ label: isEditing ? 'Edit profile' : 'New profile' }]"
-      :description="isEditing
-        ? 'Saving replaces the stored profile in place.'
-        : 'Which entities a dataset must, should or may carry, and the rules for each.'"
+      :description="isEditing ? 'Saving replaces the stored profile' : undefined"
       :docs="{ topic: 'build-a-profile', section: 'The root dataset shape' }"
     >
       <template #actions>
@@ -440,23 +430,6 @@ async function submit() {
     </PageHeader>
 
     <div class="w-full px-4 sm:px-6 space-y-5 py-6">
-      <!-- First visit to a fresh create page: what a profile is, in three lines. -->
-      <Notice v-if="showIntro" tone="info" class="flex flex-wrap items-start gap-x-3 gap-y-1 p-3">
-        <div class="min-w-0 flex-1 space-y-0.5">
-          <p>A profile is the checklist a dataset of one kind should meet: which properties it must, should or may carry.</p>
-          <p>The Root dataset shape describes the dataset itself; shared shapes (Person, File) hold the rules for the things it references.</p>
-          <p class="flex flex-wrap items-center gap-2">
-            <span>The node validates every tagged write against it.</span>
-            <DocsLink
-              topic="build-a-profile"
-              section="The root dataset shape"
-              label="Learn how profiles work"
-            />
-          </p>
-        </div>
-        <Button variant="ghost" size="sm" @click="dismissIntro">Got it</Button>
-      </Notice>
-
       <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
       <WizardSteps :steps="steps" :current="step - 1" />
 
@@ -473,11 +446,6 @@ async function submit() {
             <TabsTrigger value="import" :icon="FileUp">Import existing</TabsTrigger>
           </TabsList>
           <TabsContent value="create" class="space-y-4">
-            <p v-if="!builder.importSummary" class="text-xs text-muted-foreground">
-              Starting from an existing profile RO-Crate or a Describo/Crate-O mode file? Switch to
-              <button type="button" class="font-medium text-aruna-royal underline-offset-2 hover:underline" @click="startTab = 'import'">Import existing</button>
-              above.
-            </p>
             <div v-if="builder.importSummary" class="flex items-center gap-2 rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
               <CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -515,20 +483,17 @@ async function submit() {
            than an absent control. -->
       <div v-if="step === 3" class="surface px-3 py-2">
         <div class="text-xs font-medium text-foreground">Publish destination</div>
-        <p class="mt-0.5 text-xs text-muted-foreground">
-          Where this profile's artifacts (mode.json, schema.json, profile.html, shapes.ttl) are stored.
-        </p>
 
         <!-- Group only: nothing is uploaded, so there is no bucket to choose. -->
         <p v-if="!builder.isPublic" class="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
           <Lock class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>This profile stays with its group, so its artifacts travel inside it and no bucket is used.</span>
+          <span>Files embedded in group profile</span>
         </p>
 
         <!-- Public, but nothing to publish with yet; the blocker list above says why. -->
         <p v-else-if="publishBlocked" class="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
           <KeyRound class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>No destination can be chosen, because this node has no S3 storage.</span>
+          <span>Destination unavailable. Node lacks S3 storage.</span>
         </p>
 
         <div v-else class="mt-2 grid gap-2 sm:grid-cols-2">

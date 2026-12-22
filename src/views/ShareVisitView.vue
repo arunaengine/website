@@ -53,7 +53,7 @@ function submitPassword() {
       </div>
       <Spinner v-else-if="phase === 'opening'" label="Opening the link" />
 
-      <EmptyState v-else-if="phase === 'broken'" title="This link does not work" description="It may have ended or been revoked. Ask the person who sent it for a new link.">
+      <EmptyState v-else-if="phase === 'broken'" title="This link does not work" description="Possibly expired or revoked. Request a new link.">
         <template #icon><Link2Off class="h-6 w-6" /></template>
       </EmptyState>
 

@@ -57,7 +57,7 @@ const { targets, displayName } = useRealmNodes()
 const otherNodes = computed(() => (isDesktop() ? [] : targets.value.filter((node) => !node.isLocal && node.apiBase).map((node) => node.nodeId)))
 const launch = useWorkflowLaunch({ workflowId, version, groupId: computed(() => activeGroupId.value), handoff, again, otherNodes })
 const { runTarget } = launch
-const deskLeft = computed(() => (fromDesk ? [...fromDesk.left, ...launch.unmatched.value.map((item) => ({ name: fileName(item), reason: 'No input of this workflow takes it.' }))] : []))
+const deskLeft = computed(() => (fromDesk ? [...fromDesk.left, ...launch.unmatched.value.map((item) => ({ name: fileName(item), reason: 'No compatible input' }))] : []))
 // The run belongs to the header group and is counted against it.
 const { myGroups, sessionEpoch } = useAruna()
 const groupName = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value)?.name ?? activeGroupId.value)
@@ -110,8 +110,8 @@ const filledText = computed(() => {
   const from = launch.filledFrom.value
   if (!from) return ''
   const when = from.created ? formatDateTime(from.created) : 'an earlier date'
-  if (from.withInputs) return `Filled in from the run of ${when}. Check the inputs. Nothing starts until you press Run.`
-  const kept = from.kept.length ? ` ${list(from.kept)} ${from.kept.length === 1 ? 'is' : 'are'} taken over.` : ' No setting differs from the defaults.'
+  if (from.withInputs) return `Inputs from ${when}. Review before running.`
+  const kept = from.kept.length ? ` ${list(from.kept)} ${from.kept.length === 1 ? 'is' : 'are'} taken over.` : ' Default settings'
   return `Settings of the run of ${when}.${kept}`
 })
 const lostText = computed(() => {
@@ -128,7 +128,7 @@ const versionText = computed(() => {
 })
 
 const earlierOptions = computed(() => [
-  { value: '', label: 'Use the settings of an earlier run' },
+  { value: '', label: 'Use previous settings' },
   ...launch.earlier.value.map((entry) => ({
     value: entry.run.run_id,
     label: `${entry.run.created_at ? formatDateTime(entry.run.created_at) : 'Date unknown'}, version ${entry.run.version}, ${runStateLabel(entry.run.state).toLowerCase()}`,
@@ -139,7 +139,7 @@ const earlierText = computed(() => {
   const done = launch.earlier.value.filter((entry) => entry.run.state === 'succeeded')
   const spans = done.map((entry) => Date.parse(entry.run.finished_at ?? '') - Date.parse(entry.run.started_at ?? entry.run.created_at ?? ''))
     .filter((ms) => Number.isFinite(ms) && ms >= 0).sort((left, right) => left - right)
-  if (!done.length) return launch.earlier.value.length ? 'No completed runs yet.' : ''
+  if (!done.length) return launch.earlier.value.length ? 'No completed runs' : ''
   const holders = new Set(done.map((entry) => entry.run.node_id ?? entry.holder))
   const where = holders.size === 1 && [...holders][0] ? ` on ${displayName([...holders][0]!)}` : ''
   const runs = done.length === 1 ? `1 completed run${where}` : `${formatCount(done.length)} completed runs${where}`
@@ -185,7 +185,7 @@ provideWorkflowLaunchBridge(launchBridge({
   secrets: () => launch.secretRows.value,
   setSecrets: (rows) => (launch.secretRows.value = rows),
   issues: () => [
-    ...stillNeeded.value.map((title) => `${title} is still needed.`),
+    ...stillNeeded.value.map((title) => `${title} required`),
     launch.outputProblem.value,
     launch.secretsProblem.value,
     launch.datasetProblem.value,
@@ -211,18 +211,17 @@ async function run() {
     <PageHeader
       :icon="GitBranch"
       :title="`Start ${name}`"
-      description="Choose the inputs, then start the workflow."
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'workflow-detail', params: { workflowId } } }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'One page, six sections' }"
     />
 
     <div class="w-full px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="launch.loadState.value === 'loading'" />
-      <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'The workflow could not be read.'" @retry="launch.reload" />
+      <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'Workflow unavailable'" @retry="launch.reload" />
       <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-8">
           <section data-about>
-            <SectionHeading title="About this workflow" :icon="Info">
+            <SectionHeading title="Workflow" :icon="Info">
               <template #actions>
                 <Select v-if="versionOptions.length> 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-56 text-xs" @update:model-value="chooseVersion" />
                 <span v-else class="text-xs text-muted-foreground">Version {{ launch.version.value }}</span>
@@ -349,12 +348,12 @@ async function run() {
             </div>
           </section>
           <section data-vault-secrets>
-            <SectionHeading title="Vault secrets" :icon="Key" info="Binds the secret names the workflow reads to secrets you stored. The run gets references, never values.">
+            <SectionHeading title="Vault secrets" :icon="Key" info="Maps workflow names to stored secrets. Runs receive references only.">
               <template v-if="launch.secretRows.value.length" #actions>
                 <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
               </template>
             </SectionHeading>
-            <EmptyState v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" compact :icon="Key" title="No secrets added" description="Add one when a tool of this workflow asks for a password or a key.">
+            <EmptyState v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" compact :icon="Key" title="No secrets added">
               <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
             </EmptyState>
             <div v-else class="surface p-5">
@@ -379,7 +378,7 @@ async function run() {
             @update:model-value="(value: string) => (runTarget.target.value = value === 'local' ? 'local' : 'realm')"
           />
           <Notice v-if="desktop && !runTarget.local.value && realmOffline" tone="warning" title="Realm unreachable" data-offline>
-            This computer cannot reach the realm now, so a realm run cannot start.{{ runTarget.available.value ? ' Run it on this computer instead.' : '' }}
+            Realm unreachable. Run unavailable.{{ runTarget.available.value ? ' Run locally' : '' }}
           </Notice>
           <p v-if="runTarget.local.value" class="text-xs text-muted-foreground">The run reads the pinned versions from the realm and keeps its results on this computer until you publish them.</p>
           <Notice v-if="readOnly" tone="info" data-read-only>You may read this workflow but not start runs in {{ groupName }}.</Notice>
@@ -395,7 +394,7 @@ async function run() {
           />
           <Notice v-if="launch.submitError.value" tone="error">{{ launch.submitError.value }}</Notice>
           <label v-if="!readOnly && Object.keys(launch.bindings.value).length" class="flex items-center gap-2 text-xs text-foreground">
-            <input v-model="launch.rememberInputs.value" type="checkbox" />Remember the inputs as default
+            <input v-model="launch.rememberInputs.value" type="checkbox" />Save input defaults
           </label>
           <p v-if="!readOnly && stillNeeded.length" class="text-xs text-muted-foreground" data-still-needed>Still needed: {{ list(stillNeeded) }}</p>
           <Button v-if="!readOnly" class="w-full" :disabled="blocked" @click="run">

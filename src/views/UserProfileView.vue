@@ -112,14 +112,14 @@ const askPrompt = computed(() =>
         <Skeleton class="h-32" />
       </div>
 
-      <EmptyState v-else-if="failed" title="This user is not in your realm, or you may not look them up">
+      <EmptyState v-else-if="failed" title="User absent or inaccessible">
         <template #icon><UserRound class="size-6" /></template>
         <Button variant="outline" size="sm" @click="load(userId, true)"><RefreshCw class="h-3.5 w-3.5" /> Try again</Button>
       </EmptyState>
 
       <section v-else-if="user" aria-labelledby="shared-groups-heading">
-        <SectionHeading id="shared-groups-heading" :title="isSelf ? 'Your groups' : 'Shared groups'" :icon="Users" :info="isSelf ? undefined : 'Member lists are visible to members only, so this shows the groups you share.'" />
-        <EmptyState v-if="!sharedGroups.length" :title="isSelf ? 'You are not in a group yet.' : 'You share no groups with this user.'">
+        <SectionHeading id="shared-groups-heading" :title="isSelf ? 'Your groups' : 'Shared groups'" :icon="Users" :info="isSelf ? undefined : 'Only the groups you share.'" />
+        <EmptyState v-if="!sharedGroups.length" :title="isSelf ? 'You are not in a group yet.' : 'No shared groups'">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'groups' }"><Users class="h-3.5 w-3.5" /> Browse groups</RouterLink>

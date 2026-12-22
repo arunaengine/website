@@ -294,13 +294,7 @@ const unnamed = computed(() => {
 // While a stored session restores, keep the copy neutral instead of flashing
 // the guest greeting and its sign-in hint.
 const pageTitle = computed(() => (currentUser.value || authPending.value ? (desktop ? 'Home' : 'Dashboard') : 'Aruna data portal'))
-const pageDescription = computed(() =>
-  currentUser.value || authPending.value
-    ? desktop
-      ? 'Your realm and this computer at a glance.'
-      : 'Your groups, runs and datasets at a glance.'
-    : 'You are browsing public data as a guest.',
-)
+const pageDescription = computed(() => (currentUser.value || authPending.value ? undefined : 'Browsing public data as guest'))
 </script>
 
 <template>
@@ -351,7 +345,7 @@ const pageDescription = computed(() =>
         <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <template v-if="currentUser && scope === 'personal'">
             <MyStatsCards v-if="myGroups.length" :refresh-revision="quotaRevision" />
-            <div v-else class="surface col-span-2 grid place-items-center p-4"><EmptyState compact title="You do not belong to any groups yet." /></div>
+            <div v-else class="surface col-span-2 grid place-items-center p-4"><EmptyState compact title="No group memberships" /></div>
           </template>
           <template v-else-if="!bootstrapped">
             <Skeleton v-for="n in 2" :key="n" class="h-[132px] rounded-xl" />
@@ -359,7 +353,7 @@ const pageDescription = computed(() =>
           <template v-else-if="currentUser">
             <OverviewCell label="Storage" :icon="HardDrive" info="Stored data counts against quotas. Referenced data stays at its source.">
               <template #value>{{ realmTotals ? formatBytes(realmTotals.logical_bytes + realmTotals.referenced_bytes) : 'Unknown' }}</template>
-              <template v-if="realmTotals" #unit>{{ realmTotals.referenced_bytes ? 'total' : 'stored' }}</template>
+              <template v-if="realmTotals?.referenced_bytes" #unit>total</template>
               <template v-if="realmTotals?.referenced_bytes">
                 <span><b>{{ formatBytes(realmTotals.logical_bytes) }}</b> stored</span>
                 <span><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
@@ -434,7 +428,7 @@ const pageDescription = computed(() =>
           </template>
         </SectionHeading>
         <GroupQuotaCards v-if="myGroups.length" :refresh-revision="cardsRevision" :view="groupView" />
-        <EmptyState v-else title="You are not a member of any group yet, create one to get started.">
+        <EmptyState v-else title="No group memberships">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> New group</RouterLink>

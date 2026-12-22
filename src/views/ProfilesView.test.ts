@@ -128,7 +128,7 @@ describe('ProfilesView', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Group only')
-    expect(text).toContain('datasets of this group may declare it')
+    expect(text).toContain('This group’s datasets only')
 
     await click(button(mounted.root, 'Make public'))
     expect(routerPush).toHaveBeenCalledWith({
@@ -145,7 +145,7 @@ describe('ProfilesView', () => {
     const mounted = await mountApp(ProfilesView)
 
     expect(content(mounted.root)).toContain('Example profile')
-    expect(content(mounted.root)).not.toContain('Select a visible profile')
+    expect(content(mounted.root)).not.toContain('Select a profile')
     mounted.app.unmount()
     route.name = 'profiles'
     route.params = {}

@@ -224,7 +224,7 @@ const graph = computed(() => {
     now: now.value,
     names: names.value,
     warn: (stage) => (stage.kind === 'run' && choices.workflowState.value === 'ready' && !choices.workflows.value.some((entry) => entry.workflow_id === stage.workflow_id)
-      ? 'The workflow this step runs is not in this group any more. Choose another workflow.' : null),
+      ? 'Workflow no longer available. Choose another.' : null),
   })
   // A workflow input a run step asks when started draws as a wire into that step.
   const asked = askedInputs(studio.plan.value.stages, studio.model.value.inputs.map((input) => input.name)).map(({ input, stage }): CanvasEdge => ({
@@ -259,7 +259,7 @@ const wireNotice = ref<{ tone: 'warning' | 'error'; text: string } | null>(null)
 const REFUSALS = {
   cycle: 'This wire would make a cycle.',
   'same node': 'A step cannot feed itself.',
-  'unknown node': 'That node is gone.',
+  'unknown node': 'Node removed',
   'from an output': 'A workflow output has no ports to wire from.',
   'into an input': 'A workflow input takes no wires.',
   'input to output': 'A workflow output publishes a step output, not a workflow input.',
@@ -349,7 +349,7 @@ function configure(id: string) {
 
 function addTrigger(kind: TriggerKind) {
   const twice = kind === 'manual' && plan.value.triggers.some((trigger) => trigger.kind === 'manual')
-  wireNotice.value = twice ? { tone: 'warning', text: 'This workflow has a Manual trigger already.' } : null
+  wireNotice.value = twice ? { tone: 'warning', text: 'Manual trigger already exists' } : null
   if (!twice) triggerForm.value = { kind, index: null }
 }
 function addStage(kind: AutomationStage['kind'], workflow?: string) {
@@ -598,9 +598,9 @@ const blocked = computed(() => (studio.startsItself.value && featureOff.value) |
 // Why Save version is off while there are changes to save; a failed save itself never turns it off.
 const saveBlock = computed(() => {
   if (!canWrite.value || removed.value || studio.saving.value || !studio.dirty.value) return null
-  if (isNew.value && !groupId.value) return 'Choose a group to save this workflow.'
+  if (isNew.value && !groupId.value) return 'Choose a group before saving'
   if (studio.startsItself.value && featureOff.value) return 'This group does not allow workflows that start by themselves, so this cannot be saved.'
-  return blocked.value ? 'Fix the errors in the list below to save.' : null
+  return blocked.value ? 'Fix listed errors before saving' : null
 })
 
 // The name is asked last, on the first save of a new workflow.
@@ -619,8 +619,8 @@ function named(nameText: string, descriptionText: string) {
 }
 
 const SAVED: Record<NonNullable<SaveResult>['saved'], string> = {
-  workflow: 'Saved as a new version.',
-  tools: 'Saved a new version of the tools.',
+  workflow: 'Version saved',
+  tools: 'Tool version saved',
   both: 'Saved.',
   starts: 'Saved.',
 }
@@ -631,7 +631,7 @@ async function store() {
   const found = studio.automation.value
   const waiting = found ? waitingFor(found) : null
   saveNote.value = `${SAVED[result.saved]}${result.saved === 'tools' && studio.pinned.value ? ` The workflow keeps starting version ${studio.pinned.value} by itself until you move it.` : ''}${
-    found?.lifecycle === 'draft' ? ' It starts nothing until a group admin approves it.' : waiting === 'change' ? ' The change waits for approval; the approved one keeps working.' : ''}`
+    found?.lifecycle === 'draft' ? ' Requires group admin approval to start' : waiting === 'change' ? ' Update pending. Approved version still runs.' : ''}`
   const node = found?.host_node ? { node: found.host_node } : {}
   if (result.workflowId && workflowId() !== result.workflowId) void router.replace({ name: 'workflow-edit', params: { workflowId: result.workflowId }, query: node })
   else if (!result.workflowId && result.automationId && automationId() !== result.automationId) void router.replace({ name: 'automation-edit', params: { automationId: result.automationId }, query: node })
@@ -661,7 +661,7 @@ async function check() {
     if (stored.value?.automation_id === found.automation_id) outerCheck.value = { ok: answer.ok, lines: answer.diagnostics }
   } catch (cause) {
     const refused = automationRefusal(cause)
-    outerCheck.value = { ok: false, lines: [refused ? refusalText(refused, 'workflow') : 'The saved steps could not be checked. Try again in a moment.'] }
+    outerCheck.value = { ok: false, lines: [refused ? refusalText(refused, 'workflow') : 'Saved steps unchecked. Retry shortly.'] }
   }
 }
 const deleteOpen = ref(false)
@@ -690,7 +690,7 @@ function reviewed(outcome: ReviewOutcome, answer: Automation | null) {
   const subject = answer?.name ?? stored.value?.name ?? 'The workflow'
   if (outcome === 'approve') saveNote.value = `Approved ${subject}.`
   else if (outcome === 'reject') saveNote.value = `Rejected ${subject}.`
-  else if (outcome === 'meantime') saveNote.value = 'This request was decided in the meantime. Nothing waits for approval.'
+  else if (outcome === 'meantime') saveNote.value = 'Request already decided'
   if (outcome !== 'stale' && studio.planDirty.value) saveNote.value += ' Your edits are not saved. Saving them now meets the newer revision.'
 }
 
@@ -830,7 +830,7 @@ const runTarget = computed(() => {
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addInput">Add input</DropdownMenuItem>
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addOutput">Add output</DropdownMenuItem>
               </template>
-              <DropdownMenuItem v-if="mayCopy" class="cursor-pointer sm:hidden" @click="copyOpen = true">Start from a copy</DropdownMenuItem>
+              <DropdownMenuItem v-if="mayCopy" class="cursor-pointer sm:hidden" @click="copyOpen = true">From copy</DropdownMenuItem>
               <DropdownMenuItem v-if="stored && waitingFor(stored)" class="cursor-pointer" @click="reviewOpen = true">{{ reviewWord }}</DropdownMenuItem>
               <DropdownMenuItem v-if="mayAsk" class="cursor-pointer" @click="act('request-approval')">Ask for approval</DropdownMenuItem>
               <DropdownMenuItem v-if="mayStop" class="cursor-pointer" @click="act('pause')">Pause</DropdownMenuItem>
@@ -844,7 +844,7 @@ const runTarget = computed(() => {
 
     <div class="w-full flex-1 space-y-3 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="studio.loadState.value === 'loading'" />
-      <ErrorPanel v-else-if="studio.loadState.value === 'error'" :message="studio.loadError.value || 'The workflow could not be loaded.'" @retry="studio.reload" />
+      <ErrorPanel v-else-if="studio.loadState.value === 'error'" :message="studio.loadError.value || 'Workflow unavailable'" @retry="studio.reload" />
       <template v-else>
         <Notice v-if="isNew && !canWrite" tone="info" title="Read only">You can read workflows, but no group lets you create one.</Notice>
 
@@ -854,18 +854,18 @@ const runTarget = computed(() => {
           <span v-if="pauseText(stored)">{{ pauseText(stored) }}</span>
         </div>
         <Notice v-if="actError" tone="error">{{ actError }}</Notice>
-        <Notice v-if="removed" tone="error">This workflow was deleted. It starts nothing. Runs it started stay.</Notice>
+        <Notice v-if="removed" tone="error">Workflow deleted. Previous runs remain.</Notice>
         <Notice v-else-if="featureOff" tone="warning" data-feature-off>
           {{ featureText('automations', offReason) }} Workflows still run with Run; triggers, conditions and steps after the tools are not available here.
         </Notice>
         <Notice v-else-if="studio.startsUnread.value" tone="info" data-starts-unread>This workflow starts by itself in its group. You cannot read its triggers, conditions and steps; you see its tools.</Notice>
         <Notice v-else-if="stored && !canWrite" tone="info">You may only read workflows of {{ groupName || 'this group' }}.</Notice>
         <Notice v-else-if="stored && waitingFor(stored)" tone="warning" data-waiting>
-          {{ waitingFor(stored) === 'change' ? 'A change waits for approval. You see the changed version; the approved one keeps working.' : 'It waits for approval and starts nothing before a group admin approves it.' }}
+          {{ waitingFor(stored) === 'change' ? 'Pending changes shown. Approved version still runs.' : 'Requires group admin approval to start' }}
           <Button variant="outline" size="sm" class="ml-2 h-7" @click="reviewOpen = true">{{ reviewWord }}</Button>
         </Notice>
         <Notice v-else-if="stored?.lifecycle === 'draft'" tone="info">
-          A draft starts nothing until a group admin approves it.
+          Requires group admin approval to start
           <Button v-if="mayAsk" variant="outline" size="sm" class="ml-2 h-7" :disabled="acting" @click="act('request-approval')">Ask for approval</Button>
           <template v-else-if="canWrite && studio.dirty.value"> Save it, then ask for approval.</template>
         </Notice>
@@ -876,17 +876,17 @@ const runTarget = computed(() => {
         </Notice>
         <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet and starts nothing until a group admin approves it. The approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
 
-        <Notice v-if="studio.restoredDraft.value" tone="info">Your unsaved changes from this session are back.</Notice>
+        <Notice v-if="studio.restoredDraft.value" tone="info">Unsaved session edits restored</Notice>
         <Notice v-if="studio.saveError.value" :tone="studio.unconfirmed.value ? 'warning' : 'error'" :title="studio.unconfirmed.value ? 'Not confirmed' : 'Not saved'" data-save-error>
           {{ studio.saveError.value }}
           <Button v-if="studio.unconfirmed.value || studio.refusal.value?.kind === 'stale'" variant="outline" size="sm" class="ml-2 h-7" @click="studio.discardDraft(); studio.reload()">
-            {{ studio.unconfirmed.value ? 'Look again' : 'Load the saved version' }}
+            {{ studio.unconfirmed.value ? 'Look again' : 'Load saved version' }}
           </Button>
         </Notice>
         <Notice v-else-if="saveNote && !studio.dirty.value" tone="success">{{ saveNote }}</Notice>
         <Notice v-if="saveBlock" tone="warning" data-save-blocked>{{ saveBlock }}</Notice>
         <Notice v-if="wireNotice" :tone="wireNotice.tone" data-wire-notice>{{ wireNotice.text }}</Notice>
-        <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">This code lives in its source. Import a new version to change it.</Notice>
+        <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">Import a new version to edit</Notice>
 
         <div class="flex min-h-0 gap-4">
           <aside v-if="(canEdit || outerEditable) && showCanvas" class="surface hidden w-[264px] shrink-0 self-start divide-y divide-border-subtle lg:block" aria-label="Tools">
@@ -909,7 +909,7 @@ const runTarget = computed(() => {
             <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-2">
               <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
               <template v-if="canWrite">
-              <Button v-if="canEdit || outerEditable" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
+              <Button v-if="canEdit || outerEditable" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
               <template v-if="canEdit">
                 <Button variant="outline" size="sm" class="max-sm:hidden" @click="addInput"><FileInput class="size-3.5" /> Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
@@ -931,7 +931,7 @@ const runTarget = computed(() => {
                 <Button variant="outline" size="sm" class="max-sm:hidden" @click="addOutput"><FileOutput class="size-3.5" /> Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
-              <Button v-if="mayCopy" variant="outline" size="sm" class="max-sm:hidden" @click="copyOpen = true"><Copy class="size-3.5" /> Start from a copy</Button>
+              <Button v-if="mayCopy" variant="outline" size="sm" class="max-sm:hidden" @click="copyOpen = true"><Copy class="size-3.5" /> From copy</Button>
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
               <div v-if="isNew" class="ml-auto flex flex-wrap items-center gap-2">
                 <Select v-if="groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
@@ -944,8 +944,8 @@ const runTarget = computed(() => {
               <div v-if="canEdit && isNew && !studio.hasTools.value" class="pointer-events-none absolute inset-x-0 top-[calc(50%+3.5rem)] z-10 flex justify-center px-4">
                 <div class="surface surface-guide pointer-events-auto flex items-center gap-3 p-3 pr-4" data-next-step>
                   <IconTile :icon="Wrench" tone="royal" size="sm" />
-                  <p class="text-[13px] leading-[18px]"><span class="block font-medium text-foreground">Next: add a tool</span><span class="text-muted-foreground">Pick one from the list<span class="max-lg:hidden"> at the left</span>, or start from an example.</span></p>
-                  <Button size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
+                  <p class="text-[13px] leading-[18px]"><span class="block font-medium text-foreground">Add a tool</span></p>
+                  <Button size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
                 </div>
               </div>
               <WorkflowDagCanvas
@@ -965,7 +965,7 @@ const runTarget = computed(() => {
               />
               </div>
               <!-- A saved workflow of triggers and steps alone holds no tool code to show. -->
-              <p v-if="showCode && stored && !studio.hasTools.value" class="surface px-4 py-3 text-sm text-muted-foreground" data-no-code>This workflow has no tool code. Its triggers and steps are in the visual view.</p>
+              <p v-if="showCode && stored && !studio.hasTools.value" class="surface px-4 py-3 text-sm text-muted-foreground" data-no-code>Triggers and steps in Visual only</p>
               <div v-else-if="showCode" class="h-[calc(100dvh-17rem)] min-h-[420px]">
                 <WorkflowCodeEditor
                   :files="codeFiles"

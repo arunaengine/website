@@ -440,8 +440,6 @@ function jumpTo(entityId: string) {
             <div v-if="hasEntities && entityView === 'list' && !listed" class="surface mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
               <IconTile :icon="Shapes" size="sm" />
               <span class="min-w-0 flex-1 basis-56">
-                <span class="block text-sm font-medium text-foreground">See how everything connects</span>
-                <span class="block text-[13px] leading-[18px] text-muted-foreground">People, files, tools and places of this dataset in one graph.</span>
               </span>
               <Button variant="outline" size="sm" @click="entityView = 'graph'">Show graph</Button>
             </div>
@@ -486,7 +484,7 @@ function jumpTo(entityId: string) {
 
       <EmptyState
         v-else-if="docState === 'preparing'"
-        :title="acceptedPreparing ? 'Accepted, preparing dataset' : 'Dataset is still being prepared'"
+        :title="acceptedPreparing ? 'Accepted, preparing dataset' : 'Preparing dataset'"
         :description="detailId"
       >
         <Button variant="outline" size="sm" :disabled="resolvingDoc" @click="resolveDoc(detailId)">
@@ -508,7 +506,7 @@ function jumpTo(entityId: string) {
       <EmptyState
         v-else-if="docState === 'forbidden'"
         title="This dataset is not public"
-        :description="currentUser ? 'Sign in with an account that can see it.' : 'Sign in with an account that can see it, using the button in the top bar.'"
+        :description="currentUser ? 'Sign in with an authorized account' : 'Sign in with an authorized account'"
       >
         <Button variant="outline" as-child>
           <RouterLink :to="{ name: 'datasets' }"><ArrowLeft class="h-4 w-4" /> Datasets</RouterLink>
@@ -517,7 +515,7 @@ function jumpTo(entityId: string) {
 
       <ErrorPanel
         v-else-if="docState === 'error'"
-        :message="docError ?? 'Failed to load this dataset.'"
+        :message="docError ?? 'Dataset unavailable'"
         @retry="resolveDoc(detailId)"
       />
     </div>

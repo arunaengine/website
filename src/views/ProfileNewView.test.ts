@@ -127,7 +127,7 @@ const DiscardStub = defineComponent({
   emits: ['keep', 'discard'],
   setup: (props, { emit }) => () => props.open
     ? h('div', [
-        h('span', 'Discard this draft?'),
+        h('span', 'Discard draft'),
         h('button', { onClick: () => emit('keep') }, 'Keep editing'),
         h('button', { onClick: () => emit('discard') }, 'Discard'),
       ])
@@ -171,8 +171,8 @@ const ReviewStub = defineComponent({
   emits: ['step'],
   setup: (props) => () => h('div', [
     h('p', (props.blockers as Array<{ message: string }>).length
-      ? 'This profile cannot be created yet.'
-      : 'This profile is ready to create.'),
+      ? 'Fix before creating'
+      : 'Ready to create'),
     ...(props.blockers as Array<{ message: string }>).map((blocker) => h('p', blocker.message)),
     ...(props.warnings as string[]).map((warning) => h('p', warning)),
   ]),
@@ -354,7 +354,7 @@ describe('ProfileNewView create', () => {
       { name: 'public on a node without S3', setup: () => { s3Endpoint.value = '' }, blocker: 'Publishing a public profile needs S3 storage, and this node advertises no S3 endpoint.' },
       // A name taken while the author was on a later step: step 1 already
       // refuses Next, so the review summary is where it has to show up.
-      { name: 'a name already taken', late: true, setup: () => { profiles.value = [storedProfile] }, blocker: 'A profile with this name already exists.' },
+      { name: 'a name already taken', late: true, setup: () => { profiles.value = [storedProfile] }, blocker: 'Profile name already used' },
     ]
 
     for (const scenario of scenarios) {
@@ -373,7 +373,7 @@ describe('ProfileNewView create', () => {
       }
 
       const text = content(mounted.root)
-      expect(text, scenario.name).toContain('This profile cannot be created yet.')
+      expect(text, scenario.name).toContain('Fix before creating')
       expect(text, scenario.name).toContain(scenario.blocker)
       expect(button(mounted.root, 'Create profile').props.disabled, scenario.name).toBe(true)
       mounted.app.unmount()
@@ -387,7 +387,7 @@ describe('ProfileNewView create', () => {
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
 
-    expect(content(mounted.root)).toContain('This profile is ready to create.')
+    expect(content(mounted.root)).toContain('Ready to create')
     expect(button(mounted.root, 'Create profile').props.disabled).toBe(false)
 
     await click(button(mounted.root, 'Create profile'))
@@ -395,20 +395,6 @@ describe('ProfileNewView create', () => {
     expect(createMetadata.mock.calls[0]?.[0]).toMatchObject({ public: false })
     expect(publishProfileArtifacts).not.toHaveBeenCalled()
     mounted.app.unmount()
-  })
-
-  it('introduces profiles once, until the reader dismisses it', async () => {
-    const mounted = await mountApp(ProfileNewView)
-    expect(content(mounted.root)).toContain('A profile is the checklist')
-
-    await click(button(mounted.root, 'Got it'))
-    expect(content(mounted.root)).not.toContain('A profile is the checklist')
-    expect(stored.value).toBe('true')
-    mounted.app.unmount()
-
-    const returning = await mountApp(ProfileNewView)
-    expect(content(returning.root)).not.toContain('A profile is the checklist')
-    returning.app.unmount()
   })
 
   it('fills the default group once the group list arrives', async () => {
@@ -713,11 +699,11 @@ describe('ProfileNewView draft guard', () => {
 
     const leaving = leaveGuard?.()
     await flush()
-    expect(content(mounted.root)).toContain('Discard this draft?')
+    expect(content(mounted.root)).toContain('Discard draft')
 
     await click(button(mounted.root, 'Keep editing'))
     await expect(leaving).resolves.toBe(false)
-    expect(content(mounted.root)).not.toContain('Discard this draft?')
+    expect(content(mounted.root)).not.toContain('Discard draft')
     mounted.app.unmount()
   })
 
@@ -736,7 +722,7 @@ describe('ProfileNewView draft guard', () => {
     await flush()
 
     await expect(leaveGuard?.()).resolves.toBe(true)
-    expect(content(mounted.root)).not.toContain('Discard this draft?')
+    expect(content(mounted.root)).not.toContain('Discard draft')
     mounted.app.unmount()
   })
 })

@@ -87,7 +87,7 @@ const off = computed(() => {
   const state = featureAnswer(groupId.value)?.features?.workflows
   if (state?.state !== 'off') return null
   const where = state.reason === 'group' ? ` for ${groupName.value}` : state.reason === 'node' ? ' on this node' : ' in this realm'
-  return `Workflows are turned off${where}. Nothing can be imported or started.`
+  return `Workflows disabled${where}. Import and run unavailable.`
 })
 const canCreate = computed(() => groups.canWrite(groupId.value))
 const mayImport = computed(() => Boolean(groupId.value) && canCreate.value && !off.value)
@@ -288,7 +288,7 @@ async function check() {
     } else {
       const picked = upload.value!
       if (uploadBytes.value > MAX_SOURCE_BYTES) {
-        checkError.value = `These files hold ${formatBytes(uploadBytes.value)}. The node takes at most ${formatBytes(MAX_SOURCE_BYTES)} of workflow files.`
+        checkError.value = `${formatBytes(uploadBytes.value)} selected. Maximum ${formatBytes(MAX_SOURCE_BYTES)}.`
         return
       }
       entry = picked.entry
@@ -303,7 +303,7 @@ async function check() {
       wanted = into.value.language
     }
     if (!wanted) {
-      checkError.value = entry ? `The name ${entry} names no language. Choose the language.` : 'Choose the language of the workflow. The node checks the files as that language.'
+      checkError.value = entry ? `The name ${entry} names no language. Choose the language.` : 'Choose workflow language'
       return
     }
     const language = wanted as WorkflowLanguage
@@ -331,7 +331,7 @@ function refused(cause: unknown) {
   checkError.value = kind.value === 'bucket' && /larger than the node takes/.test(said.text) ? BUCKET_LARGE : said.text
   gitUnknown.value = said.unknown && Boolean(gitUrl.value)
 }
-const NO_ANSWER = 'The node did not answer. The check is not confirmed. Check again when the node is back.'
+const NO_ANSWER = 'Check unconfirmed. Retry when node reconnects.'
 // The node fetches a Git source within 60 s; an answer that takes longer is treated as none.
 const NODE_WAIT_MS = 120_000
 // A new version keeps the workflow's language; an entry file named for another is refused here.
@@ -342,7 +342,7 @@ function otherLanguage(entry: string): string | null {
   return `${into.value!.name} is a ${languageLabel(fixed)} workflow. A new version must be one too, and this source holds a ${languageLabel(named)} workflow.`
 }
 const BUCKET_LARGE = 'The files in this folder are more than the node takes, at most 64\u00a0MiB and 1,024 files. Name the folder that holds only the workflow.'
-const TOO_LARGE = 'The node takes fewer bytes in one request than these files hold. Its operator sets this limit. Upload the files to a bucket and import them from there.'
+const TOO_LARGE = 'Request too large. Upload to a bucket and import from there.'
 
 const steps = computed(() => checked.value?.steps ?? [])
 const stepPager = usePagedList(steps)
@@ -481,27 +481,27 @@ const intoDetails = computed(() => [
 <template>
   <div>
     <PageHeader
-      :title="into ? 'Import a new version' : 'Import a workflow'"
-      :description="into ? `${nextVersion ? `Version ${nextVersion} of ` : 'A new version of '}${into.name}, from its source. The node checks it before anything is stored.` : 'From nf-core, a Git repository or files. The node checks it before anything is stored.'"
+      :title="into ? 'Import a new version' : 'Import workflow'"
+      :description="into ? `${nextVersion ? `Version ${nextVersion} of ` : 'A new version of '}${into.name}` : undefined"
       :crumbs="crumbs"
       :docs="{ topic: 'compute-run' }"
     />
 
     <div class="w-full space-y-6 px-4 py-6 sm:px-6">
-      <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group in the top bar to import a workflow into it.</Notice>
+      <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a destination group above</Notice>
       <Notice v-else-if="off" tone="warning">{{ off }}</Notice>
       <Notice v-else-if="!canCreate" tone="warning">You need write access in {{ groupName }} to import workflows.</Notice>
 
       <Notice v-if="intoNote" tone="warning" data-into-note>{{ intoNote }}</Notice>
 
       <SectionSkeleton v-if="targetState === 'loading'" />
-      <ErrorPanel v-else-if="targetState === 'failed'" :message="targetError || 'The workflow could not be read.'" @retry="loadTarget" />
+      <ErrorPanel v-else-if="targetState === 'failed'" :message="targetError || 'Workflow unavailable'" @retry="loadTarget" />
       <ImportOutcome v-else-if="lost || done" :done="done" :lost="lost" :group-name="groupName" @again="again" />
       <Button v-else-if="!mayImport" variant="outline" size="sm" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
 
       <template v-else>
         <section class="space-y-3">
-          <SectionHeading title="Where it comes from" :icon="FileCode" />
+          <SectionHeading title="Source" :icon="FileCode" />
           <div class="surface space-y-4 p-5">
             <OptionToggle v-model="kind" :options="SOURCES" aria-label="Source" class="max-sm:hidden" />
             <Select v-model="kind" :options="SOURCES" aria-label="Source" class="sm:hidden" />
@@ -509,7 +509,6 @@ const intoDetails = computed(() => [
             <div v-if="kind === 'nfcore'" class="space-y-3">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">nf-core pipelines</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">Community pipelines in Nextflow. Choose one, then the release. The node fetches it from GitHub.</p>
               </div>
               <KeepAlive>
                 <NfcorePicker v-if="mayImport" :picked="pipeline?.name ?? ''" @pick="(next: Pipeline) => (pipeline = next)" />
@@ -525,13 +524,13 @@ const intoDetails = computed(() => [
 
             <div v-else-if="kind === 'workflowhub'" class="space-y-2">
               <h3 class="text-sm font-semibold text-foreground">WorkflowHub</h3>
-              <Notice tone="info" data-needs-node>WorkflowHub cannot be read from the portal. If the entry names a Git repository, choose Git URL and give that address: the node fetches it. Otherwise download the files on WorkflowHub and choose Upload files.</Notice>
+              <Notice tone="info" data-needs-node>Portal cannot read WorkflowHub. Use Git URL or download and upload the files.</Notice>
             </div>
 
             <div v-else-if="kind === 'git'" class="space-y-3">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">Git repository</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">A public Git repository with an https address.</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">Public HTTPS repository</p>
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" /></label>
@@ -543,7 +542,7 @@ const intoDetails = computed(() => [
                 <summary class="cursor-pointer font-medium text-foreground">More settings</summary>
                 <div class="mt-3 grid gap-3 sm:grid-cols-2">
                   <label class="space-y-1 font-medium text-foreground">Folder<Input v-model="git.folder" placeholder="Repository root" class="font-mono" /></label>
-                  <label class="space-y-1 font-medium text-foreground">Entry file<Input v-model="git.entry" :placeholder="(into?.language ?? git.language) ? ENTRYPOINTS[(into?.language ?? git.language) as WorkflowLanguage] : 'Found from the files'" class="font-mono" /></label>
+                  <label class="space-y-1 font-medium text-foreground">Entry file<Input v-model="git.entry" :placeholder="(into?.language ?? git.language) ? ENTRYPOINTS[(into?.language ?? git.language) as WorkflowLanguage] : 'Detected from files'" class="font-mono" /></label>
                 </div>
               </details>
             </div>
@@ -552,8 +551,7 @@ const intoDetails = computed(() => [
 
             <div v-else class="space-y-3">
               <div>
-                <h3 class="text-sm font-semibold text-foreground">Files in a bucket</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">Workflow files that are already stored. The node that holds the bucket reads and checks them, and takes the import.</p>
+                <h3 class="text-sm font-semibold text-foreground">Bucket files</h3>
               </div>
               <div class="flex flex-wrap items-center gap-3 text-xs">
                 <template v-if="bucket">
@@ -565,7 +563,7 @@ const intoDetails = computed(() => [
               <div class="grid gap-3 sm:grid-cols-3">
                 <label class="space-y-1 text-xs font-medium text-foreground">Folder<Input v-model="bucketSettings.prefix" placeholder="workflows/rnaseq/" class="font-mono" /><span class="block font-normal text-muted-foreground">Empty takes the whole bucket, at most 64&nbsp;MiB and 1,024 files.</span></label>
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="bucketSettings.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
-                <label class="space-y-1 text-xs font-medium text-foreground">Entry file<Input v-model="bucketSettings.entry" placeholder="Found from the files" class="font-mono" /></label>
+                <label class="space-y-1 text-xs font-medium text-foreground">Entry file<Input v-model="bucketSettings.entry" placeholder="Detected from files" class="font-mono" /></label>
               </div>
             </div>
           </div>
@@ -579,11 +577,11 @@ const intoDetails = computed(() => [
               <span class="text-xs" data-check-state>
                 <span v-if="checked?.ok" class="text-status-ok">Ready to import</span>
                 <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
-                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : kind === 'git' && git.url.trim() ? 'Enter the https address of a Git repository.' : 'Choose where it comes from first.' }}</span>
+                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : kind === 'git' && git.url.trim() ? 'Enter an HTTPS Git URL' : 'Choose source first' }}</span>
               </span>
             </div>
             <div v-if="reading" class="space-y-2 text-xs" data-reading>
-              <p class="text-muted-foreground">{{ gitUrl ? 'The node fetches the repository and checks it…' : kind === 'bucket' ? 'The node reads the files in the bucket and checks them…' : 'The node checks the files…' }}</p>
+              <p class="text-muted-foreground">{{ gitUrl ? 'Fetching and checking repository…' : kind === 'bucket' ? 'Checking bucket files…' : 'Checking files…' }}</p>
             </div>
             <Notice v-if="checkError" tone="error" data-check-error>{{ checkError }}</Notice>
             <Button v-if="gitUnknown" variant="outline" size="sm" @click="kind = 'files'">Upload files instead</Button>
@@ -622,32 +620,31 @@ const intoDetails = computed(() => [
             <DetailList :items="intoDetails" />
             <label class="block space-y-1 text-xs font-medium text-foreground">
               Message
-              <Input :model-value="message" placeholder="What this version brings" @update:model-value="(value: string | number) => typeMessage(String(value))" />
-              <span class="block font-normal text-muted-foreground">Shown with the version in the list of versions.</span>
+              <Input aria-label="Message" :model-value="message" @update:model-value="(value: string | number) => typeMessage(String(value))" />
             </label>
             <Notice v-if="saveError" tone="error" data-save-error>{{ saveError }}</Notice>
             <div class="flex flex-wrap items-center gap-2">
               <Button size="sm" :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> {{ nextVersion ? `Import version ${nextVersion}` : 'Import version' }}</Button>
               <Button variant="outline" size="sm" as-child><RouterLink :to="backTo">Cancel</RouterLink></Button>
-              <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket first.' : 'Import is possible after a passing check.' }}</span>
+              <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket' : 'Passing check required' }}</span>
             </div>
           </div>
         </section>
 
         <section v-else class="space-y-3">
-          <SectionHeading title="Name and who may see it" :icon="ShieldCheck" />
+          <SectionHeading title="Workflow details" :icon="ShieldCheck" />
           <div class="surface space-y-4 p-5">
             <div class="grid gap-3 sm:grid-cols-2">
-              <label class="space-y-1 text-xs font-medium text-foreground">Name<Input :model-value="name" placeholder="rnaseq" @update:model-value="(value: string | number) => typeName(String(value))" /></label>
+              <label class="space-y-1 text-xs font-medium text-foreground">Name<Input aria-label="Workflow name" :model-value="name" @update:model-value="(value: string | number) => typeName(String(value))" /></label>
               <label class="space-y-1 text-xs font-medium text-foreground">
                 Visible to
                 <Select v-model="visibility" :options="VISIBILITY" aria-label="Visible to" />
-                <span class="block font-normal text-muted-foreground">Group members of {{ groupName }} can always see and run it.</span>
+                <span class="block font-normal text-muted-foreground">{{ groupName }} members can view and run</span>
               </label>
               <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
                 Description
-                <Textarea v-model="description" rows="2" class="font-sans" placeholder="What this workflow does" />
-                <span class="block font-normal text-muted-foreground">{{ kind === 'nfcore' && pipeline ? 'From what nf-core states. You may change it.' : 'Optional.' }}</span>
+                <Textarea v-model="description" aria-label="Description" rows="2" class="font-sans" />
+                <span class="block font-normal text-muted-foreground">{{ kind === 'nfcore' && pipeline ? 'From nf-core' : 'Optional.' }}</span>
               </label>
             </div>
             <Notice v-if="saveError" tone="error" data-save-error>{{ saveError }}</Notice>
@@ -655,7 +652,7 @@ const intoDetails = computed(() => [
               <template v-if="mayImport">
                 <Button size="sm" :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> Import</Button>
                 <Button variant="outline" size="sm" as-child><RouterLink :to="backToList">Cancel</RouterLink></Button>
-                <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket first.' : !checked?.ok && !unchecked ? 'Import is possible after a passing check.' : 'Give it a name.' }}</span>
+                <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket' : !checked?.ok && !unchecked ? 'Passing check required' : 'Name required' }}</span>
               </template>
               <Button v-else variant="outline" size="sm" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
             </div>

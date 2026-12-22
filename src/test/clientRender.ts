@@ -40,6 +40,7 @@ const DECORATION: Record<string, unknown> = {
   '@/components/data/ObjectIcon.vue': { __esModule: true, default: { render: () => null } },
   '@/components/ui/FactTile.vue': Words('label'),
   '@/components/ui/NextStep.vue': Words('title', 'text'),
+  '@/components/ui/InfoHint.vue': { __esModule: true, default: { render: () => null } },
   '@/components/ui/TechnicalDetails.vue': Words('label'),
   '@/lib/iconTone': { iconTone: () => undefined },
 }

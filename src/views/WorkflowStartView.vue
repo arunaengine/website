@@ -152,10 +152,10 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 
     <div class="w-full space-y-5 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="start.loadState.value === 'loading'" />
-      <EmptyState v-else-if="start.loadState.value === 'missing'" title="No run with this ID" description="It may belong to a group you cannot read, or to another node.">
+      <EmptyState v-else-if="start.loadState.value === 'missing'" title="Run unavailable" description="Possibly inaccessible or on another node">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>
       </EmptyState>
-      <ErrorPanel v-else-if="start.loadState.value === 'error'" :message="start.error.value || 'The run could not be read.'" @retry="start.reload" />
+      <ErrorPanel v-else-if="start.loadState.value === 'error'" :message="start.error.value || 'Run unavailable'" @retry="start.reload" />
       <template v-else-if="run && pill">
         <Notice v-if="said" :tone="said.ok ? 'success' : 'error'" role="status" data-start-said>{{ said.text }}</Notice>
 
@@ -183,12 +183,12 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
         </section>
 
         <Notice v-if="run.state === 'skipped'">{{ SKIPPED_NOTE }}</Notice>
-        <Notice v-if="start.automationGone.value">This workflow was deleted. The page shows what the run recorded.</Notice>
-        <Notice v-else-if="automation && !steps && run.state !== 'skipped'" data-revision-note>This workflow changed since this run started, so the steps show only what the run recorded.</Notice>
-        <Notice v-if="resumable && runRejected(run)">A group admin rejected a step. Resume asks for the decision again.</Notice>
-        <Notice v-else-if="resumable">Resume starts the failed steps again. Completed steps keep their receipts and do not run twice.</Notice>
-        <Notice v-else-if="run.state === 'failed' && run.stages.some((stage) => stage.state === 'needs_attention')">Resolve every step that needs attention before you resume.</Notice>
-        <Notice v-if="run.state === 'cancelling'">Stopping. The node asked the running workflow runs to stop and waits for their answer.</Notice>
+        <Notice v-if="start.automationGone.value">Workflow deleted. Showing recorded steps.</Notice>
+        <Notice v-else-if="automation && !steps && run.state !== 'skipped'" data-revision-note>Workflow changed. Showing recorded steps.</Notice>
+        <Notice v-if="resumable && runRejected(run)">Step rejected. Resume requests approval again.</Notice>
+        <Notice v-else-if="resumable">Resume reruns failed steps. Completed steps keep their receipts.</Notice>
+        <Notice v-else-if="run.state === 'failed' && run.stages.some((stage) => stage.state === 'needs_attention')">Resolve flagged steps before resuming</Notice>
+        <Notice v-if="run.state === 'cancelling'">Stop requested. Awaiting confirmation.</Notice>
         <Notice v-if="startsOff">{{ startsOff }}</Notice>
         <Notice v-else-if="again?.kind === 'why' && rights.write" data-again-why>{{ again.text }}</Notice>
 
@@ -201,7 +201,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
                 <span :class="check.held ? 'text-muted-foreground' : 'text-status-failed'">{{ checkResult(check) }}</span>
               </li>
             </ul>
-            <p v-else class="text-muted-foreground">{{ hasConditions ? 'The node did not record which conditions it checked for this run.' : steps ? 'This workflow has no conditions, so every start goes ahead.' : 'The node recorded no conditions for this start.' }}</p>
+            <p v-else class="text-muted-foreground">{{ hasConditions ? 'Condition checks unknown' : steps ? 'This workflow has no conditions, so every start goes ahead.' : 'No conditions recorded' }}</p>
           </div>
         </section>
 
@@ -251,8 +251,8 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 
     <ConfirmDialog
       :open="cancelOpen"
-      title="Cancel this run?"
-      description="Steps not started yet do not run. Running workflow runs are asked to stop. Completed steps keep their receipts."
+      title="Cancel run"
+      description="Blocks pending steps and requests running workflows to stop. Completed steps keep their receipts."
       confirm-label="Cancel run"
       :busy="start.acting.value === 'cancel'"
       @update:open="(open: boolean) => (cancelOpen = open)"

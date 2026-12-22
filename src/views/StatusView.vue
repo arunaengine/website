@@ -350,7 +350,6 @@ function closeNode() {
         </OverviewCell>
         <OverviewCell label="Locations" :icon="MapPinned">
           <template #value>{{ formatNumber(mappedLocationCount) }}</template>
-          <template #unit>{{ mappedLocationCount === 1 ? 'location' : 'locations' }}</template>
           <span v-if="mappedNames">{{ mappedNames }}</span>
         </OverviewCell>
         <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" info="Devices do not announce themselves; activity is what this node last heard from them.">
@@ -398,7 +397,7 @@ function closeNode() {
             @details="openNode"
           />
         </div>
-        <EmptyState v-else title="No nodes reported for this realm yet">
+        <EmptyState v-else title="No nodes reported">
           <template #icon><Server class="size-6" /></template>
         </EmptyState>
       </section>
@@ -426,8 +425,7 @@ function closeNode() {
           <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
             <IconTile :icon="statusProblem(nodeInfo.node.status) ? TriangleAlert : CircleCheck" :tone="statusProblem(nodeInfo.node.status) ? 'warn' : 'ok'" size="sm" />
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-medium text-foreground">{{ statusProblem(nodeInfo.node.status) ? 'This node reports a problem' : 'This node runs' }}</span>
-              <span class="block text-[13px] leading-[18px] text-muted-foreground">Addresses for tools, services, storage and versions</span>
+              <span class="block text-sm font-medium text-foreground">{{ statusProblem(nodeInfo.node.status) ? 'This node reports a problem' : 'Services and versions' }}</span>
             </span>
             <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/node:rotate-180" aria-hidden="true" />
           </summary>

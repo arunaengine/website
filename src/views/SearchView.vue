@@ -67,7 +67,7 @@ function askAi() {
 
 <template>
   <div>
-    <PageHeader title="Datasets" description="Files with a description, so others can find, cite and reuse them." :docs="{ topic: 'datasets' }">
+    <PageHeader title="Datasets" :docs="{ topic: 'datasets' }">
       <template v-if="groupFilter" #breadcrumbs>
         <template v-if="groupFilter">
           <Badge variant="outline" :title="groupFilter">
@@ -77,7 +77,7 @@ function askAi() {
       </template>
       <template #actions>
         <RefreshButton :busy="browseBusy" @click="state.retryBrowse" />
-        <Button v-if="expertMode" variant="outline" size="sm" @click="expertMode = false"><ArrowLeft class="h-4 w-4" /> Back to datasets</Button>
+        <Button v-if="expertMode" variant="outline" size="sm" @click="expertMode = false"><ArrowLeft class="h-4 w-4" /> Datasets</Button>
         <!-- An import registers a NEW document, so it lives here rather than on a dataset. -->
         <Button v-if="currentUser && jobsEnabled && writable.length" variant="outline" size="sm" class="max-sm:hidden" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
           <Import class="h-4 w-4" /> Import

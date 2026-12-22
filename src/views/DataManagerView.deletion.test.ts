@@ -100,14 +100,14 @@ describe('Data Manager version-aware deletion', () => {
       expect(impactSource).toContain(label)
     }
     expect(impact.template).toContain('!props.preflight.counts.complete')
-    expect(impact.template).toContain('more than shown')
+    expect(impact.template).toContain('Partial counts. Actual totals may be higher')
     expect(impact.template).toContain('props.preflight.truncation.versions_truncated')
     expect(impact.template).toContain('props.preflight.truncation.multipart_uploads_truncated')
     expect(impact.template).toContain('props.preflight.permissions.read')
     expect(impact.template).toContain('props.preflight.permissions.purge')
     expect(impact.template).toContain('sync_relationships_apply_to_bucket_delete')
     expect(impact.template).toContain('Sync-relationship removal')
-    expect(impact.template).toContain('This confirmed side effect is not a blocker.')
+    expect(impact.template).toContain('Also removes sync relationships and repairs remote mirrors.')
     expect(impact.template).not.toContain('relationship.blocker')
   })
 
@@ -119,7 +119,7 @@ describe('Data Manager version-aware deletion', () => {
     expect(purgeJobSource).toContain('getStoragePurgeJob(')
     expect(purgeJobSource).toContain('retainStoragePurgeProgress(')
     expect(progress.template).toContain('Committed entries from completed batches:')
-    expect(progress.template).toContain('Work committed by completed batches remains deleted.')
+    expect(progress.template).toContain('Deletion stopped. Completed batches remain deleted')
     expect(progress.template).toContain('Remaining after refresh')
     expect(progress.template).toContain('Reusing the existing deletion for this retry.')
     expect(deleteDialog.template).toContain('Try again')
@@ -136,7 +136,7 @@ describe('Data Manager version-aware deletion', () => {
       'new DeleteObjectCommand({ Bucket: bucket, Key: key, VersionId: versionId })',
     )
     const [marker] = deletionOptions({ kind: 'object', permissions: allowed, remote: false })
-    expect(marker.description).toContain('every earlier version stays')
+    expect(marker.description).toContain('Its versions stay, and Include deleted brings it back')
     expect(marker.description).toContain('Include deleted brings it back')
     expect(deleteDialog.template).not.toContain('ALL objects under it are permanently deleted.')
   })
@@ -303,8 +303,8 @@ describe('Data Manager explicit multi-file deletion', () => {
     expect(retain).toContain("result.status === 'committed' ? [result.key] : []")
     expect(functionSource(browserSelectionSource, 'dropCommitted')).toContain('!done.has(id)')
     expect(outcome.template).toContain('Committed entries')
-    expect(outcome.template).toContain('Failed entries stay selected for review or retry.')
-    expect(outcome.template).toContain('Unknown entries stay selected for review or retry.')
+    expect(outcome.template).toContain('Failed entries remain selected')
+    expect(outcome.template).toContain('Outcome unknown. Entries remain selected. Verify before retrying')
   })
 
   it('keeps folder deletion separate and offers both selected-file semantics', () => {

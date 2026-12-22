@@ -253,7 +253,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
 <template>
   <div>
-    <PageHeader title="Settings" description="Your account, your keys and devices, and how the portal looks." :docs="TAB_DOCS[tab]">
+    <PageHeader title="Settings" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <Button v-if="watchesAvailable && shown('watches') && tab === 'notifications'" variant="outline" size="sm" as-child>
@@ -313,8 +313,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <!-- API address, bearer token, identity and the API reference, folded away. -->
         <details class="surface overflow-hidden">
           <summary class="cursor-pointer px-5 py-3.5">
-            <span class="font-display text-sm font-semibold text-foreground">Advanced: API connection</span>
-            <span class="block text-xs text-muted-foreground">API address, bearer token and the API reference.</span>
+            <span class="font-display text-sm font-semibold text-foreground">API connection</span>
           </summary>
           <div class="border-t border-border-subtle">
           <div v-if="isAuthenticated && userInfo" class="border-b border-border-subtle px-5 py-3">
@@ -352,10 +351,9 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <template v-if="!isDesktop()">
                 <label for="settings-api-base" class="text-xs font-medium text-foreground">API base URL</label>
                 <Input id="settings-api-base" v-model="apiBaseDraft" class="mt-1" placeholder="/api/v1" />
-                <p class="mt-1 text-xs text-muted-foreground">The node this portal talks to. Whoever runs the portal can fix it for everyone.</p>
               </template>
               <a :href="swaggerUrl" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                <ExternalLink class="h-3 w-3" /> API reference (Swagger UI)
+                <ExternalLink class="h-3 w-3" /> API reference
               </a>
             </div>
             <div v-if="isAuthenticated">
@@ -401,7 +399,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <div v-if="currentUser.email" class="text-xs text-muted-foreground">{{ currentUser.email }}</div>
             </div>
           </div>
-          <div v-else class="px-5 py-5 text-sm text-muted-foreground">Sign in to see and change your account.</div>
+          <div v-else class="px-5 py-5 text-sm text-muted-foreground">Sign in to manage your account</div>
           <template v-if="currentUser">
           <div class="grid gap-5 p-5 md:grid-cols-2">
             <div><label for="settings-name" class="text-xs font-medium text-foreground">Full name</label><Input id="settings-name" v-model="name" class="mt-1" /></div>
@@ -411,7 +409,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <div class="border-t border-border-subtle px-5 py-4">
             <h4 class="text-sm font-medium text-foreground">Public fields</h4>
-            <p class="mt-1 text-xs text-muted-foreground">Everyone in this realm sees the fields you tick. Realm admins see every field.</p>
+            <p class="mt-1 text-xs text-muted-foreground">Realm members see checked fields. Admins see all.</p>
             <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
               <label v-for="field in profileFields" :key="field" class="flex items-center gap-2 text-sm">
                 <input v-model="visibility[field]" type="checkbox" :aria-label="`Make ${fieldLabels[field] ?? field} public`" class="accent-primary" :disabled="!currentUser || saving" />
@@ -421,7 +419,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
-              {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : 'Nothing changed yet.') }}
+              {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes' : '') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">
               <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
@@ -442,10 +440,10 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
             <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
               <IconTile :icon="ListChecks" size="sm" />
-              <div class="min-w-0 flex-1"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>
-              <span class="flex shrink-0 items-center gap-2 self-center text-xs font-medium" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'"><span class="max-sm:hidden">{{ preferredProfileId === profile.id ? 'Default' : 'Make default' }}</span><component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="size-4" aria-hidden="true" /></span>
+              <span class="min-w-0 flex-1 self-center text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>
+              <span class="flex shrink-0 items-center gap-2 self-center text-xs font-medium" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'"><span v-if="preferredProfileId === profile.id" class="max-sm:hidden">Default</span><component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="size-4" aria-hidden="true" /></span>
             </button>
-            <div v-if="!defaultProfiles.length" class="px-5 py-4 text-sm text-muted-foreground">No profile you can use is visible to you.</div>
+            <div v-if="!defaultProfiles.length" class="px-5 py-4 text-sm text-muted-foreground">No available profiles</div>
           </div>
           <ListPager v-if="profileChoices.total.value > 10" v-model:page="profileChoices.page.value" v-model:page-size="profileChoices.pageSize.value" :total="profileChoices.total.value" class="border-t border-border-subtle" />
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">

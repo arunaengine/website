@@ -258,7 +258,7 @@ const JsonConfirmStub = defineComponent({
   props: { open: Boolean },
   emits: ['answer'],
   setup: (props, { emit }) => () => props.open
-    ? h('div', ['Apply your JSON-LD changes?', ...(['apply', 'discard', 'cancel'] as const)
+    ? h('div', ['Apply JSON-LD changes', ...(['apply', 'discard', 'cancel'] as const)
       .map((choice) => h('button', { onClick: () => emit('answer', choice) }, `Answer ${choice}`))])
     : null,
 })
@@ -319,7 +319,7 @@ const DiscardStub = defineComponent({
   emits: ['keep', 'discard'],
   setup: (props, { emit }) => () => props.open
     ? h('div', [
-        h('span', 'Discard this draft?'),
+        h('span', 'Discard draft'),
         h('button', { onClick: () => emit('keep') }, 'Keep editing'),
         h('button', { onClick: () => emit('discard') }, 'Discard draft'),
       ])
@@ -582,7 +582,7 @@ describe('DatasetEditorView', () => {
     await flush()
 
     expect(content(mounted.root)).toContain(
-      'Name issues A dataset already exists at datasets/reads-2026. Change the name or pick another location.',
+      'Dataset exists at datasets/reads-2026. Rename or move your draft.',
     )
     expect(drawerCount(mounted.root)).toBe(before + 1)
     mounted.app.unmount()
@@ -922,7 +922,7 @@ describe('DatasetEditorView', () => {
     verify.mockResolvedValueOnce(false)
     const mounted = await mountApp(DatasetEditorView)
     await click(button(mounted.root, 'Seed dataset'))
-    const message = () => element(mounted.root, (node) => node.tag === 'input' && String(node.props.placeholder ?? '').startsWith('For example: Raw files'))
+    const message = () => element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version note')
     await typeValue(message(), '  Add the run 42 files ')
     await click(button(mounted.root, 'Create dataset'))
     await flush()
@@ -1068,12 +1068,13 @@ describe('DatasetEditorView', () => {
     const mounted = await mountApp(DatasetEditorView)
     await click(element(mounted.root, (node) => node.props.role === 'tab' && content(node).trim() === 'Graph'))
 
-    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Next field'))
+    await click(button(mounted.root, 'Create dataset'))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Next issue'))
 
     expect(content(mounted.root)).not.toContain('Graph pane')
     expect(content(mounted.root)).toContain('Seed dataset')
     await click(button(mounted.root, 'Seed dataset'))
-    expect(button(mounted.root, 'Next field')).toBeTruthy()
+    expect(button(mounted.root, 'Next')).toBeTruthy()
     mounted.app.unmount()
   })
 
@@ -1108,7 +1109,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Edit JSON'))
 
     await click(tabNamed('Graph'))
-    expect(content(mounted.root)).toContain('Apply your JSON-LD changes?')
+    expect(content(mounted.root)).toContain('Apply JSON-LD changes')
     await click(button(mounted.root, 'Answer cancel'))
     expect(content(mounted.root)).toContain('Edit JSON')
 
@@ -1133,7 +1134,7 @@ describe('DatasetEditorView', () => {
 
     const leaving = leaveGuard!()
     await flush()
-    expect(content(mounted.root)).toContain('Apply your JSON-LD changes?')
+    expect(content(mounted.root)).toContain('Apply JSON-LD changes')
     await click(button(mounted.root, 'Answer cancel'))
 
     expect(await leaving).toBe(false)
@@ -1200,7 +1201,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Save changes'))
     await flush()
 
-    expect(content(mounted.root)).toContain('This dataset changed after you opened it.')
+    expect(content(mounted.root)).toContain('Conflict. Nothing saved. Reload the latest version')
     expect(content(mounted.root)).not.toContain('Precondition failed')
     expect(routerPush).not.toHaveBeenCalled()
 
@@ -1216,7 +1217,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Save changes'))
     await click(button(mounted.root, 'Seed dataset'))
     await flush()
-    expect(content(mounted.root)).toContain('This dataset changed after you opened it.')
+    expect(content(mounted.root)).toContain('Nothing saved.')
     mounted.app.unmount()
   })
 
@@ -1247,7 +1248,7 @@ describe('DatasetEditorView', () => {
     route.params = { id: 'dataset-1' }
     const mounted = await mountApp(DatasetEditorView)
     await flush()
-    await typeValue(element(mounted.root, (node) => node.tag === 'input' && String(node.props.placeholder ?? '').startsWith('Describe this change')), 'Fix the license')
+    await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version note'), 'Fix the license')
     await click(button(mounted.root, 'Save changes'))
     await flush()
 
@@ -1330,7 +1331,7 @@ describe('DatasetEditorView', () => {
     answer.reject(new Api.ApiError(412, 'Precondition failed', 'Precondition failed', { error: 'Precondition failed' }))
     await flush()
 
-    expect(content(mounted.root)).not.toContain('This dataset changed after you opened it.')
+    expect(content(mounted.root)).not.toContain('Nothing saved.')
     mounted.app.unmount()
   })
 
@@ -1676,7 +1677,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Choose Genomics'))
     await flush()
 
-    expect(content(mounted.root)).toContain('Rules The rules of this profile could not be loaded.')
+    expect(content(mounted.root)).toContain('could not be loaded')
     expect(content(mounted.root)).not.toContain('loading its rules')
 
     await click(button(mounted.root, 'Retry profile rules'))
@@ -1868,7 +1869,7 @@ describe('DatasetEditorView', () => {
       const bridge = lentBridge()
 
       expect(await bridge.setLocation({ path: 'datasets/other' }))
-        .toEqual({ error: 'A stored dataset keeps its group and path; only its visibility can change.' })
+        .toEqual({ error: 'Group and path fixed after saving' })
       expect(await bridge.setLocation({ visibility: 'public' }))
         .toMatchObject({ group_id: 'group-1', path: 'datasets/existing', visibility: 'public' })
       mounted.app.unmount()
@@ -1882,7 +1883,7 @@ describe('DatasetEditorView draft guard', () => {
     await flush()
 
     await expect(leaveGuard?.()).resolves.toBe(true)
-    expect(content(mounted.root)).not.toContain('Discard this draft?')
+    expect(content(mounted.root)).not.toContain('Discard draft')
     mounted.app.unmount()
   })
 
@@ -1903,7 +1904,7 @@ describe('DatasetEditorView draft guard', () => {
 
     const leaving = leaveGuard?.()
     await flush()
-    expect(content(mounted.root)).toContain('Discard this draft?')
+    expect(content(mounted.root)).toContain('Discard draft')
 
     await click(button(mounted.root, 'Keep editing'))
     await expect(leaving).resolves.toBe(false)
@@ -1920,7 +1921,7 @@ describe('DatasetEditorView draft guard', () => {
     await click(button(mounted.root, 'Discard draft'))
 
     await expect(leaving).resolves.toBe(true)
-    expect(content(mounted.root)).not.toContain('Discard this draft?')
+    expect(content(mounted.root)).not.toContain('Discard draft')
     expect(routerPush).not.toHaveBeenCalled()
     mounted.app.unmount()
   })
@@ -1931,7 +1932,7 @@ describe('DatasetEditorView draft guard', () => {
 
     await click(button(mounted.root, 'Discard'))
     expect(routerPush).not.toHaveBeenCalled()
-    expect(content(mounted.root)).toContain('Discard this draft?')
+    expect(content(mounted.root)).toContain('Discard draft')
 
     await click(button(mounted.root, 'Discard draft'))
     expect(routerPush).toHaveBeenCalledWith({ name: 'datasets' })
@@ -1945,7 +1946,7 @@ describe('DatasetEditorView draft guard', () => {
 
     const switching = updateGuard?.()
     await flush()
-    expect(content(mounted.root)).toContain('Discard this draft?')
+    expect(content(mounted.root)).toContain('Discard draft')
 
     await click(button(mounted.root, 'Keep editing'))
     await expect(switching).resolves.toBe(false)
@@ -1963,7 +1964,7 @@ describe('DatasetEditorView draft guard', () => {
 
     void leaveGuard?.()
     await flush()
-    expect(content(mounted.root)).toContain('Discard this draft?')
+    expect(content(mounted.root)).toContain('Discard draft')
     await click(button(mounted.root, 'Keep editing'))
     mounted.app.unmount()
   })
@@ -1976,7 +1977,7 @@ describe('DatasetEditorView draft guard', () => {
     expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-1' } })
 
     await expect(leaveGuard?.()).resolves.toBe(true)
-    expect(content(mounted.root)).not.toContain('Discard this draft?')
+    expect(content(mounted.root)).not.toContain('Discard draft')
     mounted.app.unmount()
   })
 

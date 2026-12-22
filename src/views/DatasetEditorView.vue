@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import NextStep from '@/components/ui/NextStep.vue'
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
@@ -76,7 +75,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, CircleAlert, Ellipsis, FileJson2, Lightbulb, ListTodo, PenLine, Plus, Save, Share2, TriangleAlert, X } from '@lucide/vue'
+import { Braces, CircleAlert, Ellipsis, FileJson2, Lightbulb, PenLine, Plus, Save, Share2, TriangleAlert, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -117,7 +116,7 @@ const pendingSeed = ref('')
 const profileRulesLoading = ref(false)
 const profileRulesError = ref<string | null>(null)
 const submitError = ref<string | null>(null)
-const STALE_SAVE = 'This dataset changed after you opened it. Nothing was saved. Reload to see the newer version.'
+const STALE_SAVE = 'Conflict. Nothing saved. Reload the latest version.'
 // Stays until a load gives the draft a new base; editing cannot repair it.
 const staleSave = ref(false)
 const saveIssues = ref<WriteIssue[]>([])
@@ -318,7 +317,7 @@ const issues = computed<LiveIssue[]>(() => {
   return [...live, {
     key: 'path:taken',
     severity: 'error',
-    message: `A dataset already exists at ${locationPath.value}. Change the name or pick another location.`,
+    message: `Dataset exists at ${locationPath.value}. Rename or move your draft.`,
     entityId: rootId(draft.value),
     property: 'name',
   }]
@@ -370,12 +369,12 @@ const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path)
   && !blockers.value.length && !violations.value.length && !preview.running.value && !checkFailed.value)
 const saveBlocked = computed(() => {
   if (canSave.value) return null
-  if (!draft.value.groupId) return 'Choose a group for this dataset.'
+  if (!draft.value.groupId) return 'Choose a group'
   // The location follows the name until someone chooses another one.
-  if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset.' : 'Name this dataset first.'
-  if (preview.running.value) return 'Waiting for the validation to finish.'
+  if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset.' : 'Name required'
+  if (preview.running.value) return 'Validating…'
   if (checkFailed.value) return 'The node cannot validate the profile right now. Retry before saving.'
-  if (violations.value.length) return 'The node would reject this dataset.'
+  if (violations.value.length) return 'Validation would fail'
   const count = blockers.value.length
   return `Fix ${count === 1 ? '1 problem' : `${count} problems`} before saving.`
 })
@@ -476,7 +475,7 @@ async function readForAssistant(reference?: string): Promise<ProfileDetails | Fa
   if (found.documentId) {
     const options = found.groupId ? { groupId: found.groupId } : {}
     await loadProfileCrate(found.documentId, options).catch(() => {
-      error = 'The rules of this profile could not be loaded.'
+      error = 'Profile rules unavailable'
     })
   }
   const profile = find() ?? found
@@ -500,7 +499,7 @@ async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocati
   const wantedGroup = input.group_id?.trim() ?? ''
   const wantedPath = input.path?.trim() ?? ''
   const moves = (wantedGroup && wantedGroup !== draft.value.groupId) || (wantedPath && wantedPath !== draft.value.path)
-  if (mode.value === 'edit' && moves) return { error: 'A stored dataset keeps its group and path; only its visibility can change.' }
+  if (mode.value === 'edit' && moves) return { error: 'Group and path fixed after saving' }
   if (wantedGroup && !groups.value.some((group) => group.id === wantedGroup)) {
     return { error: `The group ${JSON.stringify(wantedGroup)} is not one of the groups you can use.` }
   }
@@ -839,7 +838,7 @@ async function makePublic() {
 // A change that reached the draft while it saved is not in the saved version: the page stays.
 function changedSince(source: typeof crate.value): boolean {
   if (crate.value === source) return false
-  submitError.value = 'Saved, but the draft changed while it was saved. Those changes are not saved yet.'
+  submitError.value = 'Saved. Newer edits remain unsaved.'
   return true
 }
 
@@ -957,7 +956,7 @@ async function save(anyway = false) {
           <span class="min-w-0 max-sm:hidden">
             <span class="text-muted-foreground">Path</span>
             <span v-if="location.slug" class="ml-1.5 font-mono text-xs text-foreground" :title="locationPath">{{ truncateMiddle(locationPath, 14, 14) }}</span>
-            <span v-else class="ml-1.5 text-foreground">Set from the name</span>
+            <span v-else class="ml-1.5 text-foreground">From name</span>
             <span v-if="pathTaken" class="ml-1.5 text-destructive">already in use</span>
           </span>
           <span class="min-w-0">
@@ -968,21 +967,20 @@ async function save(anyway = false) {
         </span>
       </template>
       <template #actions>
-        <Button v-if="issues.length" variant="outline" size="sm" title="Go to the next open issue" @click="nextIssue">
-          <!-- A fresh draft lacks things by nature, so nothing is red before the first try to save. -->
-          <ListTodo v-if="mode === 'create' && !saveTried" class="h-3.5 w-3.5" />
-          <CircleAlert v-else-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
+        <Button v-if="issues.length && (mode === 'edit' || saveTried)" variant="outline" size="sm" title="Go to the next open issue" @click="nextIssue">
+          <CircleAlert v-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
           <Lightbulb v-else class="h-3.5 w-3.5 text-primary" />
-          {{ mode === 'create' && !saveTried ? 'Next field' : issueCounts.error ? 'Next issue' : 'Next suggestion' }}
+          {{ issueCounts.error ? 'Next issue' : 'Next suggestion' }}
         </Button>
-        <AskAiButton v-if="mode === 'edit'" prompt="Help me describe this dataset." :subject="assistantSubject" />
+        <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
+        <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</Button>
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="icon-sm" class="sm:hidden" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56">
-            <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate</DropdownMenuItem>
+            <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</DropdownMenuItem>
             <DropdownMenuItem @click="discard"><X class="h-3.5 w-3.5" /> Discard</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -1034,10 +1032,6 @@ async function save(anyway = false) {
             </div>
 
             <template v-if="tab === 'editor'">
-              <NextStep v-if="mode === 'create'" :icon="FileJson2" title="Start with a name and a short description" text="Files, people and places can follow later.">
-                <AskAiButton label="Build with the assistant" prompt="Help me describe this dataset." :subject="assistantSubject" />
-                <Button variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate</Button>
-              </NextStep>
               <EntityEditor
                 :draft="draft"
                 :selected="selected"
@@ -1070,16 +1064,16 @@ async function save(anyway = false) {
               >
                 <div v-if="restrictedFiles.length || publicUnchecked" ref="publicWarning">
                   <Notice tone="warning" :title="restrictedFiles.length ? 'Not everyone can read these files' : 'Some file access could not be checked'">
-                    <p v-if="restrictedFiles.length">The dataset is public, but these files are not publicly readable. Readers will see them listed and cannot download them.</p>
-                    <p v-if="publicUnchecked">Some files could not be checked. Retry the check, or save anyway knowing that readers may not be able to download all files.</p>
+                    <p v-if="restrictedFiles.length">Files listed publicly. Downloads still require permission.</p>
+                    <p v-if="publicUnchecked">Access unknown for some files. Retry or save with possible download restrictions.</p>
                     <ul class="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
                       <li v-for="file in restrictedFiles" :key="file.entity_id" class="break-all">{{ fileLabel(file) }}</li>
                     </ul>
                     <p v-if="grantUnresolved.length" class="mt-1">
-                      Access could not be granted for these files. An administrator of each owning group can change their roles.
+                      Access change failed. Ask each owning group’s admin.
                     </p>
                     <p v-else-if="!canGrantPublic" class="mt-1">
-                      A group administrator can add a public role with read access to these files under the group's roles.
+                      Ask the owning group’s admin to grant public read access.
                     </p>
                     <p v-if="grantError" class="mt-1 text-destructive">{{ grantError }}</p>
                     <span class="mt-2 flex flex-wrap gap-2">
@@ -1101,9 +1095,8 @@ async function save(anyway = false) {
                   </Notice>
                 </div>
                 <label class="grid gap-1.5 text-sm">
-                  <span class="font-medium text-foreground">{{ mode === 'edit' ? 'Version message' : 'First note' }}</span>
-                  <Input v-model="versionMessage" :placeholder="mode === 'edit' ? 'Describe this change, for example: Add the LC-MS run 42 files' : 'For example: Raw files from the summer survey'" />
-                  <span class="text-xs text-muted-foreground">Shown in the dataset history.</span>
+                  <span class="font-medium text-foreground">Version note</span>
+                  <Input v-model="versionMessage" aria-label="Version note" />
                 </label>
               </NodeCheckPanel>
               <PidWithdraw v-if="mode === 'edit'" :document-id="documentId" />

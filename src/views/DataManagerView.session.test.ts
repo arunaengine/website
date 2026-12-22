@@ -44,12 +44,12 @@ describe('Data view session affordances', () => {
     expect(managerBrowser).toContain('This session cannot delete this entire folder.')
     // A drop on the file table is the one upload outside Add data, and it is guarded the same way.
     expect(managerBrowser).toContain('if (!canWriteCurrentPrefix.value || !bucket.value) return')
-    expect(managerBrowser).toContain('This session is read-only')
+    expect(managerBrowser).toContain('Empty folder (read-only)')
   })
 
   it('offers a way out without a group membership', () => {
-    expect(dataManager).toContain('Join a group to browse data')
-    expect(dataManager).toContain("<RouterLink :to=\"{ name: 'groups' }\">Create or join a group</RouterLink>")
+    expect(dataManager).toContain('Group required')
+    expect(dataManager).toContain("<RouterLink :to=\"{ name: 'groups' }\">Create or join group</RouterLink>")
   })
 
   it('browses only with a session of the required node', () => {

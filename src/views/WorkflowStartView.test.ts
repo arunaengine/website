@@ -163,7 +163,7 @@ describe('the run page of a start', () => {
     expect(api.cancelAutomationRun.mock.calls[0][0]).toBe('F1')
     expect(content(said(root)!)).toBe('The run is stopping. Running workflow runs were asked to stop.')
     expect(nodes(root).some((node) => node.props['data-confirm'] !== undefined)).toBe(false)
-    expect(content(root)).toContain('Stopping. The node asked the running workflow runs to stop')
+    expect(content(root)).toContain('Stop requested. Awaiting confirmation')
   })
 
   it('resumes a failed run from its failed steps', async () => {
@@ -171,7 +171,7 @@ describe('the run page of a start', () => {
     api.resumeAutomationRun.mockResolvedValue(firing('F1', 'running', [stage('review', 'running')]))
     const root = await open()
 
-    expect(content(root)).toContain('Resume starts the failed steps again.')
+    expect(content(root)).toContain('Resume reruns failed steps. Completed steps keep their receipts')
     await click(button(root, 'Resume'))
     await settle()
 
@@ -234,7 +234,7 @@ describe('the run page of a start', () => {
     api.getAutomationRun.mockRejectedValue(new ApiError(404, 'not found'))
     const root = await open()
 
-    expect(content(root)).toContain('No run with this ID')
+    expect(content(root)).toContain('Run unavailable')
     expect(nodes(root).some((node) => node.props['data-step'] !== undefined)).toBe(false)
   })
 
@@ -257,7 +257,7 @@ describe('the run page of a start', () => {
     const root = await open()
 
     expect(content(nodes(root).find((node) => node.tag === 'h1')!)).toBe('Deleted workflow')
-    expect(content(root)).toContain('This workflow was deleted. The page shows what the run recorded.')
+    expect(content(root)).toContain('Workflow deleted. Showing recorded steps.')
     expect(content(root)).not.toContain('Run again')
     expect(content(root)).toContain('The workflow of this run was deleted, so it cannot start again.')
   })

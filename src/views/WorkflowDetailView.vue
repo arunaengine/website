@@ -241,10 +241,10 @@ async function confirmDelete() {
 
     <div class="w-full space-y-6 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="state === 'loading'" />
-      <EmptyState v-else-if="state === 'error' && missing" title="No workflow with this ID" description="It may belong to a group you cannot read, or it was deleted.">
+      <EmptyState v-else-if="state === 'error' && missing" title="Workflow unavailable" description="Possibly deleted or inaccessible">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
-      <ErrorPanel v-else-if="state === 'error'" :message="error || 'The workflow could not be read.'" @retry="load" />
+      <ErrorPanel v-else-if="state === 'error'" :message="error || 'Workflow unavailable'" @retry="load" />
       <template v-else-if="workflow">
         <section class="surface space-y-4 p-5">
           <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-sm">{{ workflow.description }}</p>
@@ -328,7 +328,7 @@ async function confirmDelete() {
     </div>
     <ConfirmDialog
       :open="deleting"
-      title="Delete this workflow?"
+      title="Delete workflow"
       :description="['This deletes the workflow and all its versions.', dependencyNote].filter(Boolean).join(' ')"
       confirm-label="Delete"
       :busy="removing || checking"

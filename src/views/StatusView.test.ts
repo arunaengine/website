@@ -151,7 +151,7 @@ describe('first status paint', () => {
     const text = await renderedText()
 
     expect(text).toContain('Loading realm status')
-    expect(text).not.toContain('No nodes reported for this realm yet')
+    expect(text).not.toContain('No nodes reported')
   })
 
   it('settles the first paint on either info outcome without changing probe commits', () => {
@@ -221,7 +221,7 @@ describe('device summary', () => {
     expect(text).not.toContain('user-2')
     // One node per place needs no list of places; the card names it.
     expect(text).not.toContain('eu-west=1')
-    expect(text).toContain('Locations 1 location eu-west')
+    expect(text).toContain('Locations 1 eu-west')
     expect(text).not.toContain('(not in placement map)')
     // A plain line instead of the DHT term, with the replication beside it.
     expect(text).toContain('1/1 online All reachable Metadata on 2 nodes')

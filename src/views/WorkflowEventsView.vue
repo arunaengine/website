@@ -141,7 +141,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
   <div>
     <PageHeader
       title="Events"
-      :description="automation ? `Files, submissions and runs that matched a trigger of ${automation.name}, and what came of each.` : undefined"
+      :description="automation ? `Trigger events for ${automation.name}` : undefined"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: automation?.name ?? 'Workflow', to: automation ? studioTo(automation.automation_id, automation.host_node ?? nodeId) : undefined }, { label: 'Events' }]"
       :docs="{ topic: 'compute-run', section: 'Follow the run' }"
     >
@@ -151,10 +151,10 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
     </PageHeader>
 
     <div class="w-full space-y-4 px-4 py-6 sm:px-6">
-      <EmptyState v-if="events.loadState.value === 'missing'" title="No workflow with this ID" description="It may have been deleted, or it is hosted on another node.">
+      <EmptyState v-if="events.loadState.value === 'missing'" title="Workflow unavailable" description="Possibly deleted or on another node">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
-      <ErrorPanel v-else-if="events.loadState.value === 'error'" :message="events.error.value || 'The events could not be read.'" @retry="events.reload" />
+      <ErrorPanel v-else-if="events.loadState.value === 'error'" :message="events.error.value || 'Events unavailable'" @retry="events.reload" />
       <template v-else>
         <Notice v-if="said" :tone="said.ok ? 'success' : 'warning'" role="status" data-events-said>
           {{ said.text }}
@@ -163,7 +163,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
           <RouterLink v-if="said.many" :to="runsRoute" class="ml-1 text-primary hover:underline" data-events-runs>Open the runs</RouterLink>
         </Notice>
         <Notice v-if="automation?.lifecycle === 'paused'" tone="warning" class="flex flex-wrap items-center gap-2">
-          <span class="flex-1"><b>{{ automation.name }} is paused.</b> {{ canResume ? 'Resume it to start runs for kept events. Resuming does not start them by itself.' : 'Kept events wait until a member resumes it and starts them.' }}</span>
+          <span class="flex-1"><b>{{ automation.name }} is paused.</b> {{ canResume ? 'Resume it to start runs for kept events. Resuming does not start them by itself.' : 'Resume, then start kept events manually' }}</span>
           <Button v-if="canResume" variant="outline" size="sm" :disabled="Boolean(events.acting.value)" @click="resume">Resume</Button>
         </Notice>
         <Notice v-if="automation?.lifecycle === 'draft' || automation?.lifecycle === 'waiting_for_approval'">Runs start only after a group admin approves {{ automation.name }}.</Notice>
@@ -172,8 +172,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
 
         <ListShell
           :state="events.loadState.value === 'loading' ? 'loading' : rows.length ? 'ready' : 'empty'"
-          empty-title="No events yet"
-          empty-description="Nothing has matched a trigger of this workflow so far."
+          empty-title="No events"
         >
           <template #filters>
             <div class="flex flex-wrap items-center gap-3">
@@ -186,7 +185,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
             <span v-if="chosen.length" class="text-xs text-muted-foreground">{{ formatCount(chosen.length) }} of {{ formatCount(shownKept.length) }} kept events chosen</span>
             <Button v-if="canStart && chosen.length" size="sm" :disabled="Boolean(events.acting.value)" data-start-kept @click="startChosen">Start {{ formatCount(chosen.length) }} {{ chosen.length === 1 ? 'run' : 'runs' }}</Button>
           </template>
-          <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No event matches these filters.">
+          <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No matching events">
             <Button variant="outline" size="sm" @click="text = ''; outcome = ''; since = ''">Clear filters</Button>
           </EmptyState>
           <div v-else class="overflow-x-auto">

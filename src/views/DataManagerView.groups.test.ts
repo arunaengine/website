@@ -67,7 +67,7 @@ describe('Data view group selection', () => {
   })
 
   it('keeps create or join for a user without groups', () => {
-    expect(template).toContain("<RouterLink :to=\"{ name: 'groups' }\">Create or join a group</RouterLink>")
+    expect(template).toContain("<RouterLink :to=\"{ name: 'groups' }\">Create or join group</RouterLink>")
   })
 
   it('gates the browser on one readiness condition', () => {
@@ -89,7 +89,7 @@ describe('Data view group selection', () => {
   it('opens Upload files only once a bucket is chosen', () => {
     expect(viewSource).toContain("if (flag === '1') uploadPending.value = true")
     expect(viewSource).toContain('if (!uploadPending.value || !bucket.value || !contextReady.value) return')
-    expect(template).toContain('Choose a bucket to upload files to.')
+    expect(template).toContain('Choose upload destination')
   })
 
   it('shows one placeholder instead of stacked loading states', () => {

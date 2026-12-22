@@ -206,9 +206,9 @@ const progress = computed(() => {
 const headline = computed(() => {
   const steps = snapshot.value?.steps ?? []
   const at = (wanted: string) => steps.findIndex((step) => step.state === wanted) + 1
-  if (state.value === 'failed') return at('failed') ? `Failed at step ${at('failed')} of ${steps.length}` : 'The run failed'
-  if (active.value) return at('running') ? `Running step ${at('running')} of ${steps.length}` : 'Waiting to run'
-  return stateTone(state.value ?? '') === 'done' ? 'Everything ran' : 'The run stopped'
+  if (state.value === 'failed') return at('failed') ? `Step ${at('failed')} of ${steps.length}` : 'Failed'
+  if (active.value) return at('running') ? `Step ${at('running')} of ${steps.length}` : 'Waiting to run'
+  return stateTone(state.value ?? '') === 'done' ? 'Completed' : 'Stopped'
 })
 const failedStep = computed(() => snapshot.value?.steps?.find((step) => step.state === 'failed')?.step ?? '')
 
@@ -331,7 +331,7 @@ async function publish() {
     <div class="w-full space-y-5 px-4 py-6 sm:px-6">
       <ErrorPanel v-if="unanswered.length" :message="`This run was not found on the nodes that answered. No answer from ${unanswered.join(', ')}.`" @retry="locate" />
       <SectionSkeleton v-else-if="run.loadState.value === 'loading'" />
-      <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'The run could not be read.'" @retry="run.reload" />
+      <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'Run unavailable'" @retry="run.reload" />
       <template v-else-if="snapshot">
         <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
@@ -351,7 +351,7 @@ async function publish() {
           <dl class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
             <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-[13px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 8, 10) }}</RouterLink></FactTile>
-            <FactTile :icon="MapPin" label="Runs on">
+            <FactTile :icon="MapPin" label="Node">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
                 <template v-else>
@@ -362,22 +362,22 @@ async function publish() {
               </span>
             </FactTile>
             <FactTile v-if="snapshot.created_at" :icon="CalendarDays" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
-            <FactTile v-if="duration" :icon="Clock" :label="active ? 'Running for' : 'Took'"><span class="tabular-nums">{{ duration }}</span></FactTile>
+            <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Took'"><span class="tabular-nums">{{ duration }}</span></FactTile>
             <FactTile :icon="FileJson2" label="Provenance">
               <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
-              <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Follows at the end' : 'Not written yet' }}</span>
+              <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Pending' : 'Not written yet' }}</span>
             </FactTile>
           </dl>
         </section>
         <Notice v-if="snapshot.error" tone="error">
-          <Button v-if="failedStep" variant="outline" size="sm" class="float-right ml-4 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> Show the failed task</Button>
+          <Button v-if="failedStep" variant="outline" size="sm" class="float-right ml-4 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
           <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
-          <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
+          <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>Resume reruns only unfinished steps.</p>
         </Notice>
-        <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
+        <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume reruns only unfinished steps.</p>
 
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
-          <span class="flex-1">This run and its results are only on this computer.</span>
+          <span class="flex-1">Run and results stored locally only</span>
           <Button v-if="finished" variant="outline" size="sm" @click="forget('publish'); publishing = true">Publish results to group</Button>
         </Notice>
 
@@ -392,13 +392,13 @@ async function publish() {
 
           <TabsContent value="graph">
             <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="420px" @open="openCard" @expand="expand" />
-            <EmptyState v-else title="The graph of this run is not available." description="Its tasks, outputs and inputs still show in the other tabs." />
+            <EmptyState v-else title="Graph unavailable" />
           </TabsContent>
 
           <TabsContent value="tasks">
             <ListShell
               :state="tasksState"
-              :error="run.tasksError.value || 'The tasks could not be listed.'"
+              :error="run.tasksError.value || 'Tasks unavailable'"
               :empty-title="run.taskStep.value || run.taskState.value ? 'No tasks match' : 'No tasks yet'"
               @retry="run.reloadTasks"
             >
@@ -480,7 +480,7 @@ async function publish() {
                   </tbody>
                 </table>
               </div>
-              <p v-else class="px-5 py-4 text-sm text-muted-foreground">{{ active ? 'Outputs show here as steps finish.' : 'This run wrote no outputs.' }}</p>
+              <p v-else class="px-5 py-4 text-sm text-muted-foreground">{{ active ? 'Outputs show here as steps finish.' : 'No outputs' }}</p>
               <ListPager v-if="outputs.length > 10" :page="outputPage" :page-size="outputSize" :total="outputs.length" @update:page="(next: number) => (outputPage = next)" @update:page-size="(size: number) => (outputSize = size)" />
             </div>
           </TabsContent>
@@ -493,7 +493,7 @@ async function publish() {
                   <dd class="min-w-0 truncate font-mono text-xs" :title="row.text">{{ row.text }}</dd>
                 </template>
               </dl>
-              <p v-else class="text-sm text-muted-foreground">No values were given.</p>
+              <p v-else class="text-sm text-muted-foreground">No values provided</p>
               <ul v-if="pinRows.length" class="divide-y divide-border-subtle rounded-md border border-border text-xs">
                 <li v-for="(row, index) in shownPins" :key="index" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5" data-run-input>
                   <span class="shrink-0 font-mono text-muted-foreground">{{ row.name }}</span>
@@ -520,8 +520,8 @@ async function publish() {
     <RunComparePicker v-if="snapshot && !local" :open="comparing" :run="snapshot" :node="node" @update:open="(open: boolean) => (comparing = open)" />
     <ConfirmDialog
       :open="cancelOpen"
-      title="Cancel this run"
-      description="The run stops. A canceled run can be resumed later."
+      title="Cancel run"
+      description="You can resume this run later."
       confirm-label="Cancel run"
       :busy="run.acting.value === 'cancel'"
       :error="failureOf('cancel')"
@@ -530,8 +530,8 @@ async function publish() {
     />
     <ConfirmDialog
       :open="deleting"
-      title="Delete this run?"
-      description="This deletes the run record and its logs. Outputs in buckets stay."
+      title="Delete run"
+      description="Deletes the run record and logs. Bucket outputs remain."
       confirm-label="Delete"
       :busy="run.acting.value === 'delete'"
       :error="failureOf('delete')"

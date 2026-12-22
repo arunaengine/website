@@ -92,7 +92,6 @@ describe('versioned in-portal Docs', () => {
     for (const topic of docsTopics) {
       const html = await renderTopic(topic.slug)
       expect(html).toContain(topic.title)
-      expect(html).toContain(topic.summary)
       for (const section of topic.sections) expect(html).toContain(section.title)
       expect(html).not.toContain('](')
     }
@@ -102,8 +101,7 @@ describe('versioned in-portal Docs', () => {
     // Home: intro, the tour as entry point, the inline SVG map, group cards.
     const html = await renderTopic('')
 
-    expect(html).toContain('every term the portal uses')
-    expect(html).toContain('Find your way around')
+    expect(html).toContain('Portal tour')
     expect(html).toContain('docs-map-title')
     expect(html).toContain('one RO-Crate bundle')
     expect(html).toContain('query, validate, share')
@@ -202,12 +200,12 @@ describe('versioned in-portal Docs', () => {
       ['compute-run', 'compute'],
     ])
     expect(docsTopics.every((topic) => !(topic.tour && topic.tutorial))).toBe(true)
-    expect(await renderTopic('portal-tour')).toContain('Show me in the portal')
-    expect(await renderTopic('datasets')).not.toContain('Show me in the portal')
+    expect(await renderTopic('portal-tour')).toContain('Start tour')
+    expect(await renderTopic('datasets')).not.toContain('Start tutorial')
 
     const compute = await renderTopic('compute-run')
     expect(compute).toContain('Interactive tutorial')
-    expect(compute).toContain('Show me in the portal')
+    expect(compute).toContain('Start tutorial')
     expect(await renderTopic('portal-tour')).toContain('Guided tour')
   })
 
@@ -253,6 +251,6 @@ describe('versioned in-portal Docs', () => {
   it('renders an honest unknown-topic state', async () => {
     const html = await renderTopic('not-a-topic')
     expect(html).toContain('Docs topic not found')
-    expect(html).toContain('current versioned guide')
+    expect(html).toContain('Browse Docs')
   })
 })

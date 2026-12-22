@@ -228,7 +228,6 @@ const tierShares = computed<Share[]>(() => [
   { label: 'Optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, tone: 'muted' },
 ])
 // A long description reads as its first line; the whole of it is behind the hint.
-const LONG_DESCRIPTION = 120
 
 // Entity-level obligation is derived (not stored): an entity type is required /
 // recommended iff a MUST / SHOULD property references it via its entityTypes.
@@ -350,7 +349,6 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
   <div>
     <PageHeader
       title="Profiles"
-      description="A profile says which metadata a kind of dataset needs, and checks it."
       :docs="{ topic: 'profiles-conformance', section: 'Profiles define minimum requirements' }"
     >
       <template #actions>
@@ -400,9 +398,6 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <div v-else class="p-8 text-center text-xs text-muted-foreground">
           No visible profiles under <code>profiles/</code>.
         </div>
-        <button v-if="visibleProfiles.length < 3 && writable.length && currentUser" type="button" class="m-3 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-lg border border-dashed border-border px-3 py-3 text-left text-[13px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground" @click="openCreate">
-          <Plus class="size-4 shrink-0 text-primary" aria-hidden="true" /> Make a profile for the data of your group
-        </button>
         <ListPager v-if="profileList.total.value > 10" v-model:page="profileList.page.value" v-model:page-size="profileList.pageSize.value" :total="profileList.total.value" class="border-t border-border-subtle" />
         </div>
       </aside>
@@ -466,7 +461,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button v-if="currentUser && preferredId !== selected.id" variant="outline" size="sm" :disabled="saving" @click="setPreferred(selected.id)">
-                <Star class="h-3.5 w-3.5" /> Set as my default
+                <Star class="h-3.5 w-3.5" /> Set default
               </Button>
               <span v-else-if="preferredId === selected.id" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Star class="h-3.5 w-3.5 text-status-warn" fill="currentColor" /> Your default
@@ -489,7 +484,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
           </div>
         </div>
 
-        <SectionHeading v-if="rulesKnown && selected.entityRules.length" title="What it asks for" :icon="ListTodo" :level="3" class="!mb-0 pt-3">
+        <SectionHeading v-if="rulesKnown && selected.entityRules.length" title="Requirements" :icon="ListTodo" :level="3" class="!mb-0 pt-3">
           <template #actions>
           <label class="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch v-model:checked="technical" aria-label="Show technical names" /> Technical names</label>
           </template>
@@ -504,14 +499,14 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
           class="px-5 py-4"
         >
           <p class="mt-1">{{ selectedLoadError }}</p>
-          <p class="mt-1">The profile may still be materializing. Retry runs the same bounded preparation check again.</p>
+          <p class="mt-1">Profile may still be preparing. Retry.</p>
           <Button variant="outline" size="sm" class="mt-3" @click="ensureFullProfile(selected, true)">Retry</Button>
         </Notice>
 
         <section v-if="selectedRuleState === 'ready' && additionalRequirements.length" class="surface space-y-2 p-5">
           <div>
             <h3 class="text-sm font-semibold text-foreground">Additional requirements</h3>
-            <p class="mt-0.5 text-xs text-muted-foreground">Read-only SHACL requirements retained for authoritative validation.</p>
+            <p class="mt-0.5 text-xs text-muted-foreground">Read-only SHACL rules still apply</p>
           </div>
           <LiftNotesPanel :notes="additionalRequirements" attached />
         </section>
@@ -529,7 +524,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                     <!-- Derived obligation is explained by the property that references this type. -->
                     <span v-if="technical && entry.via" class="text-xs text-muted-foreground">via {{ entry.via.valueName }}</span>
                   </span>
-                  <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ [`${PROFILE_OBLIGATION_LABELS[entry.obligation].label}.`, entry.rule.description].filter(Boolean).join(' ') }}</span>
+                  <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
                 </span>
                 <span class="shrink-0 text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ entry.rule.propertyRules.length }} {{ entry.rule.propertyRules.length === 1 ? 'property' : 'properties' }}</span>
                 <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(entry.rule.id) ? 'rotate-180' : ''" aria-hidden="true" />
@@ -537,6 +532,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             </h3>
 
             <template v-if="isOpen(entry.rule.id)">
+            <p v-if="entry.rule.description" class="border-t border-border-subtle px-5 py-3 text-[13px] leading-[18px] text-muted-foreground">{{ entry.rule.description }}</p>
             <div v-if="entry.rule.propertyRules.length" class="border-t border-border-subtle">
               <div v-for="group in groupByObligation(entry.rule.propertyRules)" :key="group.obligation">
                 <h4 class="flex items-center gap-2 px-5 pb-1 pt-4 text-sm font-semibold text-foreground">
@@ -550,6 +546,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="text-sm font-medium text-foreground">{{ rule.label }}</span>
                       <code v-if="technical" class="hash rounded bg-muted px-1.5 py-0.5 text-foreground/70">{{ rule.valueName }}</code>
+                      <InfoHint v-if="rule.description" :label="rule.description" :name="`About ${rule.label}`" />
                       <span class="text-xs text-muted-foreground">{{ PROFILE_VALUE_KIND_LABELS[rule.kind] }}</span>
                       <!-- Absolute property term URI (mode input `id`), shortened; an
                            http(s) term IRI is a link to its vocabulary definition. -->
@@ -562,17 +559,12 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                         :title="rule.propertyUri"
                       />
                     </div>
-                    <p v-if="rule.description" class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
-                      <span :class="rule.description.length > LONG_DESCRIPTION ? 'truncate' : ''">{{ rule.description }}</span>
-                      <InfoHint v-if="rule.description.length > LONG_DESCRIPTION" :label="rule.description" :name="`About ${rule.label}`" />
-                    </p>
                     <!-- What else the profile says of the value, as one plain line. -->
                     <p
-                      v-if="(rule.kind === 'entity' && rule.entityTypes?.length) || rule.example || rule.enumOptions?.length || constraintSummary(rule).length"
+                      v-if="(rule.kind === 'entity' && rule.entityTypes?.length) || rule.enumOptions?.length || constraintSummary(rule).length"
                       class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
                     >
                       <span v-if="rule.kind === 'entity' && rule.entityTypes?.length">References {{ rule.entityTypes.map(entityTypeLabel).join(', ') }}</span>
-                      <span v-if="rule.example" class="font-mono">e.g. {{ rule.example }}</span>
                       <span v-if="rule.enumOptions?.length">One of {{ rule.enumOptions.join(', ') }}</span>
                       <span v-if="constraintSummary(rule).length">{{ constraintSummary(rule).join(', ').replace(/^./, (first) => first.toUpperCase()) }}</span>
                     </p>
@@ -580,20 +572,20 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 </ul>
               </div>
             </div>
-            <EmptyState v-else compact bare :icon="ListChecks" title="No property rules defined for this entity type." />
+            <EmptyState v-else compact bare :icon="ListChecks" title="No property rules" />
             </template>
           </div>
         </template>
 
         <EmptyState
           v-else-if="selectedRuleState === 'ready' && (selected.shapesText || selected.customShapesText)"
-          title="No editable controls could be generated"
-          description="The retained SHACL requirements still apply during validation."
+          title="No editable fields"
+          description="Retained SHACL rules still apply"
         />
-        <EmptyState v-else-if="selectedRuleState === 'empty'" title="No rules are defined for this profile" />
+        <EmptyState v-else-if="selectedRuleState === 'empty'" title="No profile rules" />
       </section>
 
-      <EmptyState v-else title="Select a visible profile" />
+      <EmptyState v-else title="Select a profile" />
     </div>
 
     <Dialog :open="showDelete" @update:open="(value: boolean) => (showDelete = value)">
