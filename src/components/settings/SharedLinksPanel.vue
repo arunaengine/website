@@ -22,7 +22,7 @@ import { linkFor, shareClient, shareErrorMessage } from '@/composables/useShareL
 import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
 import { listShares, revokeShare, type ShareInfo } from '@/lib/api'
 import { KIND_LABELS, MODE_LABELS, STATUS_LABELS, targetPath } from '@/lib/shareLinks'
-import { copyToClipboard, formatDateTime, spaced } from '@/lib/utils'
+import { copyToClipboard, formatDateTime, relativeTime, spaced } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
 
@@ -150,12 +150,12 @@ function openLog(row: Row) {
                   <span class="block text-muted-foreground">{{ spaced([KIND_LABELS[row.share.target.kind], row.share.label]) }}</span>
                 </td>
                 <td data-label="Access" class="px-5! text-foreground">{{ MODE_LABELS[row.share.mode] }}</td>
-                <td data-label="Expires" class="whitespace-nowrap px-5! text-muted-foreground">{{ row.share.expires_at ? formatDateTime(row.share.expires_at) : 'No expiry' }}</td>
-                <td data-label="Created" class="whitespace-nowrap px-5! text-muted-foreground">{{ formatDateTime(row.share.created_at) }}</td>
+                <td data-label="Expires" class="whitespace-nowrap px-5! text-muted-foreground" :title="row.share.expires_at ? formatDateTime(row.share.expires_at) : undefined">{{ row.share.expires_at ? relativeTime(row.share.expires_at) : 'No expiry' }}</td>
+                <td data-label="Created" class="whitespace-nowrap px-5! text-muted-foreground" :title="formatDateTime(row.share.created_at)">{{ relativeTime(row.share.created_at) }}</td>
                 <td data-label="Password" class="px-5! text-muted-foreground">{{ row.share.password ? 'Yes' : 'No' }}</td>
                 <td data-label="Downloads" class="px-5! text-right tabular-nums text-muted-foreground">{{ row.share.downloads.toLocaleString('en-US') }}</td>
                 <td data-label="Uploads" class="px-5! text-right tabular-nums text-muted-foreground">{{ row.share.uploads.toLocaleString('en-US') }}</td>
-                <td data-label="Last used" class="whitespace-nowrap px-5! text-muted-foreground">{{ row.share.last_access_at ? formatDateTime(row.share.last_access_at) : 'Never' }}</td>
+                <td data-label="Last used" class="whitespace-nowrap px-5! text-muted-foreground" :title="row.share.last_access_at ? formatDateTime(row.share.last_access_at) : undefined">{{ row.share.last_access_at ? relativeTime(row.share.last_access_at) : 'Never' }}</td>
                 <td data-label="Status" class="px-5! text-muted-foreground">{{ STATUS_LABELS[row.share.status] }}</td>
                 <td class="whitespace-nowrap px-5! text-right">
                   <Button v-if="row.share.status === 'active'" variant="outline" size="icon-sm" :disabled="busy === row.share.id" aria-label="Copy link" title="Copy link" @click="copy(row)">

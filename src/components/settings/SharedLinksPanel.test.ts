@@ -5,7 +5,7 @@ import { compileClientComponent, content, element, flush, moduleDefault, mountAp
 import * as Api from '@/lib/api'
 import * as ShareLinks from '@/lib/shareLinks'
 import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
-import { formatDateTime, spaced } from '@/lib/utils'
+import { formatDateTime, relativeTime, spaced } from '@/lib/utils'
 
 const BASES: Record<string, string> = { local: 'https://local.test/api/v1', remote: 'https://remote.test/api/v1', down: 'https://down.test/api/v1' }
 let routes: Record<string, () => Response> = {}
@@ -73,7 +73,7 @@ const SharedLinksPanel = compileClientComponent(new URL('./SharedLinksPanel.vue'
   '@/composables/aruna/connectors': { isUnsupportedEndpoint },
   '@/lib/api': Api,
   '@/lib/shareLinks': ShareLinks,
-  '@/lib/utils': { copyToClipboard: async (text: string) => void copied.push(text), formatDateTime, spaced },
+  '@/lib/utils': { copyToClipboard: async (text: string) => void copied.push(text), formatDateTime, relativeTime, spaced },
 })
 
 beforeEach(() => {
@@ -107,7 +107,7 @@ describe('SharedLinksPanel', () => {
     expect(rows.map((row) => content(row))).toEqual([expect.stringContaining('reef'), expect.stringContaining('data/results/')])
     expect(content(root)).toContain('1 node did not answer')
     expect(sent.some((entry) => entry.url.startsWith('https://phone.test'))).toBe(false)
-    expect(content(rowOf(root, 'reef'))).toMatch(new RegExp(`Yes\\s*0\\s*1\\s*${formatDateTime('2026-10-31T10:00:00Z')}\\s*Active`))
+    expect(content(rowOf(root, 'reef'))).toMatch(new RegExp(`Yes\\s*0\\s*1\\s*${relativeTime('2026-10-31T10:00:00Z')}\\s*Active`))
     expect(content(rowOf(root, 'data/results/'))).toMatch(/No\s*2\s*0\s*Never\s*Active/)
     expect(sent.some((entry) => entry.url.includes('/log'))).toBe(false)
   })

@@ -27,7 +27,7 @@ import { emitPortalEvent, onPortalEvent } from '@/composables/usePortalEvents'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
 import { deleteSecret, listSecrets, readUserSecretValue, type SecretScope, type SecretView } from '@/lib/api/secrets'
 import { kindLabel, type SecretDialogMode } from '@/lib/secretRules'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, relativeTime } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{
   scope: SecretScope
@@ -243,7 +243,7 @@ async function confirmDelete() {
             </td>
             <td data-label="Type" class="text-muted-foreground max-sm:pl-16!">{{ kindLabel(row.kind) }}<span v-if="scope === 'user' && row.readable" class="block type-secondary">Readable</span></td>
             <td data-label="Fields" class="break-words font-mono text-xs text-muted-foreground">{{ row.fields.join(', ') }}</td>
-            <td data-label="Updated" class="tabular-nums text-muted-foreground max-sm:col-span-2 max-sm:pl-16! sm:whitespace-nowrap">{{ formatDateTime(row.updated_at_ms) }}</td>
+            <td data-label="Updated" class="tabular-nums text-muted-foreground max-sm:col-span-2 max-sm:pl-16! sm:whitespace-nowrap" :title="formatDateTime(row.updated_at_ms)">{{ relativeTime(new Date(row.updated_at_ms).toISOString()) }}</td>
             <td class="pr-3! max-sm:col-span-full! max-sm:pl-16!">
               <div class="flex items-center justify-end gap-1 max-sm:justify-start">
                 <Button v-if="canReveal(row) && revealed?.name !== row.name" variant="outline" size="sm" :disabled="revealing === row.name" data-reveal @click="reveal(row)">

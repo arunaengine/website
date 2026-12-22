@@ -275,7 +275,7 @@ onMounted(async () => {
         </div>
       </div>
       <dl v-if="setup?.admin" class="surface space-y-5 self-start p-5">
-        <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal">{{ formatDateTime(setup.admin.changed_at) }}</span></FactTile>
+        <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal" :title="formatDateTime(setup.admin.changed_at)">{{ relativeTime(setup.admin.changed_at) }}</span></FactTile>
         <FactTile :icon="Server" label="Node"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
       </dl>
     </div>

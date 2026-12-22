@@ -23,7 +23,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { useUserVault } from '@/composables/useUserVault'
 import type { VaultSecretEntry } from '@/lib/vault/crypto'
-import { errorMessage, formatDateTime } from '@/lib/utils'
+import { errorMessage, formatDateTime, relativeTime } from '@/lib/utils'
 
 const { state, secrets, payloadBytes, maxPayloadBytes, upsertSecret, deleteSecret } = useUserVault()
 
@@ -133,7 +133,7 @@ async function confirmRemove() {
           <IconTile :icon="Key" size="sm" class="mr-1" />
           <div class="min-w-0 flex-1">
             <p class="break-all text-sm font-medium text-foreground">{{ entry.name }}</p>
-            <p class="flex flex-wrap gap-x-4 type-secondary"><span v-if="entry.note">{{ entry.note }}</span><span>Updated {{ formatDateTime(entry.updatedAt) }}</span></p>
+            <p class="flex flex-wrap gap-x-4 type-secondary"><span v-if="entry.note">{{ entry.note }}</span><span :title="formatDateTime(entry.updatedAt)">Updated {{ relativeTime(entry.updatedAt) }}</span></p>
           </div>
           <Button v-if="visible !== entry.id" variant="outline" size="sm" data-show @click="show(entry.id)">Show value</Button>
           <Button v-else variant="outline" size="sm" data-hide @click="hide">Hide</Button>

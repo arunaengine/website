@@ -176,13 +176,13 @@ function tryAgain() {
                     <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                     <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
                     <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>
-                    <span class="flex flex-col type-secondary sm:hidden"><span>Node: {{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ formatDateTime(row.session.created_at) }}</span></span>
+                    <span class="flex flex-col type-secondary sm:hidden"><span>Node: {{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ relativeTime(row.session.created_at) }}</span></span>
                   </span>
                 </span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="relativeTime(row.session.created_at)">
-                {{ formatDateTime(row.session.created_at) }}
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="formatDateTime(row.session.created_at)">
+                {{ relativeTime(row.session.created_at) }}
               </td>
               <td
                 class="px-5! text-[13px] max-sm:hidden"

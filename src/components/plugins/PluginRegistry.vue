@@ -20,7 +20,7 @@ import { useLoaded, usePersonName } from './usePlugins'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { listPlugins } from '@/lib/api/plugins'
 import { byPlugin } from '@/lib/plugins/rules'
-import { formatBytes, formatDateTime } from '@/lib/utils'
+import { formatBytes, formatDateTime, relativeTime } from '@/lib/utils'
 
 const props = defineProps<{
   mode: 'admin' | 'group'
@@ -125,8 +125,8 @@ function published(tone: 'success' | 'warning', value: string) {
               <td class="whitespace-nowrap font-mono text-xs max-sm:hidden">{{ grouped.get(name)![0]!.version }}</td>
               <td v-if="mode === 'admin'" class="hidden text-right text-[13px] tabular-nums sm:table-cell">{{ grouped.get(name)!.length }}</td>
               <td v-if="mode === 'admin'" class="hidden whitespace-nowrap text-right text-[13px] tabular-nums md:table-cell">{{ formatBytes(grouped.get(name)![0]!.size) }}</td>
-              <td class="hidden whitespace-nowrap text-[13px] md:table-cell">
-                {{ formatDateTime(grouped.get(name)![0]!.published_at_ms) }}
+              <td class="hidden whitespace-nowrap text-[13px] md:table-cell" :title="formatDateTime(grouped.get(name)![0]!.published_at_ms)">
+                {{ relativeTime(new Date(grouped.get(name)![0]!.published_at_ms).toISOString()) }}
                 <p class="text-muted-foreground">{{ personName(grouped.get(name)![0]!.published_by) }}</p>
               </td>
               <td v-if="mode === 'group' && isAdmin && installed" class="hidden whitespace-nowrap sm:table-cell">
