@@ -50,7 +50,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, provide, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -66,6 +66,9 @@ import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRealmSnapshot } from '@/composables/useRealmSnapshot'
 import { useRecentRuns } from '@/composables/useRecentRuns'
+import { useListedUsage } from '@/composables/useBucketUsage'
+import { steppedShares } from '@/components/dashboard/shareSteps'
+import type { Share } from '@/components/ui/ShareBar.vue'
 import { nodeName } from '@/components/nodes/node-display'
 import { formatCount } from '@/lib/formatCount'
 import { isActiveTesState, TES_GROUP_TAG } from '@/lib/tes'
@@ -112,6 +115,8 @@ const route = useRoute()
 let storageAnchorPending = false
 
 const DOC_LIMIT = 8
+// Enough to count public and private ones in most groups; the list itself shows DOC_LIMIT rows.
+const DOC_READ = 50
 const joinRequestCount = ref<number | null>(null)
 const joinRequestError = ref<string | null>(null)
 const renameOpen = ref(false)
@@ -148,13 +153,17 @@ const objectCounts = computed(() => {
   return { total: value.realm?.objects ?? value.objects }
 })
 // The group's own counters from its usage, never the approximate document estimate.
-// Who may read the datasets, once every one of them is in the list that was read.
-const visibility = computed(() => {
-  const sets = (docs.value ?? []).filter((doc) => !kindWord(doc))
-  if (!sets.length || String(sets.length) !== purposeCountLabel(purposeCounts.value.datasets)) return null
+// Whether every dataset and run record of the group is in the list that was read.
+const docsRead = computed(() => docs.value !== null && docs.value.length < DOC_READ)
+// Who may read the records of one kind, once every one of them is in that list.
+function visibilityOf(kind: string, count: number | null | undefined) {
+  const sets = (docs.value ?? []).filter((doc) => kindWord(doc) === kind)
+  if (!sets.length || sets.length !== count) return null
   const open = sets.filter((doc) => doc.public).length
   return { open, closed: sets.length - open }
-})
+}
+const visibility = computed(() => visibilityOf('', purposeCounts.value.datasets))
+const runVisibility = computed(() => visibilityOf('Run record', purposeCounts.value.runs))
 const purposeCounts = computed(() => ({
   datasets: usage.value?.dataset_count,
   profiles: usage.value?.profile_count,
@@ -305,6 +314,7 @@ const shownTabs = computed(() => [
 ])
 const moreTabs = computed(() => groupTabs.value.filter((entry) => !shownTabs.value.includes(entry)))
 const addingMember = ref(false)
+const policyReads = ref(0)
 // The open tab puts its actions at the end of the row, so no heading repeats its name.
 const tabEnd = ref<HTMLElement | null>(null)
 provide(TAB_ACTIONS, tabEnd)
@@ -352,7 +362,7 @@ async function reload() {
     listGroupMembers(props.groupId),
     // One bounded page, never a walk; the panel only previews DOC_LIMIT rows
     // and links to Discover for the rest.
-    listGroupMetadata(props.groupId, { limit: DOC_LIMIT + 1, summary: true }),
+    listGroupMetadata(props.groupId, { limit: DOC_READ, summary: true }),
   ])
   if (seq !== reloadSeq) return
   if (detail.status === 'fulfilled') {
@@ -469,7 +479,7 @@ const bucketRows = computed(() => {
   return [...rows].map(([key, hits]) => ({ key, bucket: hits[0]!.bucket, hits })).sort((a, b) => a.bucket.localeCompare(b.bucket))
 })
 const { realm } = useRealmSnapshot()
-const { isLocalNode } = useRealmNodes()
+const { isLocalNode, localNodeId } = useRealmNodes()
 function nodeLabel(nodeId: string): string {
   const record = realm.value?.nodes?.find((entry) => entry.node_id === nodeId)
   return record ? nodeName(record) : nodeId
@@ -491,7 +501,37 @@ const kindWord = (doc: MetadataDocumentListItem) => {
 const recentRuns = useRecentRuns()
 const groupRuns = computed(() => recentRuns.runs.value.filter((run) => run.task.tags?.[TES_GROUP_TAG] === props.groupId))
 const activeRuns = computed(() => groupRuns.value.filter((run) => isActiveTesState(run.task.state)).length)
-const completedRuns = computed(() => groupRuns.value.filter((run) => run.task.state === 'COMPLETE').length)
+
+// The bars of the figure cards: all four or none. The buckets keep one order in both cards, and what
+// their nodes did not report by bucket is a part of its own.
+const listed = useListedUsage()
+const usageNode = (hit: BucketSearchHit) => (isLocalNode(hit.node_id) ? null : hit.node_id)
+watch(bucketRows, (rows) => listed.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: usageNode(row.hits[0]!) }))))
+function withRest(parts: Share[], total: number, text: (value: number) => string): Share[] {
+  const rest = total - parts.reduce((sum, part) => sum + part.value, 0)
+  const all: Share[] = rest > 0 ? [...parts, { label: 'Other buckets', value: rest, tone: 'muted', text: text(rest) }] : parts
+  return all.length ? all : [{ label: 'None', value: 0, tone: 'muted' }]
+}
+const filesText = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
+const bars = computed(() => {
+  const total = objectCounts.value?.total
+  const rows = bucketRows.value.map((row) => ({ name: row.bucket, node: usageNode(row.hits[0]!) }))
+  if (buckets.value === null || total === undefined || !docsRead.value || !rows.every((row) => listed.answered(row.name, row.node))) return null
+  const read = rows.flatMap((row) => { const found = listed.usageOf(row.name, row.node); return found ? [{ label: row.name, bytes: found.logical_bytes, objects: found.objects }] : [] })
+  if (rows.length && !read.length) return null
+  const stored = steppedShares(read.map((row) => ({ label: row.label, value: row.bytes, text: formatBinary(row.bytes) })))
+  const files = stored.map((share) => { const objects = read.find((row) => row.label === share.label)!.objects; return { ...share, value: objects, text: filesText(objects) } })
+  const access = (records: MetadataDocumentListItem[]): Share[] => {
+    const open = records.filter((doc) => doc.public).length
+    return [{ label: 'Public', value: open, tone: 'royal' }, { label: 'Private', value: records.length - open, tone: 'indigo' }]
+  }
+  return {
+    stored: withRest(stored, storageBytes.value, formatBinary),
+    files: withRest(files, total, filesText),
+    datasets: access((docs.value ?? []).filter((doc) => !kindWord(doc))),
+    runs: access((docs.value ?? []).filter((doc) => kindWord(doc) === 'Run record')),
+  }
+})
 
 async function leave() {
   if (leaving.value) return
@@ -533,7 +573,8 @@ async function leave() {
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:w-0 max-sm:min-w-full">
           <span v-if="canManage"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">Admin</span></span>
           <span v-else-if="isMember"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">{{ readRoles || 'Member' }}</span></span>
-          <span v-if="!membersHidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
+          <!-- The tab counts the members where the tabs stand. -->
+          <span v-if="!membersHidden" class="lg:hidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
           <!-- Below 1024 px one select stands in for the tabs, so what waits for a decision is named here. -->
           <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn-edge bg-status-warn-ground px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
           <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id"><span class="font-sans text-sm">Group ID</span> {{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
@@ -595,7 +636,7 @@ async function leave() {
           <TabsList class="flex-auto" aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.label, icon: entry.icon }))">
             <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
-              <span v-if="entry.waiting" class="rounded-full bg-status-warn-ground px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
+              <span v-if="entry.waiting" class="rounded-full border border-status-warn-edge bg-status-warn-ground px-1.5 text-xs leading-[18px] tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
               <!-- A count still on its way holds its place, so it never moves the tabs. -->
               <Skeleton v-else-if="entry.count === null" class="h-3 w-2" />
               <span v-else-if="entry.count" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
@@ -614,11 +655,11 @@ async function leave() {
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
-          <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="A group admin reviews each request">
+          <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="Needs approval by a group admin">
             <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
           </NextStep>
           <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
+            <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" :parts="quotaStatus?.quota_bytes == null ? bars?.stored : undefined" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
               <template #value>{{ formatBinary(storageBytes) }}</template>
               <template v-if="quotaStatus?.quota_bytes != null" #unit>of {{ formatBytes(quotaStatus.quota_bytes) }}</template>
               <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
@@ -638,22 +679,18 @@ async function leave() {
                 />
               </template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
+            <OverviewCell label="Files" :icon="Files" :parts="bars?.files" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
               <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
               <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
             </OverviewCell>
-            <OverviewCell label="Datasets" :icon="FileJson2" :to="{ name: 'datasets', query: { group: group.group_id } }">
+            <OverviewCell label="Datasets" :icon="FileJson2" :parts="bars?.datasets" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
               <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> private</span></template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
-            <OverviewCell label="Run records" :icon="Workflow" :to="isMember ? { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } : undefined" info="Records that finished runs wrote as datasets of this group.">
+            <OverviewCell label="Run records" :icon="Workflow" :parts="bars?.runs" :to="{ name: 'datasets', query: { group: group.group_id, type: 'process-run,workflow-run' } }" info="Records that finished runs wrote as datasets of this group.">
               <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
-              <template v-if="isMember && recentRuns.state.value === 'ready'">
-                <span v-if="activeRuns"><b>{{ formatCount(activeRuns) }}</b> in progress</span>
-                <span v-if="completedRuns"><b>{{ formatCount(completedRuns) }}</b> completed</span>
-                <span v-if="!activeRuns && !completedRuns">No recent runs</span>
-              </template>
+              <template v-if="runVisibility"><span v-if="runVisibility.open"><b>{{ formatCount(runVisibility.open) }}</b> public</span><span v-if="runVisibility.closed"><b>{{ formatCount(runVisibility.closed) }}</b> private</span></template>
             </OverviewCell>
           </div>
           <Notice v-if="quotaAssessment.state === 'over-quota'" tone="warning">
@@ -734,12 +771,12 @@ async function leave() {
                 </div>
               </div>
             </section>
-            <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :state="recentRuns.state.value" />
+            <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :count="activeRuns ? `${formatCount(activeRuns)} in progress` : undefined" :state="recentRuns.state.value" />
             </div>
           </div>
 
           <section v-if="canSeeAccess" aria-labelledby="group-statistics-heading">
-            <SectionHeading id="group-statistics-heading" title="Activity" :icon="Gauge" info="Jobs and tokens count what this node holds." />
+            <SectionHeading id="group-statistics-heading" title="Activity" :icon="Activity" :count="localNodeId ? `on ${nodeLabel(localNodeId)}` : 'on this node'" />
             <div class="surface p-5">
               <ErrorPanel v-if="groupStatsError" :message="groupStatsError" @retry="loadStats" />
               <Skeleton v-else-if="!groupStats" class="h-24" />
@@ -839,8 +876,8 @@ async function leave() {
 
         <TabsContent v-if="policiesTabVisible" value="policies" class="mt-0">
           <div class="space-y-8">
-            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" />
-            <EffectivePolicies :group-id="group.group_id" />
+            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" @read="policyReads++" />
+            <EffectivePolicies :group-id="group.group_id" :revision="policyReads" />
           </div>
         </TabsContent>
 
@@ -876,7 +913,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="canAdminGroup" value="secrets" class="mt-0">
-          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" description="Credentials the plugins and workflows of this group use. Values are never shown again." />
+          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" />
         </TabsContent>
       </Tabs>
     </template>

@@ -16,7 +16,7 @@ const activityItems = computed(() => {
   const stats = props.stats
   return [
     { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: ListTodo },
-    { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: CircleCheck },
+    { label: 'Finished in the last 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: CircleCheck },
     { label: 'Active tokens', value: stats.active_tokens === undefined ? 'Not reported' : formatNumber(stats.active_tokens), icon: KeyRound },
   ]
 })

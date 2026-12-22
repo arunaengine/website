@@ -141,6 +141,9 @@ export function useListedUsage() {
     return usage ? usageParts(usage) : null
   }
 
+  /** The whole answer of the bucket's node; null while unknown. */
+  const usageOf = (bucket: string, nodeId: string | null) => listed.value.get(listedKey(bucket, nodeId)) ?? null
+
   // Whether the bucket reads files in place at their source; null while unknown.
   function referencedOf(bucket: string, nodeId: string | null): boolean | null {
     const usage = listed.value.get(listedKey(bucket, nodeId))
@@ -156,5 +159,5 @@ export function useListedUsage() {
   // The row's node answered, or failed to; false while its read is still waiting.
   const answered = (bucket: string, nodeId: string | null) => listed.value.has(listedKey(bucket, nodeId))
 
-  return { ensure, textOf, partsOf, referencedOf, storedOf, answered }
+  return { ensure, textOf, partsOf, usageOf, referencedOf, storedOf, answered }
 }

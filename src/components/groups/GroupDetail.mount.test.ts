@@ -3,13 +3,14 @@ import { defineComponent, h, inject, provide, ref } from 'vue'
 import * as RouterRuntime from 'vue-router'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as RouteTab from '@/composables/useRouteTab'
 import * as Api from '@/lib/api'
 import * as GroupAdmin from '@/lib/groupAdmin'
 import * as CrateType from '@/lib/crateType'
 import * as Quota from '@/lib/quota'
 import * as Utils from '@/lib/utils'
+import * as ShareSteps from '@/components/dashboard/shareSteps'
 
 const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'secrets']
 const leaveGroup = vi.fn(async (_group: string) => undefined)
@@ -54,9 +55,11 @@ const joinRequestsEnabled = ref(false)
 const inboxCount = ref<number | null>(null)
 const inboxError = ref<string | null>(null)
 const Empty = defineComponent(() => () => null)
+// What each listed bucket answers for its own usage; a bucket without an entry did not answer yet.
+const bucketUsage = new Map<string, { logical_bytes: number; objects: number } | null>()
 const OverviewCellStub = defineComponent({
-  props: { label: String },
-  setup: (props, { slots }) => () => h('div', { 'data-cell': props.label }, [slots.value?.(), slots.action?.()]),
+  props: { label: String, parts: Array },
+  setup: (props, { slots }) => () => h('div', { 'data-cell': props.label, 'data-parts': (props.parts as { label: string; value: number }[] | undefined)?.map((part) => `${part.label} ${part.value}`).join(', ') }, [slots.value?.(), slots.action?.()]),
 })
 const QuotaBarStub = defineComponent({
   props: { used: Number, quota: Number },
@@ -165,7 +168,9 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
     setup: (props, { emit }) => () => (props.hasNext ? h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', (props.page ?? 1) + 1) }) : null),
   })),
   '@/composables/useWorkflowCatalog': { writesInGroup: (roles: { permissions: Record<string, string> }[]) => roles.some((role) => Object.values(role.permissions).some((value) => value.toLowerCase() === 'write')) },
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: () => true }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: () => true, localNodeId: ref('n1') }) },
+  '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: vi.fn(), answered: (bucket: string) => bucketUsage.has(bucket), usageOf: (bucket: string) => bucketUsage.get(bucket) ?? null }) },
+  '@/components/dashboard/shareSteps': ShareSteps,
   '@/composables/useRealmSnapshot': { useRealmSnapshot: () => ({ realm: ref(null) }) },
   '@/composables/useRecentRuns': { useRecentRuns: () => ({ runs: ref([]), state: ref('off'), load: vi.fn(async () => undefined) }) },
   '@/components/nodes/node-display': { nodeName: () => 'node' },
@@ -378,6 +383,28 @@ describe('Group tab counts', () => {
     const { root } = await mount('/app/groups/g1')
 
     expect(content(element(root, (node) => node.props['data-cell'] === 'Files'))).toContain('44438129')
+  })
+
+  it('draws the figure bars once every bucket answered and names what no bucket reported', async () => {
+    const parts = (root: HostNode, label: string) => element(root, (node) => node.props['data-cell'] === label).props['data-parts']
+    const answer = () => {
+      getGroupUsage.mockResolvedValueOnce({ quota: null, buckets: 2, objects: 10, referenced_bytes: 0, realm: { buckets: 2, objects: 10, logical_bytes: 100, referenced_bytes: 0 } })
+      searchBuckets.mockResolvedValueOnce({ hits: ['raw', 'tables'].map((bucket) => ({ arn: '', bucket, node_id: 'n1', group_id: 'g1', created_at: '' })), nodes_failed: 0, next_cursor: null })
+    }
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [ADMIN_ROLE] }
+    answer()
+    const waiting = await mount('/app/groups/g1')
+    expect(parts(waiting.root, 'Storage')).toBeUndefined()
+    expect(parts(waiting.root, 'Datasets')).toBeUndefined()
+
+    bucketUsage.set('raw', { logical_bytes: 60, objects: 4 })
+    bucketUsage.set('tables', null)
+    answer()
+    const { root } = await mount('/app/groups/g1')
+    expect(parts(root, 'Storage')).toBe('raw 60, Other buckets 40')
+    expect(parts(root, 'Files')).toBe('raw 4, Other buckets 6')
+    expect(parts(root, 'Run records')).toBe('Public 0, Private 0')
+    bucketUsage.clear()
   })
 
   it('fills the quota bar with what the quota charges, replicas included', async () => {

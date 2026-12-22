@@ -15,8 +15,8 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { isActiveTesState, TES_STATE_META } from '@/lib/tes'
 import { formatDuration, relativeTime } from '@/lib/utils'
 
-/** `hideNode`: every run ran on the same node, which the page already names. `local`: only this computer's runs. */
-const props = defineProps<{ runs: RecentRun[]; state: 'idle' | 'loading' | 'ready' | 'failed' | 'off'; hideNode?: boolean; local?: boolean }>()
+/** `hideNode`: every run ran on the same node, which the page already names. `local`: only this computer's runs. `count`: a gray word beside the title. */
+const props = defineProps<{ runs: RecentRun[]; state: 'idle' | 'loading' | 'ready' | 'failed' | 'off'; hideNode?: boolean; local?: boolean; count?: string }>()
 const SHOWN = 5
 
 const { displayName, localNodeId } = useRealmNodes()
@@ -40,7 +40,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
 
 <template>
   <section class="flex flex-col" aria-labelledby="recent-runs-heading">
-    <SectionHeading id="recent-runs-heading" title="Recent tool runs" :icon="Wrench">
+    <SectionHeading id="recent-runs-heading" title="Recent tool runs" :icon="Wrench" :count="count">
       <template #actions>
         <slot name="actions">
           <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>
