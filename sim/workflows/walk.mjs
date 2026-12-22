@@ -91,7 +91,7 @@ async function settle(session) {
 async function studio(session, label, workflow) {
   const { page } = session
   await visit(session, `/app/compute/workflows/${workflow.workflow_id}/edit`, `${label}-studio-existing`)
-  await page.getByRole('button', { name: /^Check$/ }).click()
+  await page.getByRole('button', { name: /^Check\b/ }).click()
   await settle(session)
   await shot(session, `${label}-studio-checked`)
   await page.getByRole('button', { name: 'Add MultiQC' }).click()
@@ -109,7 +109,7 @@ async function studioNew(session, label) {
   await visit(session, '/app/compute/workflows/new', `${label}-studio-new`)
   await page.getByRole('button', { name: 'Add fastp' }).click()
   await page.getByRole('button', { name: 'Add FastQC' }).click()
-  await page.getByRole('button', { name: /^Check$/ }).click()
+  await page.getByRole('button', { name: /^Check\b/ }).click()
   await settle(session)
   await shot(session, `${label}-studio-new-checked`)
   const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
