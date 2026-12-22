@@ -487,7 +487,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
       <TabsContent value="notifications" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <NotificationChannels :refresh-revision="panelRevision">
-          <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Eye" :note="watchesRead ? (watches.length ? formatNumber(watches.length) : 'None') : ''">
+          <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Bell" :note="watchesRead ? (watches.length ? formatNumber(watches.length) : 'None') : ''">
             <template #actions><Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'settings-watches' }">Open</RouterLink></Button></template>
           </SectionRow>
         </NotificationChannels>

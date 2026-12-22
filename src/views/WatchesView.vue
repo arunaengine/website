@@ -20,7 +20,7 @@ import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { parseWatchPath, watchEventLabel, WATCH_DELIVERY_NOTE } from '@/lib/watches'
 import { errorMessage, relativeTime, truncateMiddle } from '@/lib/utils'
 import type { ApiWatch } from '@/lib/api'
-import { Eye, EyeOff, FileJson2, Folder, Trash2 } from '@lucide/vue'
+import { Bell, BellOff, FileJson2, Folder, Trash2 } from '@lucide/vue'
 
 const { bootstrapped, currentUser, myGroups, discoverableGroups, sessionEpoch } = useAruna()
 const { available, watches, listLoaded, listLoading, listError, deletingIds, loadWatches, ensureLoaded, deleteWatch } =
@@ -80,7 +80,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
 
 <template>
   <div>
-    <PageHeader title="Watched resources" :crumbs="[{ label: 'Watched resources' }]" :docs="{ topic: 'portal-tour', section: 'The top bar' }">
+    <PageHeader title="Watched resources" :icon="Bell" :crumbs="[{ label: 'Watched resources' }]" :docs="{ topic: 'portal-tour', section: 'The top bar' }">
       <template #actions>
         <RefreshButton :busy="spinning" @click="onRefresh" />
       </template>
@@ -107,7 +107,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
         <SectionHeading
           id="watches-heading"
           title="Your watches"
-          :icon="Eye"
+          :icon="Bell"
           :info="`${WATCH_DELIVERY_NOTE} Watch node folders for uploads or catalog paths for new datasets.`"
           :count="watches.length ? `${watches.length} of 50` : undefined"
         />
@@ -118,12 +118,12 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
           empty-title="No watches"
                     @retry="loadWatches"
         >
-          <template #icon><Eye class="h-6 w-6" /></template>
+          <template #icon><Bell class="h-6 w-6" /></template>
 
           <ul class="divide-y divide-border-subtle">
             <li v-for="{ w, info, authorized, groupName } in shownRows" :key="w.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
               <!-- An unauthorized row withholds its details, so it can only be deleted. -->
-              <IconTile :icon="!authorized ? EyeOff : info?.namespace === 'meta' ? FileJson2 : Folder" :tone="authorized ? undefined : 'warn'" size="sm" />
+              <IconTile :icon="!authorized ? BellOff : info?.namespace === 'meta' ? FileJson2 : Folder" :tone="authorized ? undefined : 'warn'" size="sm" />
               <div v-if="!authorized" class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="truncate text-sm font-medium text-foreground">Delivery stopped. Read access revoked.</span>

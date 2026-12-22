@@ -336,7 +336,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         <SectionRow id="notify-email-heading" title="Email" :note="optInReadError ? 'Unknown' : !realm.configured ? 'Off for this realm' : optIn ? 'On' : 'Off'" :icon="Mail">
           <template #actions>
             <Button v-if="realm.configured && !optInReadError" size="sm" variant="outline" :aria-expanded="emailOpen" @click="emailOpen = !emailOpen">{{ emailOpen ? 'Close' : optIn ? 'Edit' : 'Set up' }}</Button>
-            <Button v-else-if="!realm.configured && isRealmAdmin" size="sm" variant="outline" @click="openRealmEmail">Set up realm email</Button>
+            <Button v-else-if="!realm.configured && isRealmAdmin" size="sm" variant="outline" aria-label="Set up realm email" @click="openRealmEmail">Set up</Button>
           </template>
           <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
           <!-- A kept opt-in can be turned off while the realm sends no email. -->
