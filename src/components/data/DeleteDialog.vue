@@ -239,8 +239,10 @@ const quotaNote = computed(() => {
   const bytes = request.value?.bytes
   return bytes === undefined
     ? 'Keeps its part of the quota'
-    : `Keeps using ${formatBinary(bytes)} of the quota`
+    : `Still uses ${formatBinary(bytes)} of the quota`
 })
+// Red is for what nothing brings back; a file that can be restored is moved with an ordinary button.
+const danger = computed(() => selected.value?.irreversible ?? true)
 // A whole file names no version, so this outcome asks for one before it runs.
 const picksVersion = computed(
   () => selected.value?.id === 'delete-version' && !request.value?.versionId,
@@ -703,7 +705,7 @@ onUnmounted(() => {
   <Dialog :open="request !== null" @update:open="(v: boolean) => { if (!v) close() }">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle :icon="Trash2" danger>{{ title }}</DialogTitle>
+        <DialogTitle :icon="Trash2" :danger="danger">{{ title }}</DialogTitle>
         <DialogDescription v-if="request">
           <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span>
           on {{ nodeName }}
@@ -905,7 +907,7 @@ onUnmounted(() => {
         <Button variant="outline" :disabled="busy" @click="close">{{ finished ? 'Close' : 'Cancel' }}</Button>
         <Button
           v-if="showConfirm && selected"
-          variant="destructive"
+          :variant="danger ? 'destructive' : 'default'"
           :disabled="busy || confirmBlocked"
           :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
           @click="confirm"

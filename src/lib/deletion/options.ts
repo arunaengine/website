@@ -107,7 +107,7 @@ function deleteOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete',
     label: 'Move to deleted files',
-    description: 'Can be restored with Include deleted',
+    description: 'Restore via Include deleted',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
