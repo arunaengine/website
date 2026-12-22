@@ -197,9 +197,7 @@ function addKeyword() {
             @update:model-value="(value: string) => emit('profile', value)"
           />
           <p class="mt-1 text-xs text-muted-foreground">
-            A profile pre-fills what it asks for and checks the draft against it. Nothing is locked,
-            and "No profile" removes it again. Public profiles and the profiles of this dataset's group
-            can be assigned; other groups' profiles are not listed.
+            Fills in what it asks for and checks the draft. Private profiles of other groups are not listed.
           </p>
           <IssueMark :issues="issuesFor('conformsTo')" />
         </div>

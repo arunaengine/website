@@ -329,7 +329,7 @@ export function validateComputeConfigDraft(draft: ComputeConfigDraft): string[] 
   const problems = validateDirectedLinks(draft.links)
   const pessimistic = byteInputValue(draft.pessimistic_bandwidth)
   if (pessimistic == null || pessimistic === 0) {
-    problems.push('Pessimistic default bandwidth must be greater than zero.')
+    problems.push('Default bandwidth must be greater than zero.')
   }
   const staleAfter = Number(text(draft.availability_stale_after_ms))
   if (!Number.isSafeInteger(staleAfter) || staleAfter < 0) {

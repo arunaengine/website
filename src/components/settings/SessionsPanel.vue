@@ -178,7 +178,7 @@ function tryAgain() {
                   <div v-if="confirming === rowKey(row)" class="flex items-center justify-end gap-2">
                     <span class="text-xs text-muted-foreground">Revoke this sign-in?</span>
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       class="text-destructive hover:text-destructive"
                       :disabled="busy(row)"
@@ -188,7 +188,7 @@ function tryAgain() {
                   </div>
                   <Button
                     v-else
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     class="text-destructive hover:text-destructive"
                     @click="confirming = rowKey(row)"

@@ -232,7 +232,7 @@ async function revoke(row: KeyRow) {
               <td class="px-5 py-2.5 text-right">
                 <Button
                   v-if="row.status === 'active'"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   class="text-destructive hover:text-destructive"
                   :disabled="busyIds.includes(rowKey(row))"

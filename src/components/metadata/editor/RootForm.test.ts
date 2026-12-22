@@ -323,7 +323,7 @@ describe('RootForm', () => {
   it('says why private profiles are missing from the list', async () => {
     const mounted = await mount([])
 
-    expect(content(mounted.root)).toContain("profiles of this dataset's group")
+    expect(content(mounted.root)).toContain('Private profiles of other groups are not listed.')
     mounted.app.unmount()
   })
 

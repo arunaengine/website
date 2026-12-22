@@ -274,19 +274,17 @@ watch(
 
           <template v-else-if="draft">
             <section id="compute-links" class="scroll-mt-24">
-              <SectionHeading title="Directed bandwidth links" :icon="Network" :level="3">
-                <template #actions>
+              <SectionHeading title="Bandwidth links" :icon="Network" :level="3" info="Links have a direction: eu to us and us to eu are two entries and may differ.">
+                <template v-if="draft.links.length" #actions>
                   <Button size="sm" variant="outline" @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
                 </template>
               </SectionHeading>
               <div class="surface">
               <div class="space-y-5 p-5">
-                <div v-if="draft.links.length" class="overflow-x-auto rounded-md border border-border">
+                <div v-if="draft.links.length" class="-mx-5 -mt-5 overflow-x-auto border-b border-border-subtle">
                   <table class="w-full min-w-[680px] text-left text-xs">
-                    <caption class="caption-top px-3 py-2 text-left text-xs text-muted-foreground">
-                      Links are directed: eu to us and us to eu are distinct entries and may have different bandwidth.
-                    </caption>
-                    <thead class="border-y border-border bg-muted/40 text-muted-foreground">
+                    <caption class="sr-only">Bandwidth links</caption>
+                    <thead class="border-b border-border-subtle text-muted-foreground">
                       <tr>
                         <th class="px-3 py-2 font-medium">From location</th>
                         <th class="w-8 px-1 py-2"><span class="sr-only">Direction</span></th>
@@ -319,7 +317,7 @@ watch(
                     </tbody>
                   </table>
                 </div>
-                <EmptyState v-else title="No directed links" description="Add a link to replace the pessimistic default for one transfer direction.">
+                <EmptyState v-else title="No bandwidth links" description="Add a link to replace the default below for one direction.">
                   <Button @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
                 </EmptyState>
                 <datalist id="compute-locations">
@@ -328,13 +326,13 @@ watch(
 
                 <div class="grid gap-4 md:grid-cols-3">
                   <div>
-                    <label class="text-xs font-medium text-foreground">Pessimistic default bandwidth</label>
+                    <label class="text-xs font-medium text-foreground">Default bandwidth</label>
                     <div class="mt-1 flex gap-2">
-                      <Input v-model="draft.pessimistic_bandwidth.value" type="number" min="0" aria-label="Pessimistic default bandwidth" />
-                      <Select v-model="draft.pessimistic_bandwidth.unit" :options="bandwidthUnitOptions" class="w-28 shrink-0" aria-label="Pessimistic default bandwidth unit" />
+                      <Input v-model="draft.pessimistic_bandwidth.value" type="number" min="0" aria-label="Default bandwidth" />
+                      <Select v-model="draft.pessimistic_bandwidth.unit" :options="bandwidthUnitOptions" class="w-28 shrink-0" aria-label="Default bandwidth unit" />
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
-                      Used when no directed link is configured.
+                      Used where no link is set. A low number keeps the plan careful.
                     </p>
                   </div>
                   <div>
