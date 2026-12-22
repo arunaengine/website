@@ -4,7 +4,7 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { ChevronDown, ChevronRight, Lock } from '@lucide/vue'
-import { OBLIGATION_ACCENT, PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
+import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
 import {
   isSchemaOrgUri,
   loadCustomPropertyTerms,
@@ -186,7 +186,6 @@ const showRequiredContents = computed(
 )
 // Obligation-colored left accent, from the shared labels map so it stays in sync
 // with the Badge mapping; updates live when the obligation changes.
-const accentClass = computed(() => OBLIGATION_ACCENT[property.value.obligation])
 
 function autofillName() {
   if (!trimmed(property.value.valueName)) property.value.valueName = propertyName(trimmed(property.value.label))
@@ -367,7 +366,7 @@ watch(advancedNeedsAttention, (needsAttention) => {
 </script>
 
 <template>
-  <div class="rounded-lg border border-border border-l-2 bg-card p-3" :class="accentClass">
+  <div class="rounded-lg border border-border bg-card p-3">
     <div v-if="anyLock" class="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
       <Lock class="h-3 w-3" /> RO-Crate baseline
     </div>

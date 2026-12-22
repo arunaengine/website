@@ -8,9 +8,9 @@ import {
   Laptop,
   LayoutDashboard,
   ListChecks,
-  MessageSquare,
   Settings,
   ShieldCheck,
+  Sparkles,
   Users,
   UserSearch,
   Workflow,
@@ -85,7 +85,7 @@ export function navEntries(options: NavOptions): NavEntry[] {
       || (featureEnabled('workflows') && shown('workflows'))
       ? [{ to: '/app/compute', icon: Workflow, label: 'Workbench', match: ['/app/compute', '/app/notebooks'], primary: true }]
       : []),
-    ...(options.assistant && shown('assistant') ? [{ to: '/app/assistant', icon: MessageSquare, label: 'Assistant' }] : []),
+    ...(options.assistant && shown('assistant') ? [{ to: '/app/assistant', icon: Sparkles, label: 'Assistant' }] : []),
     navSeparator,
     // A folder page belongs to This computer, where its folder is listed.
     ...(options.desktop
@@ -150,10 +150,19 @@ export function navTone(item: NavItem): TileTone {
   return TONES[item.to] ?? 'royal'
 }
 
+/** The icon of the open page wears the color of that page. */
+export const NAV_ICON: Partial<Record<TileTone, string>> = {
+  royal: '[&>svg]:text-primary',
+  aqua: '[&>svg]:text-cyan-700 dark:[&>svg]:text-aruna-aqua',
+  indigo: '[&>svg]:text-aruna-indigo dark:[&>svg]:text-indigo-300',
+  sky: '[&>svg]:text-sky-700 dark:[&>svg]:text-aruna-sky',
+  ok: '[&>svg]:text-status-ok',
+}
+
 /** The one row shape every sidebar entry wears, destinations and actions alike. */
 export function navRowClass(collapsed: boolean): string {
   return [
-    'flex w-full items-center gap-2.5 rounded-md py-2 text-[13px] font-medium transition-colors',
+    'flex w-full items-center gap-2.5 rounded-lg py-2 text-[13px] font-medium transition-colors',
     collapsed ? 'justify-center px-0' : 'px-2.5',
   ].join(' ')
 }

@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import PropertyRuleCard from './PropertyRuleCard.vue'
 import { ChevronDown, ChevronRight, ChevronUp, CornerDownRight, GripVertical, ListPlus, Lock, Trash2 } from '@lucide/vue'
-import { OBLIGATION_ACCENT, OBLIGATION_HELP, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
+import { OBLIGATION_HELP, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { normalizeTypeUri, sameSchemaOrgType } from '@/lib/profiles/uri'
 import { obligationEditDisabled, obligationOptionsFor, type DraftEntityRule, type DraftPropertyRule, type ProfileBuilder } from './useProfileBuilder'
@@ -124,8 +124,8 @@ async function goToTarget() {
 <template>
   <div
     ref="rowEl"
-    class="rounded-lg border border-border border-l-2 bg-background transition-opacity"
-    :class="[OBLIGATION_ACCENT[property.obligation], dragging ? 'opacity-40' : '']"
+    class="rounded-lg border border-border bg-background transition-opacity"
+    :class="dragging ? 'opacity-40' : ''"
     @dragenter.prevent="emit('over')"
     @dragover.prevent
     @drop.prevent="emit('drop')"

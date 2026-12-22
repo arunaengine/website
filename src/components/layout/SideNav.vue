@@ -9,7 +9,7 @@ import { assistantAvailable } from '@/composables/assistantState'
 import { isDesktop } from '@/lib/desktop'
 import { legalLinks, portalConfig } from '@/lib/config'
 import Popover from '@/components/ui/Popover.vue'
-import { navAnchor, navEntries, navItemActive, navRowClass, type NavEntry, type NavItem } from '@/components/layout/nav'
+import { NAV_ICON, navAnchor, navEntries, navItemActive, navRowClass, navTone, type NavEntry, type NavItem } from '@/components/layout/nav'
 import { ArrowLeft, ChevronsLeft, ChevronsRight, Scale } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 
@@ -64,7 +64,7 @@ function toggle() {
 
 <template>
   <!-- The column runs the full page height; the navigation stays in view inside it. -->
-  <div class="hidden shrink-0 border-r border-border bg-card md:block">
+  <div class="hidden shrink-0 border-r border-border bg-[var(--nav-ground)] md:block">
   <aside
     :class="[
       'sticky top-0 flex h-screen flex-col overflow-hidden transition-[width] duration-200',
@@ -96,7 +96,7 @@ function toggle() {
               :class="[
                 navRowClass(collapsed),
                 isActive(item)
-                  ? 'bg-primary/[0.14] text-foreground relative before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-aruna-sky hover:bg-primary/[0.18] [&>svg]:text-primary'
+                  ? ['nav-current !font-semibold text-foreground', NAV_ICON[navTone(item)]]
                   : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
               ]"
             >

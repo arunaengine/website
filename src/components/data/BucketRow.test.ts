@@ -151,7 +151,7 @@ describe('BucketRow open row', () => {
   it('scrolls itself into view when it becomes the open bucket, and only then', async () => {
     const active = VueRuntime.ref(false)
     const { root } = await mountApp(defineComponent(() => () => h(BucketRow, { bucket: 'genes', active: active.value })))
-    const row = nodes(root).find((node) => node.tag === 'div' && String(node.props.class).includes('border-l-2'))!
+    const row = nodes(root).find((node) => node.tag === 'div' && String(node.props.class).includes('grid-cols-[auto'))!
     const scroll = vi.fn()
     Object.assign(row, { scrollIntoView: scroll })
     await flush()

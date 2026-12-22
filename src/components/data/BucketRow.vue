@@ -174,8 +174,8 @@ function onClick() {
 <template>
   <div
     ref="rowEl"
-    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 border-l-2 py-2.5 pl-3 pr-2 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[active ? 'border-aruna-sky bg-primary/[0.12]' : 'border-transparent', highlighted && !active ? 'bg-muted/60' : '']"
+    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 py-2.5 pl-3.5 pr-2 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
+    :class="[active ? 'bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : '', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"

@@ -57,10 +57,3 @@ export function obligationBadgeVariant(obligation: ProfileObligation): 'royal' |
   if (obligation === 'SHOULD') return 'warn'
   return 'secondary'
 }
-
-// Left-accent (Tailwind border-l) class per obligation, matching the badge mapping.
-export const OBLIGATION_ACCENT: Record<ProfileObligation, string> = {
-  MUST: 'border-l-aruna-royal/60',
-  SHOULD: 'border-l-amber-500/60',
-  MAY: 'border-l-border',
-}
