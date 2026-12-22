@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleCheck, KeyRound, LoaderCircle } from '@lucide/vue'
+import { CircleCheck, CircleHelp, KeyRound, LoaderCircle } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 // Counts and sizes of one group; never names buckets, objects or datasets.
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
@@ -16,8 +16,8 @@ const activityItems = computed(() => {
   const stats = props.stats
   return [
     { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: LoaderCircle, tone: 'royal' as const },
-    { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: CircleCheck, tone: 'ok' as const },
-    ...(stats.active_tokens ? [{ label: 'Active tokens', value: formatNumber(stats.active_tokens), icon: KeyRound, tone: 'warn' as const }] : []),
+    { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: stats.recent_jobs === undefined ? CircleHelp : CircleCheck, tone: stats.recent_jobs === undefined ? ('muted' as const) : ('ok' as const) },
+    { label: 'Active tokens', value: stats.active_tokens === undefined ? 'Not reported' : formatNumber(stats.active_tokens), icon: KeyRound, tone: 'warn' as const },
   ]
 })
 const items = computed<Detail[]>(() => {
@@ -39,7 +39,7 @@ const items = computed<Detail[]>(() => {
 
 <template>
   <div class="space-y-5">
-    <ul v-if="activity" class="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+    <ul v-if="activity" class="grid gap-4 sm:grid-cols-3">
       <li v-for="item in activityItems" :key="item.label" class="flex items-center gap-3">
         <IconTile :icon="item.icon" :tone="item.tone" size="sm" />
         <span class="min-w-0">

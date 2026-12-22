@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import Select from '@/components/ui/Select.vue'
+import { PAGE_SIZES } from '@/composables/useListPages'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
-import AccessBadge from '@/components/ui/AccessBadge.vue'
 import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
@@ -17,7 +18,6 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -31,7 +31,7 @@ import { useRefresh } from '@/composables/useRefresh'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { DEACTIVATED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
 import { useDebounceFn } from '@vueuse/core'
-import { Ban, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Search, UserCheck, ShieldCheck, UserRound, Users, UserSearch, X } from '@lucide/vue'
+import { Ban, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
 
 const { bootstrapped, currentUser, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, loadAuthenticated } = useAruna()
 const { isAuthenticated } = useAuth()
@@ -130,7 +130,13 @@ interface UserRow {
 }
 
 // ── Directory paging (cursor-based: start_after from GET /users) ────────────
-const PAGE_SIZE = 10
+const pageSize = ref(10)
+// Another page size starts the list again, as each cursor belongs to one size.
+watch(pageSize, () => {
+  cursors.value = [undefined]
+  searchCursors.value = [undefined]
+  void (searching.value ? runSearch(query.value.trim()) : loadPage(0))
+})
 
 // cursors[i] is the exclusive start_after for page i; page 0 starts unset.
 const cursors = ref<Array<string | undefined>>([undefined])
@@ -146,7 +152,7 @@ async function loadPage(index: number) {
   listLoading.value = true
   listError.value = null
   try {
-    const response = await listUsers({ limit: PAGE_SIZE, startAfter: cursors.value[index] })
+    const response = await listUsers({ limit: pageSize.value, startAfter: cursors.value[index] })
     if (seq !== listSeq) return
     listRows.value = response.users.map((user) => ({ user }))
     nextCursor.value = response.next_start_after ?? null
@@ -195,7 +201,7 @@ async function runSearch(term: string, index = 0) {
   searchLoading.value = true
   searchError.value = null
   try {
-    const response = await listUsers({ limit: PAGE_SIZE, startAfter: searchCursors.value[index], query: term })
+    const response = await listUsers({ limit: pageSize.value, startAfter: searchCursors.value[index], query: term })
     if (seq !== searchSeq) return
     searchNext.value = response.next_start_after ?? null
     searchPage.value = index
@@ -354,8 +360,9 @@ const sharedGroups = computed(() => {
 
     <div v-else class="w-full px-4 py-6 sm:px-6">
       <section aria-labelledby="realm-users-heading">
-        <SectionHeading id="realm-users-heading" title="Everyone in this realm" :icon="Users">
-          <template #actions>
+        <h2 id="realm-users-heading" class="sr-only">Users</h2>
+        <div class="surface overflow-hidden">
+          <div class="flex flex-wrap items-center gap-3 border-b border-border-subtle px-5 py-2.5">
             <label for="user-directory-search" class="sr-only">Search users by name, user ID, email or attribute</label>
             <span v-if="query.trim().length === 1" id="user-search-hint" role="status" class="whitespace-nowrap text-xs text-muted-foreground">Type at least 2 characters</span>
             <Input
@@ -366,9 +373,7 @@ const sharedGroups = computed(() => {
               placeholder="Name, ID, email or attribute"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
-          </template>
-        </SectionHeading>
-        <div class="surface overflow-hidden">
+          </div>
 
         <div v-if="activeLoading && !visibleRows.length" class="space-y-2 p-5" aria-hidden="true">
           <Skeleton v-for="i in 5" :key="i" class="h-10" />
@@ -401,7 +406,7 @@ const sharedGroups = computed(() => {
               <tr>
                 <th scope="col" class="px-5 py-2.5 font-medium sm:min-w-56">Name</th>
                 <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5 py-2.5 font-medium">Realm role</th>
-                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Sign-ins</th>
+                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Linked accounts</th>
                 <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Affiliation</th>
                 <th scope="col" class="px-5 py-2.5 text-right font-medium"><span class="sr-only">Actions</span></th>
               </tr>
@@ -424,20 +429,7 @@ const sharedGroups = computed(() => {
                   </span>
                 </td>
                 <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3" @click.stop>
-                  <AccessBadge v-if="realmAdmin(row.user.user_id)" access="realm-admin" label="Realm admin">
-                    <button
-                      type="button"
-                      class="-mr-1 rounded-sm p-0.5 opacity-60 transition-opacity hover:opacity-100"
-                      title="Remove realm admin"
-                      aria-label="Remove realm admin"
-                      :disabled="adminBusy !== null"
-                      :aria-busy="adminBusy === row.user.user_id"
-                      @click="askAdmin = { user: row.user, admin: false }"
-                    >
-                      <Spinner v-if="adminBusy === row.user.user_id" label="Removing realm admin" />
-                      <X v-else class="h-3 w-3" />
-                    </button>
-                  </AccessBadge>
+                  <span v-if="realmAdmin(row.user.user_id)" class="font-medium text-primary">Realm admin</span>
                   <!-- The node names its admins only after a change here, so until then the role is not known. -->
                   <span v-else-if="realmAdmin(row.user.user_id) === false" class="text-muted-foreground">Member</span>
                   <span v-else class="text-muted-foreground" title="This node does not say whether this person is a realm admin."><span aria-hidden="true">-</span><span class="sr-only">Unknown</span></span>
@@ -450,7 +442,7 @@ const sharedGroups = computed(() => {
                   <span v-else class="text-muted-foreground">-</span>
                 </td>
                 <td class="space-x-1 whitespace-nowrap py-3 pr-3 text-right" @click.stop>
-                  <Spinner v-if="adminBusy === row.user.user_id && !realmAdmin(row.user.user_id)" label="Granting admin" />
+                  <Spinner v-if="adminBusy === row.user.user_id" :label="realmAdmin(row.user.user_id) ? 'Removing realm admin' : 'Granting admin'" />
                   <DropdownMenu>
                     <DropdownMenuTrigger as-child>
                       <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-label="`Actions for ${row.user.name || row.user.user_id}`"><Ellipsis class="size-4" /></Button>
@@ -458,6 +450,7 @@ const sharedGroups = computed(() => {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
                       <DropdownMenuItem v-if="isRealmAdmin && !realmAdmin(row.user.user_id) && adminBusy === null" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
+                      <DropdownMenuItem v-if="isRealmAdmin && realmAdmin(row.user.user_id) && adminBusy === null" aria-label="Remove realm admin" class="text-destructive focus:text-destructive" @click="askAdmin = { user: row.user, admin: false }"><ShieldOff class="h-3.5 w-3.5" /> Remove realm admin role</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>
@@ -470,16 +463,18 @@ const sharedGroups = computed(() => {
 
         <footer
           v-if="!activeError && (searching ? searchPage > 0 || searchNext : pageIndex > 0 || nextCursor)"
-          class="flex items-center justify-between gap-3 border-t border-border-subtle bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
+          class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground"
           :aria-busy="activeLoading"
         >
           <span class="flex items-center gap-2" aria-live="polite">
-            <Spinner v-if="activeLoading" label="Loading the user page" /> {{ (searching ? searchPage : pageIndex) * PAGE_SIZE + 1 }}-{{ (searching ? searchPage : pageIndex) * PAGE_SIZE + visibleRows.length }}, page {{ (searching ? searchPage : pageIndex) + 1 }}
+            <Spinner v-if="activeLoading" label="Loading the user page" /> {{ (searching ? searchPage : pageIndex) * pageSize + 1 }}-{{ (searching ? searchPage : pageIndex) * pageSize + visibleRows.length }}, page {{ (searching ? searchPage : pageIndex) + 1 }}
           </span>
           <div class="flex items-center gap-1">
+            <span class="mr-1 max-sm:hidden">Rows per page</span>
+            <Select :model-value="String(pageSize)" :options="PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))" aria-label="Rows per page" class="mr-2 h-8 w-20 text-xs text-foreground max-sm:hidden" @update:model-value="(value: string) => (pageSize = Number(value))" />
             <button
               type="button"
-              class="grid h-7 w-7 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+              class="grid h-8 w-8 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
               :disabled="(searching ? searchPage : pageIndex) <= 0 || activeLoading"
               aria-label="Previous page"
               @click="prevPage"
@@ -488,7 +483,7 @@ const sharedGroups = computed(() => {
             </button>
             <button
               type="button"
-              class="grid h-7 w-7 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+              class="grid h-8 w-8 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
               :disabled="!(searching ? searchNext : nextCursor) || activeLoading"
               aria-label="Next page"
               @click="nextPage"

@@ -89,14 +89,14 @@ const AUDIENCE_OPTIONS: KindOption[] = [
     title: 'A node for my realm',
     icon: Server,
     tone: 'royal',
-    description: 'Infrastructure you operate: it stores and serves realm data around the clock.',
+    description: 'A server you operate. It stores and serves the data of the realm around the clock.',
   },
   {
     value: 'device',
     title: 'A device of mine',
     icon: Laptop,
     tone: 'aqua',
-    description: 'A laptop or workstation bound to your account. Never a replication or routing target.',
+    description: 'A laptop or workstation of your own. The realm stores no other data on it.',
   },
 ]
 
@@ -389,7 +389,8 @@ const secretRows = computed<SecretRow[]>(() =>
               :model-value="audience"
               @update:model-value="(v) => (audience = v as WizardAudience)"
             />
-            <div class="flex justify-end">
+            <div class="flex items-center justify-end gap-3">
+              <span v-if="!audience" class="text-xs text-muted-foreground">Choose one to continue</span>
               <Button :disabled="!audience" @click="currentStep = 1">
                 Continue <ArrowRight class="h-4 w-4" />
               </Button>
@@ -585,10 +586,11 @@ const secretRows = computed<SecretRow[]>(() =>
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
           <EmptyState
             v-else-if="!secretRows.length"
+            compact
+            :icon="KeyRound"
             title="No outstanding secrets"
             description="Add a node above. Its secret waits here until the node has used it."
           >
-            <template #icon><KeyRound /></template>
           </EmptyState>
           <SecretsTable
             v-else

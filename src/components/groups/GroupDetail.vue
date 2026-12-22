@@ -146,6 +146,13 @@ const objectCounts = computed(() => {
   return { total: value.realm?.objects ?? value.objects }
 })
 // The group's own counters from its usage, never the approximate document estimate.
+// Who may read the datasets, once every one of them is in the list that was read.
+const visibility = computed(() => {
+  const sets = (docs.value ?? []).filter((doc) => !kindWord(doc))
+  if (!sets.length || String(sets.length) !== purposeCountLabel(purposeCounts.value.datasets)) return null
+  const open = sets.filter((doc) => doc.public).length
+  return { open, closed: sets.length - open }
+})
 const purposeCounts = computed(() => ({
   datasets: usage.value?.dataset_count,
   profiles: usage.value?.profile_count,
@@ -625,7 +632,7 @@ async function leave() {
             </OverviewCell>
             <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
-              <span v-if="purposeCounts.runs"><b>{{ formatCount(purposeCounts.runs) }}</b> {{ purposeCounts.runs === 1 ? 'run record' : 'run records' }} beside them</span>
+              <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> private</span></template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
             <OverviewCell label="Run records" :icon="Workflow" tone="indigo" info="Records that finished runs wrote as datasets of this group.">

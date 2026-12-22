@@ -222,7 +222,8 @@ watch(() => props.members.length, (count) => {
       <thead>
         <tr>
           <th scope="col" class="px-5 py-2 text-left font-semibold">Member</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Roles</th>
+          <th scope="col" class="px-5 py-2 text-left font-semibold">Role</th>
+          <th scope="col" class="px-5 py-2 text-left font-semibold max-md:hidden">User ID</th>
           <th v-if="canManage" scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
@@ -275,15 +276,16 @@ watch(() => props.members.length, (count) => {
                   </template>
                 </Popover>
                 <div v-if="attribute(member, 'affiliation') || attribute(member, 'email')" class="truncate text-xs text-muted-foreground">{{ attribute(member, 'affiliation') || attribute(member, 'email') }}</div>
-                <div v-else class="truncate font-mono text-xs text-muted-foreground" :title="member.user_id">{{ shortId(member.user_id) }}</div>
+                <div v-else class="truncate font-mono text-xs text-muted-foreground md:hidden" :title="member.user_id">{{ shortId(member.user_id) }}</div>
               </div>
             </div>
           </td>
           <td class="px-5 py-2.5">
             <div class="flex flex-wrap gap-1.5">
-              <AccessBadge v-for="role in member.roles" :key="role.role_id" :access="role.name" />
+              <span v-for="role in member.roles" :key="role.role_id" class="inline-block text-[13px] first-letter:uppercase" :class="role.name.toLowerCase() === 'admin' ? 'font-medium text-primary' : 'text-muted-foreground'">{{ role.name }}</span>
             </div>
           </td>
+          <td class="px-5 py-2.5 max-md:hidden"><span class="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground" :title="member.user_id">{{ shortId(member.user_id) }} <CopyButton :value="member.user_id" label="Copy user ID" /></span></td>
           <td v-if="canManage" class="w-12 py-2.5 pr-3 text-right">
             <Spinner v-if="granting === member.user_id || changing(member)" label="Changing the member" class="mr-2" />
             <DropdownMenu v-else-if="!saving && granting === null && removing === null">
@@ -300,7 +302,7 @@ watch(() => props.members.length, (count) => {
           </td>
         </tr>
         <tr v-if="!members.length">
-          <td :colspan="canManage ? 3 : 2" class="px-5 py-6 text-center text-xs text-muted-foreground">No members.</td>
+          <td :colspan="canManage ? 4 : 3" class="px-5 py-6 text-center text-xs text-muted-foreground">No members.</td>
         </tr>
       </tbody>
     </table>

@@ -62,7 +62,7 @@ function tabindexFor(index: number): number {
 </script>
 
 <template>
-  <div role="radiogroup" class="space-y-3">
+  <div role="radiogroup" class="grid gap-3" :class="options.length === 2 ? 'md:grid-cols-2' : ''">
     <div v-for="(option, index) in options" :key="option.value">
       <button
         :ref="(el) => setButtonRef(el, index)"
@@ -72,7 +72,7 @@ function tabindexFor(index: number): number {
         :tabindex="tabindexFor(index)"
         :disabled="disabled"
         :class="[
-          'flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+          'flex h-full w-full items-center gap-4 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
           option.value === modelValue
             ? 'surface-focus'
             : 'surface hover:border-aruna-sky/50',
@@ -80,16 +80,16 @@ function tabindexFor(index: number): number {
         @click="select(option.value)"
         @keydown="onKey($event, index)"
       >
-        <IconTile v-if="option.icon" :icon="option.icon" :tone="option.tone" />
         <span
           :class="[
-            'order-last grid h-5 w-5 shrink-0 place-items-center rounded-full border',
+            'grid h-5 w-5 shrink-0 place-items-center rounded-full border',
             option.value === modelValue ? 'border-primary' : 'border-muted-foreground/50',
           ]"
           aria-hidden="true"
         >
           <span v-if="option.value === modelValue" class="h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
+        <IconTile v-if="option.icon" :icon="option.icon" :tone="option.tone" />
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
             <span class="type-card-title">{{ option.title }}</span>

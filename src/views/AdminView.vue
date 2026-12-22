@@ -341,42 +341,40 @@ async function save() {
 
         <section id="policy" class="scroll-mt-24" aria-labelledby="admin-policy-heading">
           <SectionHeading id="admin-policy-heading" title="Quota policy" :icon="ShieldCheck" />
-          <div class="surface space-y-5 p-5">
-            <div>
-              <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Default group quota<InfoHint label="Applies to every group without an override. Without a limit, a group can store as much as fits." /></label>
-              <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          <div class="surface divide-y divide-border-subtle">
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+              <span class="min-w-0 flex-1 basis-64"><label class="block text-sm font-medium text-foreground">Default group quota</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Applies to every group without an override. Without a limit, a group can store as much as fits.</span></span>
+              <span class="flex flex-wrap items-center gap-2">
+                <template v-if="!draft.defaultQuota.unlimited">
+                  <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Default group quota" />
+                  <Select v-model="draft.defaultQuota.unit" :options="unitOptions" class="w-24" />
+                </template>
                 <OptionToggle
                   :model-value="draft.defaultQuota.unlimited ? 'none' : 'limit'"
                   :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
                   aria-label="Default group quota"
                   @update:model-value="(value: string) => (draft.defaultQuota.unlimited = value === 'none')"
                 />
-                <template v-if="!draft.defaultQuota.unlimited">
-                  <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-32" />
-                  <Select v-model="draft.defaultQuota.unit" :options="unitOptions" class="w-24" />
-                  <span class="text-xs text-muted-foreground">= {{ formatBytes(fieldBytes(draft.defaultQuota) ?? 0) }}</span>
-                </template>
-              </div>
+              </span>
             </div>
-            <div class="grid gap-5 md:grid-cols-2">
-              <div>
-                <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Grace factor (%)<InfoHint label="Hard cap = quota × grace factor. Must be at least 100." /></label>
-                <Input v-model="draft.grace" type="number" min="100" class="mt-1 max-w-56" :invalid="graceInvalid ? 'error' : undefined" />
-              </div>
-              <div>
-                <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Warn threshold (%)<InfoHint label="Groups are flagged on their detail page at this share of the quota. 1–100." /></label>
-                <Input v-model="draft.warn" type="number" min="1" max="100" class="mt-1 max-w-56" :invalid="warnInvalid ? 'error' : undefined" />
-              </div>
-              <div>
-                <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Max groups per user<InfoHint label="Empty means unlimited." /></label>
-                <Input v-model="draft.maxGroups" type="number" min="0" placeholder="Unlimited" class="mt-1 max-w-56" />
-              </div>
-              <div>
-                <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Max devices per user<InfoHint label="Empty means unlimited; zero is refused. Enrolled devices and outstanding enrollment codes both take a slot." /></label>
-                <Input v-model="draft.maxDevices" type="number" min="1" placeholder="Unlimited" class="mt-1 max-w-56" />
-              </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at, in % of the quota</label><span class="block text-[13px] leading-[18px] text-muted-foreground">A group with a quota is flagged on its page from this share on.</span></span>
+              <Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36" :invalid="warnInvalid ? 'error' : undefined" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-grace" class="block text-sm font-medium text-foreground">Grace factor, in % of the quota</label><span class="block text-[13px] leading-[18px] text-muted-foreground">A group with a quota may go over it up to this share; then the node rejects uploads. At least 100.</span></span>
+              <Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36" :invalid="graceInvalid ? 'error' : undefined" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-groups" class="block text-sm font-medium text-foreground">Groups one user may create</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Empty means no limit.</span></span>
+              <Input id="quota-groups" v-model="draft.maxGroups" type="number" min="0" placeholder="No limit" class="w-36" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-devices" class="block text-sm font-medium text-foreground">Devices one user may enroll</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Empty means no limit. Enrolled devices and open enrollment codes both count.</span></span>
+              <Input id="quota-devices" v-model="draft.maxDevices" type="number" min="1" placeholder="No limit" class="w-36" />
             </div>
           </div>
+          <p class="mt-2 text-xs text-muted-foreground">Changes apply to the whole realm once you save them.</p>
         </section>
 
         <section id="group-overrides" class="scroll-mt-24" aria-labelledby="admin-group-overrides-heading">
