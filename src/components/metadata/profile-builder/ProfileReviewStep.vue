@@ -204,16 +204,16 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         <div v-for="entity in ruleSentences" :key="entity.key" class="py-3 first:pt-0">
           <p class="pb-1 text-sm font-medium text-foreground">{{ entity.label }}</p>
           <p v-if="!entity.rules.length" class="text-[13px] text-muted-foreground">No property rules</p>
-          <ul v-else>
-            <li v-for="rule in entity.rules" :key="rule.key" class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-1 text-[13px] sm:grid-cols-[minmax(0,16rem)_minmax(0,16rem)_7.5rem]">
-              <span class="min-w-0 truncate text-foreground">{{ rule.label }}</span>
-              <span class="flex min-w-0 flex-wrap gap-x-3 text-muted-foreground max-sm:order-last max-sm:col-span-2">
-                {{ rule.target }}
-                <span v-if="rule.repeatable">Repeatable</span>
-              </span>
-              <span :class="PROFILE_LEVEL_TEXT[rule.obligation]">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
-            </li>
-          </ul>
+          <table v-else class="data-table [&_td]:h-9 [&_td]:py-1.5 [&_td]:text-[13px] [&_:is(th,td):first-child]:pl-0 [&_:is(th,td):last-child]:pr-0">
+            <thead><tr><th class="w-[40%]">Property</th><th>Value type</th><th class="w-32 max-sm:w-24">Level</th></tr></thead>
+            <tbody>
+              <tr v-for="rule in entity.rules" :key="rule.key">
+                <td class="font-medium text-foreground">{{ rule.label }}</td>
+                <td class="text-muted-foreground"><span class="flex flex-wrap gap-x-3">{{ rule.target }} <span v-if="rule.repeatable">Repeatable</span></span></td>
+                <td :class="PROFILE_LEVEL_TEXT[rule.obligation]">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
