@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // About: the description, a grid of labeled facts with the group and who can read, keyword pills,
-// identifiers and every other root property of the crate. A reference opens its entity in the page's modal.
+// identifiers and every other root property of the crate. A reference opens its entity in the
+// page's modal.
 import FactTile from '@/components/ui/FactTile.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One dataset as a list row: its title with a type other than a plain dataset and the outcome of a
-// run, the first sentence of its description, and its facts in the columns of the list, or as a gray line below.
+// run, the first sentence of its description, and its facts in the columns of the list, or as a
+// gray line below.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'

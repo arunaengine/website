@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The datasets as table rows with the same columns for every type: name, type with the outcome of a
-// run, group, license, makers, size when any row has one, and the last change. A value the summary lacks shows a dash.
+// run, group, license, makers, size when any row has one, and the last change. A value the summary
+// lacks shows a dash.
 import { computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'

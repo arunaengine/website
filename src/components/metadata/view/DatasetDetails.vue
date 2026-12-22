@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Record: when Aruna saved the dataset and its version, then the way to its metadata graph, its persistent id,
-// Git repository and storage location.
+// Record: when Aruna saved the dataset and its version, then the way to its metadata graph, its
+// persistent id, Git repository and storage location.
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'

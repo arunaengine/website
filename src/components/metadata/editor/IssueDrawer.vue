@@ -147,7 +147,7 @@ function jump(entityId: string, issue?: string) {
           <ChevronUp v-else class="h-3.5 w-3.5" />
           {{ summary }}
         </button>
-        <!-- A fresh draft names the next field to fill in; later the steps go through every open issue. -->
+        <!-- A fresh draft names the next field to fill in; later Next goes through every issue. -->
         <button v-if="missing" type="button" class="text-xs font-medium text-primary hover:underline" :title="`Go to ${missing.label}`" @click="jump(missing.entityId, missing.key)">{{ missing.label }}</button>
         <Button v-if="issues.length && !calm" variant="ghost" size="sm" class="h-7 px-2 text-primary" title="Go to the next open issue" @click="emit('next')">Next</Button>
       </template>
