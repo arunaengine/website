@@ -37,7 +37,7 @@ const tool = computed(() => [props.data.tool.toLowerCase() === props.data.title.
       </template>
     </template>
     <PortList v-if="data.ports && direction === 'down'" :ports="data.inputs" side="top" :connectable="data.editable" />
-    <div class="flex items-center gap-2.5 px-3" :class="data.ports && direction === 'down' ? 'py-1.5' : 'py-2.5'">
+    <div class="flex items-center gap-2.5 px-3" :class="data.ports && direction === 'down' ? 'pb-2.5 pt-1.5' : 'py-2.5'">
       <IconTile :icon="subworkflow ? GitBranch : Wrench" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="line-clamp-2 text-sm font-semibold text-foreground [overflow-wrap:anywhere]" :title="data.title">{{ data.title }}</p>

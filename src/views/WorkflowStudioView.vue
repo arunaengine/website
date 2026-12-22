@@ -847,6 +847,7 @@ const runTarget = computed(() => {
   <div class="flex min-h-full flex-col">
     <PageHeader :icon="GitBranch" :title="title" :crumbs="crumbs" :docs="{ topic: 'compute-run', section: 'Set up the run' }">
       <template #actions>
+        <AssistantEntry v-if="assistantOffered && showCanvas" ref="assistantEntry" :subject="chatSubject" :fresh="fresh" />
         <div class="flex flex-nowrap items-center gap-2">
           <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
           <!-- On a phone the rarer actions move into the "..." menu, so the rows fit. -->
@@ -989,7 +990,6 @@ const runTarget = computed(() => {
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
               <Select v-if="isNew && groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="ml-auto h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
               </template>
-              <AssistantEntry v-if="assistantOffered" ref="assistantEntry" :subject="chatSubject" :fresh="fresh" />
             </div>
             <div class="grid flex-1 gap-3" :class="[mode === 'split' ? 'grid-cols-2' : 'grid-cols-1', partsShown ? 'min-h-[560px]' : mode === 'split' ? 'h-[calc(100dvh-18rem)] min-h-[720px]' : 'h-[calc(100dvh-18rem)] min-h-[560px]']">
               <WorkflowDagCanvas

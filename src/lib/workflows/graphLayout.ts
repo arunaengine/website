@@ -87,7 +87,7 @@ export function portCard(name: string, inputs: readonly string[], outputs: reado
   const inLine = (names: readonly string[]) => names.reduce((sum, port) => sum + port.length * PORT_LETTER + 10, 0)
   const wanted = direction === 'right' ? (letters(inputs) + letters(outputs)) * PORT_LETTER + 44 : Math.max(inLine(inputs), inLine(outputs))
   const width = Math.round(Math.max(cardWidth(room), Math.min(wanted, WIDEST, room || WIDEST)))
-  const ports = direction === 'right' ? Math.max(inputs.length, outputs.length) * PORT + 9 : (inputs.length ? PORT : 0) + (outputs.length ? PORT : 0) - 8
+  const ports = direction === 'right' ? Math.max(inputs.length, outputs.length) * PORT + 9 : (inputs.length ? PORT : 0) + (outputs.length ? PORT : 0) - 4
   return { width, height: smallCard(name, room, extra).height + ports }
 }
 
