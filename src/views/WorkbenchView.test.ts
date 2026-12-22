@@ -49,10 +49,6 @@ describe('the Workbench page', () => {
     expect(shown(await render('/app/workbench?tab=runs'))).toEqual(['desk'])
   })
 
-  it('names the group of the top bar under the title', async () => {
-    expect(await render('/app/workbench')).toContain('Workbench: Your Desk, the Catalog of what you can start, and the Monitor of what runs in Plant genomics.')
-  })
-
   it('shows the count of what is in progress on the Monitor tab, and nothing while it is none or not known', async () => {
     inProgress.value = 3
     expect(await render('/app/workbench')).toContain('3 runs in progress')

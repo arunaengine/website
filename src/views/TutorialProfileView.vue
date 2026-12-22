@@ -127,7 +127,7 @@ onUnmounted(endSession)
       </Notice>
     </div>
 
-    <div v-if="stage === 'saved'" class="w-full px-4 sm:px-6 py-8">
+    <div v-if="stage === 'saved'" class="w-full px-4 sm:px-6 py-6">
       <div data-tutorial="tutorial-done" class="surface space-y-2 p-5">
         <h2 class="font-display text-sm font-semibold text-aruna-navy">The dataset was accepted</h2>
         <p class="text-sm text-muted-foreground">

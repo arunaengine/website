@@ -3,7 +3,6 @@
 // Monitor of what runs. The tab lives in `?tab=`; the Desk is the default and leaves it out.
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, Library, Radar } from '@lucide/vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import ComputeGates from '@/components/compute/ComputeGates.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -57,12 +56,6 @@ watch([() => route.query.group, myGroups], ([group]) => {
 // A small green count of what is in progress; nothing while that is none or not known.
 const inProgress = useInProgress(computed(() => activeGroupId.value ?? ''))
 
-const description = computed(() => {
-  const group = myGroups.value.find((entry) => entry.id === activeGroupId.value)?.name
-  const where = group ? ` in ${group}` : ''
-  return `Your Desk, the Catalog of what you can start, and the Monitor of what runs${where}.`
-})
-
 // One refresh in the header reads the Catalog or the Monitor again; the Desk's windows read their own.
 const revision = ref(0)
 const { busy: refreshBusy, refresh: onRefresh } = useRefresh(async () => {
@@ -82,7 +75,7 @@ useDeskBridge({
 
 <template>
   <div>
-    <PageHeader title="Workbench" :description="description" :docs="{ topic: 'workbench', section: 'The Desk' }">
+    <PageHeader title="Workbench" :docs="{ topic: 'workbench', section: 'The Desk' }">
       <template v-if="currentUser && tab !== 'desk'" #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
       </template>
@@ -97,14 +90,14 @@ useDeskBridge({
     >
       <div class="w-full px-4 py-6 sm:px-6">
         <Tabs v-model="tab">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <TabsList aria-label="Workbench">
-              <TabsTrigger value="desk"><LayoutDashboard class="size-4" aria-hidden="true" />Desk</TabsTrigger>
-              <TabsTrigger value="catalog"><Library class="size-4" aria-hidden="true" />Catalog</TabsTrigger>
-              <TabsTrigger value="monitor"><Radar class="size-4" aria-hidden="true" />Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <TabsList class="flex-1" aria-label="Workbench">
+              <TabsTrigger value="desk">Desk</TabsTrigger>
+              <TabsTrigger value="catalog">Catalog</TabsTrigger>
+              <TabsTrigger value="monitor">Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
             </TabsList>
             <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
-            <div id="workbench-tools" class="flex flex-wrap items-center gap-2" />
+            <div id="workbench-tools" class="empty:hidden flex flex-wrap items-center gap-2" />
           </div>
           <TabsContent value="desk" class="mt-6"><DeskTab /></TabsContent>
           <TabsContent value="catalog" class="mt-6"><CatalogTab :refresh-revision="revision" /></TabsContent>

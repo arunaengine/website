@@ -117,7 +117,7 @@ async function handleSignOut() {
             data-tour="top-create-dataset"
             variant="outline"
             size="sm"
-            class="h-9 shrink-0 max-sm:w-9 max-sm:px-0"
+            class="h-9 shrink-0 max-sm:w-9 max-sm:border-transparent max-sm:px-0"
             aria-label="Add"
             title="Add"
           >
@@ -138,7 +138,9 @@ async function handleSignOut() {
 
       <NotificationBell />
 
+      <!-- A signed-in person finds the theme in the account menu. -->
       <Button
+        v-if="!currentUser"
         variant="ghost"
         size="icon"
         class="shrink-0"
@@ -179,6 +181,9 @@ async function handleSignOut() {
           <DropdownMenuItem @click="router.push({ name: 'settings', query: { tab: 'access' } })"
             ><Key class="h-3.5 w-3.5" /> Access</DropdownMenuItem
           >
+          <DropdownMenuItem @click="toggleTheme">
+            <Sun v-if="isDark" class="h-3.5 w-3.5" /><Moon v-else class="h-3.5 w-3.5" /> {{ isDark ? 'Use light mode' : 'Use dark mode' }}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem class="text-destructive focus:text-destructive" @click="handleSignOut"
             ><LogOut class="h-3.5 w-3.5" /> Sign out</DropdownMenuItem

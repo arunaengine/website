@@ -64,7 +64,7 @@ describe('page header docs links', () => {
     }
   })
 
-  it('names realm, section and crumbs in a breadcrumb, and puts the docs icon button with the actions', async () => {
+  it('names the pages above this one, and puts the docs icon button with the actions', async () => {
     vi.doMock('vue-router', () => ({
       RouterLink: defineComponent({
         props: { to: { type: [Object, String], required: true } },
@@ -72,7 +72,6 @@ describe('page header docs links', () => {
       }),
       useRoute: () => ({ path: '/app/buckets/reef/storage' }),
     }))
-    vi.doMock('@/composables/useRealm', () => ({ useRealm: () => ({ realmDisplayName: ref('Aruna_v3_Demo_Realm'), realmId: ref('k3V9xQ2m') }) }))
     const PageHeader = (await import('./PageHeader.vue')).default
 
     const html = await renderToString(
@@ -82,18 +81,16 @@ describe('page header docs links', () => {
       }),
     )
     const nav = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'))
-    expect(nav.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Aruna_v3_Demo_Realm Data reef Settings')
-    expect(html).toContain('lucide-globe')
-    expect(html).toContain('title="k3V9xQ2m"')
-    // The realm name leads back to the dashboard.
-    expect(nav).toContain(`href="${JSON.stringify({ name: 'dashboard' }).replace(/"/g, '&quot;')}"`)
+    expect(nav.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Data reef')
+    expect(nav).toContain(`href="${JSON.stringify({ name: 'bucket' }).replace(/"/g, '&quot;')}"`)
+    // A phone keeps the nearest parent only.
+    expect((nav.match(/<span class="[^"]*"/g) ?? []).filter((tag) => tag.includes('max-sm:hidden'))).toHaveLength(1)
     expect(html).not.toContain('Portal')
     expect(html).toContain('class="type-page-title"')
-    // The title wraps beside actions that never shrink; on a phone the actions go below it.
-    expect(html).toContain('class="flex flex-col items-start gap-4 sm:flex-row sm:justify-between"')
-    expect(html).toContain('class="min-w-0 flex-1"')
-    expect(html).toContain('class="flex shrink-0 flex-wrap items-center gap-2"')
-    // The docs link is a 36 px icon button whose label is its name and tooltip.
+    // The title wraps beside actions that never shrink.
+    expect(html).toContain('min-w-0 flex-1')
+    expect(html).toContain('flex shrink-0 flex-wrap items-center gap-2')
+    // The docs link is an icon button whose label is its name and tooltip; a phone has it under More.
     expect(html).toContain('#nodes-and-the-realm')
     expect(html).toContain('aria-label="Read the docs"')
     expect(html).toContain('size-8')
@@ -101,9 +98,9 @@ describe('page header docs links', () => {
 
     const bare = await renderToString(createSSRApp({ render: () => h(PageHeader, { title: 'Docs', eyebrow: 'Manual' }) }))
     expect(bare).not.toContain('Read the docs')
-    expect(bare.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('Aruna_v3_Demo_Realm Manual')
+    // A page with nothing above it shows no way back.
+    expect(bare).not.toContain('<nav')
 
     vi.doUnmock('vue-router')
-    vi.doUnmock('@/composables/useRealm')
   })
 })

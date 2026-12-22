@@ -256,12 +256,12 @@ async function runPrunePass() {
       </template>
     </PageHeader>
 
-    <div v-if="!bootstrapped" class="w-full px-4 sm:px-6 space-y-3 py-8">
+    <div v-if="!bootstrapped" class="w-full px-4 sm:px-6 space-y-3 py-6">
       <Skeleton class="h-24" />
       <Skeleton class="h-64" />
     </div>
 
-    <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-8">
+    <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>

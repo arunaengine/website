@@ -56,7 +56,7 @@ function roleOf(id: string) {
     <DropdownMenuTrigger as-child>
       <button
         data-tour="context-switcher"
-        class="inline-flex h-9 min-w-0 items-center gap-2 rounded-md border border-border bg-card px-2 text-left text-sm shadow-sm transition-colors hover:border-primary/40"
+        class="inline-flex h-9 min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:-ml-1.5"
         aria-label="Switch group or realm"
       >
         <span
@@ -65,23 +65,14 @@ function roleOf(id: string) {
         >
           <Globe2 class="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <!-- The realm name and short id stay visible next to the group; a phone keeps the name only. -->
-        <span class="flex min-w-0 flex-col leading-none">
-          <span
-            class="flex max-w-28 gap-1 text-xs font-semibold leading-none text-muted-foreground sm:max-w-40"
-            :title="realmId"
-          >
-            <span class="min-w-0 truncate">{{ hasGroups ? realmDisplayName : 'Realm' }}</span>
-            <span class="shrink-0" :class="hasGroups ? 'max-sm:hidden' : ''">{{ hasGroups ? `· ${realmId.slice(0, 8)}` : realmId.slice(0, 8) }}</span>
-          </span>
-          <span
-            class="mt-0.5 max-w-28 truncate text-[13px] font-semibold leading-none text-foreground sm:max-w-40"
-            :title="hasGroups ? activeGroupId : realmId"
-          >
+        <!-- The group in full with its realm below; the ids are one click away in the menu. -->
+        <span class="flex min-w-0 max-w-32 flex-col gap-1 leading-none sm:max-w-52">
+          <span class="truncate text-[13px] font-medium leading-none text-foreground" :title="hasGroups ? activeGroupId : realmId">
             {{ hasGroups ? activeGroup?.name || activeGroupId : realmDisplayName }}
           </span>
+          <span v-if="hasGroups" class="truncate text-xs leading-none text-muted-foreground" :title="realmId">{{ realmDisplayName }}</span>
         </span>
-        <ChevronsUpDown class="ml-0.5 hidden h-3.5 w-3.5 shrink-0 text-muted-foreground sm:block" />
+        <ChevronsUpDown class="ml-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-72">

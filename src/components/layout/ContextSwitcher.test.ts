@@ -119,7 +119,7 @@ describe('ContextSwitcher', () => {
   it('names the active group and switches to another', async () => {
     const { root } = await mountApp(ContextSwitcher)
     expect(content(root)).toContain('Water quality')
-    expect(content(root)).toContain('Demo realm· realm-1Water quality')
+    expect(content(root)).toContain('Water qualityDemo realm')
 
     await click(element(root, (node) => content(node).includes('Soil archive') && node.tag === 'button'))
 
@@ -169,7 +169,7 @@ describe('ContextSwitcher', () => {
       .toEqual({ name: 'groups' })
   })
 
-  it('keeps the realm name and short id above the group', async () => {
+  it('keeps the realm name below the group and its id in the tooltip', async () => {
     realm.value = { ...realm.value, id: 'AbCdEfGh-full-realm-id' }
     const { root } = await mountApp(ContextSwitcher)
 
@@ -179,11 +179,7 @@ describe('ContextSwitcher', () => {
     const line = element(label, (node) => node.props.title === 'AbCdEfGh-full-realm-id')
     expect(String(line.props.class)).not.toContain('uppercase')
     expect(content(line)).toContain('Demo realm')
-    expect(content(line)).toContain('· AbCdEfGh')
-    expect(content(line)).not.toContain('full-realm-id')
-    // A phone keeps the room for the realm name; the id stays in the title.
-    const id = element(line, (node) => node.tag === 'span' && content(node).trim() === '· AbCdEfGh')
-    expect(String(id.props.class)).toContain('max-sm:hidden')
+    expect(content(label)).not.toContain('AbCdEfGh')
   })
 
   it('shows the realm in its own colour', async () => {
