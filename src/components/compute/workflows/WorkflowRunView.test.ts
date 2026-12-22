@@ -91,6 +91,11 @@ const Pager = defineComponent({
   setup: (props, { emit }) => () => h('nav', { 'data-pager': props.total }, [h('button', { 'data-pager-next': '', onClick: () => emit('update:page', (props.page ?? 1) + 1) })]),
 })
 
+const Chips = defineComponent({
+  props: { options: Array },
+  setup: (props) => () => h('nav', (props.options as Array<{ value: string; label: string; count?: number }>).map((option) => h('i', { 'data-chip': option.value }, `${option.label} ${option.count ?? 'uncounted'}`))),
+})
+
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
 const TaskDialog = compileClientComponent(new URL('./WorkflowTaskDialog.vue', import.meta.url), {
@@ -186,7 +191,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
     ui('IconButton', Plain('button')),
     ui('EmptyState'),
     ui('ErrorPanel'),
-    ui('FilterChips', Empty),
+    ui('FilterChips', Chips),
     ui('Input', Empty),
     ui('ListPager', Pager),
     ui('ListShell'),
@@ -338,7 +343,7 @@ describe('the live run page', () => {
     ;(again.props.onClick as () => void)()
     expect(router.push).toHaveBeenCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'R1', node: 'node-2' } })
     expect(fake.again).not.toHaveBeenCalled()
-    expect(content(mounted.root)).toContain('Resume repeats only the unfinished steps')
+    expect(content(mounted.root)).toContain('Resume runs only unfinished steps')
     const folder = nodes(mounted.root).find((node) => node.props['data-output-folder'] !== undefined)!
     expect(folder.props.to).toEqual({ name: 'bucket', params: { bucketId: 'results' }, query: { prefix: 'rna', node: 'node-5' } })
     fake.snapshot.value = snapshot
@@ -355,6 +360,33 @@ describe('the live run page', () => {
       mounted.app.unmount()
     }
     fake.snapshot.value = snapshot
+  })
+
+  it('counts the tasks by state, leaves out a state without any, and draws how long each ran', async () => {
+    fake.tasks.value = [
+      { task_id: 't1', step: 'align', state: 'succeeded', started_at: '2026-12-01T10:00:00Z', finished_at: '2026-12-01T10:05:00Z' },
+      { task_id: 't2', step: 'align', state: 'failed', started_at: '2026-12-01T10:00:00Z', finished_at: '2026-12-01T10:20:00Z' },
+      { task_id: 't3', step: 'align', state: 'queued' },
+    ] as never
+    const mounted = await mountApp(view)
+    await flush()
+    const chips = () => nodes(mounted.root).filter((node) => node.props['data-chip'] !== undefined).map((node) => content(node))
+    expect(chips()).toEqual(['All 403', 'Running 14', 'Queued 88', 'Completed 301'])
+    fake.taskStep.value = 'count'
+    await flush()
+    expect(chips()).toEqual(['All 3', 'Running 2', 'Completed 1'])
+    // One step without its counts leaves every number open and no choice out.
+    fake.taskStep.value = ''
+    fake.snapshot.value = { ...snapshot, steps: [...STEPS, { step: 'late', state: 'queued' } as never] }
+    await flush()
+    expect(chips()).toHaveLength(6)
+    expect(chips()[0]).toBe('All uncounted')
+
+    const widths = nodes(mounted.root).filter((node) => node.props['data-task-bar'] !== undefined).map((node) => (nodes(node).at(-1)!.props.style as { width: string }).width)
+    expect(widths).toEqual(['25%', '100%', '0%'])
+    fake.snapshot.value = snapshot
+    fake.tasks.value = []
+    mounted.app.unmount()
   })
 
   it('says a task ran only when its state says so', async () => {

@@ -57,7 +57,7 @@ import type { WorkflowRunState, WorkflowTask } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
-import { formatDateTime, formatDuration, relativeTime, truncateMiddle } from '@/lib/utils'
+import { formatDateTime, formatDuration, relativeTime, urlSegments } from '@/lib/utils'
 import { Ban, CalendarDays, ChartGantt, CircleCheck, Clock, Ellipsis, FileInput, FileOutput, GitBranch, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow, Waypoints, Server } from '@lucide/vue'
 
 const route = useRoute()
@@ -152,7 +152,7 @@ const duration = computed(() => {
 })
 // An older node leaves `writable` out; then the node decides on each action, as before.
 const mayAct = computed(() => snapshot.value?.writable !== false)
-const RESUME_HINT = 'Resume repeats only the unfinished steps.'
+const RESUME_HINT = 'Resume runs only unfinished steps.'
 const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
 const outputFolder = computed(() => {
   const output = snapshot.value?.output
@@ -211,14 +211,24 @@ const failedStep = computed(() => snapshot.value?.steps?.find((step) => step.sta
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
-const STATES = [
-  { value: '', label: 'All' },
-  { value: 'running', label: 'Running' },
-  { value: 'queued', label: 'Queued' },
-  { value: 'succeeded', label: runStateLabel('succeeded') },
-  { value: 'failed', label: 'Failed' },
-  { value: 'cancelled', label: runStateLabel('cancelled') },
-]
+const STATES = ['running', 'queued', 'succeeded', 'failed', 'cancelled'] as const
+// The node counts the tasks of each step by state; a reused task counts as completed too. Without
+// those counts for every step in question the choices show no number, and none is left out.
+const taskCounts = computed(() => {
+  const steps = (snapshot.value?.steps ?? []).filter((step) => !run.taskStep.value || step.step === run.taskStep.value)
+  if (!steps.length || steps.some((step) => !step.counts || step.total === null || step.total === undefined)) return null
+  return Object.fromEntries(STATES.map((entry) => [entry, steps.reduce((sum, step) => sum + (step.counts[entry] ?? 0), 0)])) as Record<(typeof STATES)[number], number>
+})
+const stateOptions = computed(() => {
+  const counts = taskCounts.value
+  return [
+    { value: '', label: 'All', count: counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : undefined },
+    ...STATES.map((entry) => ({ value: entry as string, label: runStateLabel(entry), count: counts?.[entry] })),
+  ].filter((option) => !option.value || option.count !== 0 || option.value === run.taskState.value)
+})
+const statePicks = computed(() => stateOptions.value.map(({ value, label, count }) => ({ value, label: count === undefined ? label : `${label} ${formatCount(count)}` })))
+const failedOnly = computed(() => run.taskState.value === 'failed')
+const pickState = (value: string) => setQuery({ state: value || undefined })
 const stepOptions = computed(() => [{ value: '', label: 'All steps' }, ...stepNames.value.map((name) => ({ value: name, label: name }))])
 const SIZES = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: String(size), label: String(size) }))
 const tasksState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
@@ -233,10 +243,19 @@ const tasksRange = computed(() => {
   const total = run.taskTotal.value
   return total !== null ? `${formatCount(first)}-${formatCount(first + listed - 1)} of ${formatCount(total)}` : `${formatCount(first)}-${formatCount(first + listed - 1)}`
 })
-const taskDuration = (started?: string | null, finished?: string | null) => {
-  const start = started ? Date.parse(started) : NaN
-  const end = finished ? Date.parse(finished) : NaN
-  return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
+// How long a task ran, or runs until now; null while the node gives no time.
+const taskMs = (task: WorkflowTask) => {
+  const start = task.started_at ? Date.parse(task.started_at) : NaN
+  const end = task.finished_at ? Date.parse(task.finished_at) : task.state === 'running' ? now.value : NaN
+  return Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null
+}
+const longestTask = computed(() => Math.max(0, ...run.tasks.value.map((task) => taskMs(task) ?? 0)))
+const taskShare = (task: WorkflowTask) => (longestTask.value ? `${((taskMs(task) ?? 0) / longestTask.value) * 100}%` : '0%')
+const TASK_BARS: Record<string, string> = { succeeded: 'bg-mark-ok', failed: 'bg-mark-failed', running: 'bg-mark-sky' }
+const taskBar = (task: WorkflowTask) => TASK_BARS[task.state ?? ''] ?? 'bg-mark-idle'
+const taskTime = (task: WorkflowTask) => {
+  const ms = taskMs(task)
+  return ms === null ? '-' : formatDuration(ms) || '0s'
 }
 
 // A task that never started says so; one that ran without a word on the cache stays unknown.
@@ -363,7 +382,7 @@ async function publish() {
           <p v-else-if="resumable" class="text-xs text-muted-foreground lg:order-last lg:col-span-2" data-resume-hint>{{ RESUME_HINT }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
-            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-xs leading-[22px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 11, 12) }}</RouterLink></FactTile>
+            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block font-mono text-xs leading-[18px] text-primary [overflow-wrap:anywhere] hover:underline" data-output-folder><template v-for="(part, index) in urlSegments(outputFolder.text)" :key="index"><wbr v-if="index" />{{ part }}</template></RouterLink></FactTile>
             <FactTile :icon="Server" label="Node">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
@@ -378,7 +397,7 @@ async function publish() {
             <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Duration'"><span class="tabular-nums">{{ duration }}</span></FactTile>
             <FactTile :icon="Waypoints" label="Provenance" class="max-sm:order-last max-sm:col-span-2">
               <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
-              <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Pending' : 'Not written yet' }}</span>
+              <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Pending' : 'No record yet' }}</span>
             </FactTile>
           </dl>
         </section>
@@ -409,8 +428,13 @@ async function publish() {
               @retry="run.reloadTasks"
             >
               <template #filters>
-                <Select :model-value="run.taskStep.value" :options="stepOptions" aria-label="Step" class="h-8 w-48 text-xs" @update:model-value="(value: string) => setQuery({ step: value || undefined })" />
-                <FilterChips :model-value="run.taskState.value" :options="STATES" aria-label="Task state" @update:model-value="(value: string) => setQuery({ state: value || undefined })" />
+                <Select v-if="stepOptions.length > 2 || run.taskStep.value" :model-value="run.taskStep.value" :options="stepOptions" label="Step" aria-label="Step" class="h-8 w-auto text-xs max-sm:w-full" @update:model-value="(value: string) => setQuery({ step: value || undefined })" />
+                <FilterChips class="max-sm:hidden" :model-value="run.taskState.value" :options="stateOptions" aria-label="Task state" @update:model-value="pickState" />
+                <!-- A phone has one chooser for the state, and the failed tasks one tap away. -->
+                <span class="flex w-full gap-2 sm:hidden">
+                  <Select :model-value="run.taskState.value" :options="statePicks" label="State" aria-label="Task state" class="h-8 min-w-0 flex-1 text-xs" @update:model-value="pickState" />
+                  <Button v-if="failedOnly || taskCounts?.failed !== 0" variant="outline" size="sm" :aria-pressed="failedOnly" :class="failedOnly ? 'border-chosen-edge bg-chosen hover:bg-chosen' : ''" data-failed-tasks @click="pickState(failedOnly ? '' : 'failed')">Failed<span v-if="taskCounts" class="tabular-nums text-muted-foreground">{{ formatCount(taskCounts.failed) }}</span></Button>
+                </span>
               </template>
               <div class="overflow-x-auto">
                 <table class="data-table">
@@ -420,16 +444,18 @@ async function publish() {
                       <th>State</th>
                       <th class="hidden md:table-cell">Node</th>
                       <th class="hidden text-right sm:table-cell">Started</th>
+                      <th class="max-sm:hidden"><span class="sr-only">Compared with the longest</span></th>
                       <th class="num max-sm:pr-5">Duration</th>
                       <th class="pr-5 max-sm:hidden">Cache</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="task in run.tasks.value" :key="task.task_id" class="cursor-pointer" @click="openTask(task.task_id)">
-                      <td class="w-full max-w-0 pl-5">
-                        <button type="button" class="block truncate text-left font-mono text-xs text-foreground hover:underline" @click.stop="openTask(task.task_id)">
+                      <td class="pl-5">
+                        <button type="button" class="block text-left font-mono text-xs text-foreground [overflow-wrap:anywhere] hover:underline" @click.stop="openTask(task.task_id)">
                           {{ task.step }}<template v-if="task.index !== null && task.index !== undefined"> #{{ task.index + 1 }}</template>
                         </button>
+                        <span class="bar-cut mx-1 mb-1 mt-2 block h-1.5 overflow-hidden bg-muted sm:hidden" aria-hidden="true"><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
                       </td>
                       <td class="whitespace-nowrap">
                         <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" tone="done" />
@@ -437,7 +463,8 @@ async function publish() {
                       </td>
                       <td class="hidden whitespace-nowrap text-muted-foreground md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ startedText(task) }}</td>
-                      <td class="num whitespace-nowrap text-xs text-muted-foreground max-sm:pr-5">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>
+                      <td class="w-2/5 max-sm:hidden"><span class="bar-cut mx-1 block h-2 overflow-hidden bg-muted" aria-hidden="true" data-task-bar><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span></td>
+                      <td class="num whitespace-nowrap text-[13px] font-medium max-sm:pr-5">{{ taskTime(task) }}</td>
                       <td class="whitespace-nowrap pr-5 text-xs text-muted-foreground max-sm:hidden">{{ cacheText(task) }}</td>
                     </tr>
                   </tbody>
