@@ -946,12 +946,12 @@ onUnmounted(() => {
               <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5">Run</th>
               <th>State</th>
-              <th v-if="desktop" class="hidden md:table-cell">Runs on</th>
-              <th v-else class="hidden md:table-cell">Node</th>
-              <th v-if="!groupId" class="hidden xl:table-cell">Group</th>
-              <th class="hidden lg:table-cell">Resources</th>
+              <th v-if="desktop" class="hidden lg:table-cell">Runs on</th>
+              <th v-else class="hidden lg:table-cell">Node</th>
+              <th v-if="!groupId" class="hidden 2xl:table-cell">Group</th>
+              <th class="hidden xl:table-cell">Resources</th>
               <th class="hidden text-right sm:table-cell">Created</th>
-              <th class="num hidden sm:table-cell">Duration</th>
+              <th class="num hidden lg:table-cell">Duration</th>
               <th class="w-10 pr-4 sm:w-28"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -989,25 +989,25 @@ onUnmounted(() => {
                 />
                 <StatusPill v-else :state="stateLabel(task)" />
               </td>
-              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">
                 <span v-if="isLocalRun(task.tags)">This computer</span>
                 <span v-else>Realm</span>
               </td>
-              <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">
+              <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">
                 <RouterLink v-if="nodeOf(task)" :to="{ name: 'node', params: { nodeId: nodeOf(task)! } }" class="hover:underline" @click.stop>{{ displayName(nodeOf(task)) }}</RouterLink>
               </td>
-              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">
                 <RouterLink v-if="taskGroup(task)" :to="{ name: 'group', params: { id: taskGroup(task)!.id } }" class="hover:underline" @click.stop>
                   <span :class="taskGroup(task)!.mono ? 'font-mono text-xs' : ''">{{ taskGroup(task)!.text }}</span>
                 </RouterLink>
               </td>
-              <td class="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground lg:table-cell" :title="resourcesHint(task)">
+              <td class="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground xl:table-cell" :title="resourcesHint(task)">
                 {{ taskResources(task) || '-' }}
               </td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="task.creation_time ? formatDateTime(task.creation_time) : undefined">
                 {{ task.creation_time ? relativeTime(task.creation_time) : '-' }}
               </td>
-              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell" :title="durationHint(task)">
+              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell" :title="durationHint(task)">
                 {{ taskDuration(task) || '-' }}
               </td>
               <td class="w-10 pr-4 sm:w-28">
@@ -1032,14 +1032,14 @@ onUnmounted(() => {
                 <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                 <StatusPill v-else :state="runStateLabel(run.state)" />
               </td>
-              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
-              <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
-              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
-              <td class="hidden text-xs text-muted-foreground lg:table-cell">-</td>
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
+              <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td class="hidden text-xs text-muted-foreground xl:table-cell">-</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="run.created_at ? formatDateTime(run.created_at) : undefined">
                 {{ run.created_at ? relativeTime(run.created_at) : '-' }}
               </td>
-              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ workflowDuration(run) || '-' }}</td>
+              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell">{{ workflowDuration(run) || '-' }}</td>
               <td class="w-10 pr-4 sm:w-28">
                 <span class="flex items-center justify-end gap-1">
                   <IconButton v-if="mayRunAgain(run)" label="Run again" class="hidden sm:inline-flex" @click.stop="runAgain(run)"><RotateCcw class="h-4 w-4" /></IconButton>
@@ -1060,12 +1060,12 @@ onUnmounted(() => {
                 <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                 <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
               </td>
-              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] md:table-cell">Realm</td>
-              <td v-else class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
-              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
-              <td class="hidden text-xs text-muted-foreground lg:table-cell">-</td>
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">Realm</td>
+              <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td class="hidden text-xs text-muted-foreground xl:table-cell">-</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="formatDateTime(run.created_at)">{{ relativeTime(run.created_at) }}</td>
-              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ startDuration(run) || '-' }}</td>
+              <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell">{{ startDuration(run) || '-' }}</td>
               <td class="w-10 pr-4 sm:w-28">
                 <span class="flex items-center justify-end gap-1">
                   <IconButton v-if="againOf(run)" label="Run again" class="hidden sm:inline-flex" data-start-again @click.stop="router.push(againOf(run)!)"><RotateCcw class="h-4 w-4" /></IconButton>

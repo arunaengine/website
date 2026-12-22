@@ -52,7 +52,7 @@ defineEmits<{ (e: 'retry'): void }>()
       class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2"
     >
       <slot name="filters" />
-      <div v-if="$slots.tools" class="ml-auto flex items-center gap-2"><slot name="tools" /></div>
+      <div v-if="$slots.tools" class="flex flex-wrap items-center gap-2 lg:ml-auto"><slot name="tools" /></div>
     </div>
 
     <ListSkeleton v-if="state === 'loading'" bare :rows="rows" />

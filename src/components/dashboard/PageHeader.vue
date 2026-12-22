@@ -69,13 +69,13 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
         </span>
         <span v-if="$slots.breadcrumbs" class="ml-1 inline-flex flex-wrap items-center gap-1.5"><slot name="breadcrumbs" /></span>
       </nav>
-      <!-- The title takes the room and wraps; on a phone a row of actions that does not fit beside it goes below. -->
-      <div class="flex items-start justify-between gap-x-4 gap-y-3 max-sm:flex-wrap">
-        <div class="min-w-0 flex-1 max-sm:basis-auto">
+      <!-- The title takes the room and wraps; below 1024 px a row of actions that does not fit beside it goes below. -->
+      <div class="flex items-start justify-between gap-x-4 gap-y-3 max-lg:flex-wrap">
+        <div class="min-w-0 flex-1 max-lg:basis-auto">
           <h1 class="type-page-title">
             <slot name="title">{{ title }}</slot>
           </h1>
-          <p v-if="description || $slots.description" class="mt-1 max-w-2xl text-sm leading-5 text-muted-foreground" :class="$slots.description ? '' : 'max-sm:hidden'">
+          <p v-if="description || $slots.description" class="mt-1 text-sm leading-5 text-muted-foreground" :class="$slots.description ? '' : 'max-w-2xl max-sm:hidden'">
             <slot name="description">{{ description }}</slot>
           </p>
         </div>
