@@ -8,7 +8,6 @@ import Notice from '@/components/ui/Notice.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { featureEnabled } from '@/lib/config'
-import iconMark from '@/assets/brand/icon-mark.avif'
 import { ChevronRight, LogIn } from '@lucide/vue'
 
 // `compact` is the slim banner the dashboard shows guests; the sign-in page keeps the full frame.
@@ -37,25 +36,11 @@ function startSignIn() {
 
 <template>
   <section :aria-labelledby="props.compact ? undefined : 'signin-realm-name'" :aria-label="props.compact ? 'Sign in' : undefined" class="surface relative overflow-hidden">
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-aruna-aqua/60 to-transparent"
-    />
     <div :class="props.compact ? '' : 'grid md:grid-cols-[1.1fr_1fr]'">
       <!-- The realm the visitor is about to enter. -->
       <div v-if="!props.compact" class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
-        <div
-          aria-hidden="true"
-          class="grid-faint pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_0%_0%,black_35%,transparent_80%)]"
-        />
-        <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0" />
-        <!-- The padded icon is oversized and cropped out of the panel's corner. -->
-        <img
-          :src="iconMark"
-          alt=""
-          draggable="false"
-          class="pointer-events-none absolute -bottom-[56%] -right-[24%] w-[80%] max-w-none select-none opacity-[0.15] dark:opacity-[0.22] md:w-[64%]"
-        />
+        <!-- The outline of the logo grows out of the lower edge. -->
+        <div class="empty-ground pointer-events-none absolute inset-x-0 bottom-0 h-40" aria-hidden="true" />
         <div class="relative">
           <p class="eyebrow">Realm</p>
           <h2 id="signin-realm-name" class="mt-2 font-display text-xl font-medium tracking-tight text-foreground">

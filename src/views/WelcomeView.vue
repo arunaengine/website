@@ -13,7 +13,6 @@ import { errorMessage } from '@/lib/utils'
 import { validateRealm } from '@/lib/desktopBridge'
 import { realmOrigin } from '@/lib/desktopBoot'
 import { awaitRealm, deviceEnrolled, insecureRealm } from '@/lib/desktopWelcome'
-import iconMark from '@/assets/brand/icon-mark.avif'
 import { ArrowRight, KeyRound } from '@lucide/vue'
 
 const router = useRouter()
@@ -79,33 +78,13 @@ function toEnroll(): void {
 
 <template>
   <div class="relative flex min-h-full items-center justify-center overflow-hidden px-4 py-10">
-    <div
-      aria-hidden="true"
-      class="grid-faint pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_50%_0%,black_30%,transparent_75%)]"
-    />
-    <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0" />
-
     <div class="surface relative w-full max-w-3xl overflow-hidden">
-      <div
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-aruna-aqua/60 to-transparent"
-      />
       <div class="grid md:grid-cols-[0.95fr_1.05fr]">
         <!-- First impression: the brand column carries the lockup and what
              this window is for; the realm itself is still unknown here. -->
         <div class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
-          <div
-            aria-hidden="true"
-            class="grid-faint pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_0%_0%,black_35%,transparent_80%)]"
-          />
-          <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0" />
-          <!-- The padded icon is oversized and cropped out of the panel's corner. -->
-          <img
-            :src="iconMark"
-            alt=""
-            draggable="false"
-            class="pointer-events-none absolute -right-[40%] bottom-0 w-[120%] max-w-none translate-y-[55%] select-none opacity-[0.15] dark:opacity-[0.22]"
-          />
+          <!-- The outline of the logo grows out of the lower edge. -->
+          <div class="empty-ground pointer-events-none absolute inset-x-0 bottom-0 h-40" aria-hidden="true" />
           <div class="relative">
             <AppLogo :size="26" subtitle="the data orchestration engine" />
             <p class="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">
