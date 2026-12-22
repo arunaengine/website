@@ -165,13 +165,12 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 </script>
 
 <template>
-  <section v-if="!hidden" class="space-y-4">
+  <section v-if="!hidden" class="space-y-3">
     <SectionHeading
       title="Request policies"
       :icon="ShieldAlert"
       :level="3"
       :info="`CEL rules that narrow what an already authorized caller may do in this ${scopeNoun}. They only deny and never grant access; a rule that fails to evaluate denies the request.`"
-      class="!mb-0"
     >
       <template #actions>
         <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />

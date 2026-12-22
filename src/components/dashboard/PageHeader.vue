@@ -71,7 +71,7 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
       </nav>
       <!-- The title takes the room and wraps; on a phone a row of actions that does not fit beside it goes below. -->
       <div class="flex items-start justify-between gap-x-4 gap-y-3 max-sm:flex-wrap">
-        <div class="min-w-0 flex-1 max-sm:basis-28">
+        <div class="min-w-0 flex-1 max-sm:basis-auto">
           <h1 class="type-page-title">
             <slot name="title">{{ title }}</slot>
           </h1>

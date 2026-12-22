@@ -497,6 +497,7 @@ async function leave() {
             size="icon-sm"
             aria-label="Rename group"
             title="Rename group"
+            class="max-sm:hidden"
             @click="renameOpen = true"
           >
             <Pencil class="h-3.5 w-3.5" />
@@ -533,6 +534,7 @@ async function leave() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-52">
+              <DropdownMenuItem v-if="canAdminGroup" class="sm:hidden" @click="renameOpen = true"><Pencil class="h-3.5 w-3.5" /> Rename group</DropdownMenuItem>
               <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
               <DropdownMenuItem
                 v-if="canAdminGroup && !writesDisabled"

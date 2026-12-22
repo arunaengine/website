@@ -32,8 +32,8 @@ async function onSignIn() {
   <header
     class="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/70"
   >
-    <div class="container flex h-14 items-center justify-between gap-6">
-      <RouterLink to="/" class="flex items-center hover:opacity-90">
+    <div class="container flex h-14 items-center justify-between gap-3 sm:gap-6">
+      <RouterLink to="/" class="flex shrink-0 items-center hover:opacity-90">
         <AppLogo :size="26" />
       </RouterLink>
 
@@ -46,7 +46,7 @@ async function onSignIn() {
       </nav>
 
       <div class="flex items-center gap-2">
-        <Button variant="ghost" size="sm" as-child>
+        <Button variant="ghost" size="sm" as-child class="max-sm:hidden">
           <a
             href="https://github.com/arunaengine/aruna"
             target="_blank"
@@ -58,7 +58,7 @@ async function onSignIn() {
             <span class="hidden sm:inline">GitHub</span>
           </a>
         </Button>
-        <Button variant="ghost" size="sm" as-child>
+        <Button variant="ghost" size="sm" as-child class="max-sm:hidden">
           <RouterLink to="/app/docs/v1" aria-label="Documentation" title="Documentation">
             <BookOpen class="h-4 w-4" />
             <span class="hidden sm:inline">Docs</span>

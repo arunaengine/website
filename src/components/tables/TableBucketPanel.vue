@@ -189,8 +189,8 @@ async function confirmDrop() {
 
 <template>
   <section class="surface overflow-hidden" aria-label="Tables">
-    <!-- The title wraps; the actions stay on one line beside it. -->
-    <div class="flex min-h-9 items-center justify-between gap-3 px-4 py-2.5">
+    <!-- On a phone the actions take their own line under the title. -->
+    <div class="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5">
       <div class="flex min-w-0 items-center gap-2">
         <h2 class="min-w-0 break-words text-sm font-medium text-foreground">Tables</h2>
         <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>

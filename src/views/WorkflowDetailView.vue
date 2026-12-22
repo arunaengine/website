@@ -295,7 +295,7 @@ async function confirmDelete() {
           <SectionHeading title="Graph" :icon="GitBranch" />
           <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
           <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
-          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="400px" />
+          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="min(400px, 90vw)" />
         </section>
 
         <section v-if="version" class="space-y-3" data-version-files>

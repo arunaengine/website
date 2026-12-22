@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
           <span class="text-sm font-medium text-foreground">{{ connector.name }}</span>
           <span class="text-xs text-muted-foreground">{{ connector.kind }}</span>
           <span v-if="connector.has_secret_config" class="text-xs text-muted-foreground" title="Stored credentials; write-only, never displayed">with credentials</span>
-          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{{ endpointOf(connector) }}</span>
+          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:basis-full">{{ endpointOf(connector) }}</span>
           <span class="shrink-0 text-xs text-muted-foreground">{{ relativeTime(connector.updated_at) }}</span>
           <template v-if="checkResults[connector.connector_id]">
             <Badge size="sm"

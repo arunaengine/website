@@ -369,7 +369,7 @@ async function publish() {
 
           <TabsContent value="graph">
             <p v-if="run.graph.value && !run.graph.value.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters appear only once the run reaches them.</p>
-            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="560px" @open="openCard" @expand="expand" />
+            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="min(560px, 90vw)" @open="openCard" @expand="expand" />
             <EmptyState v-else title="The graph of this run is not available." description="Its tasks, outputs and inputs still show in the other tabs." />
           </TabsContent>
 

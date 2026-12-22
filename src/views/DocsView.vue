@@ -233,7 +233,7 @@ function glossaryLink(anchor: string) {
         <span class="grid size-9 shrink-0 place-items-center rounded-md bg-primary/15 text-primary">
           <Play class="h-4 w-4" />
         </span>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 basis-48">
           <p class="font-display text-sm font-semibold text-aruna-navy">
             {{ tutorial ? 'Interactive tutorial' : 'Guided tour' }}
           </p>
@@ -254,7 +254,8 @@ function glossaryLink(anchor: string) {
 
     <div class="w-full px-4 sm:px-6 py-6">
       <div class="grid min-w-0 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav class="surface h-fit p-3" aria-label="Docs topics">
+        <!-- On a phone the page comes first: a topic links back with All topics, the start page lists them below. -->
+        <nav class="surface h-fit p-3" :class="topic ? 'max-lg:hidden' : 'max-lg:order-last'" aria-label="Docs topics">
           <RouterLink
             :to="{ name: 'docs' }"
             class="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted"
@@ -402,7 +403,7 @@ function glossaryLink(anchor: string) {
             </RouterLink>
 
             <!-- The core idea, drawn: data + metadata become a dataset, datasets form a graph. -->
-            <section class="surface mt-4 overflow-hidden" aria-label="How Aruna organizes your work">
+            <section class="surface mt-4 overflow-hidden max-sm:hidden" aria-label="How Aruna organizes your work">
               <div class="overflow-x-auto">
                 <div class="min-w-[560px] px-6 pb-4 pt-6">
                   <svg viewBox="0 0 720 208" role="img" aria-labelledby="docs-map-title" class="h-auto w-full font-sans">
@@ -518,7 +519,7 @@ function glossaryLink(anchor: string) {
                 </div>
                 <p class="text-sm leading-relaxed text-muted-foreground">{{ group.blurb }}</p>
                 <span class="text-xs font-medium text-primary">
-                  {{ group.topics.length }} {{ group.kind === 'Guide' ? 'guides' : 'topics' }} in the sidebar
+                  {{ group.topics.length }} {{ group.kind === 'Guide' ? 'guides' : 'topics' }}
                 </span>
               </RouterLink>
             </div>
