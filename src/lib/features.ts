@@ -8,7 +8,7 @@ import {
   GitBranch,
   Globe,
   KeyRound,
-  Library,
+  BookMarked,
   Link2,
   ListChecks,
   Lock,
@@ -106,7 +106,7 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
     label: 'Metadata',
     features: [
       { key: 'profiles', node: 'profiles', label: 'Profiles', icon: ListChecks, stops: 'New and changed profiles and new checks against them' },
-      { key: 'repositories', node: 'repositories', label: 'Repositories', icon: Library, stops: 'New imports and publications' },
+      { key: 'repositories', node: 'repositories', label: 'Repositories', icon: BookMarked, stops: 'New imports and publications' },
     ],
   },
   {

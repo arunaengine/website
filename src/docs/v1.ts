@@ -106,7 +106,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start at the dashboard',
         icon: 'LayoutDashboard',
         paragraphs: [
-          'Sign-in lands on the [dashboard](page:dashboard). The Overview shows four cards: Storage, Files, Runs and [Realm](concept:realm-nodes-groups#nodes-and-the-realm).',
+          'Sign-in lands on the [dashboard](page:dashboard). The Overview shows four cards: Storage, Files, Tool runs and [Realm](concept:realm-nodes-groups#nodes-and-the-realm).',
           'The switch beside Overview picks the figures. My groups adds up the [groups](concept:realm-nodes-groups#groups-own-your-work) you belong to and lists each group below. Whole realm counts every [node](concept:glossary#node) and shows the realm map and node table below. The choice follows your account to every browser.',
           'Figures for the node you are connected to live on the [Status](page:status) page.',
         ],
