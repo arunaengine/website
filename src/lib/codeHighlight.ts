@@ -2,7 +2,7 @@
 // so a block in an answer reads like the same code in a file preview.
 import { Language, LanguageSupport } from '@codemirror/language'
 import { highlightCode } from '@lezer/highlight'
-import { highlightStyle } from '@/lib/codemirror'
+import { codeStyle } from '@/lib/codemirror'
 import { languageExtension } from '@/lib/codeLanguage'
 
 const mounted = new Set<string>()
@@ -21,19 +21,18 @@ function mountRules(rules: string) {
 }
 
 /** The block as highlighted HTML, or null when its language is unknown. */
-export async function highlightHtml(code: string, language: string, dark: boolean): Promise<string | null> {
+export async function highlightHtml(code: string, language: string): Promise<string | null> {
   const extension = await languageExtension(language)
   const parser = extension instanceof LanguageSupport
     ? extension.language.parser
     : extension instanceof Language ? extension.parser : null
   if (!parser) return null
-  const style = highlightStyle(dark)
-  mountRules(style.module?.getRules() ?? '')
+  mountRules(codeStyle.module?.getRules() ?? '')
   let html = ''
   highlightCode(
     code,
     parser.parse(code),
-    style,
+    codeStyle,
     (text, classes) => {
       html += classes ? `<span class="${classes}">${escapeHtml(text)}</span>` : escapeHtml(text)
     },

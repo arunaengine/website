@@ -1,30 +1,21 @@
 import type { Extension } from '@codemirror/state'
-import { defaultHighlightStyle, HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 
-// Token palette for the brand-default dark surface; the light theme keeps
-// CodeMirror's dark-on-light default style. Shared by every editor chunk so
-// script editing and file previews highlight identically.
-const darkHighlight = HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.controlKeyword, t.moduleKeyword], color: '#c678dd' },
-  { tag: [t.string, t.special(t.string), t.regexp], color: '#98c379' },
-  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: '#7d8799', fontStyle: 'italic' },
-  { tag: [t.number, t.integer, t.float, t.bool, t.null, t.atom], color: '#d19a66' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#61afef' },
-  { tag: [t.definition(t.variableName), t.typeName, t.className, t.namespace], color: '#e5c07b' },
-  { tag: [t.propertyName, t.attributeName], color: '#7ea8ea' },
-  { tag: [t.operator, t.punctuation, t.separator, t.bracket], color: '#abb2bf' },
-  { tag: t.invalid, color: '#e06c75' },
+// One palette for both themes, from the portal's own tokens, which follow the theme by themselves.
+// Shared by every editor, file preview and chat code block, so the same code looks the same.
+export const codeStyle = HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.controlKeyword, t.moduleKeyword], color: 'var(--tone-indigo)' },
+  { tag: [t.string, t.special(t.string), t.regexp], color: 'var(--tone-aqua)' },
+  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' },
+  { tag: [t.number, t.integer, t.float, t.bool, t.null, t.atom], color: 'var(--tone-sky)' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.propertyName, t.attributeName], color: 'var(--tone-royal)' },
+  { tag: [t.definition(t.variableName), t.typeName, t.className, t.namespace], color: 'var(--tone-navy)' },
+  { tag: [t.operator, t.punctuation, t.separator, t.bracket], color: 'hsl(var(--muted-foreground))' },
+  { tag: t.invalid, color: 'hsl(var(--status-failed))' },
 ])
 
-/** The token style for the current theme, shared by editors and chat code blocks. */
-export function highlightStyle(dark: boolean): HighlightStyle {
-  return dark ? darkHighlight : defaultHighlightStyle
-}
-
-export function highlightExtension(dark: boolean): Extension {
-  return syntaxHighlighting(highlightStyle(dark), { fallback: true })
-}
+export const codeColors: Extension = syntaxHighlighting(codeStyle, { fallback: true })
 
 // The app's font-mono stack (tailwind.config.js) for editor scrollers. Set on
 // .cm-scroller so gutters and content share one typography; a proportional

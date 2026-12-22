@@ -2,16 +2,14 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
-import { EDITOR_FONT, highlightExtension } from '@/lib/codemirror'
+import { EDITOR_FONT, codeColors } from '@/lib/codemirror'
 import { languageExtension } from '@/lib/codeLanguage'
-import { useTheme } from '@/composables/useTheme'
 
 const props = defineProps<{ text: string; language?: string }>()
 
 const host = ref<HTMLElement | null>(null)
 let view: EditorView | null = null
 
-const { isDark } = useTheme()
 
 const baseTheme = EditorView.theme({
   '&': { backgroundColor: 'transparent', fontSize: '12.5px', maxHeight: '72vh' },
@@ -27,7 +25,7 @@ async function build() {
   const extensions: Extension[] = [
     lineNumbers(),
     EditorView.lineWrapping,
-    highlightExtension(isDark.value),
+    codeColors,
     EditorState.readOnly.of(true),
     EditorView.editable.of(false),
     baseTheme,
@@ -37,7 +35,7 @@ async function build() {
 }
 
 watch(
-  () => [props.text, props.language, isDark.value],
+  () => [props.text, props.language],
   () => void build(),
   { immediate: true, flush: 'post' },
 )

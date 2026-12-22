@@ -13,7 +13,7 @@ describe('blockLanguage', () => {
 
 describe('highlightHtml', () => {
   it('marks tokens with the editor style and escapes the code', async () => {
-    const html = await highlightHtml('{"tag": "<b>", "n": 1}', 'json', false)
+    const html = await highlightHtml('{"tag": "<b>", "n": 1}', 'json')
 
     expect(html).toContain('<span class=')
     expect(html).toContain('&lt;b&gt;')
@@ -21,10 +21,10 @@ describe('highlightHtml', () => {
   })
 
   it('keeps line breaks', async () => {
-    expect(await highlightHtml('a = 1\nb = 2', 'python', true)).toContain('\n')
+    expect(await highlightHtml('a = 1\nb = 2', 'python')).toContain('\n')
   })
 
   it('answers null for a language it does not know', async () => {
-    expect(await highlightHtml('text', 'klingon', false)).toBeNull()
+    expect(await highlightHtml('text', 'klingon')).toBeNull()
   })
 })

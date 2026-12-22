@@ -83,7 +83,7 @@ const codeBlocks = computed(() => {
   }
   return [...blocks.values()]
 })
-watch([codeBlocks, isDark], async ([blocks, dark], _previous, onCleanup) => {
+watch(codeBlocks, async (blocks, _previous, onCleanup) => {
   let active = true
   onCleanup(() => { active = false })
   if (!blocks.length) {
@@ -93,7 +93,7 @@ watch([codeBlocks, isDark], async ([blocks, dark], _previous, onCleanup) => {
   const { highlightHtml } = await import('@/lib/codeHighlight')
   const next: Record<string, string> = {}
   for (const block of blocks) {
-    const html = await highlightHtml(block.code, block.language, dark).catch(() => null)
+    const html = await highlightHtml(block.code, block.language).catch(() => null)
     if (html !== null) next[blockKey(block.language, block.code)] = html
   }
   if (active) highlighted.value = next

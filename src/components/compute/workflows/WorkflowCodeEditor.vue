@@ -24,8 +24,7 @@ import { json } from '@codemirror/lang-json'
 import { yaml } from '@codemirror/lang-yaml'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import { EDITOR_FONT, highlightExtension } from '@/lib/codemirror'
-import { useTheme } from '@/composables/useTheme'
+import { EDITOR_FONT, codeColors } from '@/lib/codemirror'
 import type { SourceFile } from '@/lib/api/workflows'
 import { Plus } from '@lucide/vue'
 
@@ -55,13 +54,11 @@ const emit = defineEmits<{
   (e: 'add-file', path: string): void
 }>()
 
-const { isDark } = useTheme()
 const host = useTemplateRef<HTMLDivElement>('host')
 const view = shallowRef<EditorView | null>(null)
 const states = new Map<string, EditorState>()
 // True while content from outside replaces the document.
 let syncing = false
-const highlightConf = new Compartment()
 const editableConf = new Compartment()
 const marksConf = new Compartment()
 const newFile = shallowRef('')
@@ -149,7 +146,7 @@ function stateFor(file: SourceFile): EditorState {
       history(),
       bracketMatching(),
       indentUnit.of('  '),
-      highlightConf.of(highlightExtension(isDark.value)),
+      codeColors,
       keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
       languageOf(file.path),
       editableConf.of(EditorView.editable.of(!props.readOnly)),
@@ -191,7 +188,6 @@ function sync() {
   editor.dispatch({
     effects: [
       marksConf.reconfigure(marksFor(file.path)),
-      highlightConf.reconfigure(highlightExtension(isDark.value)),
       editableConf.reconfigure(EditorView.editable.of(!props.readOnly)),
     ],
   })
@@ -216,7 +212,7 @@ watch(() => activeFile.value?.path, (path, previous) => {
   show()
 })
 watch(() => activeFile.value?.content, () => sync())
-watch(() => [props.marks, props.readOnly, isDark.value], () => sync(), { deep: true })
+watch(() => [props.marks, props.readOnly], () => sync(), { deep: true })
 
 watch(() => props.jump?.at, () => {
   const jump = props.jump

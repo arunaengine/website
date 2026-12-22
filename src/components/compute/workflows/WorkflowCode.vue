@@ -4,7 +4,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
-import { useTheme } from '@/composables/useTheme'
 import { formatCount } from '@/lib/formatCount'
 
 const props = defineProps<{ path: string; content: string }>()
@@ -17,7 +16,6 @@ const LANGUAGES: Array<[RegExp, string]> = [
   [/\.(sh|bash)$/i, 'shell'],
 ]
 
-const { isDark } = useTheme()
 const lines = computed(() => props.content.replace(/\n$/, '').split('\n'))
 // Each line as highlighted HTML; null until it is ready or for a language without colors.
 const colored = ref<string[] | null>(null)
@@ -26,13 +24,13 @@ const long = computed(() => lines.value.length > FIRST)
 const shown = computed(() => (whole.value ? lines.value.length : Math.min(FIRST, lines.value.length)))
 
 let generation = 0
-watch([() => props.path, () => props.content, isDark], async () => {
+watch([() => props.path, () => props.content], async () => {
   const run = ++generation
   colored.value = null
   const language = LANGUAGES.find(([name]) => name.test(props.path))?.[1]
   if (!language) return
   const { highlightHtml } = await import('@/lib/codeHighlight')
-  const html = await highlightHtml(lines.value.join('\n'), language, isDark.value).catch(() => null)
+  const html = await highlightHtml(lines.value.join('\n'), language).catch(() => null)
   if (run === generation && html !== null) colored.value = html.split('\n')
 }, { immediate: true })
 watch(() => props.path, () => (whole.value = false))

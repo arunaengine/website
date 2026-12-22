@@ -16,8 +16,7 @@ import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { sparql } from '@codemirror/legacy-modes/mode/sparql'
 import { python } from '@codemirror/lang-python'
 import { javascript } from '@codemirror/lang-javascript'
-import { EDITOR_FONT, highlightExtension } from '@/lib/codemirror'
-import { useTheme } from '@/composables/useTheme'
+import { EDITOR_FONT, codeColors } from '@/lib/codemirror'
 
 // Lazy-loaded on its own chunk: the quick-run wizard mounts it through
 // defineAsyncComponent so CodeMirror never enters the main bundle.
@@ -28,12 +27,10 @@ const props = withDefaults(defineProps<{ modelValue: string; language: ScriptLan
 })
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 
-const { isDark } = useTheme()
 const host = useTemplateRef<HTMLDivElement>('host')
 const view = shallowRef<EditorView | null>(null)
 const languageConf = new Compartment()
 const editableConf = new Compartment()
-const highlightConf = new Compartment()
 
 function langExtension(lang: ScriptLang): Extension {
   if (lang === 'shell') return StreamLanguage.define(shell)
@@ -86,7 +83,7 @@ onMounted(() => {
       history(),
       bracketMatching(),
       indentUnit.of('  '),
-      highlightConf.of(highlightExtension(isDark.value)),
+      codeColors,
       keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
       languageConf.of(langExtension(props.language)),
       editableConf.of(EditorView.editable.of(!props.disabled)),
@@ -122,7 +119,6 @@ watch(
   () => props.disabled,
   (disabled) => view.value?.dispatch({ effects: editableConf.reconfigure(EditorView.editable.of(!disabled)) }),
 )
-watch(isDark, (dark) => view.value?.dispatch({ effects: highlightConf.reconfigure(highlightExtension(dark)) }))
 </script>
 
 <template>
