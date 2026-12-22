@@ -221,7 +221,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
             :aria-current="chosenTile?.key === tile.key ? 'true' : undefined"
             :data-monitor-pick="tile.key"
           >
-            <span class="font-display text-lg leading-6 text-title tabular-nums">{{ tile.parts ? tile.value.replace(/^at least (.+)$/, '$1+') : '-' }}</span>
+            <span class="font-display text-lg font-semibold leading-6 text-foreground tabular-nums">{{ tile.parts ? tile.value.replace(/^at least (.+)$/, '$1+') : '-' }}</span>
             <span class="whitespace-nowrap text-[11px] font-medium leading-4 tracking-tight">{{ tile.label }}</span>
           </RouterLink>
         </nav>

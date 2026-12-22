@@ -473,7 +473,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <dl class="mt-3 flex gap-[3px] px-0.5">
                 <div v-for="level in levels" :key="level.label" class="flex min-w-max flex-col-reverse pr-3" :style="{ flexGrow: level.value, flexBasis: 0 }" :title="level.names || undefined">
                   <dt class="text-[13px] leading-[18px] text-muted-foreground">{{ level.label }}</dt>
-                  <dd class="font-display text-xl font-normal leading-7 tabular-nums text-title">{{ level.value }}</dd>
+                  <dd class="font-display text-xl font-semibold leading-7 tabular-nums text-foreground">{{ level.value }}</dd>
                 </div>
               </dl>
             </div>

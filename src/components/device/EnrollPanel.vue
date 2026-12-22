@@ -68,7 +68,7 @@ async function apply(): Promise<void> {
 <template>
   <div class="surface space-y-4 p-5">
     <div>
-      <h3 class="font-display text-sm font-medium text-foreground">Enroll this device</h3>
+      <h3 class="font-display text-sm font-semibold text-foreground">Enroll this device</h3>
       <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
         Mint a code in the portal under Settings, Devices, then open its link here or paste the code.
       </p>

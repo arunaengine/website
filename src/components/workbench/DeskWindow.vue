@@ -123,7 +123,7 @@ function onTitle(event: PointerEvent) {
       @pointerdown="onTitle"
     >
       <IconTile v-if="kind" :icon="context.icon.value ?? icon ?? kind.icon" size="xs" />
-      <h2 class="line-clamp-2 min-w-0 font-display text-[15px] font-medium leading-tight [overflow-wrap:anywhere]" :title="title">{{ title }}</h2>
+      <h2 class="line-clamp-2 min-w-0 font-display text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" :title="title">{{ title }}</h2>
       <span v-if="context.subtitle.value" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ context.subtitle.value }}</span>
       <span class="grow" />
       <Button v-for="action in context.header.value" :key="action.label" variant="ghost" size="sm" class="shrink-0" @click="action.run">

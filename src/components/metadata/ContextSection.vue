@@ -79,7 +79,7 @@ function timeLabel(iso: string): string {
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="entityCount" />
 
       <div v-if="comments.length" class="px-5 py-4">
-        <h3 class="mb-2 flex items-center gap-1.5 font-display text-sm font-medium text-foreground">
+        <h3 class="mb-2 flex items-center gap-1.5 font-display text-sm font-semibold text-foreground">
           <MessageSquare class="h-3.5 w-3.5 text-muted-foreground" />
           Comments
           <span class="text-xs font-normal text-muted-foreground">{{ comments.length }}</span>

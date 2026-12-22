@@ -38,7 +38,6 @@
     /* Light theme: cool whites */
     --background: 225 29% 97%; /* #F6F7FA */
     --foreground: 227 39% 10%; /* #0F1322 */
-    --title: #03163f; /* the ink of the name in the logo */
     --control: #ffffff; /* the ground of a white button, raised in both themes */
 
     --card: 0 0% 100%; /* #FFFFFF */
@@ -126,7 +125,6 @@
     /* Dark theme (brand default): near-black neutrals */
     --background: 240 12% 5%; /* #0B0B0E */
     --foreground: 223 33% 96%; /* #F1F3F8 */
-    --title: #f1f3f8;
     --control: #26272d;
 
     --card: 240 8% 9%; /* #16161A */
@@ -368,14 +366,14 @@
   }
   .dialog-head:has(.dialog-tile) {
     min-height: 2.75rem;
-    padding-left: 3.625rem;
+    padding-left: 3.375rem;
     justify-content: center;
   }
   .dialog-tile {
     position: absolute !important;
     left: 0;
     top: 0;
-    width: 2.75rem !important;
+    width: 2.5rem !important;
     height: 2.5rem !important;
   }
   [data-dialog-panel] > .dialog-head {
@@ -385,7 +383,7 @@
   }
   [data-dialog-panel] > .dialog-head:has(.dialog-tile) {
     min-height: 4.75rem;
-    padding-left: calc(var(--dialog-pad) + 3.625rem);
+    padding-left: calc(var(--dialog-pad) + 3.375rem);
   }
   [data-dialog-panel] > .dialog-head .dialog-tile {
     left: var(--dialog-pad);
@@ -543,16 +541,16 @@
 
 /* The type scale. Display for titles and big numbers, Inter for the rest; nothing below 12 px. */
 @utility type-page-title {
-  @apply font-display text-[26px] leading-8 font-normal text-title proportional-nums sm:text-[31px] sm:leading-9;
+  @apply font-display text-2xl leading-[30px] font-semibold tracking-tight text-foreground sm:text-[28px] sm:leading-[34px];
 }
 @utility type-section-title {
-  @apply font-display text-lg leading-6 font-medium text-title proportional-nums sm:text-[19px];
+  @apply font-display text-lg leading-6 font-semibold text-foreground;
 }
 @utility type-card-title {
-  @apply font-display text-base leading-6 font-medium text-title;
+  @apply font-display text-base leading-6 font-semibold text-foreground;
 }
 @utility type-number {
-  @apply font-display text-[31px] leading-9 font-normal text-title proportional-nums;
+  @apply font-display text-[28px] leading-8 font-semibold tabular-nums text-foreground;
 }
 @utility type-body {
   @apply text-sm leading-5;

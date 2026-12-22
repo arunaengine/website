@@ -95,7 +95,7 @@ function download() {
 <template>
   <DetailDialog :open="open" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
-      <DialogTitle :icon="ScrollText" class="font-display text-base font-medium text-foreground">Run log</DialogTitle>
+      <DialogTitle :icon="ScrollText" class="font-display text-base font-semibold text-foreground">Run log</DialogTitle>
       <p class="mt-0.5 text-xs text-muted-foreground">Captured output of {{ name }}.</p>
     </template>
 

@@ -96,7 +96,7 @@ function cancel() {
   <Notice v-if="done" tone="success">Your accounts are linked.</Notice>
   <section v-else-if="home && localUser" class="surface overflow-hidden" aria-labelledby="link-account-title">
     <header class="border-b border-border-subtle px-5 py-4">
-      <h3 id="link-account-title" class="flex items-center gap-2 font-display text-sm font-medium text-foreground">
+      <h3 id="link-account-title" class="flex items-center gap-2 font-display text-sm font-semibold text-foreground">
         <Link2 class="h-4 w-4 text-primary" />
         {{ confirmation ? `Link ${foreignName || foreignUser} to your account here?` : `Link a sign-in of ${home.name}` }}
       </h3>

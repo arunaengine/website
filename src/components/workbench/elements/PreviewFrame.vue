@@ -28,7 +28,7 @@ const name = computed(() => props.title ?? context.fallback.value ?? KINDS[props
   <section class="surface flex min-w-0 flex-col" :aria-label="`Preview of ${name}`" data-preview>
     <header class="flex h-[46px] shrink-0 items-center gap-2 overflow-hidden rounded-t-xl pl-4 pr-2">
       <component :is="KINDS[kind].icon" class="size-[17px] shrink-0 text-primary" aria-hidden="true" />
-      <h2 class="min-w-0 truncate font-display text-[15px] font-medium leading-tight">{{ name }}</h2>
+      <h2 class="min-w-0 truncate font-display text-[15px] font-semibold leading-tight">{{ name }}</h2>
     </header>
     <div class="min-w-0 rounded-b-xl">
       <component :is="KINDS[kind].component" />

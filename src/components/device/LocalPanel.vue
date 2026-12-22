@@ -63,7 +63,7 @@ async function chooseStorage(): Promise<void> {
     <section class="surface flex flex-col overflow-hidden">
       <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
         <HardDrive class="h-4 w-4 text-primary" />
-        <h2 class="font-display text-sm font-medium text-foreground">Storage</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Storage</h2>
       </header>
       <div class="flex-1 space-y-3 px-5 py-4">
         <p class="text-xs text-muted-foreground">
@@ -97,7 +97,7 @@ async function chooseStorage(): Promise<void> {
       <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3">
         <div class="flex items-center gap-2">
           <SquareTerminal class="h-4 w-4 text-primary" />
-          <h2 class="font-display text-sm font-medium text-foreground">Connect your tools</h2>
+          <h2 class="font-display text-sm font-semibold text-foreground">Connect your tools</h2>
         </div>
         <Switch
           v-if="settings"

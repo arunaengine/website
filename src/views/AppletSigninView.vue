@@ -115,7 +115,7 @@ function signIn() {
         <Spinner v-else-if="!bootstrapped" show-label label="Reading your sign-in" class="justify-center py-6 text-sm" />
         <div v-else-if="!signedIn" class="flex flex-col items-center gap-3 py-2 text-center" data-applet-signin-first>
           <IconTile :icon="LogIn" size="xl" />
-          <h1 class="font-display text-base font-medium text-foreground">Sign in to {{ realm.name }} first</h1>
+          <h1 class="font-display text-base font-semibold text-foreground">Sign in to {{ realm.name }} first</h1>
           <p class="text-sm text-muted-foreground">An applet asks who you are. After you sign in, you come back to this page.</p>
           <Button class="w-full" @click="signIn"><LogIn class="h-4 w-4" /> Sign in</Button>
         </div>

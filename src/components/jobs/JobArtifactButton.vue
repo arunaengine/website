@@ -83,7 +83,7 @@ watch(() => props.jobId, () => {
 
 <template>
   <section class="space-y-2">
-    <h3 class="font-display text-sm font-medium text-foreground">Run dataset archive</h3>
+    <h3 class="font-display text-sm font-semibold text-foreground">Run dataset archive</h3>
 
     <p v-if="checking && !status" class="text-xs text-muted-foreground">Checking for an archive…</p>
 

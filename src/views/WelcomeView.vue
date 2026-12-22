@@ -94,7 +94,7 @@ function toEnroll(): void {
         </div>
 
         <div v-if="enrolled" class="flex flex-col justify-center gap-4 p-6 md:p-7">
-          <h1 class="font-display text-lg font-medium tracking-tight text-foreground">Change realm</h1>
+          <h1 class="font-display text-lg font-semibold tracking-tight text-foreground">Change realm</h1>
           <Notice>This computer belongs to {{ origin }}. Remove it from that realm first to use another one.</Notice>
           <Button variant="outline" class="w-full" as-child>
             <RouterLink :to="{ name: 'device', hash: '#wipe' }">Remove this computer</RouterLink>
@@ -103,7 +103,7 @@ function toEnroll(): void {
         </div>
 
         <div v-else class="flex flex-col justify-center gap-4 p-6 md:p-7">
-          <h1 class="font-display text-lg font-medium tracking-tight text-foreground">Connect to your realm</h1>
+          <h1 class="font-display text-lg font-semibold tracking-tight text-foreground">Connect to your realm</h1>
 
           <div>
             <label class="text-xs font-medium text-foreground" for="realm-address">Realm address</label>

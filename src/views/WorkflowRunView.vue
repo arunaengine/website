@@ -362,7 +362,7 @@ async function publish() {
         <section class="surface grid gap-x-8 gap-y-5 p-5 text-sm lg:grid-cols-[minmax(0,1.35fr)_minmax(0,3fr)]" aria-label="Summary">
           <div class="flex min-w-0 flex-col justify-center gap-3.5 lg:border-r lg:border-border-subtle lg:pr-8">
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span class="font-display text-2xl leading-8 text-title" data-run-headline>{{ headline }}</span>
+              <span class="font-display text-2xl font-semibold leading-8 text-foreground" data-run-headline>{{ headline }}</span>
               <StatusPill :state="runStateLabel(state)" :tone="stateTone(state ?? '') === 'done' ? 'done' : undefined" />
               <span v-if="active && run.live.value !== 'live' && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
             </p>

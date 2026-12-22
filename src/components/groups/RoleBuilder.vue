@@ -236,7 +236,7 @@ async function submit() {
 
       <div class="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <div class="rounded-lg border border-border bg-muted/10 p-4">
-          <h2 class="font-display text-sm font-medium text-foreground">
+          <h2 class="font-display text-sm font-semibold text-foreground">
             {{ isPublic ? 'Everyone, including anonymous visitors, can' : 'Members with this role can' }}
           </h2>
           <p v-if="!grants.length" class="mt-1.5 text-xs text-muted-foreground">

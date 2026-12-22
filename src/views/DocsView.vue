@@ -225,7 +225,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
       >
         <IconTile :icon="tutorial ? Play : Compass" />
         <div class="min-w-0 flex-1 basis-48">
-          <p class="font-display text-sm font-medium text-foreground">
+          <p class="font-display text-sm font-semibold text-foreground">
             {{ tutorial ? 'Practice without creating data' : 'Guided tour' }}
           </p>
           <p v-if="!tutorial" class="text-xs text-muted-foreground">{{ tour.length }} steps</p>
@@ -247,7 +247,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
             <p v-if="docsQuery.trim() && !docsTopics.some(matchesQuery)" class="px-2.5 pt-3 text-sm text-muted-foreground">No matching topics</p>
             <div v-for="group in topicGroups" v-show="group.topics.some(matchesQuery)" :key="group.kind" class="mt-4 max-lg:mt-0 max-lg:[&+div]:mt-4">
               <h2>
-                <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left font-display text-sm font-medium text-foreground hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
+                <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left font-display text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
                   <IconTile :icon="group.icon" size="xs" />
                   <span class="min-w-0 flex-1">{{ group.label }}</span>
                   <span class="font-sans text-xs font-normal tabular-nums text-muted-foreground">{{ group.topics.length }}</span>

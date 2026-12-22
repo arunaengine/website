@@ -90,7 +90,7 @@ const groups = computed<StatGroup[]>(() => {
       <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
 
       <section v-for="group in groups" :key="group.title" class="space-y-1.5">
-        <h3 class="font-display text-sm font-medium text-foreground">{{ group.title }}</h3>
+        <h3 class="font-display text-sm font-semibold text-foreground">{{ group.title }}</h3>
         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
           <template v-for="row in group.rows" :key="row.label">
             <dt class="text-muted-foreground">{{ row.label }}</dt>

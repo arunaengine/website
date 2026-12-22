@@ -8,7 +8,7 @@ import { useLockedBucket } from '@/composables/useLockedBucket'
 import Notice from '@/components/ui/Notice.vue'
 import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
 import Badge from '@/components/ui/Badge.vue'
-import LogoTile from '@/components/ui/LogoTile.vue'
+import PageTile from '@/components/ui/PageTile.vue'
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -373,7 +373,7 @@ const generalItems = computed<Detail[]>(() => [
   >
     <template #header>
       <div class="flex items-center gap-3">
-      <LogoTile><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></LogoTile>
+      <PageTile><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></PageTile>
       <div class="min-w-0">
       <DialogTitle class="truncate" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}

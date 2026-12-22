@@ -572,7 +572,7 @@ async function createFolder() {
         <div class="flex items-start gap-3">
           <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
           <div>
-            <h2 class="font-display text-base font-medium text-foreground">
+            <h2 class="font-display text-base font-semibold text-foreground">
               The session for {{ selectedGroupName }} on {{ requiredNodeName }} could not be opened
             </h2>
             <p class="mt-2 text-sm text-destructive">{{ contextError }}</p>
@@ -592,7 +592,7 @@ async function createFolder() {
         <div class="flex items-start gap-3">
           <KeyRound class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div>
-            <h2 class="font-display text-base font-medium text-foreground">Group required</h2>
+            <h2 class="font-display text-base font-semibold text-foreground">Group required</h2>
             <Button variant="outline" size="sm" class="mt-3" as-child>
               <RouterLink :to="{ name: 'groups' }">Create or join group</RouterLink>
             </Button>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // An icon in a quiet tile, as stat cards, rows and headings lead with it; the largest size is the
-// tile of a page (LogoTile). A caller passes a tone only for a state.
+// tile of a page (PageTile). A caller passes a tone only for a state.
 import { computed, type Component } from 'vue'
 import { TriangleAlert } from '@lucide/vue'
-import LogoTile, { type LogoTone } from '@/components/ui/LogoTile.vue'
+import PageTile, { type PageTone } from '@/components/ui/PageTile.vue'
 
 export type TileTone = 'neutral' | 'running' | 'ok' | 'warn' | 'failed' | 'muted' | 'plain'
 export type TileSize = 'xs' | 'sm' | 'lg' | 'xl'
@@ -28,11 +28,11 @@ const props = withDefaults(defineProps<{ icon: Component; tone?: TileTone; size?
 const tone = computed(() => props.tone ?? (props.icon === TriangleAlert ? 'warn' : 'neutral'))
 const look = computed(() => TONES[tone.value])
 const STATES: readonly string[] = ['running', 'ok', 'warn', 'failed']
-const state = computed(() => (STATES.includes(tone.value) ? (tone.value as LogoTone) : 'neutral'))
+const state = computed(() => (STATES.includes(tone.value) ? (tone.value as PageTone) : 'neutral'))
 </script>
 
 <template>
-  <LogoTile v-if="size === 'xl'" :tone="state"><component :is="icon" :class="SIZES.xl.icon" /></LogoTile>
+  <PageTile v-if="size === 'xl'" :tone="state"><component :is="icon" :class="SIZES.xl.icon" /></PageTile>
   <span v-else class="grid shrink-0 place-items-center border" :class="[look, SIZES[size].box]" aria-hidden="true">
     <component :is="icon" :class="SIZES[size].icon" />
   </span>

@@ -31,7 +31,7 @@ const POINTS = [[8, 27], [20, 20], [31, 25], [43, 12], [55, 18], [66, 8], [78, 1
   <span class="grid h-[52px] w-32 max-sm:h-11 max-sm:[&_.h-10]:h-9 max-w-full place-items-center px-2.5" aria-hidden="true" :data-sketch="sketch">
     <span v-if="NUMBERS[sketch]" class="flex items-center gap-2.5">
       <span class="grid size-7 place-items-center rounded-lg border" :class="NUMBERS[sketch]!.look"><component :is="NUMBERS[sketch]!.icon" class="size-4" /></span>
-      <span class="font-display text-2xl leading-none text-title">{{ NUMBERS[sketch]!.figure }}</span>
+      <span class="font-display text-2xl font-semibold leading-none text-foreground">{{ NUMBERS[sketch]!.figure }}</span>
     </span>
 
     <span v-else-if="sketch === 'bars'" class="flex h-10 w-full items-end justify-center gap-2.5 border-b border-border">

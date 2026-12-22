@@ -191,7 +191,7 @@ async function copyId() {
         </DetailList>
 
         <div v-if="entity.children.length" class="space-y-1">
-          <h3 class="font-display text-sm font-medium text-foreground">Contents</h3>
+          <h3 class="font-display text-sm font-semibold text-foreground">Contents</h3>
           <ul class="divide-y divide-border-subtle rounded-md border border-border/60">
             <li v-for="child in entity.children" :key="child.id">
               <button

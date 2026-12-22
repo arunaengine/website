@@ -60,7 +60,6 @@ export default {
         chosen: { DEFAULT: 'var(--chosen)', edge: 'var(--chosen-edge)' },
         guide: { DEFAULT: 'var(--guide)', edge: 'var(--guide-edge)' },
         control: 'var(--control)',
-        title: 'var(--title)',
         /* Official brand palette — exact hexes from color-palette.png */
         aruna: {
           navy: '#08216C',

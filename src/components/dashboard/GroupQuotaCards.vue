@@ -125,7 +125,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           </Badge>
           <dl v-if="entry.status === 'ready' && plain(entry)" class="flex shrink-0 flex-col-reverse text-right">
             <dt class="text-xs text-muted-foreground">Stored</dt>
-            <dd class="font-display text-lg font-normal leading-6 text-title">{{ formatBinary(entry.usedBytes ?? 0) }}</dd>
+            <dd class="font-display text-lg font-semibold leading-6 text-foreground">{{ formatBinary(entry.usedBytes ?? 0) }}</dd>
           </dl>
           <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
         </div>
@@ -139,7 +139,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           <dl class="mt-4 grid grid-cols-4 gap-2 border-t border-border-subtle pt-3">
             <div v-for="count in counts(entry)" :key="count.key" class="flex min-w-0 flex-col-reverse">
               <dt class="truncate text-xs text-muted-foreground" :title="count.label">{{ count.short }}</dt>
-              <dd class="font-display text-base font-medium leading-6 tabular-nums" :class="count.value === '0' ? 'text-muted-foreground' : ''">{{ count.value }}</dd>
+              <dd class="font-display text-base font-semibold leading-6 tabular-nums" :class="count.value === '0' ? 'text-muted-foreground' : ''">{{ count.value }}</dd>
             </div>
           </dl>
         </template>

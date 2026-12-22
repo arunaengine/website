@@ -60,7 +60,7 @@ function leave(): void {
           <div class="empty-ground pointer-events-none absolute inset-x-0 bottom-0 h-40" aria-hidden="true" />
           <div class="relative">
             <AppLogo :size="26" subtitle="the data orchestration engine" />
-            <h2 class="mt-6 font-display text-base font-medium tracking-tight text-foreground">
+            <h2 class="mt-6 font-display text-base font-semibold tracking-tight text-foreground">
               Your own node, on this computer
             </h2>
             <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
@@ -87,7 +87,7 @@ function leave(): void {
         </div>
 
         <div v-if="watching" class="flex flex-col justify-center gap-4 p-6 md:p-7">
-          <h1 class="font-display text-lg font-medium tracking-tight text-foreground">Joining the realm</h1>
+          <h1 class="font-display text-lg font-semibold tracking-tight text-foreground">Joining the realm</h1>
           <p class="text-xs leading-relaxed text-muted-foreground">
             Aruna Desktop restarts the node with its new identity. This window stays put while it joins.
           </p>
@@ -102,7 +102,7 @@ function leave(): void {
           <ManagementNodeGate v-if="wrongNode" :portals="portals" />
 
           <template v-else>
-            <h1 class="font-display text-lg font-medium tracking-tight text-foreground">Set up this device</h1>
+            <h1 class="font-display text-lg font-semibold tracking-tight text-foreground">Set up this device</h1>
 
             <div>
               <label class="text-xs font-medium text-foreground" for="setup-device-name">Device name</label>

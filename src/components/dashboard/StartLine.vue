@@ -13,7 +13,7 @@ defineEmits<{ hide: [] }>()
   <section class="surface surface-guide relative flex flex-wrap items-center gap-4 p-5 pr-12" aria-label="Set up this computer">
     <IconTile :icon="Laptop" />
     <div class="min-w-0 flex-1">
-      <h2 class="font-display text-sm font-medium text-foreground">Set up this computer, {{ done }} of {{ total }} done</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Set up this computer, {{ done }} of {{ total }} done</h2>
       <p class="mt-1 text-xs text-muted-foreground">Next: {{ next }}.</p>
     </div>
     <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto"><slot /></div>

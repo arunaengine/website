@@ -75,13 +75,13 @@ const line = computed(() => (!said.value || fit.value.line === null ? '' : said.
   <div ref="root" class="relative grid grid-cols-[minmax(0,1fr)] gap-1 px-4 pb-1.5 pt-0.5" data-number>
     <Spinner v-if="!said" label="Loading" show-label />
     <template v-else>
-      <p :class="said.word ? 'font-display text-2xl font-medium' : 'font-display text-3xl font-medium tabular-nums'" :data-value="said.value === 'Not known' ? 'unknown' : said.word ? 'word' : ''">{{ said.value }}</p>
+      <p :class="said.word ? 'font-display text-2xl font-semibold' : 'font-display text-3xl font-semibold tabular-nums'" :data-value="said.value === 'Not known' ? 'unknown' : said.word ? 'word' : ''">{{ said.value }}</p>
       <p v-if="line" class="text-xs text-muted-foreground" :data-stage="view.stage.value.stage" data-line>{{ line }}</p>
       <p v-if="sentence && fit.sentence" class="text-xs text-muted-foreground" data-caption>{{ sentence }}</p>
     </template>
     <div class="invisible pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden" aria-hidden="true">
       <div ref="sizer" class="grid grid-cols-[minmax(0,1fr)] px-4">
-        <p v-if="said" data-part="value" :class="said.word ? 'font-display text-2xl font-medium' : 'font-display text-3xl font-medium'">{{ said.value }}</p>
+        <p v-if="said" data-part="value" :class="said.word ? 'font-display text-2xl font-semibold' : 'font-display text-3xl font-semibold'">{{ said.value }}</p>
         <p v-if="said?.line" data-part="line" class="text-xs">{{ said.line }}</p>
         <p v-if="said?.short" data-part="short" class="text-xs">{{ said.short }}</p>
         <p v-if="said?.least" data-part="least" class="text-xs">{{ said.least }}</p>

@@ -43,7 +43,7 @@ function startSignIn() {
         <div class="empty-ground pointer-events-none absolute inset-x-0 bottom-0 h-40" aria-hidden="true" />
         <div class="relative">
           <p class="eyebrow">Realm</p>
-          <h2 id="signin-realm-name" class="mt-2 font-display text-xl font-medium tracking-tight text-foreground">
+          <h2 id="signin-realm-name" class="mt-2 font-display text-xl font-semibold tracking-tight text-foreground">
             {{ realm.name }}
           </h2>
           <p
@@ -71,7 +71,7 @@ function startSignIn() {
         </div>
         <template v-else>
           <div>
-            <h3 class="font-display text-base font-medium text-foreground">Sign in</h3>
+            <h3 class="font-display text-base font-semibold text-foreground">Sign in</h3>
             <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{{ signInHint }}</p>
           </div>
           <Button class="w-full sm:w-auto sm:self-start" :disabled="signingIn" @click="startSignIn">

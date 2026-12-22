@@ -422,12 +422,12 @@ async function runPrunePass() {
             <p v-if="inspectError" class="text-xs text-status-warn">Refresh failed ({{ inspectError }}), showing the listed state.</p>
 
             <section class="space-y-2">
-              <h2 class="font-display text-sm font-medium text-foreground">Rejection</h2>
+              <h2 class="font-display text-sm font-semibold text-foreground">Rejection</h2>
               <p class="rounded-md bg-muted/40 px-3 py-2 text-xs text-foreground">{{ inspected.record.reason }}</p>
             </section>
 
             <section class="space-y-2">
-              <h2 class="font-display text-sm font-medium text-foreground">Record</h2>
+              <h2 class="font-display text-sm font-semibold text-foreground">Record</h2>
               <dl class="grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
                 <template v-for="[key, value] in inspectFields" :key="key">
                   <dt class="text-muted-foreground">{{ key }}</dt>
@@ -437,7 +437,7 @@ async function runPrunePass() {
             </section>
 
             <section class="space-y-2">
-              <h2 class="font-display text-sm font-medium text-foreground">Decoded event</h2>
+              <h2 class="font-display text-sm font-semibold text-foreground">Decoded event</h2>
               <Skeleton v-if="inspectLoading && !inspected.event" class="h-10" />
               <pre
                 v-else-if="inspected.event"

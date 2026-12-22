@@ -30,7 +30,7 @@ defineExpose({ reload: () => decisions.load(props.folderId) })
     <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
       <div class="flex items-center gap-2">
         <History class="h-4 w-4 text-primary" />
-        <h2 class="font-display text-sm font-medium text-foreground">History</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">History</h2>
       </div>
       <span class="text-xs text-muted-foreground">Your decisions</span>
     </header>
