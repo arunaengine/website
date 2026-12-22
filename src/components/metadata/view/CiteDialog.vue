@@ -19,8 +19,8 @@ const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle :icon="Quote">Cite this dataset</DialogTitle>
-        <DialogDescription>Built from the dataset's metadata.</DialogDescription>
+        <DialogTitle :icon="Quote">Cite dataset</DialogTitle>
+        <DialogDescription class="sr-only">Built from the dataset's metadata.</DialogDescription>
       </DialogHeader>
       <div class="flex items-start gap-2 rounded-md bg-muted px-3 py-2">
         <p class="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{{ citation }}</p>

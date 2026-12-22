@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import type { ProfileValidationPreviewResponse } from '@/lib/api'
 import { collectIssues, type WriteIssue } from '@/lib/crate/issues'
 import { displayName, entityName, findEntity, rootId, type CrateDraft } from '@/lib/crate/editor'
@@ -65,7 +66,7 @@ const outcome = computed<'waiting' | 'checking' | 'rejected' | 'failed' | 'accep
 })
 
 const failureReason = computed(() => props.previewUnavailable
-  ? 'This node does not offer draft validation.'
+  ? 'Draft validation unavailable here'
   : (props.previewError ?? ''))
 // A node that does not know the picked profile checked the crate's structure
 // only; saying "valid against" it would claim a check that never ran.
@@ -76,7 +77,7 @@ const profileUnchecked = computed(() => {
 const profileLine = computed(() => {
   const referenced = props.previewResult?.profile_iri || props.previewResult?.profile_id
   if (profileUnchecked.value) {
-    return `The node did not evaluate ${props.profileName}; it checked the structure of the dataset only.`
+    return `Structure only. ${props.profileName} unchecked.`
   }
   return referenced ? `Valid against ${props.profileName || referenced}` : 'No profile referenced'
 })
@@ -97,10 +98,8 @@ function groupName(entityId: string): string {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex min-w-0 items-center gap-3">
         <IconTile :icon="ShieldCheck" :tone="outcome === 'accepted' && !profileUnchecked ? 'ok' : outcome === 'rejected' ? 'failed' : undefined" size="sm" />
-        <div class="min-w-0">
-          <h2 class="type-card-title">Validation</h2>
-          <p class="text-xs text-muted-foreground">Checks the dataset as saving would, without saving it.</p>
-        </div>
+        <h2 class="type-card-title">Validation</h2>
+        <InfoHint label="Checks the draft without saving it." name="About Validation" />
       </div>
       <Button variant="outline" size="sm" :disabled="previewRunning && !previewWaiting" @click="emit('preview')">
         <Spinner v-if="previewRunning" class="text-current" aria-hidden="true" />
@@ -110,7 +109,7 @@ function groupName(entityId: string): string {
     </div>
 
     <p v-if="profileLoading" class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Spinner class="text-primary" aria-hidden="true" /> Loading the profile rules…
+      <Spinner class="text-primary" aria-hidden="true" /> Loading rules…
     </p>
     <Notice v-else-if="profileError" tone="error">
       {{ profileError }}
@@ -118,19 +117,19 @@ function groupName(entityId: string): string {
     </Notice>
 
     <p v-if="outcome === 'waiting'" class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Spinner class="text-primary" aria-hidden="true" /> Waiting for the node to validate…
+      <Spinner class="text-primary" aria-hidden="true" /> Awaiting validation…
     </p>
 
     <p v-else-if="outcome === 'checking'" class="flex items-center gap-2 text-xs text-muted-foreground">
       <Spinner class="text-primary" aria-hidden="true" /> Validating…
     </p>
 
-    <p v-else-if="outcome === 'none'" class="text-xs text-muted-foreground">Not validated yet. Saving validates first.</p>
+    <p v-else-if="outcome === 'none'" class="text-xs text-muted-foreground">Unchecked. Validates on save.</p>
 
     <div v-else-if="outcome === 'accepted'" class="space-y-3">
       <Notice :tone="profileUnchecked ? 'warning' : 'success'">
         <p>
-          {{ profileUnchecked ? 'The node checked only the structure of this dataset.' : 'The node would accept this dataset.' }}
+          {{ profileUnchecked ? 'Structure checked only' : 'Passes the checks of the node' }}
         </p>
         <p class="mt-0.5 text-xs text-muted-foreground">{{ profileLine }}</p>
       </Notice>

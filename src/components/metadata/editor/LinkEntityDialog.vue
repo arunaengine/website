@@ -81,7 +81,7 @@ function pickUrl() {
         <span class="block truncate text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">{{ entity.types.map(typeName).join(', ') }}</span>
       </span>
     </button>
-    <p v-if="!listed.length" class="px-2.5 py-2 text-xs text-muted-foreground">Nothing in this dataset matches.</p>
+    <p v-if="!listed.length" class="px-2.5 py-2 text-xs text-muted-foreground">No matching entities</p>
 
     <template #footer>
       <p class="text-xs font-medium text-muted-foreground">External URL</p>

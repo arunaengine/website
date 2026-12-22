@@ -182,7 +182,7 @@ watch(
       </div>
       <p v-if="typedError" class="text-xs text-destructive">{{ typedError }}</p>
     </div>
-    <p v-else class="mt-1 text-xs text-muted-foreground">Choose a group first.</p>
+    <p v-else class="mt-1 text-xs text-muted-foreground">Choose a group</p>
   </div>
   <div>
     <div class="flex items-center justify-between gap-2">
@@ -218,7 +218,7 @@ watch(
   </div>
 
   <p v-if="bucket" class="text-xs text-muted-foreground sm:col-span-2">
-    The files go to <code class="rounded bg-muted px-1 font-mono">{{ targetPath }}</code>
+    Destination <code class="rounded bg-muted px-1 font-mono">{{ targetPath }}</code>
     <template v-if="browseHint"> · {{ browseHint }}</template>
   </p>
 </template>

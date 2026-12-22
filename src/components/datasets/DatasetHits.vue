@@ -109,11 +109,7 @@ const { realm } = useAruna()
   <EmptyState
     v-else-if="!cursorEnabled || (searched && !searchPending && !searchPaging)"
     :title="searchResults.length ? 'No matches after filters' : 'No matches'"
-    :description="searchResults.length
-      ? 'Results were hidden by the active type, group, profile, or favorites filters.'
-      : textQuery
-        ? `No dataset in ${realm.shortName} matched “${textQuery}”.`
-        : `No dataset in ${realm.shortName} conforms to this profile.`"
+    :description="searchResults.length ? 'Clear the filters to see them' : undefined"
   >
     <Button v-if="searchResults.length" variant="outline" @click="clearFilters">Clear filters</Button>
   </EmptyState>
@@ -132,7 +128,7 @@ const { realm } = useAruna()
       <p
         v-if="searchPageCount > 1 || searchHasNext"
         class="text-xs text-muted-foreground"
-        title="Search pages are walked with an opaque cursor and the node counts no matches, so there is no page total."
+        title="Cursor navigation has no page total."
       >
         {{ searchSummary }}
       </p>
@@ -147,12 +143,12 @@ const { realm } = useAruna()
       />
       <p v-if="!searchHasNext && !searchPaging && !searchRestarting && !searchPageError" class="py-2 text-center text-xs text-muted-foreground">
         {{ truncated || searchDepthCapped
-          ? 'End of the first results, refine the query to reach matches past the node depth cap.'
+          ? 'Search limit reached. Refine your query.'
           : 'End of results.' }}
       </p>
     </div>
   </template>
   <p v-else-if="!cursorEnabled && capped" class="py-2 text-center text-xs text-muted-foreground">
-    Showing the first 100 matches by relevance, refine the query to narrow results.
+    First 100 matches by relevance. Refine search.
   </p>
 </template>

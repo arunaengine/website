@@ -58,7 +58,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
         <dt class="text-muted-foreground">Query</dt>
         <dd>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'datasets', query: { expert: '1', document: detailId } }"><Code2 class="h-3.5 w-3.5" /> Query this dataset</RouterLink>
+            <RouterLink :to="{ name: 'datasets', query: { expert: '1', document: detailId } }"><Code2 class="h-3.5 w-3.5" /> Run query</RouterLink>
           </Button>
         </dd>
       </dl>

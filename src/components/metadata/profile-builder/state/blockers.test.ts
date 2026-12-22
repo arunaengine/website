@@ -18,8 +18,8 @@ describe('profile creation blockers', () => {
   it('offers the next step for every blocker that has one', () => {
     const blockers = profileBlockers({
       ...READY,
-      errors: ['Name is required.'],
-      duplicateName: 'A profile with this name already exists.',
+      errors: ['Name required'],
+      duplicateName: 'Profile name already used',
       isPublic: true,
       hasEndpoint: false,
     })

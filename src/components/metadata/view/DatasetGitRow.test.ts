@@ -54,7 +54,7 @@ describe('DatasetGitRow', () => {
     expect(getGitRepository).toHaveBeenCalledWith('d1', { baseUrl: 'https://api.test', token: 'bearer' })
     expect(text).toContain('Git repository')
     expect(text).toContain(CLONE)
-    expect(text).toContain('How to use Git with a dataset')
+    expect(text).toContain('Git guide')
     mounted.app.unmount()
   })
 
@@ -107,7 +107,7 @@ describe('DatasetGitRow', () => {
     const reader = await mountApp(DatasetGitRow, { props: { documentId: 'd1' } })
     await flush()
     const read = content(reader.root)
-    expect(read).toContain('Clone and pull it with Git.')
+    expect(read).toContain('Read only')
     expect(read).not.toContain('git push')
     expect(read).not.toContain('MiB')
     reader.app.unmount()

@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Textarea from '@/components/ui/Textarea.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import PropertyEditor from './PropertyEditor.vue'
 import PropertyRow from './PropertyRow.vue'
 import IssueMark from './IssueMark.vue'
@@ -101,7 +102,6 @@ function addKeyword() {
             :invalid="issueState(issuesFor('name'))"
             :title="ruleTitle(ruleFor('name'))"
             aria-label="Dataset name"
-            placeholder="What this dataset is called"
             @blur="touch('name')"
             @update:model-value="(value: string | number) => setText('name', String(value))"
           />
@@ -110,7 +110,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-tutorial="dataset-profile">
-        <span :class="ROW_LABEL">Profile</span>
+        <span :class="ROW_LABEL">Profile <InfoHint label="The profile decides which fields a dataset needs, and checks them. Private profiles of other groups are not listed." name="About Profile" /></span>
         <div :class="ROW_VALUE">
           <SearchableSelect
             :model-value="profileId"
@@ -120,9 +120,6 @@ function addKeyword() {
             aria-label="Profile"
             @update:model-value="(value: string) => emit('profile', value)"
           />
-          <p class="mt-1 text-xs text-muted-foreground">
-            Says which fields this kind of dataset needs, and checks them. Private profiles of other groups are not listed.
-          </p>
           <IssueMark :issues="issuesFor('conformsTo')" />
         </div>
       </div>
@@ -138,7 +135,7 @@ function addKeyword() {
             :invalid="issueState(issuesFor('description'))"
             :title="ruleTitle(ruleFor('description'))"
             aria-label="Dataset description"
-            placeholder="What it contains and how it was made"
+            placeholder="Contents and methods"
             @blur="touch('description')"
             @update:model-value="(value: string) => setText('description', value, 'longtext')"
           />
@@ -198,7 +195,7 @@ function addKeyword() {
             :invalid="issueState(issuesFor('keywords'))"
             :title="ruleTitle(ruleFor('keywords'))"
             aria-label="Add a keyword"
-            placeholder="Type a keyword and press Enter"
+            placeholder="Enter adds keyword"
             @keydown.enter="addKeyword"
           />
           <IssueMark :issues="issuesFor('keywords')" />

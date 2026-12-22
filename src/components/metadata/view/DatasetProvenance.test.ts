@@ -41,6 +41,6 @@ describe('dataset provenance', () => {
     const { root } = await mountApp(component, { props: { state: state(false, true), documentId: 'd1', title: 'x' } })
     expect(content(root)).toContain('waiting')
     const { root: empty } = await mountApp(component, { props: { state: state(false), documentId: 'd1', title: 'x' } })
-    expect(content(empty)).toContain('nothing to follow')
+    expect(content(empty)).toContain('Waiting for metadata')
   })
 })

@@ -568,7 +568,7 @@ async function create() {
               </li>
             </ul>
             <p v-else-if="candidateState === 'ready'" class="mt-1 text-xs text-muted-foreground">
-              {{ candidatesPartial ? 'Nothing found in the datasets that could be searched.' : `No existing ${typeLabel(type)} found.` }}
+              {{ candidatesPartial ? 'No matches in searchable datasets' : `No existing ${typeLabel(type)} found.` }}
             </p>
             <p v-if="shownCandidates.length && candidatesPartial" class="mt-1 text-xs text-muted-foreground">
               Not every dataset could be searched.

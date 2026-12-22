@@ -141,7 +141,7 @@ describe('RunProvenancePanel workflow runs', () => {
     const mounted = await mountApp(RunProvenancePanel, { props: { run: { inputs: [], outputs: [], runId: 'WR1', workflowRunId: 'WR1' } } })
     const link = nodes(mounted.root).find((node) => node.tag === 'a' && content(node).includes('View workflow run'))
     expect(link?.props.to).toEqual({ name: 'workflow-run', params: { runId: 'WR1' }, query: {} })
-    expect(content(mounted.root)).not.toContain('Open the run')
+    expect(content(mounted.root)).not.toContain('Open run')
     mounted.app.unmount()
   })
 
@@ -176,7 +176,7 @@ describe('RunProvenancePanel record facts', () => {
     expect(content(mounted.root)).toContain('Record IDdoc-1')
     expect(copies).toEqual(['doc-1', 'https://api.test/metadata/doc-1', 'run.sh'])
     expect(content(mounted.root)).toContain('Recorded')
-    expect(content(mounted.root)).not.toContain('Show provenance')
+    expect(content(mounted.root)).not.toContain('Provenance')
     mounted.app.unmount()
   })
 })
@@ -195,7 +195,7 @@ const stored = (bucket: string, key: string, size: string, extra: Record<string,
 
 // Lists of more than three files wait behind one button.
 async function openLists(root: Parameters<typeof nodes>[0]) {
-  for (const node of nodes(root).filter((entry) => entry.tag === 'button' && content(entry).includes('Show the files'))) (node.props.onClick as () => void)()
+  for (const node of nodes(root).filter((entry) => entry.tag === 'button' && content(entry).includes('Show files'))) (node.props.onClick as () => void)()
   await VueRuntime.nextTick()
 }
 

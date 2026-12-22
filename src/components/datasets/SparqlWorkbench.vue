@@ -51,12 +51,12 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
         <span class="break-all font-mono">{{ documentScope }}</span>
       </div>
       <p class="mt-2 leading-relaxed">
-        Distributed modes try readable replicas of this dataset until one complete answer succeeds. Distributed best-effort permits local fallback only when holder discovery is unavailable. It never merges graphs from other datasets. A 404 means the dataset is either absent or unreadable. A 503 can mean the graph is still materializing, so retry instead of treating it as empty.
+        A 404 means absent or not readable. A 503 can mean the graph is still being prepared, so retry.
       </p>
     </div>
     <textarea v-model="sparql" rows="14" class="mt-3 w-full rounded-md border border-input bg-muted/20 p-3 font-mono text-[12px] leading-relaxed text-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-    <p v-if="documentScope" class="mt-2 text-xs text-muted-foreground">Only SELECT and ASK queries are accepted. The selected mode changes replica and fallback behavior, never the fixed dataset scope.</p>
-    <p v-else class="mt-2 text-xs text-muted-foreground">Only SELECT and ASK queries are accepted. Distributed queries accept only ASK or SELECT DISTINCT over a single pattern. Joins, aggregates, OFFSET, and other non-union-safe shapes are rejected.</p>
+    <p v-if="documentScope" class="mt-2 text-xs text-muted-foreground">SELECT or ASK within this dataset</p>
+    <p v-else class="mt-2 text-xs text-muted-foreground">SELECT or ASK. Distributed mode requires ASK or SELECT DISTINCT on one pattern.</p>
     <div v-if="sparqlError && !sparqlFailure" class="mt-3 text-xs text-destructive">{{ sparqlError }}</div>
   </section>
 

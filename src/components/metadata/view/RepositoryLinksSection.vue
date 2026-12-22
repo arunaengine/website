@@ -330,7 +330,7 @@ function reasonTone(link: RepositoryLink): string {
             </template>
             <dt class="text-muted-foreground">Record</dt>
             <dd class="min-w-0">
-              <ExternalLink v-if="link.remote.record_url" :href="link.remote.record_url" label="Open in the repository" />
+              <ExternalLink v-if="link.remote.record_url" :href="link.remote.record_url" label="Open repository" />
               <span v-else-if="link.remote.record_id" class="font-mono">{{ link.remote.record_id }}</span>
               <span v-else class="text-muted-foreground">Not created yet</span>
             </dd>

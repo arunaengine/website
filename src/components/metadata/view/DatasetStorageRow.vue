@@ -94,7 +94,7 @@ async function save() {
         Storage location <span v-if="isDefault" class="text-xs font-normal text-muted-foreground">Default</span>
       </h3>
       <p class="mt-1 text-xs text-muted-foreground">
-        Files of this dataset are stored in
+        Stored in
         <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="font-mono text-primary hover:underline">{{ truncateMiddle(label, 22, 16) }}</RouterLink>
       </p>
     </div>
@@ -125,7 +125,7 @@ async function save() {
           class="h-auto justify-start p-0 text-xs"
           @click="choice = { ...datasetDefault }"
         >
-          Use the group default
+          Use group default
         </Button>
         <Notice v-if="error" tone="error">{{ error }}</Notice>
         <DialogFooter>

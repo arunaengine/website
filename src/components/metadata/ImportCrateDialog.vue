@@ -115,7 +115,7 @@ watch(
             <FileJson2 class="h-4 w-4 text-primary" /> Import RO-Crate
           </DialogTitle>
           <DialogDescription>
-            Preview JSON-LD and use it to prefill this new dataset draft.
+            Preview and prefill this draft
           </DialogDescription>
         </DialogHeader>
 

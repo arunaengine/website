@@ -131,7 +131,7 @@ const fullPath = computed(() => {
 
         <section v-if="mode === 'create'" class="min-w-0">
           <p class="mb-1 text-xs font-medium text-muted-foreground">Folder</p>
-          <p v-if="!draft.groupId" class="text-xs text-muted-foreground">Choose a group first.</p>
+          <p v-if="!draft.groupId" class="text-xs text-muted-foreground">Choose a group</p>
           <template v-else>
             <div class="min-w-0 rounded-md border border-border bg-muted/20 px-1.5">
               <LocationFolderTree

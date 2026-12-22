@@ -156,7 +156,7 @@ describe('DatasetStorageRow', () => {
     expect(content(mounted.root)).not.toContain('Default')
     await click(button(mounted.root, 'Change'))
     expect(content(mounted.root)).toContain('Default: lab/p/d1/')
-    await click(button(mounted.root, 'Use the group default'))
+    await click(button(mounted.root, 'Use group default'))
     await click(button(mounted.root, 'Save'))
     expect(setStorageLocation).toHaveBeenCalledWith('d1', { bucket: 'lab', prefix: 'p/d1/' }, CLIENT)
     mounted.app.unmount()

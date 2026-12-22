@@ -92,11 +92,11 @@ watch(
       <Spinner v-if="pending" label="Updating snapshot" show-label class="font-normal" />
     </h3>
     <p class="text-xs text-muted-foreground">
-      {{ canWrite ? 'Clone, pull and push it with Git.' : 'Clone and pull it with Git.' }}
-      <DocsLink topic="dataset-git" label="How to use Git with a dataset" />
+      {{ canWrite ? 'Push allowed' : 'Read only' }}
+      <DocsLink topic="dataset-git" label="Git guide" />
     </p>
     <details>
-      <summary class="cursor-pointer text-xs font-medium text-primary">Show Git commands</summary>
+      <summary class="cursor-pointer text-xs font-medium text-primary">Git commands</summary>
       <div class="mt-2 space-y-2">
         <p class="text-xs text-muted-foreground">Your Aruna token is the password.</p>
         <div class="flex items-start gap-2">

@@ -177,7 +177,7 @@ function indent(depth: number) {
       </li>
     </ul>
     <p v-if="!loading && !more && !tree.folders.length" class="px-1.5 pb-1 text-xs text-muted-foreground">
-      No folders yet. Datasets land in the group root, or create a folder below.
+      No folders. Default destination is group root.
     </p>
     <button
       v-if="!loading && more"

@@ -109,7 +109,7 @@ function displayName(link: SubcrateLink): string {
         v-else
         compact
         title="No datasets linked yet."
-        description="Link existing datasets in the editor to make this a project-level dataset that groups them."
+        description="Link datasets in the editor"
       />
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
     </div>

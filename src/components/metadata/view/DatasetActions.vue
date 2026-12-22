@@ -219,7 +219,7 @@ async function toggleFav() {
   <span class="sr-only" role="status">{{ exported ? `Saved as ${exported}.` : '' }}</span>
   <Button v-if="current && canWrite && !run" variant="outline" size="sm" @click="router.push({ name: 'dataset-edit', params: { id: detailId } })"><Pencil class="h-4 w-4" /> Edit</Button>
   <Button v-else-if="results" size="sm" as-child>
-    <RouterLink :to="results"><FolderOpen class="h-4 w-4" /> Show results</RouterLink>
+    <RouterLink :to="results"><FolderOpen class="h-4 w-4" /> Results</RouterLink>
   </Button>
   <!-- The other transfers, the raw crate and Delete, each named by what it moves. -->
   <DropdownMenu v-if="docState === 'found'">
@@ -275,8 +275,8 @@ async function toggleFav() {
       >
         <FileArchive class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <span class="min-w-0">
-          <span class="block text-sm font-medium text-foreground">Whole dataset as a zip archive</span>
-          <span class="block text-xs leading-relaxed text-muted-foreground">The metadata with the data files it references, prepared in the background.</span>
+          <span class="block text-sm font-medium text-foreground">Dataset ZIP</span>
+          <span class="block text-xs leading-relaxed text-muted-foreground">Includes referenced files. Prepared in background.</span>
         </span>
       </DropdownMenuItem>
       <DropdownMenuItem
@@ -287,7 +287,6 @@ async function toggleFav() {
         <Send class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <span class="min-w-0">
           <span class="block text-sm font-medium text-foreground">Publish to repository</span>
-          <span class="block text-xs leading-relaxed text-muted-foreground">Deposits the dataset in a repository such as Zenodo.</span>
         </span>
       </DropdownMenuItem>
       <template v-if="canWrite">
@@ -296,7 +295,7 @@ async function toggleFav() {
         <DropdownMenuItem class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5" @click="emit('import')">
           <Upload class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <span class="min-w-0">
-            <span class="block text-sm font-medium text-foreground">Replace this dataset from a file</span>
+            <span class="block text-sm font-medium text-foreground">Replace from file</span>
             <span class="block text-xs leading-relaxed text-muted-foreground">Overwrites it with an uploaded ro-crate-metadata.json, previewed first.</span>
           </span>
         </DropdownMenuItem>

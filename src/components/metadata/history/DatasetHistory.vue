@@ -324,8 +324,8 @@ function discardKept(conflict: VersionConflict) {
       <div v-if="isDraft && versions" class="flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
         <span class="min-w-0 flex-1">
           {{ versions.length
-            ? 'Draft branch. Its changes do not affect the current version until they are merged into it.'
-            : 'Everything on this draft is in the current version. Nothing is left to merge.' }}
+            ? 'Draft changes apply after merging'
+            : 'Already merged' }}
         </span>
         <template v-if="canWrite">
           <Button v-if="versions.length" size="sm" @click="mergeDraft"><GitMerge class="h-3.5 w-3.5" /> Merge into current version</Button>
@@ -333,26 +333,26 @@ function discardKept(conflict: VersionConflict) {
         </template>
       </div>
       <p v-else-if="branch === 'aruna'" class="rounded-md border border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
-        Aruna saves a snapshot of the metadata graph here after changes. Nobody edits this branch and nothing merges into it.
+        Automatic metadata snapshots. Read only.
       </p>
       <p v-else-if="tagName !== null" class="rounded-md border border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
         The tag <span class="font-mono">{{ tagName }}</span> names one version. Tags never move.
       </p>
 
       <ListSkeleton v-if="history.state.value === 'loading'" label="Loading versions" />
-      <EmptyState :icon="History" v-else-if="history.state.value === 'missing'" title="No versions yet" description="Versions appear here once the dataset's metadata is saved." />
+      <EmptyState :icon="History" v-else-if="history.state.value === 'missing'" title="No versions" />
       <EmptyState
         v-else-if="history.state.value === 'not-holder'"
-        title="History is not available on this node"
+        title="History unavailable here"
         description="Another node holds this dataset's history."
       />
-      <EmptyState v-else-if="history.state.value === 'forbidden'" title="You cannot see the history of this dataset" />
+      <EmptyState v-else-if="history.state.value === 'forbidden'" title="History access denied" />
       <ErrorPanel
         v-else-if="history.state.value !== 'ready'"
-        :message="history.problemMessage.value || 'Failed to load the history.'"
+        :message="history.problemMessage.value || 'History unavailable'"
         @retry="history.refresh()"
       />
-      <EmptyState v-else-if="!versions?.length" :title="isDraft ? 'No changes on this draft yet' : 'No versions yet'" />
+      <EmptyState v-else-if="!versions?.length" :title="isDraft ? 'No draft changes' : 'No versions'" />
       <template v-else>
         <div class="surface overflow-hidden">
           <ol class="divide-y divide-border-subtle">
@@ -379,7 +379,7 @@ function discardKept(conflict: VersionConflict) {
           <Notice v-if="moreError" tone="error">{{ moreError }}</Notice>
         </div>
         <p v-if="isDraft && !nextCursor" class="text-xs text-muted-foreground">
-          Older versions are shared with main. Switch to main to see them.
+          Switch to main for older versions
         </p>
       </template>
     </section>

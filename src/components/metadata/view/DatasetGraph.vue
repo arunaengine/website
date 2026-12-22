@@ -57,7 +57,7 @@ function toggle(kind: GraphKind) {
         />
         <Skeleton v-else-if="loadingCrate" class="m-5 h-72" />
         <p v-else class="px-5 py-8 text-center text-sm text-muted-foreground">
-          There is nothing to draw until the dataset's metadata has loaded.
+          Waiting for metadata
         </p>
       </div>
     </div>

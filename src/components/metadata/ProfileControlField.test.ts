@@ -58,14 +58,14 @@ function typeInto(node: HostNode, text: string) {
 
 describe('one profile control', () => {
   it('names its constraints, places them on the input and marks an error', async () => {
-    const violations: ProfileViolation[] = [{ ruleId: 'r1', pointer: '/name', severity: 'error', message: 'Name is required.', hint: 'Add the name of the survey.' } as ProfileViolation]
+    const violations: ProfileViolation[] = [{ ruleId: 'r1', pointer: '/name', severity: 'error', message: 'Name required', hint: 'Add the name of the survey.' } as ProfileViolation]
     const { root, app } = await bound('', { control: control({ label: 'Name', required: true, description: 'What the dataset is called.', schema: { type: 'string', minLength: 3, maxLength: 80, pattern: '^[A-Z]', examples: ['Reef survey'] } }), violations })
     const input = element(root, (node) => node.tag === 'input')
     expect(input.props).toMatchObject({ minlength: 3, maxlength: 80, pattern: '^[A-Z]', placeholder: 'e.g. Reef survey', invalid: 'error' })
     const text = content(root)
     expect(text).toContain('Name *')
     expect(text).toContain('3–80 characters · must match ^[A-Z].')
-    expect(text).toContain('Name is required.')
+    expect(text).toContain('Name required')
     expect(text).toContain('Add the name of the survey.')
     app.unmount()
   })

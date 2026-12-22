@@ -96,7 +96,7 @@ describe('EntityBrowser', () => {
     expect(content(mounted.root)).not.toContain('reads.csv')
 
     await typeValue(search, 'nothing here')
-    expect(content(mounted.root)).toContain('Nothing here matches that search.')
+    expect(content(mounted.root)).toContain('No matches')
     mounted.app.unmount()
   })
 

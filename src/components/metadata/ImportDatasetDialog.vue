@@ -28,11 +28,11 @@ const repositoryAvailable = computed(
 )
 
 const sources = computed(() => [
-  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'Upload a .zip or .eln file from your computer.' },
+  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: '.zip or .eln' },
   ...(repositoryAvailable.value
-    ? [{ value: 'repository' as const, icon: Library, tone: 'aqua' as const, title: 'From a repository', text: 'Find a record in Zenodo or another linked repository, optionally keep it updated.' }]
+    ? [{ value: 'repository' as const, icon: Library, tone: 'aqua' as const, title: 'Repository', text: 'Zenodo and others' }]
     : []),
-  { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
+  { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'Another realm', text: 'With your sign-in there' },
 ])
 const source = ref<Source>('archive')
 // The dialog content unmounts when closed; the panels then wait outside the page. In the page, a
@@ -48,8 +48,8 @@ watch(repositoryAvailable, (available) => {
   <Dialog v-model:open="open">
     <DialogContent class="flex max-h-[88vh] max-w-2xl flex-col">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Import class="h-4 w-4 text-primary" /> Import a dataset</DialogTitle>
-        <DialogDescription>Choose where the dataset comes from.</DialogDescription>
+        <DialogTitle class="flex items-center gap-2"><Import class="h-4 w-4 text-primary" /> Import dataset</DialogTitle>
+        <DialogDescription class="sr-only">Choose where the dataset comes from.</DialogDescription>
       </DialogHeader>
       <div role="radiogroup" aria-label="Source" class="grid gap-3 sm:grid-cols-3">
         <button

@@ -256,7 +256,7 @@ describe('RepositoryPublishDialog', () => {
     const mounted = await mount()
 
     expect(content(mounted.root)).toContain('The crate has 101 file')
-    expect(content(mounted.root)).toContain('for example by removing files')
+    expect(content(mounted.root)).toContain('Fix file and entity issues in the dataset')
     expect(content(mounted.root)).not.toContain('Fields without an input')
     mounted.app.unmount()
   })
@@ -279,7 +279,7 @@ describe('RepositoryPublishDialog', () => {
       { entity_id: 'ro-crate-metadata.json', target: 'file' },
     ]))
     const mounted = await mount()
-    await click(button(mounted.root, 'Show what goes where'))
+    await click(button(mounted.root, 'Field mapping'))
     const text = content(mounted.root)
 
     expect(text).toContain('./ to record, field title')
@@ -422,7 +422,7 @@ describe('RepositoryPublishDialog', () => {
 
     expect(text).toContain('10.5281/zenodo.2')
     expect(text).toContain('10.5281/zenodo.1')
-    expect(text).toContain('Open in the repository')
+    expect(text).toContain('Open repository')
     expect(text).toContain('Published')
     expect(text).toContain('The file check failed after publishing.')
     mounted.app.unmount()

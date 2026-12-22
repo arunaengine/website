@@ -93,7 +93,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         class="surface flex flex-col gap-1 p-4 transition-shadow hover:shadow-md"
       >
         <div class="text-sm font-medium text-foreground">{{ group.name }}</div>
-        <p class="line-clamp-2 text-xs text-muted-foreground">{{ group.description || 'No description.' }}</p>
+        <p v-if="group.description" class="line-clamp-2 text-xs text-muted-foreground">{{ group.description }}</p>
       </RouterLink>
     </div>
   </section>
@@ -159,7 +159,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   <EmptyState
     v-if="textQuery && kindFilter === 'buckets' && !bucketsSearching && !bucketResults.length && !bucketsError && !bucketsPartial && (textQuery.length > 1 || !currentUser)"
     title="No matching buckets"
-    :description="currentUser ? `No bucket on the realm's nodes matched “${textQuery}”.` : 'Sign in to search for buckets.'"
+    :description="currentUser ? undefined : 'Sign in to search for buckets.'"
   />
   <EmptyState
     v-else-if="textQuery && kindFilter === 'groups' && !groupMatches.length"
@@ -169,10 +169,10 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   <EmptyState
     v-else-if="textQuery && kindFilter === 'people' && !peopleSearching && !peopleResults.length && !peopleError && (textQuery.length > 1 || !currentUser)"
     title="No matching users"
-    :description="currentUser ? `No user in ${realm.shortName} matched “${textQuery}”.` : 'Sign in to search for users.'"
+    :description="currentUser ? undefined : 'Sign in to search for users.'"
   />
-  <p v-else-if="kindFilter === 'buckets' && currentUser && textQuery.length === 1" class="text-sm text-muted-foreground">Type at least 2 characters to search buckets.</p>
-  <p v-else-if="kindFilter === 'people' && currentUser && textQuery.length === 1" class="text-sm text-muted-foreground">Type at least 2 characters to search users.</p>
+  <p v-else-if="kindFilter === 'buckets' && currentUser && textQuery.length === 1" class="text-sm text-muted-foreground">Bucket search needs at least 2 characters</p>
+  <p v-else-if="kindFilter === 'people' && currentUser && textQuery.length === 1" class="text-sm text-muted-foreground">User search needs at least 2 characters</p>
 
   <DatasetHits v-if="showKind('datasets')" :state="state" />
 </template>

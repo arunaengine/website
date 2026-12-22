@@ -71,7 +71,7 @@ async function submit() {
       <DialogHeader>
         <DialogTitle :icon="GitBranch">{{ kind === 'branch' ? 'New branch' : 'Create tag' }}</DialogTitle>
         <DialogDescription v-if="kind === 'branch'">
-          A new branch is a draft. It does not change the current version until it is merged into it.
+          Draft until merged
         </DialogDescription>
         <DialogDescription v-else>A tag is a fixed name for one version, such as v1.0.</DialogDescription>
       </DialogHeader>

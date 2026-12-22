@@ -26,10 +26,10 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const PUBLIC_HINT = 'Its files are published to the group bucket, and any dataset in the realm may declare it.'
+const PUBLIC_HINT = 'Publishes files to the group bucket. Any realm dataset can use this profile.'
 const OPTIONS = [
   { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
-  { value: true, label: 'Public, registered for datasets', hint: PUBLIC_HINT, icon: Globe },
+  { value: true, label: 'Public', hint: PUBLIC_HINT, icon: Globe },
 ] as const
 
 const TOOLTIP = 'Public profiles are registered so any dataset can be validated against them. A group-only profile stays with its group.'
@@ -41,7 +41,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
       <Tooltip :label="TOOLTIP">
         <span class="text-xs font-medium text-foreground">Visibility</span>
       </Tooltip>
-      <span v-if="readonly" class="min-w-0 text-xs text-foreground">{{ builder.isPublic ? 'Public, registered for datasets' : 'Group only' }}</span>
+      <span v-if="readonly" class="min-w-0 text-xs text-foreground">{{ builder.isPublic ? 'Public' : 'Group only' }}</span>
       <Button v-if="readonly" variant="ghost" size="sm" @click="emit('change')">Change</Button>
     </div>
 

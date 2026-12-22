@@ -30,7 +30,7 @@ const progressText = computed(() => (props.job ? formatJobProgress(props.job.pro
   </div>
   <Progress v-if="progressPercent !== null && !terminal" :value="progressPercent" :warn="101" :critical="101" />
   <Notice v-if="loadState === 'unsupported'" tone="warning">
-    This node does not serve the system jobs API, so the transfer cannot be followed here.
+    Transfer tracking unavailable on this node
   </Notice>
   <div v-else-if="loadState === 'error'" class="space-y-1">
     <p class="text-xs text-destructive">{{ loadError }}</p>

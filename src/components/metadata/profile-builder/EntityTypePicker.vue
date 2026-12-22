@@ -94,7 +94,7 @@ function pickVocab(term: VocabTerm) {
           ref="searchInput"
           v-model="query"
           class="flex-1"
-          placeholder="Search a type (Person, Organization, Sample…) or paste a URI"
+          placeholder="Find type or paste URI"
           aria-label="Search an entity type"
           @keydown.escape.prevent="close"
         />

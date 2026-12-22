@@ -81,7 +81,7 @@ async function readyImport(root: HostNode) {
   await click(button(root, 'Bucket demo'))
 }
 
-const importButton = (root: HostNode) => button(root, 'Upload and import')
+const importButton = (root: HostNode) => button(root, 'Import')
 // Presses import without waiting for it, since its upload may be held open.
 async function pressImport(root: HostNode) {
   void (importButton(root).props.onClick as () => Promise<void>)()

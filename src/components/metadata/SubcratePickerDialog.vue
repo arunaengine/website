@@ -136,7 +136,7 @@ async function confirm() {
       </DialogHeader>
 
       <div class="relative">
-        <Input v-model="filter" :aria-busy="searching" placeholder="Search the realm by title or path" class="pr-9" />
+        <Input v-model="filter" :aria-busy="searching" placeholder="Search by title or path" class="pr-9" />
         <Spinner v-if="searching" label="Searching the realm…" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary" />
       </div>
 
@@ -168,7 +168,7 @@ async function confirm() {
         <EmptyState
           v-else-if="!candidates.length"
           compact
-          :title="searchable ? 'No datasets match the search.' : picker.hasNext.value ? 'Nothing to link on this page.' : 'No datasets to link yet.'"
+          :title="searchable ? 'No datasets match the search.' : picker.hasNext.value ? 'No eligible datasets on this page' : 'No datasets to link yet.'"
         />
       </div>
       <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 text-xs text-muted-foreground">

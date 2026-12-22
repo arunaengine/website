@@ -354,7 +354,7 @@ function update(value: unknown) {
           class="mt-1"
           :disabled="disabled"
           :invalid="invalidState"
-          placeholder="Choose a data reference"
+          placeholder="Choose data reference"
           @update:model-value="(value: string) => update(value)"
         />
       </template>

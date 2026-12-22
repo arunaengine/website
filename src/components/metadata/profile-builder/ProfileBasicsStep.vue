@@ -162,7 +162,6 @@ watch(
 
     <div>
       <h4 class="text-sm font-semibold text-foreground">Profile basics</h4>
-      <p class="text-xs text-muted-foreground">Name the profile and choose the group that owns it. These describe the profile itself, not the metadata it validates.</p>
     </div>
 
     <div data-tour="profile-basics" data-tutorial="profile-basics" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -173,7 +172,7 @@ watch(
       </div>
       <div>
         <label class="text-xs font-medium text-foreground">Name <span class="text-destructive" aria-hidden="true">*</span></label>
-        <Input v-model="builder.name" class="mt-1" placeholder="Proteomics dataset Profile" :invalid="fieldError('name') ? 'error' : undefined" />
+        <Input v-model="builder.name" class="mt-1" :invalid="fieldError('name') ? 'error' : undefined" />
         <p v-if="fieldError('name')" class="mt-1 text-xs text-destructive">{{ fieldError('name') }}</p>
       </div>
       <div>
@@ -183,14 +182,13 @@ watch(
         <Input
           :model-value="builder.slug"
           class="mt-1"
-          placeholder="proteomics"
           :disabled="locked"
           :invalid="fieldError('slug') ? 'error' : undefined"
           @update:model-value="(value: string | number) => builder.setSlug(value)"
         />
         <p class="mt-1 text-xs text-muted-foreground">
           <template v-if="locked">The stored path <code>profiles/{{ builder.slug }}</code> is fixed while editing.</template>
-          <template v-else>Used in the profile path <code>profiles/{{ builder.slug || 'slug' }}</code>. Auto-filled from the name until you edit it.</template>
+          <template v-else>Path <code>profiles/{{ builder.slug || 'slug' }}</code></template>
         </p>
         <p v-if="fieldError('slug')" class="mt-1 text-xs text-destructive">{{ fieldError('slug') }}</p>
       </div>
@@ -213,7 +211,7 @@ watch(
 
     <div>
       <label class="text-xs font-medium text-foreground">Description <span class="text-destructive" aria-hidden="true">*</span></label>
-      <Textarea v-model="builder.description" class="mt-1 font-sans" rows="2" placeholder="What this profile is for and who should use it." :invalid="fieldError('description') ? 'error' : undefined" />
+      <Textarea v-model="builder.description" class="mt-1 font-sans" rows="2" :invalid="fieldError('description') ? 'error' : undefined" />
       <p v-if="fieldError('description')" class="mt-1 text-xs text-destructive">{{ fieldError('description') }}</p>
     </div>
 

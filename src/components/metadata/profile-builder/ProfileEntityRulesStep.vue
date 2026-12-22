@@ -53,14 +53,6 @@ function scrollToShape(uid: number) {
   <section class="space-y-4">
     <div>
       <h4 class="text-sm font-semibold text-foreground">Rules</h4>
-      <p class="text-xs text-muted-foreground">
-        Each rule reads as a sentence: <em>Root dataset must have Creator, a Person</em>.
-        <DocsLink
-          topic="build-a-profile"
-          section="Properties and obligations"
-          label="Learn how profiles work"
-        />
-      </p>
     </div>
 
     <!-- Imported SHACL the rules below could not fully express, shown here so it
@@ -102,9 +94,6 @@ function scrollToShape(uid: number) {
         button-label="Add entity shape"
         @pick="(choice) => builder.addEntityRuleForType(choice.uri, choice.label)"
       />
-      <p class="text-xs text-muted-foreground">
-        Tip: picking an entity-valued property (e.g. Creator) and choosing "Add Person rules" creates the shape for you.
-      </p>
     </div>
   </section>
 </template>

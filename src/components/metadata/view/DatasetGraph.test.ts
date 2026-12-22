@@ -61,6 +61,6 @@ describe('DatasetGraph', () => {
     const empty = await mountApp(DatasetGraph, { props: { state: state({ entities: false }) } })
 
     expect(content(loading.root)).toContain('waiting')
-    expect(content(empty.root)).toContain('nothing to draw')
+    expect(content(empty.root)).toContain('Waiting for metadata')
   })
 })

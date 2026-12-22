@@ -92,9 +92,9 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
       class="mb-3 flex flex-wrap items-center gap-2 px-4 py-3"
     >
       <div class="min-w-0 flex-1 space-y-1.5">
-        <p v-if="objectInventoryPartial" class="font-medium">Partial file search. Coverage is incomplete, so missing files cannot be treated as absent.</p>
+        <p v-if="objectInventoryPartial" class="font-medium">Partial results. More files may exist.</p>
         <template v-if="!objectCoverage">
-          <p v-if="objectSearchMode === 'distributed_strict'">Distributed strict was unavailable. Strict mode did not fall back to best-effort.</p>
+          <p v-if="objectSearchMode === 'distributed_strict'">Distributed strict unavailable. No fallback.</p>
           <p>{{ objectError }}</p>
         </template>
       </div>
@@ -151,13 +151,12 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
       v-else-if="currentUser && objectSearched && !objectsSearching && !objectResults.length && !objectError"
       title="No matching files"
       :description="objectInventoryPartial
-        ? 'No permission-visible live file was returned. Coverage is incomplete.'
-        : 'No permission-visible live file matched this query.'"
+        ? 'Some nodes were not searched'
+        : undefined"
     />
     <EmptyState
       v-else-if="!currentUser"
       title="Sign in to search files"
-      description="Realm file search requires an authenticated session."
     />
   </section>
 </template>

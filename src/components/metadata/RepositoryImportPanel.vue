@@ -339,7 +339,7 @@ watch(sessionEpoch, () => {
                 aria-label="Repository"
                 class="mt-1"
               />
-              <p v-else-if="!groupId" class="mt-2 text-xs text-muted-foreground">Choose a group first.</p>
+              <p v-else-if="!groupId" class="mt-2 text-xs text-muted-foreground">Choose a group</p>
               <p v-else-if="kindsError" class="mt-2 text-xs text-destructive">{{ kindsError }}</p>
               <p v-else-if="connectorsError" class="mt-2 text-xs text-destructive">{{ connectorsError }}</p>
               <Spinner v-else-if="connectorsLoading || !repositoryConnectors" show-label label="Loading repositories…" class="mt-2 flex text-xs" />

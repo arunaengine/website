@@ -387,7 +387,7 @@ watch(advancedNeedsAttention, (needsAttention) => {
         </div>
         <div class="sm:col-span-2">
           <label class="text-xs font-medium text-muted-foreground">Description shown to users</label>
-          <Input v-model="property.description" class="mt-0.5" placeholder="What this value should contain." :disabled="anyLock" />
+          <Input v-model="property.description" class="mt-0.5" :disabled="anyLock" />
         </div>
       </div>
       <p class="mt-2 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
@@ -412,7 +412,7 @@ watch(advancedNeedsAttention, (needsAttention) => {
     </div>
     <div class="mt-2">
       <label class="text-xs font-medium text-muted-foreground">Description shown to users</label>
-      <Input v-model="property.description" class="mt-0.5" placeholder="What this value should contain." :disabled="anyLock" />
+      <Input v-model="property.description" class="mt-0.5" :disabled="anyLock" />
     </div>
 
     <!-- Discourage minting: while this rule would mint a portal-hosted term,
@@ -491,7 +491,7 @@ watch(advancedNeedsAttention, (needsAttention) => {
               <div v-if="externalMode" class="mt-1.5">
                 <Input
                   v-model="property.propertyUri"
-                  placeholder="Search the vocabulary, or paste a term URI"
+                  placeholder="Search terms or paste URI"
                   :disabled="anyLock"
                   @blur="commitExternalUri"
                   @keydown.enter="commitExternalUri"

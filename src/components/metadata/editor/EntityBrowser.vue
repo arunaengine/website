@@ -156,9 +156,8 @@ function pick(entityId: string) {
             </li>
           </ul>
         </section>
-        <p v-if="!query && draft.entities.length === 1" class="m-3 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs leading-[18px] text-muted-foreground">Files, people and places you add show here.</p>
         <p v-if="!groups.length" class="px-3 py-6 text-center text-xs text-muted-foreground">
-          Nothing here matches that search.
+          No matches
         </p>
       </div>
     </div>

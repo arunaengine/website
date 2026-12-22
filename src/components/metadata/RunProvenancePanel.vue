@@ -300,7 +300,7 @@ function toggleList(key: string) {
                 <p v-if="card.kinds" class="mt-0.5 text-xs text-muted-foreground">{{ card.kinds }}</p>
               </div>
             </div>
-            <button type="button" class="flex w-full items-center gap-1.5 border-t border-border-subtle px-5 py-2 text-left text-xs font-medium text-primary hover:bg-muted/40" :aria-expanded="listed(card.key, card.files.length)" @click="toggleList(card.key)"><ChevronRight class="size-3.5 transition-transform" :class="listed(card.key, card.files.length) ? 'rotate-90' : ''" aria-hidden="true" />{{ listed(card.key, card.files.length) ? 'Hide the files' : 'Show the files' }}</button>
+            <button type="button" class="flex w-full items-center gap-1.5 border-t border-border-subtle px-5 py-2 text-left text-xs font-medium text-primary hover:bg-muted/40" :aria-expanded="listed(card.key, card.files.length)" @click="toggleList(card.key)"><ChevronRight class="size-3.5 transition-transform" :class="listed(card.key, card.files.length) ? 'rotate-90' : ''" aria-hidden="true" />{{ listed(card.key, card.files.length) ? 'Hide' : 'Show' }} files</button>
             <ul v-if="listed(card.key, card.files.length)" class="divide-y divide-border-subtle border-t border-border-subtle">
               <li v-for="entry in card.pager.shown" :key="entry.key">
                 <div v-if="entry.kind === 'group'" class="px-5 py-2">
@@ -343,7 +343,7 @@ function toggleList(key: string) {
     </div>
 
     <section aria-labelledby="run-ran-heading">
-      <SectionHeading id="run-ran-heading" title="What ran" :icon="Terminal">
+      <SectionHeading id="run-ran-heading" title="Run details" :icon="Terminal">
         <template v-if="run.workflowRunId && shown('workflows')" #actions>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'workflow-run', params: { runId: run.workflowRunId }, query: run.coordinator && !isLocalNode(run.coordinator) ? { node: run.coordinator } : {} }"><ExternalLinkIcon class="h-4 w-4" /> View workflow run</RouterLink>
@@ -351,7 +351,7 @@ function toggleList(key: string) {
         </template>
         <template v-else-if="tesEnabled && run.runId && shown('compute')" #actions>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'task', params: { taskId: run.runId } }"><ExternalLinkIcon class="h-4 w-4" /> Open the run</RouterLink>
+            <RouterLink :to="{ name: 'task', params: { taskId: run.runId } }"><ExternalLinkIcon class="h-4 w-4" /> Open run</RouterLink>
           </Button>
         </template>
       </SectionHeading>

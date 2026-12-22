@@ -75,6 +75,6 @@ function issuesFor(property: string): LiveIssue[] {
     />
   </div>
   <p v-else class="px-5 py-3.5 text-xs text-muted-foreground">
-    Add more details, such as people, places or methods.
+    No details yet
   </p>
 </template>

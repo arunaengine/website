@@ -13,7 +13,7 @@ const IssueMark = compileClientComponent(new URL('./IssueMark.vue', import.meta.
   '@/lib/crate/editor': Editor,
 })
 
-const missing: LiveIssue = { key: 'a', severity: 'error', message: 'Name is required.', entityId: '#a' }
+const missing: LiveIssue = { key: 'a', severity: 'error', message: 'Name required', entityId: '#a' }
 const advised: LiveIssue = { key: 'b', severity: 'warning', message: 'Add a license.', entityId: '#a' }
 
 async function render(issues: LiveIssue[]) {
@@ -27,7 +27,7 @@ describe('IssueMark', () => {
   it('writes a blocking issue under the field in red', async () => {
     const { items, lines } = await render([missing])
 
-    expect(lines).toEqual(['Requirement: Name is required.'])
+    expect(lines).toEqual(['Requirement: Name required'])
     expect(items[0].props.class).toContain('text-destructive')
     expect(items[0].props['data-issue']).toBe('a')
   })

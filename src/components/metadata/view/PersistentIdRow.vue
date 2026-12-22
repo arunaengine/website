@@ -40,7 +40,7 @@ const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
     <code class="min-w-0 truncate font-mono text-xs" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
     <CopyButton :value="pid" label="Copy persistent ID" />
     <!-- An ID that others cannot open yet earns no green word. -->
-    <span v-if="view?.state === 'active' && isPublic === false" class="text-xs text-muted-foreground">Opens for others once the dataset is public</span>
+    <span v-if="view?.state === 'active' && isPublic === false" class="text-xs text-muted-foreground">Opens for others after publication</span>
     <Badge v-else-if="read" state :variant="meta.variant">{{ meta.label }}</Badge>
     <ExternalLink v-if="view?.state === 'active' && isPublic" :href="pid" label="Open landing page" class="text-xs" />
   </dd>

@@ -69,7 +69,7 @@ function host(endpoint: string): string {
           </template>
           <template v-if="link.remote.record_url">
             <dt class="text-muted-foreground">Record</dt>
-            <dd><ExternalLink :href="link.remote.record_url" label="Open in the repository" /></dd>
+            <dd><ExternalLink :href="link.remote.record_url" label="Open repository" /></dd>
           </template>
           <dt class="text-muted-foreground">Last push</dt>
           <dd>

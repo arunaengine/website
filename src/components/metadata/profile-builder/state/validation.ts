@@ -100,16 +100,16 @@ export function basicsErrorsFor(input: BasicsInput): BasicsFieldError[] {
   if (input.needsToken) errors.push({ fieldId: 'token', message: 'Add a bearer token in Settings before creating profiles.' })
   if (!input.groupId) errors.push({ fieldId: 'group', message: 'Choose a group.' })
   const slugValue = trimmed(input.slug)
-  if (!slugValue) errors.push({ fieldId: 'slug', message: 'Slug is required.' })
+  if (!slugValue) errors.push({ fieldId: 'slug', message: 'Slug required' })
   else if (!/^[a-z0-9_-]+$/.test(slugValue)) errors.push({ fieldId: 'slug', message: 'Slug must use lowercase letters, digits, dashes, or underscores.' })
-  if (!trimmed(input.name)) errors.push({ fieldId: 'name', message: 'Name is required.' })
-  if (!trimmed(input.description)) errors.push({ fieldId: 'description', message: 'Description is required.' })
-  if (!trimmed(input.version)) errors.push({ fieldId: 'version', message: 'Version is required.' })
-  else if (!/^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$/.test(trimmed(input.version))) errors.push({ fieldId: 'version', message: 'Version should look like semver, for example 0.1.0.' })
+  if (!trimmed(input.name)) errors.push({ fieldId: 'name', message: 'Name required' })
+  if (!trimmed(input.description)) errors.push({ fieldId: 'description', message: 'Description required' })
+  if (!trimmed(input.version)) errors.push({ fieldId: 'version', message: 'Version required' })
+  else if (!/^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$/.test(trimmed(input.version))) errors.push({ fieldId: 'version', message: 'Use semantic versioning, e.g. 0.1.0' })
   const dateValue = toText(input.datePublished).trim()
-  if (!dateValue) errors.push({ fieldId: 'datePublished', message: 'Date published is required.' })
-  else if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) errors.push({ fieldId: 'datePublished', message: 'Date published must be a valid date, for example 2024-01-31.' })
-  if (!trimmed(input.license)) errors.push({ fieldId: 'license', message: 'License URL is required.' })
+  if (!dateValue) errors.push({ fieldId: 'datePublished', message: 'Publication date required' })
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) errors.push({ fieldId: 'datePublished', message: 'Use YYYY-MM-DD' })
+  if (!trimmed(input.license)) errors.push({ fieldId: 'license', message: 'License URL required' })
   return errors
 }
 
@@ -119,7 +119,7 @@ export function rulesErrorsFor(
   dataset: ProfileEntityRule | undefined,
 ): string[] {
   const errors: string[] = []
-  if (!normalized.length) errors.push('Add at least one entity rule.')
+  if (!normalized.length) errors.push('Add an entity rule')
   if (!dataset) errors.push('Add a dataset entity rule so dataset metadata inputs can be generated.')
 
   // Class short names across the normalized rules, for the property-vs-class

@@ -92,7 +92,7 @@ function pickFile(next: File | null) {
   submitError.value = null
   if (!next) return
   if (!archiveMediaType(next.name)) {
-    submitError.value = 'Only .zip and .eln archives can be imported.'
+    submitError.value = 'Use .zip or .eln'
     return
   }
   file.value = next
@@ -197,9 +197,6 @@ function reset() {
   <div class="flex min-h-0 flex-1 flex-col gap-4">
     <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
       <fieldset v-if="!activeJobId" :disabled="Boolean(busy)" class="min-w-0 space-y-4">
-        <p class="text-xs text-muted-foreground">
-          Upload a .zip or .eln RO-Crate, unpack its payload into a bucket and create a dataset from it.
-        </p>
         <div
           class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
           :class="dragActive ? 'border-primary bg-primary/5' : 'border-[var(--guide-edge)] bg-[var(--guide)]'"
@@ -211,10 +208,10 @@ function reset() {
           <p v-if="file" class="mt-2 break-all text-sm font-medium text-foreground">
             {{ file.name }} <span class="text-muted-foreground">({{ formatBytes(file.size) }})</span>
           </p>
-          <p v-else class="mt-2 text-sm text-foreground">Drop an RO-Crate .zip or .eln here</p>
+          <p v-else class="mt-2 text-sm text-foreground">Drop .zip or .eln</p>
           <input ref="fileInput" type="file" :accept="ARCHIVE_FILE_ACCEPT" class="hidden" @change="onBrowse" />
           <Button variant="outline" size="sm" class="mt-3" @click="fileInput?.click()">
-            {{ file ? 'Choose another file' : 'Choose a file' }}
+            {{ file ? 'Choose another file' : 'Choose file' }}
           </Button>
         </div>
 
@@ -238,7 +235,7 @@ function reset() {
           <span class="text-xs text-foreground">Make the imported dataset public</span>
         </div>
         <p class="text-xs text-muted-foreground">
-          The archive is uploaded privately first, then unpacked in the background. You need write access to the bucket and the group.
+          Private upload, then background extraction. Requires bucket and group write access.
         </p>
       </fieldset>
 
@@ -246,7 +243,7 @@ function reset() {
         <TransferJobStatus :job="job" :load-state="loadState" :load-error="loadError" :last-poll-error="lastPollError" @retry="load" />
         <DetailList v-if="importResult" :items="importDetails" />
         <Button v-if="createdDocumentId" variant="outline" size="sm" as-child @click="emit('close')">
-          <RouterLink :to="{ name: 'dataset', params: { id: createdDocumentId } }">Open the created dataset</RouterLink>
+          <RouterLink :to="{ name: 'dataset', params: { id: createdDocumentId } }">Open dataset</RouterLink>
         </Button>
         <TransferReport :key="activeJobId" :job-id="activeJobId" :settled="terminal" :base-url="jobClient?.baseUrl" />
       </section>
@@ -263,7 +260,7 @@ function reset() {
       <Button v-if="!activeJobId" :disabled="!importReady || Boolean(busy)" @click="startImport">
         <Spinner v-if="busy" class="text-current" aria-hidden="true" />
         <Upload v-else class="h-4 w-4" />
-        {{ busy === 'uploading' ? 'Uploading…' : busy === 'submitting' ? 'Starting…' : 'Upload and import' }}
+        {{ busy === 'uploading' ? 'Uploading…' : busy === 'submitting' ? 'Starting…' : 'Import' }}
       </Button>
     </DialogFooter>
   </div>

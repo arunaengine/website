@@ -149,7 +149,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
          button reads, each with the next step where one exists. -->
     <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
-        <AlertTriangle class="h-4 w-4" /> This profile cannot be created yet.
+        <AlertTriangle class="h-4 w-4" /> Fix before creating
       </div>
       <ul class="mt-1 list-disc space-y-0.5 pl-4">
         <li v-for="blocker in blockers" :key="blocker.message">
@@ -164,7 +164,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
       </ul>
     </Notice>
     <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok/30 bg-status-ok/5 p-3 text-sm font-medium text-status-ok">
-      <CheckCircle2 class="h-4 w-4" /> This profile is ready to create.
+      <CheckCircle2 class="h-4 w-4" /> Ready to create
     </div>
 
     <!-- What saving changes for someone else, in the same shape as the blockers
@@ -230,9 +230,6 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
     <!-- Form preview leads (with the rule sentences) before any raw artifact. -->
     <div class="rounded-lg border border-border p-4">
       <div class="text-sm font-medium text-foreground">Rules preview</div>
-      <p class="mt-1 text-xs text-muted-foreground">
-        How the dataset editor asks for these values. Fields with a star are required.
-      </p>
       <p v-if="roundTrip.error" class="mt-2 text-xs text-destructive">
         The emitted RO-Crate could not be parsed back ({{ roundTrip.error }}), the preview below falls back to the in-memory rules.
       </p>

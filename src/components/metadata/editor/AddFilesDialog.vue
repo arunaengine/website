@@ -535,7 +535,7 @@ function addUrl() {
           </li>
         </ul>
         <p v-else class="px-1 py-2 text-xs text-muted-foreground">
-          Nothing else in this dataset can be added here yet.
+          No other eligible items
         </p>
       </div>
 

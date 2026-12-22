@@ -34,7 +34,7 @@ const start = computed<ProvenanceStart>(() => ({
       <SectionHeading id="provenance-heading" title="Provenance" :icon="GitBranch" />
       <div class="surface px-5 py-4">
         <Skeleton v-if="loadingCrate" class="h-40" />
-        <p v-else class="py-6 text-center text-sm text-muted-foreground">There is nothing to follow until the dataset's metadata has loaded.</p>
+        <p v-else class="py-6 text-center text-sm text-muted-foreground">Waiting for metadata</p>
       </div>
     </template>
   </section>

@@ -386,7 +386,7 @@ async function submit() {
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><Send class="h-4 w-4 text-primary" /> Publish to {{ label === 'the repository' ? 'a repository' : label }}</DialogTitle>
         <DialogDescription>
-          Publishing to a repository such as Zenodo is how this dataset gets a DOI. The repository mints it.
+          The repository issues the DOI.
         </DialogDescription>
       </DialogHeader>
 
@@ -395,7 +395,7 @@ async function submit() {
           <p class="text-xs text-muted-foreground">
             {{ mode === 'link'
               ? `Aruna creates a draft${reserves ? `, reserves its ${identifierName(idKind)}` : ''} and keeps the draft in step with this dataset. You publish when it is ready.`
-              : 'Creates one repository draft from the dataset as it is now. Later changes are not sent.' }}
+              : 'One draft, as the dataset is now' }}
           </p>
 
           <div>
@@ -450,7 +450,7 @@ async function submit() {
               <template v-if="mode === 'link'">
                 Aruna stores it sealed for this one repository endpoint and never shows it again.
               </template>
-              <template v-else>Aruna uses it for this export only.</template>
+              <template v-else>This export only</template>
               Aruna never asks for your repository password.
             </p>
           </div>
@@ -476,7 +476,7 @@ async function submit() {
           </label>
           <label v-if="mode === 'link'" class="flex items-center gap-2 text-xs text-foreground">
             <Switch :checked="autoPublish" aria-label="Publish automatically" @update:checked="autoPublish = $event" />
-            Publish automatically when the draft has been unchanged for 15 minutes
+            Auto-publish after 15 minutes without changes
           </label>
           <label v-else class="flex items-center gap-2 text-xs text-foreground">
             <Switch :checked="publishNow" aria-label="Publish right away" @update:checked="publishNow = $event" />
@@ -516,14 +516,14 @@ async function submit() {
                 @saved="runCheck"
               />
               <p v-if="blockedBy(false)" class="text-xs text-muted-foreground">
-                Fields without an input here can be added in the dataset editor.
+                Add missing fields in the dataset editor
               </p>
               <p v-if="blockedBy(true)" class="text-xs text-muted-foreground">
-                Points about files or entities are fixed in the dataset itself, for example by removing files.
+                Fix file and entity issues in the dataset
               </p>
               <template v-if="check.mapping.length">
                 <Button variant="ghost" size="sm" class="h-6 px-1 text-xs" @click="showMapping = !showMapping">
-                  {{ showMapping ? 'Hide what goes where' : 'Show what goes where' }}
+                  {{ showMapping ? 'Field mapping' : 'Field mapping' }}
                 </Button>
                 <ul v-if="showMapping" class="space-y-0.5 text-xs text-muted-foreground">
                   <li v-for="(entry, index) in check.mapping" :key="index">
@@ -544,7 +544,7 @@ async function submit() {
                 <Switch :checked="mode === 'export'" aria-label="Export once" @update:checked="mode = $event ? 'export' : 'link'" />
                 <span>
                   Export once
-                  <span class="block text-xs text-muted-foreground">No lasting link. Later changes are not sent.</span>
+                  <span class="block text-xs text-muted-foreground">One time only</span>
                 </span>
               </label>
               <Textarea
@@ -591,7 +591,7 @@ async function submit() {
             <p class="text-muted-foreground">
               {{ community
                 ? `Submitting sends the record to the community ${community} for review. It is published once accepted.`
-                : 'Publishing is permanent. A published record cannot be deleted.' }}
+                : 'Published records cannot be deleted.' }}
             </p>
             <Button size="sm" :disabled="!canPublish" @click="publish">
               <Spinner v-if="publishing" class="text-current" aria-hidden="true" />
@@ -643,7 +643,7 @@ async function submit() {
             </template>
             <template v-if="exported.html_url">
               <dt class="text-muted-foreground">Record</dt>
-              <dd><ExternalLink :href="exported.html_url" label="Open in the repository" /></dd>
+              <dd><ExternalLink :href="exported.html_url" label="Open repository" /></dd>
             </template>
           </dl>
           <p v-if="exported?.warning" class="text-xs text-status-warn">{{ exported.warning }}</p>

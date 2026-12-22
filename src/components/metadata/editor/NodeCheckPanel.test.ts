@@ -62,7 +62,7 @@ describe('NodeCheckPanel', () => {
   it('waits for an explicit run before it says anything', async () => {
     const mounted = await mount({})
 
-    expect(content(mounted.root)).toContain('Not validated yet. Saving validates first.')
+    expect(content(mounted.root)).toContain('Unchecked. Validates on save.')
     expect(button(mounted.root, 'Validate')).toBeDefined()
     mounted.app.unmount()
   })
@@ -70,7 +70,7 @@ describe('NodeCheckPanel', () => {
   it('reports an accepted draft without a profile', async () => {
     const mounted = await mount({ previewResult: verdict() })
 
-    expect(content(mounted.root)).toContain('The node would accept this dataset.')
+    expect(content(mounted.root)).toContain('Passes the checks of the node')
     expect(content(mounted.root)).toContain('No profile referenced')
     expect(content(mounted.root)).not.toContain('would reject')
     mounted.app.unmount()
@@ -94,9 +94,9 @@ describe('NodeCheckPanel', () => {
     })
     const text = content(mounted.root)
 
-    expect(text).not.toContain('The node would accept this dataset.')
-    expect(text).toContain('The node checked only the structure of this dataset.')
-    expect(text).toContain('The node did not evaluate Process Run Crate')
+    expect(text).not.toContain('Passes the checks of the node')
+    expect(text).toContain('Structure checked only')
+    expect(text).toContain('Structure only. Process Run Crate unchecked.')
     expect(text).not.toContain('Valid against')
     mounted.app.unmount()
   })
@@ -172,14 +172,14 @@ describe('NodeCheckPanel', () => {
   it('explains a run that could not happen', async () => {
     const mounted = await mount({ previewUnavailable: true })
 
-    expect(content(mounted.root)).toContain('Could not validate: This node does not offer draft validation.')
+    expect(content(mounted.root)).toContain('Could not validate: Draft validation unavailable here')
     mounted.app.unmount()
   })
 
   it('says it is waiting for the node while a check is retried', async () => {
     const mounted = await mount({ previewRunning: true, previewWaiting: true })
 
-    expect(content(mounted.root)).toContain('Waiting for the node to validate')
+    expect(content(mounted.root)).toContain('Awaiting validation')
     expect(content(mounted.root)).not.toContain('Validating…')
     expect(content(mounted.root)).not.toContain('Could not validate')
     expect(button(mounted.root, 'Validate again').props.disabled).toBe(false)
@@ -207,15 +207,15 @@ describe('NodeCheckPanel', () => {
   it('says the profile rules are still being fetched', async () => {
     const mounted = await mount({ profileLoading: true })
 
-    expect(content(mounted.root)).toContain('Loading the profile rules')
+    expect(content(mounted.root)).toContain('Loading rules')
     mounted.app.unmount()
   })
 
   it('offers a retry when the profile rules failed to load', async () => {
     const retry = vi.fn()
-    const mounted = await mount({ profileError: 'The rules of this profile could not be loaded.', onRetryProfile: retry })
+    const mounted = await mount({ profileError: 'Profile rules unavailable', onRetryProfile: retry })
 
-    expect(content(mounted.root)).toContain('could not be loaded')
+    expect(content(mounted.root)).toContain('Profile rules unavailable')
     await click(button(mounted.root, 'Try again'))
 
     expect(retry).toHaveBeenCalledTimes(1)

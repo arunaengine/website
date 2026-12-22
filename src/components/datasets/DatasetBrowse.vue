@@ -93,7 +93,7 @@ const VIEWS = [
       <div class="flex items-center justify-between gap-2">
         <p
           class="text-xs tabular-nums text-muted-foreground"
-          :title="pageCount !== null && !favouritesOnly ? 'The node estimates this count per group, so the number of pages is approximate.' : undefined"
+          :title="pageCount !== null && !favouritesOnly ? 'The node estimates counts per group. Page totals are approximate.' : undefined"
         >
           {{ browseSummary }}
         </p>
@@ -146,10 +146,8 @@ const VIEWS = [
       v-else-if="filtering"
       title="No matches on this page"
       :description="hasNextPage
-        ? 'No dataset on this page matches the active filters. Try the next page, or search by name.'
-        : pageFiltering
-          ? 'No dataset on this page matches the active filters.'
-          : `Nothing in ${realm.shortName} matches the active filters.`"
+        ? 'Try another page or search'
+        : undefined"
     >
       <Button variant="outline" @click="clearFilters">Clear filters</Button>
     </EmptyState>
@@ -157,7 +155,6 @@ const VIEWS = [
     <EmptyState
       v-else
       :title="`No visible datasets in ${realm.shortName}`"
-      description="No RO-Crate datasets are visible here yet."
     >
       <Button v-if="currentUser && writable.length" @click="router.push({ name: 'dataset-new' })"><Plus class="h-4 w-4" /> New dataset</Button>
     </EmptyState>

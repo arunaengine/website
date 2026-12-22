@@ -27,7 +27,7 @@ watch(() => props.open, (open) => { bodyLocked.value = open })
           aria-labelledby="jsonld-apply-title"
           class="w-full max-w-xs rounded-lg border border-border bg-popover p-4 text-center shadow-xl"
         >
-          <h2 id="jsonld-apply-title" class="text-sm font-semibold text-foreground">Apply your JSON-LD changes?</h2>
+          <h2 id="jsonld-apply-title" class="text-sm font-semibold text-foreground">Apply JSON-LD changes</h2>
           <p class="mt-1 text-xs text-muted-foreground">They are not in the editor yet.</p>
           <div class="mt-4 flex justify-center gap-2">
             <Button variant="outline" size="sm" @click="emit('answer', 'cancel')">Cancel</Button>

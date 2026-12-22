@@ -68,7 +68,7 @@ const summary = computed(() => {
   const total = entries.value.length
   if (!total) return 'No open issues'
   // A fresh draft has fields to fill in, not issues.
-  if (props.calm) return total === 1 ? '1 field left to fill in' : `${total} fields left to fill in`
+  if (props.calm) return total === 1 ? '1 field left to fill in' : `${total} fields left`
   // Nothing here blocks the save, so it is advice and not an issue.
   if (!counts.value.error && !counts.value.rejected) return total === 1 ? '1 suggestion' : `${total} suggestions`
   return total === 1 ? '1 open issue' : `${total} open issues`
