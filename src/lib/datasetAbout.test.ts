@@ -23,6 +23,7 @@ describe('aboutFacts', () => {
       published: formatDate('2026-10-29T12:00:00'),
       modified: '',
       size: '3.5 GiB',
+      version: '',
       files: 2,
       identifiers: [
         { text: 'doi.org/10.5281/zenodo.14916843', href: 'https://doi.org/10.5281/zenodo.14916843' },

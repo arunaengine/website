@@ -57,7 +57,7 @@ import { providePageContext } from '@/composables/usePageContext'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useUserDirectory } from '@/composables/useUserDirectory'
-import { crateActions, crateTypeOf } from '@/lib/crateType'
+import { crateActions, crateRunState, crateTypeOf } from '@/lib/crateType'
 import { aboutFacts, bylineOf, citationText } from '@/lib/datasetAbout'
 import { mainAction } from '@/lib/datasetFacts'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
@@ -110,7 +110,7 @@ const { displayName, isLocalNode } = useRealmNodes()
 const crateType = computed(() => crateTypeOf(current.value))
 const isRun = computed(() => crateType.value.endsWith('-run'))
 const groupId = computed(() => current.value?.realmId || fetchedSummary.value?.group_id || '')
-// A run still going shows its state; a finished one has the check or cross after the type pill.
+// A run still going shows its state; a finished one has the check or cross beside the title.
 const runStateLabel = computed(() => {
   const value = runProvenance.value ? runState(runProvenance.value) : null
   return value === 'succeeded' || value === 'failed' ? null : value
@@ -128,6 +128,12 @@ const bylineNames = computed(() => byline.value.flatMap((person) => {
 // Run details name who started the run, so the header names a person only where they cannot.
 const bylineShown = computed(() => bylineNames.value.length > 0 && !(isRun.value && runProvenance.value?.agent))
 const pageTitle = computed(() => current.value?.title || fetchedSummary.value?.document_path || 'Dataset')
+const runEnded = computed(() => isRun.value && crateRunState(currentCrate.value) !== null)
+const titleParts = computed(() => {
+  const at = pageTitle.value.lastIndexOf(' ') + 1
+  // A last word too long for a phone keeps its own breaks.
+  return pageTitle.value.length - at > 16 ? { head: pageTitle.value, tail: '' } : { head: pageTitle.value.slice(0, at), tail: pageTitle.value.slice(at) }
+})
 // Datasets, then the kind's own list where it has one, then this page.
 const crumbs = computed(() => {
   if (!current.value) return []
@@ -240,6 +246,7 @@ const repositoryLinks = ref<InstanceType<typeof RepositoryLinksSection> | null>(
 const repositoryList = ref<RepositoryLink[] | null>(null)
 watch([detailId, sessionEpoch], () => (repositoryList.value = null))
 const published = computed(() => publishedLinks(repositoryList.value))
+const subtitle = computed(() => Boolean((current.value && !runEnded.value) || runStateLabel.value || projectCrate.value || bylineShown.value || published.value.length))
 const showPublished = ref(false)
 
 async function manageRepositories() {
@@ -335,10 +342,12 @@ function jumpTo(entityId: string) {
       :docs="{ topic: 'datasets', section: 'The bundle is an RO-Crate' }"
     >
       <template v-if="current" #leading><DatasetTile :doc="current" size="xl" class="self-start sm:mt-0.5" /></template>
-      <!-- What it is and how it ended stand under the title, so the title keeps the row beside the actions. -->
-      <template v-if="current || fetchedSummary" #description>
+      <!-- How a finished run ended stands at the last word of its title, so it never wraps alone. -->
+      <template v-if="runEnded" #title>{{ titleParts.head }}<span class="whitespace-nowrap">{{ titleParts.tail }}<CrateTypeBadge mark :type="crateType" :crate="currentCrate" class="ml-2.5 align-[-0.15em]" /></span></template>
+      <!-- The breadcrumb already names a run record, so its type needs no line. -->
+      <template v-if="subtitle" #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />
+          <CrateTypeBadge v-if="current && !runEnded" :type="crateType" :crate="currentCrate" />
           <StatusPill v-if="runStateLabel" :state="runStateLabel" />
           <span v-if="projectCrate" class="text-xs">Project dataset</span>
           <span v-if="bylineShown" class="min-w-0 text-foreground">

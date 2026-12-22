@@ -15,8 +15,8 @@ import PersistentIdRow from '@/components/metadata/view/PersistentIdRow.vue'
 import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
-import { isHttpUrl, truncateMiddle } from '@/lib/utils'
-import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Link2, ListChecks, MapPin, Scale, Tag, Users } from '@lucide/vue'
+import { formatClock, formatDate, formatDateTime, isHttpUrl, truncateMiddle } from '@/lib/utils'
+import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, History, Link2, ListChecks, MapPin, Scale, Tag, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -29,6 +29,13 @@ const groupId = computed(() => fetchedSummary.value?.group_id ?? '')
 const group = computed(() => myGroups.value.find((entry) => entry.id === groupId.value))
 const fields = computed(() => presentation.value.fields.filter((field) => !ABOUT_KEYS.has(field.key)))
 
+// A record nobody changed says its date once.
+const savedAt = computed(() => {
+  const saved = fetchedSummary.value
+  if (!saved) return []
+  const changed = formatDateTime(saved.updated_at) !== formatDateTime(saved.created_at)
+  return [{ label: 'Created', at: saved.created_at }, ...(changed ? [{ label: 'Updated', at: saved.updated_at }] : [])]
+})
 // "Show more" only when the description is cut off.
 const description = ref<HTMLElement | null>(null)
 const expanded = ref(false)
@@ -60,14 +67,14 @@ const places = computed(() => {
         </Button>
       </div>
 
-      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3">
+      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 xl:grid-cols-4">
         <FactTile :icon="Scale" label="License">
           <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
           <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
           <span v-else class="font-normal text-muted-foreground">Not given</span>
         </FactTile>
         <FactTile v-if="facts.published" :icon="CalendarDays" label="Date published">{{ facts.published }}</FactTile>
-        <FactTile v-if="facts.modified" :icon="CalendarDays" label="Updated">{{ facts.modified }}</FactTile>
+        <FactTile v-if="facts.modified" :icon="CalendarDays" label="Date modified">{{ facts.modified }}</FactTile>
         <FactTile v-if="facts.size" :icon="HardDrive" label="Size">{{ facts.size }}</FactTile>
         <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">
           <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
@@ -79,6 +86,11 @@ const places = computed(() => {
         <FactTile :icon="ListChecks" label="Profile"><ProfileSummary :state="state" /></FactTile>
         <!-- Until it is known who can read the dataset, nothing is said about it. -->
         <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Users" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
+        <!-- When Aruna saved the record; the dates above are the ones the dataset names. -->
+        <FactTile v-for="saved in savedAt" :key="saved.label" :icon="CalendarDays" :label="saved.label" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">
+          <span class="whitespace-nowrap tabular-nums" :title="formatDateTime(saved.at)">{{ formatDate(saved.at) }}<span class="max-sm:hidden">, {{ formatClock(saved.at) }}</span></span>
+        </FactTile>
+        <FactTile v-if="facts.version" :icon="History" label="Version">{{ facts.version }}</FactTile>
       </dl>
 
       <dl class="space-y-5">

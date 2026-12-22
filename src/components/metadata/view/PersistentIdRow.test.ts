@@ -3,7 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as GraphIri from '@/lib/graphIri'
 import * as Pid from '@/lib/pid'
-import { compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
 const list = vi.fn()
 const Slotted = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
@@ -11,7 +11,6 @@ const CopyStub = defineComponent({ props: { value: String, label: String }, setu
 
 const Row = compileClientComponent(new URL('./PersistentIdRow.vue', import.meta.url), {
   vue: VueRuntime,
-  '@/components/ui/ExternalLink.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(Slotted),
   '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
   '@/components/ui/InfoHint.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('span', props.label) })),
@@ -32,6 +31,7 @@ describe('persistent ID row', () => {
     expect(text).toContain('https://pid.example/21.T/abc')
     expect(text).toContain('Copy persistent ID')
     expect(text).toContain(Pid.pidStateMeta('active').label)
+    expect(element(root, (node) => node.tag === 'a').props.href).toBe('https://pid.example/21.T/abc')
     expect(list).toHaveBeenCalledWith('doc-1', { baseUrl: '/api/v1', token: 't' })
   })
 
@@ -54,5 +54,6 @@ describe('persistent ID row', () => {
 
     expect(content(root)).toContain(GraphIri.graphIriFor('doc-2'))
     expect(content(root)).toContain(Pid.pidStateMeta('unknown').label)
+    expect(nodes(root).some((node) => node.tag === 'a')).toBe(false)
   })
 })

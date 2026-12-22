@@ -65,11 +65,12 @@ describe('MetadataView', () => {
     expect(runs).toContain(':skip="runProvenance?.actionId"')
   })
 
-  it('says the type and the outcome under the title, before who made it', () => {
+  it('puts the outcome of a run at its title and any other type under it, before who made it', () => {
     const line = source.slice(source.indexOf('#description>'), source.indexOf('<template #actions>'))
-    expect(line).toContain('<CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />')
+    expect(line).toContain('<CrateTypeBadge v-if="current && !runEnded" :type="crateType" :crate="currentCrate" />')
     expect(line.indexOf('CrateTypeBadge')).toBeLessThan(line.indexOf('v-if="bylineShown"'))
-    expect(source).not.toContain('<template #title>')
+    expect(source).toContain('<template v-if="runEnded" #title>')
+    expect(source).toContain('<CrateTypeBadge mark :type="crateType" :crate="currentCrate"')
   })
 
   it('opens the run results in the record group and on the node holding them', () => {

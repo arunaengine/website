@@ -14,6 +14,7 @@ export interface AboutFacts {
   published: string
   modified: string
   size: string
+  version: string
   /** Files the crate lists or its folders declare; zero means none known, not an empty dataset. */
   files: number
   identifiers: IdentifierLink[]
@@ -22,7 +23,7 @@ export interface AboutFacts {
 }
 
 /** Root properties the About facts show, so the remaining property list skips them. */
-export const ABOUT_KEYS = new Set(['datePublished', 'dateModified', 'contentSize', 'identifier'])
+export const ABOUT_KEYS = new Set(['datePublished', 'dateModified', 'contentSize', 'identifier', 'version'])
 
 const DOI = /^(?:doi:|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i
 
@@ -53,6 +54,7 @@ export function aboutFacts(crate: unknown): AboutFacts {
     published: dateOf(root?.datePublished),
     modified: dateOf(root?.dateModified),
     size: sizeText && Number.isFinite(Number(sizeText)) ? formatBinary(Number(sizeText)) : sizeText,
+    version: stringProp(root?.version) ?? '',
     files: graph.filter((entity) => typesOf(entity).some((type) => type === 'File' || type.endsWith('MediaObject'))).length + unlistedFiles(crate),
     identifiers,
     doi: identifiers.find((link) => link.href?.startsWith('https://doi.org/'))?.href,
