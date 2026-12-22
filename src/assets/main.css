@@ -144,8 +144,8 @@
 
     --status-ok: 148.8 51% 52.7%; --status-ok-ground: #152e20; --status-ok-edge: #1a4c33;
     --status-running: 203 77.9% 64.5%; --status-running-ground: #102a3c; --status-running-edge: #154867;
-    --status-warn: 33.9 81.1% 60.6%; --status-warn-ground: #37250e; --status-warn-edge: #5e3d0f;
-    --status-failed: 3 92.2% 70%; --status-failed-ground: #3f201d; --status-failed-edge: #6f312d;
+    --status-warn: 33.9 81.1% 60.6%; --status-warn-ground: #32220f; --status-warn-edge: #5e3d0f;
+    --status-failed: 3 92.2% 70%; --status-failed-ground: #361c1a; --status-failed-edge: #6f312d;
 
     --tone-royal: #88adf7; --tone-royal-ground: #192846; --tone-royal-edge: #2a4277;
     --tone-aqua: #56bbd4; --tone-aqua-ground: #102b34; --tone-aqua-edge: #144a59;
