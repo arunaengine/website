@@ -174,18 +174,18 @@ async function adminList(session, groupId) {
   return found.length
 }
 
-// `?open=workflow:<id>` opens that review at once; the Monitor leads one waiting workflow there.
+// `?open=workflow:<id>` opens that review at once; the Monitor's Needs you list leads there.
 async function byAddress(session, groupId) {
   const { page } = session
   await page.evaluate((id) => window.localStorage.setItem('aruna.lastGroupId', id), groupId)
   await visit(session, '/app/workbench?tab=monitor', 'admin-monitor')
-  const waiting = page.locator('[data-monitor-cell="workflows"]').getByRole('link', { name: /waiting for approval/ })
+  const waiting = page.locator('[data-monitor-waiting] li', { hasText: 'Count genes in office hours' }).getByRole('link', { name: 'Review' })
   await waiting.click()
   await dialog(page).getByText('What changes').waitFor()
   await session.idle()
   await shot(session, 'admin-approvals-opened')
   const box = await text(dialog(page))
-  step('waiting for approval in the Monitor opens the review of the one waiting workflow', box.includes('Review Count genes in office hours') && page.url().includes('tab=approvals') && !page.url().includes('open='), page.url().replace(base, ''))
+  step('Review in the Monitor opens the review of a waiting workflow', box.includes('Review Count genes in office hours') && page.url().includes('tab=approvals') && !page.url().includes('open='), page.url().replace(base, ''))
   await dialog(page).getByRole('button', { name: 'Cancel' }).click()
   await visit(session, `/app/groups/${groupId}?tab=approvals&open=workflow:01AAAAAAAAAAAAAAAAAAAAAAAA`, 'admin-approvals-gone')
   await page.locator('[data-approvals-said]').waitFor()
@@ -232,7 +232,7 @@ async function meanwhile(session, token, adminToken, groupId) {
   const approved = await api(adminToken, `/compute/automations/${draft.automation_id}/approve`, { node: 'n3', method: 'POST', body: JSON.stringify({ expected_revision: asked.body.revision }) })
   step('someone approves it through the node meanwhile', approved.status === 200, String(approved.status))
   await row(page, 'Share results').getByRole('button', { name: 'Review' }).click()
-  await page.getByText('Share results no longer waits.').waitFor()
+  await page.getByText('Share results was decided or withdrawn.').waitFor()
   await session.idle()
   await shot(session, 'admin-decided-meanwhile')
   step('a request decided meanwhile leaves the list with its line, and no dialog stays', (await row(page, 'Share results').count()) === 0 && (await dialog(page).count()) === 0)
