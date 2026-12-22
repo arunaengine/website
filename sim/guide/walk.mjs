@@ -327,7 +327,7 @@ await check('without an assistant the entry says so and links to the settings', 
     await page.goto(`${base}/app/compute/workflows/new`)
     await idle()
     const line = page.locator('[data-assistant-entry]')
-    await line.getByText('No provider ready').waitFor()
+    await line.getByText(/No (AI )?provider (is )?ready/).waitFor()
     await shot('12-no-assistant')
     if (await page.getByRole('button', { name: 'Build with the assistant' }).count()) throw new Error('the entry is still a button')
     await line.getByRole('link', { name: 'Assistant settings' }).click()
